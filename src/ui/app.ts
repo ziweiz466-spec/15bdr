@@ -192,7 +192,15 @@ function renderSetup(): void {
   seedInput.addEventListener('change', () => {
     seed = Number(seedInput.value) || 0;
   });
-  seedLabel.append(seedInput);
+  const rollSeed = el('button', 'secondary small', '随机') as HTMLButtonElement;
+  rollSeed.type = 'button';
+  rollSeed.addEventListener('click', () => {
+    const buffer = new Uint32Array(1);
+    crypto.getRandomValues(buffer);
+    seed = 1 + ((buffer[0] ?? 0) % 999999);
+    seedInput.value = String(seed);
+  });
+  seedLabel.append(seedInput, rollSeed);
 
   const cost = draftCost(draftSelected);
   const deck = draftDeck(draftSelected);
@@ -269,7 +277,7 @@ function renderSetup(): void {
   ) as HTMLButtonElement;
   start.type = 'button';
   start.disabled = draftSelected.length !== DRAFT_SIZE;
-  bandLabel.insertBefore(start, grid);
+  bandLabel.insertBefore(start, null);
   start.addEventListener('click', () => {
     if (draftSelected.length !== DRAFT_SIZE) return;
     const chars = draftCharacters(draftSelected);
@@ -365,7 +373,7 @@ function renderMap(): void {
     <h1>选择下一个节点</h1>
     <p class="map-meta">金币 <strong>${run.gold}</strong> · 经验池 <strong>${run.expPool}</strong> · 卡组 <strong>${run.deckCardIds.length}</strong> 张${
       relicNames.length ? ` · 遗物 ${relicNames.join('、')}` : ''
-    }</p>
+    } · 种子 <strong>${run.seed}</strong></p>
   `;
 
   const state = run;
@@ -666,7 +674,10 @@ function renderBattle(): void {
   discardButton.addEventListener('click', () => openList('弃牌堆', state.discard));
   piles.append(drawButton, discardButton);
   const seedNote = el('p', 'seed-note', `种子 ${state.seed}`);
-  piles.append(seedNote);
+  const logButton = el('button', 'secondary small log-btn', '战斗记录') as HTMLButtonElement;
+  logButton.type = 'button';
+  logButton.addEventListener('click', () => openLog(state));
+  piles.append(seedNote, logButton);
 
   bottom.append(backstage, handZone, piles);
   app.append(top, relicBar, board, stage, bottom);
@@ -1059,6 +1070,29 @@ function openList(title: string, cards: { cardId: string }[]): void {
     if (event.target === overlay) overlay.remove();
   });
   document.body.append(overlay);
+}
+
+function openLog(state: CombatState): void {
+  const overlay = el('div', 'overlay');
+  const panel = el('div', 'list-panel log-panel');
+  const head = el('div', 'list-head');
+  head.innerHTML = `<h2>战斗记录</h2><span>${state.log.length} 条</span>`;
+  const body = el('div', 'list-body log-body');
+  const entries = state.log.slice(-120);
+  if (entries.length === 0) body.append(el('p', 'empty-hint', '还没有记录'));
+  for (const line of entries) {
+    body.append(el('div', 'log-line', line));
+  }
+  const close = el('button', 'primary', '关闭') as HTMLButtonElement;
+  close.type = 'button';
+  close.addEventListener('click', () => overlay.remove());
+  panel.append(head, body, close);
+  overlay.append(panel);
+  overlay.addEventListener('click', (event) => {
+    if (event.target === overlay) overlay.remove();
+  });
+  document.body.append(overlay);
+  body.scrollTop = body.scrollHeight;
 }
 
 function toast(message: string): void {

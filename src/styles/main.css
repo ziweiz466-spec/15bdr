@@ -1644,6 +1644,27 @@ p {
   background: rgba(214, 164, 90, 0.12);
 }
 
+.log-btn {
+  margin-top: 6px;
+  width: 100%;
+}
+
+.log-body {
+  max-height: 54vh;
+}
+
+.log-line {
+  padding: 5px 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.log-line:last-child {
+  color: var(--text);
+}
+
 .node-panel {
   width: min(620px, 92vw);
 }

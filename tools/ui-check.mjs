@@ -174,6 +174,10 @@ try {
 
   await mkdir('artifacts', { recursive: true });
   await page.screenshot({ path: 'artifacts/ui-battle.png', fullPage: true });
+  await page.getByRole('button', { name: '战斗记录' }).click();
+  await page.locator('.log-panel').waitFor();
+  check((await page.locator('.log-line').count()) > 0, '战斗记录应有内容');
+  await page.locator('.log-panel').getByRole('button', { name: '关闭' }).click();
 
   // 选中一张牌后直接结束回合：验证旧选择不会在下一回合报错。
   await page.locator('.hand .card').first().click();
