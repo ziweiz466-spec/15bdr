@@ -313,6 +313,7 @@ export interface RunState {
   phase: RunPhase;
   gold: number;
   expPool: number;
+  charExp: Record<string, number>;
   levels: Record<string, number>;
   deckCardIds: string[];
   enemyIds: string[];
@@ -326,6 +327,9 @@ export function createRun(config: { seed: number; bandId: BandId }): RunState;
 export function currentCombat(run: RunState): CombatState;
 export function settleBattle(run: RunState): void;      // 战斗结束后同步金币/经验/奖励
 export function chooseReward(run: RunState, cardId: string | null): void;
+export function allocateExp(run: RunState, charId: string, amount?: number): { ok: boolean; error?: string };
+export function levelForExp(exp: number): number;
+export function expToNextLevel(exp: number): number;
 export function runPlayCard(run: RunState, uid: string, options?: PlayOptions): { ok: boolean; error?: string };
 export function runEndTurn(run: RunState): void;
 ```

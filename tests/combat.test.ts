@@ -42,7 +42,7 @@ describe('战斗初始化', () => {
     expect(state.phase).toBe('player');
     expect(state.turn).toBe(1);
     expect(state.hand).toHaveLength(5);
-    expect(state.targetScore).toBe(200);
+    expect(state.targetScore).toBe(460);
     expect(state.turnLimit).toBe(6);
   });
 
@@ -159,11 +159,11 @@ describe('敌人干扰', () => {
 describe('胜负判定', () => {
   it('累计达到目标分即胜利', () => {
     const state = make();
-    state.totalScore = 199;
+    state.totalScore = 459;
     playCard(state, uidOf(state, 'card-basic-play'));
     endTurn(state);
     expect(state.phase).toBe('won');
-    expect(state.totalScore).toBeGreaterThanOrEqual(200);
+    expect(state.totalScore).toBeGreaterThanOrEqual(460);
   });
 
   it('最后一回合未达标即失败', () => {
@@ -216,6 +216,6 @@ describe('只读视图', () => {
     const view = getCombatView(state);
     view.hand.push({ uid: 'x', cardId: 'card-basic-play' } as CardInstance);
     expect(state.hand).not.toHaveLength(6);
-    expect(view.targetScore).toBe(200);
+    expect(view.targetScore).toBe(460);
   });
 });
