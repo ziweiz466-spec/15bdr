@@ -1,29 +1,30 @@
 # 当前状态 — CURRENT STATUS
 
-- 更新时间：2026-11-12 12:20（Asia/Shanghai）
-- 阶段：**初始化完成，等待用户确认**
-- 阻塞项：DEC-001（题材）、DEC-002（核心机制）、DEC-003（规模）、**DEC-004（预算口径，最高优先）**
+- 更新时间：2026-11-12 13:05（Asia/Shanghai）
+- 阶段：**暂停开发**，等待用户提供游戏设计方案
+- 阻塞项：游戏设计输入（DEC-001/002/003 已合并为"等待用户方案"）；预算口径已澄清
+- 预算：11 月累计约 ¥43.84（≈US$6.2，约占 US$20 预算 31%）；账户余额约 ¥11.97，后续开发前需确认充值
 
 ## 已完成
 
-- 工作区 `D:\游戏项目` 检查：空目录、无 Git、Node v24.11.1、npm 11.6.2、Python 3.14.4，npm 可联网。
-- Git 仓库初始化（`main`），本地提交身份已配置，`.gitignore` 已建立。
-- 文档体系：AGENTS、PROJECT_MASTER、GAME_DESIGN、ROADMAP、TASK_BOARD、DECISION_LOG、DESIGN_BACKLOG、MODULE_CONTRACTS、NIGHTLY_LOG、BUDGET。
-- 脚手架：Vite + TypeScript + Vitest。
-- 基础随机数模块与测试（11 项通过，可复现、可序列化）。
-- 已实际验证：typecheck 通过、生产构建成功、开发服务器页面 HTTP 200。
+- Git 仓库（`main`），2 个提交，工作区干净。
+- 文档体系 11 份，含新增 `docs/ENGINEERING_PRINCIPLES.md`（8 条工程原则）。
+- Vite + TypeScript + Vitest 脚手架；RNG 模块（种子、可序列化状态）与 11 项测试。
+- 实际验证：typecheck 通过、11 测试全过、生产构建成功、开发服务器 HTTP 200。
+- 预算脚本 `tools/budget-report.mjs`；币种更正为人民币并重算。
 
 ## 未开始
 
-- 任何游戏玩法代码。原因：核心方向与预算口径待确认。
+- 任何玩法代码、数据 Schema、体检系统、测试接口、UI。
+- 原因：用户要求暂停开发，且设计方向待提供。
 
-## 下一步（用户确认后）
+## 下一步（用户提供设计后）
 
-1. 确认 DEC-004 预算口径，决定本轮可投入的工作量。
-2. 按 DEC-001/002/003 锁定设计，更新 GAME_DESIGN 状态。
-3. 开始 M1：T-101 → T-104 → T-106 → T-107 → T-108 → T-109。
-4. 每完成一个可运行节点提交 Git，并更新本文件。
+1. 阅读用户方案，更新 `GAME_DESIGN.md`，把待定项转成已确认。
+2. 建 M0.5：内容 Schema → 校验器 → `npm run check` → 测试接口 → Playwright 骨架。
+3. 进入 M1 战斗垂直切片（T-101 起）。
+4. 每节点实际运行测试/构建，更新任务板并提交 Git。
 
 ## 恢复方式
 
-新会话直接说"继续开发"即可。接手者按 `AGENTS.md` 的工作流，从本文件与 `docs/TASK_BOARD.md` 恢复。
+新会话说"继续开发"或提供设计文档。接手者按 `AGENTS.md` → `ENGINEERING_PRINCIPLES.md` → 本文件 → `TASK_BOARD.md` 恢复。

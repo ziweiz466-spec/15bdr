@@ -137,6 +137,58 @@ export function dispatchRun(state: RunState, cmd: RunCommand): RunResult;
 
 ## 7. 内容 `src/content/`
 
-- `cards.ts`、`enemies.ts`、`relics.ts`、`events.ts`。
-- 只导出数据；加载时由 `validateContent()` 校验 ID 唯一、引用存在、数值合法。
-- 测试中跑全量校验，防止内容错误进入构建。
+- 数据文件：`src/content/data/cards.json`、`enemies.json`、`relics.json`、`events.json`、`rewards.json`、`balance.json`、`i18n/zh-CN.json`。
+- 类型与校验：`src/content/schema.ts` 提供类型定义与 `validateContent(data)`，返回 `Issue[]`（`level: 'error' | 'warn'`、`path`、`message`）。
+- 只导出数据与校验结果；加载时由 `validateContent()` 校验 ID 唯一、引用存在、数值范围、效果类型。
+- 校验在 `npm run check` 与单元测试中执行，错误不得进入构建。
+- 禁止在数据中写函数或可执行片段；效果只能用第 3 节的效果 DSL。
+
+## 8. 存档与测试隔离
+
+- 生产存档 key 前缀：`beacon:save:`；设置 key：`beacon:settings:`。
+- 测试存档 key 前缀：`beacon:test:`，由测试接口注入独立的 `StoragePort`，**禁止**访问生产 key。
+- `StoragePort` 接口：`get(key)`, `set(key, value)`, `remove(key)`, `keys(prefix)`。
+- UI 与测试都通过 `StoragePort` 访问存储，不直接调用 `localStorage`（生产实现为 `localStoragePort`）。
+
+## 9. 测试接口（TestHarness）
+
+```ts
+export interface TestScenario {
+  seed: number;
+  deck: string[];          // 卡牌 defId
+  hand?: string[];
+  enemies: string[];
+  playerHp?: number;
+  energy?: number;
+}
+
+export interface TestHarness {
+  init(scenario: TestScenario): void;
+  setSeed(seed: number): void;
+  state(): PublicGameState;              // 只读快照
+  playCard(uid: string, targetId?: string): TestResult;
+  endTurn(): TestResult;
+  chooseReward(index: number | 'skip'): TestResult;
+  reset(): void;
+  errors(): string[];
+}
+```
+
+- Node 测试直接 `import { createTestHarness }`。
+- 浏览器仅在 URL 含 `?test=1` 时挂载 `window.__beaconTest`，正式页面不暴露。
+- `TestResult` 包含 `ok`、`events`、`state`、`error`，失败不抛异常。
+- 所有测试场景必须可仅凭种子复现。
+
+## 10. 统一体检（`npm run check`）
+
+按顺序执行，任一阶段失败即非零退出，并输出完整问题清单：
+
+1. 项目结构检查（必需目录/文件、无遗留 TODO 占位）。
+2. `tsc --noEmit`。
+3. 内容 Schema 校验（含负向样例：无效 ID、缺字段、超范围、坏引用）。
+4. 单元测试。
+5. 集成测试（战斗流程、奖励、存档往返）。
+6. 生产构建。
+
+体检工具自身的负向测试放在 `tests/check/*.test.ts`，用固定坏数据断言能报错。
+
