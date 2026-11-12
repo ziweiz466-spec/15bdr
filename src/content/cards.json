@@ -47,8 +47,8 @@
     "color": "yellow",
     "rarity": "uncommon",
     "cost": { "kind": "moveHandToBackstage", "count": 1 },
-    "effects": [{ "kind": "baseMult", "amount": 0.5 }],
-    "text": "费用：将 1 张其他手牌置入后台；本次演奏基础倍率 +0.5。没有其他手牌时不能打出。"
+    "effects": [{ "kind": "mult", "amount": 1.5 }],
+    "text": "费用：将 1 张其他手牌置入后台；本次演奏获得独立倍率 ×1.5。没有其他手牌时不能打出。"
   },
   {
     "id": "card-b1-c",
@@ -125,7 +125,7 @@
     "rarity": "common",
     "cost": { "kind": "none" },
     "effects": [],
-    "text": "障碍。不可打出；进入后台时不触发效果；离开后台时本次演奏 -10 固定分数，随后进入弃牌堆。"
+    "text": "障碍。不可直接打出或移除；可作为卡牌费用支付；进入后台时不触发效果；离开后台时本次演奏 -10 固定分数，随后进入弃牌堆；战斗结束后清除。"
   },
   {
     "id": "card-reward-heavy-accent",
