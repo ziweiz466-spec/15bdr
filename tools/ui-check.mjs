@@ -118,6 +118,11 @@ try {
   await page.locator('.rules-panel').getByRole('button', { name: '关闭' }).click();
   check((await page.locator('.rules-panel').count()) === 0, '规则弹层应可关闭');
 
+  await page.keyboard.press('1');
+  check((await page.locator('.hand .card.selected').count()) === 1, '数字键应选中对应手牌');
+  await page.keyboard.press('1');
+  check((await page.locator('.hand .card.selected').count()) === 0, '再次按数字键应取消选中');
+
   const cards = page.locator('.hand .card');
   const handBefore = await cards.count();
   check(handBefore === 5, `开局手牌应为 5 张，实际 ${handBefore}`);
@@ -249,7 +254,7 @@ try {
   await lossPage.locator('.battle-app').waitFor();
   for (let turn = 0; turn < 8; turn++) {
     if ((await lossPage.locator('.result').count()) > 0) break;
-    await lossPage.getByRole('button', { name: '结束回合' }).click();
+    await lossPage.keyboard.press(' ');
     await lossPage.locator('.settle-panel').waitFor();
     await lossPage.getByRole('button', { name: '跳过动画' }).click();
     await lossPage.getByRole('button', { name: '继续' }).click();

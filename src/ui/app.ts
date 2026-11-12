@@ -148,6 +148,29 @@ function resumeRun(): void {
 
 export function mountApp(container: HTMLElement): void {
   root = container;
+  document.addEventListener('keydown', (event) => {
+    const target = event.target as HTMLElement | null;
+    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+    const overlay = document.querySelector('.overlay');
+    if (event.key === 'Escape' && overlay && !overlay.classList.contains('settlement-overlay')) {
+      overlay.remove();
+      return;
+    }
+    if (!combat || combat.phase !== 'player' || overlay || event.repeat) return;
+    if (event.key === ' ') {
+      event.preventDefault();
+      handleEndTurn();
+      return;
+    }
+    const index = Number(event.key);
+    if (Number.isInteger(index) && index >= 1 && index <= 9) {
+      const picked = combat.hand[index - 1];
+      if (picked) {
+        event.preventDefault();
+        onHandClick(picked.uid);
+      }
+    }
+  });
   renderSetup();
 }
 
@@ -658,7 +681,7 @@ function renderBattle(): void {
         : '';
     detail.textContent = `${selectedDef.name}：${selectedDef.text}${extra}`;
   } else {
-    detail.textContent = '点击手牌查看效果；带费用的牌需再点其他手牌作为费用。';
+    detail.textContent = '点击手牌查看效果；带费用的牌需再点其他手牌作为费用。快捷键：1–9 选牌，空格结束回合。';
   }
 
   const playRow = el('div', 'play-row');
