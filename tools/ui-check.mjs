@@ -86,6 +86,13 @@ try {
 
   await page.getByRole('button', { name: '整队：第一队' }).click();
   await page.getByRole('button', { name: '开始第一幕' }).click();
+  await page.locator('.map').waitFor();
+  await page.getByRole('button', { name: '查看卡组' }).click();
+  await page.locator('.deck-panel').waitFor();
+  check((await page.locator('.deck-row').count()) > 0, '卡组弹层应列出卡牌');
+  await delay(260);
+  await page.screenshot({ path: 'artifacts/ui-deck.png', fullPage: false });
+  await page.locator('.deck-panel').getByRole('button', { name: '关闭' }).click();
   await page.locator('.map-node.selectable').first().click();
   await page.locator('.battle-app').waitFor();
 

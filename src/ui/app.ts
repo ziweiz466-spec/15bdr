@@ -351,20 +351,75 @@ function renderMap(): void {
   });
 
   const actions = el('div', 'map-actions');
+  const viewDeck = el('button', 'secondary', '查看卡组') as HTMLButtonElement;
+  viewDeck.type = 'button';
+  viewDeck.dataset.action = 'view-deck';
+  viewDeck.addEventListener('click', () => openDeckModal(state));
   const quit = el('button', 'secondary', '放弃本局') as HTMLButtonElement;
   quit.type = 'button';
   quit.addEventListener('click', () => {
     clearRun(storage);
     renderSetup();
   });
-  actions.append(quit);
+  actions.append(viewDeck, quit);
   wrap.append(head, route);
   if (run.phase === 'map' && run.expPool > 0) {
-    const bandDef = bandById.get(run.bandId);
-    if (bandDef) wrap.append(buildExpPanel(run, run.characterIds));
+    wrap.append(buildExpPanel(run, run.characterIds));
   }
   wrap.append(actions);
   root.append(wrap);
+}
+
+/** ---- 卡组查看 ---- */
+
+function openDeckModal(run: RunState): void {
+  const overlay = el('div', 'overlay');
+  const panel = el('div', 'deck-panel');
+  const close = el('button', 'secondary small', '关闭') as HTMLButtonElement;
+  close.type = 'button';
+
+  const chars = run.characterIds.map(character);
+  const counts = new Map<string, number>();
+  for (const id of run.deckCardIds) counts.set(id, (counts.get(id) ?? 0) + 1);
+
+  const head = el('div', 'deck-head');
+  head.innerHTML = `<div><p class="eyebrow">本局乐队</p><h2>卡组 ${run.deckCardIds.length} 张</h2></div>`;
+  head.append(close);
+
+  const team = el('div', 'deck-team');
+  team.innerHTML = chars
+    .map(
+      (c) =>
+        `<span class="deck-char"><b>${c.letter}</b> ${c.displayName} · 基础 ${c.baseScore} · ${c.passive.text}</span>`,
+    )
+    .join('');
+
+  const relicLine = el('p', 'deck-relics');
+  relicLine.textContent = run.relics.length
+    ? `遗物：${run.relics
+        .map((id) => content.relics.find((relic) => relic.id === id)?.name ?? id)
+        .join('、')}`
+    : '遗物：暂无';
+
+  const list = el('div', 'deck-list');
+  for (const [cardId, count] of counts) {
+    const def = card(cardId);
+    const row = el('div', 'deck-row');
+    row.innerHTML = `
+      <span class="reward-color ${def.color}">${COLOR_LABEL[def.color] ?? def.color}</span>
+      <span class="deck-card-name">${def.name}${count > 1 ? ` ×${count}` : ''}</span>
+      <span class="deck-card-text">${def.text}</span>
+    `;
+    list.append(row);
+  }
+
+  panel.append(head, team, relicLine, list);
+  overlay.append(panel);
+  overlay.addEventListener('click', (event) => {
+    if (event.target === overlay) overlay.remove();
+  });
+  close.addEventListener('click', () => overlay.remove());
+  document.body.append(overlay);
 }
 
 /** ---- 战斗界面 ---- */
