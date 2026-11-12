@@ -422,3 +422,13 @@
 
 **下一步**
 - 等 DEC-135 方向；可先做 TestHarness/战斗 UI（不依赖数值）。
+
+## 第二十二轮（2026-11-13 01:38）TestHarness
+
+**完成**
+- `src/game/testharness.ts`：`CombatHarness`（固定场景、按 cardId 出牌、视图、快照、重置）。
+- `tests/harness.test.ts` 6 项：场景创建、未知场景报错、同序列快照一致、reset、非法卡牌、四场景终局。
+- 测试总数 63；`npm run check` 全绿。
+
+**下一步**
+- 800–1000 场模拟报表（DEC-135 依据）；随后战斗 UI。

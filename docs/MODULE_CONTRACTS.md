@@ -169,32 +169,32 @@ export function dispatchRun(state: RunState, cmd: RunCommand): RunResult;
 
 ## 9. 测试接口（TestHarness）
 
+实现：`src/game/testharness.ts`，面向 Node 测试与脚本；不接触存档。
+
 ```ts
-export interface TestScenario {
+export interface HarnessScenario {
+  id: string;
+  name: string;
+  bandId: BandId;
+  enemyId: string;
   seed: number;
-  deck: string[];          // 卡牌 defId
-  hand?: string[];
-  enemies: string[];
-  playerHp?: number;
-  energy?: number;
+  deckCardIds?: string[];
 }
 
-export interface TestHarness {
-  init(scenario: TestScenario): void;
-  setSeed(seed: number): void;
-  state(): PublicGameState;              // 只读快照
-  playCard(uid: string, targetId?: string): TestResult;
-  endTurn(): TestResult;
-  chooseReward(index: number | 'skip'): TestResult;
+export class CombatHarness {
+  constructor(scenarioId: string);
   reset(): void;
-  errors(): string[];
+  view(): CombatView;              // 只读视图
+  snapshot(): CombatState;         // 深拷贝，便于断言
+  playByCardId(cardId: string, options?: PlayOptions): { ok: boolean; error?: string };
+  canPlayCardId(cardId: string): boolean;
+  endTurn(): void;
 }
 ```
 
-- Node 测试直接 `import { createTestHarness }`。
-- 浏览器仅在 URL 含 `?test=1` 时挂载 `window.__beaconTest`，正式页面不暴露。
-- `TestResult` 包含 `ok`、`events`、`state`、`error`，失败不抛异常。
-- 所有测试场景必须可仅凭种子复现。
+- 内置 4 个场景（`HARNESS_SCENARIOS`）；同场景 + 同操作序列必须产生相同快照。
+- 暂不向浏览器暴露 `window.__test`；UI 落地后仅允许 `?test=1` 时挂载。
+- 存档隔离（StoragePort）待 T-306。
 
 ## 10. 统一体检（`npm run check`）
 
