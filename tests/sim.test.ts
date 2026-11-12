@@ -40,6 +40,7 @@ describe('批量战斗冒烟', () => {
   it('四队 × 三敌 × 多组种子均能正常结束', () => {
     let battles = 0;
     let wins = 0;
+    const perEnemy = new Map<string, { battles: number; wins: number }>();
     for (const bandId of BANDS) {
       for (const enemyId of ENEMIES) {
         for (let seed = 1; seed <= 8; seed++) {
@@ -49,10 +50,17 @@ describe('批量战斗冒烟', () => {
           expect(state.turn).toBeLessThanOrEqual(state.turnLimit);
           battles++;
           if (state.phase === 'won') wins++;
+          const row = perEnemy.get(enemyId) ?? { battles: 0, wins: 0 };
+          row.battles++;
+          if (state.phase === 'won') row.wins++;
+          perEnemy.set(enemyId, row);
         }
       }
     }
     expect(battles).toBe(96);
+    for (const [enemyId, row] of perEnemy) {
+      console.info(`${enemyId}: ${row.wins}/${row.battles} 胜`);
+    }
     console.info(`冒烟模拟：${battles} 场，胜利 ${wins} 场（${((wins / battles) * 100).toFixed(1)}%）`);
     // 仅作观测：默认策略下不应全部失败或全部胜利。
     expect(wins).toBeGreaterThan(0);
