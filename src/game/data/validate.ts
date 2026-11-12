@@ -26,6 +26,22 @@ const EFFECT_KINDS = new Set([
   'discard',
   'moveToBackstage',
   'releaseBackstage',
+  'discardThenDrawSame',
+  'nextCardScore',
+  'nextCardBaseMult',
+]);
+
+const PASSIVE_TRIGGERS = new Set([
+  'turnStart',
+  'firstDraw',
+  'firstDiscard',
+  'firstCardOfColorPlayed',
+  'firstCardToBackstage',
+  'firstBackstageLeave',
+  'firstColorSwitch',
+  'firstMultiplierGain',
+  'firstCardNotOfColorPlayed',
+  'onScoreSettlement',
 ]);
 
 function isInt(value: unknown): value is number {
@@ -43,6 +59,18 @@ function checkCondition(condition: Condition, path: string, issues: ValidationIs
     case 'backstageEnteredAtLeast':
     case 'backstageLeftAtLeast':
     case 'handAtLeast':
+      if (!isInt(condition.count) || condition.count < 1) {
+        issues.push({
+          level: 'error',
+          code: 'condition/count',
+          message: `${path} 的 count 必须是 ≥1 的整数`,
+        });
+      }
+      break;
+    case 'colorPlayedAtLeast':
+      if (!COLORS.has(condition.color)) {
+        issues.push({ level: 'error', code: 'condition/color', message: `${path} 颜色非法` });
+      }
       if (!isInt(condition.count) || condition.count < 1) {
         issues.push({
           level: 'error',
@@ -117,6 +145,44 @@ function checkEffects(effects: unknown, path: string, issues: ValidationIssue[])
           level: 'error',
           code: 'effect/amount',
           message: `${path}[${index}] mult 必须 ≥1`,
+        });
+      }
+    } else if (item.kind === 'nextCardScore') {
+      if (!isInt(item.amount) || item.amount < 0) {
+        issues.push({
+          level: 'error',
+          code: 'effect/amount',
+          message: `${path}[${index}] nextCardScore 数值必须是 ≥0 的整数`,
+        });
+      }
+      if (!Array.isArray(item.colors) || item.colors.length === 0 || item.colors.some((c) => !COLORS.has(c))) {
+        issues.push({
+          level: 'error',
+          code: 'effect/colors',
+          message: `${path}[${index}] nextCardScore 颜色列表非法`,
+        });
+      }
+    } else if (item.kind === 'nextCardBaseMult') {
+      if (typeof item.amount !== 'number' || !(item.amount > 0)) {
+        issues.push({
+          level: 'error',
+          code: 'effect/amount',
+          message: `${path}[${index}] nextCardBaseMult 必须是正数`,
+        });
+      }
+      if (!COLORS.has(item.color)) {
+        issues.push({
+          level: 'error',
+          code: 'effect/color',
+          message: `${path}[${index}] nextCardBaseMult 颜色非法`,
+        });
+      }
+    } else if (item.kind === 'discardThenDrawSame') {
+      if (!isInt(item.max) || item.max < 1) {
+        issues.push({
+          level: 'error',
+          code: 'effect/count',
+          message: `${path}[${index}] discardThenDrawSame 的 max 必须是 ≥1 的整数`,
         });
       }
     } else {
@@ -274,6 +340,15 @@ export function validateContent(bundle: ContentBundle): ValidationIssue[] {
       passiveIds.add(character.passive.id);
     }
     if (!character.passive?.text) error('character/passive', `${character.id} 缺少被动说明`);
+    if (!PASSIVE_TRIGGERS.has(String(character.passive?.trigger))) {
+      error(
+        'character/passive-trigger',
+        `${character.id} 的被动触发时机非法：${String(character.passive?.trigger)}`,
+      );
+    }
+    if (character.passive?.color && !COLORS.has(character.passive.color)) {
+      error('character/passive-color', `${character.id} 的被动颜色非法`);
+    }
     checkEffects(character.passive?.effects, `passive:${character.id}`, issues);
 
     const unique = cardById.get(character.uniqueCardId);

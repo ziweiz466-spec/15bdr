@@ -183,3 +183,45 @@ describe('校验器负向测试（第一幕新增规则）', () => {
     expect(errorCodes(bundle)).toContain('enemy/curse');
   });
 });
+
+describe('四支乐队完整可组', () => {
+  const expected: Record<string, { total: number; colors: [number, number, number] }> = {
+    b1: { total: 12, colors: [5, 4, 3] },
+    b2: { total: 13, colors: [4, 4, 5] },
+    b3: { total: 12, colors: [3, 3, 6] },
+    b4: { total: 12, colors: [3, 5, 4] },
+  };
+
+  it('四支乐队都存在且各 5 人、总价 15、基础分 40', () => {
+    expect(content.bands).toHaveLength(4);
+    for (const band of content.bands) {
+      const members = band.characterIds.map(
+        (id) => content.characters.find((character) => character.id === id)!,
+      );
+      expect(members).toHaveLength(5);
+      expect(members.reduce((sum, member) => sum + member.price, 0)).toBe(15);
+      expect(members.reduce((sum, member) => sum + member.baseScore, 0)).toBe(40);
+    }
+  });
+
+  it('初始卡组张数与颜色符合设计表', () => {
+    for (const band of content.bands) {
+      const members = band.characterIds.map(
+        (id) => content.characters.find((character) => character.id === id)!,
+      );
+      const deck = buildStartingDeck(members, content.fixedCards);
+      const summary = summarizeDeck(deck, content.cards);
+      const target = expected[band.id]!;
+      expect(summary.total).toBe(target.total);
+      expect([summary.byColor.red, summary.byColor.yellow, summary.byColor.blue]).toEqual(
+        target.colors,
+      );
+    }
+  });
+
+  it('未知被动触发时机会被拒绝', () => {
+    const bundle = cloneContent();
+    (bundle.characters[0]!.passive as unknown as { trigger: string }).trigger = 'somethingElse';
+    expect(errorCodes(bundle)).toContain('character/passive-trigger');
+  });
+});

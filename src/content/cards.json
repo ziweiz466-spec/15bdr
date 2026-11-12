@@ -264,5 +264,259 @@
     ],
     "text": "解放后台顶部 2 张，然后抽 2；成功解放至少 1 张才抽。",
     "rewardPool": "rare"
+  },
+  {
+    "id": "card-b2-a",
+    "name": "最终高潮",
+    "color": "yellow",
+    "rarity": "rare",
+    "cost": { "kind": "none" },
+    "effects": [
+      { "kind": "mult", "amount": 1.9, "when": { "kind": "cardsPlayedAtLeast", "count": 2 } },
+      { "kind": "mult", "amount": 1.6, "when": { "kind": "not", "of": { "kind": "cardsPlayedAtLeast", "count": 2 } } }
+    ],
+    "text": "本次演奏独立倍率 ×1.6；若本回合此前已打出至少 2 张其他卡牌，改为 ×1.9。"
+  },
+  {
+    "id": "card-b2-b",
+    "name": "蓄势准备",
+    "color": "blue",
+    "rarity": "uncommon",
+    "cost": { "kind": "none" },
+    "effects": [
+      { "kind": "draw", "count": 2 },
+      { "kind": "moveToBackstage", "count": 1 },
+      { "kind": "baseMult", "amount": 0.2, "when": { "kind": "movedToBackstageThisPlay" } }
+    ],
+    "text": "抽 2 张，然后将 1 张手牌置入后台；若成功置入，基础倍率额外 +0.2。"
+  },
+  {
+    "id": "card-b2-c",
+    "name": "强力重拍",
+    "color": "red",
+    "rarity": "uncommon",
+    "cost": { "kind": "none" },
+    "effects": [
+      { "kind": "score", "amount": 16 },
+      { "kind": "score", "amount": 8, "when": { "kind": "colorPlayed", "color": "yellow" } }
+    ],
+    "text": "本次演奏 +16 固定分；若本回合已打出黄色卡牌，额外 +8。"
+  },
+  {
+    "id": "card-b2-d",
+    "name": "节奏加速",
+    "color": "blue",
+    "rarity": "uncommon",
+    "cost": { "kind": "none" },
+    "effects": [
+      { "kind": "draw", "count": 3 },
+      { "kind": "moveToBackstage", "count": 2 }
+    ],
+    "text": "抽 3 张，然后将 2 张手牌置入后台；手牌不足时不要求移满。"
+  },
+  {
+    "id": "card-b2-e",
+    "name": "齐奏爆发",
+    "color": "yellow",
+    "rarity": "uncommon",
+    "cost": { "kind": "none" },
+    "effects": [
+      { "kind": "mult", "amount": 1.6, "when": { "kind": "backstageEnteredAtLeast", "count": 1 } },
+      { "kind": "mult", "amount": 1.4, "when": { "kind": "not", "of": { "kind": "backstageEnteredAtLeast", "count": 1 } } }
+    ],
+    "text": "本次演奏独立倍率 ×1.4；若本回合至少有 1 张卡牌进入后台，改为 ×1.6。"
+  },
+  {
+    "id": "card-b2-extra-accent",
+    "name": "基础重拍",
+    "color": "red",
+    "rarity": "common",
+    "cost": { "kind": "none" },
+    "effects": [{ "kind": "score", "amount": 8 }],
+    "text": "本次演奏 +8 固定分。"
+  },
+  {
+    "id": "card-b2-extra-prep",
+    "name": "预备节奏",
+    "color": "blue",
+    "rarity": "common",
+    "cost": { "kind": "none" },
+    "effects": [
+      { "kind": "draw", "count": 1 },
+      { "kind": "moveToBackstage", "count": 1 }
+    ],
+    "text": "抽 1 张，然后将 1 张手牌置入后台。"
+  },
+  {
+    "id": "card-b3-a",
+    "name": "快速检索",
+    "color": "blue",
+    "rarity": "rare",
+    "cost": { "kind": "none" },
+    "effects": [
+      { "kind": "draw", "count": 3 },
+      { "kind": "discard", "count": 1 }
+    ],
+    "text": "抽 3 张，然后弃 1 张手牌；弃牌正常触发相关效果。"
+  },
+  {
+    "id": "card-b3-b",
+    "name": "后台准备",
+    "color": "blue",
+    "rarity": "uncommon",
+    "cost": { "kind": "none" },
+    "effects": [
+      { "kind": "moveToBackstage", "count": 2 },
+      { "kind": "draw", "count": 1, "when": { "kind": "movedToBackstageThisPlay" } }
+    ],
+    "text": "将最多 2 张手牌依次置入后台，然后抽 1；至少 1 张进入后台才抽。"
+  },
+  {
+    "id": "card-b3-c",
+    "name": "重新编排",
+    "color": "blue",
+    "rarity": "uncommon",
+    "cost": { "kind": "none" },
+    "effects": [{ "kind": "discardThenDrawSame", "max": 5 }],
+    "text": "弃任意数量（最多 5 张）手牌，然后抽等量牌。"
+  },
+  {
+    "id": "card-b3-d",
+    "name": "后台解放",
+    "color": "yellow",
+    "rarity": "uncommon",
+    "cost": { "kind": "none" },
+    "effects": [
+      { "kind": "releaseBackstage", "count": 2 },
+      { "kind": "mult", "amount": 1.4, "when": { "kind": "releasedThisPlay" } }
+    ],
+    "text": "解放后台顶部 2 张，本次演奏独立倍率 ×1.4；未解放任何牌时不获得倍率。"
+  },
+  {
+    "id": "card-b3-e",
+    "name": "循环节奏",
+    "color": "red",
+    "rarity": "uncommon",
+    "cost": { "kind": "none" },
+    "effects": [
+      { "kind": "score", "amount": 10 },
+      { "kind": "score", "amount": 8, "when": { "kind": "backstageLeftAtLeast", "count": 2 } }
+    ],
+    "text": "本次演奏 +10 固定分；若本回合至少有 2 张牌从后台离开，额外 +8。"
+  },
+  {
+    "id": "card-b3-extra-recycle",
+    "name": "后台轮转",
+    "color": "blue",
+    "rarity": "common",
+    "cost": { "kind": "none" },
+    "effects": [
+      { "kind": "releaseBackstage", "count": 1 },
+      { "kind": "draw", "count": 1 }
+    ],
+    "text": "解放后台顶部 1 张，然后抽 1。"
+  },
+  {
+    "id": "card-b4-a",
+    "name": "和弦共鸣",
+    "color": "yellow",
+    "rarity": "rare",
+    "cost": { "kind": "none" },
+    "effects": [
+      {
+        "kind": "mult",
+        "amount": 1.8,
+        "when": {
+          "kind": "all",
+          "of": [
+            { "kind": "colorPlayed", "color": "red" },
+            { "kind": "colorPlayed", "color": "blue" }
+          ]
+        }
+      },
+      {
+        "kind": "mult",
+        "amount": 1.5,
+        "when": {
+          "kind": "not",
+          "of": {
+            "kind": "all",
+            "of": [
+              { "kind": "colorPlayed", "color": "red" },
+              { "kind": "colorPlayed", "color": "blue" }
+            ]
+          }
+        }
+      }
+    ],
+    "text": "本次演奏独立倍率 ×1.5；若本回合此前打出过红色和蓝色卡牌，改为 ×1.8。"
+  },
+  {
+    "id": "card-b4-b",
+    "name": "交错节拍",
+    "color": "blue",
+    "rarity": "uncommon",
+    "cost": { "kind": "none" },
+    "effects": [
+      { "kind": "draw", "count": 2 },
+      { "kind": "score", "amount": 8, "when": { "kind": "colorsPlayedAtLeast", "count": 2 } }
+    ],
+    "text": "抽 2 张；若本回合已打出至少两种不同颜色，额外 +8。"
+  },
+  {
+    "id": "card-b4-c",
+    "name": "呼应旋律",
+    "color": "red",
+    "rarity": "uncommon",
+    "cost": { "kind": "none" },
+    "effects": [
+      { "kind": "score", "amount": 10 },
+      { "kind": "score", "amount": 8, "when": { "kind": "colorPlayed", "color": "blue" } }
+    ],
+    "text": "本次演奏 +10 固定分；若本回合此前打出过蓝色卡牌，额外 +8。"
+  },
+  {
+    "id": "card-b4-d",
+    "name": "节奏接续",
+    "color": "yellow",
+    "rarity": "uncommon",
+    "cost": { "kind": "none" },
+    "effects": [
+      { "kind": "baseMult", "amount": 0.3 },
+      { "kind": "mult", "amount": 1.2, "when": { "kind": "colorPlayed", "color": "red" } }
+    ],
+    "text": "本次演奏基础倍率 +0.3；若本回合此前打出过红色卡牌，额外获得独立 ×1.2。"
+  },
+  {
+    "id": "card-b4-e",
+    "name": "完整合奏",
+    "color": "blue",
+    "rarity": "uncommon",
+    "cost": { "kind": "none" },
+    "effects": [
+      { "kind": "score", "amount": 12 },
+      {
+        "kind": "mult",
+        "amount": 1.3,
+        "when": {
+          "kind": "all",
+          "of": [
+            { "kind": "colorPlayed", "color": "red" },
+            { "kind": "colorPlayed", "color": "yellow" },
+            { "kind": "colorPlayed", "color": "blue" }
+          ]
+        }
+      }
+    ],
+    "text": "本次演奏 +12 固定分；若本回合打出过红、黄、蓝三种颜色，额外获得独立 ×1.3。"
+  },
+  {
+    "id": "card-b4-extra-chord",
+    "name": "简单和弦",
+    "color": "yellow",
+    "rarity": "common",
+    "cost": { "kind": "none" },
+    "effects": [{ "kind": "baseMult", "amount": 0.2 }],
+    "text": "本次演奏基础倍率 +0.2。"
   }
 ]

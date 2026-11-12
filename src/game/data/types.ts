@@ -15,6 +15,8 @@ export type BandId = 'b1' | 'b2' | 'b3' | 'b4';
 export type Condition =
   | { kind: 'cardsPlayedAtLeast'; count: number }
   | { kind: 'colorPlayed'; color: Color }
+  /** 本回合某颜色的出牌张数达到 count。 */
+  | { kind: 'colorPlayedAtLeast'; color: Color; count: number }
   | { kind: 'colorsPlayedAtLeast'; count: number }
   | { kind: 'backstageEnteredAtLeast'; count: number }
   | { kind: 'backstageLeftAtLeast'; count: number }
@@ -35,7 +37,13 @@ export type CardEffect =
   | { kind: 'draw'; count: number; when?: Condition }
   | { kind: 'discard'; count: number; when?: Condition }
   | { kind: 'moveToBackstage'; count: number; when?: Condition }
-  | { kind: 'releaseBackstage'; count: number; when?: Condition };
+  | { kind: 'releaseBackstage'; count: number; when?: Condition }
+  /** 弃最多 max 张手牌，然后抽等量（队 C「重新编排」）。 */
+  | { kind: 'discardThenDrawSame'; max: number; when?: Condition }
+  /** 本回合下一张指定颜色的卡牌额外 +amount 固定分。 */
+  | { kind: 'nextCardScore'; amount: number; colors: Color[]; when?: Condition }
+  /** 本回合下一张指定颜色的卡牌使基础倍率额外 +amount。 */
+  | { kind: 'nextCardBaseMult'; amount: number; color: Color; when?: Condition };
 
 /** 打出费用。移入后台是"移动"，不是消耗。 */
 export type CardCost =
@@ -45,8 +53,12 @@ export type CardCost =
 /** 被动触发时机。执行器按枚举处理，数据只选择时机。 */
 export type PassiveTrigger =
   | 'turnStart'
+  | 'firstDraw'
+  | 'firstDiscard'
   | 'firstCardOfColorPlayed'
   | 'firstCardToBackstage'
+  | 'firstBackstageLeave'
+  | 'firstColorSwitch'
   | 'firstMultiplierGain'
   | 'firstCardNotOfColorPlayed'
   | 'onScoreSettlement';

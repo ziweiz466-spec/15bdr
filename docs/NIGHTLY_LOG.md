@@ -373,3 +373,20 @@ pm run check 全绿，34 项测试通过。
 
 **下一步**
 - 录入队 B/C/D 数据 → M1 战斗引擎。
+
+## 第十九轮（2026-11-13 01:34）四队角色数据入库
+
+**完成**
+- characters.json 新增队 B/C/D 共 15 名角色；ands.json 扩为四队。
+- cards.json 新增 19 张卡（15 张独特 + 4 张额外普通）。
+- 类型新增 colorPlayedAtLeast、irstDraw/firstDiscard/firstBackstageLeave/firstColorSwitch、
+extCardScore/nextCardBaseMult/discardThenDrawSame；校验器同步。
+- 队 C 额外卡「后台回收」与奖励卡重名，改名「后台轮转」，设计表已注明。
+- 测试增至 37 项：四队卡组 12/13/12/12 张与颜色 5-4-3 / 4-4-5 / 3-3-6 / 3-5-4 全部核对。
+
+**验证**
+- 
+pm run check 全绿。
+
+**下一步**
+- M1 战斗核心 T-401。
