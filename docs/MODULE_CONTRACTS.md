@@ -95,6 +95,21 @@ type Effect =
 
 约束：禁止函数、禁止 `eval`；新增效果必须同时在执行器与测试中登记。
 
+> 说明：上面 `CardDef` / `Effect` 仍是《灯渊》旧方案的字段（能量、攻击、格挡）。本作 v1.3 的卡牌字段（颜色、罕贵度、后台支援、得分效果）在 M0.5 一并重写；在那之前以 `GAME_DESIGN.md` 第 12 节为准，不得按旧字段建数据。
+
+本作确定需要的得分/区域效果族（M0.5 定稿）：
+
+```ts
+| { kind: 'scoreAdd'; amount: number }                  // 加算池 +n
+| { kind: 'baseMultiplierAdd'; amount: number }         // 基础倍率 +n（如基础强化 +0.2）
+| { kind: 'multiplier'; factor: number }                // 独立乘区因子（1+m，如 1.5 / 1.3）
+| { kind: 'moveToBackstage'; count: number; from: 'hand' | 'self' }  // 后台费用=移入，不消耗
+| { kind: 'draw'; amount: number }                      // 受手牌上限限制
+| { kind: 'discard'; amount: number }
+```
+
+`scoreAdd` 与 `baseMultiplierAdd` 进基础池；`multiplier` 必须作为独立乘区记录，不得并入基础倍率。
+
 ## 4. `src/game/enemies/`
 
 ```ts
@@ -250,16 +265,23 @@ export function teamBalance(chars: readonly CharacterDef[]): TeamBalance;
 ## 12. 得分结算 `src/game/scoring/`
 
 ```ts
-export interface ScorePart { source: string; kind: 'add' | 'mult'; value: number; note?: string; }
+export interface ScorePart {
+  source: string;
+  kind: 'add' | 'baseMult' | 'mult';  // add=加算池；baseMult=基础倍率增量；mult=独立乘区因子
+  value: number;                      // add: 分数；baseMult: 增量；mult: 因子(1+m)
+  note?: string;
+}
 export interface ScoreBreakdown {
-  base: number;            // 加算池
-  multiplier: number;      // 倍率乘积
-  total: number;           // floor(base * multiplier)
+  base: number;                       // 加算池
+  baseMultiplier: number;             // 1 + Σ baseMult 增量（基础强化、同源增量）
+  multipliers: readonly number[];     // 独立乘区因子（B/E 独特卡等），互相相乘
+  multiplier: number;                 // baseMultiplier × Π multipliers
+  total: number;                      // floor(base * multiplier)
   parts: readonly ScorePart[];
 }
 export function scorePerformance(state: CombatState): ScoreBreakdown;
 export function applyPerformance(state: CombatState): CombatState;
 ```
 
-`scorePerformance` 必须是纯函数且可解释；UI 展示 `parts`，测试断言逐项来源。倍率不设上限。
+`scorePerformance` 必须是纯函数且可解释；UI 展示 `parts`，测试断言逐项来源。倍率不设上限。基础倍率增量与独立乘区必须用不同 `kind`，禁止合并成一个加法池（DEC-112）。
 
