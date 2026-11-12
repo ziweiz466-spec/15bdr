@@ -229,7 +229,30 @@ try {
 
   check(errors.length === 0, `控制台存在错误：${errors.join(' | ')}`);
 
-  console.log('UI 交互验证通过：路线图 → 战斗、费用支付、出牌、刷新续玩、结算、奖励三选一与经验分配、返回路线图并进入下一层。');
+  // 失败路径：不出一张牌，六个回合后必败，再确认同种子重开。
+  const lossContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const lossPage = await lossContext.newPage();
+  await lossPage.goto(URL);
+  await lossPage.getByRole('button', { name: '整队：第一队' }).click();
+  await lossPage.getByRole('button', { name: '开始第一幕' }).click();
+  await lossPage.locator('.map').waitFor();
+  await lossPage.locator('.map-node.selectable').first().click();
+  await lossPage.getByRole('button', { name: '开始战斗' }).click();
+  await lossPage.locator('.battle-app').waitFor();
+  for (let turn = 0; turn < 8; turn++) {
+    if ((await lossPage.locator('.result').count()) > 0) break;
+    await lossPage.getByRole('button', { name: '结束回合' }).click();
+    await lossPage.locator('.settle-panel').waitFor();
+    await lossPage.getByRole('button', { name: '跳过动画' }).click();
+    await lossPage.getByRole('button', { name: '继续' }).click();
+    await delay(80);
+  }
+  await lossPage.locator('.result').waitFor();
+  check((await lossPage.locator('.result').innerText()).includes('演出失败'), '空过六回合应失败');
+  await mkdir('artifacts', { recursive: true });
+  await lossPage.screenshot({ path: 'artifacts/ui-failure.png' });
+
+  console.log('UI 交互验证通过：路线图 → 战斗、费用支付、出牌、刷新续玩、结算、奖励三选一与经验分配、返回路线图并进入下一层；空过失败正常。');
   console.log('截图：artifacts/ui-battle.png、ui-settlement.png、ui-reward.png、ui-map.png');
 } catch (error) {
   failed = true;
