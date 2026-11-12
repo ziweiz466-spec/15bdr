@@ -287,3 +287,17 @@ export function applyPerformance(state: CombatState): CombatState;
 
 `scorePerformance` 必须是纯函数且可解释；UI 展示 `parts`，测试断言逐项来源。倍率不设上限。基础倍率增量与独立乘区必须用不同 `kind`，禁止合并成一个加法池（DEC-112）。
 
+## 13. 战斗 UI `src/ui/`
+
+```ts
+export function mountApp(container: HTMLElement): void;
+```
+
+约束：
+
+- UI 只通过 `createCombat / playCard / endTurn / getCombatView / canPlay` 与引擎交互，不直接改写 `CombatState`。
+- UI 不参与规则计算；得分明细直接使用引擎的 `ScoreBreakdown`。
+- 显示用数据（卡牌文本、角色被动、敌人描述）只从 `src/content` 读取。
+- 交互验证走 `tools/ui-check.mjs`（真实 Chrome 无头），不把截图当作功能验证。
+- 生产构建前必须通过 `tsc --noEmit`。
+

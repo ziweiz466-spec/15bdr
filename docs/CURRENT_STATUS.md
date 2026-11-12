@@ -1,24 +1,23 @@
 # 当前状态 — CURRENT STATUS
 
-- 更新时间：2026-11-13 01:36（Asia/Shanghai）
-- 阶段：**M1 战斗核心引擎已落地**（无 UI）
-- 阻塞：DEC-126/127/129/130（地图/商店/事件/Boss，不阻塞战斗核心）
-- 预算：11 月账本口径约 ¥43.84（≈US$6.1，约 30%，余额 ¥11.97）；事件流口径 ¥19.81，两者差异待核对。未达预警线。
+- 更新时间：2026-11-13 02:15（Asia/Shanghai）
+- 阶段：**M1 战斗 UI 原型可用**（可真实点击游玩单场战斗，尚无连续 3 场与奖励）
+- 阻塞：DEC-126/127/129/130（地图/商店/事件/Boss，不阻塞战斗）；DEC-135（数值过易，待用户定方向）
+- 预算：11 月账本口径约 ¥43.84（≈US$6.1，约 30%，余额 ¥11.97）；事件流口径 ¥19.81，差异待核对；未达预警线
 
-## 本轮完成（M1 战斗核心）
+## 本轮完成（M1 战斗 UI）
 
-- `src/game/combat/types.ts`：`CombatState`、`CombatConfig`、`PlayOptions`、`ScoreBreakdown`、`CombatView`。
-- `src/game/combat/engine.ts`：
-  - 四阶段：玩家出牌 → 结束回合 → 演奏结算 → 敌人/下一回合；种子洗牌、抽 5、手牌上限 10、弃牌堆洗回。
-  - 后台 LIFO、上限 10；解放进弃牌堆；设备障碍离场 -10 并进入 `spent`（不再循环）。
-  - 效果：`score/baseMult/mult/draw/discard/moveToBackstage/releaseBackstage/discardThenDrawSame/nextCardScore/nextCardBaseMult`。
-  - 条件：出牌数、颜色、后台进入/离开、手牌数、本张牌是否移动/解放、not/all/any。
-  - 被动按队伍左→右触发，支持每回合一次；结算被动在演奏阶段按角色顺序执行。
-  - 敌人：战斗开始障碍/降上限、指定回合塞错拍、回合开始障碍、随机弃手牌、首次抽牌/倍率/进后台/黄卡塞牌。
-  - 结算：`floor(max(0, base + 卡牌分 + 被动分 - 惩罚) × 基础倍率 × Π独立倍率)`；胜/败判定与 `lastBreakdown` 明细。
-- `tests/combat.test.ts` 17 项 + `tests/sim.test.ts` 3 项：初始化确定性、出牌与费用、被动每回合一次、洗牌、障碍惩罚、敌人塞牌、胜负、视图隔离、可配置规则、96 场冒烟。
-- `src/game/testharness.ts`：4 个固定场景、按 cardId 出牌、快照、重置；`tests/harness.test.ts` 6 项（含可复现与终局）。
-- `npm run check` 全绿，**63 项测试**通过；生产构建通过。
+- `index.html` / `src/main.ts` 改为游戏入口；`src/ui/app.ts` 实现开始页、战斗页、结算动画、结果页。
+- 布局按 `docs/UI_DESIGN.md`：顶部敌人与进度、五人记分板、中央舞台、底部手牌、左下后台堆叠、右下抽牌/弃牌堆。
+- 交互：
+  - 选择乐队与敌人、输入种子、开始战斗。
+  - 点手牌选中；带费用卡牌再点其他手牌作为费用，费用不足时打出按钮禁用并提示。
+  - 打出后刷新手牌/后台/分数，被动触发时对应角色与记分板闪光。
+  - 结束回合弹出逐行结算动画，可跳过；显示基础分、卡牌/被动加分、惩罚、加算池、基础倍率、独立倍率与本次总分。
+  - 后台/抽牌堆/弃牌堆点击展开列表；胜负结果页可相同种子重开或返回选择。
+- `tools/ui-check.mjs` + `npm run ui:check`：用本机 Chrome 无头真实执行选队、出牌、费用支付、结算、进入第 2 回合、连续结束回合到胜利结果页；控制台零错误。截图输出到 `artifacts/`（已 gitignore）。
+- 修复：结束回合时清除旧选中，避免下一回合引用已弃手牌报错；结算总分初始显示 “—”。
+- 测试：63 项全部通过；`npm run check` 全绿；生产构建通过。
 
 ## 需要用户决定（DEC-135）
 
@@ -27,15 +26,17 @@
 
 ## 已知缺口
 
-- 无战斗 UI；遗物数据尚未接入引擎；`PlayedCard.scoreDelta` 暂恒为 0；`discardThenDrawSame` 目前自动选择，UI 需支持选择。
-- 地图、商店、事件、Boss 特殊规则未实现。
+- 遗物已入库但尚未接入引擎（`CombatConfig.relics` 未生效）。
+- 需要选择弃牌的效果目前自动选最左侧手牌；UI 尚未提供弃牌目标选择。
+- 战斗之外（地图/队伍/奖励/商店/篝火）尚未实现；连续 3 场与奖励未实现。
+- `PlayedCard.scoreDelta` 暂恒为 0；升级等级字段语义待统一（当前按 `levels` 直接加基础分）。
 
 ## 下一步
 
-1. T-409：最小可操作战斗 UI（含出牌/结束回合/后台/明细），并做真实交互验证。
-2. T-411：扩到 1000 场模拟，输出胜率/回合分布，供 DEC-135 定数值。
-3. T-306/T-307：存档隔离与 Playwright（UI 落地后）。
+1. T-410：连续 3 场战斗 + 奖励三选一 + 失败重开，先做最短闭环。
+2. T-411：扩到 1000 场模拟，输出各敌人胜率/回合分布，供 DEC-135 定数。
+3. T-306：StoragePort 存档隔离；随后接遗物。
 
 ## 恢复方式
 
-按 `AGENTS.md` → `ENGINEERING_PRINCIPLES.md` → 本文件 → `TASK_BOARD.md` 恢复；先跑 `npm run check`。
+按 `AGENTS.md` → `docs/ENGINEERING_PRINCIPLES.md` → 本文档 → `TASK_BOARD.md` 恢复；先跑 `npm run check`，再跑 `npm run ui:check`。

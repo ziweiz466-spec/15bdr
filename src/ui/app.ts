@@ -1,0 +1,601 @@
+/**
+ * 战斗界面原型（M1）。仅通过引擎公开接口读取状态、发送命令。
+ * 布局参考 docs/UI_DESIGN.md。
+ */
+import { content } from '../content';
+import { createCombat, endTurn, playCard } from '../game/combat/engine';
+import type { CombatState, ScoreBreakdown } from '../game/combat/types';
+import type {
+  BandDef,
+  BandId,
+  CardDef,
+  CharacterDef,
+  EnemyDef,
+} from '../game/data/types';
+
+const cardById = new Map(content.cards.map((card) => [card.id, card]));
+const charById = new Map(content.characters.map((char) => [char.id, char]));
+const enemyById = new Map(content.enemies.map((enemy) => [enemy.id, enemy]));
+const bandById = new Map(content.bands.map((band) => [band.id, band]));
+
+const KIND_LABEL: Record<string, string> = {
+  normal: '普通',
+  elite: '精英',
+  boss: '首领',
+};
+
+const COLOR_LABEL: Record<string, string> = {
+  red: '红',
+  yellow: '黄',
+  blue: '蓝',
+  colorless: '无色',
+};
+
+function card(id: string): CardDef {
+  const found = cardById.get(id);
+  if (!found) throw new Error(`未知卡牌 ${id}`);
+  return found;
+}
+
+function character(id: string): CharacterDef {
+  const found = charById.get(id);
+  if (!found) throw new Error(`未知角色 ${id}`);
+  return found;
+}
+
+function band(id: BandId): BandDef {
+  const found = bandById.get(id);
+  if (!found) throw new Error(`未知乐队 ${id}`);
+  return found;
+}
+
+function enemy(id: string): EnemyDef {
+  const found = enemyById.get(id);
+  if (!found) throw new Error(`未知敌人 ${id}`);
+  return found;
+}
+
+function el<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  className?: string,
+  text?: string,
+): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+let root: HTMLElement;
+let combat: CombatState | null = null;
+let selectedUid: string | null = null;
+let targets: string[] = [];
+let seed = 6;
+let bandId: BandId = 'b1';
+let enemyId = 'enemy-practice-room';
+let toastTimer: number | undefined;
+
+export function mountApp(container: HTMLElement): void {
+  root = container;
+  renderSetup();
+}
+
+/** ---- 开始界面 ---- */
+
+function renderSetup(): void {
+  root.innerHTML = '';
+  const wrap = el('main', 'setup');
+
+  const header = el('header', 'setup-head');
+  header.append(
+    el('p', 'eyebrow', 'ROGUELIKE DECKBUILDER · 原型 M1'),
+    el('h1', 'setup-title', '15块组乐队'),
+    el('p', 'setup-sub', '用十五块钱组一支五人乐队，在六回合内演到目标分。'),
+  );
+
+  const controls = el('section', 'setup-controls');
+  const seedLabel = el('label', 'field', '种子');
+  const seedInput = el('input', 'seed-input') as HTMLInputElement;
+  seedInput.type = 'number';
+  seedInput.value = String(seed);
+  seedInput.addEventListener('change', () => {
+    seed = Number(seedInput.value) || 0;
+  });
+  seedLabel.append(seedInput);
+
+  const bandLabel = el('div', 'field field-wide', '选择乐队（总价 15）');
+  const bandGrid = el('div', 'band-grid');
+  for (const b of content.bands) {
+    const button = el('button', 'band-card') as HTMLButtonElement;
+    button.type = 'button';
+    button.dataset.band = b.id;
+    if (b.id === bandId) button.classList.add('active');
+    const chars = b.characterIds.map(character);
+    const price = chars.reduce((sum, c) => sum + c.price, 0);
+    const base = chars.reduce((sum, c) => sum + c.baseScore, 0);
+    button.innerHTML = `
+      <span class="band-name">${b.name}</span>
+      <span class="band-meta">总价 ${price} · 基础分 ${base}</span>
+      <span class="band-chars">${chars.map((c) => c.letter).join(' · ')}</span>
+      <span class="band-passives">${chars.map((c) => `${c.letter}：${c.passive.text}`).join('<br>')}</span>
+    `;
+    button.addEventListener('click', () => {
+      bandId = b.id;
+      renderSetup();
+    });
+    bandGrid.append(button);
+  }
+  bandLabel.append(bandGrid);
+
+  const enemyLabel = el('label', 'field', '敌人');
+  const select = el('select', 'enemy-select') as HTMLSelectElement;
+  for (const kind of ['normal', 'elite', 'boss']) {
+    const group = el('optgroup') as HTMLOptGroupElement;
+    group.label = KIND_LABEL[kind] ?? kind;
+    for (const e of content.enemies.filter((item) => item.kind === kind)) {
+      const option = el('option') as HTMLOptionElement;
+      option.value = e.id;
+      option.textContent = `${e.name}（目标 ${e.targetScore} · ${e.turnLimit} 回合）`;
+      if (e.id === enemyId) option.selected = true;
+      group.append(option);
+    }
+    select.append(group);
+  }
+  select.addEventListener('change', () => {
+    enemyId = select.value;
+  });
+  enemyLabel.append(select);
+
+  const start = el('button', 'primary big', '开始战斗') as HTMLButtonElement;
+  start.type = 'button';
+  start.addEventListener('click', () => {
+    combat = createCombat({ seed, bandId, enemyId });
+    selectedUid = null;
+    targets = [];
+    renderBattle();
+  });
+
+  controls.append(seedLabel, enemyLabel, bandLabel, start);
+  wrap.append(header, controls);
+  root.append(wrap);
+}
+
+/** ---- 战斗界面 ---- */
+
+function renderBattle(): void {
+  const state = combat;
+  if (!state) {
+    renderSetup();
+    return;
+  }
+  const b = band(state.bandId);
+  const e = enemy(state.enemyId);
+  const chars = b.characterIds.map(character);
+
+  root.innerHTML = '';
+  const app = el('div', 'battle-app');
+
+  // 顶部：敌人与进度
+  const top = el('header', 'battle-top');
+  const enemyBox = el('div', 'enemy-box');
+  enemyBox.innerHTML = `
+    <div class="enemy-title">
+      <span class="enemy-kind ${e.kind}">${KIND_LABEL[e.kind] ?? e.kind}</span>
+      <h2>${e.name}</h2>
+    </div>
+    <p class="enemy-text">${e.text}</p>
+  `;
+  const progress = el('div', 'progress-box');
+  const pct = Math.min(100, Math.round((state.totalScore / state.targetScore) * 100));
+  progress.innerHTML = `
+    <div class="turn-line">第 <strong>${state.turn}</strong> / ${state.turnLimit} 回合</div>
+    <div class="score-line"><strong>${state.totalScore}</strong><span> / ${state.targetScore}</span></div>
+    <div class="score-bar"><i style="width:${pct}%"></i></div>
+  `;
+  top.append(enemyBox, progress);
+
+  // 记分板
+  const board = el('section', 'scoreboard');
+  for (const c of chars) {
+    const chip = el('div', 'chip');
+    chip.dataset.char = c.id;
+    chip.innerHTML = `
+      <span class="chip-letter">${c.letter}</span>
+      <span class="chip-name">${c.displayName}</span>
+      <span class="chip-score">${baseOf(state, c)}</span>
+    `;
+    board.append(chip);
+  }
+
+  // 中央舞台
+  const stage = el('section', 'stage');
+  for (const c of chars) {
+    const cardNode = el('article', 'char-card');
+    cardNode.dataset.char = c.id;
+    cardNode.innerHTML = `
+      <div class="char-letter">${c.letter}</div>
+      <h3>${c.displayName}</h3>
+      <div class="char-art" aria-hidden="true"><span>♪</span></div>
+      <p class="char-passive">${c.passive.text}</p>
+      <div class="char-score"><span>${baseOf(state, c)}</span><small>基础表演分</small></div>
+      <div class="char-attrs">
+        <span class="attr red" title="表现力">${c.attrs.red}</span>
+        <span class="attr yellow" title="节奏感">${c.attrs.yellow}</span>
+        <span class="attr blue" title="协调性">${c.attrs.blue}</span>
+      </div>
+    `;
+    stage.append(cardNode);
+  }
+
+  // 底部：后台 + 手牌 + 牌堆
+  const bottom = el('div', 'battle-bottom');
+  const backstage = el('aside', 'backstage-zone');
+  const bsCount = el('div', 'zone-head');
+  bsCount.innerHTML = `<span>后台</span><span>${state.backstage.length} / ${state.backstageCap}</span>`;
+  const stack = el('div', 'backstage-stack');
+  const shown = state.backstage.slice(-5);
+  shown.forEach((inst, index) => {
+    const def = card(inst.cardId);
+    const mini = el('button', 'mini-card') as HTMLButtonElement;
+    mini.type = 'button';
+    mini.style.bottom = `${index * 16}px`;
+    mini.style.zIndex = String(index + 1);
+    mini.innerHTML = `<span class="mini-color ${def.color}"></span><span>${def.name}</span>`;
+    mini.addEventListener('click', () =>
+      openList('后台（顶部在最上）', [...state.backstage].reverse()),
+    );
+    stack.append(mini);
+  });
+  if (state.backstage.length === 0) {
+    stack.append(el('p', 'empty-hint', '空'));
+  }
+  backstage.append(bsCount, stack);
+
+  const handZone = el('section', 'hand-zone');
+  const handHead = el('div', 'hand-head');
+  handHead.innerHTML = `<span>手牌 ${state.hand.length} / ${state.handLimit}</span><span>出牌 ${state.stats.cardsPlayed}${state.maxPlaysPerTurn === null ? '' : ` / ${state.maxPlaysPerTurn}`}</span>`;
+  const hand = el('div', 'hand');
+  for (const inst of state.hand) {
+    const def = card(inst.cardId);
+    const cardButton = el('button', 'card') as HTMLButtonElement;
+    cardButton.type = 'button';
+    cardButton.dataset.uid = inst.uid;
+    if (inst.uid === selectedUid) cardButton.classList.add('selected');
+    if (targets.includes(inst.uid)) cardButton.classList.add('target');
+    cardButton.classList.add(`color-${def.color}`, `rarity-${def.rarity}`);
+    cardButton.innerHTML = `
+      <span class="card-cost">${costLabel(def)}</span>
+      <span class="card-color">${COLOR_LABEL[def.color] ?? def.color}</span>
+      <span class="card-name">${def.name}</span>
+      <span class="card-text">${def.text}</span>
+    `;
+    cardButton.addEventListener('click', () => onHandClick(inst.uid));
+    hand.append(cardButton);
+  }
+  if (state.hand.length === 0) {
+    hand.append(el('p', 'empty-hint', '手牌已空，结束回合抽新牌。'));
+  }
+
+  const detail = el('div', 'card-detail');
+  const selectedInst = selectedUid
+    ? state.hand.find((item) => item.uid === selectedUid)
+    : undefined;
+  const selectedDef = selectedInst ? card(selectedInst.cardId) : null;
+  if (selectedDef) {
+    const need = moveCost(selectedDef);
+    const extra =
+      need > 0
+        ? ` · 费用：将 ${need} 张其他手牌置入后台（已选 ${targets.filter((t) => t !== selectedUid).length}）`
+        : '';
+    detail.textContent = `${selectedDef.name}：${selectedDef.text}${extra}`;
+  } else {
+    detail.textContent = '点击手牌查看效果；带费用的牌需再点其他手牌作为费用。';
+  }
+
+  const playRow = el('div', 'play-row');
+  const play = el('button', 'primary', '打出卡牌') as HTMLButtonElement;
+  play.type = 'button';
+  const need = selectedDef ? moveCost(selectedDef) : 0;
+  const selectedTargets = targets.filter((uid) => uid !== selectedUid).length;
+  play.disabled = !selectedDef || selectedTargets < need;
+  play.addEventListener('click', () => {
+    const def = selectedDef;
+    if (!def) return;
+    if (selectedTargets < need) {
+      toast(`还需要选择 ${need - selectedTargets} 张手牌作为费用`);
+      return;
+    }
+    playSelected();
+  });
+
+  const end = el('button', 'secondary', '结束回合') as HTMLButtonElement;
+  end.type = 'button';
+  end.addEventListener('click', handleEndTurn);
+
+  playRow.append(play, end);
+  handZone.append(handHead, hand, detail, playRow);
+
+  const piles = el('aside', 'piles');
+  const drawButton = el('button', 'pile') as HTMLButtonElement;
+  drawButton.type = 'button';
+  drawButton.innerHTML = `<span class="pile-count">${state.drawPile.length}</span><span>抽牌堆</span>`;
+  drawButton.addEventListener('click', () => openList('抽牌堆（顺序）', state.drawPile));
+  const discardButton = el('button', 'pile') as HTMLButtonElement;
+  discardButton.type = 'button';
+  discardButton.innerHTML = `<span class="pile-count">${state.discard.length}</span><span>弃牌堆</span>`;
+  discardButton.addEventListener('click', () => openList('弃牌堆', state.discard));
+  piles.append(drawButton, discardButton);
+  const seedNote = el('p', 'seed-note', `种子 ${state.seed}`);
+  piles.append(seedNote);
+
+  bottom.append(backstage, handZone, piles);
+  app.append(top, board, stage, bottom);
+  root.append(app);
+}
+
+function baseOf(state: CombatState, c: CharacterDef): number {
+  return c.baseScore + (state.levels[c.id] ?? 0);
+}
+
+function moveCost(def: CardDef): number {
+  return def.cost.kind === 'moveHandToBackstage' ? def.cost.count : 0;
+}
+
+function costLabel(def: CardDef): string {
+  return def.cost.kind === 'moveHandToBackstage' ? `移${def.cost.count}` : '—';
+}
+
+function onHandClick(uid: string): void {
+  if (!combat) return;
+  if (selectedUid === uid) {
+    selectedUid = null;
+    targets = [];
+    renderBattle();
+    return;
+  }
+  if (selectedUid) {
+    const selectedCard = combat.hand.find((item) => item.uid === selectedUid);
+    const def = selectedCard ? card(selectedCard.cardId) : null;
+    const need = def ? moveCost(def) : 0;
+    if (need > 0 && !targets.includes(uid)) {
+      const chosen = targets.filter((t) => t !== selectedUid);
+      if (chosen.length >= need) {
+        toast(`这张牌只需要 ${need} 张手牌作为费用`);
+        return;
+      }
+      targets = [...targets, uid];
+      renderBattle();
+      return;
+    }
+    if (targets.includes(uid)) {
+      targets = targets.filter((t) => t !== uid);
+      renderBattle();
+      return;
+    }
+  }
+  selectedUid = uid;
+  targets = [];
+  renderBattle();
+}
+
+function playSelected(): void {
+  const state = combat;
+  if (!state || !selectedUid) return;
+  const beforeLog = state.log.length;
+  const uid = selectedUid;
+  const result = playCard(state, uid, { moveUids: targets });
+  if (!result.ok) {
+    toast(result.error ?? '无法打出');
+    return;
+  }
+  selectedUid = null;
+  targets = [];
+  renderBattle();
+  flashPassives(state, beforeLog);
+}
+
+function flashPassives(state: CombatState, from: number): void {
+  const names = new Set<string>();
+  for (const line of state.log.slice(from)) {
+    const match = /被动(?:触发|结算)：(.+?)「/.exec(line);
+    if (match?.[1]) names.add(match[1]);
+  }
+  if (names.size === 0) return;
+  for (const node of root.querySelectorAll<HTMLElement>('[data-char]')) {
+    const id = node.dataset.char;
+    if (!id) continue;
+    const c = charById.get(id);
+    if (c && names.has(c.displayName)) {
+      node.classList.add('flash');
+      window.setTimeout(() => node.classList.remove('flash'), 1300);
+    }
+  }
+}
+
+/** ---- 回合结束与结算动画 ---- */
+
+function handleEndTurn(): void {
+  const state = combat;
+  if (!state || state.phase !== 'player') return;
+  selectedUid = null;
+  targets = [];
+  const turnNo = state.turn;
+  endTurn(state);
+  const breakdown = state.lastBreakdown;
+  if (!breakdown) {
+    renderBattle();
+    return;
+  }
+  showSettlement(breakdown, turnNo, () => {
+    if (state.phase === 'won' || state.phase === 'lost') renderResult();
+    else renderBattle();
+  });
+}
+
+function showSettlement(
+  breakdown: ScoreBreakdown,
+  turnNo: number,
+  done: () => void,
+): void {
+  const state = combat;
+  if (!state) return;
+  const b = band(state.bandId);
+  const chars = b.characterIds.map(character);
+
+  const overlay = el('div', 'overlay settlement-overlay');
+  const panel = el('div', 'settle-panel');
+  const head = el('div', 'settle-head');
+  head.innerHTML = `<p class="eyebrow">第 ${turnNo} 回合 · 演奏结算</p><h2>演出结算</h2>`;
+  const rows = el('div', 'settle-rows');
+  const totalLine = el('div', 'settle-total');
+  totalLine.innerHTML = `<span>本次演奏</span><strong>—</strong>`;
+  const actions = el('div', 'settle-actions');
+  const skip = el('button', 'secondary', '跳过动画') as HTMLButtonElement;
+  skip.type = 'button';
+  const next = el('button', 'primary hidden', '继续') as HTMLButtonElement;
+  next.type = 'button';
+  actions.append(skip, next);
+  panel.append(head, rows, totalLine, actions);
+  overlay.append(panel);
+  document.body.append(overlay);
+
+  const steps: { label: string; value: string; kind?: 'mult' | 'total' | 'char' }[] = [];
+  for (const c of chars) {
+    const entry = breakdown.perCharacter.find((item) => item.characterId === c.id);
+    steps.push({
+      label: `${c.letter} · ${c.displayName}`,
+      value: `+${entry?.baseScore ?? 0}`,
+      kind: 'char',
+    });
+  }
+  steps.push({ label: '基础分合计', value: `${breakdown.base}` });
+  if (breakdown.cardScore !== 0) steps.push({ label: '卡牌加分', value: `+${breakdown.cardScore}` });
+  if (breakdown.passiveScore !== 0)
+    steps.push({ label: '被动加分', value: `+${breakdown.passiveScore}` });
+  if (breakdown.penalty !== 0) steps.push({ label: '惩罚', value: `-${breakdown.penalty}` });
+  steps.push({ label: '加算池', value: `${breakdown.addPool}` });
+  steps.push({ label: '基础倍率', value: `× ${breakdown.baseMultiplier.toFixed(2)}`, kind: 'mult' });
+  let running = breakdown.baseMultiplier;
+  breakdown.multipliers.forEach((m, i) => {
+    running *= m;
+    steps.push({ label: `独立倍率 ${i + 1}`, value: `× ${m.toFixed(2)}`, kind: 'mult' });
+  });
+
+  let revealed = 0;
+  let timers: number[] = [];
+  let finished = false;
+
+  const rowNodes: HTMLElement[] = steps.map((step) => {
+    const row = el('div', `settle-row ${step.kind ?? ''}`);
+    row.innerHTML = `<span>${step.label}</span><strong>${step.value}</strong>`;
+    row.classList.add('hidden');
+    rows.append(row);
+    return row;
+  });
+
+  const revealAll = (): void => {
+    for (const row of rowNodes) row.classList.remove('hidden');
+    revealed = steps.length;
+    forwardTotal();
+  };
+
+  const forwardTotal = (): void => {
+    totalLine.querySelector('strong')!.textContent = String(breakdown.total);
+    totalLine.classList.add('pop');
+    skip.classList.add('hidden');
+    next.classList.remove('hidden');
+    finished = true;
+  };
+
+  const step = (): void => {
+    if (finished) return;
+    if (revealed < rowNodes.length) {
+      rowNodes[revealed]?.classList.remove('hidden');
+      revealed++;
+      timers.push(window.setTimeout(step, 260));
+    } else {
+      forwardTotal();
+    }
+  };
+
+  skip.addEventListener('click', () => {
+    timers.forEach((t) => window.clearTimeout(t));
+    timers = [];
+    revealAll();
+  });
+  next.addEventListener('click', () => {
+    overlay.remove();
+    done();
+  });
+
+  timers.push(window.setTimeout(step, 180));
+}
+
+/** ---- 结果界面 ---- */
+
+function renderResult(): void {
+  const state = combat;
+  if (!state) {
+    renderSetup();
+    return;
+  }
+  const won = state.phase === 'won';
+  root.innerHTML = '';
+  const wrap = el('main', 'result');
+  wrap.innerHTML = `
+    <p class="eyebrow">${won ? '演出成功' : '演出失败'}</p>
+    <h1 class="${won ? 'win' : 'lose'}">${won ? '达到目标分！' : '回合耗尽'}</h1>
+    <p class="result-score">${state.totalScore} <span>/ ${state.targetScore}</span></p>
+    <p class="result-meta">${enemy(state.enemyId).name} · 第 ${state.turn} 回合结束 · 种子 ${state.seed}</p>
+  `;
+  const actions = el('div', 'result-actions');
+  const again = el('button', 'primary', '相同种子再来一次') as HTMLButtonElement;
+  again.type = 'button';
+  again.addEventListener('click', () => {
+    combat = createCombat({ seed: state.seed, bandId: state.bandId, enemyId: state.enemyId });
+    selectedUid = null;
+    targets = [];
+    renderBattle();
+  });
+  const back = el('button', 'secondary', '返回选择') as HTMLButtonElement;
+  back.type = 'button';
+  back.addEventListener('click', renderSetup);
+  actions.append(again, back);
+  wrap.append(actions);
+  root.append(wrap);
+}
+
+/** ---- 通用：牌堆/后台列表 ---- */
+
+function openList(title: string, cards: { cardId: string }[]): void {
+  const overlay = el('div', 'overlay');
+  const panel = el('div', 'list-panel');
+  const head = el('div', 'list-head');
+  head.innerHTML = `<h2>${title}</h2><span>${cards.length} 张</span>`;
+  const body = el('div', 'list-body');
+  if (cards.length === 0) body.append(el('p', 'empty-hint', '空'));
+  for (const inst of cards) {
+    const def = card(inst.cardId);
+    const row = el('div', 'list-row');
+    row.innerHTML = `<span class="mini-color ${def.color}"></span><span class="list-name">${def.name}</span><span class="list-text">${def.text}</span>`;
+    body.append(row);
+  }
+  const close = el('button', 'primary', '关闭') as HTMLButtonElement;
+  close.type = 'button';
+  close.addEventListener('click', () => overlay.remove());
+  panel.append(head, body, close);
+  overlay.append(panel);
+  overlay.addEventListener('click', (event) => {
+    if (event.target === overlay) overlay.remove();
+  });
+  document.body.append(overlay);
+}
+
+function toast(message: string): void {
+  const existing = document.querySelector('.toast');
+  existing?.remove();
+  const node = el('div', 'toast', message);
+  document.body.append(node);
+  window.clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => node.remove(), 2200);
+}

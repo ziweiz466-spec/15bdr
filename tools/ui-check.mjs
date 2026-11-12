@@ -1,0 +1,139 @@
+/**
+ * 真实浏览器交互验证：启动构建产物预览，用本机 Chrome 无头模式走一遍
+ * 选择乐队 → 开始战斗 → 选择带费用卡牌并支付 → 出牌 → 结束回合 → 跳过结算。
+ * 失败时以非零码退出。
+ */
+import { spawn } from 'node:child_process';
+import { mkdir } from 'node:fs/promises';
+import { setTimeout as delay } from 'node:timers/promises';
+import { chromium } from 'playwright-core';
+
+const PORT = 4173;
+const URL = `http://127.0.0.1:${PORT}/`;
+const CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+
+const preview = spawn(
+  'cmd.exe',
+  ['/c', `npx vite preview --port ${PORT} --strictPort --host 127.0.0.1`],
+  { stdio: 'ignore', windowsHide: true },
+);
+
+let browser;
+const errors = [];
+let failed = false;
+
+function check(condition, message) {
+  if (!condition) throw new Error(`断言失败：${message}`);
+}
+
+try {
+  let ready = false;
+  for (let i = 0; i < 60; i++) {
+    try {
+      const response = await fetch(URL);
+      if (response.ok) {
+        ready = true;
+        break;
+      }
+    } catch {
+      // 继续等待
+    }
+    await delay(250);
+  }
+  check(ready, '预览服务器未启动');
+
+  browser = await chromium.launch({ executablePath: CHROME, headless: true });
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  page.on('pageerror', (error) => errors.push(String(error)));
+
+  await page.goto(URL, { waitUntil: 'networkidle' });
+  check((await page.title()) === '15块组乐队', '页面标题应为《15块组乐队》');
+
+  await page.getByRole('button', { name: '开始战斗' }).click();
+  await page.locator('.battle-app').waitFor();
+
+  check((await page.locator('.char-card').count()) === 5, '舞台应有 5 名角色');
+  check((await page.locator('.chip').count()) === 5, '记分板应有 5 个位置');
+
+  const cards = page.locator('.hand .card');
+  const handBefore = await cards.count();
+  check(handBefore === 5, `开局手牌应为 5 张，实际 ${handBefore}`);
+
+  // 找到一张带“置入后台”费用的牌，再选另一张作为费用。
+  let costIndex = -1;
+  for (let i = 0; i < handBefore; i++) {
+    const cost = await cards.nth(i).locator('.card-cost').innerText();
+    if (cost.startsWith('移')) {
+      costIndex = i;
+      break;
+    }
+  }
+  check(costIndex >= 0, '手牌中未找到带费用的卡牌');
+
+  await cards.nth(costIndex).click();
+  await page.locator('.card.selected').waitFor();
+  const targetIndex = costIndex === 0 ? 1 : 0;
+  await cards.nth(targetIndex).click();
+  check((await page.locator('.card.target').count()) === 1, '应有一张牌被标记为费用');
+  check(await page.getByRole('button', { name: '打出卡牌' }).isEnabled(), '费用足够时应可出牌');
+
+  await page.getByRole('button', { name: '打出卡牌' }).click();
+  const handAfter = await page.locator('.hand .card').count();
+  check(handAfter < handBefore, `出牌后手牌应减少，实际 ${handAfter}`);
+  check(
+    (await page.locator('.backstage-zone .mini-card').count()) === 1,
+    '后台应出现 1 张费用牌',
+  );
+
+  // 结束回合 → 结算动画 → 跳过 → 进入第 2 回合。
+  await page.getByRole('button', { name: '结束回合' }).click();
+  await page.locator('.settle-panel').waitFor();
+  await mkdir('artifacts', { recursive: true });
+  await delay(450);
+  await page.screenshot({ path: 'artifacts/ui-settlement.png' });
+  await page.getByRole('button', { name: '跳过动画' }).click();
+  await page.getByRole('button', { name: '继续' }).waitFor();
+  const totalText = await page.locator('.settle-total strong').innerText();
+  check(Number(totalText) > 0, `结算总分应为正数，实际 ${totalText}`);
+  await page.getByRole('button', { name: '继续' }).click();
+  await page.locator('.battle-app').waitFor();
+  check(
+    (await page.locator('.turn-line').innerText()).includes('第 2'),
+    '结算后应进入第 2 回合',
+  );
+
+  await mkdir('artifacts', { recursive: true });
+  await page.screenshot({ path: 'artifacts/ui-battle.png', fullPage: true });
+
+  // 选中一张牌后直接结束回合：验证旧选择不会在下一回合报错。
+  await page.locator('.hand .card').first().click();
+  check((await page.locator('.card.selected').count()) === 1, '点击手牌应进入选中态');
+
+  // 连续结束回合并跳过结算，验证胜利结算界面。
+  for (let i = 0; i < 8; i++) {
+    if ((await page.locator('.result').count()) > 0) break;
+    await page.getByRole('button', { name: '结束回合' }).click();
+    await page.locator('.settle-panel').waitFor();
+    await page.getByRole('button', { name: '跳过动画' }).click();
+    await page.getByRole('button', { name: '继续' }).click();
+  }
+  await page.locator('.result').waitFor();
+  const resultTitle = await page.locator('.result h1').innerText();
+  check(resultTitle.includes('目标分') || resultTitle.includes('回合耗尽'), '结果页应显示胜负');
+  await page.screenshot({ path: 'artifacts/ui-result.png' });
+
+  check(errors.length === 0, `控制台存在错误：${errors.join(' | ')}`);
+
+  console.log('UI 交互验证通过：5 角色、5 手牌、费用支付、出牌、结算、进入第 2 回合、胜负结果页。');
+  console.log('截图：artifacts/ui-battle.png、ui-settlement.png、ui-result.png');
+} catch (error) {
+  failed = true;
+  console.error(error instanceof Error ? error.message : error);
+} finally {
+  await browser?.close().catch(() => {});
+  preview.kill();
+  process.exit(failed ? 1 : 0);
+}
