@@ -206,16 +206,18 @@ try {
 
   const poolBefore = Number(await page.locator('.exp-head strong').innerText());
   check(poolBefore > 0, `第一场胜利后经验池应大于 0，实际 ${poolBefore}`);
-  const plus = page.locator('.exp-plus:not([disabled])').first();
-  await plus.click();
-  await delay(150);
-  const poolAfter = Number(await page.locator('.exp-head strong').innerText());
-  check(poolAfter === poolBefore - 1, `分配 1 点经验后经验池应减少，实际 ${poolBefore} → ${poolAfter}`);
-  check((await page.locator('.exp-progress').first().innerText()).includes('1/2'), '首次分配应显示 1/2 进度');
   await mkdir('artifacts', { recursive: true });
   await page.screenshot({ path: 'artifacts/ui-reward.png' });
   await rewardCards.first().click();
   await page.locator('.map').waitFor();
+  check((await page.locator('.exp-panel').count()) === 1, '未分配的经验应带到路线图');
+  check((await page.locator('.exp-progress').first().innerText()).includes('0/2'), '首次分配前应显示 0/2 进度');
+  await page.locator('.exp-plus:not([disabled])').first().click();
+  await delay(150);
+  check((await page.locator('.map').count()) === 1, '路线图分配经验后不应跳到其他页面');
+  check((await page.locator('.exp-panel').count()) === 0, '经验分配完后路线图面板应收起');
+  const mapMeta = await page.locator('.map-meta').innerText();
+  check(mapMeta.includes('经验池 0'), `路线图分配后经验池应归零，实际：${mapMeta}`);
   await mkdir('artifacts', { recursive: true });
   await page.screenshot({ path: 'artifacts/ui-map.png', fullPage: true });
   await page.locator('.map-node.selectable').first().click();

@@ -946,7 +946,8 @@ function buildExpPanel(run: RunState, characterIds: readonly string[]): HTMLElem
       const result = allocateExp(run as RunState, charId, 1);
       if (result.ok) {
         persist();
-        renderReward();
+        if (run.phase === 'map') renderMap();
+        else renderReward();
       }
     });
 
