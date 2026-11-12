@@ -112,7 +112,8 @@ export function createCombat(config: CombatConfig): CombatState {
     onceFlags: {},
     enemyFlags: {},
     heroFlags: {},
-    backstageCap: config.backstageCap ?? BASE_BACKSTAGE_CAP,
+    backstageCap:
+      (config.backstageCap ?? BASE_BACKSTAGE_CAP) + relicBackstageCapBonus(config.relics ?? []),
     drawPerTurn: config.drawPerTurn ?? DRAW_PER_TURN,
     handLimit: config.handLimit ?? PLAYER_HAND_LIMIT,
     maxPlaysPerTurn: config.maxPlaysPerTurn === undefined ? null : config.maxPlaysPerTurn,
@@ -126,7 +127,86 @@ export function createCombat(config: CombatConfig): CombatState {
 
   applyEnemyBattleStart(state, enemy);
   startTurn(state);
+  applyRelicBattleStart(state);
   return state;
+}
+
+function getRelic(relicId: string) {
+  return content.relics.find((relic) => relic.id === relicId);
+}
+
+function relicBackstageCapBonus(relicIds: string[]): number {
+  let bonus = 0;
+  for (const relicId of relicIds) {
+    const relic = getRelic(relicId);
+    if (!relic) continue;
+    for (const effect of relic.effects) {
+      if (effect.kind === 'backstageCap') bonus += effect.amount;
+    }
+  }
+  return bonus;
+}
+
+/** 每回合首次类触发。 */
+function relicTriggerFor(event: TriggerEvent, payload: TriggerPayload): string | null {
+  if (event === 'draw') return 'firstDraw';
+  if (event === 'multiplierGain') return 'firstMultiplierGain';
+  if (event === 'backstageLeft') return 'firstBackstageLeave';
+  if (event === 'cardPlayed') {
+    if (payload.color === 'red') return 'firstRedCard';
+    if (payload.color === 'yellow') return 'firstYellowCard';
+  }
+  return null;
+}
+
+function applyRelicTrigger(state: CombatState, event: TriggerEvent, payload: TriggerPayload): void {
+  const trigger = relicTriggerFor(event, payload);
+  if (!trigger) return;
+  for (const relicId of state.relics) {
+    const relic = getRelic(relicId);
+    if (!relic) continue;
+    const matches = relic.effects.filter(
+      (effect) => 'trigger' in effect && effect.trigger === trigger,
+    );
+    if (matches.length === 0) continue;
+    const flag = `relic:${relic.id}:${trigger}`;
+    if (state.onceFlags[flag]) continue;
+    state.onceFlags[flag] = true;
+    log(state, `遗物触发：${relic.name}「${relic.text}」`);
+    for (const effect of matches) applyRelicEffect(state, effect);
+  }
+}
+
+function applyRelicBattleStart(state: CombatState): void {
+  for (const relicId of state.relics) {
+    const relic = getRelic(relicId);
+    if (!relic) continue;
+    const matches = relic.effects.filter(
+      (effect) => 'trigger' in effect && effect.trigger === 'battleStart',
+    );
+    if (matches.length === 0) continue;
+    log(state, `遗物生效：${relic.name}「${relic.text}」`);
+    for (const effect of matches) applyRelicEffect(state, effect);
+  }
+}
+
+function applyRelicEffect(
+  state: CombatState,
+  effect: NonNullable<ReturnType<typeof getRelic>>['effects'][number],
+): void {
+  switch (effect.kind) {
+    case 'score':
+      addScore(state, effect.amount, 'relic');
+      break;
+    case 'baseMult':
+      addBaseMultiplier(state, effect.amount);
+      break;
+    case 'draw':
+      drawCards(state, effect.count);
+      break;
+    default:
+      break;
+  }
 }
 
 function log(state: CombatState, message: string): void {
@@ -246,7 +326,7 @@ interface LocalContext {
 
 /** ---- 得分池 ---- */
 
-type ScoreSource = 'card' | 'passive';
+type ScoreSource = 'card' | 'passive' | 'relic';
 
 function addScore(state: CombatState, amount: number, source: ScoreSource): void {
   if (source === 'card') state.scoreCard += amount;
@@ -414,6 +494,7 @@ interface TriggerPayload {
 }
 
 function dispatch(state: CombatState, event: TriggerEvent, payload: TriggerPayload): void {
+  applyRelicTrigger(state, event, payload);
   for (const char of bandCharacters(state.bandId)) {
     const passive = char.passive;
     if (!passiveMatches(passive, event, payload)) continue;
@@ -636,11 +717,23 @@ function settle(state: CombatState): void {
     const enemy = getEnemy(state.enemyId);
     const remainingTurns = Math.max(0, state.turnLimit - state.turn);
     const earlyBonus = earlyWinBonus(remainingTurns, enemy.kind);
+    const relicGold = state.relics.reduce((sum, relicId) => {
+      const relic = getRelic(relicId);
+      if (!relic) return sum;
+      return (
+        sum +
+        relic.effects.reduce(
+          (inner, effect) => (effect.kind === 'goldOnWin' ? inner + effect.amount : inner),
+          0,
+        )
+      );
+    }, 0);
     const reward: BattleReward = {
       baseGold: enemy.rewardGold,
       earlyBonus,
       remainingTurns,
-      totalGold: enemy.rewardGold + earlyBonus,
+      relicGold,
+      totalGold: enemy.rewardGold + earlyBonus + relicGold,
     };
     state.gold += reward.totalGold;
     state.lastReward = reward;

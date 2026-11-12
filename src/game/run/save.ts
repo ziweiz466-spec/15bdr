@@ -66,10 +66,10 @@ export function deserializeRun(raw: string): { run: RunState; savedAt: number } 
   if (!saved || typeof saved !== 'object' || typeof saved.seed !== 'number') {
     throw new SaveError('存档缺少单局状态');
   }
-  if (!Array.isArray(saved.deckCardIds) || !Array.isArray(saved.enemyIds)) {
-    throw new SaveError('存档卡组或敌人序列缺失');
+  if (!Array.isArray(saved.deckCardIds) || !Array.isArray(saved.map)) {
+    throw new SaveError('存档卡组或路线图缺失');
   }
-  if (!['battle', 'reward', 'won', 'lost'].includes(saved.phase)) {
+  if (!['map', 'battle', 'reward', 'won', 'lost'].includes(saved.phase)) {
     throw new SaveError('存档阶段不合法');
   }
   return { run: saved as RunState, savedAt: envelope.savedAt ?? 0 };

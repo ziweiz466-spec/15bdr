@@ -80,7 +80,8 @@ try {
   await page.reload({ waitUntil: 'networkidle' });
   check((await page.title()) === '15块组乐队', '页面标题应为《15块组乐队》');
 
-  await page.getByRole('button', { name: '开始三场演出' }).click();
+  await page.getByRole('button', { name: '开始第一幕' }).click();
+  await page.locator('.map-node.selectable').first().click();
   await page.locator('.battle-app').waitFor();
 
   check((await page.locator('.char-card').count()) === 5, '舞台应有 5 名角色');
@@ -119,7 +120,7 @@ try {
   // 刷新页面 → 开始页出现存档 → 继续后手牌与后台保持一致。
   await page.reload({ waitUntil: 'networkidle' });
   await page.locator('.save-banner').waitFor();
-  check((await page.locator('.save-banner').innerText()).includes('第 1 / 3 场'), '存档应记录第 1 场');
+  check((await page.locator('.save-banner').innerText()).includes('第 1 / 6 层'), '存档应记录第 1 层');
   await page.getByRole('button', { name: '继续演出' }).click();
   await page.locator('.battle-app').waitFor();
   check(
@@ -183,14 +184,18 @@ try {
   await mkdir('artifacts', { recursive: true });
   await page.screenshot({ path: 'artifacts/ui-reward.png' });
   await rewardCards.first().click();
+  await page.locator('.map').waitFor();
+  await mkdir('artifacts', { recursive: true });
+  await page.screenshot({ path: 'artifacts/ui-map.png', fullPage: true });
+  await page.locator('.map-node.selectable').first().click();
   await page.locator('.battle-app').waitFor();
   const secondLine = await page.locator('.turn-line').innerText();
-  check(secondLine.includes('第 2 / 3 场'), `选牌后应进入第 2 场，实际：${secondLine}`);
+  check(secondLine.includes('第 2 / 6 层'), `选牌后应进入第 2 层，实际：${secondLine}`);
 
   check(errors.length === 0, `控制台存在错误：${errors.join(' | ')}`);
 
-  console.log('UI 交互验证通过：5 角色、5 手牌、费用支付、出牌、刷新续玩、结算、第 2 回合、第一场胜利、奖励三选一与经验分配、进入第 2 场。');
-  console.log('截图：artifacts/ui-battle.png、ui-settlement.png、ui-reward.png');
+  console.log('UI 交互验证通过：路线图 → 战斗、费用支付、出牌、刷新续玩、结算、奖励三选一与经验分配、返回路线图并进入下一层。');
+  console.log('截图：artifacts/ui-battle.png、ui-settlement.png、ui-reward.png、ui-map.png');
 } catch (error) {
   failed = true;
   console.error(error instanceof Error ? error.message : error);

@@ -52,6 +52,8 @@ export interface BattleReward {
   earlyBonus: number;
   /** 计算提前奖励时剩余的回合数。 */
   remainingTurns: number;
+  /** 遗物提供的额外金币。 */
+  relicGold: number;
   totalGold: number;
 }
 

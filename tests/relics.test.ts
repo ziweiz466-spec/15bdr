@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest';
+import { createCombat, endTurn, playCard } from '../src/game/combat/engine';
+import type { CombatState } from '../src/game/combat/types';
+
+function deck(cardId: string, count: number): string[] {
+  return Array.from({ length: count }, () => cardId);
+}
+
+function makeState(relics: string[], cards = deck('card-basic-play', 5)): CombatState {
+  return createCombat({
+    seed: 7,
+    bandId: 'b1',
+    enemyId: 'enemy-practice-room',
+    deckCardIds: cards,
+    relics,
+  });
+}
+
+function playFirst(state: CombatState): void {
+  const uid = state.hand[0]?.uid;
+  if (!uid) throw new Error('手牌为空');
+  playCard(state, uid, {});
+}
+
+describe('遗物效果', () => {
+  it('备用谱架使后台上限 +2', () => {
+    expect(makeState(['relic-spare-stand']).backstageCap).toBe(12);
+  });
+
+  it('舞台灯光在战斗开始时提供基础倍率 +0.1', () => {
+    expect(makeState(['relic-stage-light']).baseMultiplier).toBeCloseTo(1.1);
+  });
+
+  it('演出手册在战斗开始时额外抽 1 张', () => {
+    expect(makeState(['relic-manual'], deck('card-basic-play', 6)).hand).toHaveLength(6);
+  });
+
+  it('蓝色耳返在首次抽牌时额外抽 1 张', () => {
+    expect(makeState(['relic-blue-earphone'], deck('card-basic-play', 6)).hand).toHaveLength(6);
+  });
+
+  it('红色拨片每回合首次红卡 +3，且同回合不重复', () => {
+    const baseline = makeState([]);
+    playFirst(baseline);
+    const state = makeState(['relic-red-pick']);
+    playFirst(state);
+    expect(state.scorePassive - baseline.scorePassive).toBe(3);
+    playFirst(state);
+    expect(state.scorePassive - baseline.scorePassive).toBe(3);
+  });
+
+  it('黄色节拍器每回合首次黄卡 +4，同回合不重复', () => {
+    const baseline = makeState([], deck('card-basic-boost', 6));
+    playFirst(baseline);
+    const state = makeState(['relic-tuner'], deck('card-basic-boost', 6));
+    playFirst(state);
+    expect(state.scorePassive - baseline.scorePassive).toBe(4);
+    playFirst(state);
+    expect(state.scorePassive - baseline.scorePassive).toBe(4);
+  });
+
+  it('纪念徽章在胜利时额外给 5 金币', () => {
+    const state = makeState(['relic-badge'], deck('card-basic-boost', 30));
+    let guard = 0;
+    while (state.phase !== 'won' && state.phase !== 'lost' && guard < 12) {
+      while (state.phase === 'player' && state.hand.length > 0) playFirst(state);
+      if (state.phase === 'player') endTurn(state);
+      guard += 1;
+    }
+    expect(state.phase).toBe('won');
+    expect(state.lastReward?.relicGold).toBe(5);
+    expect(state.lastReward?.totalGold).toBe(
+      (state.lastReward?.baseGold ?? 0) +
+        (state.lastReward?.earlyBonus ?? 0) +
+        (state.lastReward?.relicGold ?? 0),
+    );
+  });
+});

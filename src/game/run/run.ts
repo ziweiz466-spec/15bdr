@@ -1,28 +1,23 @@
 /**
- * 单局流程：连续战斗、金币与经验、战斗后卡牌奖励。
+ * 单局流程：路线图 → 战斗 → 奖励 → 下一层；精英/Boss 掉落遗物。
  *
  * 纯逻辑，不依赖 DOM。战斗本身仍由 `src/game/combat/engine.ts` 负责。
  */
 import { createRng } from '../../core/rng';
 import { content } from '../../content';
-import type { BandId, CardDef } from '../data/types';
+import type { CardDef } from '../data/types';
 import { buildStartingDeck } from '../draft/deck';
 import { createCombat, endTurn, playCard } from '../combat/engine';
 import type { CombatState } from '../combat/types';
+import { generateMap, nodeAt, type MapNode } from './map';
 import type { RunConfig, RunPhase, RunState } from './types';
-
-/** 第一幕原型固定三场普通战；后续由地图决定。 */
-export const RUN_ENEMY_IDS = [
-  'enemy-practice-room',
-  'enemy-metronome',
-  'enemy-stage-gear',
-] as const;
 
 const EXP_BY_KIND = { normal: 1, elite: 2, boss: 2 } as const;
 
-const rewardPool: CardDef[] = content.cards.filter((card) => card.rewardPool === 'common');
+const commonPool: CardDef[] = content.cards.filter((card) => card.rewardPool === 'common');
+const rarePool: CardDef[] = content.cards.filter((card) => card.rewardPool === 'rare');
 
-function charactersOf(bandId: BandId) {
+function charactersOf(bandId: RunState['bandId']) {
   const band = content.bands.find((item) => item.id === bandId);
   if (!band) throw new Error(`未知乐队：${bandId}`);
   return band.characterIds.map((id) => {
@@ -32,41 +27,68 @@ function charactersOf(bandId: BandId) {
   });
 }
 
-function combatSeed(run: Pick<RunState, 'seed' | 'battleIndex'>): number {
-  return (run.seed + run.battleIndex * 1009) >>> 0;
+function combatSeed(run: RunState): number {
+  return (run.seed + (run.layer + 1) * 1009) >>> 0;
 }
 
-function entryCombat(run: RunState): CombatState {
+function entryCombat(run: RunState, node: MapNode): CombatState {
   return createCombat({
     seed: combatSeed(run),
     bandId: run.bandId,
-    enemyId: RUN_ENEMY_IDS[run.battleIndex] ?? RUN_ENEMY_IDS[0],
+    enemyId: node.enemyId,
     deckCardIds: [...run.deckCardIds],
     levels: { ...run.levels },
+    relics: [...run.relics],
   });
 }
 
 export function createRun(config: RunConfig): RunState {
   const chars = charactersOf(config.bandId);
   const deck = [...buildStartingDeck(chars, content.fixedCards)];
-  const run: RunState = {
+  return {
     seed: config.seed,
     bandId: config.bandId,
-    battleIndex: 0,
-    phase: 'battle',
+    phase: 'map',
+    layer: -1,
+    nodeId: null,
     gold: 0,
     expPool: 0,
     charExp: {},
     levels: {},
     deckCardIds: deck,
-    enemyIds: [...RUN_ENEMY_IDS],
+    relics: [],
+    map: generateMap(config.seed),
     rewardOptions: [],
+    lastRelic: null,
     lastExp: 0,
     lastGold: 0,
     combat: null,
   };
-  run.combat = entryCombat(run);
-  return run;
+}
+
+/** 当前可选的下一层节点。 */
+export function availableNodes(run: RunState): MapNode[] {
+  if (run.phase !== 'map') return [];
+  return run.map[run.layer + 1] ?? [];
+}
+
+export function currentNode(run: RunState): MapNode | null {
+  if (run.layer < 0 || !run.nodeId) return null;
+  return nodeAt(run.map, run.layer, run.nodeId) ?? null;
+}
+
+/** 选择一个节点并开始战斗。 */
+export function chooseNode(run: RunState, nodeId: string): { ok: boolean; error?: string } {
+  if (run.phase !== 'map') return { ok: false, error: '当前不在路线选择阶段' };
+  const node = nodeAt(run.map, run.layer + 1, nodeId);
+  if (!node) return { ok: false, error: '该节点不可达' };
+  run.layer = node.layer;
+  run.nodeId = node.id;
+  run.combat = entryCombat(run, node);
+  run.phase = 'battle';
+  run.rewardOptions = [];
+  run.lastRelic = null;
+  return { ok: true };
 }
 
 export function currentCombat(run: RunState): CombatState {
@@ -84,27 +106,44 @@ export function settleBattle(run: RunState): void {
   }
   if (combat.phase !== 'won') return;
 
+  const node = currentNode(run);
+  const kind = node?.kind ?? 'normal';
   const enemy = content.enemies.find((item) => item.id === combat.enemyId);
+
   run.gold += combat.gold;
   run.lastGold = combat.gold;
-  run.lastExp = EXP_BY_KIND[enemy?.kind ?? 'normal'];
+  run.lastExp = EXP_BY_KIND[enemy?.kind ?? kind];
   run.expPool += run.lastExp;
 
-  if (run.battleIndex >= run.enemyIds.length - 1) {
+  if (kind === 'elite' || kind === 'boss') {
+    run.lastRelic = rollRelic(run);
+    if (run.lastRelic) run.relics.push(run.lastRelic);
+  }
+
+  if (kind === 'boss') {
     run.phase = 'won';
     return;
   }
+
   run.phase = 'reward';
-  run.rewardOptions = rollRewardOptions(run);
+  run.rewardOptions = rollRewardOptions(run, kind);
 }
 
-function rollRewardOptions(run: RunState): string[] {
-  const rng = createRng((run.seed + run.battleIndex * 7919 + 17) >>> 0);
-  const pool = rng.shuffle([...rewardPool]);
-  return pool.slice(0, 3).map((card) => card.id);
+function rollRelic(run: RunState): string | null {
+  const owned = new Set(run.relics);
+  const pool = content.relics.filter((relic) => !owned.has(relic.id));
+  if (pool.length === 0) return null;
+  const rng = createRng((run.seed + (run.layer + 1) * 4517 + 23) >>> 0);
+  return rng.pick(pool).id;
 }
 
-/** 选择奖励卡；传 null 表示跳过。随后进入下一场或结算通关。 */
+function rollRewardOptions(run: RunState, kind: 'normal' | 'elite'): string[] {
+  const rng = createRng((run.seed + (run.layer + 1) * 7919 + 17) >>> 0);
+  const source = kind === 'elite' ? rarePool : commonPool;
+  return rng.shuffle([...source]).slice(0, 3).map((card) => card.id);
+}
+
+/** 选择奖励卡；传 null 表示跳过。随后回到路线图。 */
 export function chooseReward(run: RunState, cardId: string | null): void {
   if (run.phase !== 'reward') return;
   if (cardId) {
@@ -112,9 +151,9 @@ export function chooseReward(run: RunState, cardId: string | null): void {
     run.deckCardIds.push(cardId);
   }
   run.rewardOptions = [];
-  run.battleIndex += 1;
-  run.phase = 'battle';
-  run.combat = entryCombat(run);
+  run.lastRelic = null;
+  run.phase = 'map';
+  run.combat = null;
 }
 
 export type { RunPhase };
@@ -142,7 +181,9 @@ export function allocateExp(
   charId: string,
   amount = 1,
 ): { ok: boolean; error?: string } {
-  if (run.phase !== 'reward') return { ok: false, error: '只能在奖励界面分配经验' };
+  if (run.phase !== 'reward' && run.phase !== 'map') {
+    return { ok: false, error: '只能在路线或奖励界面分配经验' };
+  }
   if (amount <= 0) return { ok: false, error: '经验数量必须大于 0' };
   if (!charactersOf(run.bandId).some((char) => char.id === charId)) {
     return { ok: false, error: '角色不在当前乐队' };

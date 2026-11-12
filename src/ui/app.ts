@@ -6,15 +6,18 @@ import { content } from '../content';
 import { endTurn, playCard } from '../game/combat/engine';
 import type { CombatState, ScoreBreakdown } from '../game/combat/types';
 import {
-  RUN_ENEMY_IDS,
   allocateExp,
+  availableNodes,
+  chooseNode,
   chooseReward,
   createRun,
   currentCombat,
+  currentNode,
   expToNextLevel,
   levelForExp,
   settleBattle,
 } from '../game/run/run';
+import type { MapNode } from '../game/run/map';
 import type { RunState } from '../game/run/types';
 import { clearRun, loadRun, saveRun, type RunStorage } from '../game/run/save';
 import type {
@@ -126,7 +129,8 @@ function resumeRun(): void {
   combat = saved.combat;
   selectedUid = null;
   targets = [];
-  if (saved.phase === 'battle') renderBattle();
+  if (saved.phase === 'map') renderMap();
+  else if (saved.phase === 'battle') renderBattle();
   else if (saved.phase === 'reward') renderReward();
   else renderResult();
 }
@@ -156,7 +160,7 @@ function renderSetup(): void {
     const label = el(
       'span',
       '',
-      `有未完成的演出：第 ${saved.battleIndex + 1} / ${saved.enemyIds.length} 场 · 种子 ${saved.seed}`,
+      `有未完成的演出：第 ${saved.layer + 1} / ${saved.map.length} 层 · 种子 ${saved.seed}`,
     );
     const cont = el('button', 'primary', '继续演出') as HTMLButtonElement;
     cont.type = 'button';
@@ -203,24 +207,108 @@ function renderSetup(): void {
   }
   bandLabel.append(bandGrid);
 
-  const pathLabel = el('div', 'field field-wide', '第一幕 · 连续三场');
+  const pathLabel = el('div', 'field field-wide', '第一幕 · 路线图（原型）');
   const pathText = el('p', 'setup-note');
-  pathText.textContent = RUN_ENEMY_IDS.map((id) => enemy(id).name).join(' → ');
+  pathText.textContent = '6 层路线：普通战、精英战与最终 Boss；精英/Boss 掉落遗物，层间可分配经验。';
   pathLabel.append(pathText);
 
-  const start = el('button', 'primary big', '开始三场演出') as HTMLButtonElement;
+  const start = el('button', 'primary big', '开始第一幕') as HTMLButtonElement;
   start.type = 'button';
   start.addEventListener('click', () => {
     run = createRun({ seed, bandId });
-    combat = currentCombat(run);
+    combat = null;
     selectedUid = null;
     targets = [];
     persist();
-    renderBattle();
+    renderMap();
   });
 
   controls.append(seedLabel, pathLabel, bandLabel, start);
   wrap.append(header, controls);
+  root.append(wrap);
+}
+
+/** ---- 第一幕路线图 ---- */
+
+const NODE_LABEL: Record<MapNode['kind'], string> = {
+  normal: '普通战',
+  elite: '精英战',
+  boss: 'Boss',
+};
+
+function renderMap(): void {
+  if (!run) {
+    renderSetup();
+    return;
+  }
+  root.innerHTML = '';
+  const wrap = el('main', 'map');
+
+  const head = el('header', 'map-head');
+  const relicNames = run.relics.map((id) => content.relics.find((relic) => relic.id === id)?.name ?? id);
+  head.innerHTML = `
+    <p class="eyebrow">第一幕 · 路线图</p>
+    <h1>选择下一个节点</h1>
+    <p class="map-meta">金币 <strong>${run.gold}</strong> · 经验池 <strong>${run.expPool}</strong> · 卡组 <strong>${run.deckCardIds.length}</strong> 张${
+      relicNames.length ? ` · 遗物 ${relicNames.join('、')}` : ''
+    }</p>
+  `;
+
+  const state = run;
+  const route = el('div', 'map-route');
+  state.map.forEach((layer, layerIndex) => {
+    const row = el('div', 'map-row');
+    row.dataset.layer = String(layerIndex);
+    row.append(el('span', 'map-layer-tag', `第 ${layerIndex + 1} 层`));
+    for (const node of layer) {
+      const selectable = state.phase === 'map' && layerIndex === state.layer + 1;
+      const nodeEl = el(selectable ? 'button' : 'div', 'map-node') as HTMLElement;
+      nodeEl.dataset.node = node.id;
+      nodeEl.classList.add(node.kind);
+      if (layerIndex < state.layer) nodeEl.classList.add('done');
+      if (layerIndex === state.layer && node.id === state.nodeId) nodeEl.classList.add('current');
+      if (selectable) {
+        nodeEl.classList.add('selectable');
+        (nodeEl as HTMLButtonElement).type = 'button';
+        nodeEl.addEventListener('click', () => {
+          const result = chooseNode(state, node.id);
+          if (!result.ok) {
+            toast(result.error ?? '无法进入该节点');
+            return;
+          }
+          combat = currentCombat(state);
+          selectedUid = null;
+          targets = [];
+          persist();
+          renderBattle();
+        });
+      } else {
+        nodeEl.classList.add('locked');
+      }
+      const enemyName = content.enemies.find((item) => item.id === node.enemyId)?.name ?? node.enemyId;
+      nodeEl.innerHTML = `
+        <span class="node-kind">${NODE_LABEL[node.kind]}</span>
+        <span class="node-enemy">${enemyName}</span>
+      `;
+      row.append(nodeEl);
+    }
+    route.append(row);
+  });
+
+  const actions = el('div', 'map-actions');
+  const quit = el('button', 'secondary', '放弃本局') as HTMLButtonElement;
+  quit.type = 'button';
+  quit.addEventListener('click', () => {
+    clearRun(storage);
+    renderSetup();
+  });
+  actions.append(quit);
+  wrap.append(head, route);
+  if (run.phase === 'map' && run.expPool > 0) {
+    const bandDef = bandById.get(run.bandId);
+    if (bandDef) wrap.append(buildExpPanel(run, bandDef));
+  }
+  wrap.append(actions);
   root.append(wrap);
 }
 
@@ -252,7 +340,7 @@ function renderBattle(): void {
   const progress = el('div', 'progress-box');
   const pct = Math.min(100, Math.round((state.totalScore / state.targetScore) * 100));
   progress.innerHTML = `
-    <div class="turn-line">第 <strong>${state.turn}</strong> / ${state.turnLimit} 回合 · 第 ${(run?.battleIndex ?? 0) + 1} / ${run?.enemyIds.length ?? 1} 场</div>
+    <div class="turn-line">第 <strong>${state.turn}</strong> / ${state.turnLimit} 回合 · 第 ${(run?.layer ?? 0) + 1} / ${run?.map.length ?? 1} 层</div>
     <div class="score-line"><strong>${state.totalScore}</strong><span> / ${state.targetScore}</span></div>
     <div class="score-bar"><i style="width:${pct}%"></i></div>
   `;
@@ -665,9 +753,13 @@ function renderReward(): void {
   root.innerHTML = '';
   const wrap = el('main', 'reward');
   wrap.innerHTML = `
-    <p class="eyebrow">演出成功 · 第 ${run.battleIndex + 1} / ${run.enemyIds.length} 场</p>
+    <p class="eyebrow">演出成功 · 第 ${run.layer + 1} / ${run.map.length} 层</p>
     <h1 class="win">选择一张奖励卡</h1>
-    <p class="reward-meta">金币 <strong>${run.gold}</strong> · 经验池 <strong>${run.expPool}</strong> · 当前卡组 ${run.deckCardIds.length} 张</p>
+    <p class="reward-meta">金币 <strong>${run.gold}</strong> · 经验池 <strong>${run.expPool}</strong> · 当前卡组 ${run.deckCardIds.length} 张${
+      run.lastRelic
+        ? ` · 获得遗物：<strong>${content.relics.find((relic) => relic.id === run?.lastRelic)?.name ?? run.lastRelic}</strong>`
+        : ''
+    }</p>
   `;
 
   const band = bandById.get(run.bandId);
@@ -689,9 +781,9 @@ function renderReward(): void {
     `;
     button.addEventListener('click', () => {
       chooseReward(run as RunState, cardId);
-      combat = currentCombat(run as RunState);
+      combat = null;
       persist();
-      renderBattle();
+      renderMap();
     });
     grid.append(button);
   }
@@ -701,9 +793,9 @@ function renderReward(): void {
   skip.type = 'button';
   skip.addEventListener('click', () => {
     chooseReward(run as RunState, null);
-    combat = currentCombat(run as RunState);
+    combat = null;
     persist();
-    renderBattle();
+    renderMap();
   });
   actions.append(skip);
   wrap.append(grid, actions);
@@ -723,11 +815,11 @@ function renderResult(): void {
   const wrap = el('main', 'result');
   wrap.innerHTML = `
     <p class="eyebrow">${won ? '第一幕原型完成' : '演出失败'}</p>
-    <h1 class="${won ? 'win' : 'lose'}">${won ? '三场演出全部完成！' : '未能撑过三场'}</h1>
+    <h1 class="${won ? 'win' : 'lose'}">${won ? '第一幕通关！' : '演出失败'}</h1>
     <p class="result-score">${state.totalScore} <span>/ ${state.targetScore}</span></p>
     <p class="result-meta">${enemy(state.enemyId).name} · 第 ${state.turn} 回合 · 种子 ${state.seed}</p>
     <p class="result-gold">累计金币 <strong>${totalGold}</strong>
-      <span>${won ? `最终卡组 ${deckSize} 张 · 经验池 ${run?.expPool ?? 0}` : `进行到第 ${(run?.battleIndex ?? 0) + 1} 场`}</span>
+      <span>${won ? `最终卡组 ${deckSize} 张 · 经验池 ${run?.expPool ?? 0} · 遗物 ${run?.relics.length ?? 0} 件` : `进行到第 ${(run?.layer ?? 0) + 1} 层`}</span>
     </p>
   `;
   const actions = el('div', 'result-actions');
@@ -735,10 +827,11 @@ function renderResult(): void {
   again.type = 'button';
   again.addEventListener('click', () => {
     run = createRun({ seed: state.seed, bandId: state.bandId });
-    combat = currentCombat(run);
+    combat = null;
     selectedUid = null;
     targets = [];
-    renderBattle();
+    persist();
+    renderMap();
   });
   const back = el('button', 'secondary', '返回选择') as HTMLButtonElement;
   back.type = 'button';

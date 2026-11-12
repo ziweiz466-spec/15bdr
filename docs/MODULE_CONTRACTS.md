@@ -52,7 +52,8 @@ export function getCombatView(state: CombatState): CombatView; // 只读副本
 - 结算：`floor(max(0, base + 卡牌分 + 被动分 - 惩罚) × 基础倍率 × Π独立倍率)`；`lastBreakdown` 保留明细。
 - 随机只来自 `CombatState.rng`（mulberry32 状态）；同种子 + 同操作序列结果一致。
 - 非法操作返回 `{ok:false,error}`，不抛异常；UI 不得直接改 `CombatState`。
-- 尚未接入：遗物（T-504）、可配置抽牌数/手牌上限（T-405）。
+- 遗物：`state.relics` 为遗物 id 列表；`createCombat` 应用后台上限与 battleStart 效果，`dispatch` 先触发遗物再触发被动，胜利结算写入 `lastReward.relicGold`。每回合首次类遗物与被动共用 `onceFlags`（startTurn 重置）。
+- 抽牌数/手牌上限/出牌数/后台容量已可配置（`CombatConfig`，默认 5/10/不限/10）。
 
 ## 3. `src/game/cards/` 卡牌
 

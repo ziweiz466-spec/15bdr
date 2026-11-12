@@ -35,6 +35,7 @@ describe('提前达成目标的金币奖励', () => {
       baseGold: 10,
       earlyBonus: 15,
       remainingTurns: 5,
+      relicGold: 0,
       totalGold: 25,
     });
     expect(state.gold).toBe(25);

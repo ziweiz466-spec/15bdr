@@ -9,13 +9,20 @@ import {
   saveRun,
   serializeRun,
 } from '../src/game/run/save';
-import { createRun, currentCombat, runPlayCard, runEndTurn } from '../src/game/run/run';
+import { createRun, currentCombat, runPlayCard, runEndTurn, availableNodes, chooseNode } from '../src/game/run/run';
 import { canPlay } from '../src/game/combat/engine';
 import { rngFromState } from '../src/core/rng';
+
+function startFirst(run: ReturnType<typeof createRun>): void {
+  const node = availableNodes(run)[0];
+  if (!node) throw new Error('没有可走节点');
+  chooseNode(run, node.id);
+}
 
 describe('单局存档', () => {
   it('战斗中存读档：手牌、分数、阶段与 RNG 状态一致', () => {
     const run = createRun({ seed: 99, bandId: 'b2' });
+    startFirst(run);
     const state = currentCombat(run);
     const playable = state.hand.find((cardItem) => canPlay(state, cardItem.uid));
     if (playable) runPlayCard(run, playable.uid);
@@ -37,6 +44,7 @@ describe('单局存档', () => {
 
   it('读档后继续操作与未读档一致', () => {
     const run = createRun({ seed: 7, bandId: 'b1' });
+    startFirst(run);
     const storage = createMemoryStorage();
     saveRun(storage, run);
     const loaded = loadRun(storage) as NonNullable<ReturnType<typeof loadRun>>;
@@ -64,7 +72,7 @@ describe('单局存档', () => {
 
   it('缺少卡组/敌人序列会被拒绝', () => {
     const raw = JSON.stringify({ version: SAVE_VERSION, run: { seed: 1, phase: 'battle' } });
-    expect(() => deserializeRun(raw)).toThrow('存档卡组或敌人序列缺失');
+    expect(() => deserializeRun(raw)).toThrow('存档卡组或路线图缺失');
   });
 
   it('清除存档', () => {
@@ -77,6 +85,7 @@ describe('单局存档', () => {
 
   it('存读档后奖励候选与经验池保持', () => {
     const run = createRun({ seed: 11, bandId: 'b3' });
+    startFirst(run);
     currentCombat(run).scoreCard = 9999;
     runEndTurn(run);
     const storage = createMemoryStorage();
