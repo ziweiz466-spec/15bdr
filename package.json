@@ -1,16 +1,17 @@
 {
-  "name": "beacon-abyss",
+  "name": "fifteen-yuan-band",
   "private": true,
-  "version": "0.0.1",
+  "version": "0.1.0",
   "type": "module",
-  "description": "灯渊 / Beacon Abyss - a browser roguelike deckbuilder",
+  "description": "《15块组乐队》 — 浏览器 Roguelike 卡牌构筑游戏",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "check": "node tools/check.mjs"
   },
   "devDependencies": {
     "typescript": "^7.0.2",

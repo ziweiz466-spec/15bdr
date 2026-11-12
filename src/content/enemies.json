@@ -1,0 +1,34 @@
+[
+  {
+    "id": "enemy-practice-room",
+    "name": "空旷练习室",
+    "kind": "normal",
+    "act": 1,
+    "targetScore": 200,
+    "turnLimit": 6,
+    "effects": [],
+    "text": "基础敌人。目标分 200，6 回合，无干扰。"
+  },
+  {
+    "id": "enemy-metronome",
+    "name": "失控的节拍器",
+    "kind": "normal",
+    "act": 1,
+    "targetScore": 260,
+    "turnLimit": 6,
+    "effects": [
+      { "kind": "addCurseToHand", "cardId": "card-misbeat", "turns": [2, 4] }
+    ],
+    "text": "干扰型。第 2、4 回合开始时各塞 1 张「错拍」，时点在抽牌前；手牌已满 10 则落空。"
+  },
+  {
+    "id": "enemy-stage-gear",
+    "name": "沉重的舞台设备",
+    "kind": "normal",
+    "act": 1,
+    "targetScore": 320,
+    "turnLimit": 6,
+    "effects": [{ "kind": "addObstacleToBackstage", "count": 2 }],
+    "text": "机制型。开局后台底部放入 2 张「设备障碍」，占用空间且不可移除。"
+  }
+]

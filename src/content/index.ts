@@ -1,0 +1,20 @@
+/**
+ * 内容加载入口。JSON 为唯一数据源，加载时不做任何规则改写。
+ * 校验由 `validateContent` 负责，测试与 `npm run check` 会调用。
+ */
+import cardsJson from './cards.json' with { type: 'json' };
+import charactersJson from './characters.json' with { type: 'json' };
+import bandsJson from './bands.json' with { type: 'json' };
+import fixedCardsJson from './fixed-cards.json' with { type: 'json' };
+import enemiesJson from './enemies.json' with { type: 'json' };
+import relicsJson from './relics.json' with { type: 'json' };
+import type { ContentBundle } from '../game/data/types';
+
+export const content: ContentBundle = {
+  cards: cardsJson as ContentBundle['cards'],
+  characters: charactersJson as ContentBundle['characters'],
+  bands: bandsJson as ContentBundle['bands'],
+  fixedCards: fixedCardsJson as ContentBundle['fixedCards'],
+  enemies: enemiesJson as ContentBundle['enemies'],
+  relics: relicsJson as ContentBundle['relics'],
+};

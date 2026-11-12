@@ -1,4 +1,4 @@
-﻿# 工作日志 — NIGHTLY LOG
+# 工作日志 — NIGHTLY LOG
 
 ## 2026-11-12 初始化轮
 
@@ -293,6 +293,33 @@
 
 **下一步**
 - 获准后 M0.5；或继续整理 DEC-127~130 草案。
+
+## 2026-11-13 第十五轮（首发范围确认 + M0.5 首批实现）
+
+**用户输入**
+- DEC-131 选 A：v1 只做第一幕完整可玩，二、三幕后追加。
+- DEC-108：不做局内招募/换人（会破坏建队构筑主题）。
+- DEC-121：奖励卡池稍后提供。
+- DEC-128：角色升级加基础分；红卡强化加分、蓝卡强化加抽牌、黄卡强化加倍率。
+
+**决策**
+- 角色每级 +2 基础分（上限 Lv3）；红卡 +4 固定分、蓝卡 +1 抽牌、黄卡基础倍率 +0.1；每卡限一次。
+- 商店/事件/奖励均不提供换人；奖励卡池未到前用金币/遗物占位。
+
+**完成**
+- 文档：GAME_DESIGN 10.3–10.7、11、12.9、14 节；DECISION_LOG D-014；TASK_BOARD/ROADMAP/CURRENT_STATUS/MODULE_CONTRACTS 同步。
+- 代码：`src/game/data/types.ts`、`src/content/*.json`（队 A 5 人/8 卡/3 敌/6 固定卡）、`src/game/data/validate.ts`、`src/game/draft/deck.ts`、`src/content/index.ts`、`tests/content.test.ts`、`tools/check.mjs`。
+- `package.json` 改名 `fifteen-yuan-band`，新增 `npm run check`；tsconfig 开启 `resolveJsonModule`。
+
+**验证**
+- `npm run check` 全绿：结构 16 项、类型、27 测试（含 9 类负向测试）、构建。
+- 队 A 卡组 12 张，红 5 / 黄 4 / 蓝 3，与设计一致。
+
+**未做**
+- 队 B/C/D 数据未转 JSON；战斗核心/UI 未开始。
+
+**下一步**
+- 补齐 20 人数据 → M1 战斗状态机与得分器 → TestHarness → 3 场可玩切片。
 
 
 

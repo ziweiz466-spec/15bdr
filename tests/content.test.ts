@@ -1,0 +1,132 @@
+import { describe, expect, it } from 'vitest';
+import { content } from '../src/content';
+import { validateContent } from '../src/game/data/validate';
+import { buildStartingDeck, summarizeDeck } from '../src/game/draft/deck';
+import type { CharacterDef, ContentBundle } from '../src/game/data/types';
+
+const bandA = content.bands[0]!;
+const bandACharacters = bandA.characterIds.map(
+  (id) => content.characters.find((character) => character.id === id)!,
+);
+
+function cloneContent(): ContentBundle {
+  return structuredClone(content);
+}
+
+function errorCodes(bundle: ContentBundle): string[] {
+  return validateContent(bundle)
+    .filter((issue) => issue.level === 'error')
+    .map((issue) => issue.code);
+}
+
+describe('内容数据', () => {
+  it('当前内容包通过全部校验', () => {
+    expect(validateContent(content)).toEqual([]);
+  });
+
+  it('队 A 初始卡组为 12 张，红 5 / 黄 4 / 蓝 3', () => {
+    const deck = buildStartingDeck(bandACharacters, content.fixedCards);
+    const summary = summarizeDeck(deck, content.cards);
+    expect(summary.total).toBe(12);
+    expect(summary.byColor).toEqual({ red: 5, yellow: 4, blue: 3, colorless: 0 });
+  });
+
+  it('每名角色的独特卡在卡组中恰好一张', () => {
+    const deck = buildStartingDeck(bandACharacters, content.fixedCards);
+    for (const character of bandACharacters) {
+      expect(deck.filter((id) => id === character.uniqueCardId)).toHaveLength(1);
+    }
+  });
+
+  it('卡组生成是纯组合且顺序稳定', () => {
+    const first = buildStartingDeck(bandACharacters, content.fixedCards);
+    const second = buildStartingDeck([...bandACharacters], content.fixedCards);
+    expect(first).toEqual(second);
+  });
+});
+
+describe('校验器负向测试（检查工具自身必须能报错）', () => {
+  it('重复卡牌 id 会被拒绝', () => {
+    const bundle = cloneContent();
+    bundle.cards.push(structuredClone(bundle.cards[0]!));
+    expect(errorCodes(bundle)).toContain('card/duplicate-id');
+  });
+
+  it('重复卡牌名称会被拒绝', () => {
+    const bundle = cloneContent();
+    bundle.cards[1]!.name = bundle.cards[0]!.name;
+    expect(errorCodes(bundle)).toContain('card/duplicate-name');
+  });
+
+  it('乐队总价超过 15 会被拒绝', () => {
+    const bundle = cloneContent();
+    const member = bundle.characters.find((character) => character.id === 'b1-a')!;
+    member.price = 5;
+    expect(errorCodes(bundle)).toContain('band/budget');
+  });
+
+  it('初始卡组中的传奇卡会被拒绝', () => {
+    const bundle = cloneContent();
+    const card = bundle.cards.find((item) => item.id === 'card-b1-a')!;
+    card.rarity = 'legendary';
+    expect(errorCodes(bundle)).toContain('deck/legendary');
+  });
+
+  it('悬空的独特卡引用会被拒绝', () => {
+    const bundle = cloneContent();
+    bundle.characters[0]!.uniqueCardId = 'card-does-not-exist';
+    expect(errorCodes(bundle)).toContain('character/unique');
+  });
+
+  it('低价格角色携带额外普通卡会被拒绝', () => {
+    const bundle = cloneContent();
+    const member = bundle.characters.find((character) => character.id === 'b1-b')!;
+    member.extraCommonCardIds = ['card-basic-play'];
+    expect(errorCodes(bundle)).toContain('character/extra-count');
+  });
+
+  it('固定卡总数不是 6 会被拒绝', () => {
+    const bundle = cloneContent();
+    bundle.fixedCards[0]!.count = 1;
+    expect(errorCodes(bundle)).toContain('fixed/total');
+  });
+
+  it('敌人引用不存在的诅咒卡会被拒绝', () => {
+    const bundle = cloneContent();
+    const enemy = bundle.enemies.find((item) => item.id === 'enemy-metronome')!;
+    const effect = enemy.effects[0]!;
+    if (effect.kind === 'addCurseToHand') effect.cardId = 'card-missing';
+    expect(errorCodes(bundle)).toContain('enemy/curse');
+  });
+
+  it('非法效果数值会被拒绝', () => {
+    const bundle = cloneContent();
+    const card = bundle.cards.find((item) => item.id === 'card-basic-play')!;
+    const effect = card.effects[0]!;
+    if (effect.kind === 'score') effect.amount = -1;
+    expect(errorCodes(bundle)).toContain('effect/amount');
+  });
+});
+
+describe('卡组统计', () => {
+  it('按颜色与罕贵度逐卡统计', () => {
+    const deck = ['card-basic-play', 'card-basic-play', 'card-b1-a'];
+    const summary = summarizeDeck(deck, content.cards);
+    expect(summary.total).toBe(3);
+    expect(summary.byColor.red).toBe(3);
+    expect(summary.byRarity.common).toBe(2);
+    expect(summary.byRarity.uncommon).toBe(1);
+  });
+
+  it('引用不存在的卡会抛错，而不是静默忽略', () => {
+    expect(() => summarizeDeck(['card-missing'], content.cards)).toThrow(/不存在/);
+  });
+});
+
+describe('类型覆盖', () => {
+  it('队 A 五名角色都存在', () => {
+    const chars: CharacterDef[] = bandACharacters;
+    expect(chars).toHaveLength(5);
+    expect(new Set(chars.map((character) => character.letter)).size).toBe(5);
+  });
+});

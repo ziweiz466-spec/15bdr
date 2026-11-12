@@ -1,0 +1,134 @@
+/**
+ * 内容数据类型（角色 / 卡牌 / 敌人 / 遗物）。
+ *
+ * 约束：本文件只描述数据形状，不含规则执行代码；数据文件不得包含函数或 eval。
+ * 卡牌效果用可序列化的 DSL 表示，执行由 `src/game/` 下的引擎负责。
+ */
+
+export type Color = 'red' | 'yellow' | 'blue';
+/** 卡牌颜色；无色牌不进入正常构筑的颜色统计。 */
+export type CardColor = Color | 'colorless';
+export type Rarity = 'common' | 'uncommon' | 'rare' | 'legendary';
+export type BandId = 'b1' | 'b2' | 'b3' | 'b4';
+
+/** 战斗内条件。所有条件只读当前回合的战斗状态。 */
+export type Condition =
+  | { kind: 'cardsPlayedAtLeast'; count: number }
+  | { kind: 'colorPlayed'; color: Color }
+  | { kind: 'colorsPlayedAtLeast'; count: number }
+  | { kind: 'backstageEnteredAtLeast'; count: number }
+  | { kind: 'backstageLeftAtLeast'; count: number }
+  | { kind: 'handAtLeast'; count: number }
+  | { kind: 'not'; of: Condition }
+  | { kind: 'all'; of: Condition[] }
+  | { kind: 'any'; of: Condition[] };
+
+/** 元素级效果。带 `when` 的效果只在条件成立时结算。 */
+export type CardEffect =
+  | { kind: 'score'; amount: number; when?: Condition }
+  | { kind: 'baseMult'; amount: number; when?: Condition }
+  | { kind: 'mult'; amount: number; when?: Condition }
+  | { kind: 'draw'; count: number; when?: Condition }
+  | { kind: 'discard'; count: number; when?: Condition }
+  | { kind: 'moveToBackstage'; count: number; when?: Condition }
+  | { kind: 'releaseBackstage'; count: number; when?: Condition };
+
+/** 打出费用。移入后台是"移动"，不是消耗。 */
+export type CardCost =
+  | { kind: 'none' }
+  | { kind: 'moveHandToBackstage'; count: number };
+
+/** 被动触发时机。执行器按枚举处理，数据只选择时机。 */
+export type PassiveTrigger =
+  | 'turnStart'
+  | 'firstCardOfColorPlayed'
+  | 'firstCardToBackstage'
+  | 'firstMultiplierGain'
+  | 'firstCardNotOfColorPlayed'
+  | 'onScoreSettlement';
+
+export type PassiveDef = {
+  id: string;
+  trigger: PassiveTrigger;
+  /** 触发限定的颜色（如"首次打出红色卡牌"）。 */
+  color?: Color;
+  /** 每回合限一次。 */
+  oncePerTurn?: boolean;
+  /** 被动效果；复杂条件用 when 表达。 */
+  effects: CardEffect[];
+  /** 面向玩家的中文说明。 */
+  text: string;
+};
+
+export type CardDef = {
+  id: string;
+  name: string;
+  color: CardColor;
+  rarity: Rarity;
+  cost: CardCost;
+  effects: CardEffect[];
+  /** 面向玩家的中文说明。 */
+  text: string;
+};
+
+export type CharacterDef = {
+  id: string;
+  bandId: BandId;
+  letter: 'A' | 'B' | 'C' | 'D' | 'E';
+  /** M1 显示名，如"第一队 A"。正式 IP 映射后只改这里。 */
+  displayName: string;
+  price: 1 | 2 | 3 | 4 | 5;
+  baseScore: number;
+  attrs: Record<Color, number>;
+  passive: PassiveDef;
+  uniqueCardId: string;
+  extraCommonCardIds: string[];
+};
+
+export type BandDef = {
+  id: BandId;
+  name: string;
+  characterIds: string[];
+};
+
+/** 固定初始卡：所有队伍都有。 */
+export type FixedCardEntry = {
+  cardId: string;
+  count: number;
+};
+
+export type EnemyKind = 'normal' | 'elite' | 'boss';
+
+/** 敌人干扰效果（原型阶段只用这两类）。 */
+export type EnemyEffect =
+  | { kind: 'addCurseToHand'; cardId: string; turns: number[] }
+  | { kind: 'addObstacleToBackstage'; count: number };
+
+export type EnemyDef = {
+  id: string;
+  name: string;
+  kind: EnemyKind;
+  act: 1 | 2 | 3;
+  targetScore: number;
+  turnLimit: number;
+  effects: EnemyEffect[];
+  text: string;
+};
+
+export type RelicDef = {
+  id: string;
+  name: string;
+  rarity: Rarity;
+  effects: CardEffect[];
+  text: string;
+};
+
+/** 一次校验使用的完整内容包。 */
+export type ContentBundle = {
+  cards: CardDef[];
+  characters: CharacterDef[];
+  bands: BandDef[];
+  fixedCards: FixedCardEntry[];
+  enemies: EnemyDef[];
+  relics: RelicDef[];
+};

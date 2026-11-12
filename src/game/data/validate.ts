@@ -1,0 +1,360 @@
+import type {
+  CardDef,
+  CardEffect,
+  CharacterDef,
+  Condition,
+  ContentBundle,
+} from './types';
+import { buildStartingDeck, summarizeDeck } from '../draft/deck';
+
+export type IssueLevel = 'error' | 'warning';
+
+export type ValidationIssue = {
+  level: IssueLevel;
+  code: string;
+  message: string;
+};
+
+const COLORS = new Set(['red', 'yellow', 'blue']);
+const CARD_COLORS = new Set(['red', 'yellow', 'blue', 'colorless']);
+const RARITIES = new Set(['common', 'uncommon', 'rare', 'legendary']);
+const EFFECT_KINDS = new Set([
+  'score',
+  'baseMult',
+  'mult',
+  'draw',
+  'discard',
+  'moveToBackstage',
+  'releaseBackstage',
+]);
+
+function isInt(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value);
+}
+
+function checkCondition(condition: Condition, path: string, issues: ValidationIssue[]): void {
+  if (!condition || typeof condition !== 'object') {
+    issues.push({ level: 'error', code: 'condition/shape', message: `${path} 不是有效条件` });
+    return;
+  }
+  switch (condition.kind) {
+    case 'cardsPlayedAtLeast':
+    case 'colorsPlayedAtLeast':
+    case 'backstageEnteredAtLeast':
+    case 'backstageLeftAtLeast':
+    case 'handAtLeast':
+      if (!isInt(condition.count) || condition.count < 1) {
+        issues.push({
+          level: 'error',
+          code: 'condition/count',
+          message: `${path} 的 count 必须是 ≥1 的整数`,
+        });
+      }
+      break;
+    case 'colorPlayed':
+      if (!COLORS.has(condition.color)) {
+        issues.push({ level: 'error', code: 'condition/color', message: `${path} 颜色非法` });
+      }
+      break;
+    case 'not':
+      checkCondition(condition.of, `${path}.of`, issues);
+      break;
+    case 'all':
+    case 'any':
+      if (!Array.isArray(condition.of) || condition.of.length === 0) {
+        issues.push({ level: 'error', code: 'condition/empty', message: `${path} 条件列表为空` });
+        break;
+      }
+      condition.of.forEach((child, index) => checkCondition(child, `${path}.of[${index}]`, issues));
+      break;
+    default:
+      issues.push({
+        level: 'error',
+        code: 'condition/kind',
+        message: `${path} 使用了未知条件类型：${String((condition as { kind?: unknown }).kind)}`,
+      });
+  }
+}
+
+function checkEffects(effects: unknown, path: string, issues: ValidationIssue[]): void {
+  if (!Array.isArray(effects)) {
+    issues.push({ level: 'error', code: 'effect/shape', message: `${path} 必须是数组` });
+    return;
+  }
+  effects.forEach((effect, index) => {
+    const item = effect as CardEffect;
+    if (!item || typeof item !== 'object' || !EFFECT_KINDS.has(item.kind)) {
+      issues.push({
+        level: 'error',
+        code: 'effect/kind',
+        message: `${path}[${index}] 效果类型非法`,
+      });
+      return;
+    }
+    if (item.when) checkCondition(item.when, `${path}[${index}].when`, issues);
+    if (item.kind === 'score') {
+      if (!isInt(item.amount) || item.amount < 0) {
+        issues.push({
+          level: 'error',
+          code: 'effect/amount',
+          message: `${path}[${index}] score 数值必须是 ≥0 的整数`,
+        });
+      }
+    } else if (item.kind === 'baseMult') {
+      if (typeof item.amount !== 'number' || !(item.amount > 0)) {
+        issues.push({
+          level: 'error',
+          code: 'effect/amount',
+          message: `${path}[${index}] baseMult 必须是正数`,
+        });
+      }
+    } else if (item.kind === 'mult') {
+      if (typeof item.amount !== 'number' || !(item.amount >= 1)) {
+        issues.push({
+          level: 'error',
+          code: 'effect/amount',
+          message: `${path}[${index}] mult 必须 ≥1`,
+        });
+      }
+    } else {
+      const count = (item as { count?: unknown }).count;
+      if (!isInt(count) || count < 1) {
+        issues.push({
+          level: 'error',
+          code: 'effect/count',
+          message: `${path}[${index}] count 必须是 ≥1 的整数`,
+        });
+      }
+    }
+  });
+}
+
+/**
+ * 校验内容包。返回全部问题；调用方只把 `error` 视为失败。
+ * 纯函数、不读写文件，便于测试与负向测试。
+ */
+export function validateContent(bundle: ContentBundle): ValidationIssue[] {
+  const issues: ValidationIssue[] = [];
+  const error = (code: string, message: string) =>
+    issues.push({ level: 'error', code, message });
+
+  // ---- 卡牌 ----
+  const cardById = new Map<string, CardDef>();
+  const cardNames = new Map<string, CardDef>();
+  for (const card of bundle.cards) {
+    if (!card.id) {
+      error('card/id', '存在缺少 id 的卡牌');
+      continue;
+    }
+    if (cardById.has(card.id)) error('card/duplicate-id', `卡牌 id 重复：${card.id}`);
+    cardById.set(card.id, card);
+    if (!card.name) error('card/name', `${card.id} 缺少名称`);
+    if (cardNames.has(card.name)) {
+      error('card/duplicate-name', `卡牌名称重复：${card.name}（${card.id}）`);
+    } else {
+      cardNames.set(card.name, card);
+    }
+    if (!CARD_COLORS.has(card.color)) error('card/color', `${card.id} 颜色非法`);
+    if (!RARITIES.has(card.rarity)) error('card/rarity', `${card.id} 罕贵度非法`);
+    if (!card.text) error('card/text', `${card.id} 缺少说明文本`);
+    if (!card.cost || !['none', 'moveHandToBackstage'].includes(card.cost.kind)) {
+      error('card/cost', `${card.id} 费用类型非法`);
+    } else if (
+      card.cost.kind === 'moveHandToBackstage' &&
+      (!isInt(card.cost.count) || card.cost.count < 1)
+    ) {
+      error('card/cost', `${card.id} 费用数量必须是 ≥1 的整数`);
+    }
+    checkEffects(card.effects, `card:${card.id}`, issues);
+  }
+
+  if (bundle.cards.length === 0) error('card/empty', '卡牌数据为空');
+
+  // ---- 乐队与角色 ----
+  const bandById = new Map(bundle.bands.map((band) => [band.id, band]));
+  if (bundle.bands.length === 0) error('band/empty', '乐队数据为空');
+
+  const charById = new Map<string, CharacterDef>();
+  const passiveIds = new Set<string>();
+  for (const character of bundle.characters) {
+    if (!character.id) {
+      error('character/id', '存在缺少 id 的角色');
+      continue;
+    }
+    if (charById.has(character.id)) {
+      error('character/duplicate-id', `角色 id 重复：${character.id}`);
+    }
+    charById.set(character.id, character);
+    if (!bandById.has(character.bandId)) {
+      error('character/band', `${character.id} 的乐队不存在：${character.bandId}`);
+    }
+    if (!character.displayName) error('character/name', `${character.id} 缺少显示名`);
+    if (!isInt(character.price) || character.price < 1 || character.price > 5) {
+      error('character/price', `${character.id} 价格必须是 1–5 的整数`);
+    }
+    if (!isInt(character.baseScore) || character.baseScore < 0) {
+      error('character/base-score', `${character.id} 基础分必须是 ≥0 的整数`);
+    }
+    for (const color of COLORS) {
+      const value = character.attrs?.[color as 'red' | 'yellow' | 'blue'];
+      if (!isInt(value) || value < 0) {
+        error('character/attrs', `${character.id} 的 ${color} 属性必须是 ≥0 的整数`);
+      }
+    }
+    if (!character.passive?.id) {
+      error('character/passive', `${character.id} 缺少被动 id`);
+    } else if (passiveIds.has(character.passive.id)) {
+      error('character/passive', `被动 id 重复：${character.passive.id}`);
+    } else {
+      passiveIds.add(character.passive.id);
+    }
+    if (!character.passive?.text) error('character/passive', `${character.id} 缺少被动说明`);
+    checkEffects(character.passive?.effects, `passive:${character.id}`, issues);
+
+    const unique = cardById.get(character.uniqueCardId);
+    if (!unique) {
+      error('character/unique', `${character.id} 的独特卡不存在：${character.uniqueCardId}`);
+    } else if (unique.rarity === 'legendary') {
+      error('character/unique', `${character.id} 的独特卡不能是传奇`);
+    }
+
+    const extras = character.extraCommonCardIds ?? [];
+    for (const cardId of extras) {
+      const card = cardById.get(cardId);
+      if (!card) error('character/extra', `${character.id} 的额外普通卡不存在：${cardId}`);
+      else if (card.rarity === 'legendary') {
+        error('character/extra', `${character.id} 的额外普通卡不能是传奇：${cardId}`);
+      }
+    }
+    if (character.price === 4 && extras.length !== 1) {
+      error('character/extra-count', `${character.id}（4 块）必须恰好携带 1 张额外普通卡`);
+    }
+    if (character.price === 5 && (extras.length < 1 || extras.length > 2)) {
+      error('character/extra-count', `${character.id}（5 块）必须携带 1–2 张额外普通卡`);
+    }
+    if (character.price <= 3 && extras.length > 0) {
+      error('character/extra-count', `${character.id}（≤3 块）不能携带额外普通卡`);
+    }
+  }
+
+  for (const band of bundle.bands) {
+    if (!band.name) error('band/name', `乐队 ${band.id} 缺少名称`);
+    const members = band.characterIds
+      .map((id) => charById.get(id))
+      .filter((character): character is CharacterDef => Boolean(character));
+    if (members.length !== 5) {
+      error('band/size', `${band.id} 必须恰好 5 名角色，当前 ${members.length}`);
+    }
+    if (new Set(band.characterIds).size !== band.characterIds.length) {
+      error('band/duplicate', `${band.id} 的角色列表有重复`);
+    }
+    const letters = new Set(members.map((member) => member.letter));
+    if (letters.size !== members.length) error('band/letter', `${band.id} 的角色字母有重复`);
+    for (const member of members) {
+      if (member.bandId !== band.id) {
+        error('band/member', `${member.id} 属于 ${member.bandId}，被列在 ${band.id}`);
+      }
+    }
+    const totalPrice = members.reduce((sum, member) => sum + member.price, 0);
+    if (totalPrice > 15) {
+      error('band/budget', `${band.id} 五人总价 ${totalPrice} 超过 15`);
+    }
+  }
+
+  // ---- 固定卡 ----
+  let fixedTotal = 0;
+  for (const entry of bundle.fixedCards) {
+    const card = cardById.get(entry.cardId);
+    if (!card) error('fixed/missing', `固定卡不存在：${entry.cardId}`);
+    if (!isInt(entry.count) || entry.count < 1) {
+      error('fixed/count', `${entry.cardId} 的固定数量必须是 ≥1 的整数`);
+      continue;
+    }
+    fixedTotal += entry.count;
+  }
+  if (fixedTotal !== 6) error('fixed/total', `固定初始卡总数必须是 6，当前 ${fixedTotal}`);
+
+  // ---- 初始卡组 ----
+  for (const band of bundle.bands) {
+    const members = band.characterIds
+      .map((id) => charById.get(id))
+      .filter((character): character is CharacterDef => Boolean(character));
+    if (members.length !== 5) continue;
+    const deck = buildStartingDeck(members, bundle.fixedCards);
+    const missingCardId = deck.find((cardId) => !cardById.has(cardId));
+    if (missingCardId) {
+      error('deck/missing', `${band.id} 初始卡组引用了不存在的卡牌：${missingCardId}`);
+      continue;
+    }
+    const summary = summarizeDeck(deck, bundle.cards);
+    if (summary.total < 11 || summary.total > 15) {
+      error('deck/size', `${band.id} 初始卡组应为 11–15 张，当前 ${summary.total}`);
+    }
+    if (summary.byRarity.legendary > 0) {
+      error('deck/legendary', `${band.id} 初始卡组包含传奇卡`);
+    }
+    for (const member of members) {
+      const copies = deck.filter((cardId) => cardId === member.uniqueCardId).length;
+      if (copies !== 1) {
+        error('deck/unique', `${band.id} 中 ${member.id} 的独特卡应恰好 1 张，当前 ${copies}`);
+      }
+    }
+  }
+
+  // ---- 敌人 ----
+  const enemyIds = new Set<string>();
+  if (bundle.enemies.length === 0) error('enemy/empty', '敌人数据为空');
+  for (const enemy of bundle.enemies) {
+    if (enemyIds.has(enemy.id)) error('enemy/duplicate-id', `敌人 id 重复：${enemy.id}`);
+    enemyIds.add(enemy.id);
+    if (!enemy.name) error('enemy/name', `${enemy.id} 缺少名称`);
+    if (!isInt(enemy.targetScore) || enemy.targetScore <= 0) {
+      error('enemy/target', `${enemy.id} 目标分必须是正整数`);
+    }
+    if (!isInt(enemy.turnLimit) || enemy.turnLimit < 1 || enemy.turnLimit > 20) {
+      error('enemy/turns', `${enemy.id} 回合上限必须是 1–20 的整数`);
+    }
+    if (enemy.act !== 1 && enemy.act !== 2 && enemy.act !== 3) {
+      error('enemy/act', `${enemy.id} 幕数必须是 1–3`);
+    }
+    for (const effect of enemy.effects ?? []) {
+      if (effect.kind === 'addCurseToHand') {
+        if (!cardById.has(effect.cardId)) {
+          error('enemy/curse', `${enemy.id} 引用了不存在的诅咒卡：${effect.cardId}`);
+        }
+        if (!Array.isArray(effect.turns) || effect.turns.length === 0) {
+          error('enemy/curse', `${enemy.id} 的塞牌回合为空`);
+        } else {
+          for (const turn of effect.turns) {
+            if (!isInt(turn) || turn < 1 || turn > enemy.turnLimit) {
+              error('enemy/curse', `${enemy.id} 的塞牌回合 ${turn} 超出范围`);
+            }
+          }
+        }
+      } else if (effect.kind === 'addObstacleToBackstage') {
+        if (!isInt(effect.count) || effect.count < 1) {
+          error('enemy/obstacle', `${enemy.id} 的障碍数量必须是 ≥1 的整数`);
+        }
+      } else {
+        error('enemy/effect', `${enemy.id} 使用了未知干扰类型`);
+      }
+    }
+  }
+
+  // ---- 遗物 ----
+  const relicIds = new Set<string>();
+  for (const relic of bundle.relics) {
+    if (relicIds.has(relic.id)) error('relic/duplicate-id', `遗物 id 重复：${relic.id}`);
+    relicIds.add(relic.id);
+    if (!RARITIES.has(relic.rarity)) error('relic/rarity', `${relic.id} 罕贵度非法`);
+    checkEffects(relic.effects, `relic:${relic.id}`, issues);
+  }
+
+  return issues;
+}
+
+export function formatIssues(issues: readonly ValidationIssue[]): string {
+  return issues
+    .map((issue) => `[${issue.level}] ${issue.code}: ${issue.message}`)
+    .join('\n');
+}

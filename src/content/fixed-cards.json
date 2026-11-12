@@ -1,0 +1,5 @@
+[
+  { "cardId": "card-basic-play", "count": 2 },
+  { "cardId": "card-basic-boost", "count": 2 },
+  { "cardId": "card-basic-schedule", "count": 2 }
+]

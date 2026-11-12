@@ -196,16 +196,16 @@ export interface TestHarness {
 
 ## 10. 统一体检（`npm run check`）
 
-按顺序执行，任一阶段失败即非零退出，并输出完整问题清单：
+当前实现（`tools/check.mjs`）按顺序执行，任一阶段失败即非零退出：
 
-1. 项目结构检查（必需目录/文件、无遗留 TODO 占位）。
+1. 项目结构与必需路径检查。
 2. `tsc --noEmit`。
-3. 内容 Schema 校验（含负向样例：无效 ID、缺字段、超范围、坏引用）。
-4. 单元测试。
-5. 集成测试（战斗流程、奖励、存档往返）。
-6. 生产构建。
+3. 自动化测试（含 `tests/content.test.ts` 的数据 Schema 校验、引用完整性、卡组生成、检查器负向样例）。
+4. 生产构建（`tsc --noEmit && vite build`）。
 
-体检工具自身的负向测试放在 `tests/check/*.test.ts`，用固定坏数据断言能报错。
+后续随模块增加，逐步把战斗流程、奖励、存档往返纳入集成测试阶段。
+
+体检工具自身的负向测试当前位于 `tests/content.test.ts` 的“校验器负向测试”，用固定坏数据断言必须报错。
 
 ## 11. 角色与开局选人 `src/game/characters/` + `src/game/draft/`
 

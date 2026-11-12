@@ -1,0 +1,130 @@
+[
+  {
+    "id": "card-basic-play",
+    "name": "基础演奏",
+    "color": "red",
+    "rarity": "common",
+    "cost": { "kind": "none" },
+    "effects": [{ "kind": "score", "amount": 5 }],
+    "text": "本次演奏 +5 固定分数。"
+  },
+  {
+    "id": "card-basic-boost",
+    "name": "基础强化",
+    "color": "yellow",
+    "rarity": "common",
+    "cost": { "kind": "none" },
+    "effects": [
+      { "kind": "moveToBackstage", "count": 1 },
+      { "kind": "baseMult", "amount": 0.2 }
+    ],
+    "text": "将 1 张其他手牌置入后台；本次演奏基础倍率 +0.2。"
+  },
+  {
+    "id": "card-basic-schedule",
+    "name": "基础调度",
+    "color": "blue",
+    "rarity": "common",
+    "cost": { "kind": "none" },
+    "effects": [
+      { "kind": "draw", "count": 1 },
+      { "kind": "discard", "count": 1 }
+    ],
+    "text": "抽 1 张，然后弃 1 张手牌。"
+  },
+  {
+    "id": "card-b1-a",
+    "name": "全力演奏",
+    "color": "red",
+    "rarity": "uncommon",
+    "cost": { "kind": "none" },
+    "effects": [{ "kind": "score", "amount": 12 }],
+    "text": "本次演奏 +12 固定分数。"
+  },
+  {
+    "id": "card-b1-b",
+    "name": "即兴独奏",
+    "color": "yellow",
+    "rarity": "uncommon",
+    "cost": { "kind": "moveHandToBackstage", "count": 1 },
+    "effects": [{ "kind": "baseMult", "amount": 0.5 }],
+    "text": "费用：将 1 张其他手牌置入后台；本次演奏基础倍率 +0.5。没有其他手牌时不能打出。"
+  },
+  {
+    "id": "card-b1-c",
+    "name": "稳定节拍",
+    "color": "red",
+    "rarity": "uncommon",
+    "cost": { "kind": "none" },
+    "effects": [
+      { "kind": "score", "amount": 8 },
+      { "kind": "score", "amount": 4, "when": { "kind": "colorPlayed", "color": "yellow" } }
+    ],
+    "text": "本次演奏 +8 固定分数；若本回合已打出黄色卡牌，额外 +4。"
+  },
+  {
+    "id": "card-b1-d",
+    "name": "连续鼓点",
+    "color": "blue",
+    "rarity": "uncommon",
+    "cost": { "kind": "none" },
+    "effects": [
+      { "kind": "draw", "count": 2 },
+      { "kind": "moveToBackstage", "count": 1 }
+    ],
+    "text": "抽 2 张，然后将 1 张手牌置入后台；没有可置入的手牌时仍保留抽牌。"
+  },
+  {
+    "id": "card-b1-e",
+    "name": "和声伴奏",
+    "color": "yellow",
+    "rarity": "uncommon",
+    "cost": { "kind": "none" },
+    "effects": [
+      {
+        "kind": "baseMult",
+        "amount": 0.3,
+        "when": {
+          "kind": "any",
+          "of": [
+            { "kind": "colorPlayed", "color": "red" },
+            { "kind": "colorPlayed", "color": "blue" }
+          ]
+        }
+      },
+      {
+        "kind": "score",
+        "amount": 5,
+        "when": {
+          "kind": "not",
+          "of": {
+            "kind": "any",
+            "of": [
+              { "kind": "colorPlayed", "color": "red" },
+              { "kind": "colorPlayed", "color": "blue" }
+            ]
+          }
+        }
+      }
+    ],
+    "text": "若本回合已打出红色或蓝色卡牌，基础倍率 +0.3；否则 +5 固定分数。"
+  },
+  {
+    "id": "card-misbeat",
+    "name": "错拍",
+    "color": "colorless",
+    "rarity": "common",
+    "cost": { "kind": "none" },
+    "effects": [],
+    "text": "诅咒。无法打出；回合结束时弃掉。"
+  },
+  {
+    "id": "card-obstacle",
+    "name": "设备障碍",
+    "color": "colorless",
+    "rarity": "common",
+    "cost": { "kind": "none" },
+    "effects": [],
+    "text": "占用后台空间；不能解放、消耗或移除，也不能作为费用支付。"
+  }
+]

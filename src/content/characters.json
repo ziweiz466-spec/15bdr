@@ -1,0 +1,95 @@
+[
+  {
+    "id": "b1-a",
+    "bandId": "b1",
+    "letter": "A",
+    "displayName": "第一队 A",
+    "price": 4,
+    "baseScore": 10,
+    "attrs": { "red": 5, "yellow": 3, "blue": 2 },
+    "passive": {
+      "id": "passive-b1-a",
+      "trigger": "firstCardOfColorPlayed",
+      "color": "red",
+      "oncePerTurn": true,
+      "effects": [{ "kind": "score", "amount": 2 }],
+      "text": "每回合首次打出红色卡牌时，本次演奏 +2 固定分数。"
+    },
+    "uniqueCardId": "card-b1-a",
+    "extraCommonCardIds": ["card-basic-play"]
+  },
+  {
+    "id": "b1-b",
+    "bandId": "b1",
+    "letter": "B",
+    "displayName": "第一队 B",
+    "price": 3,
+    "baseScore": 8,
+    "attrs": { "red": 2, "yellow": 5, "blue": 3 },
+    "passive": {
+      "id": "passive-b1-b",
+      "trigger": "firstMultiplierGain",
+      "oncePerTurn": true,
+      "effects": [{ "kind": "mult", "amount": 1.1 }],
+      "text": "每回合首次获得倍率提升时，额外获得 ×1.1 独立乘区（归类待用户确认）。"
+    },
+    "uniqueCardId": "card-b1-b",
+    "extraCommonCardIds": []
+  },
+  {
+    "id": "b1-c",
+    "bandId": "b1",
+    "letter": "C",
+    "displayName": "第一队 C",
+    "price": 3,
+    "baseScore": 8,
+    "attrs": { "red": 4, "yellow": 3, "blue": 3 },
+    "passive": {
+      "id": "passive-b1-c",
+      "trigger": "onScoreSettlement",
+      "effects": [
+        { "kind": "score", "amount": 3, "when": { "kind": "colorPlayed", "color": "yellow" } }
+      ],
+      "text": "演奏结算时，若本回合打出过至少 1 张黄色卡牌，本次演奏 +3 固定分数。"
+    },
+    "uniqueCardId": "card-b1-c",
+    "extraCommonCardIds": []
+  },
+  {
+    "id": "b1-d",
+    "bandId": "b1",
+    "letter": "D",
+    "displayName": "第一队 D",
+    "price": 3,
+    "baseScore": 8,
+    "attrs": { "red": 3, "yellow": 2, "blue": 5 },
+    "passive": {
+      "id": "passive-b1-d",
+      "trigger": "firstCardToBackstage",
+      "oncePerTurn": true,
+      "effects": [{ "kind": "draw", "count": 1 }],
+      "text": "每回合首次有卡牌进入后台时，抽 1 张牌。"
+    },
+    "uniqueCardId": "card-b1-d",
+    "extraCommonCardIds": []
+  },
+  {
+    "id": "b1-e",
+    "bandId": "b1",
+    "letter": "E",
+    "displayName": "第一队 E",
+    "price": 2,
+    "baseScore": 6,
+    "attrs": { "red": 3, "yellow": 3, "blue": 4 },
+    "passive": {
+      "id": "passive-b1-e",
+      "trigger": "firstCardNotOfColorPlayed",
+      "color": "blue",
+      "oncePerTurn": true,
+      "effects": [{ "kind": "score", "amount": 2 }],
+      "text": "每回合首次打出蓝色以外的卡牌时，本次演奏 +2 固定分数。"
+    },
+    "uniqueCardId": "card-b1-e",
+    "extraCommonCardIds": []
+  }
+]
