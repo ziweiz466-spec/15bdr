@@ -8,7 +8,7 @@ const ENEMIES = ['enemy-practice-room', 'enemy-metronome', 'enemy-stage-gear'];
 /** 简单策略：能打就打第一张，否则结束回合。 */
 function autoPlay(state: CombatState): void {
   let guard = 0;
-  while (state.phase === 'player' && guard < 100) {
+  while (state.phase === 'player' && guard < 500) {
     guard++;
     const playable = state.hand.find((card) => canPlay(state, card.uid));
     if (!playable) {
@@ -28,11 +28,11 @@ describe('基础分下限观测', () => {
     expect(state.phase).toBe('lost');
   });
 
-  it('第一场普通敌人可被“完全不出牌”击败（数值待调）', () => {
+  it('第一场普通敌人不能靠“完全不出牌”通过（DEC-135）', () => {
     const state = createCombat({ seed: 1, bandId: 'b1', enemyId: 'enemy-practice-room' });
     while (state.phase === 'player') endTurn(state);
-    expect(state.phase).toBe('won');
-    expect(state.totalScore).toBe(200);
+    expect(state.phase).toBe('lost');
+    expect(state.totalScore).toBe(240);
   });
 });
 

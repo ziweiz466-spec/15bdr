@@ -56,6 +56,7 @@ export function createRun(config: RunConfig): RunState {
     phase: 'battle',
     gold: 0,
     expPool: 0,
+    charExp: {},
     levels: {},
     deckCardIds: deck,
     enemyIds: [...RUN_ENEMY_IDS],
@@ -117,6 +118,44 @@ export function chooseReward(run: RunState, cardId: string | null): void {
 }
 
 export type { RunPhase };
+
+/** 累计经验对应的角色等级（1–3）。 */
+export function levelForExp(exp: number): number {
+  if (exp >= 5) return 3;
+  if (exp >= 2) return 2;
+  return 1;
+}
+
+/** 距离下一级还需多少经验；已满级返回 0。 */
+export function expToNextLevel(exp: number): number {
+  if (exp >= 5) return 0;
+  if (exp >= 2) return 5 - exp;
+  return 2 - exp;
+}
+
+/**
+ * 把经验池中的经验分配给角色。
+ * `levels` 存的是“基础分加成”（等级 - 1），与战斗引擎一致。
+ */
+export function allocateExp(
+  run: RunState,
+  charId: string,
+  amount = 1,
+): { ok: boolean; error?: string } {
+  if (run.phase !== 'reward') return { ok: false, error: '只能在奖励界面分配经验' };
+  if (amount <= 0) return { ok: false, error: '经验数量必须大于 0' };
+  if (!charactersOf(run.bandId).some((char) => char.id === charId)) {
+    return { ok: false, error: '角色不在当前乐队' };
+  }
+  const current = run.charExp[charId] ?? 0;
+  if (current >= 5) return { ok: false, error: '该角色已满级' };
+  if (run.expPool < amount) return { ok: false, error: '经验池不足' };
+  const next = Math.min(5, current + amount);
+  run.charExp[charId] = next;
+  run.levels[charId] = levelForExp(next) - 1;
+  run.expPool -= next - current;
+  return { ok: true };
+}
 
 /** 便捷封装：出牌并同步战斗结果。 */
 export function runPlayCard(run: RunState, uid: string, options?: Parameters<typeof playCard>[2]) {

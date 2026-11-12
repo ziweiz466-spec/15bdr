@@ -14,8 +14,10 @@ export interface RunState {
   battleIndex: number;
   phase: RunPhase;
   gold: number;
-  /** 尚未分配的经验池；M1 暂不提供分配界面。 */
+  /** 尚未分配的经验池。 */
   expPool: number;
+  /** 角色 id → 已分配经验（累计）。 */
+  charExp: Record<string, number>;
   /** 角色 id → 已提升等级。 */
   levels: Record<string, number>;
   /** 当前卡组（卡牌 defId 列表）。 */

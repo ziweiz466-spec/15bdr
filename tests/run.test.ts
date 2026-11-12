@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { createRun, currentCombat, chooseReward, runEndTurn, settleBattle } from '../src/game/run/run';
+import { content } from '../src/content';
+import {
+  allocateExp,
+  createRun,
+  currentCombat,
+  chooseReward,
+  expToNextLevel,
+  levelForExp,
+  runEndTurn,
+  settleBattle,
+} from '../src/game/run/run';
 
 function forceWin(run: ReturnType<typeof createRun>): void {
   currentCombat(run).scoreCard = 99999;
@@ -73,5 +83,40 @@ describe('单局流程', () => {
     settleBattle(run);
     expect(run.phase).toBe('battle');
     expect(run.gold).toBe(0);
+  });
+
+  it('经验分配：消耗经验池、达到阈值后升级并带入下一场', () => {
+    const run = createRun({ seed: 7, bandId: 'b1' });
+    forceWin(run);
+    const band = content.bands.find((item) => item.id === 'b1');
+    const charId = band?.characterIds[0] as string;
+    expect(run.expPool).toBe(1);
+
+    expect(allocateExp(run, charId, 1).ok).toBe(true);
+    expect(run.expPool).toBe(0);
+    expect(run.charExp[charId]).toBe(1);
+    expect(run.levels[charId] ?? 0).toBe(0);
+    expect(allocateExp(run, charId, 1).ok).toBe(false);
+
+    run.expPool = 3;
+    expect(allocateExp(run, charId, 1).ok).toBe(true);
+    expect(run.charExp[charId]).toBe(2);
+    expect(run.levels[charId]).toBe(1);
+    expect(levelForExp(2)).toBe(2);
+    expect(expToNextLevel(2)).toBe(3);
+
+    chooseReward(run, null);
+    expect(currentCombat(run).levels[charId]).toBe(1);
+  });
+
+  it('经验分配上限为 Lv3，且拒绝非本队角色', () => {
+    const run = createRun({ seed: 7, bandId: 'b1' });
+    forceWin(run);
+    const charId = content.bands.find((item) => item.id === 'b1')?.characterIds[0] as string;
+    run.expPool = 20;
+    expect(allocateExp(run, charId, 5).ok).toBe(true);
+    expect(run.levels[charId]).toBe(2);
+    expect(allocateExp(run, charId, 1).ok).toBe(false);
+    expect(allocateExp(run, 'char-b2-a', 1).ok).toBe(false);
   });
 });

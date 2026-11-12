@@ -26,6 +26,32 @@ function check(condition, message) {
   if (!condition) throw new Error(`断言失败：${message}`);
 }
 
+/** 尽量打出手牌：优先普通牌；费用牌再点一张作为费用。 */
+async function playHand(page) {
+  for (let i = 0; i < 24; i++) {
+    const cards = page.locator('.hand .card');
+    const count = await cards.count();
+    if (count === 0) return;
+    const play = page.getByRole('button', { name: '打出卡牌' });
+
+    await cards.last().click();
+    if (await play.isEnabled()) {
+      await play.click();
+      await delay(90);
+      continue;
+    }
+    if (count > 1) {
+      await cards.first().click();
+      if (await play.isEnabled()) {
+        await play.click();
+        await delay(90);
+        continue;
+      }
+    }
+    return;
+  }
+}
+
 try {
   let ready = false;
   for (let i = 0; i < 60; i++) {
@@ -112,13 +138,15 @@ try {
   await page.locator('.hand .card').first().click();
   check((await page.locator('.card.selected').count()) === 1, '点击手牌应进入选中态');
 
-  // 连续结束回合并跳过结算，直到第一场胜利进入奖励页。
+  // 连续出牌并结束回合，直到第一场胜利进入奖励页。
   for (let i = 0; i < 10; i++) {
     if ((await page.locator('.reward').count()) > 0) break;
+    await playHand(page);
     await page.getByRole('button', { name: '结束回合' }).click();
     await page.locator('.settle-panel').waitFor();
     await page.getByRole('button', { name: '跳过动画' }).click();
     await page.getByRole('button', { name: '继续' }).click();
+    if ((await page.locator('.reward').count()) > 0) break;
   }
   await page.locator('.reward').waitFor();
   const rewardMeta = await page.locator('.reward-meta').innerText();
@@ -126,6 +154,15 @@ try {
   check(goldMatch !== null && Number(goldMatch[1]) >= 10, `第一场胜利至少应得 10 金币，实际：${rewardMeta}`);
   const rewardCards = page.locator('.reward-card');
   check((await rewardCards.count()) === 3, '奖励应有三选一');
+
+  const poolBefore = Number(await page.locator('.exp-head strong').innerText());
+  check(poolBefore > 0, `第一场胜利后经验池应大于 0，实际 ${poolBefore}`);
+  const plus = page.locator('.exp-plus:not([disabled])').first();
+  await plus.click();
+  await delay(150);
+  const poolAfter = Number(await page.locator('.exp-head strong').innerText());
+  check(poolAfter === poolBefore - 1, `分配 1 点经验后经验池应减少，实际 ${poolBefore} → ${poolAfter}`);
+  check((await page.locator('.exp-progress').first().innerText()).includes('1/2'), '首次分配应显示 1/2 进度');
   await mkdir('artifacts', { recursive: true });
   await page.screenshot({ path: 'artifacts/ui-reward.png' });
   await rewardCards.first().click();
@@ -140,6 +177,11 @@ try {
 } catch (error) {
   failed = true;
   console.error(error instanceof Error ? error.message : error);
+  if (browser) {
+    const page = (await browser.contexts()[0]?.pages())?.[0];
+    if (page) await page.screenshot({ path: 'artifacts/ui-failure.png' }).catch(() => {});
+  }
+  if (errors.length > 0) console.error('控制台错误：', errors.join(' | '));
 } finally {
   await browser?.close().catch(() => {});
   preview.kill();

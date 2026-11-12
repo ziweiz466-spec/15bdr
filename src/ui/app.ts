@@ -7,9 +7,12 @@ import { endTurn, playCard } from '../game/combat/engine';
 import type { CombatState, ScoreBreakdown } from '../game/combat/types';
 import {
   RUN_ENEMY_IDS,
+  allocateExp,
   chooseReward,
   createRun,
   currentCombat,
+  expToNextLevel,
+  levelForExp,
   settleBattle,
 } from '../game/run/run';
 import type { RunState } from '../game/run/types';
@@ -542,6 +545,46 @@ function showSettlement(
 
 /** ---- 结果界面 ---- */
 
+/** 奖励界面的经验分配：每点 1 经验，Lv2 需 2、Lv3 需累计 5。 */
+function buildExpPanel(run: RunState, band: BandDef): HTMLElement {
+  const section = el('section', 'exp-panel');
+  const head = el('div', 'exp-head');
+  head.innerHTML = `<h2>经验分配</h2><span>剩余经验 <strong>${run.expPool}</strong></span>`;
+  const list = el('div', 'exp-list');
+
+  for (const charId of band.characterIds) {
+    const char = charById.get(charId);
+    if (!char) continue;
+    const exp = run.charExp[charId] ?? 0;
+    const level = levelForExp(exp);
+    const need = expToNextLevel(exp);
+    const target = level >= 3 ? 5 : level === 2 ? 5 : 2;
+
+    const row = el('div', 'exp-row');
+    const label = el('span', 'exp-name', char.displayName);
+    const lv = el('span', 'exp-level', `Lv${level}`);
+    const progress = el('span', 'exp-progress');
+    progress.innerHTML = need === 0
+      ? '已满级'
+      : `<span class="exp-bar"><i style="width:${Math.min(100, (exp / target) * 100)}%"></i></span>${exp}/${target}`;
+
+    const plus = el('button', 'exp-plus', need === 0 ? 'MAX' : '+1') as HTMLButtonElement;
+    plus.type = 'button';
+    plus.dataset.char = charId;
+    plus.disabled = need === 0 || run.expPool <= 0;
+    plus.addEventListener('click', () => {
+      const result = allocateExp(run as RunState, charId, 1);
+      if (result.ok) renderReward();
+    });
+
+    row.append(label, lv, progress, plus);
+    list.append(row);
+  }
+
+  section.append(head, list);
+  return section;
+}
+
 function renderReward(): void {
   if (!run) {
     renderSetup();
@@ -552,8 +595,13 @@ function renderReward(): void {
   wrap.innerHTML = `
     <p class="eyebrow">演出成功 · 第 ${run.battleIndex + 1} / ${run.enemyIds.length} 场</p>
     <h1 class="win">选择一张奖励卡</h1>
-    <p class="reward-meta">金币 <strong>${run.gold}</strong> · 经验池 ${run.expPool} · 当前卡组 ${run.deckCardIds.length} 张</p>
+    <p class="reward-meta">金币 <strong>${run.gold}</strong> · 经验池 <strong>${run.expPool}</strong> · 当前卡组 ${run.deckCardIds.length} 张</p>
   `;
+
+  const band = bandById.get(run.bandId);
+  if (band) {
+    wrap.append(buildExpPanel(run, band));
+  }
 
   const grid = el('div', 'reward-grid');
   for (const cardId of run.rewardOptions) {
