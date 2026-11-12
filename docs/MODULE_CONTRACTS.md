@@ -21,42 +21,34 @@ export function rngFromState(state: RngState): Rng;
 ## 2. `src/game/combat/` 战斗
 
 ```ts
-export type CardTag = 'blade' | 'gear' | 'tide' | 'neutral';
-export type CombatPhase = 'playerTurn' | 'enemyTurn' | 'won' | 'lost';
-
-export interface CombatState {
-  readonly seed: number;
-  readonly turn: number;
-  readonly phase: CombatPhase;
-  readonly player: PlayerCombatant;
-  readonly enemies: readonly EnemyCombatant[];
-  readonly hand: readonly CardInstance[];
-  readonly drawPile: readonly CardInstance[];
-  readonly discardPile: readonly CardInstance[];
-  readonly exhaustPile: readonly CardInstance[];
-  readonly energy: number;
-  readonly energyPerTurn: number;
-  readonly lastTag: CardTag | null;   // 本回合上一张牌的系，用于回响
-  readonly log: readonly CombatEvent[];
+export interface CombatConfig {
+  seed: number;
+  bandId: BandId;
+  enemyId: string;
+  deckCardIds?: string[];   // 覆盖初始卡组，便于测试
+  levels?: Record<string, number>;
+  relics?: string[];
 }
 
-export type CombatCommand =
-  | { type: 'playCard'; cardId: string; targetId?: string }
-  | { type: 'endTurn' }
-  | { type: 'concede' };
+export interface CombatState { /* 见 src/game/combat/types.ts，全部可 JSON 序列化 */ }
+export interface PlayOptions { moveUids?: string[]; discardUids?: string[] }
 
-export interface CombatResult {
-  readonly state: CombatState;
-  readonly events: readonly CombatEvent[];  // 供 UI 播放动画
-}
-
-export function createCombat(setup: CombatSetup): CombatState;
-export function dispatch(state: CombatState, cmd: CombatCommand): CombatResult;
+export function createCombat(config: CombatConfig): CombatState;
+export function canPlay(state: CombatState, uid: string): boolean;
+export function playCard(
+  state: CombatState,
+  uid: string,
+  options?: PlayOptions,
+): { ok: boolean; error?: string };
+export function endTurn(state: CombatState): void;
+export function getCombatView(state: CombatState): CombatView; // 只读副本
 ```
 
-- `dispatch` 必须是纯函数：不修改入参，返回新状态。
-- 非法命令返回原状态 + `{type:'rejected', reason}` 事件，不抛异常（除非编程错误）。
-- 敌人行动在 `endTurn` 内结算：玩家回合结束 → 敌人依次行动 → 新回合开始。
+- 阶段：`player`（出牌）→ `settling`（演奏结算）→ `player`（下一回合）或 `won` / `lost`。
+- 结算：`floor(max(0, base + 卡牌分 + 被动分 - 惩罚) × 基础倍率 × Π独立倍率)`；`lastBreakdown` 保留明细。
+- 随机只来自 `CombatState.rng`（mulberry32 状态）；同种子 + 同操作序列结果一致。
+- 非法操作返回 `{ok:false,error}`，不抛异常；UI 不得直接改 `CombatState`。
+- 尚未接入：遗物（T-504）、可配置抽牌数/手牌上限（T-405）。
 
 ## 3. `src/game/cards/` 卡牌
 

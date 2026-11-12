@@ -1,38 +1,35 @@
 # 当前状态 — CURRENT STATUS
 
-- 更新时间：2026-11-13 01:33（Asia/Shanghai）
-- 阶段：**M0.5 完成**；四队 20 名角色与第一幕内容全部入库，M1 战斗核心开始
+- 更新时间：2026-11-13 01:36（Asia/Shanghai）
+- 阶段：**M1 战斗核心引擎已落地**（无 UI）
 - 阻塞：DEC-126/127/129/130（地图/商店/事件/Boss，不阻塞战斗核心）
-- 预算：11 月累计约 ¥43.84（≈US$6.2，31%）；继续开发前请确认充值
+- 预算：11 月账本口径约 ¥43.84（≈US$6.1，约 30%，余额 ¥11.97）；事件流口径 ¥19.81，两者差异待核对。未达预警线。
 
-## 本轮决策（D-016）
+## 本轮完成（M1 战斗核心）
 
-- **DEC-132**：「即兴独奏」统一为独立倍率 ×1.5（强化 ×1.6），与 DEC-112 相乘规则一致。
-- **DEC-133**：设备障碍可作为费用支付；离开后台即 -10，随后进弃牌堆；不可直接打出/移除。
-- **DEC-134**：蓝色强化统一额外抽 1（不抽牌→抽 1），原抽牌条件仍生效。
-- 数据已同步：`cards.json` 即兴独奏改为 `mult 1.5`；障碍文本更新。
-
-## 已入库内容
-
-- `src/content/characters.json` + `bands.json`：四支乐队共 **20 名角色**（价格总和均为 15、基础分均为 40），全部被动与独特卡引用。
-- `src/content/cards.json`：31 张基础卡（6 固定 + 20 独特 + 5 额外普通）+ 12 张奖励卡 + 错拍/障碍。
-- `src/content/enemies.json`：13 个敌人（7 普通 / 3 精英 / 3 Boss），含塞牌、塞障碍、随机弃牌、降上限等干扰。
-- `src/content/relics.json`：9 件第一幕遗物。
-- `src/game/data/types.ts`：新增 `firstDraw/firstDiscard/firstBackstageLeave/firstColorSwitch` 触发、`nextCardScore/nextCardBaseMult/discardThenDrawSame` 效果、`colorPlayedAtLeast` 条件。
-- `src/game/data/validate.ts`：被动触发合法性与新效果校验。
-- `tests/content.test.ts`：四队卡组张数/颜色、被动触发负向测试；共 **37 项测试**通过。
-- `npm run check` 全绿。
+- `src/game/combat/types.ts`：`CombatState`、`CombatConfig`、`PlayOptions`、`ScoreBreakdown`、`CombatView`。
+- `src/game/combat/engine.ts`：
+  - 四阶段：玩家出牌 → 结束回合 → 演奏结算 → 敌人/下一回合；种子洗牌、抽 5、手牌上限 10、弃牌堆洗回。
+  - 后台 LIFO、上限 10；解放进弃牌堆；设备障碍离场 -10 并进入 `spent`（不再循环）。
+  - 效果：`score/baseMult/mult/draw/discard/moveToBackstage/releaseBackstage/discardThenDrawSame/nextCardScore/nextCardBaseMult`。
+  - 条件：出牌数、颜色、后台进入/离开、手牌数、本张牌是否移动/解放、not/all/any。
+  - 被动按队伍左→右触发，支持每回合一次；结算被动在演奏阶段按角色顺序执行。
+  - 敌人：战斗开始障碍/降上限、指定回合塞错拍、回合开始障碍、随机弃手牌、首次抽牌/倍率/进后台/黄卡塞牌。
+  - 结算：`floor(max(0, base + 卡牌分 + 被动分 - 惩罚) × 基础倍率 × Π独立倍率)`；胜/败判定与 `lastBreakdown` 明细。
+- `tests/combat.test.ts` 15 项：初始化确定性、出牌与费用、被动每回合一次、洗牌、障碍惩罚、敌人塞牌、胜负、视图隔离。
+- `npm run check` 全绿，**52 项测试**通过；生产构建通过。
 
 ## 已知缺口
 
-- 战斗核心（状态机、四区域、得分/效果引擎）、UI、TestHarness、地图、商店、事件均未实现。
-- 队 C「重新编排」的“弃任意数量”、队 D 的“下一张”增益已用 DSL 表达，待 M1 执行器实现。
+- 无战斗 UI；无 TestHarness；遗物数据尚未接入引擎；默认抽牌数/手牌上限仍为常量（T-405）。
+- `PlayedCard.scoreDelta` 暂恒为 0；`discardThenDrawSame` 的“任意数量”目前自动处理，UI 需支持选择。
+- 地图、商店、事件、Boss 特殊规则未实现。
 
 ## 下一步
 
-1. M1 战斗核心：回合状态机、抽/弃/后台、效果执行、得分结算、敌人干扰。
-2. TestHarness + 线性 3 场战斗。
-3. 最小可操作 UI。
+1. T-405：把抽牌数、手牌上限、出牌数等改为可配置字段。
+2. T-305：TestHarness（场景/种子/读状态/打牌/结束回合/重置）+ 3 场线性战斗。
+3. T-409：最小可操作战斗 UI。
 
 ## 恢复方式
 

@@ -368,8 +368,7 @@
 - ACT1_CONTENT.md、GAME_DESIGN.md 同步；DECISION_LOG 新增 D-016 并将 DEC-132/133/134 移入已确认。
 
 **验证**
-- 
-pm run check 全绿，34 项测试通过。
+- `npm run check` 全绿，34 项测试通过。
 
 **下一步**
 - 录入队 B/C/D 数据 → M1 战斗引擎。
@@ -377,16 +376,35 @@ pm run check 全绿，34 项测试通过。
 ## 第十九轮（2026-11-13 01:34）四队角色数据入库
 
 **完成**
-- characters.json 新增队 B/C/D 共 15 名角色；ands.json 扩为四队。
+- characters.json 新增队 B/C/D 共 15 名角色；bands.json 扩为四队。
 - cards.json 新增 19 张卡（15 张独特 + 4 张额外普通）。
-- 类型新增 colorPlayedAtLeast、irstDraw/firstDiscard/firstBackstageLeave/firstColorSwitch、
-extCardScore/nextCardBaseMult/discardThenDrawSame；校验器同步。
+- 类型新增 colorPlayedAtLeast、firstDraw/firstDiscard/firstBackstageLeave/firstColorSwitch、nextCardScore/nextCardBaseMult/discardThenDrawSame；校验器同步。
 - 队 C 额外卡「后台回收」与奖励卡重名，改名「后台轮转」，设计表已注明。
 - 测试增至 37 项：四队卡组 12/13/12/12 张与颜色 5-4-3 / 4-4-5 / 3-3-6 / 3-5-4 全部核对。
 
 **验证**
-- 
-pm run check 全绿。
+- `npm run check` 全绿。
 
 **下一步**
 - M1 战斗核心 T-401。
+
+## 第二十轮（2026-11-13 01:36）M1 战斗核心引擎
+
+**完成**
+- `src/game/combat/types.ts` + `engine.ts`：四阶段回合、四区域、效果/条件/被动/敌人干扰、得分结算、胜负判定。
+- 效果覆盖 score、baseMult、mult、draw、discard、moveToBackstage、releaseBackstage、discardThenDrawSame、nextCardScore、nextCardBaseMult；条件含颜色、出牌数、后台进出、手牌数、not/all/any。
+- 设备障碍：离场 -10、进入 spent 不再循环、可支付。
+- `tests/combat.test.ts` 15 项；总测试 52 项。
+
+**验证**
+- `npm run check` 全绿（类型、数据、52 测试、构建）；`npm run build` 通过。
+
+**已知缺口**
+- 无 UI/TestHarness；遗物未接入；抽牌数等仍为常量（T-405）。
+- `PlayedCard.scoreDelta` 恒为 0，UI 明细需补。
+
+**下一步**
+- T-405 可配置规则 → T-305 TestHarness → T-409 战斗 UI。
+
+**预算**
+- 账本口径 11 月约 ¥43.84（≈US$6.1，约 30%）；事件流口径 ¥19.81，差异待核对。

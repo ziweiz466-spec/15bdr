@@ -36,7 +36,7 @@ if (!Array.isArray(raw.events)) {
 }
 
 const days = new Map();
-let totalUsd = 0;
+let totalCny = 0;
 let totalTokens = 0;
 let totalRequests = 0;
 
@@ -50,7 +50,7 @@ for (const event of raw.events) {
   row.tokens += tokens;
   row.requests += 1;
   days.set(day, row);
-  totalUsd += cost;
+  totalCny += cost;
   totalTokens += tokens;
   totalRequests += 1;
 }
@@ -59,13 +59,13 @@ const sorted = [...days.entries()].sort(([a], [b]) => a.localeCompare(b));
 
 console.log(`月份：${month}    来源：${filePath}`);
 console.log('');
-console.log('| 日期 | 估算费用 (USD) | tokens | 请求数 |');
+console.log('| 日期 | 费用 (CNY) | tokens | 请求数 |');
 console.log('|---|---:|---:|---:|');
 for (const [day, row] of sorted) {
   console.log(`| ${day} | ${row.cost.toFixed(4)} | ${row.tokens.toLocaleString('en-US')} | ${row.requests} |`);
 }
-console.log(`| **合计** | **${totalUsd.toFixed(4)}** | ${totalTokens.toLocaleString('en-US')} | ${totalRequests} |`);
+console.log(`| **合计** | **${totalCny.toFixed(4)}** | ${totalTokens.toLocaleString('en-US')} | ${totalRequests} |`);
 console.log('');
-console.log(`月度累计（事件流口径）：US$${totalUsd.toFixed(4)}`);
-console.log('提示：该数字来自本机事件流 cost 字段，可能与 API 后台账单口径不同。');
-console.log('预算硬上限 US$20，预警线 US$18。');
+console.log(`月度累计（事件流口径，CNY）：¥${totalCny.toFixed(4)}（按 7.2 约合 US$${(totalCny / 7.2).toFixed(2)}）`);
+console.log('提示：该数字来自本机事件流 cost 字段，可能与 API 后台账单/充值账本口径不同；币种以账本为准。');
+console.log('预算硬上限 US$20（约 ¥144），预警线 US$18（约 ¥130）。');

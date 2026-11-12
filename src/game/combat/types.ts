@@ -1,0 +1,114 @@
+/**
+ * 战斗状态类型。全部可 JSON 序列化，便于存档与测试复现。
+ */
+import type { BandId, CardColor, Color } from '../data/types';
+import type { RngState } from '../../core/rng';
+
+export type CombatPhase = 'player' | 'settling' | 'won' | 'lost';
+
+export interface CardInstance {
+  uid: string;
+  cardId: string;
+}
+
+export interface PlayedCard {
+  cardId: string;
+  color: CardColor;
+  /** 本次出牌造成的固定分变化（含费用/障碍惩罚）。 */
+  scoreDelta: number;
+}
+
+export interface TurnStats {
+  cardsPlayed: number;
+  colorCount: Record<Color, number>;
+  colors: Color[];
+  backstageEntered: number;
+  backstageLeft: number;
+  drawn: number;
+  discarded: number;
+  lastColor: Color | null;
+}
+
+export type PendingBuff =
+  | { kind: 'score'; amount: number; colors: CardColor[] }
+  | { kind: 'baseMult'; amount: number; colors: CardColor[] };
+
+export interface ScoreBreakdown {
+  base: number;
+  cardScore: number;
+  passiveScore: number;
+  penalty: number;
+  addPool: number;
+  baseMultiplier: number;
+  multipliers: number[];
+  total: number;
+  perCharacter: { characterId: string; baseScore: number }[];
+}
+
+export interface CombatState {
+  seed: number;
+  rng: RngState;
+  bandId: BandId;
+  enemyId: string;
+  turn: number;
+  phase: CombatPhase;
+  totalScore: number;
+  targetScore: number;
+  turnLimit: number;
+  drawPile: CardInstance[];
+  hand: CardInstance[];
+  discard: CardInstance[];
+  backstage: CardInstance[];
+  /** 离场后不再回到抽牌堆的牌（设备障碍）。 */
+  spent: CardInstance[];
+  playedThisTurn: PlayedCard[];
+  stats: TurnStats;
+  pending: PendingBuff[];
+  /** 本回合累加池的三部分。 */
+  scoreCard: number;
+  scorePassive: number;
+  /** 负值表示惩罚。 */
+  scorePenalty: number;
+  baseMultiplier: number;
+  multipliers: number[];
+  /** 每回合限一次被动的已触发标记。 */
+  onceFlags: Record<string, boolean>;
+  /** 敌人一次性效果已触发标记。 */
+  enemyFlags: Record<string, boolean>;
+  heroFlags: Record<string, boolean>;
+  backstageCap: number;
+  levels: Record<string, number>;
+  relics: string[];
+  log: string[];
+  lastBreakdown: ScoreBreakdown | null;
+}
+
+export interface CombatConfig {
+  seed: number;
+  bandId: BandId;
+  enemyId: string;
+  /** 覆盖初始卡组，便于测试。 */
+  deckCardIds?: string[];
+  levels?: Record<string, number>;
+  relics?: string[];
+}
+
+export interface PlayOptions {
+  /** 费用/效果需要选择的手牌 uid；缺省时自动取最前面的合法牌。 */
+  moveUids?: string[];
+  discardUids?: string[];
+}
+
+export interface CombatView {
+  turn: number;
+  phase: CombatPhase;
+  totalScore: number;
+  targetScore: number;
+  turnLimit: number;
+  hand: CardInstance[];
+  drawCount: number;
+  discardCount: number;
+  backstage: CardInstance[];
+  backstageCap: number;
+  log: string[];
+}
