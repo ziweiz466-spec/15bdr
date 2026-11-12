@@ -131,18 +131,31 @@ export interface EnemyDef {
 
 ```ts
 export interface RunState {
-  readonly seed: number;
-  readonly hp: number; maxHp: number;
-  readonly gold: number;
-  readonly deck: readonly CardInstance[];
-  readonly relics: readonly string[];
-  readonly map: MapState;
-  readonly nodeIndex: number;
-  readonly phase: 'map' | 'combat' | 'reward' | 'shop' | 'rest' | 'event' | 'boss' | 'gameover' | 'victory';
+  seed: number;
+  bandId: BandId;
+  characterIds: string[];        // 本局五人，支持跨队自选
+  phase: 'map' | 'battle' | 'reward' | 'won' | 'lost';
+  layer: number;                 // -1 表示尚未选第一层
+  nodeId: string | null;
+  gold: number;
+  expPool: number;
+  charExp: Record<string, number>;
+  levels: Record<string, number>; // 基础分加成（等级 - 1）
+  deckCardIds: string[];
+  relics: string[];
+  map: MapNode[][];
+  rewardOptions: string[];
+  lastRelic: string | null;
+  lastGold: number;
+  lastExp: number;
+  combat: CombatState | null;
 }
-export type RunCommand = ...;
-export function createRun(seed: number, characterId: string): RunState;
-export function dispatchRun(state: RunState, cmd: RunCommand): RunResult;
+export function createRun(config: RunConfig): RunState;
+export function availableNodes(run: RunState): MapNode[];
+export function chooseNode(run: RunState, nodeId: string): void;
+export function settleBattle(run: RunState): void;
+export function chooseReward(run: RunState, cardId: string | null): void;
+export function allocateExp(run: RunState, charId: string, amount: number): { ok: boolean; error?: string };
 ```
 
 存档：`src/game/run/save.ts` 提供 `saveRun/loadRun/clearRun`，使用 `schemaVersion`，迁移函数逐版本处理。
@@ -233,32 +246,31 @@ export interface CharacterDef {
   extraCommons: readonly string[];  // 4 块=1，5 块=1~2，其余 0
 }
 
-export interface DraftState {
-  readonly budget: number;            // 固定 15
-  readonly selectedIds: readonly string[];
-  readonly order: readonly string[];  // 被动触发顺序
+export const DRAFT_BUDGET = 15;
+export const DRAFT_SIZE = 5;
+
+export interface DraftResult {
+  ok: boolean;
+  error?: string;
+  selected: string[];               // 成功时为新的选择列表
 }
 
 export interface DeckSummary {
-  byColor: { red: number; yellow: number; blue: number };
-  byRarity: Record<Rarity, number>;
   total: number;
+  byColor: { red: number; yellow: number; blue: number; colorless: number };
+  byRarity: Record<Rarity, number>;
 }
 
-export interface TeamBalance {
-  totals: Attrs;
-  averages: Attrs;
-  lowAttrs: readonly (keyof Attrs)[];  // 低于阈值的属性
-}
-
-export function toggleCharacter(draft: DraftState, charId: string): DraftResult;
-export function canConfirm(draft: DraftState): boolean;          // 恰好 5 人且总价 ≤ 15
+export function toggleDraftCharacter(selected: readonly string[], charId: string): DraftResult;
+export function draftCost(selected: readonly string[]): number;       // 超出 15 时阻止加入
+export function draftCharacters(selected: readonly string[]): CharacterDef[];
+export function draftDeck(selected: readonly string[]): string[];
+export function fillDraftWithBand(bandId: string): string[];
 export function buildStartingDeck(
-  characters: readonly CharacterDef[],   // 按队伍顺序
-  fixedCards: readonly CardInstance[],   // 6 张固定初始卡
-): CardInstance[];                      // 纯组合，无 RNG；同输入 → 同输出
-export function summarizeDeck(deck: readonly CardInstance[]): DeckSummary;
-export function teamBalance(chars: readonly CharacterDef[]): TeamBalance;
+  characters: readonly CharacterDef[],
+  fixedCards: readonly FixedCardEntry[],
+): string[];                          // 纯组合，无 RNG；同输入 → 同输出
+export function summarizeDeck(deck: readonly string[], cards: readonly CardDef[]): DeckSummary;
 ```
 
 约束：
@@ -308,41 +320,5 @@ export function mountApp(container: HTMLElement): void;
 
 ## 14. 单局流程 `src/game/run/`
 
-```ts
-export type RunPhase = 'battle' | 'reward' | 'won' | 'lost';
-
-export interface RunState {
-  seed: number;
-  bandId: BandId;
-  battleIndex: number;
-  phase: RunPhase;
-  gold: number;
-  expPool: number;
-  charExp: Record<string, number>;
-  levels: Record<string, number>;
-  deckCardIds: string[];
-  enemyIds: string[];
-  rewardOptions: string[];
-  lastGold: number;
-  lastExp: number;
-  combat: CombatState | null;
-}
-
-export function createRun(config: { seed: number; bandId: BandId }): RunState;
-export function currentCombat(run: RunState): CombatState;
-export function settleBattle(run: RunState): void;      // 战斗结束后同步金币/经验/奖励
-export function chooseReward(run: RunState, cardId: string | null): void;
-export function allocateExp(run: RunState, charId: string, amount?: number): { ok: boolean; error?: string };
-export function levelForExp(exp: number): number;
-export function expToNextLevel(exp: number): number;
-export function runPlayCard(run: RunState, uid: string, options?: PlayOptions): { ok: boolean; error?: string };
-export function runEndTurn(run: RunState): void;
-```
-
-约束：
-
-- 单局负责跨战斗的持久状态（金币、经验、卡组）；战斗内部状态仍只属于 `CombatState`。
-- 战斗种子由 `run.seed + battleIndex * 1009` 派生，保证同种子整局可复现。
-- 奖励候选由种子派生，同种子同场次一致；候选必须是普通池且不重复。
-- 奖励池/敌人序列属于原型数据，接地图后由地图节点提供。
+> 说明：单局状态与命令以 `src/game/run/types.ts`、`src/game/run/run.ts` 为准；战斗种子由 `run.seed + (layer + 1) * 1009` 派生，同种子同层可复现。路线图节点决定敌人与普通/精英/Boss 奖励池。
 

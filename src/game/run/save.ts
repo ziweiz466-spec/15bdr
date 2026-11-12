@@ -5,6 +5,7 @@
  * 测试使用内存存储，与浏览器 localStorage 严格隔离。
  */
 import type { RunState } from './types';
+import { content } from '../../content';
 
 export const SAVE_VERSION = 1;
 export const SAVE_KEY = 'fifteen-yuan-band.run.v1';
@@ -71,6 +72,15 @@ export function deserializeRun(raw: string): { run: RunState; savedAt: number } 
   }
   if (!['map', 'battle', 'reward', 'won', 'lost'].includes(saved.phase)) {
     throw new SaveError('存档阶段不合法');
+  }
+  // v1 旧存档没有 characterIds：按乐队默认五人补齐。
+  const band = content.bands.find((item) => item.id === saved.bandId);
+  if (!band) throw new SaveError('存档乐队未知');
+  if (!Array.isArray(saved.characterIds) || saved.characterIds.length !== 5) {
+    saved.characterIds = [...band.characterIds];
+  }
+  if (saved.combat && (!Array.isArray(saved.combat.characterIds) || saved.combat.characterIds.length !== 5)) {
+    saved.combat.characterIds = [...saved.characterIds];
   }
   return { run: saved as RunState, savedAt: envelope.savedAt ?? 0 };
 }

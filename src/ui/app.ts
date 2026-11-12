@@ -19,7 +19,17 @@ import {
 } from '../game/run/run';
 import type { MapNode } from '../game/run/map';
 import type { RunState } from '../game/run/types';
+import { buildStartingDeck, summarizeDeck } from '../game/draft/deck';
 import { clearRun, loadRun, saveRun, type RunStorage } from '../game/run/save';
+import {
+  DRAFT_BUDGET,
+  DRAFT_SIZE,
+  draftCost,
+  draftDeck,
+  draftCharacters,
+  fillDraftWithBand,
+  toggleDraftCharacter,
+} from '../game/draft/draft';
 import type {
   BandDef,
   BandId,
@@ -88,6 +98,7 @@ let selectedUid: string | null = null;
 let targets: string[] = [];
 let seed = 6;
 let bandId: BandId = 'b1';
+let draftSelected: string[] = [];
 let toastTimer: number | undefined;
 
 /** 浏览器存档端口；隐私模式下不可用时退化为内存（仅本页有效）。 */
@@ -183,39 +194,83 @@ function renderSetup(): void {
   });
   seedLabel.append(seedInput);
 
-  const bandLabel = el('div', 'field field-wide', '选择乐队（总价 15）');
-  const bandGrid = el('div', 'band-grid');
+  const cost = draftCost(draftSelected);
+  const deck = draftDeck(draftSelected);
+  const summary = summarizeDeck(deck, content.cards);
+  const bandLabel = el(
+    'div',
+    'field field-wide',
+    `组建乐队：${draftSelected.length} / ${DRAFT_SIZE} 人 · ${cost} / ${DRAFT_BUDGET} 块 · 卡组 ${summary.total} 张（红${summary.byColor.red} 黄${summary.byColor.yellow} 蓝${summary.byColor.blue}）`,
+  );
+
+  const quick = el('div', 'team-quick');
   for (const b of content.bands) {
-    const button = el('button', 'band-card') as HTMLButtonElement;
-    button.type = 'button';
-    button.dataset.band = b.id;
-    if (b.id === bandId) button.classList.add('active');
-    const chars = b.characterIds.map(character);
-    const price = chars.reduce((sum, c) => sum + c.price, 0);
-    const base = chars.reduce((sum, c) => sum + c.baseScore, 0);
-    button.innerHTML = `
-      <span class="band-name">${b.name}</span>
-      <span class="band-meta">总价 ${price} · 基础分 ${base}</span>
-      <span class="band-chars">${chars.map((c) => c.letter).join(' · ')}</span>
-      <span class="band-passives">${chars.map((c) => `${c.letter}：${c.passive.text}`).join('<br>')}</span>
-    `;
-    button.addEventListener('click', () => {
+    const btn = el('button', 'secondary small', `整队：${b.name}`) as HTMLButtonElement;
+    btn.type = 'button';
+    btn.addEventListener('click', () => {
+      draftSelected = fillDraftWithBand(b.id);
       bandId = b.id;
       renderSetup();
     });
-    bandGrid.append(button);
+    quick.append(btn);
   }
-  bandLabel.append(bandGrid);
+  const clear = el('button', 'secondary small', '清空') as HTMLButtonElement;
+  clear.type = 'button';
+  clear.addEventListener('click', () => {
+    draftSelected = [];
+    renderSetup();
+  });
+  quick.append(clear);
+
+  const grid = el('div', 'char-grid');
+  for (const b of content.bands) {
+    const group = el('div', 'char-group');
+    group.append(el('h3', 'char-group-title', b.name));
+    for (const id of b.characterIds) {
+      const c = character(id);
+      const chosen = draftSelected.includes(id);
+      const button = el('button', `char-pick${chosen ? ' active' : ''}`) as HTMLButtonElement;
+      button.type = 'button';
+      button.dataset.char = id;
+      button.innerHTML = `
+        <span class="pick-top"><b>${c.letter}</b><span>${c.price} 块</span></span>
+        <span class="pick-name">${c.displayName}</span>
+        <span class="pick-meta">基础 ${c.baseScore} · 红${c.attrs.red} 黄${c.attrs.yellow} 蓝${c.attrs.blue}</span>
+        <span class="pick-passive">${c.passive.text}</span>
+      `;
+      button.addEventListener('click', () => {
+        const result = toggleDraftCharacter(draftSelected, id);
+        if (!result.ok) {
+          toast(result.error ?? '无法选择');
+          return;
+        }
+        draftSelected = result.selected;
+        renderSetup();
+      });
+      group.append(button);
+    }
+    grid.append(group);
+  }
+  bandLabel.append(quick, grid);
 
   const pathLabel = el('div', 'field field-wide', '第一幕 · 路线图（原型）');
   const pathText = el('p', 'setup-note');
   pathText.textContent = '6 层路线：普通战、精英战与最终 Boss；精英/Boss 掉落遗物，层间可分配经验。';
   pathLabel.append(pathText);
 
-  const start = el('button', 'primary big', '开始第一幕') as HTMLButtonElement;
+  const start = el(
+    'button',
+    'primary big',
+    draftSelected.length === DRAFT_SIZE ? '开始第一幕' : `还需选择 ${DRAFT_SIZE - draftSelected.length} 人`,
+  ) as HTMLButtonElement;
   start.type = 'button';
+  start.disabled = draftSelected.length !== DRAFT_SIZE;
+  bandLabel.insertBefore(start, grid);
   start.addEventListener('click', () => {
-    run = createRun({ seed, bandId });
+    if (draftSelected.length !== DRAFT_SIZE) return;
+    const chars = draftCharacters(draftSelected);
+    bandId = chars[0]?.bandId ?? 'b1';
+    run = createRun({ seed, bandId, characterIds: [...draftSelected] });
     combat = null;
     selectedUid = null;
     targets = [];
@@ -223,7 +278,7 @@ function renderSetup(): void {
     renderMap();
   });
 
-  controls.append(seedLabel, pathLabel, bandLabel, start);
+  controls.append(seedLabel, pathLabel, bandLabel);
   wrap.append(header, controls);
   root.append(wrap);
 }
@@ -306,7 +361,7 @@ function renderMap(): void {
   wrap.append(head, route);
   if (run.phase === 'map' && run.expPool > 0) {
     const bandDef = bandById.get(run.bandId);
-    if (bandDef) wrap.append(buildExpPanel(run, bandDef));
+    if (bandDef) wrap.append(buildExpPanel(run, run.characterIds));
   }
   wrap.append(actions);
   root.append(wrap);
@@ -320,9 +375,8 @@ function renderBattle(): void {
     renderSetup();
     return;
   }
-  const b = band(state.bandId);
   const e = enemy(state.enemyId);
-  const chars = b.characterIds.map(character);
+  const chars = state.characterIds.map(character);
 
   root.innerHTML = '';
   const app = el('div', 'battle-app');
@@ -345,6 +399,21 @@ function renderBattle(): void {
     <div class="score-bar"><i style="width:${pct}%"></i></div>
   `;
   top.append(enemyBox, progress);
+
+  // 遗物栏
+  const relicBar = el('div', 'relic-bar');
+  if (state.relics.length === 0) {
+    relicBar.innerHTML = '<span class="relic-empty">本局尚未获得遗物</span>';
+  } else {
+    for (const relicId of state.relics) {
+      const relic = content.relics.find((item) => item.id === relicId);
+      if (!relic) continue;
+      const chip = el('span', `relic-chip ${relic.rarity}`);
+      chip.title = relic.text;
+      chip.textContent = relic.name;
+      relicBar.append(chip);
+    }
+  }
 
   // 记分板
   const board = el('section', 'scoreboard');
@@ -481,7 +550,7 @@ function renderBattle(): void {
   piles.append(seedNote);
 
   bottom.append(backstage, handZone, piles);
-  app.append(top, board, stage, bottom);
+  app.append(top, relicBar, board, stage, bottom);
   root.append(app);
 }
 
@@ -535,6 +604,13 @@ function playSelected(): void {
   if (!state || !selectedUid) return;
   const beforeLog = state.log.length;
   const uid = selectedUid;
+  const selected = state.hand.find((item) => item.uid === uid);
+  const def = selected ? card(selected.cardId) : null;
+  const need = def ? moveCost(def) : 0;
+  if (need > 0 && targets.filter((t) => t !== uid).length < need) {
+    toast(`需要先选择 ${need} 张其他手牌作为费用`);
+    return;
+  }
   const result = playCard(state, uid, { moveUids: targets });
   if (!result.ok) {
     toast(result.error ?? '无法打出');
@@ -608,8 +684,7 @@ function showSettlement(
 ): void {
   const state = combat;
   if (!state) return;
-  const b = band(state.bandId);
-  const chars = b.characterIds.map(character);
+  const chars = state.characterIds.map(character);
 
   const overlay = el('div', 'overlay settlement-overlay');
   const panel = el('div', 'settle-panel');
@@ -703,13 +778,13 @@ function showSettlement(
 /** ---- 结果界面 ---- */
 
 /** 奖励界面的经验分配：每点 1 经验，Lv2 需 2、Lv3 需累计 5。 */
-function buildExpPanel(run: RunState, band: BandDef): HTMLElement {
+function buildExpPanel(run: RunState, characterIds: readonly string[]): HTMLElement {
   const section = el('section', 'exp-panel');
   const head = el('div', 'exp-head');
   head.innerHTML = `<h2>经验分配</h2><span>剩余经验 <strong>${run.expPool}</strong></span>`;
   const list = el('div', 'exp-list');
 
-  for (const charId of band.characterIds) {
+  for (const charId of characterIds) {
     const char = charById.get(charId);
     if (!char) continue;
     const exp = run.charExp[charId] ?? 0;
@@ -762,10 +837,7 @@ function renderReward(): void {
     }</p>
   `;
 
-  const band = bandById.get(run.bandId);
-  if (band) {
-    wrap.append(buildExpPanel(run, band));
-  }
+  wrap.append(buildExpPanel(run, run.characterIds));
 
   const grid = el('div', 'reward-grid');
   for (const cardId of run.rewardOptions) {
@@ -826,7 +898,7 @@ function renderResult(): void {
   const again = el('button', 'primary', '相同种子重新组队') as HTMLButtonElement;
   again.type = 'button';
   again.addEventListener('click', () => {
-    run = createRun({ seed: state.seed, bandId: state.bandId });
+    run = createRun({ seed: state.seed, bandId: state.bandId, characterIds: [...state.characterIds] });
     combat = null;
     selectedUid = null;
     targets = [];

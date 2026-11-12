@@ -79,7 +79,12 @@ try {
   await page.evaluate(() => window.localStorage.clear());
   await page.reload({ waitUntil: 'networkidle' });
   check((await page.title()) === '15块组乐队', '页面标题应为《15块组乐队》');
+  await page.locator('.char-grid').waitFor();
+  check((await page.locator('.char-pick').count()) === 20, '选人界面应有 20 名角色');
+  await mkdir('artifacts', { recursive: true });
+  await page.screenshot({ path: 'artifacts/ui-setup.png', fullPage: true });
 
+  await page.getByRole('button', { name: '整队：第一队' }).click();
   await page.getByRole('button', { name: '开始第一幕' }).click();
   await page.locator('.map-node.selectable').first().click();
   await page.locator('.battle-app').waitFor();

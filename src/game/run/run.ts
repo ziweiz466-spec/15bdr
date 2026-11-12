@@ -17,14 +17,18 @@ const EXP_BY_KIND = { normal: 1, elite: 2, boss: 2 } as const;
 const commonPool: CardDef[] = content.cards.filter((card) => card.rewardPool === 'common');
 const rarePool: CardDef[] = content.cards.filter((card) => card.rewardPool === 'rare');
 
-function charactersOf(bandId: RunState['bandId']) {
-  const band = content.bands.find((item) => item.id === bandId);
-  if (!band) throw new Error(`未知乐队：${bandId}`);
-  return band.characterIds.map((id) => {
+function charactersByIds(ids: string[]) {
+  return ids.map((id) => {
     const char = content.characters.find((item) => item.id === id);
     if (!char) throw new Error(`未知角色：${id}`);
     return char;
   });
+}
+
+function charactersOf(bandId: RunState['bandId']) {
+  const band = content.bands.find((item) => item.id === bandId);
+  if (!band) throw new Error(`未知乐队：${bandId}`);
+  return charactersByIds(band.characterIds);
 }
 
 function combatSeed(run: RunState): number {
@@ -35,6 +39,7 @@ function entryCombat(run: RunState, node: MapNode): CombatState {
   return createCombat({
     seed: combatSeed(run),
     bandId: run.bandId,
+    characterIds: run.characterIds,
     enemyId: node.enemyId,
     deckCardIds: [...run.deckCardIds],
     levels: { ...run.levels },
@@ -43,11 +48,14 @@ function entryCombat(run: RunState, node: MapNode): CombatState {
 }
 
 export function createRun(config: RunConfig): RunState {
-  const chars = charactersOf(config.bandId);
+  const characterIds = config.characterIds ?? charactersOf(config.bandId).map((char) => char.id);
+  if (characterIds.length !== 5) throw new Error('队伍必须恰好 5 人');
+  const chars = charactersByIds(characterIds);
   const deck = [...buildStartingDeck(chars, content.fixedCards)];
   return {
     seed: config.seed,
     bandId: config.bandId,
+    characterIds: [...characterIds],
     phase: 'map',
     layer: -1,
     nodeId: null,
@@ -185,7 +193,7 @@ export function allocateExp(
     return { ok: false, error: '只能在路线或奖励界面分配经验' };
   }
   if (amount <= 0) return { ok: false, error: '经验数量必须大于 0' };
-  if (!charactersOf(run.bandId).some((char) => char.id === charId)) {
+  if (!charactersByIds(run.characterIds).some((char) => char.id === charId)) {
     return { ok: false, error: '角色不在当前乐队' };
   }
   const current = run.charExp[charId] ?? 0;

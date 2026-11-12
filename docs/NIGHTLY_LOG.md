@@ -547,3 +547,22 @@
 
 **下一步**
 - T-410 收尾：卡牌强化界面；战斗内遗物栏与目标选择；T-411 千场模拟。
+
+## 第二十九轮（2026-11-13 02:45）跨队自选与遗物栏
+
+**完成**
+- 新增 `src/game/draft/draft.ts`：预算 15、5 人、`toggleDraftCharacter` 校验人数/预算/重复，`draftDeck` 复用 `buildStartingDeck`，`fillDraftWithBand` 支持整队快捷。
+- `CombatState/CombatConfig`、`RunState/RunConfig` 增加 `characterIds`；引擎与单局全部按本局五人取角色/被动/经验；存档旧档按原乐队补齐。
+- 开始页改为 20 人选 5 网格：队伍分组、价格/基础分/三维/被动、整队快捷、清空、实时预算与卡组颜色统计；未满 5 人不能开始。
+- 战斗页新增遗物栏；修复 `.battle-app` 网格从 4 行改 5 行后记分板被拉伸的问题。
+- 测试新增 `tests/draft.test.ts` 8 项，总 106 项。
+
+**验证**
+- `npm run check` 全绿；`npm run ui:check` 通过（选人 20 项 → 整队 → 路线图 → 战斗 → 刷新续玩 → 奖励/经验 → 下一层）。
+- 截图 `artifacts/ui-setup.png`（完整选人页）。
+
+**已知**
+- 卡牌强化界面仍缺（需确认强化资源）；弃牌/移入后台仍自动选牌；千场模拟未跑。
+
+**下一步**
+- 卡牌强化资源与界面、目标选择、T-411 模拟。

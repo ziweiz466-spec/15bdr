@@ -69,6 +69,18 @@ function bandCharacters(bandId: BandId): CharacterDef[] {
   return band.characterIds.map(getCharacter);
 }
 
+function resolveCharacters(config: CombatConfig): CharacterDef[] {
+  if (config.characterIds) {
+    if (config.characterIds.length !== 5) throw new Error('队伍必须恰好 5 人');
+    return config.characterIds.map(getCharacter);
+  }
+  return bandCharacters(config.bandId);
+}
+
+function combatCharacters(state: CombatState): CharacterDef[] {
+  return state.characterIds.map(getCharacter);
+}
+
 function getEnemy(enemyId: string): EnemyDef {
   const enemy = enemyById.get(enemyId);
   if (!enemy) throw new Error(`未知敌人：${enemyId}`);
@@ -76,7 +88,7 @@ function getEnemy(enemyId: string): EnemyDef {
 }
 
 export function createCombat(config: CombatConfig): CombatState {
-  const chars = bandCharacters(config.bandId);
+  const chars = resolveCharacters(config);
   const enemy = getEnemy(config.enemyId);
   const deckIds = config.deckCardIds ?? buildStartingDeck(chars, content.fixedCards);
   const rng = createRng(config.seed);
@@ -90,6 +102,7 @@ export function createCombat(config: CombatConfig): CombatState {
     seed: config.seed,
     rng: rng.state(),
     bandId: config.bandId,
+    characterIds: chars.map((char) => char.id),
     enemyId: config.enemyId,
     turn: 1,
     phase: 'player',
@@ -495,7 +508,7 @@ interface TriggerPayload {
 
 function dispatch(state: CombatState, event: TriggerEvent, payload: TriggerPayload): void {
   applyRelicTrigger(state, event, payload);
-  for (const char of bandCharacters(state.bandId)) {
+  for (const char of combatCharacters(state)) {
     const passive = char.passive;
     if (!passiveMatches(passive, event, payload)) continue;
     if (passive.oncePerTurn && state.onceFlags[passive.id]) continue;
@@ -673,7 +686,7 @@ export function earlyWinBonus(remainingTurns: number, kind: EnemyDef['kind']): n
 
 function settle(state: CombatState): void {
   state.phase = 'settling';
-  const chars = bandCharacters(state.bandId);
+  const chars = combatCharacters(state);
 
   // 先结算角色被动（左→右）。
   for (const char of chars) {

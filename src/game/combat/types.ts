@@ -61,6 +61,8 @@ export interface CombatState {
   seed: number;
   rng: RngState;
   bandId: BandId;
+  /** 本场使用的五名角色（跨队自选）。 */
+  characterIds: string[];
   enemyId: string;
   turn: number;
   phase: CombatPhase;
@@ -107,6 +109,8 @@ export interface CombatState {
 export interface CombatConfig {
   seed: number;
   bandId: BandId;
+  /** 覆盖队伍角色（须恰好 5 人）。 */
+  characterIds?: string[];
   enemyId: string;
   /** 覆盖初始卡组，便于测试。 */
   deckCardIds?: string[];

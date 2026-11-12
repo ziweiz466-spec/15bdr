@@ -11,6 +11,8 @@ export type RunPhase = 'map' | 'battle' | 'reward' | 'won' | 'lost';
 export interface RunState {
   seed: number;
   bandId: BandId;
+  /** 本局五名角色（支持跨队自选）。 */
+  characterIds: string[];
   phase: RunPhase;
   /** 当前所在层；-1 表示尚未选择第一个节点。 */
   layer: number;
@@ -41,4 +43,6 @@ export interface RunState {
 export interface RunConfig {
   seed: number;
   bandId: BandId;
+  /** 跨队自选队伍；缺省则用 bandId 的默认五人。 */
+  characterIds?: string[];
 }
