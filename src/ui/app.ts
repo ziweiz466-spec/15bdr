@@ -199,7 +199,7 @@ function renderSetup(): void {
   const summary = summarizeDeck(deck, content.cards);
   const bandLabel = el(
     'div',
-    'field field-wide',
+    'field field-wide draft-summary',
     `组建乐队：${draftSelected.length} / ${DRAFT_SIZE} 人 · ${cost} / ${DRAFT_BUDGET} 块 · 卡组 ${summary.total} 张（红${summary.byColor.red} 黄${summary.byColor.yellow} 蓝${summary.byColor.blue}）`,
   );
 
@@ -207,6 +207,10 @@ function renderSetup(): void {
   for (const b of content.bands) {
     const btn = el('button', 'secondary small', `整队：${b.name}`) as HTMLButtonElement;
     btn.type = 'button';
+    const bandIds = content.characters.filter((c) => c.bandId === b.id).map((c) => c.id);
+    if (bandIds.length === draftSelected.length && bandIds.every((id) => draftSelected.includes(id))) {
+      btn.classList.add('active');
+    }
     btn.addEventListener('click', () => {
       draftSelected = fillDraftWithBand(b.id);
       bandId = b.id;

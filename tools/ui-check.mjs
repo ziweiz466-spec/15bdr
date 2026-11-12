@@ -85,6 +85,15 @@ try {
   await page.screenshot({ path: 'artifacts/ui-setup.png', fullPage: true });
 
   await page.getByRole('button', { name: '整队：第一队' }).click();
+  await page.getByRole('button', { name: '整队：第四队' }).click();
+  const draftText = await page.locator('.draft-summary').innerText();
+  check(draftText.includes('5 / 5 人'), `整队后应满 5 人，实际：${draftText}`);
+  check(
+    await page.getByRole('button', { name: '整队：第四队' }).evaluate((node) => node.classList.contains('active')),
+    '当前整队按钮应有选中态',
+  );
+  await page.getByRole('button', { name: '整队：第一队' }).click();
+
   await page.getByRole('button', { name: '开始第一幕' }).click();
   await page.locator('.map').waitFor();
   await page.getByRole('button', { name: '查看卡组' }).click();
