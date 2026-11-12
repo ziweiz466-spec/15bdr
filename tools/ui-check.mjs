@@ -52,7 +52,7 @@ try {
   await page.goto(URL, { waitUntil: 'networkidle' });
   check((await page.title()) === '15块组乐队', '页面标题应为《15块组乐队》');
 
-  await page.getByRole('button', { name: '开始战斗' }).click();
+  await page.getByRole('button', { name: '开始三场演出' }).click();
   await page.locator('.battle-app').waitFor();
 
   check((await page.locator('.char-card').count()) === 5, '舞台应有 5 名角色');
@@ -112,27 +112,31 @@ try {
   await page.locator('.hand .card').first().click();
   check((await page.locator('.card.selected').count()) === 1, '点击手牌应进入选中态');
 
-  // 连续结束回合并跳过结算，验证胜利结算界面。
-  for (let i = 0; i < 8; i++) {
-    if ((await page.locator('.result').count()) > 0) break;
+  // 连续结束回合并跳过结算，直到第一场胜利进入奖励页。
+  for (let i = 0; i < 10; i++) {
+    if ((await page.locator('.reward').count()) > 0) break;
     await page.getByRole('button', { name: '结束回合' }).click();
     await page.locator('.settle-panel').waitFor();
     await page.getByRole('button', { name: '跳过动画' }).click();
     await page.getByRole('button', { name: '继续' }).click();
   }
-  await page.locator('.result').waitFor();
-  const resultTitle = await page.locator('.result h1').innerText();
-  check(resultTitle.includes('目标分') || resultTitle.includes('回合耗尽'), '结果页应显示胜负');
-  if (resultTitle.includes('目标分')) {
-    const goldText = await page.locator('.result-gold').innerText();
-    check(/金币\s*\+\d+/.test(goldText), `胜利应显示金币奖励，实际：${goldText}`);
-  }
-  await page.screenshot({ path: 'artifacts/ui-result.png' });
+  await page.locator('.reward').waitFor();
+  const rewardMeta = await page.locator('.reward-meta').innerText();
+  const goldMatch = /金币\s*(\d+)/.exec(rewardMeta);
+  check(goldMatch !== null && Number(goldMatch[1]) >= 10, `第一场胜利至少应得 10 金币，实际：${rewardMeta}`);
+  const rewardCards = page.locator('.reward-card');
+  check((await rewardCards.count()) === 3, '奖励应有三选一');
+  await mkdir('artifacts', { recursive: true });
+  await page.screenshot({ path: 'artifacts/ui-reward.png' });
+  await rewardCards.first().click();
+  await page.locator('.battle-app').waitFor();
+  const secondLine = await page.locator('.turn-line').innerText();
+  check(secondLine.includes('第 2 / 3 场'), `选牌后应进入第 2 场，实际：${secondLine}`);
 
   check(errors.length === 0, `控制台存在错误：${errors.join(' | ')}`);
 
-  console.log('UI 交互验证通过：5 角色、5 手牌、费用支付、出牌、结算、进入第 2 回合、胜负结果页。');
-  console.log('截图：artifacts/ui-battle.png、ui-settlement.png、ui-result.png');
+  console.log('UI 交互验证通过：5 角色、5 手牌、费用支付、出牌、结算、第 2 回合、第一场胜利、奖励三选一、进入第 2 场。');
+  console.log('截图：artifacts/ui-battle.png、ui-settlement.png、ui-reward.png');
 } catch (error) {
   failed = true;
   console.error(error instanceof Error ? error.message : error);

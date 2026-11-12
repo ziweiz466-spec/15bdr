@@ -3,8 +3,16 @@
  * 布局参考 docs/UI_DESIGN.md。
  */
 import { content } from '../content';
-import { createCombat, endTurn, playCard } from '../game/combat/engine';
+import { endTurn, playCard } from '../game/combat/engine';
 import type { CombatState, ScoreBreakdown } from '../game/combat/types';
+import {
+  RUN_ENEMY_IDS,
+  chooseReward,
+  createRun,
+  currentCombat,
+  settleBattle,
+} from '../game/run/run';
+import type { RunState } from '../game/run/types';
 import type {
   BandDef,
   BandId,
@@ -67,12 +75,12 @@ function el<K extends keyof HTMLElementTagNameMap>(
 }
 
 let root: HTMLElement;
+let run: RunState | null = null;
 let combat: CombatState | null = null;
 let selectedUid: string | null = null;
 let targets: string[] = [];
 let seed = 6;
 let bandId: BandId = 'b1';
-let enemyId = 'enemy-practice-room';
 let toastTimer: number | undefined;
 
 export function mountApp(container: HTMLElement): void {
@@ -127,35 +135,22 @@ function renderSetup(): void {
   }
   bandLabel.append(bandGrid);
 
-  const enemyLabel = el('label', 'field', '敌人');
-  const select = el('select', 'enemy-select') as HTMLSelectElement;
-  for (const kind of ['normal', 'elite', 'boss']) {
-    const group = el('optgroup') as HTMLOptGroupElement;
-    group.label = KIND_LABEL[kind] ?? kind;
-    for (const e of content.enemies.filter((item) => item.kind === kind)) {
-      const option = el('option') as HTMLOptionElement;
-      option.value = e.id;
-      option.textContent = `${e.name}（目标 ${e.targetScore} · ${e.turnLimit} 回合）`;
-      if (e.id === enemyId) option.selected = true;
-      group.append(option);
-    }
-    select.append(group);
-  }
-  select.addEventListener('change', () => {
-    enemyId = select.value;
-  });
-  enemyLabel.append(select);
+  const pathLabel = el('div', 'field field-wide', '第一幕 · 连续三场');
+  const pathText = el('p', 'setup-note');
+  pathText.textContent = RUN_ENEMY_IDS.map((id) => enemy(id).name).join(' → ');
+  pathLabel.append(pathText);
 
-  const start = el('button', 'primary big', '开始战斗') as HTMLButtonElement;
+  const start = el('button', 'primary big', '开始三场演出') as HTMLButtonElement;
   start.type = 'button';
   start.addEventListener('click', () => {
-    combat = createCombat({ seed, bandId, enemyId });
+    run = createRun({ seed, bandId });
+    combat = currentCombat(run);
     selectedUid = null;
     targets = [];
     renderBattle();
   });
 
-  controls.append(seedLabel, enemyLabel, bandLabel, start);
+  controls.append(seedLabel, pathLabel, bandLabel, start);
   wrap.append(header, controls);
   root.append(wrap);
 }
@@ -188,7 +183,7 @@ function renderBattle(): void {
   const progress = el('div', 'progress-box');
   const pct = Math.min(100, Math.round((state.totalScore / state.targetScore) * 100));
   progress.innerHTML = `
-    <div class="turn-line">第 <strong>${state.turn}</strong> / ${state.turnLimit} 回合</div>
+    <div class="turn-line">第 <strong>${state.turn}</strong> / ${state.turnLimit} 回合 · 第 ${(run?.battleIndex ?? 0) + 1} / ${run?.enemyIds.length ?? 1} 场</div>
     <div class="score-line"><strong>${state.totalScore}</strong><span> / ${state.targetScore}</span></div>
     <div class="score-bar"><i style="width:${pct}%"></i></div>
   `;
@@ -426,10 +421,24 @@ function handleEndTurn(): void {
     renderBattle();
     return;
   }
-  showSettlement(breakdown, turnNo, () => {
-    if (state.phase === 'won' || state.phase === 'lost') renderResult();
-    else renderBattle();
-  });
+  showSettlement(breakdown, turnNo, afterCombat);
+}
+
+/** 战斗动作用完后：推进单局状态并切换界面。 */
+function afterCombat(): void {
+  if (!run) {
+    renderResult();
+    return;
+  }
+  settleBattle(run);
+  if (run.phase === 'reward') {
+    renderReward();
+  } else if (run.phase === 'won' || run.phase === 'lost') {
+    renderResult();
+  } else {
+    combat = run.combat;
+    renderBattle();
+  }
 }
 
 function showSettlement(
@@ -533,36 +542,78 @@ function showSettlement(
 
 /** ---- 结果界面 ---- */
 
+function renderReward(): void {
+  if (!run) {
+    renderSetup();
+    return;
+  }
+  root.innerHTML = '';
+  const wrap = el('main', 'reward');
+  wrap.innerHTML = `
+    <p class="eyebrow">演出成功 · 第 ${run.battleIndex + 1} / ${run.enemyIds.length} 场</p>
+    <h1 class="win">选择一张奖励卡</h1>
+    <p class="reward-meta">金币 <strong>${run.gold}</strong> · 经验池 ${run.expPool} · 当前卡组 ${run.deckCardIds.length} 张</p>
+  `;
+
+  const grid = el('div', 'reward-grid');
+  for (const cardId of run.rewardOptions) {
+    const def = card(cardId);
+    const button = el('button', 'reward-card') as HTMLButtonElement;
+    button.type = 'button';
+    button.dataset.card = cardId;
+    button.innerHTML = `
+      <span class="reward-color ${def.color}">${COLOR_LABEL[def.color] ?? def.color}</span>
+      <span class="reward-name">${def.name}</span>
+      <span class="reward-rarity">${def.rarity === 'common' ? '普通' : '罕见'}</span>
+      <span class="reward-text">${def.text}</span>
+    `;
+    button.addEventListener('click', () => {
+      chooseReward(run as RunState, cardId);
+      combat = currentCombat(run as RunState);
+      renderBattle();
+    });
+    grid.append(button);
+  }
+
+  const actions = el('div', 'result-actions');
+  const skip = el('button', 'secondary', '跳过（不加卡）') as HTMLButtonElement;
+  skip.type = 'button';
+  skip.addEventListener('click', () => {
+    chooseReward(run as RunState, null);
+    combat = currentCombat(run as RunState);
+    renderBattle();
+  });
+  actions.append(skip);
+  wrap.append(grid, actions);
+  root.append(wrap);
+}
+
 function renderResult(): void {
-  const state = combat;
+  const state = run?.combat ?? combat;
   if (!state) {
     renderSetup();
     return;
   }
-  const won = state.phase === 'won';
+  const won = run ? run.phase === 'won' : state.phase === 'won';
+  const totalGold = run?.gold ?? state.gold;
+  const deckSize = run?.deckCardIds.length ?? 0;
   root.innerHTML = '';
   const wrap = el('main', 'result');
   wrap.innerHTML = `
-    <p class="eyebrow">${won ? '演出成功' : '演出失败'}</p>
-    <h1 class="${won ? 'win' : 'lose'}">${won ? '达到目标分！' : '回合耗尽'}</h1>
+    <p class="eyebrow">${won ? '第一幕原型完成' : '演出失败'}</p>
+    <h1 class="${won ? 'win' : 'lose'}">${won ? '三场演出全部完成！' : '未能撑过三场'}</h1>
     <p class="result-score">${state.totalScore} <span>/ ${state.targetScore}</span></p>
-    <p class="result-meta">${enemy(state.enemyId).name} · 第 ${state.turn} 回合结束 · 种子 ${state.seed}</p>
-    ${
-      won && state.lastReward
-        ? `<p class="result-gold">金币 <strong>+${state.lastReward.totalGold}</strong>
-             <span>基础 ${state.lastReward.baseGold}${
-               state.lastReward.earlyBonus > 0
-                 ? ` + 提前 ${state.lastReward.remainingTurns} 回合奖励 ${state.lastReward.earlyBonus}`
-                 : ''
-             }</span></p>`
-        : ''
-    }
+    <p class="result-meta">${enemy(state.enemyId).name} · 第 ${state.turn} 回合 · 种子 ${state.seed}</p>
+    <p class="result-gold">累计金币 <strong>${totalGold}</strong>
+      <span>${won ? `最终卡组 ${deckSize} 张 · 经验池 ${run?.expPool ?? 0}` : `进行到第 ${(run?.battleIndex ?? 0) + 1} 场`}</span>
+    </p>
   `;
   const actions = el('div', 'result-actions');
-  const again = el('button', 'primary', '相同种子再来一次') as HTMLButtonElement;
+  const again = el('button', 'primary', '相同种子重新组队') as HTMLButtonElement;
   again.type = 'button';
   again.addEventListener('click', () => {
-    combat = createCombat({ seed: state.seed, bandId: state.bandId, enemyId: state.enemyId });
+    run = createRun({ seed: state.seed, bandId: state.bandId });
+    combat = currentCombat(run);
     selectedUid = null;
     targets = [];
     renderBattle();

@@ -301,3 +301,39 @@ export function mountApp(container: HTMLElement): void;
 - 交互验证走 `tools/ui-check.mjs`（真实 Chrome 无头），不把截图当作功能验证。
 - 生产构建前必须通过 `tsc --noEmit`。
 
+## 14. 单局流程 `src/game/run/`
+
+```ts
+export type RunPhase = 'battle' | 'reward' | 'won' | 'lost';
+
+export interface RunState {
+  seed: number;
+  bandId: BandId;
+  battleIndex: number;
+  phase: RunPhase;
+  gold: number;
+  expPool: number;
+  levels: Record<string, number>;
+  deckCardIds: string[];
+  enemyIds: string[];
+  rewardOptions: string[];
+  lastGold: number;
+  lastExp: number;
+  combat: CombatState | null;
+}
+
+export function createRun(config: { seed: number; bandId: BandId }): RunState;
+export function currentCombat(run: RunState): CombatState;
+export function settleBattle(run: RunState): void;      // 战斗结束后同步金币/经验/奖励
+export function chooseReward(run: RunState, cardId: string | null): void;
+export function runPlayCard(run: RunState, uid: string, options?: PlayOptions): { ok: boolean; error?: string };
+export function runEndTurn(run: RunState): void;
+```
+
+约束：
+
+- 单局负责跨战斗的持久状态（金币、经验、卡组）；战斗内部状态仍只属于 `CombatState`。
+- 战斗种子由 `run.seed + battleIndex * 1009` 派生，保证同种子整局可复现。
+- 奖励候选由种子派生，同种子同场次一致；候选必须是普通池且不重复。
+- 奖励池/敌人序列属于原型数据，接地图后由地图节点提供。
+
