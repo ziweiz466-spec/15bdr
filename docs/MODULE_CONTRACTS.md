@@ -137,7 +137,7 @@ export function dispatchRun(state: RunState, cmd: RunCommand): RunResult;
 
 ## 7. 内容 `src/content/`
 
-- 数据文件：`src/content/data/cards.json`、`enemies.json`、`relics.json`、`events.json`、`rewards.json`、`balance.json`、`i18n/zh-CN.json`。
+- 数据文件：`src/content/data/cards.json`、`characters.json`、`bands.json`、`generic-pools.json`、`enemies.json`、`relics.json`、`events.json`、`rewards.json`、`balance.json`、`i18n/zh-CN.json`。
 - 类型与校验：`src/content/schema.ts` 提供类型定义与 `validateContent(data)`，返回 `Issue[]`（`level: 'error' | 'warn'`、`path`、`message`）。
 - 只导出数据与校验结果；加载时由 `validateContent()` 校验 ID 唯一、引用存在、数值范围、效果类型。
 - 校验在 `npm run check` 与单元测试中执行，错误不得进入构建。
@@ -191,4 +191,63 @@ export interface TestHarness {
 6. 生产构建。
 
 体检工具自身的负向测试放在 `tests/check/*.test.ts`，用固定坏数据断言能报错。
+
+## 11. 角色与开局选人 `src/game/characters/` + `src/game/draft/`
+
+```ts
+export type Attrs = { red: number; yellow: number; blue: number };
+
+export interface CharacterDef {
+  id: string;
+  name: string;
+  bandId: string;
+  portraitKey: string;
+  price: 1 | 2 | 3 | 4 | 5;
+  baseScore: number;
+  attrs: Attrs;
+  passive: PassiveDef;
+  uniqueCards: readonly string[];   // 1–2 张卡牌 defId
+}
+
+export interface DraftState {
+  readonly budget: number;            // 固定 20
+  readonly selectedIds: readonly string[];
+}
+
+export interface DeckSummary {
+  red: number; yellow: number; blue: number; unique: number; total: number;
+}
+
+export function toggleCharacter(draft: DraftState, charId: string): DraftResult;
+export function canConfirm(draft: DraftState): boolean;          // 恰好 5 人且总价 ≤ 20
+export function buildStartingDeck(
+  characters: readonly CharacterDef[],
+  pools: GenericPools,
+  rng: Rng,
+): CardInstance[];
+export function summarizeDeck(deck: readonly CardInstance[]): DeckSummary;
+```
+
+约束：
+
+- 选人逻辑与卡组生成是纯函数，UI 只调用。
+- **预览与最终生成必须调用同一个 `buildStartingDeck`**（同输入同种子 → 同结果），禁止两套实现。
+- 校验：5 人、ID 不重复、价格和 ≤20、三维 0–5、独特卡 1–2、卡牌引用存在。
+- 通用卡池的取牌规则（DEC-107）未定前，`buildStartingDeck` 只接受显式 `pools`，不在内部猜测。
+
+## 12. 得分结算 `src/game/scoring/`
+
+```ts
+export interface ScorePart { source: string; kind: 'add' | 'mult'; value: number; note?: string; }
+export interface ScoreBreakdown {
+  base: number;            // 加算池
+  multiplier: number;      // 倍率乘积
+  total: number;           // floor(base * multiplier)
+  parts: readonly ScorePart[];
+}
+export function scorePerformance(state: CombatState): ScoreBreakdown;
+export function applyPerformance(state: CombatState): CombatState;
+```
+
+`scorePerformance` 必须是纯函数且可解释；UI 展示 `parts`，测试断言逐项来源。倍率不设上限。
 
