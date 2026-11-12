@@ -76,6 +76,8 @@ try {
   page.on('pageerror', (error) => errors.push(String(error)));
 
   await page.goto(URL, { waitUntil: 'networkidle' });
+  await page.evaluate(() => window.localStorage.clear());
+  await page.reload({ waitUntil: 'networkidle' });
   check((await page.title()) === '15块组乐队', '页面标题应为《15块组乐队》');
 
   await page.getByRole('button', { name: '开始三场演出' }).click();
@@ -112,6 +114,21 @@ try {
   check(
     (await page.locator('.backstage-zone .mini-card').count()) === 1,
     '后台应出现 1 张费用牌',
+  );
+
+  // 刷新页面 → 开始页出现存档 → 继续后手牌与后台保持一致。
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.locator('.save-banner').waitFor();
+  check((await page.locator('.save-banner').innerText()).includes('第 1 / 3 场'), '存档应记录第 1 场');
+  await page.getByRole('button', { name: '继续演出' }).click();
+  await page.locator('.battle-app').waitFor();
+  check(
+    (await page.locator('.hand .card').count()) === handAfter,
+    '读档后手牌数量应与刷新前一致',
+  );
+  check(
+    (await page.locator('.backstage-zone .mini-card').count()) === 1,
+    '读档后后台费用牌应保留',
   );
 
   // 结束回合 → 结算动画 → 跳过 → 进入第 2 回合。
@@ -172,7 +189,7 @@ try {
 
   check(errors.length === 0, `控制台存在错误：${errors.join(' | ')}`);
 
-  console.log('UI 交互验证通过：5 角色、5 手牌、费用支付、出牌、结算、第 2 回合、第一场胜利、奖励三选一、进入第 2 场。');
+  console.log('UI 交互验证通过：5 角色、5 手牌、费用支付、出牌、刷新续玩、结算、第 2 回合、第一场胜利、奖励三选一与经验分配、进入第 2 场。');
   console.log('截图：artifacts/ui-battle.png、ui-settlement.png、ui-reward.png');
 } catch (error) {
   failed = true;

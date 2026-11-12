@@ -1058,6 +1058,27 @@ p {
   color: var(--gold);
 }
 
+.save-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid rgb(230 185 106 / 35%);
+  border-radius: 10px;
+  background: rgb(230 185 106 / 8%);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.save-banner span {
+  flex: 1;
+}
+
+.save-banner button {
+  padding: 6px 12px;
+  font-size: 12px;
+}
+
 .exp-panel {
   width: min(720px, 100%);
   margin: 0 auto 22px;

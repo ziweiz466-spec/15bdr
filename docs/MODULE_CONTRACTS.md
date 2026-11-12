@@ -162,10 +162,14 @@ export function dispatchRun(state: RunState, cmd: RunCommand): RunResult;
 
 ## 8. 存档与测试隔离
 
-- 生产存档 key 前缀：`beacon:save:`；设置 key：`beacon:settings:`。
-- 测试存档 key 前缀：`beacon:test:`，由测试接口注入独立的 `StoragePort`，**禁止**访问生产 key。
-- `StoragePort` 接口：`get(key)`, `set(key, value)`, `remove(key)`, `keys(prefix)`。
-- UI 与测试都通过 `StoragePort` 访问存储，不直接调用 `localStorage`（生产实现为 `localStoragePort`）。
+- 生产存档 key：`fifteen-yuan-band.run.v1`；版本号 `SAVE_VERSION = 1`，写入 `{ version, savedAt, run }`。
+- 实现：`src/game/run/save.ts`
+  - `serializeRun(run) / deserializeRun(raw)`：纯函数，版本不符或结构损坏抛 `SaveError`。
+  - `saveRun(storage, run) / loadRun(storage) / clearRun(storage)`：`RunStorage` 端口只有 `getItem/setItem/removeItem`。
+  - `loadRun` 遇到损坏/旧版本返回 `null` 并删除该项，不阻塞进入游戏。
+- 战斗状态中的 `rng` 已是 `RngState` 快照，可直接 JSON 序列化；读档后引擎用 `rngFromState` 继续。
+- UI 生产实现为 `localStorage`；隐私模式不可用时退化为页内内存存储。
+- 测试使用 `createMemoryStorage()`，与浏览器存储严格隔离；浏览器交互检查每次启动先 `localStorage.clear()`。
 
 ## 9. 测试接口（TestHarness）
 

@@ -1,0 +1,96 @@
+/**
+ * 单局存档：版本化 JSON + 可替换的存储端口。
+ *
+ * 战斗状态里的 RNG 是类实例，序列化时替换为状态快照，读档时恢复。
+ * 测试使用内存存储，与浏览器 localStorage 严格隔离。
+ */
+import type { RunState } from './types';
+
+export const SAVE_VERSION = 1;
+export const SAVE_KEY = 'fifteen-yuan-band.run.v1';
+
+/** 存储端口：浏览器用 localStorage，测试用内存实现。 */
+export interface RunStorage {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+
+export function createMemoryStorage(): RunStorage {
+  const map = new Map<string, string>();
+  return {
+    getItem: (key) => map.get(key) ?? null,
+    setItem: (key, value) => {
+      map.set(key, value);
+    },
+    removeItem: (key) => {
+      map.delete(key);
+    },
+  };
+}
+
+// 战斗状态里的 rng 已经是可序列化的 RngState 快照，无需额外转换。
+type SavedRun = RunState;
+
+interface SaveEnvelope {
+  version: number;
+  savedAt: number;
+  run: SavedRun;
+}
+
+export function serializeRun(run: RunState, savedAt = Date.now()): string {
+  const envelope: SaveEnvelope = {
+    version: SAVE_VERSION,
+    savedAt,
+    run,
+  };
+  return JSON.stringify(envelope);
+}
+
+export class SaveError extends Error {}
+
+/** 解析存档；结构或版本不合法时抛出 SaveError。 */
+export function deserializeRun(raw: string): { run: RunState; savedAt: number } {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    throw new SaveError('存档不是合法 JSON');
+  }
+  if (!parsed || typeof parsed !== 'object') throw new SaveError('存档结构错误');
+  const envelope = parsed as Partial<SaveEnvelope>;
+  if (envelope.version !== SAVE_VERSION) {
+    throw new SaveError(`存档版本不兼容：${String(envelope.version)}`);
+  }
+  const saved = envelope.run;
+  if (!saved || typeof saved !== 'object' || typeof saved.seed !== 'number') {
+    throw new SaveError('存档缺少单局状态');
+  }
+  if (!Array.isArray(saved.deckCardIds) || !Array.isArray(saved.enemyIds)) {
+    throw new SaveError('存档卡组或敌人序列缺失');
+  }
+  if (!['battle', 'reward', 'won', 'lost'].includes(saved.phase)) {
+    throw new SaveError('存档阶段不合法');
+  }
+  return { run: saved as RunState, savedAt: envelope.savedAt ?? 0 };
+}
+
+export function saveRun(storage: RunStorage, run: RunState): void {
+  storage.setItem(SAVE_KEY, serializeRun(run));
+}
+
+/** 读取存档；不存在、损坏或版本不兼容时返回 null，并清理损坏项。 */
+export function loadRun(storage: RunStorage): RunState | null {
+  const raw = storage.getItem(SAVE_KEY);
+  if (!raw) return null;
+  try {
+    return deserializeRun(raw).run;
+  } catch {
+    storage.removeItem(SAVE_KEY);
+    return null;
+  }
+}
+
+export function clearRun(storage: RunStorage): void {
+  storage.removeItem(SAVE_KEY);
+}

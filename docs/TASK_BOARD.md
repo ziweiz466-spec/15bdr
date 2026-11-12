@@ -33,7 +33,7 @@ M1 战斗核心引擎、战斗 UI、提前奖励、三场连续战斗与经验�
 | T-303 | 校验器负向测试 | P0 | DONE | T-302 | 9 类坏数据全部被拦截 |
 | T-304 | `npm run check` | P0 | DONE | T-302 | 结构/类型/数据/构建一条命令 |
 | T-305 | TestHarness | P0 | DONE | 战斗核心 | `CombatHarness`：场景/种子/快照/按 cardId 出牌/结束回合/重置；6 项测试 |
-| T-306 | StoragePort 存档隔离 | P0 | BLOCKED | T-305 | 测试不碰生产存档 |
+| T-306 | StoragePort 存档隔离 | P0 | DONE | T-305 | `run/save.ts` 版本化存档 + 内存/浏览器端口；7 项测试；刷新续玩浏览器验证通过 |
 | T-307 | Playwright 骨架 | P1 | DONE | T-305 | `tools/ui-check.mjs`：真实 Chrome 无头跑选队/出牌/费用/结算/胜负，`npm run ui:check` |
 
 ## M1 演奏垂直切片

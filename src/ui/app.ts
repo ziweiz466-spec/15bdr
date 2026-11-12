@@ -16,6 +16,7 @@ import {
   settleBattle,
 } from '../game/run/run';
 import type { RunState } from '../game/run/types';
+import { clearRun, loadRun, saveRun, type RunStorage } from '../game/run/save';
 import type {
   BandDef,
   BandId,
@@ -86,6 +87,50 @@ let seed = 6;
 let bandId: BandId = 'b1';
 let toastTimer: number | undefined;
 
+/** 浏览器存档端口；隐私模式下不可用时退化为内存（仅本页有效）。 */
+const storage: RunStorage = (() => {
+  try {
+    const probe = '__probe__';
+    window.localStorage.setItem(probe, '1');
+    window.localStorage.removeItem(probe);
+    return {
+      getItem: (key) => window.localStorage.getItem(key),
+      setItem: (key, value) => window.localStorage.setItem(key, value),
+      removeItem: (key) => window.localStorage.removeItem(key),
+    };
+  } catch {
+    const map = new Map<string, string>();
+    return {
+      getItem: (key) => map.get(key) ?? null,
+      setItem: (key, value) => {
+        map.set(key, value);
+      },
+      removeItem: (key) => {
+        map.delete(key);
+      },
+    };
+  }
+})();
+
+function persist(): void {
+  if (run) saveRun(storage, run);
+}
+
+function resumeRun(): void {
+  const saved = loadRun(storage);
+  if (!saved) {
+    renderSetup();
+    return;
+  }
+  run = saved;
+  combat = saved.combat;
+  selectedUid = null;
+  targets = [];
+  if (saved.phase === 'battle') renderBattle();
+  else if (saved.phase === 'reward') renderReward();
+  else renderResult();
+}
+
 export function mountApp(container: HTMLElement): void {
   root = container;
   renderSetup();
@@ -105,6 +150,26 @@ function renderSetup(): void {
   );
 
   const controls = el('section', 'setup-controls');
+  const saved = loadRun(storage);
+  if (saved) {
+    const banner = el('div', 'save-banner');
+    const label = el(
+      'span',
+      '',
+      `有未完成的演出：第 ${saved.battleIndex + 1} / ${saved.enemyIds.length} 场 · 种子 ${saved.seed}`,
+    );
+    const cont = el('button', 'primary', '继续演出') as HTMLButtonElement;
+    cont.type = 'button';
+    cont.addEventListener('click', resumeRun);
+    const drop = el('button', 'secondary', '放弃存档') as HTMLButtonElement;
+    drop.type = 'button';
+    drop.addEventListener('click', () => {
+      clearRun(storage);
+      renderSetup();
+    });
+    banner.append(label, cont, drop);
+    controls.append(banner);
+  }
   const seedLabel = el('label', 'field', '种子');
   const seedInput = el('input', 'seed-input') as HTMLInputElement;
   seedInput.type = 'number';
@@ -150,6 +215,7 @@ function renderSetup(): void {
     combat = currentCombat(run);
     selectedUid = null;
     targets = [];
+    persist();
     renderBattle();
   });
 
@@ -389,6 +455,7 @@ function playSelected(): void {
   selectedUid = null;
   targets = [];
   renderBattle();
+  persist();
   flashPassives(state, beforeLog);
 }
 
@@ -419,6 +486,7 @@ function handleEndTurn(): void {
   targets = [];
   const turnNo = state.turn;
   endTurn(state);
+  persist();
   const breakdown = state.lastBreakdown;
   if (!breakdown) {
     renderBattle();
@@ -434,6 +502,7 @@ function afterCombat(): void {
     return;
   }
   settleBattle(run);
+  persist();
   if (run.phase === 'reward') {
     renderReward();
   } else if (run.phase === 'won' || run.phase === 'lost') {
@@ -574,7 +643,10 @@ function buildExpPanel(run: RunState, band: BandDef): HTMLElement {
     plus.disabled = need === 0 || run.expPool <= 0;
     plus.addEventListener('click', () => {
       const result = allocateExp(run as RunState, charId, 1);
-      if (result.ok) renderReward();
+      if (result.ok) {
+        persist();
+        renderReward();
+      }
     });
 
     row.append(label, lv, progress, plus);
@@ -618,6 +690,7 @@ function renderReward(): void {
     button.addEventListener('click', () => {
       chooseReward(run as RunState, cardId);
       combat = currentCombat(run as RunState);
+      persist();
       renderBattle();
     });
     grid.append(button);
@@ -629,6 +702,7 @@ function renderReward(): void {
   skip.addEventListener('click', () => {
     chooseReward(run as RunState, null);
     combat = currentCombat(run as RunState);
+    persist();
     renderBattle();
   });
   actions.append(skip);
