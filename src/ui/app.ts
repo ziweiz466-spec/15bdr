@@ -526,6 +526,13 @@ function renderBattle(): void {
     `;
     board.append(chip);
   }
+  const pool = state.scoreCard + state.scorePassive - state.scorePenalty;
+  const independent = state.multipliers.reduce((product, value) => product * value, 1);
+  const hint = el('p', 'score-hint');
+  hint.innerHTML = `本回合加算池 <strong>${pool}</strong> · 基础倍率 <strong>×${state.baseMultiplier.toFixed(1)}</strong> · 独立倍率 <strong>${
+    state.multipliers.length ? `×${independent.toFixed(2)}` : '无'
+  }</strong>`;
+  board.append(hint);
 
   // 中央舞台
   const stage = el('section', 'stage');
@@ -788,7 +795,10 @@ function showSettlement(
   const overlay = el('div', 'overlay settlement-overlay');
   const panel = el('div', 'settle-panel');
   const head = el('div', 'settle-head');
-  head.innerHTML = `<p class="eyebrow">第 ${turnNo} 回合 · 演奏结算</p><h2>演出结算</h2>`;
+  head.innerHTML = `<p class="eyebrow">第 ${turnNo} 回合 · 演奏结算</p><h2>演出结算</h2>
+    <p class="settle-formula">(${breakdown.base} + ${breakdown.cardScore} + ${breakdown.passiveScore}${breakdown.penalty ? ` - ${breakdown.penalty}` : ''}) × ${breakdown.baseMultiplier.toFixed(1)}${
+      breakdown.multipliers.length ? ` × ${breakdown.multipliers.map((value) => value.toFixed(2)).join(' × ')}` : ''
+    }</p>`;
   const rows = el('div', 'settle-rows');
   const totalLine = el('div', 'settle-total');
   totalLine.innerHTML = `<span>本次演奏</span><strong>—</strong>`;

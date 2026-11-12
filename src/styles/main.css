@@ -1611,6 +1611,26 @@ p {
   line-height: 1.5;
 }
 
+.score-hint {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 2px 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.score-hint strong {
+  color: var(--gold-soft);
+  font-weight: 600;
+}
+
+.settle-formula {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+
 .node-panel {
   width: min(620px, 92vw);
 }

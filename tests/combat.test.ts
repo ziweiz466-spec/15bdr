@@ -64,6 +64,7 @@ describe('出牌与得分', () => {
     expect(result.ok).toBe(true);
     expect(state.scoreCard).toBe(5);
     expect(state.scorePassive).toBe(4);
+    expect(state.playedThisTurn[0]?.scoreDelta).toBe(5);
 
     endTurn(state);
     expect(state.lastBreakdown?.base).toBe(40);

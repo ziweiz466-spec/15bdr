@@ -834,10 +834,15 @@ export function playCard(
   log(state, `打出「${def.name}」。`);
 
   // 先处理“下一张”增益，再执行卡面效果。
+  const scoreBefore = state.scoreCard;
   consumePending(state, def.color, local);
   applyEffects(state, def.effects, local, 'card', options);
 
-  state.playedThisTurn.push({ cardId: def.id, color: def.color, scoreDelta: 0 });
+  state.playedThisTurn.push({
+    cardId: def.id,
+    color: def.color,
+    scoreDelta: state.scoreCard - scoreBefore,
+  });
   state.discard.push(card);
 
   dispatch(state, 'cardPlayed', { color: def.color as Color, previousColor });
