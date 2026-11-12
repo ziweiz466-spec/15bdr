@@ -112,17 +112,23 @@ type Effect =
 
 ## 4. `src/game/enemies/`
 
+本作敌人没有生命/攻击，只有目标分、回合上限与干扰。实际类型见 `src/game/data/types.ts`：
+
 ```ts
+export type EnemyKind = 'normal' | 'elite' | 'boss';
 export interface EnemyDef {
-  id: string; name: string; maxHp: number;
-  moves: EnemyMove[];          // 意图脚本
-  ai: 'cycle' | 'weighted' | 'scripted';
+  id: string;
+  name: string;
+  kind: EnemyKind;
+  act: 1 | 2 | 3;
+  targetScore: number;
+  turnLimit: number;
+  effects: EnemyEffect[];
+  text: string;
 }
-export interface EnemyMove { id: string; intent: Intent; effects: Effect[]; weight?: number; }
-export interface Intent { kind: 'attack' | 'defend' | 'buff' | 'debuff' | 'unknown'; damage?: number; times?: number; }
 ```
 
-敌人在回合开始时确定下一次意图并写入状态，UI 只读。
+`EnemyEffect` 覆盖：指定回合塞诅咒、开局/回合开始塞障碍、随机弃手牌、降后台上限、首次抽牌/首次倍率/首次进后台/首次黄卡触发塞牌。执行时点统一在**回合开始、抽牌之前**（战斗开始效果在首回合抽牌前）。
 
 ## 5. `src/game/run/` 单局
 
@@ -152,11 +158,11 @@ export function dispatchRun(state: RunState, cmd: RunCommand): RunResult;
 
 ## 7. 内容 `src/content/`
 
-- 数据文件：`src/content/data/cards.json`、`characters.json`、`bands.json`、`generic-pools.json`、`enemies.json`、`relics.json`、`events.json`、`rewards.json`、`balance.json`、`i18n/zh-CN.json`。
-- 类型与校验：`src/content/schema.ts` 提供类型定义与 `validateContent(data)`，返回 `Issue[]`（`level: 'error' | 'warn'`、`path`、`message`）。
-- 只导出数据与校验结果；加载时由 `validateContent()` 校验 ID 唯一、引用存在、数值范围、效果类型。
+- 数据文件：`src/content/cards.json`、`characters.json`、`bands.json`、`fixed-cards.json`、`enemies.json`、`relics.json`、`index.ts`。
+- 类型与校验：`src/game/data/types.ts` 与 `src/game/data/validate.ts`，`validateContent(bundle)` 返回 `Issue[]`。
+- 第一幕完整内容表见 `docs/ACT1_CONTENT.md`；卡牌奖励池用 `rewardPool: 'common' | 'rare'` 标记。
 - 校验在 `npm run check` 与单元测试中执行，错误不得进入构建。
-- 禁止在数据中写函数或可执行片段；效果只能用第 3 节的效果 DSL。
+- 禁止在数据中写函数或可执行片段；效果只能用类型定义中的 DSL。
 
 ## 8. 存档与测试隔离
 

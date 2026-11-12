@@ -130,3 +130,56 @@ describe('类型覆盖', () => {
     expect(new Set(chars.map((character) => character.letter)).size).toBe(5);
   });
 });
+
+describe('第一幕内容规模', () => {
+  it('敌人 13 个：普通 7 / 精英 3 / Boss 3', () => {
+    const count = (kind: string) =>
+      content.enemies.filter((enemy) => enemy.kind === kind).length;
+    expect(count('normal')).toBe(7);
+    expect(count('elite')).toBe(3);
+    expect(count('boss')).toBe(3);
+    expect(content.enemies).toHaveLength(13);
+  });
+
+  it('第一幕敌人回合上限均为 6', () => {
+    for (const enemy of content.enemies) expect(enemy.turnLimit).toBe(6);
+  });
+
+  it('奖励卡池为普通 6 + 罕见 6，且都带 rewardPool', () => {
+    const common = content.cards.filter((card) => card.rewardPool === 'common');
+    const rare = content.cards.filter((card) => card.rewardPool === 'rare');
+    expect(common).toHaveLength(6);
+    expect(rare).toHaveLength(6);
+    expect(common.every((card) => card.rarity === 'common')).toBe(true);
+    expect(rare.every((card) => card.rarity === 'uncommon')).toBe(true);
+  });
+
+  it('遗物池为 9 件且 id 唯一', () => {
+    expect(content.relics).toHaveLength(9);
+    expect(new Set(content.relics.map((relic) => relic.id)).size).toBe(9);
+  });
+});
+
+describe('校验器负向测试（第一幕新增规则）', () => {
+  it('奖励池与罕贵度不匹配会被拒绝', () => {
+    const bundle = cloneContent();
+    const card = bundle.cards.find((item) => item.id === 'card-reward-heavy-accent')!;
+    card.rarity = 'uncommon';
+    expect(errorCodes(bundle)).toContain('card/reward-pool');
+  });
+
+  it('非法遗物效果会被拒绝', () => {
+    const bundle = cloneContent();
+    // 绕过类型检查，模拟坏数据。
+    (bundle.relics[0]!.effects[0] as unknown as { kind: string }).kind = 'unknown';
+    expect(errorCodes(bundle)).toContain('relic/effect-kind');
+  });
+
+  it('敌人引用不存在的诅咒卡会被拒绝', () => {
+    const bundle = cloneContent();
+    const enemy = bundle.enemies.find((item) => item.id === 'enemy-metronome')!;
+    const effect = enemy.effects[0]!;
+    if (effect.kind === 'addCurseToHand') effect.cardId = 'card-missing';
+    expect(errorCodes(bundle)).toContain('enemy/curse');
+  });
+});

@@ -7,28 +7,158 @@
     "targetScore": 200,
     "turnLimit": 6,
     "effects": [],
-    "text": "基础敌人。目标分 200，6 回合，无干扰。"
+    "text": "无干扰，纯得分挑战。目标分 200。"
   },
   {
     "id": "enemy-metronome",
     "name": "失控的节拍器",
     "kind": "normal",
     "act": 1,
-    "targetScore": 260,
+    "targetScore": 240,
     "turnLimit": 6,
     "effects": [
       { "kind": "addCurseToHand", "cardId": "card-misbeat", "turns": [2, 4] }
     ],
-    "text": "干扰型。第 2、4 回合开始时各塞 1 张「错拍」，时点在抽牌前；手牌已满 10 则落空。"
+    "text": "第 2、4 回合开始时各加入 1 张「错拍」，时点在抽牌前。"
   },
   {
     "id": "enemy-stage-gear",
     "name": "沉重的舞台设备",
     "kind": "normal",
     "act": 1,
+    "targetScore": 260,
+    "turnLimit": 6,
+    "effects": [
+      { "kind": "addObstacleToBackstage", "count": 2, "trigger": "battleStart" }
+    ],
+    "text": "战斗开始时后台底部放入 2 张「设备障碍」。"
+  },
+  {
+    "id": "enemy-noisy-audience",
+    "name": "嘈杂的观众席",
+    "kind": "normal",
+    "act": 1,
+    "targetScore": 280,
+    "turnLimit": 6,
+    "effects": [
+      { "kind": "addCurseToHand", "cardId": "card-misbeat", "turns": [3] }
+    ],
+    "text": "第 3 回合开始时加入 1 张「错拍」。"
+  },
+  {
+    "id": "enemy-program-change",
+    "name": "临时更换曲目",
+    "kind": "normal",
+    "act": 1,
+    "targetScore": 300,
+    "turnLimit": 6,
+    "effects": [
+      { "kind": "discardRandomHandCard", "trigger": "turnStart", "turns": [2, 4] }
+    ],
+    "text": "第 2、4 回合开始时随机弃掉 1 张手牌。"
+  },
+  {
+    "id": "enemy-crowded-backstage",
+    "name": "拥挤的后台",
+    "kind": "normal",
+    "act": 1,
     "targetScore": 320,
     "turnLimit": 6,
-    "effects": [{ "kind": "addObstacleToBackstage", "count": 2 }],
-    "text": "机制型。开局后台底部放入 2 张「设备障碍」，占用空间且不可移除。"
+    "effects": [
+      { "kind": "addObstacleToBackstage", "count": 3, "trigger": "battleStart" }
+    ],
+    "text": "战斗开始时后台底部放入 3 张「设备障碍」。"
+  },
+  {
+    "id": "enemy-tense-rehearsal",
+    "name": "紧张的彩排",
+    "kind": "normal",
+    "act": 1,
+    "targetScore": 340,
+    "turnLimit": 6,
+    "effects": [{ "kind": "addCurseOnFirstDraw", "cardId": "card-misbeat" }],
+    "text": "每回合第一次抽牌时额外加入 1 张「错拍」。"
+  },
+  {
+    "id": "enemy-strict-coach",
+    "name": "严苛的音乐指导",
+    "kind": "elite",
+    "act": 1,
+    "targetScore": 400,
+    "turnLimit": 6,
+    "effects": [
+      { "kind": "discardRandomHandCard", "trigger": "afterFirstCardPlayed" }
+    ],
+    "text": "每回合第一次打出卡牌后，随机弃掉 1 张手牌。"
+  },
+  {
+    "id": "enemy-bad-sound",
+    "name": "失衡的音响系统",
+    "kind": "elite",
+    "act": 1,
+    "targetScore": 430,
+    "turnLimit": 6,
+    "effects": [
+      { "kind": "addObstacleToBackstage", "count": 3, "trigger": "battleStart" },
+      { "kind": "reduceBackstageCap", "amount": 2 }
+    ],
+    "text": "战斗开始时后台底部 3 张障碍；本场后台上限 -2。"
+  },
+  {
+    "id": "enemy-chaos-live",
+    "name": "混乱的现场演出",
+    "kind": "elite",
+    "act": 1,
+    "targetScore": 460,
+    "turnLimit": 6,
+    "effects": [
+      { "kind": "addCurseToHand", "cardId": "card-misbeat", "turns": [2, 4] },
+      { "kind": "addCurseOnFirstCardToBackstage", "cardId": "card-misbeat" }
+    ],
+    "text": "第 2、4 回合开始各 1 张错拍；每回合首次有卡牌进入后台时额外 1 张错拍。"
+  },
+  {
+    "id": "boss-conductor",
+    "name": "严厉的指挥家",
+    "kind": "boss",
+    "act": 1,
+    "targetScore": 500,
+    "turnLimit": 6,
+    "effects": [
+      { "kind": "addCurseToHand", "cardId": "card-misbeat", "turns": [2, 4], "count": 2 },
+      { "kind": "addCurseOnFirstMultiplierGain", "cardId": "card-misbeat" }
+    ],
+    "text": "第 2、4 回合开始各加入 2 张错拍；每回合首次获得倍率提升时加入 1 张错拍。"
+  },
+  {
+    "id": "boss-machine",
+    "name": "失控的舞台机械",
+    "kind": "boss",
+    "act": 1,
+    "targetScore": 520,
+    "turnLimit": 6,
+    "effects": [
+      { "kind": "addObstacleToBackstage", "count": 4, "trigger": "battleStart" },
+      {
+        "kind": "addObstacleToBackstage",
+        "count": 1,
+        "trigger": "turnStart",
+        "onlyIfSpace": true
+      }
+    ],
+    "text": "战斗开始时后台底部 4 张障碍；每回合开始若后台未满，再放入 1 张。"
+  },
+  {
+    "id": "boss-fans",
+    "name": "狂热的观众",
+    "kind": "boss",
+    "act": 1,
+    "targetScore": 540,
+    "turnLimit": 6,
+    "effects": [
+      { "kind": "addCurseToHand", "cardId": "card-misbeat", "turns": [1, 2, 3, 4, 5, 6] },
+      { "kind": "addCurseOnFirstYellowCard", "cardId": "card-misbeat" }
+    ],
+    "text": "每回合开始加入 1 张错拍；每回合首次打出黄色卡牌后加入 1 张错拍。"
   }
 ]

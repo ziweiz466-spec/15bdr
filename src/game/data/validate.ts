@@ -56,6 +56,9 @@ function checkCondition(condition: Condition, path: string, issues: ValidationIs
         issues.push({ level: 'error', code: 'condition/color', message: `${path} 颜色非法` });
       }
       break;
+    case 'movedToBackstageThisPlay':
+    case 'releasedThisPlay':
+      break;
     case 'not':
       checkCondition(condition.of, `${path}.of`, issues);
       break;
@@ -129,6 +132,59 @@ function checkEffects(effects: unknown, path: string, issues: ValidationIssue[])
   });
 }
 
+const RELIC_SCORE_TRIGGERS = new Set(['firstRedCard', 'firstYellowCard', 'firstBackstageLeave']);
+const RELIC_BASE_MULT_TRIGGERS = new Set(['firstMultiplierGain', 'battleStart']);
+const RELIC_DRAW_TRIGGERS = new Set(['firstDraw', 'battleStart']);
+
+function checkRelicEffects(effects: unknown, path: string, issues: ValidationIssue[]): void {
+  if (!Array.isArray(effects)) {
+    issues.push({ level: 'error', code: 'relic/effect-shape', message: `${path} 必须是数组` });
+    return;
+  }
+  effects.forEach((effect, index) => {
+    const item = effect as Record<string, unknown>;
+    const at = `${path}[${index}]`;
+    switch (item.kind) {
+      case 'score':
+        if (!isInt(item.amount) || item.amount < 0) {
+          issues.push({ level: 'error', code: 'relic/amount', message: `${at} score 必须是 ≥0 的整数` });
+        }
+        if (!RELIC_SCORE_TRIGGERS.has(String(item.trigger))) {
+          issues.push({ level: 'error', code: 'relic/trigger', message: `${at} score 触发时机非法` });
+        }
+        break;
+      case 'baseMult':
+        if (typeof item.amount !== 'number' || !(item.amount > 0)) {
+          issues.push({ level: 'error', code: 'relic/amount', message: `${at} baseMult 必须是正数` });
+        }
+        if (!RELIC_BASE_MULT_TRIGGERS.has(String(item.trigger))) {
+          issues.push({ level: 'error', code: 'relic/trigger', message: `${at} baseMult 触发时机非法` });
+        }
+        break;
+      case 'draw':
+        if (!isInt(item.count) || item.count < 1) {
+          issues.push({ level: 'error', code: 'relic/count', message: `${at} draw 数量必须是 ≥1 的整数` });
+        }
+        if (!RELIC_DRAW_TRIGGERS.has(String(item.trigger))) {
+          issues.push({ level: 'error', code: 'relic/trigger', message: `${at} draw 触发时机非法` });
+        }
+        break;
+      case 'goldOnWin':
+        if (!isInt(item.amount) || item.amount < 0) {
+          issues.push({ level: 'error', code: 'relic/amount', message: `${at} 金币必须是 ≥0 的整数` });
+        }
+        break;
+      case 'backstageCap':
+        if (!isInt(item.amount) || item.amount < 1) {
+          issues.push({ level: 'error', code: 'relic/amount', message: `${at} 后台上限增量必须是 ≥1 的整数` });
+        }
+        break;
+      default:
+        issues.push({ level: 'error', code: 'relic/effect-kind', message: `${at} 遗物效果类型非法` });
+    }
+  });
+}
+
 /**
  * 校验内容包。返回全部问题；调用方只把 `error` 视为失败。
  * 纯函数、不读写文件，便于测试与负向测试。
@@ -166,6 +222,15 @@ export function validateContent(bundle: ContentBundle): ValidationIssue[] {
       error('card/cost', `${card.id} 费用数量必须是 ≥1 的整数`);
     }
     checkEffects(card.effects, `card:${card.id}`, issues);
+    if (card.rewardPool !== undefined) {
+      if (card.rewardPool !== 'common' && card.rewardPool !== 'rare') {
+        error('card/reward-pool', `${card.id} 奖励池非法：${String(card.rewardPool)}`);
+      } else if (card.rewardPool === 'common' && card.rarity !== 'common') {
+        error('card/reward-pool', `${card.id} 在普通奖励池但罕贵度不是普通`);
+      } else if (card.rewardPool === 'rare' && card.rarity !== 'uncommon') {
+        error('card/reward-pool', `${card.id} 在罕见奖励池但罕贵度不是罕见`);
+      }
+    }
   }
 
   if (bundle.cards.length === 0) error('card/empty', '卡牌数据为空');
@@ -317,26 +382,55 @@ export function validateContent(bundle: ContentBundle): ValidationIssue[] {
     if (enemy.act !== 1 && enemy.act !== 2 && enemy.act !== 3) {
       error('enemy/act', `${enemy.id} 幕数必须是 1–3`);
     }
+    const turnsValid = (turns: unknown): boolean =>
+      Array.isArray(turns) &&
+      turns.length > 0 &&
+      turns.every((turn) => isInt(turn) && turn >= 1 && turn <= enemy.turnLimit);
+
     for (const effect of enemy.effects ?? []) {
-      if (effect.kind === 'addCurseToHand') {
-        if (!cardById.has(effect.cardId)) {
-          error('enemy/curse', `${enemy.id} 引用了不存在的诅咒卡：${effect.cardId}`);
-        }
-        if (!Array.isArray(effect.turns) || effect.turns.length === 0) {
-          error('enemy/curse', `${enemy.id} 的塞牌回合为空`);
-        } else {
-          for (const turn of effect.turns) {
-            if (!isInt(turn) || turn < 1 || turn > enemy.turnLimit) {
-              error('enemy/curse', `${enemy.id} 的塞牌回合 ${turn} 超出范围`);
-            }
+      switch (effect.kind) {
+        case 'addCurseToHand':
+          if (!cardById.has(effect.cardId)) {
+            error('enemy/curse', `${enemy.id} 引用了不存在的诅咒卡：${effect.cardId}`);
           }
-        }
-      } else if (effect.kind === 'addObstacleToBackstage') {
-        if (!isInt(effect.count) || effect.count < 1) {
-          error('enemy/obstacle', `${enemy.id} 的障碍数量必须是 ≥1 的整数`);
-        }
-      } else {
-        error('enemy/effect', `${enemy.id} 使用了未知干扰类型`);
+          if (!turnsValid(effect.turns)) {
+            error('enemy/curse', `${enemy.id} 的塞牌回合为空或超出回合上限`);
+          }
+          if (effect.count !== undefined && (!isInt(effect.count) || effect.count < 1)) {
+            error('enemy/curse', `${enemy.id} 的塞牌数量必须是 ≥1 的整数`);
+          }
+          break;
+        case 'addObstacleToBackstage':
+          if (!isInt(effect.count) || effect.count < 1) {
+            error('enemy/obstacle', `${enemy.id} 的障碍数量必须是 ≥1 的整数`);
+          }
+          if (effect.trigger !== 'battleStart' && effect.trigger !== 'turnStart') {
+            error('enemy/obstacle', `${enemy.id} 的障碍触发时机非法`);
+          }
+          break;
+        case 'discardRandomHandCard':
+          if (effect.trigger !== 'turnStart' && effect.trigger !== 'afterFirstCardPlayed') {
+            error('enemy/discard', `${enemy.id} 的随机弃牌触发时机非法`);
+          }
+          if (effect.trigger === 'turnStart' && effect.turns !== undefined && !turnsValid(effect.turns)) {
+            error('enemy/discard', `${enemy.id} 的随机弃牌回合非法`);
+          }
+          break;
+        case 'reduceBackstageCap':
+          if (!isInt(effect.amount) || effect.amount < 1 || effect.amount > 10) {
+            error('enemy/cap', `${enemy.id} 的后台上限削减必须是 1–10 的整数`);
+          }
+          break;
+        case 'addCurseOnFirstDraw':
+        case 'addCurseOnFirstMultiplierGain':
+        case 'addCurseOnFirstCardToBackstage':
+        case 'addCurseOnFirstYellowCard':
+          if (!cardById.has(effect.cardId)) {
+            error('enemy/curse', `${enemy.id} 引用了不存在的诅咒卡：${effect.cardId}`);
+          }
+          break;
+        default:
+          error('enemy/effect', `${enemy.id} 使用了未知干扰类型`);
       }
     }
   }
@@ -347,7 +441,7 @@ export function validateContent(bundle: ContentBundle): ValidationIssue[] {
     if (relicIds.has(relic.id)) error('relic/duplicate-id', `遗物 id 重复：${relic.id}`);
     relicIds.add(relic.id);
     if (!RARITIES.has(relic.rarity)) error('relic/rarity', `${relic.id} 罕贵度非法`);
-    checkEffects(relic.effects, `relic:${relic.id}`, issues);
+    checkRelicEffects(relic.effects, `relic:${relic.id}`, issues);
   }
 
   return issues;

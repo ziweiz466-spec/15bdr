@@ -19,6 +19,10 @@ export type Condition =
   | { kind: 'backstageEnteredAtLeast'; count: number }
   | { kind: 'backstageLeftAtLeast'; count: number }
   | { kind: 'handAtLeast'; count: number }
+  /** 本张牌本次结算中成功移入过后台（用于"未成功置入则不抽"类效果）。 */
+  | { kind: 'movedToBackstageThisPlay' }
+  /** 本张牌本次结算中成功解放过后台（用于"成功解放才抽"类效果）。 */
+  | { kind: 'releasedThisPlay' }
   | { kind: 'not'; of: Condition }
   | { kind: 'all'; of: Condition[] }
   | { kind: 'any'; of: Condition[] };
@@ -69,6 +73,8 @@ export type CardDef = {
   effects: CardEffect[];
   /** 面向玩家的中文说明。 */
   text: string;
+  /** 战斗奖励池；初始卡与独特卡不填。 */
+  rewardPool?: 'common' | 'rare';
 };
 
 export type CharacterDef = {
@@ -99,10 +105,26 @@ export type FixedCardEntry = {
 
 export type EnemyKind = 'normal' | 'elite' | 'boss';
 
-/** 敌人干扰效果（原型阶段只用这两类）。 */
+/** 敌人干扰效果。 */
 export type EnemyEffect =
-  | { kind: 'addCurseToHand'; cardId: string; turns: number[] }
-  | { kind: 'addObstacleToBackstage'; count: number };
+  | { kind: 'addCurseToHand'; cardId: string; turns: number[]; count?: number }
+  | {
+      kind: 'addObstacleToBackstage';
+      count: number;
+      trigger: 'battleStart' | 'turnStart';
+      /** 仅在后台未满时放入（否则落空）。 */
+      onlyIfSpace?: boolean;
+    }
+  | {
+      kind: 'discardRandomHandCard';
+      trigger: 'turnStart' | 'afterFirstCardPlayed';
+      turns?: number[];
+    }
+  | { kind: 'reduceBackstageCap'; amount: number }
+  | { kind: 'addCurseOnFirstDraw'; cardId: string }
+  | { kind: 'addCurseOnFirstMultiplierGain'; cardId: string }
+  | { kind: 'addCurseOnFirstCardToBackstage'; cardId: string }
+  | { kind: 'addCurseOnFirstYellowCard'; cardId: string };
 
 export type EnemyDef = {
   id: string;
@@ -115,11 +137,27 @@ export type EnemyDef = {
   text: string;
 };
 
+/** 遗物效果：由引擎在对应时机调用，数据只声明触发条件。 */
+export type RelicEffect =
+  | {
+      kind: 'score';
+      amount: number;
+      trigger: 'firstRedCard' | 'firstYellowCard' | 'firstBackstageLeave';
+    }
+  | {
+      kind: 'baseMult';
+      amount: number;
+      trigger: 'firstMultiplierGain' | 'battleStart';
+    }
+  | { kind: 'draw'; count: number; trigger: 'firstDraw' | 'battleStart' }
+  | { kind: 'goldOnWin'; amount: number }
+  | { kind: 'backstageCap'; amount: number };
+
 export type RelicDef = {
   id: string;
   name: string;
   rarity: Rarity;
-  effects: CardEffect[];
+  effects: RelicEffect[];
   text: string;
 };
 

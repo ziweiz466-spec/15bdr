@@ -1,1 +1,65 @@
-[]
+[
+  {
+    "id": "relic-red-pick",
+    "name": "红色拨片",
+    "rarity": "common",
+    "effects": [{ "kind": "score", "amount": 3, "trigger": "firstRedCard" }],
+    "text": "每回合首次打出红色卡牌时，本次演奏 +3 固定分数。"
+  },
+  {
+    "id": "relic-yellow-metronome",
+    "name": "黄色节拍器",
+    "rarity": "common",
+    "effects": [{ "kind": "baseMult", "amount": 0.1, "trigger": "firstMultiplierGain" }],
+    "text": "每回合首次获得倍率提升时，基础倍率额外 +0.1。"
+  },
+  {
+    "id": "relic-blue-earphone",
+    "name": "蓝色耳返",
+    "rarity": "common",
+    "effects": [{ "kind": "draw", "count": 1, "trigger": "firstDraw" }],
+    "text": "每回合首次抽牌时，额外抽 1 张。"
+  },
+  {
+    "id": "relic-spare-stand",
+    "name": "备用谱架",
+    "rarity": "common",
+    "effects": [{ "kind": "backstageCap", "amount": 2 }],
+    "text": "后台上限 +2。"
+  },
+  {
+    "id": "relic-stage-light",
+    "name": "舞台灯光",
+    "rarity": "common",
+    "effects": [{ "kind": "baseMult", "amount": 0.1, "trigger": "battleStart" }],
+    "text": "每场战斗开始时，本场基础倍率 +0.1。"
+  },
+  {
+    "id": "relic-badge",
+    "name": "纪念徽章",
+    "rarity": "common",
+    "effects": [{ "kind": "goldOnWin", "amount": 5 }],
+    "text": "每场战斗胜利额外获得 5 金币。"
+  },
+  {
+    "id": "relic-tuner",
+    "name": "精准调音器",
+    "rarity": "common",
+    "effects": [{ "kind": "score", "amount": 4, "trigger": "firstYellowCard" }],
+    "text": "每回合第一次打出黄色卡牌时，本次演奏 +4 固定分数。"
+  },
+  {
+    "id": "relic-spare-string",
+    "name": "备用琴弦",
+    "rarity": "common",
+    "effects": [{ "kind": "score", "amount": 5, "trigger": "firstBackstageLeave" }],
+    "text": "每回合首次有卡牌从后台离开时，本次演奏 +5 固定分数。"
+  },
+  {
+    "id": "relic-manual",
+    "name": "演出手册",
+    "rarity": "common",
+    "effects": [{ "kind": "draw", "count": 1, "trigger": "battleStart" }],
+    "text": "每场战斗开始时额外抽 1 张。"
+  }
+]

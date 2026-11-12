@@ -125,6 +125,144 @@
     "rarity": "common",
     "cost": { "kind": "none" },
     "effects": [],
-    "text": "占用后台空间；不能解放、消耗或移除，也不能作为费用支付。"
+    "text": "障碍。不可打出；进入后台时不触发效果；离开后台时本次演奏 -10 固定分数，随后进入弃牌堆。"
+  },
+  {
+    "id": "card-reward-heavy-accent",
+    "name": "强力重音",
+    "color": "red",
+    "rarity": "common",
+    "cost": { "kind": "none" },
+    "effects": [{ "kind": "score", "amount": 10 }],
+    "text": "本次演奏 +10 固定分数。",
+    "rewardPool": "common"
+  },
+  {
+    "id": "card-reward-repeat-practice",
+    "name": "反复练习",
+    "color": "red",
+    "rarity": "common",
+    "cost": { "kind": "none" },
+    "effects": [
+      { "kind": "score", "amount": 6 },
+      { "kind": "score", "amount": 4, "when": { "kind": "colorPlayed", "color": "red" } }
+    ],
+    "text": "本次演奏 +6 固定分数；若本回合已打出红色卡牌，额外 +4。",
+    "rewardPool": "common"
+  },
+  {
+    "id": "card-reward-stage-warmup",
+    "name": "舞台热身",
+    "color": "red",
+    "rarity": "common",
+    "cost": { "kind": "none" },
+    "effects": [{ "kind": "score", "amount": 8 }],
+    "text": "本次演奏 +8 固定分数。",
+    "rewardPool": "common"
+  },
+  {
+    "id": "card-reward-crescendo",
+    "name": "渐强旋律",
+    "color": "yellow",
+    "rarity": "common",
+    "cost": { "kind": "none" },
+    "effects": [{ "kind": "baseMult", "amount": 0.2 }],
+    "text": "本次演奏基础倍率 +0.2。",
+    "rewardPool": "common"
+  },
+  {
+    "id": "card-reward-rhythm-prep",
+    "name": "节奏预备",
+    "color": "blue",
+    "rarity": "common",
+    "cost": { "kind": "none" },
+    "effects": [
+      { "kind": "draw", "count": 2 },
+      { "kind": "discard", "count": 1 }
+    ],
+    "text": "抽 2 张，然后弃 1 张手牌。",
+    "rewardPool": "common"
+  },
+  {
+    "id": "card-reward-backstage-dispatch",
+    "name": "后台调度",
+    "color": "blue",
+    "rarity": "common",
+    "cost": { "kind": "none" },
+    "effects": [
+      { "kind": "moveToBackstage", "count": 1 },
+      { "kind": "draw", "count": 2, "when": { "kind": "movedToBackstageThisPlay" } }
+    ],
+    "text": "将 1 张手牌置入后台，然后抽 2；未成功置入则不抽。",
+    "rewardPool": "common"
+  },
+  {
+    "id": "card-reward-spotlight",
+    "name": "全场聚焦",
+    "color": "red",
+    "rarity": "uncommon",
+    "cost": { "kind": "none" },
+    "effects": [{ "kind": "score", "amount": 18 }],
+    "text": "本次演奏 +18 固定分数。",
+    "rewardPool": "rare"
+  },
+  {
+    "id": "card-reward-continuous-accent",
+    "name": "连续重音",
+    "color": "red",
+    "rarity": "uncommon",
+    "cost": { "kind": "none" },
+    "effects": [
+      { "kind": "score", "amount": 12 },
+      { "kind": "score", "amount": 8, "when": { "kind": "cardsPlayedAtLeast", "count": 3 } }
+    ],
+    "text": "本次演奏 +12 固定分数；若本回合已打出至少 3 张卡牌，额外 +8。",
+    "rewardPool": "rare"
+  },
+  {
+    "id": "card-reward-climax",
+    "name": "高潮渐进",
+    "color": "yellow",
+    "rarity": "uncommon",
+    "cost": { "kind": "none" },
+    "effects": [{ "kind": "baseMult", "amount": 0.4 }],
+    "text": "本次演奏基础倍率 +0.4。",
+    "rewardPool": "rare"
+  },
+  {
+    "id": "card-reward-perfect-chord",
+    "name": "完美和弦",
+    "color": "yellow",
+    "rarity": "uncommon",
+    "cost": { "kind": "none" },
+    "effects": [{ "kind": "mult", "amount": 1.5 }],
+    "text": "本次演奏获得独立倍率 ×1.5。",
+    "rewardPool": "rare"
+  },
+  {
+    "id": "card-reward-quick-swap",
+    "name": "快速换谱",
+    "color": "blue",
+    "rarity": "uncommon",
+    "cost": { "kind": "none" },
+    "effects": [
+      { "kind": "draw", "count": 3 },
+      { "kind": "discard", "count": 1 }
+    ],
+    "text": "抽 3 张，然后弃 1 张手牌。",
+    "rewardPool": "rare"
+  },
+  {
+    "id": "card-reward-backstage-recycle",
+    "name": "后台回收",
+    "color": "blue",
+    "rarity": "uncommon",
+    "cost": { "kind": "none" },
+    "effects": [
+      { "kind": "releaseBackstage", "count": 2 },
+      { "kind": "draw", "count": 2, "when": { "kind": "releasedThisPlay" } }
+    ],
+    "text": "解放后台顶部 2 张，然后抽 2；成功解放至少 1 张才抽。",
+    "rewardPool": "rare"
   }
 ]
