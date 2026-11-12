@@ -10,7 +10,8 @@
 - Git 仓库初始化（`main`），本地提交身份已配置，`.gitignore` 已建立。
 - 文档体系：AGENTS、PROJECT_MASTER、GAME_DESIGN、ROADMAP、TASK_BOARD、DECISION_LOG、DESIGN_BACKLOG、MODULE_CONTRACTS、NIGHTLY_LOG、BUDGET。
 - 脚手架：Vite + TypeScript + Vitest。
-- 基础随机数模块与测试（可复现、可序列化）。
+- 基础随机数模块与测试（11 项通过，可复现、可序列化）。
+- 已实际验证：typecheck 通过、生产构建成功、开发服务器页面 HTTP 200。
 
 ## 未开始
 

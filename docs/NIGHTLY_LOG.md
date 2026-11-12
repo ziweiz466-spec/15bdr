@@ -9,7 +9,8 @@
 - DSH：v0.2.2-rc.1，模型 deepseek-flash；具备 Git、文件、后台任务、子 Agent、Schedule 工具；未验证长期自动接力能力。
 - Git 仓库初始化，`main` 分支，`.gitignore` 完成。
 - 文档体系 10 份。
-- Vite + TypeScript + Vitest 脚手架，RNG 模块与测试。
+- Vite + TypeScript + Vitest 脚手架，RNG 模块与测试（11 项全部通过）。
+- 验证：`npm run typecheck` 通过、`npm run build` 成功、`npm run dev` 页面返回 200。
 - 游戏设计方案 v0.1（《灯渊》，含回响机制与单幕范围）。
 
 **发现的问题**
