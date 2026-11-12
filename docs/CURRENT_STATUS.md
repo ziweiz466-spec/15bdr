@@ -14,14 +14,12 @@
 - 存档：出牌、结束回合、选奖励、分配经验后自动保存；刷新可继续；损坏存档自动清理。
 - 遗物：9 件第一幕遗物已全部接入引擎（加分/基础倍率/抽牌/后台上限/胜利金币）。
 
-## 本轮完成（跨队自选 + 遗物栏）
+## 本轮完成（文档与体验收尾）
 
-- 跨队自选：新增 `src/game/draft/draft.ts`（`DRAFT_BUDGET=15`、`DRAFT_SIZE=5`、`toggleDraftCharacter/draftCost/draftCharacters/draftDeck/fillDraftWithBand`）；开始页改为 20 人选人网格，实时预算/卡组统计，确认后 5 人固定。
-- `CombatState/CombatConfig` 与 `RunState/RunConfig` 增加 `characterIds`；引擎用 `resolveCharacters/combatCharacters` 取人，单局/经验/存档均按本局五人。
-- 战斗页新增遗物栏（名称/稀有度/说明）；`.battle-app` 5 行网格修复记分板被拉伸。
-- 存档兼容：旧档缺 `characterIds` 时按原乐队补齐（含嵌套战斗状态）。
-- 测试：新增 `tests/draft.test.ts` 8 项；总 106 项；`npm run check` 全绿。
-- 浏览器验证：`ui:check` 覆盖选人 20 项、整队开局、路线图 → 战斗 → 刷新续玩 → 结算 → 奖励/经验 → 下一层；新增 `artifacts/ui-setup.png`。
+- 重写 `README.md`：当前玩法、可玩内容、运行/验证命令、目录结构与文档入口，移除旧的《灯渊》初始化说明。
+- 存档兼容测试：新增“自定义跨队队伍存读档一致”“旧档缺 `characterIds` 按原乐队补齐”两项，总测试 108 项。
+- 战斗顶栏新增提前奖励提示：普通/精英显示“现在达成额外 +N 金币”，最后一回合与 Boss 分别提示无提前奖励。
+- `npm run check` 全绿，`npm run ui:check` 通过。
 
 ## 已知缺口 / 风险
 

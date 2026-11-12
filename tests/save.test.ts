@@ -96,4 +96,26 @@ describe('单局存档', () => {
     expect(loaded.expPool).toBe(run.expPool);
     expect(loaded.charExp).toEqual(run.charExp);
   });
+
+  it('自定义跨队队伍存读档后保持一致', () => {
+    const ids = ['b1-a', 'b2-d', 'b3-c', 'b4-a', 'b2-e'];
+    const run = createRun({ seed: 7, bandId: 'b1', characterIds: ids });
+    startFirst(run);
+    const loaded = deserializeRun(serializeRun(run)).run;
+    expect(loaded.characterIds).toEqual(ids);
+    expect(currentCombat(loaded).characterIds).toEqual(ids);
+  });
+
+  it('旧存档缺少 characterIds 时按原乐队补齐', () => {
+    const run = createRun({ seed: 9, bandId: 'b2' });
+    startFirst(run);
+    const raw = JSON.parse(serializeRun(run)) as { run: Record<string, unknown> };
+    const expected = run.characterIds;
+    delete raw.run.characterIds;
+    const combat = raw.run.combat as Record<string, unknown> | null;
+    if (combat) delete combat.characterIds;
+    const loaded = deserializeRun(JSON.stringify(raw)).run;
+    expect(loaded.characterIds).toEqual(expected);
+    expect(currentCombat(loaded).characterIds).toEqual(expected);
+  });
 });

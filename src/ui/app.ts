@@ -3,7 +3,7 @@
  * 布局参考 docs/UI_DESIGN.md。
  */
 import { content } from '../content';
-import { endTurn, playCard } from '../game/combat/engine';
+import { earlyWinBonus, endTurn, playCard } from '../game/combat/engine';
 import type { CombatState, ScoreBreakdown } from '../game/combat/types';
 import {
   allocateExp,
@@ -492,10 +492,19 @@ function renderBattle(): void {
   `;
   const progress = el('div', 'progress-box');
   const pct = Math.min(100, Math.round((state.totalScore / state.targetScore) * 100));
+  const enemyKind = content.enemies.find((item) => item.id === state.enemyId)?.kind ?? 'normal';
+  const remaining = Math.max(0, state.turnLimit - state.turn);
+  const earlyText =
+    enemyKind === 'boss'
+      ? 'Boss 无提前达成奖励'
+      : remaining > 0
+        ? `现在达成：额外 +${earlyWinBonus(remaining, enemyKind)} 金币`
+        : '最后一回合：无提前奖励';
   progress.innerHTML = `
     <div class="turn-line">第 <strong>${state.turn}</strong> / ${state.turnLimit} 回合 · 第 ${(run?.layer ?? 0) + 1} / ${run?.map.length ?? 1} 层</div>
     <div class="score-line"><strong>${state.totalScore}</strong><span> / ${state.targetScore}</span></div>
     <div class="score-bar"><i style="width:${pct}%"></i></div>
+    <div class="early-hint">${earlyText}</div>
   `;
   top.append(enemyBox, progress);
 
