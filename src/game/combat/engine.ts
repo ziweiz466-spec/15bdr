@@ -111,7 +111,10 @@ export function createCombat(config: CombatConfig): CombatState {
     onceFlags: {},
     enemyFlags: {},
     heroFlags: {},
-    backstageCap: BASE_BACKSTAGE_CAP,
+    backstageCap: config.backstageCap ?? BASE_BACKSTAGE_CAP,
+    drawPerTurn: config.drawPerTurn ?? DRAW_PER_TURN,
+    handLimit: config.handLimit ?? PLAYER_HAND_LIMIT,
+    maxPlaysPerTurn: config.maxPlaysPerTurn === undefined ? null : config.maxPlaysPerTurn,
     levels: config.levels ?? {},
     relics: config.relics ?? [],
     log: [],
@@ -140,7 +143,7 @@ function drawCards(state: CombatState, count: number): number {
   const rng = rngFromState(state.rng);
   let drawn = 0;
   for (let i = 0; i < count; i++) {
-    if (state.hand.length >= PLAYER_HAND_LIMIT) break;
+    if (state.hand.length >= state.handLimit) break;
     if (state.drawPile.length === 0) reshuffleDiscard(state, rng);
     const card = state.drawPile.shift();
     if (!card) break;
@@ -451,7 +454,7 @@ function addObstacles(state: CombatState, count: number, onlyIfSpace: boolean): 
 }
 
 function addCurse(state: CombatState): void {
-  if (state.hand.length >= PLAYER_HAND_LIMIT) {
+  if (state.hand.length >= state.handLimit) {
     log(state, '手牌已满，错拍落空。');
     return;
   }
@@ -556,7 +559,7 @@ function startTurn(state: CombatState): void {
   log(state, `—— 第 ${state.turn} 回合 ——`);
   applyEnemyTurnStart(state);
   dispatch(state, 'turnStart', {});
-  drawCards(state, DRAW_PER_TURN);
+  drawCards(state, state.drawPerTurn);
 }
 
 export function endTurn(state: CombatState): void {
@@ -643,6 +646,9 @@ function consumePending(state: CombatState, color: CardColor, local: LocalContex
 
 export function canPlay(state: CombatState, uid: string): boolean {
   if (state.phase !== 'player') return false;
+  if (state.maxPlaysPerTurn !== null && state.stats.cardsPlayed >= state.maxPlaysPerTurn) {
+    return false;
+  }
   const card = state.hand.find((item) => item.uid === uid);
   if (!card) return false;
   const def = getCard(card.cardId);
@@ -659,6 +665,9 @@ export function playCard(
   options: PlayOptions = {},
 ): { ok: boolean; error?: string } {
   if (state.phase !== 'player') return { ok: false, error: '当前不是玩家出牌阶段' };
+  if (state.maxPlaysPerTurn !== null && state.stats.cardsPlayed >= state.maxPlaysPerTurn) {
+    return { ok: false, error: '本回合出牌次数已达上限' };
+  }
   const index = state.hand.findIndex((item) => item.uid === uid);
   if (index < 0) return { ok: false, error: '手牌中没有这张牌' };
   const card = state.hand[index];

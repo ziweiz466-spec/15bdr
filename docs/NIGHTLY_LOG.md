@@ -394,10 +394,10 @@
 - `src/game/combat/types.ts` + `engine.ts`：四阶段回合、四区域、效果/条件/被动/敌人干扰、得分结算、胜负判定。
 - 效果覆盖 score、baseMult、mult、draw、discard、moveToBackstage、releaseBackstage、discardThenDrawSame、nextCardScore、nextCardBaseMult；条件含颜色、出牌数、后台进出、手牌数、not/all/any。
 - 设备障碍：离场 -10、进入 spent 不再循环、可支付。
-- `tests/combat.test.ts` 15 项；总测试 52 项。
+- `tests/combat.test.ts` 15 项；总测试 54 项。
 
 **验证**
-- `npm run check` 全绿（类型、数据、52 测试、构建）；`npm run build` 通过。
+- `npm run check` 全绿（类型、数据、54 测试、构建）；`npm run build` 通过。
 
 **已知缺口**
 - 无 UI/TestHarness；遗物未接入；抽牌数等仍为常量（T-405）。

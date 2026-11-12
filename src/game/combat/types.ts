@@ -77,6 +77,11 @@ export interface CombatState {
   enemyFlags: Record<string, boolean>;
   heroFlags: Record<string, boolean>;
   backstageCap: number;
+  /** 可配置规则（默认值可被卡牌/遗物改写）。 */
+  drawPerTurn: number;
+  handLimit: number;
+  /** null 表示不限出牌数。 */
+  maxPlaysPerTurn: number | null;
   levels: Record<string, number>;
   relics: string[];
   log: string[];
@@ -91,6 +96,10 @@ export interface CombatConfig {
   deckCardIds?: string[];
   levels?: Record<string, number>;
   relics?: string[];
+  drawPerTurn?: number;
+  handLimit?: number;
+  maxPlaysPerTurn?: number | null;
+  backstageCap?: number;
 }
 
 export interface PlayOptions {

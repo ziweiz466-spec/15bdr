@@ -182,6 +182,34 @@ describe('胜负判定', () => {
   });
 });
 
+describe('可配置默认规则', () => {
+  it('抽牌数与手牌上限可改写', () => {
+    const state = createCombat({
+      seed: SEED,
+      bandId: 'b1',
+      enemyId: 'enemy-practice-room',
+      drawPerTurn: 3,
+      handLimit: 4,
+    });
+    expect(state.hand).toHaveLength(3);
+    endTurn(state);
+    expect(state.hand).toHaveLength(3);
+  });
+
+  it('出牌次数上限可限制', () => {
+    const state = createCombat({
+      seed: SEED,
+      bandId: 'b1',
+      enemyId: 'enemy-practice-room',
+      maxPlaysPerTurn: 1,
+    });
+    give(state, ['card-basic-play', 'card-basic-play']);
+    expect(playCard(state, 't0').ok).toBe(true);
+    expect(playCard(state, 't1').ok).toBe(false);
+    expect(canPlay(state, 't1')).toBe(false);
+  });
+});
+
 describe('只读视图', () => {
   it('返回副本，不暴露内部数组引用', () => {
     const state = make();

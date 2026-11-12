@@ -28,6 +28,10 @@ export interface CombatConfig {
   deckCardIds?: string[];   // 覆盖初始卡组，便于测试
   levels?: Record<string, number>;
   relics?: string[];
+  drawPerTurn?: number;      // 默认 5
+  handLimit?: number;        // 默认 10
+  maxPlaysPerTurn?: number | null; // 默认 null（不限）
+  backstageCap?: number;     // 默认 10
 }
 
 export interface CombatState { /* 见 src/game/combat/types.ts，全部可 JSON 序列化 */ }
