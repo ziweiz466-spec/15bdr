@@ -110,6 +110,14 @@ try {
   check((await page.locator('.char-card').count()) === 5, '舞台应有 5 名角色');
   check((await page.locator('.chip').count()) === 5, '记分板应有 5 个位置');
 
+  await page.getByRole('button', { name: '规则' }).click();
+  await page.locator('.rules-panel').waitFor();
+  check((await page.locator('.rules-panel').innerText()).includes('规则速查'), '规则弹层应显示');
+  await delay(300);
+  await page.screenshot({ path: 'artifacts/ui-rules.png' });
+  await page.locator('.rules-panel').getByRole('button', { name: '关闭' }).click();
+  check((await page.locator('.rules-panel').count()) === 0, '规则弹层应可关闭');
+
   const cards = page.locator('.hand .card');
   const handBefore = await cards.count();
   check(handBefore === 5, `开局手牌应为 5 张，实际 ${handBefore}`);

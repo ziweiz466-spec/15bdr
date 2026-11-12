@@ -703,7 +703,10 @@ function renderBattle(): void {
   deckButton.addEventListener('click', () => {
     if (run) openDeckModal(run);
   });
-  piles.append(seedNote, deckButton, logButton);
+  const rulesButton = el('button', 'secondary small log-btn', '规则') as HTMLButtonElement;
+  rulesButton.type = 'button';
+  rulesButton.addEventListener('click', openRules);
+  piles.append(seedNote, deckButton, logButton, rulesButton);
 
   bottom.append(backstage, handZone, piles);
   app.append(top, relicBar, board, stage, bottom);
@@ -1095,6 +1098,38 @@ function openList(title: string, cards: { cardId: string }[]): void {
   close.type = 'button';
   close.addEventListener('click', () => overlay.remove());
   panel.append(head, body, close);
+  overlay.append(panel);
+  overlay.addEventListener('click', (event) => {
+    if (event.target === overlay) overlay.remove();
+  });
+  document.body.append(overlay);
+}
+
+function openRules(): void {
+  const overlay = el('div', 'overlay');
+  const panel = el('div', 'rules-panel');
+  panel.innerHTML = `
+    <h2>规则速查</h2>
+    <h3>目标</h3>
+    <p>在回合上限内把累计得分推到目标分。提前达成时，普通/精英战按剩余回合追加金币；Boss 没有提前奖励。</p>
+    <h3>一回合</h3>
+    <p>抽牌 → 出牌（不限张数）→ 结束回合，依次结算五名角色的基础分与被动，再结算本次演奏，最后弃掉手牌。</p>
+    <h3>得分</h3>
+    <p><code>floor(max(0, 基础分 + 卡牌加算 + 被动加算 - 惩罚) × 基础倍率 × 独立倍率)</code>。基础倍率从 1.0 开始，黄卡可增加；独立倍率之间相乘。</p>
+    <h3>四个区域</h3>
+    <ul>
+      <li>抽牌堆：抽完时洗回弃牌堆。</li>
+      <li>手牌：上限 10 张。</li>
+      <li>弃牌堆：回合结束弃掉手牌。</li>
+      <li>后台：上限 10 张，后进先出。普通牌进入后台后失效；后台支援牌持续生效；离开后台会触发效果。</li>
+    </ul>
+    <h3>颜色与费用</h3>
+    <p>红卡偏固定分，黄卡偏倍率，蓝卡偏抽弃调度。带费用的牌需要把指定数量的其他手牌移入后台，移入不算消耗。</p>
+  `;
+  const close = el('button', 'primary', '关闭') as HTMLButtonElement;
+  close.type = 'button';
+  close.addEventListener('click', () => overlay.remove());
+  panel.append(close);
   overlay.append(panel);
   overlay.addEventListener('click', (event) => {
     if (event.target === overlay) overlay.remove();
