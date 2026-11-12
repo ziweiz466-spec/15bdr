@@ -196,6 +196,7 @@ export interface TestHarness {
 
 ```ts
 export type Attrs = { red: number; yellow: number; blue: number };
+export type Rarity = 'common' | 'uncommon' | 'rare' | 'legendary';
 
 export interface CharacterDef {
   id: string;
@@ -204,36 +205,47 @@ export interface CharacterDef {
   portraitKey: string;
   price: 1 | 2 | 3 | 4 | 5;
   baseScore: number;
-  attrs: Attrs;
+  attrs: Attrs;                     // 仅展示/均衡度，不参与卡组生成
   passive: PassiveDef;
-  uniqueCards: readonly string[];   // 1–2 张卡牌 defId
+  uniqueCard: string;               // 恰好 1 张，卡牌 defId，不得为传奇
+  extraCommons: readonly string[];  // 4 块=1，5 块=1~2，其余 0
 }
 
 export interface DraftState {
   readonly budget: number;            // 固定 20
   readonly selectedIds: readonly string[];
+  readonly order: readonly string[];  // 被动触发顺序
 }
 
 export interface DeckSummary {
-  red: number; yellow: number; blue: number; unique: number; total: number;
+  byColor: { red: number; yellow: number; blue: number };
+  byRarity: Record<Rarity, number>;
+  total: number;
+}
+
+export interface TeamBalance {
+  totals: Attrs;
+  averages: Attrs;
+  lowAttrs: readonly (keyof Attrs)[];  // 低于阈值的属性
 }
 
 export function toggleCharacter(draft: DraftState, charId: string): DraftResult;
 export function canConfirm(draft: DraftState): boolean;          // 恰好 5 人且总价 ≤ 20
 export function buildStartingDeck(
-  characters: readonly CharacterDef[],
-  pools: GenericPools,
-  rng: Rng,
-): CardInstance[];
+  characters: readonly CharacterDef[],   // 按队伍顺序
+  fixedCards: readonly CardInstance[],   // 6 张固定初始卡
+): CardInstance[];                      // 纯组合，无 RNG；同输入 → 同输出
 export function summarizeDeck(deck: readonly CardInstance[]): DeckSummary;
+export function teamBalance(chars: readonly CharacterDef[]): TeamBalance;
 ```
 
 约束：
 
 - 选人逻辑与卡组生成是纯函数，UI 只调用。
-- **预览与最终生成必须调用同一个 `buildStartingDeck`**（同输入同种子 → 同结果），禁止两套实现。
-- 校验：5 人、ID 不重复、价格和 ≤20、三维 0–5、独特卡 1–2、卡牌引用存在。
-- 通用卡池的取牌规则（DEC-107）未定前，`buildStartingDeck` 只接受显式 `pools`，不在内部猜测。
+- **预览与最终生成必须调用同一个 `buildStartingDeck`**（同输入 → 同结果），禁止两套实现。
+- 初始卡组合成不使用 RNG；洗牌才使用种子 RNG。
+- 校验：5 人、ID 不重复、总价 ≤20、每支乐队五人总价 ≤20、价格 1–5、独特卡恰好 1、额外普通卡数量符合价格档、传奇卡不得进入初始卡、卡牌引用存在。
+- 三维属性不得进入卡组生成逻辑；只允许出现在展示与（DEC-110 确认后的）卡牌条件中。
 
 ## 12. 得分结算 `src/game/scoring/`
 
