@@ -1665,6 +1665,12 @@ p {
   color: var(--text);
 }
 
+.threat-line {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: #e08a7a;
+}
+
 .node-panel {
   width: min(620px, 92vw);
 }

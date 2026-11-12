@@ -480,6 +480,25 @@ function openDeckModal(run: RunState): void {
 
 /** ---- 战斗界面 ---- */
 
+function nextThreats(e: ReturnType<typeof enemy>, nextTurn: number): string[] {
+  const parts: string[] = [];
+  for (const effect of e.effects) {
+    if (effect.kind === 'addCurseToHand' && (effect.turns ?? []).includes(nextTurn)) {
+      const def = content.cards.find((item) => item.id === effect.cardId);
+      parts.push(`下回合抽牌前加入「${def?.name ?? '干扰牌'}」`);
+    } else if (effect.kind === 'addObstacleToBackstage' && effect.trigger === 'turnStart') {
+      parts.push(`下回合后台加入 ${effect.count} 张「设备障碍」`);
+    } else if (
+      effect.kind === 'discardRandomHandCard' &&
+      effect.trigger === 'turnStart' &&
+      (!effect.turns || effect.turns.includes(nextTurn))
+    ) {
+      parts.push('下回合开始时随机弃 1 张手牌');
+    }
+  }
+  return parts;
+}
+
 function renderBattle(): void {
   const state = combat;
   if (!state) {
@@ -495,12 +514,14 @@ function renderBattle(): void {
   // 顶部：敌人与进度
   const top = el('header', 'battle-top');
   const enemyBox = el('div', 'enemy-box');
+  const threats = state.phase === 'player' ? nextThreats(e, state.turn + 1) : [];
   enemyBox.innerHTML = `
     <div class="enemy-title">
       <span class="enemy-kind ${e.kind}">${KIND_LABEL[e.kind] ?? e.kind}</span>
       <h2>${e.name}</h2>
     </div>
     <p class="enemy-text">${e.text}</p>
+    ${threats.length ? `<p class="threat-line">下回合：${threats.join('；')}</p>` : ''}
   `;
   const progress = el('div', 'progress-box');
   const pct = Math.min(100, Math.round((state.totalScore / state.targetScore) * 100));
