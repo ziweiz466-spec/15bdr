@@ -677,7 +677,12 @@ function renderBattle(): void {
   const logButton = el('button', 'secondary small log-btn', '战斗记录') as HTMLButtonElement;
   logButton.type = 'button';
   logButton.addEventListener('click', () => openLog(state));
-  piles.append(seedNote, logButton);
+  const deckButton = el('button', 'secondary small log-btn', '查看卡组') as HTMLButtonElement;
+  deckButton.type = 'button';
+  deckButton.addEventListener('click', () => {
+    if (run) openDeckModal(run);
+  });
+  piles.append(seedNote, deckButton, logButton);
 
   bottom.append(backstage, handZone, piles);
   app.append(top, relicBar, board, stage, bottom);
@@ -1002,7 +1007,10 @@ function renderReward(): void {
     persist();
     renderMap();
   });
-  actions.append(skip);
+  const deckBtn = el('button', 'secondary', '查看当前卡组') as HTMLButtonElement;
+  deckBtn.type = 'button';
+  deckBtn.addEventListener('click', () => openDeckModal(run as RunState));
+  actions.append(skip, deckBtn);
   wrap.append(grid, actions);
   root.append(wrap);
 }
