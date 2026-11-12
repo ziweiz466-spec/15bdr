@@ -94,6 +94,8 @@ try {
   await page.screenshot({ path: 'artifacts/ui-deck.png', fullPage: false });
   await page.locator('.deck-panel').getByRole('button', { name: '关闭' }).click();
   await page.locator('.map-node.selectable').first().click();
+  await page.locator('.node-panel').waitFor();
+  await page.getByRole('button', { name: '开始战斗' }).click();
   await page.locator('.battle-app').waitFor();
 
   check((await page.locator('.char-card').count()) === 5, '舞台应有 5 名角色');
@@ -200,6 +202,8 @@ try {
   await mkdir('artifacts', { recursive: true });
   await page.screenshot({ path: 'artifacts/ui-map.png', fullPage: true });
   await page.locator('.map-node.selectable').first().click();
+  await page.locator('.node-panel').waitFor();
+  await page.getByRole('button', { name: '开始战斗' }).click();
   await page.locator('.battle-app').waitFor();
   const secondLine = await page.locator('.turn-line').innerText();
   check(secondLine.includes('第 2 / 6 层'), `选牌后应进入第 2 层，实际：${secondLine}`);

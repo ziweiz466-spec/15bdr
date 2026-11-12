@@ -283,6 +283,61 @@ function renderSetup(): void {
   root.append(wrap);
 }
 
+/** ---- 战前预览 ---- */
+
+function startNode(run: RunState, nodeId: string): void {
+  const result = chooseNode(run, nodeId);
+  if (!result.ok) {
+    toast(result.error ?? '无法进入该节点');
+    return;
+  }
+  combat = currentCombat(run);
+  selectedUid = null;
+  targets = [];
+  persist();
+  renderBattle();
+}
+
+function openNodeModal(run: RunState, node: MapNode): void {
+  const e = enemy(node.enemyId);
+  const overlay = el('div', 'overlay');
+  const panel = el('div', 'deck-panel node-panel');
+
+  const close = el('button', 'secondary small', '取消') as HTMLButtonElement;
+  close.type = 'button';
+  close.addEventListener('click', () => overlay.remove());
+
+  const head = el('div', 'deck-head');
+  head.innerHTML = `
+    <div>
+      <p class="eyebrow">第 ${node.layer + 1} 层 · ${NODE_LABEL[node.kind]}</p>
+      <h2>${e.name}</h2>
+    </div>
+  `;
+  head.append(close);
+
+  const meta = el('p', 'node-meta');
+  meta.innerHTML = `目标分 <strong>${e.targetScore}</strong> · ${e.turnLimit} 回合 · 基础金币 <strong>${e.rewardGold}</strong> · 经验 <strong>${node.kind === 'normal' ? 1 : 2}</strong>`;
+
+  const text = el('p', 'node-text', e.text);
+
+  const actions = el('div', 'map-actions');
+  const go = el('button', 'primary', '开始战斗') as HTMLButtonElement;
+  go.type = 'button';
+  go.addEventListener('click', () => {
+    overlay.remove();
+    startNode(run, node.id);
+  });
+  actions.append(go);
+
+  panel.append(head, meta, text, actions);
+  overlay.append(panel);
+  overlay.addEventListener('click', (event) => {
+    if (event.target === overlay) overlay.remove();
+  });
+  document.body.append(overlay);
+}
+
 /** ---- 第一幕路线图 ---- */
 
 const NODE_LABEL: Record<MapNode['kind'], string> = {
@@ -325,18 +380,7 @@ function renderMap(): void {
       if (selectable) {
         nodeEl.classList.add('selectable');
         (nodeEl as HTMLButtonElement).type = 'button';
-        nodeEl.addEventListener('click', () => {
-          const result = chooseNode(state, node.id);
-          if (!result.ok) {
-            toast(result.error ?? '无法进入该节点');
-            return;
-          }
-          combat = currentCombat(state);
-          selectedUid = null;
-          targets = [];
-          persist();
-          renderBattle();
-        });
+        nodeEl.addEventListener('click', () => openNodeModal(state, node));
       } else {
         nodeEl.classList.add('locked');
       }
