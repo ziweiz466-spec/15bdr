@@ -145,6 +145,8 @@ export type EnemyDef = {
   act: 1 | 2 | 3;
   targetScore: number;
   turnLimit: number;
+  /** 击败基础金币；Boss 无提前奖励，只给这一份。 */
+  rewardGold: number;
   effects: EnemyEffect[];
   text: string;
 };

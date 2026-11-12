@@ -547,6 +547,16 @@ function renderResult(): void {
     <h1 class="${won ? 'win' : 'lose'}">${won ? '达到目标分！' : '回合耗尽'}</h1>
     <p class="result-score">${state.totalScore} <span>/ ${state.targetScore}</span></p>
     <p class="result-meta">${enemy(state.enemyId).name} · 第 ${state.turn} 回合结束 · 种子 ${state.seed}</p>
+    ${
+      won && state.lastReward
+        ? `<p class="result-gold">金币 <strong>+${state.lastReward.totalGold}</strong>
+             <span>基础 ${state.lastReward.baseGold}${
+               state.lastReward.earlyBonus > 0
+                 ? ` + 提前 ${state.lastReward.remainingTurns} 回合奖励 ${state.lastReward.earlyBonus}`
+                 : ''
+             }</span></p>`
+        : ''
+    }
   `;
   const actions = el('div', 'result-actions');
   const again = el('button', 'primary', '相同种子再来一次') as HTMLButtonElement;

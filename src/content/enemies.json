@@ -7,7 +7,8 @@
     "targetScore": 200,
     "turnLimit": 6,
     "effects": [],
-    "text": "无干扰，纯得分挑战。目标分 200。"
+    "text": "无干扰，纯得分挑战。目标分 200。",
+    "rewardGold": 10
   },
   {
     "id": "enemy-metronome",
@@ -17,9 +18,17 @@
     "targetScore": 240,
     "turnLimit": 6,
     "effects": [
-      { "kind": "addCurseToHand", "cardId": "card-misbeat", "turns": [2, 4] }
+      {
+        "kind": "addCurseToHand",
+        "cardId": "card-misbeat",
+        "turns": [
+          2,
+          4
+        ]
+      }
     ],
-    "text": "第 2、4 回合开始时各加入 1 张「错拍」，时点在抽牌前。"
+    "text": "第 2、4 回合开始时各加入 1 张「错拍」，时点在抽牌前。",
+    "rewardGold": 10
   },
   {
     "id": "enemy-stage-gear",
@@ -29,9 +38,14 @@
     "targetScore": 260,
     "turnLimit": 6,
     "effects": [
-      { "kind": "addObstacleToBackstage", "count": 2, "trigger": "battleStart" }
+      {
+        "kind": "addObstacleToBackstage",
+        "count": 2,
+        "trigger": "battleStart"
+      }
     ],
-    "text": "战斗开始时后台底部放入 2 张「设备障碍」。"
+    "text": "战斗开始时后台底部放入 2 张「设备障碍」。",
+    "rewardGold": 10
   },
   {
     "id": "enemy-noisy-audience",
@@ -41,9 +55,16 @@
     "targetScore": 280,
     "turnLimit": 6,
     "effects": [
-      { "kind": "addCurseToHand", "cardId": "card-misbeat", "turns": [3] }
+      {
+        "kind": "addCurseToHand",
+        "cardId": "card-misbeat",
+        "turns": [
+          3
+        ]
+      }
     ],
-    "text": "第 3 回合开始时加入 1 张「错拍」。"
+    "text": "第 3 回合开始时加入 1 张「错拍」。",
+    "rewardGold": 10
   },
   {
     "id": "enemy-program-change",
@@ -53,9 +74,17 @@
     "targetScore": 300,
     "turnLimit": 6,
     "effects": [
-      { "kind": "discardRandomHandCard", "trigger": "turnStart", "turns": [2, 4] }
+      {
+        "kind": "discardRandomHandCard",
+        "trigger": "turnStart",
+        "turns": [
+          2,
+          4
+        ]
+      }
     ],
-    "text": "第 2、4 回合开始时随机弃掉 1 张手牌。"
+    "text": "第 2、4 回合开始时随机弃掉 1 张手牌。",
+    "rewardGold": 10
   },
   {
     "id": "enemy-crowded-backstage",
@@ -65,9 +94,14 @@
     "targetScore": 320,
     "turnLimit": 6,
     "effects": [
-      { "kind": "addObstacleToBackstage", "count": 3, "trigger": "battleStart" }
+      {
+        "kind": "addObstacleToBackstage",
+        "count": 3,
+        "trigger": "battleStart"
+      }
     ],
-    "text": "战斗开始时后台底部放入 3 张「设备障碍」。"
+    "text": "战斗开始时后台底部放入 3 张「设备障碍」。",
+    "rewardGold": 10
   },
   {
     "id": "enemy-tense-rehearsal",
@@ -76,8 +110,14 @@
     "act": 1,
     "targetScore": 340,
     "turnLimit": 6,
-    "effects": [{ "kind": "addCurseOnFirstDraw", "cardId": "card-misbeat" }],
-    "text": "每回合第一次抽牌时额外加入 1 张「错拍」。"
+    "effects": [
+      {
+        "kind": "addCurseOnFirstDraw",
+        "cardId": "card-misbeat"
+      }
+    ],
+    "text": "每回合第一次抽牌时额外加入 1 张「错拍」。",
+    "rewardGold": 10
   },
   {
     "id": "enemy-strict-coach",
@@ -87,9 +127,13 @@
     "targetScore": 400,
     "turnLimit": 6,
     "effects": [
-      { "kind": "discardRandomHandCard", "trigger": "afterFirstCardPlayed" }
+      {
+        "kind": "discardRandomHandCard",
+        "trigger": "afterFirstCardPlayed"
+      }
     ],
-    "text": "每回合第一次打出卡牌后，随机弃掉 1 张手牌。"
+    "text": "每回合第一次打出卡牌后，随机弃掉 1 张手牌。",
+    "rewardGold": 18
   },
   {
     "id": "enemy-bad-sound",
@@ -99,10 +143,18 @@
     "targetScore": 430,
     "turnLimit": 6,
     "effects": [
-      { "kind": "addObstacleToBackstage", "count": 3, "trigger": "battleStart" },
-      { "kind": "reduceBackstageCap", "amount": 2 }
+      {
+        "kind": "addObstacleToBackstage",
+        "count": 3,
+        "trigger": "battleStart"
+      },
+      {
+        "kind": "reduceBackstageCap",
+        "amount": 2
+      }
     ],
-    "text": "战斗开始时后台底部 3 张障碍；本场后台上限 -2。"
+    "text": "战斗开始时后台底部 3 张障碍；本场后台上限 -2。",
+    "rewardGold": 18
   },
   {
     "id": "enemy-chaos-live",
@@ -112,10 +164,21 @@
     "targetScore": 460,
     "turnLimit": 6,
     "effects": [
-      { "kind": "addCurseToHand", "cardId": "card-misbeat", "turns": [2, 4] },
-      { "kind": "addCurseOnFirstCardToBackstage", "cardId": "card-misbeat" }
+      {
+        "kind": "addCurseToHand",
+        "cardId": "card-misbeat",
+        "turns": [
+          2,
+          4
+        ]
+      },
+      {
+        "kind": "addCurseOnFirstCardToBackstage",
+        "cardId": "card-misbeat"
+      }
     ],
-    "text": "第 2、4 回合开始各 1 张错拍；每回合首次有卡牌进入后台时额外 1 张错拍。"
+    "text": "第 2、4 回合开始各 1 张错拍；每回合首次有卡牌进入后台时额外 1 张错拍。",
+    "rewardGold": 18
   },
   {
     "id": "boss-conductor",
@@ -125,10 +188,22 @@
     "targetScore": 500,
     "turnLimit": 6,
     "effects": [
-      { "kind": "addCurseToHand", "cardId": "card-misbeat", "turns": [2, 4], "count": 2 },
-      { "kind": "addCurseOnFirstMultiplierGain", "cardId": "card-misbeat" }
+      {
+        "kind": "addCurseToHand",
+        "cardId": "card-misbeat",
+        "turns": [
+          2,
+          4
+        ],
+        "count": 2
+      },
+      {
+        "kind": "addCurseOnFirstMultiplierGain",
+        "cardId": "card-misbeat"
+      }
     ],
-    "text": "第 2、4 回合开始各加入 2 张错拍；每回合首次获得倍率提升时加入 1 张错拍。"
+    "text": "第 2、4 回合开始各加入 2 张错拍；每回合首次获得倍率提升时加入 1 张错拍。",
+    "rewardGold": 25
   },
   {
     "id": "boss-machine",
@@ -138,7 +213,11 @@
     "targetScore": 520,
     "turnLimit": 6,
     "effects": [
-      { "kind": "addObstacleToBackstage", "count": 4, "trigger": "battleStart" },
+      {
+        "kind": "addObstacleToBackstage",
+        "count": 4,
+        "trigger": "battleStart"
+      },
       {
         "kind": "addObstacleToBackstage",
         "count": 1,
@@ -146,7 +225,8 @@
         "onlyIfSpace": true
       }
     ],
-    "text": "战斗开始时后台底部 4 张障碍；每回合开始若后台未满，再放入 1 张。"
+    "text": "战斗开始时后台底部 4 张障碍；每回合开始若后台未满，再放入 1 张。",
+    "rewardGold": 25
   },
   {
     "id": "boss-fans",
@@ -156,9 +236,24 @@
     "targetScore": 540,
     "turnLimit": 6,
     "effects": [
-      { "kind": "addCurseToHand", "cardId": "card-misbeat", "turns": [1, 2, 3, 4, 5, 6] },
-      { "kind": "addCurseOnFirstYellowCard", "cardId": "card-misbeat" }
+      {
+        "kind": "addCurseToHand",
+        "cardId": "card-misbeat",
+        "turns": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ]
+      },
+      {
+        "kind": "addCurseOnFirstYellowCard",
+        "cardId": "card-misbeat"
+      }
     ],
-    "text": "每回合开始加入 1 张错拍；每回合首次打出黄色卡牌后加入 1 张错拍。"
+    "text": "每回合开始加入 1 张错拍；每回合首次打出黄色卡牌后加入 1 张错拍。",
+    "rewardGold": 25
   }
 ]

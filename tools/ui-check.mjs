@@ -123,6 +123,10 @@ try {
   await page.locator('.result').waitFor();
   const resultTitle = await page.locator('.result h1').innerText();
   check(resultTitle.includes('目标分') || resultTitle.includes('回合耗尽'), '结果页应显示胜负');
+  if (resultTitle.includes('目标分')) {
+    const goldText = await page.locator('.result-gold').innerText();
+    check(/金币\s*\+\d+/.test(goldText), `胜利应显示金币奖励，实际：${goldText}`);
+  }
   await page.screenshot({ path: 'artifacts/ui-result.png' });
 
   check(errors.length === 0, `控制台存在错误：${errors.join(' | ')}`);

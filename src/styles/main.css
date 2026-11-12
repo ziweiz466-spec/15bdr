@@ -1014,6 +1014,24 @@ p {
   color: var(--muted);
 }
 
+.result-gold {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  color: var(--gold);
+  font-size: 15px;
+}
+
+.result-gold strong {
+  font-size: 26px;
+  font-variant-numeric: tabular-nums;
+}
+
+.result-gold span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
 .result-actions {
   display: flex;
   gap: 12px;

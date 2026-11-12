@@ -26,6 +26,7 @@ import type {
   PlayOptions,
   ScoreBreakdown,
   TurnStats,
+  BattleReward,
 } from './types';
 
 const PLAYER_HAND_LIMIT = 10;
@@ -119,6 +120,8 @@ export function createCombat(config: CombatConfig): CombatState {
     relics: config.relics ?? [],
     log: [],
     lastBreakdown: null,
+    gold: 0,
+    lastReward: null,
   };
 
   applyEnemyBattleStart(state, enemy);
@@ -580,6 +583,13 @@ export function endTurn(state: CombatState): void {
   startTurn(state);
 }
 
+/** 提前达成目标的额外金币：按剩余回合数查表，Boss 恒为 0。 */
+export function earlyWinBonus(remainingTurns: number, kind: EnemyDef['kind']): number {
+  if (kind === 'boss') return 0;
+  const safe = Math.max(0, Math.min(5, Math.floor(remainingTurns)));
+  return safe * 3;
+}
+
 function settle(state: CombatState): void {
   state.phase = 'settling';
   const chars = bandCharacters(state.bandId);
@@ -623,7 +633,22 @@ function settle(state: CombatState): void {
 
   if (state.totalScore >= state.targetScore) {
     state.phase = 'won';
+    const enemy = getEnemy(state.enemyId);
+    const remainingTurns = Math.max(0, state.turnLimit - state.turn);
+    const earlyBonus = earlyWinBonus(remainingTurns, enemy.kind);
+    const reward: BattleReward = {
+      baseGold: enemy.rewardGold,
+      earlyBonus,
+      remainingTurns,
+      totalGold: enemy.rewardGold + earlyBonus,
+    };
+    state.gold += reward.totalGold;
+    state.lastReward = reward;
     log(state, '达到目标分，演出成功！');
+    if (earlyBonus > 0) {
+      log(state, `提前 ${remainingTurns} 回合达成，额外获得 ${earlyBonus} 金币。`);
+    }
+    log(state, `获得金币 ${reward.totalGold}（基础 ${reward.baseGold} + 提前 ${reward.earlyBonus}）。`);
     return;
   }
   state.phase = 'player';
@@ -731,5 +756,7 @@ export function getCombatView(state: CombatState): CombatView {
     backstage: [...state.backstage],
     backstageCap: state.backstageCap,
     log: [...state.log],
+    gold: state.gold,
+    lastReward: state.lastReward ? { ...state.lastReward } : null,
   };
 }

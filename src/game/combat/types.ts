@@ -45,6 +45,16 @@ export interface ScoreBreakdown {
   perCharacter: { characterId: string; baseScore: number }[];
 }
 
+export interface BattleReward {
+  /** 敌人基础金币。 */
+  baseGold: number;
+  /** 提前达成目标的额外金币（Boss 恒为 0）。 */
+  earlyBonus: number;
+  /** 计算提前奖励时剩余的回合数。 */
+  remainingTurns: number;
+  totalGold: number;
+}
+
 export interface CombatState {
   seed: number;
   rng: RngState;
@@ -86,6 +96,10 @@ export interface CombatState {
   relics: string[];
   log: string[];
   lastBreakdown: ScoreBreakdown | null;
+  /** 本场已累计金币。 */
+  gold: number;
+  /** 胜利时的奖励明细；未胜利为 null。 */
+  lastReward: BattleReward | null;
 }
 
 export interface CombatConfig {
@@ -120,4 +134,6 @@ export interface CombatView {
   backstage: CardInstance[];
   backstageCap: number;
   log: string[];
+  gold: number;
+  lastReward: BattleReward | null;
 }

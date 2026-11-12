@@ -457,6 +457,9 @@ export function validateContent(bundle: ContentBundle): ValidationIssue[] {
     if (enemy.act !== 1 && enemy.act !== 2 && enemy.act !== 3) {
       error('enemy/act', `${enemy.id} 幕数必须是 1–3`);
     }
+    if (!isInt(enemy.rewardGold) || enemy.rewardGold < 0) {
+      error('enemy/reward-gold', `${enemy.id} 基础金币必须是 ≥0 的整数`);
+    }
     const turnsValid = (turns: unknown): boolean =>
       Array.isArray(turns) &&
       turns.length > 0 &&
