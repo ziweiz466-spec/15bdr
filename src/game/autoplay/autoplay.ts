@@ -90,7 +90,7 @@ function playBattle(state: RunState, policy: AutoPolicy): { cards: number; backs
       .map((card) => ({ card, value: cardValue(content.cards.find((entry) => entry.id === card.cardId)!) }))
       .sort((a, b) => b.value - a.value);
     const best = candidates[0];
-    const floor = policy === 'conservative' ? 4 : 0;
+    const floor = policy === 'conservative' ? 2 : 0;
     if (!best || best.value < floor) {
       endTurn(combat);
       if ((combat.phase as string) === 'won' || (combat.phase as string) === 'lost') break;
