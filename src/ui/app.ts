@@ -2442,14 +2442,29 @@ function renderResult(): void {
 
 /** ---- 通用：牌堆/后台列表 ---- */
 
-function openPiles(state: CombatState, initial: 'draw' | 'discard' | 'backstage' | 'deck'): void {
+function openPiles(
+  state: CombatState,
+  initial: 'draw' | 'discard' | 'backstage' | 'deck' | 'exhaust',
+): void {
   const overlay = el('div', 'overlay');
   const panel = el('div', 'pile-panel');
-  const all = [...state.drawPile, ...state.hand, ...state.discard, ...state.backstage, ...state.spent];
-  const tabs: { id: typeof initial; label: string; cards: { cardId: string; uid?: string; upgraded?: boolean }[] }[] = [
+  const all = [
+    ...state.drawPile,
+    ...state.hand,
+    ...state.discard,
+    ...state.backstage,
+    ...state.exhaust,
+    ...state.spent,
+  ];
+  const tabs: {
+    id: typeof initial;
+    label: string;
+    cards: { cardId: string; uid?: string; upgraded?: boolean }[];
+  }[] = [
     { id: 'draw', label: `抽牌堆 ${state.drawPile.length}`, cards: state.drawPile },
     { id: 'discard', label: `弃牌堆 ${state.discard.length}`, cards: state.discard },
     { id: 'backstage', label: `后台 ${state.backstage.length}`, cards: [...state.backstage].reverse() },
+    { id: 'exhaust', label: `消耗 ${state.exhaust.length}`, cards: state.exhaust },
     { id: 'deck', label: `完整卡组 ${all.length}`, cards: all },
   ];
   let active = initial;

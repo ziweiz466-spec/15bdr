@@ -112,6 +112,10 @@ try {
   await page.getByRole('button', { name: '查看卡组' }).click();
   await page.locator('.deck-panel').waitFor();
   check((await page.locator('.deck-row').count()) > 0, '卡组弹层应列出卡牌');
+  check(
+    (await page.locator('.deck-row .card-score-chip').count()) > 0,
+    '卡组每张实例应显示当前固定分',
+  );
   await delay(260);
   await page.screenshot({ path: 'artifacts/ui-deck.png', fullPage: false });
   await page.locator('.deck-panel').getByRole('button', { name: '关闭' }).click();
@@ -154,7 +158,7 @@ try {
   // 卡组查看：四标签覆盖层。
   await page.locator('.pile').first().click();
   await page.locator('.pile-panel').waitFor();
-  check((await page.locator('.pile-tab').count()) === 4, '卡组覆盖层应有四个标签');
+  check((await page.locator('.pile-tab').count()) === 5, '卡组覆盖层应有五个标签（含消耗）');
   await page.locator('.pile-tab').filter({ hasText: '完整卡组' }).click();
   await delay(200);
   await page.screenshot({ path: 'artifacts/ui-piles.png' });
