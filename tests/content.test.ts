@@ -189,23 +189,27 @@ describe('校验器负向测试（第一幕新增规则）', () => {
   });
 });
 
-describe('四支乐队完整可组', () => {
+describe('乐队完整可组', () => {
   const expected: Record<string, { total: number; colors: [number, number, number] }> = {
     b1: { total: 12, colors: [4, 4, 4] },
     b2: { total: 11, colors: [4, 4, 3] },
     b3: { total: 12, colors: [3, 4, 5] },
     b4: { total: 12, colors: [4, 5, 3] },
+    b5: { total: 12, colors: [5, 4, 3] },
+    b6: { total: 10, colors: [3, 3, 4] },
+    b7: { total: 11, colors: [4, 3, 4] },
   };
 
-  it('四支乐队都存在且各 5 人、总价 15、基础分 40', () => {
-    expect(content.bands).toHaveLength(4);
+  it('七支乐队都存在，4–5 人且总价不超过 15', () => {
+    expect(content.bands).toHaveLength(7);
     for (const band of content.bands) {
       const members = band.characterIds.map(
         (id) => content.characters.find((character) => character.id === id)!,
       );
-      expect(members).toHaveLength(5);
-      expect(members.reduce((sum, member) => sum + member.price, 0)).toBe(15);
-      expect(members.reduce((sum, member) => sum + member.baseScore, 0)).toBe(40);
+      expect(members.length).toBeGreaterThanOrEqual(4);
+      expect(members.length).toBeLessThanOrEqual(5);
+      expect(members.reduce((sum, member) => sum + member.price, 0)).toBeLessThanOrEqual(15);
+      expect(members.reduce((sum, member) => sum + member.baseScore, 0)).toBeGreaterThan(0);
     }
   });
 

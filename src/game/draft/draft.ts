@@ -50,5 +50,17 @@ export function toggleDraftCharacter(selected: readonly string[], charId: string
 /** 一键选满某支默认乐队（用于快速开局与测试）。 */
 export function fillDraftWithBand(bandId: string): string[] {
   const band = content.bands.find((item) => item.id === bandId);
-  return band ? [...band.characterIds] : [];
+  if (!band) return [];
+  const selected = [...band.characterIds];
+  let cost = draftCost(selected);
+  const pool = content.characters
+    .filter((character) => !selected.includes(character.id))
+    .sort((a, b) => a.price - b.price || b.baseScore - a.baseScore || a.id.localeCompare(b.id));
+  for (const character of pool) {
+    if (selected.length >= DRAFT_SIZE) break;
+    if (cost + character.price > DRAFT_BUDGET) continue;
+    selected.push(character.id);
+    cost += character.price;
+  }
+  return selected;
 }

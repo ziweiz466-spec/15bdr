@@ -19,7 +19,7 @@ describe('跨队自选（draft）', () => {
     for (const band of content.bands) {
       const selected = fillDraftWithBand(band.id);
       expect(selected).toHaveLength(DRAFT_SIZE);
-      expect(draftCost(selected)).toBe(DRAFT_BUDGET);
+      expect(draftCost(selected)).toBeLessThanOrEqual(DRAFT_BUDGET);
       expect(draftDeck(selected).length).toBeGreaterThan(0);
     }
   });

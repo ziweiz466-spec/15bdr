@@ -89,7 +89,7 @@ try {
   check(await page.locator('[data-action="continue"]').isDisabled(), '空存档时继续游戏应禁用');
   await page.getByRole('button', { name: '开始游戏' }).click();
   await page.locator('.char-grid').waitFor();
-  check((await page.locator('.char-pick').count()) === 20, '选人界面应有 20 名角色');
+  check((await page.locator('.char-pick').count()) === 33, '选人界面应有 33 名角色');
   await mkdir('artifacts', { recursive: true });
   await page.screenshot({ path: 'artifacts/ui-setup.png', fullPage: true });
 

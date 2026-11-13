@@ -2,21 +2,76 @@
   {
     "id": "b1",
     "name": "第一队",
-    "characterIds": ["b1-a", "b1-b", "b1-c", "b1-d", "b1-e"]
+    "characterIds": [
+      "b1-a",
+      "b1-b",
+      "b1-c",
+      "b1-d",
+      "b1-e"
+    ]
   },
   {
     "id": "b2",
     "name": "第二队",
-    "characterIds": ["b2-a", "b2-b", "b2-c", "b2-d", "b2-e"]
+    "characterIds": [
+      "b2-a",
+      "b2-b",
+      "b2-c",
+      "b2-d",
+      "b2-e"
+    ]
   },
   {
     "id": "b3",
     "name": "第三队",
-    "characterIds": ["b3-a", "b3-b", "b3-c", "b3-d", "b3-e"]
+    "characterIds": [
+      "b3-a",
+      "b3-b",
+      "b3-c",
+      "b3-d",
+      "b3-e"
+    ]
   },
   {
     "id": "b4",
     "name": "第四队",
-    "characterIds": ["b4-a", "b4-b", "b4-c", "b4-d", "b4-e"]
+    "characterIds": [
+      "b4-a",
+      "b4-b",
+      "b4-c",
+      "b4-d",
+      "b4-e"
+    ]
+  },
+  {
+    "id": "b5",
+    "name": "MyGO!!!!!",
+    "characterIds": [
+      "b5-a",
+      "b5-b",
+      "b5-c",
+      "b5-d",
+      "b5-e"
+    ]
+  },
+  {
+    "id": "b6",
+    "name": "结束乐队",
+    "characterIds": [
+      "b6-a",
+      "b6-b",
+      "b6-c",
+      "b6-d"
+    ]
+  },
+  {
+    "id": "b7",
+    "name": "刺刺",
+    "characterIds": [
+      "b7-a",
+      "b7-b",
+      "b7-c",
+      "b7-d"
+    ]
   }
 ]

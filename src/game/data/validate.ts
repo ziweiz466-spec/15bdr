@@ -419,8 +419,8 @@ export function validateContent(bundle: ContentBundle): ValidationIssue[] {
     const members = band.characterIds
       .map((id) => charById.get(id))
       .filter((character): character is CharacterDef => Boolean(character));
-    if (members.length !== 5) {
-      error('band/size', `${band.id} 必须恰好 5 名角色，当前 ${members.length}`);
+    if (members.length < 4 || members.length > 5) {
+      error('band/size', `${band.id} 需要 4–5 名角色，当前 ${members.length}`);
     }
     if (new Set(band.characterIds).size !== band.characterIds.length) {
       error('band/duplicate', `${band.id} 的角色列表有重复`);

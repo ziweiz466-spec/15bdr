@@ -546,5 +546,349 @@
       ],
       "text": "留存资源：回合结束时，若后台至少有 1 张牌，下回合抽牌阶段额外抽 1 张。"
     }
+  },
+  {
+    "id": "b5-a",
+    "bandId": "b5",
+    "letter": "A",
+    "displayName": "高松灯",
+    "price": 4,
+    "baseScore": 10,
+    "attrs": {
+      "red": 3,
+      "yellow": 4,
+      "blue": 3
+    },
+    "passive": {
+      "id": "passive-b5-a",
+      "trigger": "firstDiscard",
+      "oncePerTurn": true,
+      "effects": [
+        {
+          "kind": "draw",
+          "count": 1
+        }
+      ],
+      "text": "歌词本：每回合首次弃牌后，抽 1 张牌。"
+    }
+  },
+  {
+    "id": "b5-b",
+    "bandId": "b5",
+    "letter": "B",
+    "displayName": "千早爱音",
+    "price": 3,
+    "baseScore": 8,
+    "attrs": {
+      "red": 4,
+      "yellow": 2,
+      "blue": 4
+    },
+    "passive": {
+      "id": "passive-b5-b",
+      "trigger": "firstColorSwitch",
+      "oncePerTurn": true,
+      "effects": [
+        {
+          "kind": "nextCardScore",
+          "amount": 6,
+          "colors": [
+            "red",
+            "yellow",
+            "blue"
+          ]
+        }
+      ],
+      "text": "社交力：每回合首次切换出牌颜色后，下一张牌 +6 固定分。"
+    }
+  },
+  {
+    "id": "b5-c",
+    "bandId": "b5",
+    "letter": "C",
+    "displayName": "要乐奈",
+    "price": 4,
+    "baseScore": 10,
+    "attrs": {
+      "red": 5,
+      "yellow": 3,
+      "blue": 2
+    },
+    "passive": {
+      "id": "passive-b5-c",
+      "trigger": "firstCardOfColorPlayed",
+      "color": "red",
+      "oncePerTurn": true,
+      "effects": [
+        {
+          "kind": "nextCardMult",
+          "factor": 1.2
+        }
+      ],
+      "text": "野猫：每回合首次打出红色卡后，下一张牌获得独立倍率 ×1.2。"
+    }
+  },
+  {
+    "id": "b5-d",
+    "bandId": "b5",
+    "letter": "D",
+    "displayName": "椎名立希",
+    "price": 2,
+    "baseScore": 6,
+    "attrs": {
+      "red": 4,
+      "yellow": 2,
+      "blue": 4
+    },
+    "passive": {
+      "id": "passive-b5-d",
+      "trigger": "thirdCardPlayed",
+      "oncePerTurn": true,
+      "effects": [
+        {
+          "kind": "score",
+          "amount": 8
+        }
+      ],
+      "text": "严格节拍：每回合打出第 3 张牌后，本次演奏 +8 固定分。"
+    }
+  },
+  {
+    "id": "b5-e",
+    "bandId": "b5",
+    "letter": "E",
+    "displayName": "长崎素世",
+    "price": 2,
+    "baseScore": 6,
+    "attrs": {
+      "red": 2,
+      "yellow": 3,
+      "blue": 5
+    },
+    "passive": {
+      "id": "passive-b5-e",
+      "trigger": "firstBackstageLeave",
+      "oncePerTurn": true,
+      "effects": [
+        {
+          "kind": "baseMult",
+          "amount": 0.2
+        }
+      ],
+      "text": "表面温柔：每回合首次有牌离开后台后，基础倍率 +0.2。"
+    }
+  },
+  {
+    "id": "b6-a",
+    "bandId": "b6",
+    "letter": "A",
+    "displayName": "后藤一里",
+    "price": 5,
+    "baseScore": 12,
+    "attrs": {
+      "red": 5,
+      "yellow": 2,
+      "blue": 3
+    },
+    "passive": {
+      "id": "passive-b6-a",
+      "trigger": "firstCardOfColorPlayed",
+      "color": "red",
+      "oncePerTurn": true,
+      "effects": [
+        {
+          "kind": "growCharacterScore",
+          "amount": 2,
+          "target": "self"
+        }
+      ],
+      "text": "孤独吉他：每回合首次打出红色卡后，自己基础表演分 +2（本场战斗）。"
+    }
+  },
+  {
+    "id": "b6-b",
+    "bandId": "b6",
+    "letter": "B",
+    "displayName": "伊地知虹夏",
+    "price": 3,
+    "baseScore": 8,
+    "attrs": {
+      "red": 3,
+      "yellow": 5,
+      "blue": 2
+    },
+    "passive": {
+      "id": "passive-b6-b",
+      "trigger": "turnStart",
+      "oncePerTurn": true,
+      "effects": [
+        {
+          "kind": "nextCardScore",
+          "amount": 4,
+          "colors": [
+            "red",
+            "yellow",
+            "blue"
+          ]
+        }
+      ],
+      "text": "元气鼓手：每回合开始时，本回合下一张牌 +4 固定分。"
+    }
+  },
+  {
+    "id": "b6-c",
+    "bandId": "b6",
+    "letter": "C",
+    "displayName": "山田凉",
+    "price": 2,
+    "baseScore": 6,
+    "attrs": {
+      "red": 2,
+      "yellow": 3,
+      "blue": 5
+    },
+    "passive": {
+      "id": "passive-b6-c",
+      "trigger": "firstDiscard",
+      "oncePerTurn": true,
+      "effects": [
+        {
+          "kind": "draw",
+          "count": 1
+        }
+      ],
+      "text": "省钱贝斯：每回合首次弃牌后，抽 1 张牌。"
+    }
+  },
+  {
+    "id": "b6-d",
+    "bandId": "b6",
+    "letter": "D",
+    "displayName": "喜多郁代",
+    "price": 1,
+    "baseScore": 4,
+    "attrs": {
+      "red": 4,
+      "yellow": 4,
+      "blue": 2
+    },
+    "passive": {
+      "id": "passive-b6-d",
+      "trigger": "firstCardOfColorPlayed",
+      "color": "yellow",
+      "oncePerTurn": true,
+      "effects": [
+        {
+          "kind": "baseMult",
+          "amount": 0.1
+        }
+      ],
+      "text": "阳光主唱：每回合首次打出黄色卡后，基础倍率 +0.1。"
+    }
+  },
+  {
+    "id": "b7-a",
+    "bandId": "b7",
+    "letter": "A",
+    "displayName": "井芹仁菜",
+    "price": 4,
+    "baseScore": 10,
+    "attrs": {
+      "red": 5,
+      "yellow": 3,
+      "blue": 2
+    },
+    "passive": {
+      "id": "passive-b7-a",
+      "trigger": "thirdCardPlayed",
+      "oncePerTurn": true,
+      "effects": [
+        {
+          "kind": "baseMult",
+          "amount": 0.2
+        }
+      ],
+      "text": "不服输：每回合打出第 3 张牌后，基础倍率 +0.2。"
+    }
+  },
+  {
+    "id": "b7-b",
+    "bandId": "b7",
+    "letter": "B",
+    "displayName": "河原木桃香",
+    "price": 4,
+    "baseScore": 10,
+    "attrs": {
+      "red": 4,
+      "yellow": 2,
+      "blue": 4
+    },
+    "passive": {
+      "id": "passive-b7-b",
+      "trigger": "firstMultiplierGain",
+      "oncePerTurn": true,
+      "effects": [
+        {
+          "kind": "score",
+          "amount": 10
+        }
+      ],
+      "text": "老练吉他：每回合首次获得倍率后，本次演奏 +10 固定分。"
+    }
+  },
+  {
+    "id": "b7-c",
+    "bandId": "b7",
+    "letter": "C",
+    "displayName": "安和昴",
+    "price": 2,
+    "baseScore": 6,
+    "attrs": {
+      "red": 2,
+      "yellow": 4,
+      "blue": 4
+    },
+    "passive": {
+      "id": "passive-b7-c",
+      "trigger": "firstCardToBackstage",
+      "oncePerTurn": true,
+      "effects": [
+        {
+          "kind": "draw",
+          "count": 1
+        }
+      ],
+      "text": "舞台调度：每回合首次有牌进入后台后，抽 1 张牌。"
+    }
+  },
+  {
+    "id": "b7-d",
+    "bandId": "b7",
+    "letter": "D",
+    "displayName": "海老塚智",
+    "price": 1,
+    "baseScore": 4,
+    "attrs": {
+      "red": 2,
+      "yellow": 3,
+      "blue": 5
+    },
+    "passive": {
+      "id": "passive-b7-d",
+      "trigger": "turnStart",
+      "oncePerTurn": true,
+      "effects": [
+        {
+          "kind": "nextCardBaseMult",
+          "amount": 0.2,
+          "color": "blue",
+          "when": {
+            "kind": "handAtMost",
+            "count": 6
+          }
+        }
+      ],
+      "text": "键盘计算：每回合开始时若手牌不超过 6 张，本回合下一张蓝色卡基础倍率 +0.2。"
+    }
   }
 ]
