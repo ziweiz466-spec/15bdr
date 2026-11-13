@@ -38,6 +38,12 @@ async function playHand(page) {
     if (await play.isEnabled()) {
       await play.click();
       await delay(90);
+      if ((await page.locator('.discard-panel').count()) > 0) {
+        await delay(260);
+        await page.screenshot({ path: 'artifacts/ui-discard.png' });
+        await page.locator('.discard-card').first().click();
+        await delay(60);
+      }
       continue;
     }
     if (count > 1) {

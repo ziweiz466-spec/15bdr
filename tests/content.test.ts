@@ -24,11 +24,11 @@ describe('内容数据', () => {
     expect(validateContent(content)).toEqual([]);
   });
 
-  it('队 A 初始卡组为 16 张，红 6 / 黄 5 / 蓝 5', () => {
+  it('队 A 初始卡组为 11 张，红 4 / 黄 4 / 蓝 3', () => {
     const deck = buildStartingDeck(bandACharacters, content.fixedCards);
     const summary = summarizeDeck(deck, content.cards);
-    expect(summary.total).toBe(16);
-    expect(summary.byColor).toEqual({ red: 6, yellow: 5, blue: 5, colorless: 0 });
+    expect(summary.total).toBe(11);
+    expect(summary.byColor).toEqual({ red: 4, yellow: 4, blue: 3, colorless: 0 });
   });
 
   it('初始卡组只含固定卡与三维基础卡，不再直接发放独特卡', () => {
@@ -186,10 +186,10 @@ describe('校验器负向测试（第一幕新增规则）', () => {
 
 describe('四支乐队完整可组', () => {
   const expected: Record<string, { total: number; colors: [number, number, number] }> = {
-    b1: { total: 16, colors: [6, 5, 5] },
-    b2: { total: 16, colors: [6, 6, 4] },
-    b3: { total: 16, colors: [6, 5, 5] },
-    b4: { total: 16, colors: [6, 5, 5] },
+    b1: { total: 11, colors: [4, 4, 3] },
+    b2: { total: 10, colors: [4, 4, 2] },
+    b3: { total: 11, colors: [3, 4, 4] },
+    b4: { total: 11, colors: [4, 5, 2] },
   };
 
   it('四支乐队都存在且各 5 人、总价 15、基础分 40', () => {

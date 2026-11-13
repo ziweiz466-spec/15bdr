@@ -43,14 +43,14 @@
     "effects": [
       {
         "kind": "draw",
-        "count": 1
+        "count": 2
       },
       {
         "kind": "discard",
         "count": 1
       }
     ],
-    "text": "抽 1 张，然后弃 1 张手牌。"
+    "text": "抽 2 张，然后弃 1 张手牌。"
   },
   {
     "id": "card-b1-a",

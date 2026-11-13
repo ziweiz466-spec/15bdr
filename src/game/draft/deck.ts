@@ -6,7 +6,7 @@ const ATTR_BASIC: Record<Color, string> = {
   blue: 'card-basic-schedule',
 };
 
-/** 按三维取最高的两种颜色；同值时红 > 黄 > 蓝。 */
+/** 按三维取最高的两种颜色（已排序）；同值时红 > 黄 > 蓝。 */
 function topColors(character: CharacterDef): Color[] {
   return (['red', 'yellow', 'blue'] as Color[])
     .slice()
@@ -14,11 +14,19 @@ function topColors(character: CharacterDef): Color[] {
     .slice(0, 2);
 }
 
+/** 价位决定额外基础卡数量：1–2 档 0 张、3 档 1 张、4–5 档 2 张。 */
+export function extraCardCount(price: number): number {
+  if (price >= 4) return 2;
+  if (price === 3) return 1;
+  return 0;
+}
+
 /**
  * 生成初始卡组（卡牌 id 列表）。
  *
- * 顺序固定：固定卡 → 每名角色按三维最高的两种颜色各 1 张基础卡，
- * 保证选人界面预览与最终卡组完全一致（纯组合，不使用 RNG）。
+ * 顺序固定：固定卡 → 每名角色按价位获得 0/1/2 张基础卡，
+ * 颜色取三维最高的顺序（2 张时取前两色）。
+ * 纯组合，不使用 RNG，保证预览与最终卡组一致。
  */
 export function buildStartingDeck(
   characters: readonly CharacterDef[],
@@ -31,7 +39,12 @@ export function buildStartingDeck(
   }
 
   for (const character of characters) {
-    for (const color of topColors(character)) deck.push(ATTR_BASIC[color]);
+    const colors = topColors(character);
+    const count = extraCardCount(character.price);
+    for (let i = 0; i < count; i++) {
+      const color = colors[i];
+      if (color) deck.push(ATTR_BASIC[color]);
+    }
   }
 
   return deck;

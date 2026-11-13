@@ -3,7 +3,7 @@
  * 布局参考 docs/UI_DESIGN.md。
  */
 import { content } from '../content';
-import { earlyWinBonus, endTurn, playCard, previewScore } from '../game/combat/engine';
+import { earlyWinBonus, endTurn, playCard, previewScore, resolvePendingDiscard } from '../game/combat/engine';
 import type { CombatState, ScoreBreakdown } from '../game/combat/types';
 import {
   allocateExp,
@@ -606,10 +606,14 @@ function renderBattle(): void {
   const pool = state.scoreCard + state.scorePassive - state.scorePenalty;
   const independent = state.multipliers.reduce((product, value) => product * value, 1);
   const preview = previewScore(state);
-  const hint = el('p', 'score-hint');
-  hint.innerHTML = `本次加算 <strong>${pool}</strong> · 倍率 <strong>×${state.baseMultiplier.toFixed(1)}</strong> · 额外乘算 <strong>${
-    state.multipliers.length ? `×${independent.toFixed(2)}` : '无'
-  }</strong> · 预计本次 <strong class="score-preview">${preview.total}</strong>`;
+  const hint = el('div', 'score-strip');
+  hint.innerHTML = `
+    <div class="score-block"><span>本次加算</span><strong>${pool}</strong></div>
+    <div class="score-block"><span>倍率</span><strong>×${state.baseMultiplier.toFixed(1)}</strong>${
+      state.multipliers.length ? `<em>额外 ×${independent.toFixed(2)}</em>` : ''
+    }</div>
+    <div class="score-block preview"><span>预计本次演奏</span><strong>${preview.total}</strong></div>
+  `;
   board.append(hint);
 
   // 中央舞台
@@ -759,18 +763,10 @@ function moveCost(def: CardDef): number {
   return def.cost.kind === 'moveHandToBackstage' ? def.cost.count : 0;
 }
 
-/** 这张牌需要玩家指定多少张其他手牌（费用 + 置入后台 + 弃牌）。 */
+/** 这张牌需要玩家预先指定多少张其他手牌（费用 + 置入后台）。弃牌在结算后另选。 */
 function targetDemand(def: CardDef): number {
   const effects = def.effects.reduce(
-    (sum, effect) =>
-      sum +
-      (effect.kind === 'moveToBackstage'
-        ? effect.count
-        : effect.kind === 'discard'
-          ? effect.count
-          : effect.kind === 'discardThenDrawSame'
-            ? effect.max
-            : 0),
+    (sum, effect) => sum + (effect.kind === 'moveToBackstage' ? effect.count : 0),
     0,
   );
   return moveCost(def) + effects;
@@ -832,15 +828,18 @@ function playSelected(): void {
         0,
       )
     : 0;
-  const required = need + effectMoves + effectDiscards;
+  const required = need + effectMoves;
   if (required > 0 && targets.filter((t) => t !== uid).length < required) {
     toast(`需要先选择 ${required} 张其他手牌作为费用/效果目标`);
     return;
   }
   const costUids = targets.slice(0, need);
   const moveUids = targets.slice(need, need + effectMoves);
-  const discardUids = targets.slice(need + effectMoves, required);
-  const result = playCard(state, uid, { costUids, moveUids, discardUids });
+  const result = playCard(state, uid, {
+    costUids,
+    moveUids,
+    deferDiscard: effectDiscards > 0,
+  });
   if (!result.ok) {
     toast(result.error ?? '无法打出');
     return;
@@ -849,7 +848,38 @@ function playSelected(): void {
   targets = [];
   renderBattle();
   persist();
+  if (state.pendingDiscard > 0) openDiscardChooser(state);
   flashPassives(state, beforeLog);
+}
+
+/** 先抽牌、后弃牌：弹层让玩家从当前手牌中选择。 */
+function openDiscardChooser(state: CombatState): void {
+  const overlay = el('div', 'overlay');
+  const panel = el('div', 'discard-panel');
+  const head = el('div', 'discard-head');
+  head.innerHTML = `<p class="eyebrow">调度</p><h2>选择 ${state.pendingDiscard} 张弃牌</h2>`;
+  const list = el('div', 'discard-list');
+  for (const cardItem of state.hand) {
+    const def = card(cardItem.cardId);
+    const button = el('button', `discard-card ${def.color}`) as HTMLButtonElement;
+    button.type = 'button';
+    button.innerHTML = `<strong>${def.name}</strong><span>${def.text}</span>`;
+    button.addEventListener('click', () => {
+      button.disabled = true;
+      resolvePendingDiscard(state, [cardItem.uid]);
+      persist();
+      if (state.pendingDiscard <= 0) {
+        overlay.remove();
+        renderBattle();
+      } else {
+        head.innerHTML = `<p class="eyebrow">调度</p><h2>选择 ${state.pendingDiscard} 张弃牌</h2>`;
+      }
+    });
+    list.append(button);
+  }
+  panel.append(head, list);
+  overlay.append(panel);
+  root.append(overlay);
 }
 
 function flashPassives(state: CombatState, from: number): void {

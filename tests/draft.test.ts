@@ -33,7 +33,7 @@ describe('跨队自选（draft）', () => {
       expect(deck).not.toContain(char.uniqueCardId);
     }
     const summary = summarizeDeck(deck, content.cards);
-    expect(summary.total).toBe(16);
+    expect(summary.total).toBe(11);
   });
 
   it('超过 5 人时拒绝', () => {

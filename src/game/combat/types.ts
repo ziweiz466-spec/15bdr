@@ -78,6 +78,8 @@ export interface CombatState {
   playedThisTurn: PlayedCard[];
   stats: TurnStats;
   pending: PendingBuff[];
+  /** 打出卡牌后等待玩家选择的弃牌数量。 */
+  pendingDiscard: number;
   /** 本回合累加池的三部分。 */
   scoreCard: number;
   scorePassive: number;
@@ -139,6 +141,8 @@ export interface PlayOptions {
   moveUids?: string[];
   /** 效果需要弃掉的手牌 uid；缺省时自动取最前面的合法牌。 */
   discardUids?: string[];
+  /** 为 true 时弃牌效果暂不结算，留到 UI 选择（先抽牌再弃牌）。 */
+  deferDiscard?: boolean;
 }
 
 export interface CombatView {

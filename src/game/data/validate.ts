@@ -488,8 +488,8 @@ export function validateContent(bundle: ContentBundle): ValidationIssue[] {
       continue;
     }
     const summary = summarizeDeck(deck, bundle.cards);
-    if (summary.total < 15 || summary.total > 16) {
-      error('deck/size', `${band.id} 初始卡组应为 15–16 张，当前 ${summary.total}`);
+    if (summary.total < 9 || summary.total > 16) {
+      error('deck/size', `${band.id} 初始卡组应为 9–16 张，当前 ${summary.total}`);
     }
     if (summary.byRarity.legendary > 0) {
       error('deck/legendary', `${band.id} 初始卡组包含传奇卡`);

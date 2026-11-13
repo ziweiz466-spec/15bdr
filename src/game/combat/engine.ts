@@ -117,6 +117,7 @@ export function createCombat(config: CombatConfig): CombatState {
     playedThisTurn: [],
     stats: emptyStats(),
     pending: [],
+    pendingDiscard: 0,
     scoreCard: 0,
     scorePassive: 0,
     scorePenalty: 0,
@@ -404,6 +405,10 @@ function applyEffects(
         drawCards(state, effect.count);
         break;
       case 'discard': {
+        if (options.deferDiscard) {
+          state.pendingDiscard += effect.count;
+          break;
+        }
         const uids = options.discardUids ?? [];
         let done = 0;
         for (const uid of uids) {
@@ -739,6 +744,7 @@ function startTurn(state: CombatState): void {
 
 export function endTurn(state: CombatState): void {
   if (state.phase !== 'player') return;
+  if (state.pendingDiscard > 0) resolvePendingDiscard(state);
   settle(state);
   if (state.totalScore >= state.targetScore) return;
 
@@ -869,12 +875,30 @@ export function canPlay(state: CombatState, uid: string): boolean {
   return true;
 }
 
+/** 结算“先抽牌、后弃牌”的待选弃牌；返回实际弃掉的数量。 */
+export function resolvePendingDiscard(state: CombatState, uids: readonly string[] = []): number {
+  let done = 0;
+  const limit = state.pendingDiscard;
+  for (const uid of uids) {
+    if (done >= limit) break;
+    if (discardCard(state, uid)) done++;
+  }
+  while (done < limit && state.hand.length > 0) {
+    const first = state.hand[0];
+    if (!first || !discardCard(state, first.uid)) break;
+    done++;
+  }
+  state.pendingDiscard = Math.max(0, state.pendingDiscard - done);
+  return done;
+}
+
 export function playCard(
   state: CombatState,
   uid: string,
   options: PlayOptions = {},
 ): { ok: boolean; error?: string } {
   if (state.phase !== 'player') return { ok: false, error: '当前不是玩家出牌阶段' };
+  if (state.pendingDiscard > 0) return { ok: false, error: '请先选择要弃掉的手牌' };
   if (state.maxPlaysPerTurn !== null && state.stats.cardsPlayed >= state.maxPlaysPerTurn) {
     return { ok: false, error: '本回合出牌次数已达上限' };
   }
