@@ -16,6 +16,14 @@ function makeState(relics: string[], cards = deck('card-basic-play', 5)): Combat
   });
 }
 
+function playYellow(state: CombatState): void {
+  const invest = state.hand.find((card) => card.cardId === 'card-basic-invest');
+  if (invest) playCard(state, invest.uid, {});
+  const boost = state.hand.find((card) => card.cardId === 'card-basic-boost');
+  if (!boost) throw new Error('手牌中没有黄卡');
+  playCard(state, boost.uid, {});
+}
+
 function playFirst(state: CombatState): void {
   const uid = state.hand[0]?.uid;
   if (!uid) throw new Error('手牌为空');
@@ -50,12 +58,13 @@ describe('遗物效果', () => {
   });
 
   it('黄色节拍器每回合首次黄卡 +4，同回合不重复', () => {
-    const baseline = makeState([], deck('card-basic-boost', 6));
-    playFirst(baseline);
-    const state = makeState(['relic-tuner'], deck('card-basic-boost', 6));
-    playFirst(state);
+    const yellowDeck = [...deck('card-basic-invest', 2), ...deck('card-basic-boost', 6)];
+    const baseline = makeState([], yellowDeck);
+    playYellow(baseline);
+    const state = makeState(['relic-tuner'], yellowDeck);
+    playYellow(state);
     expect(state.scorePassive - baseline.scorePassive).toBe(4);
-    playFirst(state);
+    playYellow(state);
     expect(state.scorePassive - baseline.scorePassive).toBe(4);
   });
 

@@ -5,8 +5,23 @@
     "tag": "金币收益",
     "text": "一处热闹的街头广场正在举办活动，主办方邀请你们临时登台演出。",
     "options": [
-      { "id": "accept", "label": "接受邀请", "text": "获得 40 金币。", "effects": [{ "kind": "gold", "amount": 40 }] },
-      { "id": "decline", "label": "婉拒邀请", "text": "无额外效果，离开事件。", "effects": [] }
+      {
+        "id": "accept",
+        "label": "接受邀请",
+        "text": "获得 40 金币。",
+        "effects": [
+          {
+            "kind": "gold",
+            "amount": 40
+          }
+        ]
+      },
+      {
+        "id": "decline",
+        "label": "婉拒邀请",
+        "text": "无额外效果，离开事件。",
+        "effects": []
+      }
     ]
   },
   {
@@ -20,9 +35,20 @@
         "label": "购买乐谱",
         "text": "支付 25 金币，从 3 张随机卡牌中选择 1 张加入卡组。",
         "cost": 25,
-        "effects": [{ "kind": "addCard", "choices": 3, "pool": "common" }]
+        "effects": [
+          {
+            "kind": "addCard",
+            "choices": 3,
+            "pool": "common"
+          }
+        ]
       },
-      { "id": "decline", "label": "不购买", "text": "无额外效果，离开事件。", "effects": [] }
+      {
+        "id": "decline",
+        "label": "不购买",
+        "text": "无额外效果，离开事件。",
+        "effects": []
+      }
     ]
   },
   {
@@ -35,14 +61,24 @@
         "id": "focus",
         "label": "重点训练",
         "text": "选择一名角色，获得 1 点经验。",
-        "effects": [{ "kind": "grantExp", "amount": 1 }]
+        "effects": [
+          {
+            "kind": "grantExp",
+            "amount": 1
+          }
+        ]
       },
       {
         "id": "group",
-        "label": "全员合练",
-        "text": "支付 20 金币，获得 1 点经验，并自行分配给一名角色。",
+        "label": "专业指导",
+        "text": "支付 20 金币，获得 2 点经验，并自行分配给角色。",
         "cost": 20,
-        "effects": [{ "kind": "grantExp", "amount": 1 }]
+        "effects": [
+          {
+            "kind": "grantExp",
+            "amount": 2
+          }
+        ]
       }
     ]
   },
@@ -57,9 +93,19 @@
         "label": "接受邀约",
         "text": "支付 15 金币，获得 60 金币。",
         "cost": 15,
-        "effects": [{ "kind": "gold", "amount": 60 }]
+        "effects": [
+          {
+            "kind": "gold",
+            "amount": 60
+          }
+        ]
       },
-      { "id": "decline", "label": "拒绝邀约", "text": "无额外效果，离开事件。", "effects": [] }
+      {
+        "id": "decline",
+        "label": "拒绝邀约",
+        "text": "无额外效果，离开事件。",
+        "effects": []
+      }
     ]
   },
   {
@@ -68,8 +114,22 @@
     "tag": "卡组精简",
     "text": "你们在整理旧物时，发现了一批已经很少使用的乐谱。",
     "options": [
-      { "id": "tidy", "label": "整理乐谱", "text": "选择移除卡组中的 1 张牌，不消耗金币。", "effects": [{ "kind": "removeCard" }] },
-      { "id": "keep", "label": "保留原样", "text": "无额外效果，离开事件。", "effects": [] }
+      {
+        "id": "tidy",
+        "label": "整理乐谱",
+        "text": "选择移除卡组中的 1 张牌，不消耗金币。",
+        "effects": [
+          {
+            "kind": "removeCard"
+          }
+        ]
+      },
+      {
+        "id": "keep",
+        "label": "保留原样",
+        "text": "无额外效果，离开事件。",
+        "effects": []
+      }
     ]
   }
 ]

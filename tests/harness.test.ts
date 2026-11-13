@@ -17,10 +17,19 @@ describe('TestHarness', () => {
     const a = new CombatHarness('b1-practice');
     const b = new CombatHarness('b1-practice');
     for (let i = 0; i < 2; i++) {
-      const card = a.view().hand[0];
-      if (!card) break;
-      expect(a.playByCardId(card.cardId).ok).toBe(true);
-      expect(b.playByCardId(card.cardId).ok).toBe(true);
+      let played = false;
+      for (const card of a.view().hand) {
+        if (a.playByCardId(card.cardId).ok) {
+          expect(b.playByCardId(card.cardId).ok).toBe(true);
+          played = true;
+          break;
+        }
+      }
+      if (!played) {
+        a.endTurn();
+        b.endTurn();
+        continue;
+      }
       a.endTurn();
       b.endTurn();
     }

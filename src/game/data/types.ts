@@ -70,7 +70,8 @@ export type CardEffect =
 /** 打出费用。移入后台是"移动"，不是消耗。 */
 export type CardCost =
   | { kind: 'none' }
-  | { kind: 'moveHandToBackstage'; count: number };
+  | { kind: 'moveHandToBackstage'; count: number }
+  | { kind: 'discardBackstage'; count: number };
 
 /** 被动触发时机。执行器按枚举处理，数据只选择时机。 */
 export type PassiveTrigger =

@@ -289,7 +289,7 @@ function moveToBackstage(state: CombatState, uid: string): boolean {
 }
 
 /** 解放后台顶部（数组末尾）一张。 */
-function releaseOne(state: CombatState): CardInstance | null {
+function releaseOne(state: CombatState, to: 'hand' | 'discard' = 'hand'): CardInstance | null {
   const card = state.backstage.pop();
   if (!card) return null;
   state.stats.backstageLeft += 1;
@@ -299,6 +299,8 @@ function releaseOne(state: CombatState): CardInstance | null {
     state.scorePenalty += 10;
     state.spent.push(card);
     log(state, '设备障碍离开后台：本次演奏 -10。');
+  } else if (to === 'hand') {
+    state.hand.push(card);
   } else {
     state.discard.push(card);
   }
@@ -873,6 +875,9 @@ export function canPlay(state: CombatState, uid: string): boolean {
   if (def.cost.kind === 'moveHandToBackstage') {
     return state.hand.filter((item) => item.uid !== uid).length >= def.cost.count;
   }
+  if (def.cost.kind === 'discardBackstage') {
+    return state.backstage.length >= def.cost.count;
+  }
   return true;
 }
 
@@ -929,6 +934,17 @@ export function playCard(
       state.playingUid = null;
       return { ok: false, error: '费用支付失败' };
     }
+  }
+
+  if (def.cost.kind === 'discardBackstage') {
+    if (state.backstage.length < def.cost.count) {
+      state.playingUid = null;
+      return { ok: false, error: '后台没有可弃置的卡牌作为费用' };
+    }
+    for (let i = 0; i < def.cost.count; i++) {
+      releaseOne(state, 'discard');
+    }
+    local.moved = true;
   }
 
   // 移出手牌并记录。

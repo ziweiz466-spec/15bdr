@@ -56,7 +56,7 @@ describe('战斗初始化', () => {
       drawPerTurn: 3,
     });
     expect(state.hand).toHaveLength(4);
-    expect(state.drawPile).toHaveLength(7);
+    expect(state.drawPile).toHaveLength(8);
   });
 });
 

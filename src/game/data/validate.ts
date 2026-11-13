@@ -340,10 +340,10 @@ export function validateContent(bundle: ContentBundle): ValidationIssue[] {
     if (!CARD_COLORS.has(card.color)) error('card/color', `${card.id} 颜色非法`);
     if (!RARITIES.has(card.rarity)) error('card/rarity', `${card.id} 罕贵度非法`);
     if (!card.text) error('card/text', `${card.id} 缺少说明文本`);
-    if (!card.cost || !['none', 'moveHandToBackstage'].includes(card.cost.kind)) {
+    if (!card.cost || !['none', 'moveHandToBackstage', 'discardBackstage'].includes(card.cost.kind)) {
       error('card/cost', `${card.id} 费用类型非法`);
     } else if (
-      card.cost.kind === 'moveHandToBackstage' &&
+      (card.cost.kind === 'moveHandToBackstage' || card.cost.kind === 'discardBackstage') &&
       (!isInt(card.cost.count) || card.cost.count < 1)
     ) {
       error('card/cost', `${card.id} 费用数量必须是 ≥1 的整数`);
@@ -473,7 +473,7 @@ export function validateContent(bundle: ContentBundle): ValidationIssue[] {
     }
     fixedTotal += entry.count;
   }
-  if (fixedTotal !== 6) error('fixed/total', `固定初始卡总数必须是 6，当前 ${fixedTotal}`);
+  if (fixedTotal !== 7) error('fixed/total', `固定初始卡总数必须是 7，当前 ${fixedTotal}`);
 
   // ---- 初始卡组 ----
   for (const band of bundle.bands) {

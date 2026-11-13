@@ -14,5 +14,9 @@
   {
     "cardId": "card-basic-release",
     "count": 1
+  },
+  {
+    "cardId": "card-basic-invest",
+    "count": 1
   }
 ]

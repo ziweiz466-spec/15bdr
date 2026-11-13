@@ -214,6 +214,20 @@ export function mountApp(container: HTMLElement): void {
     startShop(run);
     renderShop();
   }
+  if (scene === 'reward') {
+    run = createRun({ seed: 6, bandId: 'b1' });
+    run.phase = 'reward';
+    run.layer = 0;
+    run.gold = 35;
+    run.lastGold = 35;
+    run.lastExp = 2;
+    run.expPool = 2;
+    run.rewardOptions = content.cards
+      .filter((card) => card.rewardPool === 'common')
+      .slice(0, 3)
+      .map((card) => card.id);
+    renderReward();
+  }
 }
 
 /** ---- 开始界面 ---- */
@@ -1457,7 +1471,9 @@ function targetDemand(def: CardDef): number {
 }
 
 function costLabel(def: CardDef): string {
-  return def.cost.kind === 'moveHandToBackstage' ? `移${def.cost.count}` : '—';
+  if (def.cost.kind === 'moveHandToBackstage') return `移${def.cost.count}`;
+  if (def.cost.kind === 'discardBackstage') return `弃后台${def.cost.count}`;
+  return '—';
 }
 
 function onHandClick(uid: string): void {

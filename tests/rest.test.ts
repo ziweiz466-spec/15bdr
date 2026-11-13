@@ -84,10 +84,11 @@ describe('卡牌强化在战斗中生效', () => {
   });
 
   it('黄色卡强化：基础倍率额外 +0.1', () => {
-    const state = combat('card-basic-boost', ['card-basic-boost']);
+    const state = combat('card-basic-boost', ['card-basic-boost'], Array.from({ length: 12 }, (_, i) => (i < 6 ? 'card-basic-invest' : 'card-basic-boost')));
+    const invest = state.hand.find((item) => item.cardId === 'card-basic-invest')!;
+    expect(playCard(state, invest.uid).ok).toBe(true);
     const card = state.hand.find((item) => item.cardId === 'card-basic-boost')!;
-    const target = state.hand.find((item) => item.uid !== card.uid)!;
-    expect(playCard(state, card.uid, { costUids: [target.uid] }).ok).toBe(true);
+    expect(playCard(state, card.uid).ok).toBe(true);
     expect(state.baseMultiplier).toBeCloseTo(1.3, 5);
   });
 

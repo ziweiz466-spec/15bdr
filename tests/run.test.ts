@@ -79,11 +79,11 @@ function startFirst(run: ReturnType<typeof createRun>): void {
 }
 
 describe('单局路线图流程', () => {
-  it('开局在路线图：11 张卡组、0 金币、两个第一层节点', () => {
+  it('开局在路线图：12 张卡组、0 金币、两个第一层节点', () => {
     const run = createRun({ seed: 7, bandId: 'b1' });
     expect(run.phase).toBe('map');
     expect(run.layer).toBe(-1);
-    expect(run.deckCardIds).toHaveLength(11);
+    expect(run.deckCardIds).toHaveLength(12);
     expect(run.gold).toBe(0);
     expect(run.relics).toEqual([]);
     expect(availableNodes(run)).toHaveLength(2);
@@ -105,7 +105,7 @@ describe('单局路线图流程', () => {
     startFirst(run);
     forceWin(run);
     expect(run.phase).toBe('reward');
-    expect(run.gold).toBe(25);
+    expect(run.gold).toBe(35);
     expect(run.expPool).toBe(1);
     expect(run.rewardOptions).toHaveLength(3);
     expect(new Set(run.rewardOptions).size).toBe(3);
@@ -120,7 +120,7 @@ describe('单局路线图流程', () => {
     chooseReward(run, picked);
     expect(run.phase).toBe('map');
     expect(run.layer).toBe(0);
-    expect(run.deckCardIds).toHaveLength(12);
+    expect(run.deckCardIds).toHaveLength(13);
     expect(run.deckCardIds.at(-1)).toBe(picked);
     expect(availableNodes(run)).toHaveLength(2);
   });

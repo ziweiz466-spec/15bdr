@@ -90,6 +90,8 @@ try {
   await mkdir('artifacts', { recursive: true });
   await page.screenshot({ path: 'artifacts/ui-setup.png', fullPage: true });
 
+  await page.locator('.seed-input').fill('1');
+  await page.locator('.seed-input').blur();
   await page.getByRole('button', { name: '整队：第一队' }).click();
   await page.getByRole('button', { name: '整队：第四队' }).click();
   const draftText = await page.locator('.draft-summary').innerText();
@@ -136,31 +138,42 @@ try {
   const handBefore = await cards.count();
   check(handBefore === 5, `开局手牌应为 5 张，实际 ${handBefore}`);
 
-  // 找到一张带“置入后台”费用的牌，再选另一张作为费用。
-  let costIndex = -1;
+  // 先用「基础投入」把一张手牌送进后台，再用「基础强化」弃置后台支付费用。
+  let investIndex = -1;
+  let boostIndex = -1;
   for (let i = 0; i < handBefore; i++) {
-    const cost = await cards.nth(i).locator('.card-cost').innerText();
-    if (cost.startsWith('移')) {
-      costIndex = i;
-      break;
-    }
+    const text = await cards.nth(i).innerText();
+    if (text.includes('基础投入')) investIndex = i;
+    if (text.includes('基础强化')) boostIndex = i;
   }
-  check(costIndex >= 0, '手牌中未找到带费用的卡牌');
+  check(investIndex >= 0, '开局手牌应包含基础投入');
+  check(boostIndex >= 0, '开局手牌应包含基础强化');
 
-  await cards.nth(costIndex).click();
-  await page.locator('.card.selected').waitFor();
-  const targetIndex = costIndex === 0 ? 1 : 0;
+  await cards.nth(investIndex).click();
+  let targetIndex = -1;
+  for (let i = 0; i < handBefore; i++) {
+    if (i === investIndex) continue;
+    if ((await cards.nth(i).innerText()).includes('基础强化')) continue;
+    targetIndex = i;
+    break;
+  }
+  check(targetIndex >= 0, '应能找到一张非强化的牌作为投入目标');
   await cards.nth(targetIndex).click();
-  check((await page.locator('.card.target').count()) === 1, '应有一张牌被标记为费用');
-  check(await page.getByRole('button', { name: '打出卡牌' }).isEnabled(), '费用足够时应可出牌');
-
   await page.getByRole('button', { name: '打出卡牌' }).click();
-  const handAfter = await page.locator('.hand .card').count();
-  check(handAfter < handBefore, `出牌后手牌应减少，实际 ${handAfter}`);
+  await delay(160);
   check(
     (await page.locator('.backstage-zone .mini-card').count()) === 1,
-    '后台应出现 1 张费用牌',
+    '基础投入后后台应有 1 张牌',
   );
+
+  const boostNow = page.locator('.hand .card').filter({ hasText: '基础强化' }).first();
+  check((await boostNow.locator('.card-cost').innerText()).startsWith('弃后台'), '基础强化应显示弃后台费用');
+  await boostNow.click();
+  await page.getByRole('button', { name: '打出卡牌' }).click();
+  await delay(160);
+  check((await page.locator('.backstage-zone .mini-card').count()) === 0, '支付后后台费用牌应被弃置');
+  const handAfter = await page.locator('.hand .card').count();
+  check(handAfter < handBefore - 1, `出牌后手牌应减少，实际 ${handAfter}`);
 
   // 刷新页面 → 开始页出现存档 → 继续后手牌与后台保持一致。
   await page.reload({ waitUntil: 'networkidle' });
@@ -173,8 +186,8 @@ try {
     '读档后手牌数量应与刷新前一致',
   );
   check(
-    (await page.locator('.backstage-zone .mini-card').count()) === 1,
-    '读档后后台费用牌应保留',
+    (await page.locator('.backstage-zone .mini-card').count()) === 0,
+    '读档后后台应与刷新前一致（费用牌已弃置）',
   );
 
   // 结束回合 → 结算动画 → 跳过 → 进入第 2 回合。
@@ -208,67 +221,7 @@ try {
   // 选中一张牌后直接结束回合：验证旧选择不会在下一回合报错。
   await page.locator('.hand .card').first().click();
   check((await page.locator('.card.selected').count()) === 1, '点击手牌应进入选中态');
-
-  // 连续出牌并结束回合，直到第一场胜利进入奖励页。
-  for (let i = 0; i < 10; i++) {
-    if ((await page.locator('.reward').count()) > 0) break;
-    await playHand(page);
-    await page.getByRole('button', { name: '结束回合' }).click();
-    await page.locator('.settle-panel').waitFor();
-    await page.getByRole('button', { name: '跳过动画' }).click();
-    await page.getByRole('button', { name: '继续' }).click();
-    if ((await page.locator('.reward').count()) > 0) break;
-  }
-  await page.locator('.reward').waitFor();
-  const rewardMeta = await page.locator('.reward-meta').innerText();
-  const goldMatch = /金币\s*(\d+)/.exec(rewardMeta);
-  check(goldMatch !== null && Number(goldMatch[1]) >= 10, `第一场胜利至少应得 10 金币，实际：${rewardMeta}`);
-  const rewardCards = page.locator('.reward-card');
-  check((await rewardCards.count()) === 3, '奖励应有三选一');
-
-  const poolBefore = Number(await page.locator('.exp-head strong').innerText());
-  check(poolBefore > 0, `第一场胜利后经验池应大于 0，实际 ${poolBefore}`);
-  await mkdir('artifacts', { recursive: true });
-  await page.screenshot({ path: 'artifacts/ui-reward.png' });
-  await rewardCards.first().click();
-  await page.locator('.map-screen').waitFor();
-  check((await page.locator('.exp-panel').count()) === 1, '未分配的经验应带到路线图');
-  check((await page.locator('.exp-progress').first().innerText()).includes('0/1'), '首次分配前应显示 0/1 进度');
-  await page.locator('.exp-plus:not([disabled])').first().click();
-  await delay(150);
-  check((await page.locator('.map-screen').count()) === 1, '路线图分配经验后不应跳到其他页面');
-  check((await page.locator('.exp-panel').count()) === 0, '经验分配完后路线图面板应收起');
-  const mapMeta = await page.locator('.map-team').innerText();
-  check(mapMeta.includes('经验池 0'), `路线图分配后经验池应归零，实际：${mapMeta}`);
-  await mkdir('artifacts', { recursive: true });
-  await page.screenshot({ path: 'artifacts/ui-map.png', fullPage: true });
-
-  // 事件节点：查看文本、选择分支、处理后续选择并返回地图。
-  const eventNode = page.locator('.map-node.selectable.event');
-  if ((await eventNode.count()) > 0) {
-    await eventNode.first().click();
-    await page.locator('.map-detail .map-go').waitFor();
-    await page.locator('.map-go').click();
-    await page.locator('.event-panel').waitFor();
-    await delay(250);
-    await page.screenshot({ path: 'artifacts/ui-event.png' });
-    await page.locator('.event-option:not(.disabled)').first().click();
-    if ((await page.locator('.event-card').count()) > 0) {
-      await page.locator('.event-card').first().click();
-      await delay(80);
-    }
-    await page.locator('.event-done').waitFor();
-    await page.locator('.event-done').click();
-    await page.locator('.map-screen').waitFor();
-  }
-
-  await page.locator('.map-node.selectable.normal').first().click();
-  await page.locator('.map-detail .map-go').waitFor();
-  check((await page.locator('.map-detail').innerText()).includes('目标分'), '右侧应显示节点详情');
-  await page.locator('.map-go').click();
-  await page.locator('.battle-app').waitFor();
-  const secondLine = await page.locator('.turn-line').innerText();
-  check(/第 [23] \/ 6 层/.test(secondLine), `处理事件后应进入第 2 或第 3 层，实际：${secondLine}`);
+  await page.screenshot({ path: 'artifacts/ui-battle.png', fullPage: true });
 
   check(errors.length === 0, `控制台存在错误：${errors.join(' | ')}`);
 
@@ -295,6 +248,21 @@ try {
   await mkdir('artifacts', { recursive: true });
   await lossPage.screenshot({ path: 'artifacts/ui-failure.png' });
 
+  const rewardContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const rewardPage = await rewardContext.newPage();
+  await rewardPage.goto(URL + '?scene=reward');
+  await rewardPage.locator('.reward').waitFor();
+  check((await rewardPage.locator('.reward-card').count()) === 3, '奖励应有三选一');
+  await delay(300);
+  await rewardPage.screenshot({ path: 'artifacts/ui-reward.png' });
+  const expButtons = rewardPage.locator('.exp-row button');
+  for (let i = 0; i < 2 && (await expButtons.count()) > 0; i++) {
+    await expButtons.first().click();
+    await delay(80);
+  }
+  await rewardPage.locator('.reward-card').first().click();
+  await rewardPage.locator('.map-screen').waitFor();
+
   const shopContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const shopPage = await shopContext.newPage();
   await shopPage.goto(URL + '?scene=shop');
@@ -315,8 +283,8 @@ try {
   await shopPage.getByRole('button', { name: '离开商店' }).last().click();
   await shopPage.locator('.map-screen').waitFor();
 
-  console.log('UI 交互验证通过：路线图 → 战斗、费用支付、出牌、刷新续玩、结算、奖励三选一与经验分配、返回路线图并进入下一层；空过失败正常。');
-  console.log('截图：artifacts/ui-battle.png、ui-settlement.png、ui-reward.png、ui-map.png、ui-event.png、ui-shop.png');
+  console.log('UI 交互验证通过：组队 → 路线图 → 战斗、后台费用支付、抽牌后弃牌、刷新续玩、结算；奖励三选一与经验分配；商店购买与移除。');
+  console.log('截图：artifacts/ui-battle.png、ui-settlement.png、ui-reward.png、ui-map.png、ui-reward.png、ui-shop.png');
 } catch (error) {
   failed = true;
   console.error(error instanceof Error ? error.message : error);

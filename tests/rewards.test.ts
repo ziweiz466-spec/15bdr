@@ -26,19 +26,19 @@ describe('提前达成目标的金币奖励', () => {
     expect(earlyWinBonus(0, 'boss')).toBe(0);
   });
 
-  it('普通敌人第 1 回合获胜：基础 10 + 提前 15', () => {
+  it('普通敌人第 1 回合获胜：基础 20 + 提前 15', () => {
     const state = createCombat({ seed: 1, bandId: BAND, enemyId: 'enemy-practice-room' });
     state.scoreCard = 999;
     endTurn(state);
     expect(state.phase).toBe('won');
     expect(state.lastReward).toEqual({
-      baseGold: 10,
+      baseGold: 20,
       earlyBonus: 15,
       remainingTurns: 5,
       relicGold: 0,
-      totalGold: 25,
+      totalGold: 35,
     });
-    expect(state.gold).toBe(25);
+    expect(state.gold).toBe(35);
   });
 
   it('Boss 第 1 回合获胜只有基础金币', () => {
@@ -47,7 +47,7 @@ describe('提前达成目标的金币奖励', () => {
     endTurn(state);
     expect(state.phase).toBe('won');
     expect(state.lastReward?.earlyBonus).toBe(0);
-    expect(state.lastReward?.totalGold).toBe(25);
+    expect(state.lastReward?.totalGold).toBe(60);
   });
 
   it('失败时不发金币', () => {
