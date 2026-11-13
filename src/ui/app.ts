@@ -1984,8 +1984,11 @@ function buildExpPanel(run: RunState, characterIds: readonly string[]): HTMLElem
     plus.dataset.char = charId;
     plus.disabled = need === 0 || run.expPool <= 0;
     plus.addEventListener('click', () => {
+      const levelBefore = levelForExp(run.charExp[charId] ?? 0);
       const result = allocateExp(run as RunState, charId, 1);
       if (result.ok) {
+        const levelAfter = levelForExp(run.charExp[charId] ?? 0);
+        if (levelAfter > levelBefore) toast(`${char.displayName} 升到 Lv${levelAfter}`);
         persist();
         if (run.phase === 'map') renderMap();
         else renderReward();
