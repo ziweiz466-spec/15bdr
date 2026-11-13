@@ -254,9 +254,17 @@
       {
         "kind": "score",
         "amount": 8
+      },
+      {
+        "kind": "score",
+        "amount": 4,
+        "when": {
+          "kind": "colorPlayed",
+          "color": "blue"
+        }
       }
     ],
-    "text": "本次演奏 +8 固定分数。",
+    "text": "本次演奏 +8 固定分数；若本回合打出过蓝色卡牌，额外 +4。",
     "rewardPool": "common"
   },
   {
@@ -278,7 +286,7 @@
   },
   {
     "id": "card-reward-rhythm-prep",
-    "name": "节奏预备",
+    "name": "预备拍",
     "color": "blue",
     "rarity": "common",
     "cost": {
@@ -287,14 +295,14 @@
     "effects": [
       {
         "kind": "draw",
-        "count": 2
+        "count": 1
       },
       {
-        "kind": "discard",
-        "count": 1
+        "kind": "score",
+        "amount": 4
       }
     ],
-    "text": "抽 2 张，然后弃 1 张手牌。",
+    "text": "抽 1 张牌；本次演奏 +4 固定分数。",
     "rewardPool": "common"
   },
   {
@@ -399,7 +407,7 @@
   },
   {
     "id": "card-reward-quick-swap",
-    "name": "快速换谱",
+    "name": "换谱",
     "color": "blue",
     "rarity": "uncommon",
     "cost": {
@@ -408,14 +416,14 @@
     "effects": [
       {
         "kind": "draw",
-        "count": 3
+        "count": 2
       },
       {
-        "kind": "discard",
-        "count": 1
+        "kind": "score",
+        "amount": 4
       }
     ],
-    "text": "抽 3 张，然后弃 1 张手牌。",
+    "text": "抽 2 张牌；本次演奏 +4 固定分数。",
     "rewardPool": "rare"
   },
   {
@@ -907,9 +915,17 @@
       {
         "kind": "baseMult",
         "amount": 0.2
+      },
+      {
+        "kind": "baseMult",
+        "amount": 0.1,
+        "when": {
+          "kind": "backstageAtLeast",
+          "count": 2
+        }
       }
     ],
-    "text": "本次演奏基础倍率 +0.2。"
+    "text": "基础倍率 +0.2；若后台有至少 2 张牌，额外 +0.1。"
   },
   {
     "id": "card-basic-release",

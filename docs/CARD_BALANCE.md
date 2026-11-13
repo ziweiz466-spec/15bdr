@@ -2,15 +2,15 @@
 
 估值池按 50 点，仅用于同色/同稀有度内的相对比较；条件牌按“条件未满足”的下界估算。
 
-## blue/common（8 张，均值 6.4）
+## blue/common（8 张，均值 6.6）
 
 | 卡牌 | 费用 | 估值 | 效果 |
 |---|---|---|---|
 | 循环换位 | none | 11 | releaseBackstage1、draw1、draw1 |
 | 后台调度 | none | 10 | moveToBackstage1、draw2 |
+| 预备拍 | none | 8 | draw1、score4 |
 | 后台轮转 | none | 7 | releaseBackstage1、draw1 |
 | 基础调度 | none | 6 | draw2、discard1 |
-| 节奏预备 | none | 6 | draw2、discard1 |
 | 预备节奏 | none | 6 | draw1、moveToBackstage1 |
 | 基础解放 | none | 3 | releaseBackstage1 |
 | 基础投入 | none | 2 | moveToBackstage1 |
@@ -24,7 +24,7 @@
 | 快速检索 | none | 10 | draw3、discard1 |
 
 
-## blue/uncommon（10 张，均值 13.8）
+## blue/uncommon（10 张，均值 14.0）
 
 | 卡牌 | 费用 | 估值 | 效果 |
 |---|---|---|---|
@@ -33,9 +33,9 @@
 | 蓄势准备 | none | 20 | draw2、moveToBackstage1、baseMult0.2 |
 | 交错节拍 | none | 16 | draw2、score8 |
 | 节奏加速 | none | 14 | draw3、moveToBackstage2 |
+| 换谱 | none | 12 | draw2、score4 |
 | 后台回收 | none | 11 | releaseBackstage2、draw2 |
 | 连续鼓点 | none | 10 | draw2、moveToBackstage1 |
-| 快速换谱 | none | 10 | draw3、discard1 |
 | 后台准备 | none | 6 | moveToBackstage2、draw1 |
 | 重新编排 | none | 0 | discardThenDrawSame |
 
@@ -49,13 +49,13 @@
 | 设备障碍 | none | 0 |  |
 
 
-## red/common（5 张，均值 8.2）
+## red/common（5 张，均值 9.0）
 
 | 卡牌 | 费用 | 估值 | 效果 |
 |---|---|---|---|
+| 舞台热身 | none | 12 | score8、score4 |
 | 强力重音 | none | 10 | score10 |
 | 反复练习 | none | 10 | score6、score4 |
-| 舞台热身 | none | 8 | score8 |
 | 基础重拍 | none | 8 | score8 |
 | 基础演奏 | none | 5 | score5 |
 
@@ -76,12 +76,12 @@
 
 - 偏高：谢幕重音(30)
 
-## yellow/common（3 张，均值 9.3）
+## yellow/common（3 张，均值 11.0）
 
 | 卡牌 | 费用 | 估值 | 效果 |
 |---|---|---|---|
+| 简单和弦 | none | 15 | baseMult0.2、baseMult0.1 |
 | 渐强旋律 | none | 10 | baseMult0.2 |
-| 简单和弦 | none | 10 | baseMult0.2 |
 | 基础强化 | discardBackstage1 | 8 | baseMult0.2 |
 
 

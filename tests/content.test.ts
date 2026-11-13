@@ -154,6 +154,18 @@ describe('第一幕内容规模', () => {
     expect(rare.every((card) => card.rarity === 'uncommon')).toBe(true);
   });
 
+  it('奖励卡效果签名不重复', () => {
+    const seen = new Map<string, string>();
+    const duplicates: string[] = [];
+    for (const card of content.cards.filter((entry) => entry.rewardPool)) {
+      const signature = JSON.stringify(card.effects ?? []);
+      const other = seen.get(signature);
+      if (other) duplicates.push(`${card.name} 与 ${other}`);
+      else seen.set(signature, card.name);
+    }
+    expect(duplicates).toEqual([]);
+  });
+
   it('遗物池为 9 件且 id 唯一', () => {
     expect(content.relics).toHaveLength(9);
     expect(new Set(content.relics.map((relic) => relic.id)).size).toBe(9);

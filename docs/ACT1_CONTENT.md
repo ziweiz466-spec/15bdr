@@ -74,20 +74,22 @@
 - 其他条件与附加效果不变；不改变颜色、稀有度、费用。
 - 「即兴独奏」强化为独立 ×1.6（DEC-132 已确认）。
 
-## 5. 奖励卡池（12）
+## 5. 奖励卡池（17）
 
-### 5.1 普通卡（6，`rewardPool: common`）
+### 5.1 普通卡（7，`rewardPool: common`）
 
 | id | 卡名 | 颜色 | 效果 |
 |---|---|---|---|
 | card-reward-heavy-accent | 强力重音 | 红 | +10 固定分 |
 | card-reward-repeat-practice | 反复练习 | 红 | +6；若本回合已打出红色卡牌，额外 +4 |
-| card-reward-stage-warmup | 舞台热身 | 红 | +8 固定分 |
+| card-reward-stage-warmup | 舞台热身 | 红 | +8；若本回合打出过蓝色卡，额外 +4 |
 | card-reward-crescendo | 渐强旋律 | 黄 | 基础倍率 +0.2 |
-| card-reward-rhythm-prep | 节奏预备 | 蓝 | 抽 2，弃 1 |
+| card-reward-rhythm-prep | 预备拍 | 蓝 | 抽 1；本次演奏 +4 |
 | card-reward-backstage-dispatch | 后台调度 | 蓝 | 将 1 张手牌置入后台，然后抽 2；未成功置入则不抽 |
+| card-reward-press | 压轴重击 | 红 | +18；本回合打出≥3 张牌额外 +8 |
+| card-reward-loop-swap | 循环换位 | 蓝 | 解放后台顶 1；抽 1；本回合解放过则再抽 1 |
 
-### 5.2 罕见卡（6，`rewardPool: rare`）
+### 5.2 罕见卡（10，`rewardPool: rare`）
 
 | id | 卡名 | 颜色 | 效果 |
 |---|---|---|---|
@@ -95,8 +97,11 @@
 | card-reward-continuous-accent | 连续重音 | 红 | +12；若本回合已打出至少 3 张卡牌，额外 +8 |
 | card-reward-climax | 高潮渐进 | 黄 | 基础倍率 +0.4 |
 | card-reward-perfect-chord | 完美和弦 | 黄 | 独立倍率 ×1.5 |
-| card-reward-quick-swap | 快速换谱 | 蓝 | 抽 3，弃 1 |
+| card-reward-quick-swap | 换谱 | 蓝 | 抽 2；本次演奏 +4 |
 | card-reward-backstage-recycle | 后台回收 | 蓝 | 解放后台顶部 2 张，然后抽 2；成功解放至少 1 张才抽 |
+| card-reward-curtain | 谢幕重音 | 红 | +14；本回合打出红/黄各 +8 |
+| card-reward-conductor | 指挥调度 | 蓝 | 抽 3；置入后台 1；进入后台则基础倍率 +0.2 |
+| card-reward-finale | 终曲和鸣 | 黄 | 独立 ×1.4；打出红+蓝再 ×1.3 |
 
 - 候选规则：普通战斗从普通池抽 3；精英 3 张中至少 1 张罕见；Boss 全部从罕见池抽。
 
