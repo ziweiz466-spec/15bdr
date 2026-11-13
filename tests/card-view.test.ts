@@ -39,6 +39,10 @@ describe('卡牌展示模型', () => {
     const second = deckCardView(run, run.deck[1]!);
     expect(first.upgraded).toBe(true);
     expect(second.upgraded).toBe(false);
+    expect(first.currentScore).toBe(8);
+    expect(second.currentScore).toBe(5);
+    expect(first.text).toContain('强化');
+    expect(second.text).not.toContain('强化');
     expect(first.uid).not.toBe(second.uid);
   });
 });

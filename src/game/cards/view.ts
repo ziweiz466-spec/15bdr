@@ -59,6 +59,8 @@ export function pendingScore(state: CombatState): number {
 export function deckCardView(run: RunState, ref: CardRef): CardView {
   const def = defOf(ref.cardId);
   const upgraded = Boolean(ref.upgraded) || run.upgradedCardIds.includes(ref.cardId);
+  const base = fixedScoreOf(def);
+  const hasScore = def.effects.some((effect) => effect.kind === 'score');
   return {
     uid: ref.uid,
     cardId: ref.cardId,
@@ -68,7 +70,7 @@ export function deckCardView(run: RunState, ref: CardRef): CardView {
     upgraded,
     battleBonus: 0,
     pendingBonus: 0,
-    currentScore: null,
+    currentScore: hasScore ? base + (upgraded ? upgradeBonus(def.color) : 0) : null,
     badges: upgraded ? ['upgraded'] : [],
     text: upgraded ? upgradedTextOf(def) : def.text,
   };

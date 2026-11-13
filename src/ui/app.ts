@@ -1226,6 +1226,7 @@ function openDeckModal(run: RunState): void {
     row.innerHTML = `
       <span class="reward-color ${view.color}">${COLOR_LABEL[view.color] ?? view.color}</span>
       <span class="deck-card-name">${view.name}${view.upgraded ? ' · 强化' : ''}</span>
+      ${view.currentScore !== null ? `<span class="card-score-chip">+${view.currentScore}</span>` : ''}
       <span class="deck-card-text">${formatCardText(view.text)}</span>
     `;
     list.append(row);
@@ -2486,6 +2487,7 @@ function openPiles(state: CombatState, initial: 'draw' | 'discard' | 'backstage'
         row.innerHTML = `<span class="pile-name">${view.name}${view.upgraded ? ' · 强化' : ''}${
           view.battleBonus > 0 ? ` · 本场 +${view.battleBonus}` : ''
         }</span>
+          ${view.currentScore !== null ? `<span class="card-score-chip">+${view.currentScore}</span>` : ''}
           <span class="pile-text">${formatCardText(view.text)}</span>`;
         section.append(row);
       }
