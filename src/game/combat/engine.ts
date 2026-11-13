@@ -906,21 +906,31 @@ function consumePending(state: CombatState, color: CardColor, local: LocalContex
 }
 
 export function canPlay(state: CombatState, uid: string): boolean {
-  if (state.phase !== 'player') return false;
+  return playBlockReason(state, uid) === null;
+}
+
+/** 返回不能打出的原因；可以打出时返回 null。 */
+export function playBlockReason(state: CombatState, uid: string): string | null {
+  if (state.phase !== 'player') return '现在不是出牌阶段';
   if (state.maxPlaysPerTurn !== null && state.stats.cardsPlayed >= state.maxPlaysPerTurn) {
-    return false;
+    return '本回合出牌次数已用尽';
   }
   const card = state.hand.find((item) => item.uid === uid);
-  if (!card) return false;
+  if (!card) return '这张牌不在手牌里';
   const def = getCard(card.cardId);
-  if (def.color === 'colorless') return false;
+  if (def.color === 'colorless') return '诅咒牌不能打出';
   if (def.cost.kind === 'moveHandToBackstage') {
-    return state.hand.filter((item) => item.uid !== uid).length >= def.cost.count;
+    const others = state.hand.filter((item) => item.uid !== uid).length;
+    return others >= def.cost.count
+      ? null
+      : `需要 ${def.cost.count} 张其他手牌作为费用（当前 ${others} 张）`;
   }
   if (def.cost.kind === 'discardBackstage') {
-    return state.backstage.length >= def.cost.count;
+    return state.backstage.length >= def.cost.count
+      ? null
+      : `需要弃置后台 ${def.cost.count} 张牌（当前后台 ${state.backstage.length} 张）`;
   }
-  return true;
+  return null;
 }
 
 /** 结算“先抽牌、后弃牌”的待选弃牌；返回实际弃掉的数量。 */

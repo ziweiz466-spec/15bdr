@@ -3,7 +3,7 @@
  * 布局参考 docs/UI_DESIGN.md。
  */
 import { content } from '../content';
-import { earlyWinBonus, endTurn, playCard, previewScore, resolvePendingDiscard } from '../game/combat/engine';
+import { earlyWinBonus, endTurn, playBlockReason, playCard, previewScore, resolvePendingDiscard } from '../game/combat/engine';
 import type { CombatState, ScoreBreakdown } from '../game/combat/types';
 import {
   allocateExp,
@@ -1624,7 +1624,8 @@ function renderBattle(): void {
           ? ` · 目标已选好（${chosen} / ${need}），可以打出`
           : ` · 还需选择 ${need - chosen} 张手牌作为费用/目标（${chosen} / ${need}）`
         : '';
-    detail.textContent = `${selectedDef.name}：${selectedDef.text}${extra}`;
+    const blocked = playBlockReason(state, selectedUid ?? '');
+    detail.textContent = `${selectedDef.name}：${selectedDef.text}${extra}${blocked ? ` · 无法打出：${blocked}` : ''}`;
   } else {
     detail.textContent = '点击手牌查看效果；带费用的牌需再点其他手牌作为费用。快捷键：1–9 选牌，空格结束回合。';
   }
