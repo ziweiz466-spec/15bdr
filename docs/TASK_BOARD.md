@@ -16,7 +16,7 @@ M1 第一幕可玩原型已完成：战斗核心、选人、地图（7 列树状
 |---|---|---|
 | M2-101 | CardViewModel 统一 deck/combat 取数 | DONE |
 | M2-102 | 手牌/牌堆/卡组接入当前效果描述 | DONE |
-| M2-201 | CardOps 门面与通用消耗区 | READY |
+| M2-201 | CardOps 门面与通用消耗区 | DONE |
 | M2-301 | CardModifier 与 PendingModifier | TODO |
 | M2-401 | 结构化 GameEvent 队列 | TODO |
 | M2-501 | 目标选择与卡牌生成/复制 | TODO |

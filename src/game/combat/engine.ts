@@ -116,6 +116,7 @@ export function createCombat(config: CombatConfig): CombatState {
     discard: [],
     backstage: [],
     spent: [],
+  exhaust: [],
     playedThisTurn: [],
     stats: emptyStats(),
     pending: [],
@@ -299,14 +300,15 @@ function releaseOne(state: CombatState, to: 'hand' | 'discard' = 'hand'): CardIn
   if (!card) return null;
   state.stats.backstageLeft += 1;
   const def = getCard(card.cardId);
-  log(state, `将「${def.name}」返回手牌。`);
   if (card.cardId === 'card-obstacle') {
     state.scorePenalty += 10;
-    state.spent.push(card);
-    log(state, '设备障碍离开后台：本次演奏 -10。');
+    state.discard.push(card);
+    log(state, '设备障碍离开后台：本次演奏 -10，进入弃牌堆。');
   } else if (to === 'hand') {
+    log(state, `将「${def.name}」返回手牌。`);
     state.hand.push(card);
   } else {
+    log(state, `将「${def.name}」置入弃牌堆。`);
     state.discard.push(card);
   }
   dispatch(state, 'backstageLeft', { cardId: card.cardId });
@@ -962,6 +964,20 @@ export function resolvePendingDiscard(state: CombatState, uids: readonly string[
   }
   state.pendingDiscard = Math.max(0, state.pendingDiscard - done);
   return done;
+}
+
+/** 把一张手牌或弃牌堆的牌移入通用消耗区；后台牌需先离开后台。 */
+export function exhaustCard(state: CombatState, uid: string): boolean {
+  for (const zone of [state.hand, state.discard] as CardInstance[][]) {
+    const index = zone.findIndex((item) => item.uid === uid);
+    if (index < 0) continue;
+    const [card] = zone.splice(index, 1);
+    if (!card) return false;
+    state.exhaust.push(card);
+    log(state, `「${getCard(card.cardId).name}」被消耗。`);
+    return true;
+  }
+  return false;
 }
 
 /** 结算“从弃牌堆回收”：把指定实例置入后台顶部。 */

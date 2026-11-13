@@ -95,6 +95,8 @@ export function deserializeRun(raw: string): { run: RunState; savedAt: number } 
   if (!Array.isArray(saved.characterIds) || saved.characterIds.length !== 5) {
     saved.characterIds = [...band.characterIds];
   }
+  if (saved.combat && !Array.isArray(saved.combat.exhaust)) saved.combat.exhaust = [];
+  if (saved.combat && typeof saved.combat.pendingRecover !== 'number') saved.combat.pendingRecover = 0;
   if (saved.combat && (!Array.isArray(saved.combat.characterIds) || saved.combat.characterIds.length !== 5)) {
     saved.combat.characterIds = [...saved.characterIds];
   }

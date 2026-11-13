@@ -3,6 +3,7 @@ import {
   canPlay,
   createCombat,
   endTurn,
+  exhaustCard,
   getCombatView,
   playCard,
   resolvePendingRecover,
@@ -123,6 +124,34 @@ describe('出牌与得分', () => {
 });
 
 describe('后台与设备障碍', () => {
+  it('设备障碍被费用弃置后扣 10 分并进入弃牌堆', () => {
+    const state = createCombat({
+      seed: SEED,
+      bandId: 'b3',
+      enemyId: 'enemy-practice-room',
+      deckCardIds: ['card-basic-boost'],
+    });
+    give(state, ['card-basic-boost']);
+    state.backstage = [{ uid: 'obs', cardId: 'card-obstacle' }];
+
+    const result = playCard(state, 't0');
+    expect(result.ok).toBe(true);
+    expect(state.scorePenalty).toBe(10);
+    expect(state.discard.map((c) => c.cardId)).toContain('card-obstacle');
+    expect(state.spent).toHaveLength(0);
+  });
+
+  it('被消耗的牌离开循环，进入消耗区', () => {
+    const state = make();
+    give(state, ['card-basic-play']);
+    expect(exhaustCard(state, 't0')).toBe(true);
+    expect(state.hand.find((c) => c.uid === 't0')).toBeUndefined();
+    expect(state.exhaust.map((c) => c.uid)).toEqual(['t0']);
+
+    endTurn(state);
+    expect(state.drawPile.concat(state.hand, state.discard).some((c) => c.uid === 't0')).toBe(false);
+  });
+
   it('基础回收从弃牌堆取牌，不能清理设备障碍', () => {
     const state = createCombat({
       seed: SEED,

@@ -1,7 +1,7 @@
 # 当前状态 — CURRENT STATUS
 
 - 更新时间：2026-11-14 00:40（Asia/Shanghai）
-- 阶段：**M1 第一幕可玩完成；M2.0 规格基线完成，准备 M2.1 结构收口**
+- 阶段：**M2 重构进行中：M2.1 CardViewModel 与 M2.2 CardOps/消耗区已完成，进入 M2.3 Modifier**
 - 基线：`docs/BASELINE_M1_5.md`（153 项测试、可玩范围、不变量、恢复方式）
 - 任务书：`docs/TASK_BOOK_M2.md`（M2-101~M2-604）；差距分析：`docs/MECHANICS_GAP_2026-11-14.md`
 - 阻塞：DEC-127/129/130（地图/商店/事件细节）、LV2/LV3 待重新设计；不阻塞 M2 结构收口

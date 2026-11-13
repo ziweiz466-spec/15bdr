@@ -88,6 +88,8 @@ export interface CombatState {
   backstage: CardInstance[];
   /** 离场后不再回到抽牌堆的牌（设备障碍）。 */
   spent: CardInstance[];
+  /** 通用消耗区：本场战斗不再回到抽牌/弃牌/手牌/后台。 */
+  exhaust: CardInstance[];
   playedThisTurn: PlayedCard[];
   stats: TurnStats;
   pending: PendingBuff[];

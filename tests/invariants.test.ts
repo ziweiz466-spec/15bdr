@@ -21,6 +21,7 @@ function assertInvariants(state: CombatState): void {
     ...state.discard,
     ...state.backstage,
     ...state.spent,
+    ...state.exhaust,
   ].map((card) => card.uid);
   expect(new Set(all).size).toBe(all.length);
 }

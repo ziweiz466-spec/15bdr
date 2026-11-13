@@ -339,3 +339,10 @@ export function mountApp(container: HTMLElement): void;
 - `chooseReward` 在 `phase!=reward` 时直接返回；奖励候选清空后不能再次领取。
 - `claimRelic(take)` 清空 `pendingRelic`；重复调用不再加入遗物。
 - 存档保存 `pendingRelic/relicResolved`，旧档缺失时补默认值。
+
+## CardOps（M2.2）
+
+- 入口：`src/game/combat/ops.ts`。
+- `CardZone = 'draw'|'hand'|'discard'|'backstage'|'exhaust'`；`zoneOf(state, uid)` 只读查询。
+- `exhaust(state, uid)` 把一张手牌/弃牌堆实例移入通用消耗区；后台牌需先经过 `release`。
+- 设备障碍离开后台后按规则进入弃牌堆并 -10 分；`spent` 仅保留兼容旧存档。
