@@ -2143,3 +2143,8 @@ p {
 .card.targetable { border-color: rgba(116,169,232,0.75); box-shadow: 0 0 0 1px rgba(116,169,232,0.4); }
 .card.targetable:hover { border-color: var(--blue); }
 .card.dragging { opacity: 0.6; transform: scale(0.98) rotate(-1.5deg); }
+.score-block { position: relative; }
+.delta-pop { position: absolute; right: 10px; top: -16px; font-size: 13px; font-weight: 700; pointer-events: none; animation: deltaUp 900ms ease forwards; }
+.delta-pop.up { color: var(--gold); }
+.delta-pop.down { color: #e07a72; }
+@keyframes deltaUp { 0% { opacity: 0; transform: translateY(8px) scale(0.9); } 18% { opacity: 1; } 100% { opacity: 0; transform: translateY(-20px) scale(1.06); } }

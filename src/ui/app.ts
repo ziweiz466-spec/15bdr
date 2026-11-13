@@ -1757,6 +1757,8 @@ function playSelected(): void {
     toast(`需要先选择 ${required} 张其他手牌作为费用/效果目标`);
     return;
   }
+  const poolBefore = state.scoreCard + state.scorePassive - state.scorePenalty;
+  const multBefore = state.baseMultiplier * state.multipliers.reduce((product, value) => product * value, 1);
   const costUids = targets.slice(0, need);
   const moveUids = targets.slice(need, need + effectMoves);
   const result = playCard(state, uid, {
@@ -1778,6 +1780,10 @@ function playSelected(): void {
   const delay = animSpeed === 'turbo' ? 0 : animSpeed === 'fast' ? 90 : 160;
   window.setTimeout(() => {
     renderBattle();
+    const poolAfter = state.scoreCard + state.scorePassive - state.scorePenalty;
+    const multAfter = state.baseMultiplier * state.multipliers.reduce((product, value) => product * value, 1);
+    if (poolAfter !== poolBefore) floatDelta(`${poolAfter > poolBefore ? '+' : ''}${poolAfter - poolBefore} 分`, 'pool', poolAfter > poolBefore);
+    if (multAfter !== multBefore) floatDelta(`×${multAfter.toFixed(2)}`, 'mult', true);
     if (state.pendingDiscard > 0) openDiscardChooser(state);
     flashPassives(state, beforeLog);
     battleBusy = false;
@@ -1889,6 +1895,16 @@ function animateNumberText(node: HTMLElement, from: number, to: number, ms: numb
   window.requestAnimationFrame(tick);
 }
 
+/** 在计分条旁飘出本次变化，纯表现。 */
+function floatDelta(text: string, kind: 'pool' | 'mult', up: boolean): void {
+  const strip = document.querySelector('.score-strip');
+  const host = strip?.querySelector(kind === 'mult' ? '[data-mult]' : '[data-pool]');
+  if (!host) return;
+  const node = el('span', `delta-pop ${kind} ${up ? 'up' : 'down'}`, text);
+  host.append(node);
+  window.setTimeout(() => node.remove(), 950);
+}
+
 /** 不弹结算窗：分数条依次滚动基础分、倍率、总分，并做放大反馈。 */
 function animateTurnSettlement(breakdown: ScoreBreakdown, beforeTotal: number, done: () => void): void {
   const strip = document.querySelector('.score-strip');
@@ -1906,25 +1922,44 @@ function animateTurnSettlement(breakdown: ScoreBreakdown, beforeTotal: number, d
     node.classList.add('score-pop');
   };
 
-  if (poolNode) {
-    animateNumberText(poolNode, 0, breakdown.addPool, duration, (value) => String(Math.round(value)));
-    pulse(poolNode);
-  }
-  if (multNode) multNode.textContent = '×1.0';
-
-  window.setTimeout(() => {
-    if (multNode) {
-      animateNumberText(multNode, 1, multProduct, duration, (value) => `×${value.toFixed(2)}`);
-      pulse(multNode);
+  const characters = [...document.querySelectorAll<HTMLElement>('.char-card')];
+  const per = breakdown.perCharacter;
+  const step = animSpeed === 'turbo' ? 0 : animSpeed === 'fast' ? 110 : 220;
+  const clearActive = () => document.querySelector('.char-card.active')?.classList.remove('active');
+  const runCharacters = (index: number): void => {
+    if (index >= per.length) {
+      clearActive();
+      startNumbers();
+      return;
     }
+    const entry = per[index]!;
+    clearActive();
+    document.querySelector(`.char-card[data-char="${entry.characterId}"]`)?.classList.add('active');
+    window.setTimeout(() => runCharacters(index + 1), step);
+  };
+  const startNumbers = (): void => {
+    if (poolNode) {
+      animateNumberText(poolNode, 0, breakdown.addPool, duration, (value) => String(Math.round(value)));
+      pulse(poolNode);
+    }
+    if (multNode) multNode.textContent = '×1.0';
+
     window.setTimeout(() => {
-      if (totalNode) {
-        animateNumberText(totalNode, beforeTotal, beforeTotal + breakdown.total, duration, (value) => String(Math.round(value)));
-        pulse(totalNode);
+      if (multNode) {
+        animateNumberText(multNode, 1, multProduct, duration, (value) => `×${value.toFixed(2)}`);
+        pulse(multNode);
       }
-      window.setTimeout(done, duration + 320);
+      window.setTimeout(() => {
+        if (totalNode) {
+          animateNumberText(totalNode, beforeTotal, beforeTotal + breakdown.total, duration, (value) => String(Math.round(value)));
+          pulse(totalNode);
+        }
+        window.setTimeout(done, duration + 320);
+      }, duration + gap);
     }, duration + gap);
-  }, duration + gap);
+  };
+
+  runCharacters(0);
 }
 
 function buildExpPanel(run: RunState, characterIds: readonly string[]): HTMLElement {

@@ -271,10 +271,18 @@ try {
   await lossPage.locator('.map-node.selectable').first().click();
   await lossPage.locator('.map-go').click();
   await lossPage.locator('.battle-app').waitFor();
-  for (let turn = 0; turn < 8; turn++) {
+  for (let turn = 0; turn < 10; turn++) {
     if ((await lossPage.locator('.result-screen').count()) > 0) break;
+    const before = await lossPage.locator('.turn-line').innerText();
     await lossPage.keyboard.press(' ');
-    await delay(1900);
+    await lossPage.waitForFunction(
+      (prev) =>
+        Boolean(document.querySelector('.result-screen')) ||
+        (document.querySelector('.turn-line')?.textContent ?? '') !== prev,
+      before,
+      { timeout: 8000 },
+    );
+    await delay(120);
   }
   await lossPage.locator('.result-screen').waitFor();
   check((await lossPage.locator('.result-screen').innerText()).includes('演出失败'), '空过六回合应失败');
