@@ -465,7 +465,7 @@ function renderSetup(): void {
 
   const pathLabel = el('div', 'field field-wide', '第一幕 · 路线图（原型）');
   const pathText = el('p', 'setup-note');
-  pathText.textContent = '6 层路线：普通战、精英战与最终 Boss；精英/Boss 掉落遗物，层间可分配经验。';
+  pathText.textContent = '7 层路线：普通战、精英战与最终 Boss；精英/Boss 掉落遗物，层间可分配经验。';
   pathLabel.append(pathText);
 
   const start = el(
