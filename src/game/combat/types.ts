@@ -6,11 +6,36 @@ import type { RngState } from '../../core/rng';
 
 export type CombatPhase = 'player' | 'settling' | 'won' | 'lost';
 
+export interface CardModifier {
+  id: string;
+  /** 来源：卡牌、角色被动、遗物或其他。 */
+  source: 'card' | 'passive' | 'relic' | 'other';
+  property: 'score' | 'baseMult' | 'mult' | 'draw';
+  value: number;
+  /** battle=本场战斗，turn=本回合。 */
+  duration: 'battle' | 'turn';
+  stackRule: 'stack' | 'max';
+}
+
 export interface CardInstance {
   uid: string;
   cardId: string;
   /** 本实例是否已强化（整局永久或战斗内临时）。 */
   upgraded?: boolean;
+  /** 本场战斗内挂在该实例上的修正。 */
+  modifiers?: CardModifier[];
+  /** 保留到后续战斗的标记（后台支援等）。 */
+  flags?: string[];
+  /** 是否为本场战斗内生成的复制品。 */
+  createdInBattle?: boolean;
+}
+
+interface PendingMeta {
+  id?: string;
+  source?: string;
+  /** 剩余可用次数；缺省表示不限。 */
+  remaining?: number;
+  duration?: 'turn' | 'battle';
 }
 
 export interface PlayedCard {
@@ -31,9 +56,11 @@ export interface TurnStats {
   lastColor: Color | null;
 }
 
-export type PendingBuff =
+export type PendingBuff = (
   | { kind: 'score'; amount: number; colors: CardColor[] }
-  | { kind: 'baseMult'; amount: number; colors: CardColor[] };
+  | { kind: 'baseMult'; amount: number; colors: CardColor[] }
+) &
+  PendingMeta;
 
 export interface ScoreBreakdown {
   base: number;

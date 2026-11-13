@@ -20,6 +20,7 @@ import type {
 import { buildStartingDeck } from '../draft/deck';
 import type {
   CardInstance,
+  CardModifier,
   CombatConfig,
   CombatState,
   CombatView,
@@ -391,6 +392,24 @@ function pushCombatEvent(
   });
 }
 
+function addCardModifier(
+  state: CombatState,
+  card: CardInstance,
+  amount: number,
+  source: CardModifier['source'] = 'card',
+): void {
+  state.cardBonus[card.uid] = (state.cardBonus[card.uid] ?? 0) + amount;
+  card.modifiers ??= [];
+  card.modifiers.push({
+    id: `mod-${card.uid}-${card.modifiers.length}`,
+    source,
+    property: 'score',
+    value: amount,
+    duration: 'battle',
+    stackRule: 'stack',
+  });
+}
+
 function addScore(state: CombatState, amount: number, source: ScoreSource): void {
   const before = state.scoreCard + state.scorePassive;
   if (source === 'card') state.scoreCard += amount;
@@ -536,7 +555,7 @@ function applyEffects(
       case 'growPlayedCardScore': {
         const played = local.played;
         if (played) {
-          state.cardBonus[played.uid] = (state.cardBonus[played.uid] ?? 0) + effect.amount;
+          addCardModifier(state, played, effect.amount);
           log(state, `「${getCard(played.cardId).name}」固定分 +${effect.amount}（本场战斗）。`);
         }
         break;
@@ -546,7 +565,7 @@ function applyEffects(
           (item) => item.uid !== local.played?.uid && item.uid !== state.playingUid,
         );
         if (target) {
-          state.cardBonus[target.uid] = (state.cardBonus[target.uid] ?? 0) + effect.amount;
+          addCardModifier(state, target, effect.amount);
           log(state, `「${getCard(target.cardId).name}」固定分 +${effect.amount}（本场战斗）。`);
         }
         break;

@@ -152,6 +152,48 @@ describe('后台与设备障碍', () => {
     expect(state.drawPile.concat(state.hand, state.discard).some((c) => c.uid === 't0')).toBe(false);
   });
 
+  it('战斗成长写入卡牌实例的 modifier，且带来源', () => {
+    const state = createCombat({
+      seed: SEED,
+      bandId: 'b1',
+      enemyId: 'enemy-practice-room',
+      deckCardIds: ['card-basic-play'],
+      levels: { 'b1-b': 1 },
+    });
+    give(state, ['card-basic-play']);
+    playCard(state, 't0');
+    const played = state.discard.find((card) => card.uid === 't0');
+    expect(played?.modifiers?.length).toBe(1);
+    expect(played?.modifiers?.[0]).toMatchObject({
+      property: 'score',
+      value: 2,
+      duration: 'battle',
+    });
+    expect(state.cardBonus['t0']).toBe(2);
+  });
+
+  it('战斗成长不跨战斗残留', () => {
+    const first = createCombat({
+      seed: SEED,
+      bandId: 'b1',
+      enemyId: 'enemy-practice-room',
+      deckCardIds: ['card-basic-play'],
+      levels: { 'b1-b': 1 },
+    });
+    give(first, ['card-basic-play']);
+    playCard(first, 't0');
+    expect(first.cardBonus['t0']).toBe(2);
+
+    const second = createCombat({
+      seed: SEED + 1,
+      bandId: 'b1',
+      enemyId: 'enemy-practice-room',
+      deckCardIds: ['card-basic-play'],
+      levels: { 'b1-b': 1 },
+    });
+    expect(second.cardBonus).toEqual({});
+  });
+
   it('基础回收从弃牌堆取牌，不能清理设备障碍', () => {
     const state = createCombat({
       seed: SEED,

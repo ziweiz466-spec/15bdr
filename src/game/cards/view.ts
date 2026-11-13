@@ -80,7 +80,10 @@ export function deckCardView(run: RunState, ref: CardRef): CardView {
 export function combatCardView(state: CombatState, inst: CardInstance): CardView {
   const def = defOf(inst.cardId);
   const upgraded = Boolean(inst.upgraded) || state.upgradedCardIds.includes(def.id);
-  const battleBonus = state.cardBonus[inst.uid] ?? 0;
+  const modifierBonus = (inst.modifiers ?? [])
+    .filter((modifier) => modifier.property === 'score')
+    .reduce((sum, modifier) => sum + modifier.value, 0);
+  const battleBonus = state.cardBonus[inst.uid] ?? modifierBonus;
   const pendingBonus = pendingScore(state);
   const base = fixedScoreOf(def);
   const hasScore = def.effects.some((effect) => effect.kind === 'score');

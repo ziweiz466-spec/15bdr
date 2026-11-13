@@ -346,3 +346,10 @@ export function mountApp(container: HTMLElement): void;
 - `CardZone = 'draw'|'hand'|'discard'|'backstage'|'exhaust'`；`zoneOf(state, uid)` 只读查询。
 - `exhaust(state, uid)` 把一张手牌/弃牌堆实例移入通用消耗区；后台牌需先经过 `release`。
 - 设备障碍离开后台后按规则进入弃牌堆并 -10 分；`spent` 仅保留兼容旧存档。
+
+## CardModifier / PendingModifier（M2.3）
+
+- `CardModifier{id,source,property,value,duration,stackRule}` 挂在 `CardInstance.modifiers` 上；当前实现 `property: 'score'`、`duration: 'battle'`。
+- `CombatState.cardBonus` 保留为兼容镜像；新增成长通过 `addCardModifier` 同时写两者。
+- `PendingBuff` 扩展可选 `id/source/remaining/duration`，现有“下一张牌”行为不变。
+- 战斗结束由新 `CombatState` 自然清理，不跨战斗残留（测试覆盖）。
