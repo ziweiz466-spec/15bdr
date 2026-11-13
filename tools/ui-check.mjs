@@ -186,7 +186,9 @@ try {
     button?.click();
     button?.click();
   });
-  await delay(300);
+  await delay(140);
+  await page.screenshot({ path: 'artifacts/ui-played.png' });
+  await delay(200);
   check(
     (await page.locator('.backstage-zone .mini-card').count()) === 1,
     '基础投入后后台应有 1 张牌',

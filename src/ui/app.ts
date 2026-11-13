@@ -1717,6 +1717,15 @@ function onHandClick(uid: string): void {
   renderBattle();
 }
 
+/** 出牌后在舞台中央短暂展示，帮助玩家确认刚打出的牌。 */
+function showPlayedCard(def: CardDef, scoreDelta: number): void {
+  const node = el('div', `played-float ${def.color}`);
+  node.innerHTML = `<span class="played-color">${COLOR_LABEL[def.color] ?? def.color}</span>
+    <strong>${def.name}</strong>${scoreDelta !== 0 ? `<em>${scoreDelta > 0 ? '+' : ''}${scoreDelta} 分</em>` : ''}`;
+  document.body.append(node);
+  window.setTimeout(() => node.remove(), animSpeed === 'turbo' ? 350 : 900);
+}
+
 function playSelected(): void {
   const state = combat;
   if (!state || !selectedUid || battleBusy) return;
@@ -1757,6 +1766,8 @@ function playSelected(): void {
   targets = [];
   battleBusy = true;
   persist();
+  const playedEntry = state.playedThisTurn.at(-1);
+  if (def) showPlayedCard(def, playedEntry?.scoreDelta ?? 0);
   document.querySelector('.hand .card.selected')?.classList.add('card-leaving');
   const delay = animSpeed === 'turbo' ? 0 : animSpeed === 'fast' ? 90 : 160;
   window.setTimeout(() => {
