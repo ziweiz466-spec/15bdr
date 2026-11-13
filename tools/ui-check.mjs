@@ -257,7 +257,7 @@ try {
   const rewardContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const rewardPage = await rewardContext.newPage();
   await rewardPage.goto(URL + '?scene=reward');
-  await rewardPage.locator('.reward').waitFor();
+  await rewardPage.locator('.reward-screen').waitFor();
   check((await rewardPage.locator('.reward-card').count()) === 3, '奖励应有三选一');
   await delay(300);
   await rewardPage.screenshot({ path: 'artifacts/ui-reward.png' });
@@ -267,6 +267,7 @@ try {
     await delay(80);
   }
   await rewardPage.locator('.reward-card').first().click();
+  await rewardPage.getByRole('button', { name: '继续冒险' }).click();
   await rewardPage.locator('.map-screen').waitFor();
 
   const shopContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });

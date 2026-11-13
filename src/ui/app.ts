@@ -1905,31 +1905,62 @@ function buildExpPanel(run: RunState, characterIds: readonly string[]): HTMLElem
   return section;
 }
 
+/** 金币数字滚动；不影响真实数值。 */
+function animateGold(node: HTMLElement | null, target: number): void {
+  if (!node) return;
+  const duration = animSpeed === 'turbo' ? 0 : animSpeed === 'fast' ? 220 : 420;
+  if (duration === 0 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    node.textContent = String(target);
+    return;
+  }
+  const start = performance.now();
+  const tick = (now: number) => {
+    const t = Math.min(1, (now - start) / duration);
+    const eased = 1 - (1 - t) ** 3;
+    node.textContent = String(Math.round(target * eased));
+    if (t < 1) window.requestAnimationFrame(tick);
+  };
+  window.requestAnimationFrame(tick);
+}
+
+let rewardChoice: string | null | undefined;
+
 function renderReward(): void {
   if (!run) {
     renderSetup();
     return;
   }
   root.innerHTML = '';
-  const wrap = el('main', 'reward');
-  wrap.innerHTML = `
-    <p class="eyebrow">演出成功 · 第 ${run.layer + 1} / ${run.map.length} 层</p>
-    <h1 class="win">选择一张奖励卡</h1>
-    <p class="reward-meta">金币 <strong>${run.gold}</strong> · 经验池 <strong>${run.expPool}</strong> · 当前卡组 ${run.deckCardIds.length} 张${
-      run.lastRelic
-        ? ` · 获得遗物：<strong>${content.relics.find((relic) => relic.id === run?.lastRelic)?.name ?? run.lastRelic}</strong>`
-        : ''
-    }</p>
+  const wrap = el('main', 'reward-screen');
+  const top = el('header', 'reward-top');
+  top.innerHTML = `
+    <div><p class="eyebrow">演出成功 · 第 ${run.layer + 1} / ${run.map.length} 层</p><h1 class="win">演出奖励</h1></div>
+    <div class="reward-wallet"><span>金币</span><strong data-gold>0</strong></div>
   `;
+  wrap.append(top);
+  animateGold(top.querySelector<HTMLElement>('[data-gold]'), run.gold);
 
-  wrap.append(relicStrip(run));
-  wrap.append(buildExpPanel(run, run.characterIds));
+  const body = el('div', 'reward-body');
+
+  const team = el('aside', 'reward-team');
+  team.innerHTML = `<p class="eyebrow">队伍</p>${run.characterIds
+    .map((id) => {
+      const c = character(id);
+      const exp = run?.charExp[id] ?? 0;
+      return `<div class="reward-member"><span class="letter">${c.letter}</span><span>${c.displayName}</span>
+        <em>Lv${run?.levels[id] ?? 0} · ${exp} 经验</em></div>`;
+    })
+    .join('')}`;
+  body.append(team);
+
+  const main = el('section', 'reward-main');
+  main.append(buildExpPanel(run, run.characterIds));
 
   const ready = run.expPool === 0;
   const grid = el('div', 'reward-grid');
   for (const cardId of run.rewardOptions) {
     const def = card(cardId);
-    const button = el('button', 'reward-card') as HTMLButtonElement;
+    const button = el('button', `reward-card${rewardChoice === cardId ? ' selected' : ''}`) as HTMLButtonElement;
     button.type = 'button';
     button.disabled = !ready;
     button.dataset.card = cardId;
@@ -1940,30 +1971,48 @@ function renderReward(): void {
       <span class="reward-text">${formatCardText(def.text)}</span>
     `;
     button.addEventListener('click', () => {
-      chooseReward(run as RunState, cardId);
-      combat = null;
-      persist();
-      renderMap();
+      rewardChoice = rewardChoice === cardId ? undefined : cardId;
+      renderReward();
     });
     grid.append(button);
   }
+  main.append(grid);
 
-  const hint = el('p', 'reward-hint', ready ? '经验已分配完，可以选择奖励卡或跳过。' : `还有 ${run.expPool} 点经验未分配，分配完才能继续。`);
-  const actions = el('div', 'result-actions');
-  const skip = el('button', 'secondary', '跳过（不加卡）') as HTMLButtonElement;
+  const hint = el('p', 'reward-hint', ready ? '选择一张卡牌，或跳过；然后点「继续冒险」。' : `还有 ${run.expPool} 点经验未分配，分配完才能继续。`);
+  main.append(hint);
+
+  const actions = el('div', 'reward-actions');
+  const skip = el('button', 'secondary', `跳过卡牌${rewardChoice === null ? ' ✓' : ''}`) as HTMLButtonElement;
   skip.type = 'button';
   skip.disabled = !ready;
   skip.addEventListener('click', () => {
-    chooseReward(run as RunState, null);
+    rewardChoice = null;
+    renderReward();
+  });
+  const cont = el('button', 'primary', '继续冒险') as HTMLButtonElement;
+  cont.type = 'button';
+  cont.disabled = !ready || rewardChoice === undefined;
+  cont.addEventListener('click', () => {
+    chooseReward(run as RunState, rewardChoice ?? null);
+    rewardChoice = undefined;
     combat = null;
     persist();
     renderMap();
   });
-  const deckBtn = el('button', 'secondary', '查看当前卡组') as HTMLButtonElement;
-  deckBtn.type = 'button';
-  deckBtn.addEventListener('click', () => openDeckModal(run as RunState));
-  actions.append(skip, deckBtn);
-  wrap.append(grid, actions, hint);
+  actions.append(skip, cont);
+  main.append(actions);
+  body.append(main);
+
+  const side = el('aside', 'reward-side');
+  const relic = run.lastRelic ? content.relics.find((entry) => entry.id === run?.lastRelic) : null;
+  side.innerHTML = `<p class="eyebrow">本次获得</p>
+    <div class="reward-gain"><span>金币</span><strong>+${run.lastGold}</strong></div>
+    <div class="reward-gain"><span>经验</span><strong>+${run.lastExp}</strong></div>
+    <div class="reward-gain"><span>遗物</span><strong>${relic ? relic.name : '无'}</strong></div>
+    <p class="reward-side-note">${relic ? '遗物已自动装备，悬停右上角遗物条可查看效果。' : '本场没有遗物奖励。'}</p>`;
+  body.append(side);
+
+  wrap.append(body);
   root.append(wrap);
 }
 

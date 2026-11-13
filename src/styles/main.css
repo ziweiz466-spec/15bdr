@@ -2050,3 +2050,23 @@ p {
 .relic-chip { padding: 2px 8px; border-radius: 999px; border: 1px solid rgba(201,168,232,0.45); color: #d8c4ee; background: rgba(201,168,232,0.08); white-space: nowrap; }
 .relic-empty { opacity: 0.6; }
 .map-top .relic-strip { max-width: 420px; }
+
+/* reward screen v2 */
+.reward-screen { min-height: 100vh; max-width: 1500px; margin: 0 auto; padding: 26px 32px 30px; display: flex; flex-direction: column; gap: 14px; }
+.reward-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }
+.reward-top h1 { margin: 4px 0 0; }
+.reward-wallet { text-align: right; color: var(--muted); font-size: 12px; }
+.reward-wallet strong { display: block; color: var(--gold); font-size: 28px; }
+.reward-body { display: grid; grid-template-columns: 210px minmax(0, 1fr) 220px; gap: 16px; flex: 1; }
+.reward-team, .reward-side { background: linear-gradient(180deg, #1a2230, #141a24); border: 1px solid var(--line); border-radius: 14px; padding: 16px; align-self: start; }
+.reward-member { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 12px; }
+.reward-member:last-child { border-bottom: 0; }
+.reward-member .letter { width: 20px; height: 20px; }
+.reward-member em { margin-left: auto; font-style: normal; color: var(--muted); font-size: 10px; }
+.reward-main { background: linear-gradient(180deg, #1a2230, #141a24); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+.reward-card.selected { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold), 0 8px 24px rgba(233,187,98,0.18); }
+.reward-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 12px; }
+.reward-gain { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 12px; }
+.reward-gain strong { color: var(--gold); }
+.reward-side-note { margin: 12px 0 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
+@media (max-width: 1100px) { .reward-body { grid-template-columns: 1fr; } }
