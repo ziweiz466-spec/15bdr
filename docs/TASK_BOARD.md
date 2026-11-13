@@ -107,3 +107,9 @@ M1 第一幕可玩原型：战斗核心、战斗 UI、提前奖励、路线图�
 
 - 主菜单/路线图进入；动画速度三档持久化；清除存档；返回来源场景。
 - `ui:check` 覆盖进入、切换极速、返回。
+
+### T-440 自动游玩 MVP（DONE）
+
+- `src/game/autoplay/autoplay.ts`：真实规则跑完第一幕，支持战斗/奖励/事件/休整/商店。
+- `tests/autoplay.test.ts`：10 局摘要与同种子复现；`npm run autoplay`。
+- 文档：`docs/AUTOPLAY.md`。
