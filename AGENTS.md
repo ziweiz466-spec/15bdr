@@ -1,11 +1,11 @@
 # AGENTS.md — 项目长期工作规则
 
 本文件是任何接手的 AI/人类开发者的第一入口。开始工作前必须依次阅读：
-`AGENTS.md` → `docs/ENGINEERING_PRINCIPLES.md` → `docs/CURRENT_STATUS.md` → `docs/TASK_BOARD.md` → `docs/DECISION_LOG.md`。
+`AGENTS.md` → `docs/ENGINEERING_PRINCIPLES.md` → `docs/CURRENT_STATUS.md` → `docs/BASELINE_M1_5.md` → `docs/TASK_BOOK_M2.md` → `docs/DECISION_LOG.md`。
 
 ## 1. 项目定位
 
-- 项目：《灯渊 / Beacon Abyss》（暂定名），单机 Roguelike 卡牌构筑游戏。
+- 项目：《15块组乐队》，单机 Roguelike 卡牌构筑游戏。
 - 交付形态：可在桌面浏览器本地运行的 Web 游戏（Vite 构建的静态站点）。
 - 参考《杀戮尖塔》的**玩法类型**，但世界观、角色、卡牌文本、美术、数值全部原创。
 - 不使用任何来源不明或有版权风险的图片、音频、字体。
@@ -69,6 +69,10 @@ npm run test
 | `docs/DESIGN_BACKLOG.md` | 未采纳/待评估创意 | 收到新想法时 |
 | `docs/MODULE_CONTRACTS.md` | 模块接口 | 接口变化时 |
 | `docs/NIGHTLY_LOG.md` | 每轮工作记录 | 每轮结束 |
+| `docs/BASELINE_M1_5.md` | M1.5 可复现基线与不变量 | 基线变化时 |
+| `docs/TASK_BOOK_M2.md` | M2 规格重构任务书 | 阶段调整时 |
+| `docs/MECHANICS_GAP_2026-11-14.md` | 规格对照与差距结论 | 规格变化时 |
+| `docs/KEYWORDS.md` | 词条定义与展示约定 | 新增词条时 |
 | `docs/BUDGET.md` | 预算观测与估算 | 每轮结束 |
 
 ## 8. 工程原则（与初始化指令同等效力）

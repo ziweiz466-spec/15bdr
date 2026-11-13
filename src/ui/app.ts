@@ -4,8 +4,9 @@
  */
 import { content } from '../content';
 import { earlyWinBonus, endTurn, playBlockReason, playCard, previewScore, resolvePendingDiscard } from '../game/combat/engine';
+import { combatCardView, deckCardView, pendingScore } from '../game/cards/view';
 import type { CombatEvent } from '../game/combat/types';
-import type { CombatState, ScoreBreakdown } from '../game/combat/types';
+import type { CardInstance, CombatState, ScoreBreakdown } from '../game/combat/types';
 import {
   allocateExp,
   availableNodes,
@@ -1220,13 +1221,12 @@ function openDeckModal(run: RunState): void {
 
   const list = el('div', 'deck-list');
   for (const ref of deck) {
-    const def = card(ref.cardId);
-    const upgraded = Boolean(ref.upgraded) || run.upgradedCardIds.includes(ref.cardId);
-    const row = el('div', `deck-row${upgraded ? ' upgraded' : ''}`);
+    const view = deckCardView(run, ref);
+    const row = el('div', `deck-row${view.upgraded ? ' upgraded' : ''}`);
     row.innerHTML = `
-      <span class="reward-color ${def.color}">${COLOR_LABEL[def.color] ?? def.color}</span>
-      <span class="deck-card-name">${def.name}${upgraded ? ' · 强化' : ''}</span>
-      <span class="deck-card-text">${formatCardText(upgraded ? upgradedText(def) : def.text)}</span>
+      <span class="reward-color ${view.color}">${COLOR_LABEL[view.color] ?? view.color}</span>
+      <span class="deck-card-name">${view.name}${view.upgraded ? ' · 强化' : ''}</span>
+      <span class="deck-card-text">${formatCardText(view.text)}</span>
     `;
     list.append(row);
   }
@@ -1585,7 +1585,8 @@ function renderBattle(): void {
 
   const handZone = el('section', 'hand-zone');
   const handHead = el('div', 'hand-head');
-  handHead.innerHTML = `<span>手牌 ${state.hand.length} / ${state.handLimit}</span><span>出牌 ${state.stats.cardsPlayed}${state.maxPlaysPerTurn === null ? '' : ` / ${state.maxPlaysPerTurn}`}</span>`;
+  const pending = pendingScore(state);
+  handHead.innerHTML = `<span>手牌 ${state.hand.length} / ${state.handLimit}</span><span>${pending > 0 ? `待触发：下一张固定分 +${pending} · ` : ''}出牌 ${state.stats.cardsPlayed}${state.maxPlaysPerTurn === null ? '' : ` / ${state.maxPlaysPerTurn}`}</span>`;
   const hand = el('div', 'hand');
   const newDeal = state.turn !== dealTurn || state.enemyId !== dealCombatKey;
   dealTurn = state.turn;
@@ -1609,7 +1610,8 @@ function renderBattle(): void {
     cardButton.classList.add(`color-${def.color}`, `rarity-${def.rarity}`);
     const upgraded = Boolean(inst.upgraded) || state.upgradedCardIds.includes(def.id);
     if (upgraded) cardButton.classList.add('upgraded');
-    const cardBonus = state.cardBonus[inst.uid] ?? 0;
+    const view = combatCardView(state, inst);
+    const cardBonus = view.battleBonus;
     const selectedNeed = selectedDef ? targetDemand(selectedDef) : 0;
     cardButton.innerHTML = `
       <span class="card-cost">${costLabel(def)}</span>
@@ -1619,7 +1621,7 @@ function renderBattle(): void {
       <span class="card-color">${COLOR_LABEL[def.color] ?? def.color}${upgraded ? ' · 强化' : ''}</span>
       <span class="card-name">${def.name}</span>
       ${cardBonus > 0 ? `<span class="card-bonus">本场 +${cardBonus}</span>` : ''}
-      <span class="card-text">${formatCardText(upgraded ? upgradedText(def) : def.text)}</span>
+      <span class="card-text">${formatCardText(view.text)}</span>
     `;
     cardButton.draggable = true;
     cardButton.addEventListener('dragstart', (event) => {
@@ -2446,12 +2448,13 @@ function openPiles(state: CombatState, initial: 'draw' | 'discard' | 'backstage'
       const section = el('section', 'pile-group');
       section.innerHTML = `<h4><span class="mini-color ${color}"></span>${COLOR_LABEL[color] ?? color} · ${bucket.length}</h4>`;
       for (const entry of bucket) {
-        const def = card(entry.cardId);
-        const upgraded = Boolean(entry.upgraded);
-        const row = el('div', `pile-card${upgraded ? ' upgraded' : ''}`);
-        row.dataset.card = entry.cardId;
-        row.innerHTML = `<span class="pile-name">${def.name}${upgraded ? ' · 强化' : ''}</span>
-          <span class="pile-text">${formatCardText(upgraded ? upgradedText(def) : def.text)}</span>`;
+        const view = combatCardView(state, entry as CardInstance);
+        const row = el('div', `pile-card${view.upgraded ? ' upgraded' : ''}`);
+        row.dataset.card = view.cardId;
+        row.innerHTML = `<span class="pile-name">${view.name}${view.upgraded ? ' · 强化' : ''}${
+          view.battleBonus > 0 ? ` · 本场 +${view.battleBonus}` : ''
+        }</span>
+          <span class="pile-text">${formatCardText(view.text)}</span>`;
         section.append(row);
       }
       body.append(section);
