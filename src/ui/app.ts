@@ -205,7 +205,7 @@ export function mountApp(container: HTMLElement): void {
       }
     }
   });
-  renderSetup();
+  renderMenu();
   const scene = new URLSearchParams(window.location.search).get('scene');
   if (scene === 'shop') {
     run = createRun({ seed: 6, bandId: 'b1' });
@@ -228,6 +228,33 @@ export function mountApp(container: HTMLElement): void {
       .map((card) => card.id);
     renderReward();
   }
+}
+
+/** ---- 主菜单 ---- */
+
+function renderMenu(): void {
+  root.innerHTML = '';
+  const wrap = el('main', 'menu-screen');
+  wrap.innerHTML = `
+    <p class="eyebrow">ROGUELIKE DECKBUILDER</p>
+    <h1>15块组乐队</h1>
+    <p class="menu-sub">用十五块钱组一支五人乐队，在六回合内演到目标分。</p>
+    <div class="menu-actions">
+      <button type="button" class="primary" data-action="start">开始游戏</button>
+      <button type="button" class="secondary" data-action="continue">继续游戏</button>
+      <button type="button" class="secondary" data-action="settings">设置</button>
+    </div>
+  `;
+  wrap.querySelector<HTMLButtonElement>('[data-action="start"]')?.addEventListener('click', () => renderSetup());
+  wrap.querySelector<HTMLButtonElement>('[data-action="continue"]')?.addEventListener('click', () => {
+    if (!loadRun(storage)) {
+      toast('没有可继续的存档');
+      return;
+    }
+    resumeRun();
+  });
+  wrap.querySelector<HTMLButtonElement>('[data-action="settings"]')?.addEventListener('click', () => toast('设置尚未开放'));
+  root.append(wrap);
 }
 
 /** ---- 开始界面 ---- */
@@ -462,53 +489,43 @@ function renderMap(): void {
 
   const top = el('header', 'map-top');
   top.innerHTML = `
-    <div class="map-title"><span class="eyebrow">第一章</span><h1>巡演路线</h1></div>
+    <div class="map-title"><span class="eyebrow">第一章 · 城市街区</span><h1>巡演路线</h1></div>
     <div class="map-stats">
-      <span>金币 <strong>${state.gold}</strong></span>
       <span>推进 <strong>${Math.max(0, state.layer + 1)} / ${state.map.length}</strong></span>
-      <span>种子 <strong>${state.seed}</strong></span>
+      <span class="gold">金币 <strong>${state.gold}</strong></span>
+    </div>
+    <div class="map-header-actions">
+      <button type="button" class="secondary" data-action="menu">主菜单</button>
+      <button type="button" class="secondary" data-action="settings">设置</button>
     </div>
   `;
-
-  const body = el('div', 'map-body');
-
-  const chars = state.characterIds.map(character);
-  const team = el('aside', 'map-team');
-  team.innerHTML = `
-    <p class="eyebrow">当前乐队</p>
-    <div class="map-team-chips">
-      ${chars
-        .map(
-          (c) =>
-            `<button type="button" class="map-team-chip" data-team-char="${c.id}" title="Lv${state.levels[c.id] ?? 0} · ${c.passive.text}">
-              <span class="letter">${c.letter}</span><span>${c.displayName}</span><em>Lv${state.levels[c.id] ?? 0}</em>
-            </button>`,
-        )
-        .join('')}
-    </div>
-    <p class="map-team-note">${chars.length} / 5 人 · 点击角色查看详情</p>
-    <div class="map-divider"></div>
-    <p class="eyebrow">当前章节</p>
-    <div class="map-chapter"><strong>01</strong><span>城市街区</span></div>
-    <div class="map-divider"></div>
-    <p class="eyebrow">状态</p>
-    <p class="map-status"><span class="dot"></span>全员可行动</p>
-    <p class="map-hint">经验池 ${state.expPool} · 卡组 ${state.deckCardIds.length} 张</p>
-  `;
-  for (const button of team.querySelectorAll<HTMLButtonElement>('[data-team-char]')) {
-    button.addEventListener('click', () => {
-      const id = button.dataset.teamChar;
-      if (id) openCharacterModal(state, id);
-    });
-  }
+  top.querySelector<HTMLButtonElement>('[data-action="menu"]')?.addEventListener('click', () => renderMenu());
+  top.querySelector<HTMLButtonElement>('[data-action="settings"]')?.addEventListener('click', () => toast('设置尚未开放'));
 
   const board = el('section', 'map-board');
-  const boardHead = el('div', 'map-board-head');
-  boardHead.innerHTML = `<h2>巡演路线</h2><span>由左向右前进 →</span>`;
   const canvas = el('div', 'map-canvas');
   const columns = el('div', 'map-columns');
   const available = new Set(availableNodes(state).map((node) => node.id));
   if (mapSelectedId && !available.has(mapSelectedId)) mapSelectedId = null;
+
+  const choose = (nodeId: string) => {
+    const result = chooseNode(state, nodeId);
+    if (!result.ok) {
+      toast(result.error ?? '无法前往');
+      return;
+    }
+    mapSelectedId = null;
+    persist();
+    if (state.phase === 'battle') {
+      combat = currentCombat(state);
+      renderBattle();
+      return;
+    }
+    if (state.phase === 'event') renderEvent();
+    else if (state.phase === 'rest') renderRest();
+    else if (state.phase === 'shop') renderShop();
+    else renderMap();
+  };
 
   state.map.forEach((layer, layerIndex) => {
     const column = el('div', 'map-col');
@@ -525,8 +542,9 @@ function renderMap(): void {
         nodeEl.classList.add('selectable');
         (nodeEl as HTMLButtonElement).type = 'button';
         if (node.id === mapSelectedId) nodeEl.classList.add('selected');
-        nodeEl.addEventListener('click', () => {
-          mapSelectedId = node.id;
+        nodeEl.addEventListener('click', (event) => {
+          event.stopPropagation();
+          mapSelectedId = mapSelectedId === node.id ? null : node.id;
           renderMap();
         });
       } else {
@@ -535,6 +553,8 @@ function renderMap(): void {
       nodeEl.style.top = `${two ? (index === 0 ? 26 : 70) : 48}%`;
       const known = selectable || layerIndex <= state.layer;
       const enemyName = content.enemies.find((enemy) => enemy.id === node.enemyId)?.name ?? '';
+      const hint = known ? (enemyName || NODE_LABEL[node.kind]) : '继续前进以揭示';
+      nodeEl.title = hint;
       nodeEl.innerHTML = `
         <span class="node-icon">${known ? NODE_ICON[node.kind] : '?'}</span>
         <span class="node-kind">${known ? NODE_LABEL[node.kind] : '未探索'}</span>
@@ -570,34 +590,54 @@ function renderMap(): void {
     }
   }
   canvas.append(svg, columns);
-  board.append(boardHead, canvas);
-  board.append(
-    el('p', 'map-board-note', '分支路线会重新汇合；点击节点查看详情，再确认前往。'),
-  );
-
-  const detail = el('aside', 'map-detail');
-  renderMapDetail(state, detail);
-
-  body.append(team, board, detail);
-
-  const actions = el('footer', 'map-actions');
-  const viewDeck = el('button', 'secondary', '查看卡组') as HTMLButtonElement;
-  viewDeck.type = 'button';
-  viewDeck.dataset.action = 'view-deck';
-  viewDeck.addEventListener('click', () => openDeckModal(state));
-  const quit = el('button', 'secondary', '放弃本局') as HTMLButtonElement;
-  quit.type = 'button';
-  quit.addEventListener('click', () => {
-    clearRun(storage);
-    renderSetup();
+  canvas.addEventListener('click', () => {
+    if (mapSelectedId) {
+      mapSelectedId = null;
+      renderMap();
+    }
   });
-  actions.append(viewDeck, quit);
+  board.append(canvas);
 
-  wrap.append(top, body);
-  if (run.phase === 'map' && run.expPool > 0) {
-    wrap.append(buildExpPanel(run, run.characterIds));
+  const party = el('footer', 'map-party');
+  const chars = state.characterIds.map(character);
+  party.innerHTML = `
+    <div class="map-party-list">
+      ${chars
+        .map(
+          (c) =>
+            `<button type="button" class="party-chip" data-team-char="${c.id}" title="${c.displayName} · Lv${state.levels[c.id] ?? 0} · ${c.passive.text}">
+              <span class="party-avatar">${c.letter}</span>
+              <span class="party-name">${c.displayName}</span>
+              <span class="party-level">Lv${state.levels[c.id] ?? 0}</span>
+            </button>`,
+        )
+        .join('')}
+    </div>
+    <div class="map-party-actions">
+      <button type="button" class="secondary" data-action="view-deck">查看卡组</button>
+      <button type="button" class="primary map-go" data-action="go" ${mapSelectedId ? '' : 'disabled'}>前往该地点</button>
+    </div>
+  `;
+  for (const button of party.querySelectorAll<HTMLButtonElement>('[data-team-char]')) {
+    button.addEventListener('click', () => {
+      const id = button.dataset.teamChar;
+      if (id) openCharacterModal(state, id);
+    });
   }
-  wrap.append(actions);
+  party.querySelector<HTMLButtonElement>('[data-action="view-deck"]')?.addEventListener('click', () => openDeckModal(state));
+  party.querySelector<HTMLButtonElement>('[data-action="go"]')?.addEventListener('click', () => {
+    if (mapSelectedId) choose(mapSelectedId);
+  });
+
+  const selected = mapSelectedId ? state.map.flat().find((node) => node.id === mapSelectedId) : undefined;
+  const status = el('p', 'map-statusline', selected
+    ? `${NODE_LABEL[selected.kind]}${selected.enemyId ? ` · ${content.enemies.find((enemy) => enemy.id === selected.enemyId)?.name ?? ''}` : ''}`
+    : '选择一个地点，然后点「前往该地点」。');
+
+  wrap.append(top, board, status, party);
+  if (state.phase === 'map' && state.expPool > 0) {
+    wrap.append(buildExpPanel(state, state.characterIds));
+  }
   root.append(wrap);
 }
 
@@ -1803,11 +1843,13 @@ function renderReward(): void {
 
   wrap.append(buildExpPanel(run, run.characterIds));
 
+  const ready = run.expPool === 0;
   const grid = el('div', 'reward-grid');
   for (const cardId of run.rewardOptions) {
     const def = card(cardId);
     const button = el('button', 'reward-card') as HTMLButtonElement;
     button.type = 'button';
+    button.disabled = !ready;
     button.dataset.card = cardId;
     button.innerHTML = `
       <span class="reward-color ${def.color}">${COLOR_LABEL[def.color] ?? def.color}</span>
@@ -1824,9 +1866,11 @@ function renderReward(): void {
     grid.append(button);
   }
 
+  const hint = el('p', 'reward-hint', ready ? '经验已分配完，可以选择奖励卡或跳过。' : `还有 ${run.expPool} 点经验未分配，分配完才能继续。`);
   const actions = el('div', 'result-actions');
   const skip = el('button', 'secondary', '跳过（不加卡）') as HTMLButtonElement;
   skip.type = 'button';
+  skip.disabled = !ready;
   skip.addEventListener('click', () => {
     chooseReward(run as RunState, null);
     combat = null;
@@ -1837,7 +1881,7 @@ function renderReward(): void {
   deckBtn.type = 'button';
   deckBtn.addEventListener('click', () => openDeckModal(run as RunState));
   actions.append(skip, deckBtn);
-  wrap.append(grid, actions);
+  wrap.append(grid, actions, hint);
   root.append(wrap);
 }
 

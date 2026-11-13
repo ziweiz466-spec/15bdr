@@ -85,6 +85,8 @@ try {
   await page.evaluate(() => window.localStorage.clear());
   await page.reload({ waitUntil: 'networkidle' });
   check((await page.title()) === '15块组乐队', '页面标题应为《15块组乐队》');
+  await page.locator('.menu-screen').waitFor();
+  await page.getByRole('button', { name: '开始游戏' }).click();
   await page.locator('.char-grid').waitFor();
   check((await page.locator('.char-pick').count()) === 20, '选人界面应有 20 名角色');
   await mkdir('artifacts', { recursive: true });
@@ -104,6 +106,8 @@ try {
 
   await page.getByRole('button', { name: '开始第一幕' }).click();
   await page.locator('.map-screen').waitFor();
+  await delay(200);
+  await page.screenshot({ path: 'artifacts/ui-map.png' });
   await page.getByRole('button', { name: '查看卡组' }).click();
   await page.locator('.deck-panel').waitFor();
   check((await page.locator('.deck-row').count()) > 0, '卡组弹层应列出卡牌');
@@ -111,8 +115,8 @@ try {
   await page.screenshot({ path: 'artifacts/ui-deck.png', fullPage: false });
   await page.locator('.deck-panel').getByRole('button', { name: '关闭' }).click();
   await page.locator('.map-node.selectable').first().click();
-  await page.locator('.map-detail .map-go').waitFor();
-  check((await page.locator('.map-detail').innerText()).includes('目标分'), '右侧应显示节点详情');
+  await page.locator('.map-go').waitFor();
+  check(await page.locator('.map-go').isEnabled(), '选中节点后前往按钮应可用');
   await delay(250);
   await page.screenshot({ path: 'artifacts/ui-map-selected.png' });
   await page.locator('.map-go').click();
@@ -177,9 +181,8 @@ try {
 
   // 刷新页面 → 开始页出现存档 → 继续后手牌与后台保持一致。
   await page.reload({ waitUntil: 'networkidle' });
-  await page.locator('.save-banner').waitFor();
-  check((await page.locator('.save-banner').innerText()).includes('第 1 / 6 层'), '存档应记录第 1 层');
-  await page.getByRole('button', { name: '继续演出' }).click();
+  await page.locator('.menu-screen').waitFor();
+  await page.getByRole('button', { name: '继续游戏' }).click();
   await page.locator('.battle-app').waitFor();
   check(
     (await page.locator('.hand .card').count()) === handAfter,
@@ -229,6 +232,9 @@ try {
   const lossContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const lossPage = await lossContext.newPage();
   await lossPage.goto(URL);
+  await lossPage.locator('.menu-screen').waitFor();
+  await lossPage.getByRole('button', { name: '开始游戏' }).click();
+  await lossPage.locator('.char-grid').waitFor();
   await lossPage.getByRole('button', { name: '整队：第一队' }).click();
   await lossPage.getByRole('button', { name: '开始第一幕' }).click();
   await lossPage.locator('.map-screen').waitFor();

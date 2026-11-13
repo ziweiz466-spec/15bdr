@@ -1207,7 +1207,7 @@ p {
   padding: 10px 14px;
   border-radius: 8px;
   border: 1px solid rgb(255 255 255 / 10%);
-  background: rgb(255 255 255 / 3%);
+  background: #1a2230;
   text-align: left;
   color: var(--text);
 }
@@ -2007,3 +2007,30 @@ p {
 .shop-price { color: var(--gold); font-size: 12px; }
 .shop-buy button { padding: 6px 12px; font-size: 12px; }
 .detail-kind.shop { color: #7fc9a5; border-color: rgba(127,201,165,0.4); }
+
+.reward-hint { margin: 10px 0 0; font-size: 12px; color: var(--muted); }
+.reward-card:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* main menu */
+.menu-screen { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 32px; }
+.menu-screen h1 { font-size: clamp(36px, 6vw, 64px); margin: 4px 0; letter-spacing: 0.06em; }
+.menu-sub { color: var(--muted); margin: 0 0 18px; }
+.menu-actions { display: flex; flex-direction: column; gap: 10px; width: min(300px, 80vw); }
+.menu-actions button { padding: 13px 18px; font-size: 15px; }
+
+/* map v2 */
+.map-screen { grid-template-rows: auto minmax(0, 1fr) auto auto auto; }
+.map-header-actions { display: flex; gap: 8px; align-self: center; }
+.map-board { padding: 12px 16px; }
+.map-canvas { height: 100%; min-height: 320px; }
+.map-statusline { margin: 0; text-align: center; font-size: 12px; color: var(--muted); min-height: 18px; }
+.map-party { display: flex; align-items: center; justify-content: space-between; gap: 14px; background: linear-gradient(180deg, #1d2533, #151a24); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; }
+.map-party-list { display: flex; gap: 8px; flex-wrap: wrap; }
+.party-chip { display: flex; align-items: center; gap: 7px; background: rgba(255,255,255,0.03); border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px 5px 6px; }
+.party-chip:hover { border-color: var(--gold); }
+.party-avatar { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--gold); color: #1a1206; font-weight: 700; font-size: 12px; }
+.party-name { font-size: 12px; }
+.party-level { font-size: 11px; color: var(--muted); }
+.map-party-actions { display: flex; gap: 8px; align-items: center; }
+.map-go { padding: 8px 20px; }
+.map-go:disabled { opacity: 0.4; }
