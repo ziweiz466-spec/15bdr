@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { runAutoAct1, runAutoAct1Batch } from '../src/game/autoplay/autoplay';
 
-const COUNT = Math.max(10, Number(process.env.AUTOPLAY_SEEDS ?? 10));
+const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env;
+const COUNT = Math.max(10, Number(env?.AUTOPLAY_SEEDS ?? 10));
 
 describe('第一幕自动游玩 MVP', () => {
   it(`两种策略各跑 ${COUNT} 局，输出对照且同种子可复现`, () => {
