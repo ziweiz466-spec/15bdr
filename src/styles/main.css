@@ -2124,3 +2124,5 @@ p {
 .relic-claim { display: flex; gap: 8px; margin-top: 12px; }
 .relic-claim button { flex: 1; padding: 8px 10px; font-size: 12px; }
 .char-card.active { border-color: var(--gold); box-shadow: 0 0 0 1px rgba(233,187,98,0.65), 0 8px 26px rgba(233,187,98,0.16); }
+.card-leaving { animation: card-leave 0.16s ease forwards; pointer-events: none; }
+@keyframes card-leave { to { transform: translateY(-26px) scale(0.94); opacity: 0; } }

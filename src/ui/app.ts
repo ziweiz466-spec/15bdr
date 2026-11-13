@@ -1749,10 +1749,14 @@ function playSelected(): void {
   }
   selectedUid = null;
   targets = [];
-  renderBattle();
   persist();
-  if (state.pendingDiscard > 0) openDiscardChooser(state);
-  flashPassives(state, beforeLog);
+  document.querySelector('.hand .card.selected')?.classList.add('card-leaving');
+  const delay = animSpeed === 'turbo' ? 0 : animSpeed === 'fast' ? 90 : 160;
+  window.setTimeout(() => {
+    renderBattle();
+    if (state.pendingDiscard > 0) openDiscardChooser(state);
+    flashPassives(state, beforeLog);
+  }, delay);
 }
 
 /** 先抽牌、后弃牌：弹层让玩家从当前手牌中选择。 */

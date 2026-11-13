@@ -37,7 +37,7 @@ async function playHand(page) {
     await cards.last().click();
     if (await play.isEnabled()) {
       await play.click();
-      await delay(90);
+      await delay(260);
       if ((await page.locator('.discard-panel').count()) > 0) {
         await delay(260);
         await page.screenshot({ path: 'artifacts/ui-discard.png' });
@@ -50,7 +50,7 @@ async function playHand(page) {
       await cards.first().click();
       if (await play.isEnabled()) {
         await play.click();
-        await delay(90);
+        await delay(260);
         continue;
       }
     }
@@ -181,7 +181,7 @@ try {
   check(targetIndex >= 0, '应能找到一张非强化的牌作为投入目标');
   await cards.nth(targetIndex).click();
   await page.getByRole('button', { name: '打出卡牌' }).click();
-  await delay(160);
+  await delay(300);
   check(
     (await page.locator('.backstage-zone .mini-card').count()) === 1,
     '基础投入后后台应有 1 张牌',
@@ -191,7 +191,7 @@ try {
   check((await boostNow.locator('.card-cost').innerText()).startsWith('弃后台'), '基础强化应显示弃后台费用');
   await boostNow.click();
   await page.getByRole('button', { name: '打出卡牌' }).click();
-  await delay(160);
+  await delay(300);
   check((await page.locator('.backstage-zone .mini-card').count()) === 0, '支付后后台费用牌应被弃置');
   const handAfter = await page.locator('.hand .card').count();
   check(handAfter < handBefore - 1, `出牌后手牌应减少，实际 ${handAfter}`);
