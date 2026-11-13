@@ -334,3 +334,10 @@ export function mountApp(container: HTMLElement): void;
 - `CardRef{ uid, cardId, upgraded? }` 存在于 `RunState.deck`；`deckCardIds` 仅作兼容镜像。
 - 战斗 `CardInstance.upgraded` 由卡组实例传入；`playCard` 优先按实例判断强化。
 - `SAVE_VERSION=2`；读取 v1 时把 `upgradedCardIds` 迁移为实例标记。
+
+### 奖励防重（src/game/run/run.ts）
+
+- `settleBattle` 只在 `phase=battle` 且战斗胜利时结算一次；重复调用不重复发金币。
+- `chooseReward` 在 `phase!=reward` 时直接返回；奖励候选清空后不能再次领取。
+- `claimRelic(take)` 清空 `pendingRelic`；重复调用不再加入遗物。
+- 存档保存 `pendingRelic/relicResolved`，旧档缺失时补默认值。
