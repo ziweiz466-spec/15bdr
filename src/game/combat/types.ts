@@ -133,8 +133,11 @@ export interface CombatConfig {
 }
 
 export interface PlayOptions {
-  /** 费用/效果需要选择的手牌 uid；缺省时自动取最前面的合法牌。 */
+  /** 费用支付：需要从手牌置入后台的 uid。 */
+  costUids?: string[];
+  /** 效果需要置入后台的手牌 uid；缺省时自动取最前面的合法牌。 */
   moveUids?: string[];
+  /** 效果需要弃掉的手牌 uid；缺省时自动取最前面的合法牌。 */
   discardUids?: string[];
 }
 

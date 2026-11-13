@@ -896,7 +896,7 @@ export function playCard(
     const candidates = state.hand
       .filter((item) => item.uid !== uid)
       .map((item) => item.uid);
-    const chosen = (options.moveUids ?? candidates).filter((id) => candidates.includes(id));
+    const chosen = (options.costUids ?? options.moveUids ?? candidates).filter((id) => candidates.includes(id));
     for (const costUid of chosen.slice(0, def.cost.count)) {
       if (moveToBackstage(state, costUid)) local.moved = true;
     }

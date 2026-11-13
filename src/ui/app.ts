@@ -759,6 +759,23 @@ function moveCost(def: CardDef): number {
   return def.cost.kind === 'moveHandToBackstage' ? def.cost.count : 0;
 }
 
+/** 这张牌需要玩家指定多少张其他手牌（费用 + 置入后台 + 弃牌）。 */
+function targetDemand(def: CardDef): number {
+  const effects = def.effects.reduce(
+    (sum, effect) =>
+      sum +
+      (effect.kind === 'moveToBackstage'
+        ? effect.count
+        : effect.kind === 'discard'
+          ? effect.count
+          : effect.kind === 'discardThenDrawSame'
+            ? effect.max
+            : 0),
+    0,
+  );
+  return moveCost(def) + effects;
+}
+
 function costLabel(def: CardDef): string {
   return def.cost.kind === 'moveHandToBackstage' ? `移${def.cost.count}` : '—';
 }
@@ -774,11 +791,11 @@ function onHandClick(uid: string): void {
   if (selectedUid) {
     const selectedCard = combat.hand.find((item) => item.uid === selectedUid);
     const def = selectedCard ? card(selectedCard.cardId) : null;
-    const need = def ? moveCost(def) : 0;
+    const need = def ? targetDemand(def) : 0;
     if (need > 0 && !targets.includes(uid)) {
       const chosen = targets.filter((t) => t !== selectedUid);
       if (chosen.length >= need) {
-        toast(`这张牌只需要 ${need} 张手牌作为费用`);
+        toast(`这张牌需要 ${need} 张其他手牌作为目标`);
         return;
       }
       targets = [...targets, uid];
@@ -804,11 +821,26 @@ function playSelected(): void {
   const selected = state.hand.find((item) => item.uid === uid);
   const def = selected ? card(selected.cardId) : null;
   const need = def ? moveCost(def) : 0;
-  if (need > 0 && targets.filter((t) => t !== uid).length < need) {
-    toast(`需要先选择 ${need} 张其他手牌作为费用`);
+  const effectMoves = def
+    ? def.effects.reduce((sum, effect) => sum + (effect.kind === 'moveToBackstage' ? effect.count : 0), 0)
+    : 0;
+  const effectDiscards = def
+    ? def.effects.reduce(
+        (sum, effect) =>
+          sum +
+          (effect.kind === 'discard' ? effect.count : effect.kind === 'discardThenDrawSame' ? effect.max : 0),
+        0,
+      )
+    : 0;
+  const required = need + effectMoves + effectDiscards;
+  if (required > 0 && targets.filter((t) => t !== uid).length < required) {
+    toast(`需要先选择 ${required} 张其他手牌作为费用/效果目标`);
     return;
   }
-  const result = playCard(state, uid, { moveUids: targets });
+  const costUids = targets.slice(0, need);
+  const moveUids = targets.slice(need, need + effectMoves);
+  const discardUids = targets.slice(need + effectMoves, required);
+  const result = playCard(state, uid, { costUids, moveUids, discardUids });
   if (!result.ok) {
     toast(result.error ?? '无法打出');
     return;
