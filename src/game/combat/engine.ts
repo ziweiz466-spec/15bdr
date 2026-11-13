@@ -146,6 +146,7 @@ export function createCombat(config: CombatConfig): CombatState {
     handLimit: config.handLimit ?? PLAYER_HAND_LIMIT,
     maxPlaysPerTurn: config.maxPlaysPerTurn === undefined ? null : config.maxPlaysPerTurn,
     levels: config.levels ?? {},
+    passiveOverrides: config.passiveOverrides ?? {},
     relics: config.relics ?? [],
     log: [],
   events: [],
@@ -697,11 +698,15 @@ interface TriggerPayload {
   cardId?: string;
 }
 
+function passiveOf(state: CombatState, char: CharacterDef): PassiveDef {
+  return state.passiveOverrides[char.id] ?? char.passive;
+}
+
 function dispatch(state: CombatState, event: TriggerEvent, payload: TriggerPayload): void {
   applyRelicTrigger(state, event, payload);
   for (const char of combatCharacters(state)) {
     if ((state.levels[char.id] ?? 0) < 1) continue;
-    const passive = char.passive;
+    const passive = passiveOf(state, char);
     if (!passiveMatches(passive, event, payload)) continue;
     if (passive.oncePerTurn && state.onceFlags[passive.id]) continue;
     if (passive.oncePerTurn) state.onceFlags[passive.id] = true;
@@ -910,7 +915,7 @@ function settle(state: CombatState): void {
   // 先结算角色被动（左→右）。
   for (const char of chars) {
     if ((state.levels[char.id] ?? 0) < 1) continue;
-    const passive = char.passive;
+    const passive = passiveOf(state, char);
     if (passive.trigger !== 'onScoreSettlement') continue;
     const local: LocalContext = { moved: false, released: false, ownerId: char.id };
     const applicable = passive.effects.filter(

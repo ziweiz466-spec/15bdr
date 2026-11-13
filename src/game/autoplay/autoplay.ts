@@ -2,7 +2,7 @@
  * 第一幕自动游玩（MVP）：从组队开始，用真实规则完整跑一局。
  * 只用于测试与数值观测，不写入正式存档，不修改游戏结果。
  */
-import { createRun, availableNodes, chooseNode, currentCombat, settleBattle, chooseReward, allocateExp, claimRelic } from '../run/run';
+import { createRun, availableNodes, chooseNode, currentCombat, settleBattle, chooseReward, allocateExp, claimRelic, chooseLv2Card, chooseLv3Option } from '../run/run';
 import type { RunState } from '../run/types';
 import { canPlay, playCard, endTurn, resolvePendingDiscard, resolvePendingRecover, resolvePendingMove } from '../combat/engine';
 import type { PlayOptions } from '../combat/types';
@@ -175,10 +175,26 @@ function bestRewardCard(state: RunState): string | null {
   return options[0]?.id ?? null;
 }
 
+function handleLevelUp(state: RunState): void {
+  const pending = state.pendingLevel;
+  if (!pending) return;
+  const char = content.characters.find((item) => item.id === pending.characterId);
+  if (!char) throw new Error('升级角色不存在');
+  if (pending.level === 2) {
+    const cardId = char.lv2Cards?.[0];
+    if (!cardId) throw new Error('角色缺少 LV2 专属卡');
+    if (!chooseLv2Card(state, cardId).ok) throw new Error('选择 LV2 卡失败');
+    return;
+  }
+  const optionId = char.lv3Options?.[0]?.id;
+  if (!optionId) throw new Error('角色缺少 LV3 选项');
+  if (!chooseLv3Option(state, optionId).ok) throw new Error('选择 LV3 失败');
+}
+
 function handleReward(state: RunState, policy: AutoPolicy): string | undefined {
   if (state.pendingRelic) claimRelic(state, true);
   let expGuard = 0;
-  while (state.expPool > 0 && expGuard++ < 40) {
+  while (state.phase === 'reward' && state.expPool > 0 && expGuard++ < 40) {
     const order =
       policy === 'conservative'
         ? [...state.characterIds].sort((a, b) => (state.charExp[b] ?? 0) - (state.charExp[a] ?? 0))
@@ -188,6 +204,7 @@ function handleReward(state: RunState, policy: AutoPolicy): string | undefined {
     const result = allocateExp(state, target, 1);
     if (!result.ok) return result.error;
   }
+  if (state.phase !== 'reward') return undefined;
   chooseReward(state, bestRewardCard(state));
   return undefined;
 }
@@ -306,6 +323,8 @@ export function runAutoAct1(options: AutoRunOptions): AutoRunReport {
       } else if (state.phase === 'reward') {
         const error = handleReward(state, policy);
         if (error) throw new Error(error);
+      } else if (state.phase === 'levelup') {
+        handleLevelUp(state);
       } else if (state.phase === 'event') {
         const error = handleEvent(state);
         if (error) throw new Error(error);

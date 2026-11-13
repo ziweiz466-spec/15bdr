@@ -385,6 +385,17 @@ try {
   await upPage.getByRole('button', { name: '取消' }).click();
   await upPage.close();
 
+  const lvContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const lvPage = await lvContext.newPage();
+  await lvPage.goto(URL + '?scene=levelup');
+  await lvPage.locator('.levelup-screen').waitFor();
+  check((await lvPage.locator('.levelup-card').count()) === 3, 'Lv2 应显示三张专属卡');
+  await delay(200);
+  await lvPage.screenshot({ path: 'artifacts/ui-levelup.png' });
+  await lvPage.locator('.levelup-card').first().click();
+  await lvPage.locator('.map-screen').waitFor();
+  await lvPage.close();
+
   const eventContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const eventPage = await eventContext.newPage();
   await eventPage.goto(URL + '?scene=event');

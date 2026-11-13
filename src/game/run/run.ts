@@ -41,6 +41,11 @@ function combatSeed(run: RunState): number {
 }
 
 function entryCombat(run: RunState, node: MapNode): CombatState {
+  const passiveOverrides: Record<string, NonNullable<ReturnType<typeof resolveLv3Passive>>> = {};
+  for (const charId of run.characterIds) {
+    const passive = resolveLv3Passive(run, charId);
+    if (passive) passiveOverrides[charId] = passive;
+  }
   return createCombat({
     seed: combatSeed(run),
     bandId: run.bandId,
@@ -49,6 +54,7 @@ function entryCombat(run: RunState, node: MapNode): CombatState {
     deck: run.deck.map((ref) => ({ ...ref })),
     deckCardIds: [...run.deckCardIds],
     levels: { ...run.levels },
+    passiveOverrides,
     relics: [...run.relics],
     upgradedCardIds: [...run.upgradedCardIds],
   });
@@ -70,6 +76,10 @@ export function createRun(config: RunConfig): RunState {
     gold: 0,
     expPool: 0,
     charExp: {},
+    lv2Chosen: [],
+    lv3Chosen: {},
+    pendingLevel: null,
+    levelupFrom: null,
     levels: {},
     deck,
     deckCardIds,
@@ -242,7 +252,73 @@ export function allocateExp(
   run.charExp[charId] = next;
   run.levels[charId] = levelForExp(next);
   run.expPool -= next - current;
+  queueLevelChoice(run, charId);
   return { ok: true };
+}
+
+/** 经验达到 2/3 级门槛时，排队一次升级选择。 */
+function queueLevelChoice(run: RunState, charId: string): void {
+  if (run.pendingLevel) return;
+  const char = charactersByIds([charId])[0];
+  const level = levelForExp(run.charExp[charId] ?? 0);
+  if (level >= 2 && char?.lv2Cards?.length && !run.lv2Chosen.includes(charId)) {
+    run.pendingLevel = { characterId: charId, level: 2 };
+  } else if (level >= 3 && char?.lv3Options?.length && !run.lv3Chosen[charId]) {
+    run.pendingLevel = { characterId: charId, level: 3 };
+  }
+  if (run.pendingLevel) {
+    run.levelupFrom =
+      run.phase === 'reward' || run.phase === 'rest' || run.phase === 'event' ? run.phase : null;
+    run.phase = 'levelup';
+  }
+}
+
+/** LV2 三选一：把选中的专属卡加入卡组。 */
+export function chooseLv2Card(run: RunState, cardId: string): { ok: boolean; error?: string } {
+  const pending = run.pendingLevel;
+  if (!pending || pending.level !== 2) return { ok: false, error: '当前没有待选的 LV2 奖励' };
+  const char = charactersByIds([pending.characterId])[0];
+  if (!char?.lv2Cards?.includes(cardId)) return { ok: false, error: '这张卡不属于该角色' };
+  if (run.lv2Chosen.includes(pending.characterId)) return { ok: false, error: '已经选过 LV2 卡' };
+  run.deck.push({ uid: `r${run.uidSeq++}`, cardId });
+  run.deckCardIds.push(cardId);
+  run.lv2Chosen.push(pending.characterId);
+  finishLevelChoice(run);
+  return { ok: true };
+}
+
+/** LV3 二选一：记录被动升级选项，战斗开始时替换基础被动。 */
+export function chooseLv3Option(run: RunState, optionId: string): { ok: boolean; error?: string } {
+  const pending = run.pendingLevel;
+  if (!pending || pending.level !== 3) return { ok: false, error: '当前没有待选的 LV3 奖励' };
+  const char = charactersByIds([pending.characterId])[0];
+  if (!char?.lv3Options?.some((option) => option.id === optionId)) {
+    return { ok: false, error: '这个升级不属于该角色' };
+  }
+  run.lv3Chosen[pending.characterId] = optionId;
+  finishLevelChoice(run);
+  return { ok: true };
+}
+
+function finishLevelChoice(run: RunState): void {
+  const from = run.levelupFrom;
+  run.pendingLevel = null;
+  run.levelupFrom = null;
+  run.phase = from ?? 'map';
+  // 若经验已经越过下一档，继续排队下一次选择。
+  for (const charId of run.characterIds) {
+    if (!run.pendingLevel) queueLevelChoice(run, charId);
+  }
+}
+
+export function resolveLv3Passive(
+  run: RunState,
+  characterId: string,
+): import('../data/types').PassiveDef | undefined {
+  const optionId = run.lv3Chosen[characterId];
+  if (!optionId) return undefined;
+  return charactersByIds([characterId])[0]?.lv3Options?.find((option) => option.id === optionId)
+    ?.passive;
 }
 
 /** 便捷封装：出牌并同步战斗结果。 */

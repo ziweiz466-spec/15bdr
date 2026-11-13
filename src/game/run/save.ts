@@ -79,12 +79,16 @@ export function deserializeRun(raw: string): { run: RunState; savedAt: number } 
       ...(legacy.has(cardId) ? { upgraded: true } : {}),
     }));
   }
-  if (!['map', 'battle', 'reward', 'event', 'rest', 'shop', 'won', 'lost'].includes(saved.phase)) {
+  if (!['map', 'battle', 'reward', 'event', 'rest', 'shop', 'levelup', 'won', 'lost'].includes(saved.phase)) {
     throw new SaveError('存档阶段不合法');
   }
   if (!saved.event) saved.event = null;
   if (!saved.rest) saved.rest = null;
   if (!saved.shop) saved.shop = null;
+  if (!Array.isArray(saved.lv2Chosen)) saved.lv2Chosen = [];
+  if (!saved.lv3Chosen || typeof saved.lv3Chosen !== 'object') saved.lv3Chosen = {};
+  if (saved.pendingLevel === undefined) saved.pendingLevel = null;
+  if (saved.levelupFrom === undefined) saved.levelupFrom = null;
   if (!Array.isArray(saved.upgradedCardIds)) saved.upgradedCardIds = [];
   if (saved.pendingRelic === undefined) saved.pendingRelic = null;
   if (typeof saved.relicResolved !== 'boolean') saved.relicResolved = true;

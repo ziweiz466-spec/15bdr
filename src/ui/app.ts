@@ -13,6 +13,8 @@ import {
   chooseNode,
   chooseReward,
   claimRelic,
+  chooseLv2Card,
+  chooseLv3Option,
   createRun,
   currentCombat,
   currentNode,
@@ -189,6 +191,7 @@ function resumeRun(): void {
   else if (saved.phase === 'event') renderEvent();
   else if (saved.phase === 'rest') renderRest();
   else if (saved.phase === 'shop') renderShop();
+  else if (saved.phase === 'levelup') renderLevelUp();
   else renderResult();
 }
 
@@ -219,6 +222,13 @@ export function mountApp(container: HTMLElement): void {
   });
   renderMenu();
   const scene = new URLSearchParams(window.location.search).get('scene');
+  if (scene === 'levelup') {
+    run = createRun({ seed: 6, bandId: 'b5', characterIds: fillDraftWithBand('b5') });
+    run.phase = 'levelup';
+    run.pendingLevel = { characterId: 'b5-a', level: 2 };
+    run.levelupFrom = 'map';
+    renderLevelUp();
+  }
   if (scene === 'shop') {
     run = createRun({ seed: 6, bandId: 'b1' });
     run.gold = 200;
@@ -1342,6 +1352,77 @@ function nextThreats(e: ReturnType<typeof enemy>, nextTurn: number): string[] {
   return parts;
 }
 
+/** 升级选择：Lv2 三选一专属卡，Lv3 二选一被动。 */
+function renderLevelUp(): void {
+  if (!run) {
+    renderMenu();
+    return;
+  }
+  const pending = run.pendingLevel;
+  if (!pending) {
+    if (run.phase === 'map') renderMap();
+    else renderReward();
+    return;
+  }
+  const char = charById.get(pending.characterId);
+  root.innerHTML = '';
+  const wrap = el('main', 'levelup-screen');
+  const head = el('div', 'levelup-head');
+  head.innerHTML = `<p class="eyebrow">乐队成长 · ${pending.level === 2 ? 'LV2' : 'LV3'}</p>
+    <h1>${char?.displayName ?? pending.characterId} 的${pending.level === 2 ? '新曲' : '进阶'}</h1>
+    <p>${pending.level === 2 ? '从三张专属卡中选择一张，加入本局卡组。' : '从两个被动升级中选择一个，替换基础被动。'}</p>`;
+  wrap.append(head);
+
+  if (pending.level === 2) {
+    const grid = el('div', 'levelup-grid');
+    for (const cardId of char?.lv2Cards ?? []) {
+      const def = card(cardId);
+      const button = el('button', 'levelup-card') as HTMLButtonElement;
+      button.type = 'button';
+      button.innerHTML = `<span class="color-tag ${def.color}">${COLOR_LABEL[def.color] ?? def.color}</span>
+        <strong>${def.name}</strong>
+        <span class="levelup-text">${formatCardText(def.text)}</span>
+        <span class="levelup-take">选择这张</span>`;
+      button.addEventListener('click', () => {
+        const result = chooseLv2Card(run!, cardId);
+        if (!result.ok) return toast(result.error ?? '无法选择');
+        persist();
+        afterLevelChoice();
+      });
+      grid.append(button);
+    }
+    wrap.append(grid);
+  } else {
+    const grid = el('div', 'levelup-grid two');
+    for (const option of char?.lv3Options ?? []) {
+      const button = el('button', 'levelup-card') as HTMLButtonElement;
+      button.type = 'button';
+      button.innerHTML = `<strong>${option.name}</strong>
+        <span class="levelup-text">${option.description}<br />${formatCardText(option.passive.text)}</span>
+        <span class="levelup-take">选择这个升级</span>`;
+      button.addEventListener('click', () => {
+        const result = chooseLv3Option(run!, option.id);
+        if (!result.ok) return toast(result.error ?? '无法选择');
+        persist();
+        afterLevelChoice();
+      });
+      grid.append(button);
+    }
+    wrap.append(grid);
+  }
+  root.append(wrap);
+}
+
+function afterLevelChoice(): void {
+  if (!run) return renderMenu();
+  if (run.phase === 'levelup') return renderLevelUp();
+  const from = run.phase;
+  if (from === 'map') renderMap();
+  else if (from === 'rest') renderRest();
+  else if (from === 'event') renderEvent();
+  else renderReward();
+}
+
 function renderShop(): void {
   const state = run;
   if (!state || state.phase !== 'shop' || !state.shop) return;
@@ -2363,6 +2444,10 @@ function buildExpPanel(
         const levelAfter = levelForExp(run.charExp[charId] ?? 0);
         if (levelAfter > levelBefore) toast(`${char.displayName} 升到 Lv${levelAfter}`);
         persist();
+        if (run.phase === 'levelup') {
+          renderLevelUp();
+          return;
+        }
         if (onChange) onChange();
         else if (run.phase === 'map') renderMap();
         else renderReward();

@@ -12,6 +12,7 @@ import {
 import { createRun, currentCombat, runPlayCard, runEndTurn, availableNodes, chooseNode } from '../src/game/run/run';
 import { canPlay } from '../src/game/combat/engine';
 import { rngFromState } from '../src/core/rng';
+import { fillDraftWithBand } from '../src/game/draft/draft';
 
 function startFirst(run: ReturnType<typeof createRun>): void {
   const node = availableNodes(run)[0];
@@ -117,5 +118,16 @@ describe('单局存档', () => {
     const loaded = deserializeRun(JSON.stringify(raw)).run;
     expect(loaded.characterIds).toEqual(expected);
     expect(currentCombat(loaded).characterIds).toEqual(expected);
+  });
+
+  it('levelup 阶段可存档续接', () => {
+    const run = createRun({ seed: 6, bandId: 'b5', characterIds: fillDraftWithBand('b5') });
+    run.phase = 'levelup';
+    run.pendingLevel = { characterId: 'b5-a', level: 2 };
+    run.levelupFrom = 'map';
+    const loaded = deserializeRun(serializeRun(run));
+    expect(loaded?.run.phase).toBe('levelup');
+    expect(loaded?.run.pendingLevel).toEqual({ characterId: 'b5-a', level: 2 });
+    expect(loaded?.run.levelupFrom).toBe('map');
   });
 });

@@ -9,7 +9,7 @@ export type Color = 'red' | 'yellow' | 'blue';
 /** 卡牌颜色；无色牌不进入正常构筑的颜色统计。 */
 export type CardColor = Color | 'colorless';
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'legendary';
-export type BandId = 'b1' | 'b2' | 'b3' | 'b4';
+export type BandId = 'b1' | 'b2' | 'b3' | 'b4' | 'b5' | 'b6' | 'b7';
 
 /** 战斗内条件。所有条件只读当前回合的战斗状态。 */
 export type Condition =

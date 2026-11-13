@@ -1,7 +1,7 @@
 /**
  * 战斗状态类型。全部可 JSON 序列化，便于存档与测试复现。
  */
-import type { BandId, CardRef, CardColor, Color } from '../data/types';
+import type { BandId, CardRef, CardColor, Color, PassiveDef } from '../data/types';
 import type { RngState } from '../../core/rng';
 
 export type CombatPhase = 'player' | 'settling' | 'won' | 'lost';
@@ -186,6 +186,8 @@ export interface CombatState {
   /** null 表示不限出牌数。 */
   maxPlaysPerTurn: number | null;
   levels: Record<string, number>;
+  /** 角色 id → LV3 替换后的被动。 */
+  passiveOverrides: Record<string, PassiveDef>;
   relics: string[];
   log: string[];
   /** 本次演奏的结构化数值事件，回合开始时清空。 */
@@ -216,6 +218,8 @@ export interface CombatConfig {
   /** 覆盖初始卡组（含实例 uid 与强化状态）。 */
   deck?: CardRef[];
   levels?: Record<string, number>;
+  /** LV3 被动覆盖：角色 id → 替换被动。 */
+  passiveOverrides?: Record<string, PassiveDef>;
   relics?: string[];
   upgradedCardIds?: string[];
   drawPerTurn?: number;

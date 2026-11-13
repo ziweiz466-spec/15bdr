@@ -6,7 +6,7 @@ import type { BandId, CardRef } from '../data/types';
 import type { CombatState } from '../combat/types';
 import type { MapNode } from './map';
 
-export type RunPhase = 'map' | 'battle' | 'reward' | 'event' | 'rest' | 'shop' | 'won' | 'lost';
+export type RunPhase = 'map' | 'battle' | 'reward' | 'event' | 'rest' | 'shop' | 'levelup' | 'won' | 'lost';
 
 export type EventStage = 'choice' | 'pickCard' | 'pickCharacter' | 'pickRemove' | 'allocate' | 'result';
 
@@ -66,6 +66,14 @@ export interface RunState {
   expPool: number;
   /** 角色 id → 已分配经验（累计）。 */
   charExp: Record<string, number>;
+  /** 已选过 LV2 专属卡的角色。 */
+  lv2Chosen: string[];
+  /** 角色 id → 已选 LV3 选项 id。 */
+  lv3Chosen: Record<string, string>;
+  /** 升级时待选择；选择完成后清空。 */
+  pendingLevel: { characterId: string; level: 2 | 3 } | null;
+  /** 升级选择结束后回到的界面。 */
+  levelupFrom: 'reward' | 'rest' | 'event' | 'map' | null;
   /** 角色 id → 基础分加成（等级 - 1）。 */
   levels: Record<string, number>;
   /** 当前卡组（实例；uid 整局唯一，强化按实例记录）。 */
