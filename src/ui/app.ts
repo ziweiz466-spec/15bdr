@@ -3,7 +3,7 @@
  * 布局参考 docs/UI_DESIGN.md。
  */
 import { content } from '../content';
-import { earlyWinBonus, endTurn, playCard } from '../game/combat/engine';
+import { earlyWinBonus, endTurn, playCard, previewScore } from '../game/combat/engine';
 import type { CombatState, ScoreBreakdown } from '../game/combat/types';
 import {
   allocateExp,
@@ -79,6 +79,17 @@ function enemy(id: string): EnemyDef {
   const found = enemyById.get(id);
   if (!found) throw new Error(`未知敌人 ${id}`);
   return found;
+}
+
+/** 卡面文本：颜色词按对应颜色显示，数值高亮。 */
+function formatCardText(text: string): string {
+  const escaped = text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+  return escaped
+    .replace(/([红黄蓝])(?=色|卡|牌|基础|调度|熟练|打磨|积累|练习)/g, '<span class="word-$1">$1</span>')
+    .replace(/([+\-×]\d+(?:\.\d+)?|\d+(?:\.\d+)?)/g, '<span class="num">$1</span>');
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(
@@ -488,7 +499,7 @@ function openDeckModal(run: RunState): void {
     row.innerHTML = `
       <span class="reward-color ${def.color}">${COLOR_LABEL[def.color] ?? def.color}</span>
       <span class="deck-card-name">${def.name}${count > 1 ? ` ×${count}` : ''}</span>
-      <span class="deck-card-text">${def.text}</span>
+      <span class="deck-card-text">${formatCardText(def.text)}</span>
     `;
     list.append(row);
   }
@@ -594,10 +605,11 @@ function renderBattle(): void {
   }
   const pool = state.scoreCard + state.scorePassive - state.scorePenalty;
   const independent = state.multipliers.reduce((product, value) => product * value, 1);
+  const preview = previewScore(state);
   const hint = el('p', 'score-hint');
-  hint.innerHTML = `本回合加算池 <strong>${pool}</strong> · 基础倍率 <strong>×${state.baseMultiplier.toFixed(1)}</strong> · 独立倍率 <strong>${
+  hint.innerHTML = `本次加算 <strong>${pool}</strong> · 倍率 <strong>×${state.baseMultiplier.toFixed(1)}</strong> · 额外乘算 <strong>${
     state.multipliers.length ? `×${independent.toFixed(2)}` : '无'
-  }</strong>`;
+  }</strong> · 预计本次 <strong class="score-preview">${preview.total}</strong>`;
   board.append(hint);
 
   // 中央舞台
@@ -662,7 +674,7 @@ function renderBattle(): void {
       <span class="card-cost">${costLabel(def)}</span>
       <span class="card-color">${COLOR_LABEL[def.color] ?? def.color}</span>
       <span class="card-name">${def.name}</span>
-      <span class="card-text">${def.text}</span>
+      <span class="card-text">${formatCardText(def.text)}</span>
     `;
     cardButton.addEventListener('click', () => onHandClick(inst.uid));
     hand.append(cardButton);
@@ -1038,7 +1050,7 @@ function renderReward(): void {
       <span class="reward-color ${def.color}">${COLOR_LABEL[def.color] ?? def.color}</span>
       <span class="reward-name">${def.name}</span>
       <span class="reward-rarity">${def.rarity === 'common' ? '普通' : '罕见'}</span>
-      <span class="reward-text">${def.text}</span>
+      <span class="reward-text">${formatCardText(def.text)}</span>
     `;
     button.addEventListener('click', () => {
       chooseReward(run as RunState, cardId);

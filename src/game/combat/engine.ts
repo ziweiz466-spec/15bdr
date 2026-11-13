@@ -947,6 +947,22 @@ export function playCard(
   return { ok: true };
 }
 
+/** 只读：按当前状态估算本次演奏得分（不触发被动、不写状态）。 */
+export function previewScore(state: CombatState): {
+  total: number;
+  base: number;
+  addPool: number;
+} {
+  const chars = combatCharacters(state);
+  const base = chars.reduce(
+    (sum, char) => sum + char.baseScore + (state.levels[char.id] ?? 0) + (state.heroBonus[char.id] ?? 0),
+    0,
+  );
+  const addPool = Math.max(0, base + state.scoreCard + state.scorePassive - state.scorePenalty);
+  const product = state.multipliers.reduce((acc, value) => acc * value, 1);
+  return { total: Math.floor(addPool * state.baseMultiplier * product), base, addPool };
+}
+
 /** ---- 只读视图 ---- */
 
 export function getCombatView(state: CombatState): CombatView {
