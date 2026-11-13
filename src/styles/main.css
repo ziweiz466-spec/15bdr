@@ -2034,3 +2034,13 @@ p {
 .map-party-actions { display: flex; gap: 8px; align-items: center; }
 .map-go { padding: 8px 20px; }
 .map-go:disabled { opacity: 0.4; }
+
+/* settings */
+.settings-screen { max-width: 760px; margin: 0 auto; }
+.settings-list { display: flex; flex-direction: column; gap: 12px; margin: 22px 0; width: 100%; }
+.settings-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; background: rgba(255,255,255,0.03); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+.settings-row strong { display: block; margin-bottom: 4px; }
+.settings-row p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.segmented { display: flex; gap: 6px; }
+.segmented button { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--muted); }
+.segmented button.active { border-color: var(--gold); color: var(--gold); background: rgba(233,187,98,0.1); }

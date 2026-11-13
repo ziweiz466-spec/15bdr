@@ -253,7 +253,68 @@ function renderMenu(): void {
     }
     resumeRun();
   });
-  wrap.querySelector<HTMLButtonElement>('[data-action="settings"]')?.addEventListener('click', () => toast('设置尚未开放'));
+  wrap.querySelector<HTMLButtonElement>('[data-action="settings"]')?.addEventListener('click', () => renderSettings(false));
+  root.append(wrap);
+}
+
+/** ---- 设置 ---- */
+
+type AnimSpeed = 'normal' | 'fast' | 'turbo';
+
+const ANIM_SPEED_LABEL: Record<AnimSpeed, string> = {
+  normal: '正常',
+  fast: '快速',
+  turbo: '极速',
+};
+
+function readAnimSpeed(): AnimSpeed {
+  const saved = window.localStorage.getItem('fifteen-yuan-band.anim');
+  return saved === 'fast' || saved === 'turbo' ? saved : 'normal';
+}
+
+let animSpeed: AnimSpeed = readAnimSpeed();
+
+function renderSettings(fromRun: boolean): void {
+  root.innerHTML = '';
+  const wrap = el('main', 'menu-screen settings-screen');
+  wrap.innerHTML = `
+    <p class="eyebrow">设置</p>
+    <h1>演出偏好</h1>
+    <div class="settings-list">
+      <div class="settings-row">
+        <div><strong>动画速度</strong><p>影响得分滚动与结算逐条反馈的速度；暂不影响规则。</p></div>
+        <div class="segmented">${(['normal', 'fast', 'turbo'] as AnimSpeed[])
+          .map(
+            (speed) =>
+              `<button type="button" data-speed="${speed}" class="${speed === animSpeed ? 'active' : ''}">${ANIM_SPEED_LABEL[speed]}</button>`,
+          )
+          .join('')}</div>
+      </div>
+      <div class="settings-row">
+        <div><strong>本局存档</strong><p>${fromRun ? '当前进度已自动保存。清除后无法恢复。' : '没有进行中的演出时无需清除。'}</p></div>
+        <button type="button" class="secondary" data-action="clear">清除存档</button>
+      </div>
+    </div>
+    <div class="menu-actions">
+      <button type="button" class="primary" data-action="back">返回</button>
+    </div>
+  `;
+  for (const button of wrap.querySelectorAll<HTMLButtonElement>('[data-speed]')) {
+    button.addEventListener('click', () => {
+      animSpeed = button.dataset.speed as AnimSpeed;
+      window.localStorage.setItem('fifteen-yuan-band.anim', animSpeed);
+      renderSettings(fromRun);
+    });
+  }
+  wrap.querySelector<HTMLButtonElement>('[data-action="clear"]')?.addEventListener('click', () => {
+    clearRun(storage);
+    toast('存档已清除');
+    renderSettings(fromRun);
+  });
+  wrap.querySelector<HTMLButtonElement>('[data-action="back"]')?.addEventListener('click', () => {
+    if (fromRun && run) renderMap();
+    else renderMenu();
+  });
   root.append(wrap);
 }
 
@@ -500,7 +561,7 @@ function renderMap(): void {
     </div>
   `;
   top.querySelector<HTMLButtonElement>('[data-action="menu"]')?.addEventListener('click', () => renderMenu());
-  top.querySelector<HTMLButtonElement>('[data-action="settings"]')?.addEventListener('click', () => toast('设置尚未开放'));
+  top.querySelector<HTMLButtonElement>('[data-action="settings"]')?.addEventListener('click', () => renderSettings(true));
 
   const board = el('section', 'map-board');
   const canvas = el('div', 'map-canvas');

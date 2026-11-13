@@ -289,6 +289,17 @@ try {
   await shopPage.getByRole('button', { name: '离开商店' }).last().click();
   await shopPage.locator('.map-screen').waitFor();
 
+  const settingsContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const settingsPage = await settingsContext.newPage();
+  await settingsPage.goto(URL);
+  await settingsPage.locator('.menu-screen').waitFor();
+  await settingsPage.getByRole('button', { name: '设置' }).click();
+  await settingsPage.locator('.settings-screen').waitFor();
+  await settingsPage.locator('[data-speed="turbo"]').click();
+  check(await settingsPage.locator('[data-speed="turbo"]').evaluate((node) => node.classList.contains('active')), '切换极速后应高亮');
+  await settingsPage.getByRole('button', { name: '返回' }).click();
+  await settingsPage.locator('.menu-screen').waitFor();
+
   console.log('UI 交互验证通过：组队 → 路线图 → 战斗、后台费用支付、抽牌后弃牌、刷新续玩、结算；奖励三选一与经验分配；商店购买与移除。');
   console.log('截图：artifacts/ui-battle.png、ui-settlement.png、ui-reward.png、ui-map.png、ui-reward.png、ui-shop.png');
 } catch (error) {
