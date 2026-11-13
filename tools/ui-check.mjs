@@ -86,6 +86,7 @@ try {
   await page.reload({ waitUntil: 'networkidle' });
   check((await page.title()) === '15块组乐队', '页面标题应为《15块组乐队》');
   await page.locator('.menu-screen').waitFor();
+  check(await page.locator('[data-action="continue"]').isDisabled(), '空存档时继续游戏应禁用');
   await page.getByRole('button', { name: '开始游戏' }).click();
   await page.locator('.char-grid').waitFor();
   check((await page.locator('.char-pick').count()) === 20, '选人界面应有 20 名角色');

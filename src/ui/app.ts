@@ -263,19 +263,20 @@ function relicStrip(state: RunState): HTMLElement {
 function renderMenu(): void {
   root.innerHTML = '';
   const wrap = el('main', 'menu-screen');
+  const hasSave = Boolean(loadRun(storage));
   wrap.innerHTML = `
     <p class="eyebrow">ROGUELIKE DECKBUILDER</p>
     <h1>15块组乐队</h1>
     <p class="menu-sub">用十五块钱组一支五人乐队，在六回合内演到目标分。</p>
     <div class="menu-actions">
       <button type="button" class="primary" data-action="start">开始游戏</button>
-      <button type="button" class="secondary" data-action="continue">继续游戏</button>
+      <button type="button" class="secondary" data-action="continue" ${hasSave ? '' : 'disabled'}>继续游戏</button>
       <button type="button" class="secondary" data-action="settings">设置</button>
     </div>
   `;
   wrap.querySelector<HTMLButtonElement>('[data-action="start"]')?.addEventListener('click', () => renderSetup());
   wrap.querySelector<HTMLButtonElement>('[data-action="continue"]')?.addEventListener('click', () => {
-    if (!loadRun(storage)) {
+    if (!hasSave) {
       toast('没有可继续的存档');
       return;
     }
