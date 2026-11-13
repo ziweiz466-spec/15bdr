@@ -204,6 +204,16 @@ function handleEvent(state: RunState): string | undefined {
       if (!card) return '卡组为空';
       const result = resolveEventRemove(state, card.uid);
       if (!result.ok) return result.error;
+    } else if (ev.stage === 'allocate') {
+      let guardAlloc = 0;
+      while (state.expPool > 0 && guardAlloc++ < 10) {
+        const target = [...state.characterIds]
+          .sort((a, b) => (state.charExp[a] ?? 0) - (state.charExp[b] ?? 0))[0];
+        if (!target) return '没有可分经验的角色';
+        const result = allocateExp(state, target, 1);
+        if (!result.ok) return result.error;
+      }
+      ev.stage = 'result';
     } else if (ev.stage === 'result') {
       closeEvent(state);
     }
