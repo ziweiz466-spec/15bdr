@@ -77,6 +77,11 @@ describe('单局路线图流程', () => {
     startFirst(run);
     forceWin(run);
     chooseReward(run, null);
+    const step = availableNodes(run).at(-1);
+    expect(step).toBeDefined();
+    chooseNode(run, step?.id as string);
+    forceWin(run);
+    chooseReward(run, null);
     const elite = availableNodes(run).find((node) => node.kind === 'elite');
     expect(elite).toBeDefined();
     chooseNode(run, elite?.id as string);

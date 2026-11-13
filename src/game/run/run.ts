@@ -77,7 +77,13 @@ export function createRun(config: RunConfig): RunState {
 /** 当前可选的下一层节点。 */
 export function availableNodes(run: RunState): MapNode[] {
   if (run.phase !== 'map') return [];
-  return run.map[run.layer + 1] ?? [];
+  const current = currentNode(run);
+  if (!current) return run.map[0] ?? [];
+  if (!current.next) return run.map[run.layer + 1] ?? [];
+  const all = run.map.flat();
+  return current.next
+    .map((id) => all.find((node) => node.id === id))
+    .filter((node): node is MapNode => Boolean(node));
 }
 
 export function currentNode(run: RunState): MapNode | null {
@@ -88,6 +94,8 @@ export function currentNode(run: RunState): MapNode | null {
 /** 选择一个节点并开始战斗。 */
 export function chooseNode(run: RunState, nodeId: string): { ok: boolean; error?: string } {
   if (run.phase !== 'map') return { ok: false, error: '当前不在路线选择阶段' };
+  const reachable = availableNodes(run).some((node) => node.id === nodeId);
+  if (!reachable) return { ok: false, error: '该节点不可达' };
   const node = nodeAt(run.map, run.layer + 1, nodeId);
   if (!node) return { ok: false, error: '该节点不可达' };
   run.layer = node.layer;

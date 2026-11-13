@@ -101,7 +101,7 @@ try {
   await page.getByRole('button', { name: '整队：第一队' }).click();
 
   await page.getByRole('button', { name: '开始第一幕' }).click();
-  await page.locator('.map').waitFor();
+  await page.locator('.map-screen').waitFor();
   await page.getByRole('button', { name: '查看卡组' }).click();
   await page.locator('.deck-panel').waitFor();
   check((await page.locator('.deck-row').count()) > 0, '卡组弹层应列出卡牌');
@@ -109,8 +109,11 @@ try {
   await page.screenshot({ path: 'artifacts/ui-deck.png', fullPage: false });
   await page.locator('.deck-panel').getByRole('button', { name: '关闭' }).click();
   await page.locator('.map-node.selectable').first().click();
-  await page.locator('.node-panel').waitFor();
-  await page.getByRole('button', { name: '开始战斗' }).click();
+  await page.locator('.map-detail .map-go').waitFor();
+  check((await page.locator('.map-detail').innerText()).includes('目标分'), '右侧应显示节点详情');
+  await delay(250);
+  await page.screenshot({ path: 'artifacts/ui-map-selected.png' });
+  await page.locator('.map-go').click();
   await page.locator('.battle-app').waitFor();
 
   check((await page.locator('.char-card').count()) === 5, '舞台应有 5 名角色');
@@ -228,20 +231,21 @@ try {
   await mkdir('artifacts', { recursive: true });
   await page.screenshot({ path: 'artifacts/ui-reward.png' });
   await rewardCards.first().click();
-  await page.locator('.map').waitFor();
+  await page.locator('.map-screen').waitFor();
   check((await page.locator('.exp-panel').count()) === 1, '未分配的经验应带到路线图');
   check((await page.locator('.exp-progress').first().innerText()).includes('0/1'), '首次分配前应显示 0/1 进度');
   await page.locator('.exp-plus:not([disabled])').first().click();
   await delay(150);
-  check((await page.locator('.map').count()) === 1, '路线图分配经验后不应跳到其他页面');
+  check((await page.locator('.map-screen').count()) === 1, '路线图分配经验后不应跳到其他页面');
   check((await page.locator('.exp-panel').count()) === 0, '经验分配完后路线图面板应收起');
-  const mapMeta = await page.locator('.map-meta').innerText();
+  const mapMeta = await page.locator('.map-team').innerText();
   check(mapMeta.includes('经验池 0'), `路线图分配后经验池应归零，实际：${mapMeta}`);
   await mkdir('artifacts', { recursive: true });
   await page.screenshot({ path: 'artifacts/ui-map.png', fullPage: true });
   await page.locator('.map-node.selectable').first().click();
-  await page.locator('.node-panel').waitFor();
-  await page.getByRole('button', { name: '开始战斗' }).click();
+  await page.locator('.map-detail .map-go').waitFor();
+  check((await page.locator('.map-detail').innerText()).includes('目标分'), '右侧应显示节点详情');
+  await page.locator('.map-go').click();
   await page.locator('.battle-app').waitFor();
   const secondLine = await page.locator('.turn-line').innerText();
   check(secondLine.includes('第 2 / 6 层'), `选牌后应进入第 2 层，实际：${secondLine}`);
@@ -254,9 +258,9 @@ try {
   await lossPage.goto(URL);
   await lossPage.getByRole('button', { name: '整队：第一队' }).click();
   await lossPage.getByRole('button', { name: '开始第一幕' }).click();
-  await lossPage.locator('.map').waitFor();
+  await lossPage.locator('.map-screen').waitFor();
   await lossPage.locator('.map-node.selectable').first().click();
-  await lossPage.getByRole('button', { name: '开始战斗' }).click();
+  await lossPage.locator('.map-go').click();
   await lossPage.locator('.battle-app').waitFor();
   for (let turn = 0; turn < 8; turn++) {
     if ((await lossPage.locator('.result').count()) > 0) break;

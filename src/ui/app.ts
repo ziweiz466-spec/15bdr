@@ -393,32 +393,79 @@ const NODE_LABEL: Record<MapNode['kind'], string> = {
   boss: 'Boss',
 };
 
+const NODE_ICON: Record<MapNode['kind'], string> = {
+  normal: '战',
+  elite: '精',
+  boss: '王',
+};
+
+let mapSelectedId: string | null = null;
+
 function renderMap(): void {
   if (!run) {
     renderSetup();
     return;
   }
   root.innerHTML = '';
-  const wrap = el('main', 'map');
+  const state = run;
+  const wrap = el('main', 'map-screen');
 
-  const head = el('header', 'map-head');
-  const relicNames = run.relics.map((id) => content.relics.find((relic) => relic.id === id)?.name ?? id);
-  head.innerHTML = `
-    <p class="eyebrow">第一幕 · 路线图</p>
-    <h1>选择下一个节点</h1>
-    <p class="map-meta">金币 <strong>${run.gold}</strong> · 经验池 <strong>${run.expPool}</strong> · 卡组 <strong>${run.deckCardIds.length}</strong> 张${
-      relicNames.length ? ` · 遗物 ${relicNames.join('、')}` : ''
-    } · 种子 <strong>${run.seed}</strong></p>
+  const top = el('header', 'map-top');
+  top.innerHTML = `
+    <div class="map-title"><span class="eyebrow">第一章</span><h1>巡演路线</h1></div>
+    <div class="map-stats">
+      <span>金币 <strong>${state.gold}</strong></span>
+      <span>推进 <strong>${Math.max(0, state.layer + 1)} / ${state.map.length}</strong></span>
+      <span>种子 <strong>${state.seed}</strong></span>
+    </div>
   `;
 
-  const state = run;
-  const route = el('div', 'map-route');
+  const body = el('div', 'map-body');
+
+  const chars = state.characterIds.map(character);
+  const team = el('aside', 'map-team');
+  team.innerHTML = `
+    <p class="eyebrow">当前乐队</p>
+    <div class="map-team-chips">
+      ${chars
+        .map(
+          (c) =>
+            `<button type="button" class="map-team-chip" data-team-char="${c.id}" title="Lv${state.levels[c.id] ?? 0} · ${c.passive.text}">
+              <span class="letter">${c.letter}</span><span>${c.displayName}</span><em>Lv${state.levels[c.id] ?? 0}</em>
+            </button>`,
+        )
+        .join('')}
+    </div>
+    <p class="map-team-note">${chars.length} / 5 人 · 点击角色查看详情</p>
+    <div class="map-divider"></div>
+    <p class="eyebrow">当前章节</p>
+    <div class="map-chapter"><strong>01</strong><span>城市街区</span></div>
+    <div class="map-divider"></div>
+    <p class="eyebrow">状态</p>
+    <p class="map-status"><span class="dot"></span>全员可行动</p>
+    <p class="map-hint">经验池 ${state.expPool} · 卡组 ${state.deckCardIds.length} 张</p>
+  `;
+  for (const button of team.querySelectorAll<HTMLButtonElement>('[data-team-char]')) {
+    button.addEventListener('click', () => {
+      const id = button.dataset.teamChar;
+      if (id) openCharacterModal(state, id);
+    });
+  }
+
+  const board = el('section', 'map-board');
+  const boardHead = el('div', 'map-board-head');
+  boardHead.innerHTML = `<h2>巡演路线</h2><span>由左向右前进 →</span>`;
+  const canvas = el('div', 'map-canvas');
+  const columns = el('div', 'map-columns');
+  const available = new Set(availableNodes(state).map((node) => node.id));
+  if (mapSelectedId && !available.has(mapSelectedId)) mapSelectedId = null;
+
   state.map.forEach((layer, layerIndex) => {
-    const row = el('div', 'map-row');
-    row.dataset.layer = String(layerIndex);
-    row.append(el('span', 'map-layer-tag', `第 ${layerIndex + 1} 层`));
-    for (const node of layer) {
-      const selectable = state.phase === 'map' && layerIndex === state.layer + 1;
+    const column = el('div', 'map-col');
+    column.dataset.layer = String(layerIndex);
+    const two = layer.length > 1;
+    layer.forEach((node, index) => {
+      const selectable = available.has(node.id);
       const nodeEl = el(selectable ? 'button' : 'div', 'map-node') as HTMLElement;
       nodeEl.dataset.node = node.id;
       nodeEl.classList.add(node.kind);
@@ -427,21 +474,63 @@ function renderMap(): void {
       if (selectable) {
         nodeEl.classList.add('selectable');
         (nodeEl as HTMLButtonElement).type = 'button';
-        nodeEl.addEventListener('click', () => openNodeModal(state, node));
+        if (node.id === mapSelectedId) nodeEl.classList.add('selected');
+        nodeEl.addEventListener('click', () => {
+          mapSelectedId = node.id;
+          renderMap();
+        });
       } else {
         nodeEl.classList.add('locked');
       }
-      const enemyName = content.enemies.find((item) => item.id === node.enemyId)?.name ?? node.enemyId;
+      nodeEl.style.top = `${two ? (index === 0 ? 26 : 70) : 48}%`;
+      const known = selectable || layerIndex <= state.layer;
+      const enemyName = content.enemies.find((enemy) => enemy.id === node.enemyId)?.name ?? '';
       nodeEl.innerHTML = `
-        <span class="node-kind">${NODE_LABEL[node.kind]}</span>
-        <span class="node-enemy">${enemyName}</span>
+        <span class="node-icon">${known ? NODE_ICON[node.kind] : '?'}</span>
+        <span class="node-kind">${known ? NODE_LABEL[node.kind] : '未探索'}</span>
+        <span class="node-enemy">${known ? enemyName : '继续前进以揭示'}</span>
       `;
-      row.append(nodeEl);
-    }
-    route.append(row);
+      column.append(nodeEl);
+    });
+    columns.append(column);
   });
 
-  const actions = el('div', 'map-actions');
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'map-lines');
+  svg.setAttribute('viewBox', '0 0 100 100');
+  svg.setAttribute('preserveAspectRatio', 'none');
+  const columnWidth = 100 / state.map.length;
+  const yOf = (layerLength: number, index: number) =>
+    layerLength > 1 ? (index === 0 ? 26 : 70) : 48;
+  for (const layer of state.map) {
+    for (const node of layer) {
+      for (const nextId of node.next ?? []) {
+        const target = state.map.flat().find((item) => item.id === nextId);
+        if (!target) continue;
+        const nextLayer = state.map[target.layer];
+        if (!nextLayer) continue;
+        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        line.setAttribute('x1', String((node.layer + 0.5) * columnWidth));
+        line.setAttribute('y1', String(yOf(layer.length, node.column)));
+        line.setAttribute('x2', String((target.layer + 0.5) * columnWidth));
+        line.setAttribute('y2', String(yOf(nextLayer.length, target.column)));
+        line.setAttribute('class', 'map-line');
+        svg.append(line);
+      }
+    }
+  }
+  canvas.append(svg, columns);
+  board.append(boardHead, canvas);
+  board.append(
+    el('p', 'map-board-note', '分支路线会重新汇合；点击节点查看详情，再确认前往。'),
+  );
+
+  const detail = el('aside', 'map-detail');
+  renderMapDetail(state, detail);
+
+  body.append(team, board, detail);
+
+  const actions = el('footer', 'map-actions');
   const viewDeck = el('button', 'secondary', '查看卡组') as HTMLButtonElement;
   viewDeck.type = 'button';
   viewDeck.dataset.action = 'view-deck';
@@ -453,12 +542,78 @@ function renderMap(): void {
     renderSetup();
   });
   actions.append(viewDeck, quit);
-  wrap.append(head, route);
+
+  wrap.append(top, body);
   if (run.phase === 'map' && run.expPool > 0) {
     wrap.append(buildExpPanel(run, run.characterIds));
   }
   wrap.append(actions);
   root.append(wrap);
+}
+
+function renderMapDetail(state: RunState, panel: HTMLElement): void {
+  panel.innerHTML = '';
+  const node = mapSelectedId
+    ? state.map.flat().find((item) => item.id === mapSelectedId)
+    : null;
+  if (!node) {
+    panel.innerHTML = `<p class="eyebrow">地点详情</p><h2>选择一个地点</h2>
+      <p class="map-detail-hint">点击左侧可前往的节点，查看敌人、目标分与奖励，再确认进入。</p>`;
+    return;
+  }
+  const enemy = content.enemies.find((item) => item.id === node.enemyId);
+  const relicText = node.kind === 'normal' ? '无' : '1 件遗物';
+  panel.innerHTML = `
+    <p class="eyebrow">地点详情</p>
+    <span class="detail-kind ${node.kind}">${NODE_LABEL[node.kind]}</span>
+    <h2>${enemy?.name ?? node.enemyId}</h2>
+    <p class="map-detail-text">${enemy?.text ?? '敌人信息未知。'}</p>
+    <dl class="map-detail-list">
+      <div><dt>目标分</dt><dd>${enemy?.targetScore ?? '—'}</dd></div>
+      <div><dt>回合上限</dt><dd>${enemy?.turnLimit ?? '—'}</dd></div>
+      <div><dt>经验</dt><dd>${node.kind === 'boss' ? 3 : node.kind === 'elite' ? 2 : 1}</dd></div>
+      <div><dt>金币</dt><dd>${node.kind === 'boss' ? 25 : node.kind === 'elite' ? 18 : 10} + 提前奖励</dd></div>
+      <div><dt>遗物</dt><dd>${relicText}</dd></div>
+    </dl>
+    <button type="button" class="primary map-go">前往该地点</button>
+  `;
+  const go = panel.querySelector<HTMLButtonElement>('.map-go');
+  go?.addEventListener('click', () => {
+    const result = chooseNode(state, node.id);
+    if (!result.ok) {
+      toast(result.error ?? '无法前往');
+      return;
+    }
+    mapSelectedId = null;
+    combat = currentCombat(state);
+    persist();
+    renderBattle();
+  });
+}
+
+function openCharacterModal(state: RunState, characterId: string): void {
+  const char = charById.get(characterId);
+  if (!char) return;
+  const overlay = el('div', 'overlay');
+  const panel = el('div', 'char-panel');
+  const close = el('button', 'secondary small', '关闭') as HTMLButtonElement;
+  close.type = 'button';
+  close.addEventListener('click', () => overlay.remove());
+  const level = state.levels[char.id] ?? 0;
+  panel.innerHTML = `
+    <p class="eyebrow">${char.displayName}</p>
+    <h2>${char.displayName} <small>Lv${level}</small></h2>
+    <p class="char-panel-passive">${char.passive.text}</p>
+    <div class="char-panel-attrs">
+      <span class="red">表现力 ${char.attrs.red}</span>
+      <span class="yellow">节奏感 ${char.attrs.yellow}</span>
+      <span class="blue">协调性 ${char.attrs.blue}</span>
+    </div>
+    <p class="char-panel-meta">基础表演分 ${char.baseScore + level} · 价格 ${char.price}</p>
+  `;
+  panel.append(close);
+  overlay.append(panel);
+  root.append(overlay);
 }
 
 /** ---- 卡组查看 ---- */

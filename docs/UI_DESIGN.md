@@ -98,3 +98,7 @@
 - 交互验证：`npm run ui:check`（真实 Chrome 无头，断言选队/出牌/费用/结算/第 2 回合/胜利页，控制台零错误）。
 - 待实现：地图、队伍、奖励、商店、篝火；弃牌目标手动选择；音效与动画细节。
 - 截图：`artifacts/ui-battle.png`、`artifacts/ui-settlement.png`、`artifacts/ui-result.png`（本地产物，不入库）。
+
+## 冒险地图（巡演路线）
+
+完整设计见 `docs/UI_TOURING_MAP.md`，低保真结构见 `docs/assets/touring_map_ui.svg`。横向 6 列、左队伍/中路线/右详情、点击节点先看详情再确认进入；P0 已实现。

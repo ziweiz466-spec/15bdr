@@ -1,6 +1,7 @@
 /**
- * 第一幕路线图（原型）：6 层、每层 1–2 个节点，层间全连接。
- * 具体层数与分支规则待 DEC-127 确认；当前结构用于跑通普通/精英/Boss 与遗物。
+ * 第一幕路线图（原型）：横向 6 层、分支与汇合，层间按固定边连接。
+ * 节点类型目前只有普通/精英/首领；事件/休整/商店待系统实现后接入。
+ * 具体层数与生成规则仍待 DEC-127；当前结构用于跑通路线选择与战斗闭环。
  */
 import { createRng } from '../../core/rng';
 import { content } from '../../content';
@@ -14,15 +15,27 @@ export interface MapNode {
   column: number;
   kind: NodeKind;
   enemyId: string;
+  /** 可前往的下一层节点 id。 */
+  next: string[];
 }
 
 const LAYER_KINDS: NodeKind[][] = [
   ['normal', 'normal'],
-  ['normal', 'elite'],
-  ['elite', 'normal'],
-  ['normal'],
   ['normal', 'normal'],
+  ['normal', 'elite'],
+  ['normal', 'normal'],
+  ['elite', 'normal'],
   ['boss'],
+];
+
+/** 固定边：起点→第一层全连；之后逐步收束，形成分支与汇合。 */
+const EDGES: number[][][] = [
+  [[0, 1], [0, 1]],
+  [[0], [0, 1]],
+  [[0, 1], [1]],
+  [[0, 1], [0, 1]],
+  [[0], [0]],
+  [],
 ];
 
 const ENEMIES_BY_KIND: Record<NodeKind, string[]> = {
@@ -55,6 +68,7 @@ export function generateMap(seed: number): MapNode[][] {
         column,
         kind,
         enemyId,
+        next: (EDGES[layer]?.[column] ?? []).map((nextColumn) => `node-${layer + 1}-${nextColumn}`),
       } satisfies MapNode;
     });
   });
