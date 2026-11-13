@@ -2137,3 +2137,9 @@ p {
 @keyframes played-rise { 0% { opacity: 0; transform: translate(-50%, 12px); } 18% { opacity: 1; transform: translate(-50%, 0); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -14px); } }
 .score-block strong.score-pop { animation: scorePop 420ms ease; display: inline-block; }
 @keyframes scorePop { 0% { transform: scale(1); } 40% { transform: scale(1.45); color: var(--gold); } 100% { transform: scale(1); } }
+.card { transition: transform 120ms ease, border-color 120ms ease, box-shadow 120ms ease, opacity 120ms ease; }
+.card:hover { transform: translateY(-10px) scale(1.05); }
+.card.selected { transform: translateY(-14px) scale(1.06); }
+.card.targetable { border-color: rgba(116,169,232,0.75); box-shadow: 0 0 0 1px rgba(116,169,232,0.4); }
+.card.targetable:hover { border-color: var(--blue); }
+.card.dragging { opacity: 0.6; transform: scale(0.98) rotate(-1.5deg); }

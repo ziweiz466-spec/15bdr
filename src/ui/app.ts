@@ -1567,6 +1567,11 @@ function renderBattle(): void {
     cardButton.dataset.uid = inst.uid;
     if (inst.uid === selectedUid) cardButton.classList.add('selected');
     if (targets.includes(inst.uid)) cardButton.classList.add('target');
+    const selectedInst = state.hand.find((item) => item.uid === selectedUid);
+    const selectedDef = selectedInst ? card(selectedInst.cardId) : null;
+    if (selectedDef && targetDemand(selectedDef) > 0 && inst.uid !== selectedUid && !targets.includes(inst.uid)) {
+      cardButton.classList.add('targetable');
+    }
     cardButton.classList.add(`color-${def.color}`, `rarity-${def.rarity}`);
     const upgraded = state.upgradedCardIds.includes(def.id);
     if (upgraded) cardButton.classList.add('upgraded');
