@@ -243,6 +243,7 @@ try {
   check(Number(totalText) > 0, `结算后总分应为正数，实际 ${totalText}`);
 
   await mkdir('artifacts', { recursive: true });
+  await delay(500);
   await page.screenshot({ path: 'artifacts/ui-battle.png', fullPage: true });
   await page.getByRole('button', { name: '战斗记录' }).click();
   await page.locator('.log-panel').waitFor();

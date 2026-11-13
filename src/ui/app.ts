@@ -1560,11 +1560,18 @@ function renderBattle(): void {
   const handHead = el('div', 'hand-head');
   handHead.innerHTML = `<span>手牌 ${state.hand.length} / ${state.handLimit}</span><span>出牌 ${state.stats.cardsPlayed}${state.maxPlaysPerTurn === null ? '' : ` / ${state.maxPlaysPerTurn}`}</span>`;
   const hand = el('div', 'hand');
+  const newDeal = state.turn !== dealTurn || state.enemyId !== dealCombatKey;
+  dealTurn = state.turn;
+  dealCombatKey = state.enemyId;
   for (const inst of state.hand) {
     const def = card(inst.cardId);
     const cardButton = el('button', 'card') as HTMLButtonElement;
     cardButton.type = 'button';
     cardButton.dataset.uid = inst.uid;
+    if (newDeal && animSpeed !== 'turbo') {
+      cardButton.classList.add('deal-in');
+      cardButton.style.animationDelay = `${state.hand.indexOf(inst) * 45}ms`;
+    }
     if (inst.uid === selectedUid) cardButton.classList.add('selected');
     if (targets.includes(inst.uid)) cardButton.classList.add('target');
     const selectedInst = state.hand.find((item) => item.uid === selectedUid);
@@ -2012,7 +2019,10 @@ function animateTurnSettlement(breakdown: ScoreBreakdown, beforeTotal: number, d
     if (cardNode) {
       const ch = character(entry.characterId);
       const passiveFired = (combat?.lastEvents ?? []).some((event) => event.source === ch.displayName);
-      const tip = el('span', 'char-settle-tip', `+${entry.baseScore} 基础分${passiveFired ? ' · 被动触发' : ''}`);
+      const tip = el('span', 'char-settle-tip');
+      tip.innerHTML = `<b>+${entry.baseScore} 基础分${passiveFired ? ' · 被动触发' : ''}</b>${
+        passiveFired ? `<span>${ch.passive.text}</span>` : ''
+      }`;
       cardNode.append(tip);
     }
     later(() => runCharacters(index + 1), step);
@@ -2120,6 +2130,8 @@ function animateGold(node: HTMLElement | null, target: number): void {
   window.requestAnimationFrame(tick);
 }
 
+let dealTurn = -1;
+let dealCombatKey = '';
 let rewardChoice: string | null | undefined;
 let dragUid: string | null = null;
 

@@ -2162,3 +2162,8 @@ p {
 .settle-skip { position: fixed; right: 24px; bottom: 96px; z-index: 40; padding: 7px 14px; font-size: 12px; border-radius: 999px; background: rgba(20,26,36,0.9); border: 1px solid var(--line); color: var(--muted); }
 .settle-skip:hover { color: var(--gold); border-color: var(--gold); }
 .card-ghost { position: fixed; z-index: 60; pointer-events: none; margin: 0; }
+@keyframes dealIn { 0% { opacity: 0; transform: translate(300px, 60px) scale(0.72) rotate(3deg); } 100% { opacity: 1; transform: translate(0,0) scale(1); } }
+.card.deal-in { animation: dealIn 260ms cubic-bezier(.2,.7,.3,1) both; }
+.char-settle-tip { left: 8px; right: 8px; bottom: 42px; text-align: left; border-radius: 8px; padding: 5px 8px; line-height: 1.35; }
+.char-settle-tip b { display: block; color: var(--gold); font-size: 11px; }
+.char-settle-tip span { display: block; font-size: 9px; color: var(--muted); max-height: 26px; overflow: hidden; }
