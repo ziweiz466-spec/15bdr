@@ -224,3 +224,28 @@ describe('只读视图', () => {
     expect(view.targetScore).toBe(260);
   });
 });
+
+describe('成长被动（红色打磨）', () => {
+  it('只强化实际打出的那一张，并在后续回合生效', () => {
+    const state = make();
+    state.levels = { 'b1-b': 1 };
+    state.hand = [
+      { uid: 'x1', cardId: 'card-basic-play' },
+      { uid: 'x2', cardId: 'card-basic-play' },
+    ];
+    const first = playCard(state, 'x1');
+    expect(first.ok).toBe(true);
+    expect(state.cardBonus['x1']).toBe(2);
+    expect(state.scoreCard).toBe(5);
+
+    endTurn(state);
+    const index = state.discard.findIndex((card) => card.uid === 'x1');
+    expect(index).toBeGreaterThanOrEqual(0);
+    const [played] = state.discard.splice(index, 1);
+    if (!played) throw new Error('missing played card');
+    state.hand.push(played);
+    const second = playCard(state, 'x1');
+    expect(second.ok).toBe(true);
+    expect(state.scoreCard).toBe(7);
+  });
+});

@@ -257,7 +257,7 @@ try {
   await page.locator('.log-panel').getByRole('button', { name: '关闭' }).click();
   await page.getByRole('button', { name: '查看卡组' }).click();
   await page.locator('.deck-panel').waitFor();
-  check((await page.locator('.deck-row').count()) > 0, '战斗内卡组弹层应列出卡牌');
+  check((await page.locator('.deck-row').count()) === 12, '战斗内卡组应按单卡实例展示 12 张');
   await page.locator('.deck-panel').getByRole('button', { name: '关闭' }).click();
 
   // 选中一张牌后直接结束回合：验证旧选择不会在下一回合报错。
@@ -353,8 +353,20 @@ try {
   await settingsPage.getByRole('button', { name: '返回' }).click();
   await settingsPage.locator('.menu-screen').waitFor();
 
-  console.log('UI 交互验证通过：组队 → 路线图 → 战斗、后台费用支付、抽牌后弃牌、刷新续玩、结算；奖励三选一与经验分配；商店购买与移除。');
-  console.log('截图：artifacts/ui-battle.png、ui-settlement.png、ui-reward.png、ui-map.png、ui-reward.png、ui-shop.png');
+  const restContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const restPage = await restContext.newPage();
+  await restPage.goto(URL + '?scene=rest');
+  await restPage.locator('.rest-screen').waitFor();
+  check((await restPage.locator('.exp-passive').count()) === 0, '休整页不应出现奖励页的经验行');
+  check((await restPage.locator('.reward-member').count()) === 5, '休整页应复用奖励页五人栏');
+  await delay(260);
+  await restPage.screenshot({ path: 'artifacts/ui-rest.png' });
+  await restPage.getByRole('button', { name: '成员特训' }).click();
+  await restPage.locator('.rest-main').getByRole('button').first().click();
+  await delay(200);
+
+  console.log('UI 交互验证通过：组队 → 路线图 → 战斗、后台费用支付、抽牌后弃牌、刷新续玩、结算；奖励三选一与经验分配；商店购买与移除；休整页三栏与特训。');
+  console.log('截图：artifacts/ui-battle.png、ui-settlement.png、ui-reward.png、ui-map.png、ui-shop.png、ui-rest.png');
 } catch (error) {
   failed = true;
   console.error(error instanceof Error ? error.message : error);

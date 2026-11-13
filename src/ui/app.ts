@@ -36,6 +36,7 @@ import {
   closeRest,
   resolveRestCard,
   resolveRestCharacter,
+  startRest,
   upgradableCards,
 } from '../game/run/rest';
 import { beginRemove, buyItem, closeShop, continueShopping, removeCard, startShop } from '../game/run/shop';
@@ -240,6 +241,11 @@ export function mountApp(container: HTMLElement): void {
       .map((card) => card.id);
     persist();
     renderReward();
+  }
+  if (scene === 'rest') {
+    run = createRun({ seed: 6, bandId: 'b1' });
+    startRest(run, { id: 'rest', layer: 3, column: 0, kind: 'rest', enemyId: '', next: [] });
+    renderRest();
   }
 }
 
@@ -1036,11 +1042,27 @@ function renderRest(): void {
   }
 
   root.innerHTML = '';
-  const screen = el('div', 'event-screen');
-  const top = el('div', 'event-top');
+  const screen = el('div', 'reward-screen rest-screen');
+  const top = el('div', 'reward-top');
   top.innerHTML = `<div><p class="eyebrow">第一幕 · 巡演途中</p><h1>休整区域</h1></div>
-    <div class="event-wallet"><span>金币</span><strong>${state.gold}</strong></div>`;
-  const panel = el('div', 'event-panel');
+    <div class="reward-wallet"><span>金币</span><strong>${state.gold}</strong></div>`;
+  const bodyRow = el('div', 'reward-body');
+
+  const team = el('section', 'reward-team');
+  team.innerHTML = `<p class="eyebrow">队伍</p>` +
+    state.characterIds
+      .map((charId) => {
+        const member = character(charId);
+        const memberExp = state.charExp[charId] ?? 0;
+        return `<div class="reward-member">
+          <span class="reward-member-letter">${member.letter}</span>
+          <span class="reward-member-name">${member.displayName}</span>
+          <span class="reward-member-meta">Lv${levelForExp(memberExp)} · ${memberExp} 经验</span>
+        </div>`;
+      })
+      .join('');
+
+  const panel = el('div', 'reward-main rest-main');
   const head = el('div', 'event-head');
   head.innerHTML = `<span class="detail-kind rest">休整</span>
     <p class="event-text">队伍抵达休整区域，可以选择一种方式为下一场演出做准备。只能选择一种，完成后不能撤销。</p>`;
@@ -1133,7 +1155,11 @@ function renderRest(): void {
   }
 
   panel.append(body);
-  screen.append(top, panel);
+  const side = el('section', 'reward-side');
+  side.innerHTML = `<h3>休整说明</h3>
+    <p class="side-note">特训让一名角色获得 1 点经验；卡牌强化只作用于被选中的那一张，持续到本局结束。休整只能选择一次，完成后不可撤销。</p>`;
+  bodyRow.append(team, panel, side);
+  screen.append(top, bodyRow);
   root.append(screen);
 }
 
@@ -1171,11 +1197,10 @@ function openDeckModal(run: RunState): void {
   close.type = 'button';
 
   const chars = run.characterIds.map(character);
-  const counts = new Map<string, number>();
-  for (const id of run.deckCardIds) counts.set(id, (counts.get(id) ?? 0) + 1);
+  const deck = run.deck ?? run.deckCardIds.map((cardId) => ({ uid: cardId, cardId }));
 
   const head = el('div', 'deck-head');
-  head.innerHTML = `<div><p class="eyebrow">本局乐队</p><h2>卡组 ${run.deckCardIds.length} 张</h2></div>`;
+  head.innerHTML = `<div><p class="eyebrow">本局乐队</p><h2>卡组 ${deck.length} 张</h2></div>`;
   head.append(close);
 
   const team = el('div', 'deck-team');
@@ -1194,13 +1219,14 @@ function openDeckModal(run: RunState): void {
     : '遗物：暂无';
 
   const list = el('div', 'deck-list');
-  for (const [cardId, count] of counts) {
-    const def = card(cardId);
-    const row = el('div', 'deck-row');
+  for (const ref of deck) {
+    const def = card(ref.cardId);
+    const upgraded = Boolean(ref.upgraded) || run.upgradedCardIds.includes(ref.cardId);
+    const row = el('div', `deck-row${upgraded ? ' upgraded' : ''}`);
     row.innerHTML = `
       <span class="reward-color ${def.color}">${COLOR_LABEL[def.color] ?? def.color}</span>
-      <span class="deck-card-name">${def.name}${count > 1 ? ` ×${count}` : ''}${run.upgradedCardIds.includes(cardId) ? ' · 强化' : ''}</span>
-      <span class="deck-card-text">${formatCardText(def.text)}</span>
+      <span class="deck-card-name">${def.name}${upgraded ? ' · 强化' : ''}</span>
+      <span class="deck-card-text">${formatCardText(upgraded ? upgradedText(def) : def.text)}</span>
     `;
     list.append(row);
   }
@@ -1533,7 +1559,7 @@ function renderBattle(): void {
   const bottom = el('div', 'battle-bottom');
   const backstage = el('aside', 'backstage-zone');
   const bsCount = el('div', 'zone-head');
-  bsCount.innerHTML = `<span>后台</span><span>${state.backstage.length} / ${state.backstageCap} · 顶部可解放</span>`;
+  bsCount.innerHTML = `<span>后台</span><span>${state.backstage.length} / ${state.backstageCap} · 顶部可取回</span>`;
   const stack = el('div', 'backstage-stack');
   const shown = state.backstage.slice(-5);
   shown.forEach((inst, index) => {
@@ -1581,8 +1607,9 @@ function renderBattle(): void {
       cardButton.classList.add('targetable');
     }
     cardButton.classList.add(`color-${def.color}`, `rarity-${def.rarity}`);
-    const upgraded = state.upgradedCardIds.includes(def.id);
+    const upgraded = Boolean(inst.upgraded) || state.upgradedCardIds.includes(def.id);
     if (upgraded) cardButton.classList.add('upgraded');
+    const cardBonus = state.cardBonus[inst.uid] ?? 0;
     const selectedNeed = selectedDef ? targetDemand(selectedDef) : 0;
     cardButton.innerHTML = `
       <span class="card-cost">${costLabel(def)}</span>
@@ -1591,7 +1618,8 @@ function renderBattle(): void {
         : ''}
       <span class="card-color">${COLOR_LABEL[def.color] ?? def.color}${upgraded ? ' · 强化' : ''}</span>
       <span class="card-name">${def.name}</span>
-      <span class="card-text">${formatCardText(inst.upgraded ? upgradedText(def) : def.text)}</span>
+      ${cardBonus > 0 ? `<span class="card-bonus">本场 +${cardBonus}</span>` : ''}
+      <span class="card-text">${formatCardText(upgraded ? upgradedText(def) : def.text)}</span>
     `;
     cardButton.draggable = true;
     cardButton.addEventListener('dragstart', (event) => {
@@ -2126,7 +2154,16 @@ function buildExpPanel(run: RunState, characterIds: readonly string[]): HTMLElem
     const target = exp + need;
 
     const row = el('div', 'exp-row');
-    const label = el('span', 'exp-name', char.displayName);
+    const nextLevel = level >= 3
+      ? '已满级'
+      : level === 0
+        ? '升到 Lv1：解锁被动，基础表演分 +1'
+        : `升到 Lv${level + 1}：基础表演分 +1`;
+    const label = el('span', 'exp-name');
+    label.innerHTML = `<b>${char.displayName}</b>
+      <small class="exp-passive">${char.passive.text}</small>
+      <small class="exp-next">${nextLevel}</small>`;
+    label.title = `${char.displayName}\n被动：${char.passive.text}\n${nextLevel}`;
     const lv = el('span', 'exp-level', `Lv${level}`);
     const progress = el('span', 'exp-progress');
     progress.innerHTML = need === 0
@@ -2373,19 +2410,12 @@ function renderResult(): void {
 function openPiles(state: CombatState, initial: 'draw' | 'discard' | 'backstage' | 'deck'): void {
   const overlay = el('div', 'overlay');
   const panel = el('div', 'pile-panel');
-  const known = new Map<string, number>();
-  for (const card of [...state.drawPile, ...state.hand, ...state.discard, ...state.backstage, ...state.spent]) {
-    known.set(card.cardId, (known.get(card.cardId) ?? 0) + 1);
-  }
-  const tabs: { id: typeof initial; label: string; cards: { cardId: string }[] }[] = [
+  const all = [...state.drawPile, ...state.hand, ...state.discard, ...state.backstage, ...state.spent];
+  const tabs: { id: typeof initial; label: string; cards: { cardId: string; uid?: string; upgraded?: boolean }[] }[] = [
     { id: 'draw', label: `抽牌堆 ${state.drawPile.length}`, cards: state.drawPile },
     { id: 'discard', label: `弃牌堆 ${state.discard.length}`, cards: state.discard },
     { id: 'backstage', label: `后台 ${state.backstage.length}`, cards: [...state.backstage].reverse() },
-    {
-      id: 'deck',
-      label: `完整卡组 ${known.size ? [...known.values()].reduce((a, b) => a + b, 0) : 0}`,
-      cards: [...known.keys()].map((cardId) => ({ cardId })),
-    },
+    { id: 'deck', label: `完整卡组 ${all.length}`, cards: all },
   ];
   let active = initial;
 
@@ -2404,24 +2434,24 @@ function openPiles(state: CombatState, initial: 'draw' | 'discard' | 'backstage'
       body.append(el('p', 'empty-hint', '这里没有卡牌'));
       return;
     }
-    const groups: Record<string, { cardId: string; count: number }[]> = { red: [], yellow: [], blue: [], colorless: [] };
+    const groups: Record<string, { cardId: string; uid?: string; upgraded?: boolean }[]> = { red: [], yellow: [], blue: [], colorless: [] };
     for (const entry of current.cards) {
       const def = card(entry.cardId);
-      const count = active === 'deck' ? (known.get(entry.cardId) ?? 1) : 1;
       const bucket = groups[def.color];
-      if (bucket) bucket.push({ cardId: entry.cardId, count });
+      if (bucket) bucket.push(entry);
     }
     for (const color of ['red', 'yellow', 'blue', 'colorless'] as const) {
       const bucket = groups[color] ?? [];
       if (bucket.length === 0) continue;
       const section = el('section', 'pile-group');
-      section.innerHTML = `<h4><span class="mini-color ${color}"></span>${COLOR_LABEL[color] ?? color}</h4>`;
+      section.innerHTML = `<h4><span class="mini-color ${color}"></span>${COLOR_LABEL[color] ?? color} · ${bucket.length}</h4>`;
       for (const entry of bucket) {
         const def = card(entry.cardId);
-        const row = el('div', 'pile-card');
+        const upgraded = Boolean(entry.upgraded);
+        const row = el('div', `pile-card${upgraded ? ' upgraded' : ''}`);
         row.dataset.card = entry.cardId;
-        row.innerHTML = `<span class="pile-name">${def.name}${entry.count > 1 ? ` ×${entry.count}` : ''}</span>
-          <span class="pile-text">${formatCardText(def.text)}</span>`;
+        row.innerHTML = `<span class="pile-name">${def.name}${upgraded ? ' · 强化' : ''}</span>
+          <span class="pile-text">${formatCardText(upgraded ? upgradedText(def) : def.text)}</span>`;
         section.append(row);
       }
       body.append(section);

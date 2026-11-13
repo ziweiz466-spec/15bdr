@@ -298,7 +298,7 @@ function releaseOne(state: CombatState, to: 'hand' | 'discard' = 'hand'): CardIn
   if (!card) return null;
   state.stats.backstageLeft += 1;
   const def = getCard(card.cardId);
-  log(state, `解放「${def.name}」。`);
+  log(state, `将「${def.name}」返回手牌。`);
   if (card.cardId === 'card-obstacle') {
     state.scorePenalty += 10;
     state.spent.push(card);
@@ -632,7 +632,11 @@ function dispatch(state: CombatState, event: TriggerEvent, payload: TriggerPaylo
     if (!passiveMatches(passive, event, payload)) continue;
     if (passive.oncePerTurn && state.onceFlags[passive.id]) continue;
     if (passive.oncePerTurn) state.onceFlags[passive.id] = true;
-    const local: LocalContext = { moved: false, released: false, ownerId: char.id };
+    const played = state.playingUid
+      ? state.discard.find((item) => item.uid === state.playingUid) ??
+        state.backstage.find((item) => item.uid === state.playingUid)
+      : undefined;
+    const local: LocalContext = { moved: false, released: false, ownerId: char.id, played };
     const previousSource = state.sourceName;
     state.sourceName = char.displayName;
     applyEffects(state, passive.effects, local, 'passive', {});

@@ -321,12 +321,12 @@
         }
       }
     ],
-    "text": "解放后台顶部 2 张，然后抽 2；成功解放至少 1 张才抽。",
+    "text": "将后台顶部 2 张返回手牌，然后抽 2；成功返回至少 1 张才抽。",
     "rewardPool": "rare"
   },
   {
     "id": "card-basic-release",
-    "name": "基础解放",
+    "name": "基础回收",
     "color": "blue",
     "rarity": "common",
     "cost": {
@@ -387,7 +387,7 @@
     "color": "blue",
     "rarity": "common",
     "rewardPool": "common",
-    "text": "解放后台顶部 1 张牌；抽 1 张牌；若本回合解放过后台牌，额外抽 1 张。",
+    "text": "将后台顶部 1 张牌返回手牌；抽 1 张牌；若本回合取回过后台牌，额外抽 1 张。",
     "effects": [
       {
         "kind": "releaseBackstage",

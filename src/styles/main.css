@@ -2174,3 +2174,49 @@ p {
 .source-flash { outline: 2px solid var(--gold); outline-offset: 2px; box-shadow: 0 0 18px rgba(233,187,98,0.45); }
 .settle-effect { cursor: pointer; }
 .settle-effect.source-active { background: rgba(233,187,98,0.14); border-radius: 6px; }
+
+/* 经验行中的被动与下一级提示 */
+.exp-name { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.exp-name b { font-size: 13px; font-weight: 600; }
+.exp-passive, .exp-next {
+  font-size: 10px;
+  line-height: 1.35;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 240px;
+}
+.exp-next { color: var(--gold-soft); }
+
+/* 战斗内成长奖励 */
+.card-bonus {
+  align-self: flex-start;
+  font-size: 10px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  color: #f0d7a0;
+  background: rgba(233, 187, 98, 0.14);
+  border: 1px solid rgba(233, 187, 98, 0.35);
+}
+
+/* 休整页复用奖励页三栏 */
+.rest-screen .reward-body { align-items: stretch; }
+.rest-main { min-height: 420px; }
+.rest-main .event-options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+.rest-main .event-option { width: 100%; }
+.rest-main .event-chars,
+.rest-main .event-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.rest-main .event-result { margin-top: 28px; }
+.rest-intro { color: var(--muted); font-size: 12px; line-height: 1.7; margin: 0; }
+
+/* 单卡实例展示 */
+.pile-card.upgraded,
+.deck-row.upgraded { border-color: rgba(233, 187, 98, 0.35); }
+.pile-card.upgraded .pile-name,
+.deck-row.upgraded .deck-card-name { color: var(--gold-soft); }
+
+.rest-main .event-option { min-height: 132px; justify-content: center; padding: 20px; border-radius: 14px; background: linear-gradient(180deg, #1d2636, #171e2a); }
+.rest-main .event-option-label { font-size: 17px; letter-spacing: 0.02em; }
+.rest-main .event-option-text { font-size: 12px; line-height: 1.7; color: var(--muted); max-width: 34em; }
+.rest-main .event-option:hover { border-color: rgba(233,187,98,0.45); transform: translateY(-2px); }
