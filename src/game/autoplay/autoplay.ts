@@ -60,7 +60,21 @@ function cardValue(def: CardDef, pool = 40): number {
   }
   if (def.cost?.kind === 'moveHandToBackstage') value -= 2 * def.cost.count;
   if (def.cost?.kind === 'discardBackstage') value -= 2 * def.cost.count;
-  if (def.cost?.kind === 'discardBackstage') value -= 2;
+  return value;
+}
+
+/** 组合估值：后台为空且手里有倍率牌时，优先把牌送进后台做铺垫。 */
+function comboValue(state: ReturnType<typeof currentCombat>, def: CardDef): number {
+  let value = cardValue(def);
+  const canSetup = def.effects.some((effect) => effect.kind === 'moveToBackstage');
+  const hasMultiplier = state.hand.some((item) => {
+    const other = content.cards.find((entry) => entry.id === item.cardId);
+    return (
+      other?.effects.some((effect) => effect.kind === 'baseMult' || effect.kind === 'mult') ??
+      false
+    );
+  });
+  if (canSetup && hasMultiplier && state.backstage.length === 0) value += 4;
   return value;
 }
 
@@ -96,7 +110,7 @@ function playBattle(state: RunState, policy: AutoPolicy): { cards: number; backs
     }
     const candidates = combat.hand
       .filter((card) => canPlay(combat, card.uid))
-      .map((card) => ({ card, value: cardValue(content.cards.find((entry) => entry.id === card.cardId)!) }))
+      .map((card) => ({ card, value: comboValue(combat, content.cards.find((entry) => entry.id === card.cardId)!) }))
       .sort((a, b) => b.value - a.value);
     const best = candidates[0];
     const floor = policy === 'conservative' ? 2 : 0;
