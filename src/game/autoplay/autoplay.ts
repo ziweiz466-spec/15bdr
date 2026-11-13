@@ -146,7 +146,7 @@ function handleReward(state: RunState, policy: AutoPolicy): string | undefined {
     const result = allocateExp(state, target, 1);
     if (!result.ok) return result.error;
   }
-  chooseReward(state, policy === 'conservative' ? bestRewardCard(state) : (state.rewardOptions[0] ?? null));
+  chooseReward(state, bestRewardCard(state));
   return undefined;
 }
 
