@@ -67,9 +67,15 @@ function entriesFor(state: ReturnType<typeof currentCombat>, uid: string): PlayO
   if (!card) return {};
   const def = content.cards.find((entry) => entry.id === card.cardId);
   if (!def?.cost) return {};
-  const others = state.hand.filter((item) => item.uid !== uid).map((item) => item.uid);
+  const others = state.hand
+    .filter((item) => item.uid !== uid)
+    .map((item) => ({
+      uid: item.uid,
+      value: cardValue(content.cards.find((entry) => entry.id === item.cardId)!),
+    }))
+    .sort((a, b) => a.value - b.value);
   if (def.cost.kind === 'moveHandToBackstage') {
-    return { costUids: others.slice(0, def.cost.count) };
+    return { costUids: others.slice(0, def.cost.count).map((item) => item.uid) };
   }
   return {};
 }
