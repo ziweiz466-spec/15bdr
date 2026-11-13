@@ -1,4 +1,4 @@
-:root {
+﻿:root {
   --bg: #0a0c12;
   --bg-2: #11151f;
   --panel: #171d29;
@@ -70,7 +70,7 @@ p {
   display: none !important;
 }
 
-/* ---------- 开始界面 ---------- */
+/* ---------- 寮€濮嬬晫闈?---------- */
 
 .setup {
   max-width: 1080px;
@@ -227,7 +227,7 @@ p {
   font-size: 16px;
 }
 
-/* ---------- 战斗布局 ---------- */
+/* ---------- 鎴樻枟甯冨眬 ---------- */
 
 .battle-app {
   min-height: 100vh;
@@ -239,7 +239,7 @@ p {
   margin: 0 auto;
 }
 
-/* 顶部 */
+/* 椤堕儴 */
 .battle-top {
   display: grid;
   grid-template-columns: 1fr 340px;
@@ -335,7 +335,7 @@ p {
   transition: width 0.5s ease;
 }
 
-/* 记分板 */
+/* 璁板垎鏉?*/
 .relic-bar {
   display: flex;
   align-items: center;
@@ -412,7 +412,7 @@ p {
   font-variant-numeric: tabular-nums;
 }
 
-/* 舞台 */
+/* 鑸炲彴 */
 .stage {
   display: flex;
   align-items: center;
@@ -587,7 +587,7 @@ p {
   }
 }
 
-/* 底部 */
+/* 搴曢儴 */
 .battle-bottom {
   display: grid;
   grid-template-columns: 200px minmax(0, 1fr) 130px;
@@ -751,7 +751,7 @@ p {
 }
 
 .card.target::after {
-  content: "费用";
+  content: "璐圭敤";
   position: absolute;
   right: 6px;
   bottom: 6px;
@@ -873,7 +873,7 @@ p {
   text-align: center;
 }
 
-/* ---------- 弹层 ---------- */
+/* ---------- 寮瑰眰 ---------- */
 
 .overlay {
   position: fixed;
@@ -1041,7 +1041,7 @@ p {
   width: 100%;
 }
 
-/* ---------- 结果 ---------- */
+/* ---------- 缁撴灉 ---------- */
 
 .result {
   min-height: 100vh;
@@ -1497,7 +1497,7 @@ p {
   }
 }
 
-/* ---- 选人界面 ---- */
+/* ---- 閫変汉鐣岄潰 ---- */
 .team-quick {
   display: flex;
   flex-wrap: wrap;
@@ -1577,7 +1577,7 @@ p {
   }
 }
 
-/* ---- 卡组查看 ---- */
+/* ---- 鍗＄粍鏌ョ湅 ---- */
 .deck-panel {
   width: min(920px, 94vw);
   max-height: 86vh;
@@ -1836,7 +1836,7 @@ p {
   margin: 0 0 16px;
 }
 
-/* ---- 路线图（横向巡演路线） ---- */
+/* ---- 璺嚎鍥撅紙妯悜宸℃紨璺嚎锛?---- */
 .map-screen {
   min-height: 100vh;
   max-width: 1760px;
@@ -2148,3 +2148,11 @@ p {
 .delta-pop.up { color: var(--gold); }
 .delta-pop.down { color: #e07a72; }
 @keyframes deltaUp { 0% { opacity: 0; transform: translateY(8px) scale(0.9); } 18% { opacity: 1; } 100% { opacity: 0; transform: translateY(-20px) scale(1.06); } }
+.settle-effects { position: fixed; left: 12px; top: 330px; width: 190px; background: rgba(20,26,36,0.94); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; z-index: 30; box-shadow: 0 16px 40px rgba(0,0,0,0.35); }
+.settle-effects .eyebrow { margin: 0 0 8px; }
+.settle-effect { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 11px; }
+.settle-effect:last-child { border-bottom: 0; }
+.settle-effect span { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 120px; }
+.settle-effect em { font-style: normal; color: var(--gold); }
+.settle-effect-empty { margin: 0; color: var(--muted); font-size: 11px; }
+

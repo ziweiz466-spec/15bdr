@@ -59,6 +59,15 @@ export interface BattleReward {
   totalGold: number;
 }
 
+export interface CombatEvent {
+  type: 'score' | 'baseMult' | 'mult';
+  source: string;
+  label: string;
+  oldValue: number;
+  change: number;
+  newValue: number;
+}
+
 export interface CombatState {
   seed: number;
   rng: RngState;
@@ -115,6 +124,12 @@ export interface CombatState {
   levels: Record<string, number>;
   relics: string[];
   log: string[];
+  /** 本次演奏的结构化数值事件，回合开始时清空。 */
+  events: CombatEvent[];
+  /** 上一次结算的事件快照，供结算播放使用。 */
+  lastEvents: CombatEvent[];
+  /** 当前效果来源名，用于事件与日志。 */
+  sourceName: string;
   lastBreakdown: ScoreBreakdown | null;
   /** 本场已累计金币。 */
   gold: number;

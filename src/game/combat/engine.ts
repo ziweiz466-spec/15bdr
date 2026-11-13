@@ -141,6 +141,9 @@ export function createCombat(config: CombatConfig): CombatState {
     levels: config.levels ?? {},
     relics: config.relics ?? [],
     log: [],
+  events: [],
+  lastEvents: [],
+  sourceName: '',
     lastBreakdown: null,
     gold: 0,
     lastReward: null,
@@ -367,19 +370,50 @@ interface LocalContext {
 
 type ScoreSource = 'card' | 'passive' | 'relic';
 
+function pushCombatEvent(
+  state: CombatState,
+  type: 'score' | 'baseMult' | 'mult',
+  label: string,
+  oldValue: number,
+  change: number,
+  newValue: number,
+): void {
+  state.events.push({
+    type,
+    source: state.sourceName || (type === 'score' ? '演奏' : '演奏'),
+    label,
+    oldValue,
+    change,
+    newValue,
+  });
+}
+
 function addScore(state: CombatState, amount: number, source: ScoreSource): void {
+  const before = state.scoreCard + state.scorePassive;
   if (source === 'card') state.scoreCard += amount;
   else state.scorePassive += amount;
+  pushCombatEvent(
+    state,
+    'score',
+    source === 'card' ? '卡牌固定分' : source === 'relic' ? '遗物固定分' : '被动固定分',
+    before,
+    amount,
+    before + amount,
+  );
 }
 
 function addBaseMultiplier(state: CombatState, amount: number): void {
+  const before = state.baseMultiplier;
   state.baseMultiplier += amount;
+  pushCombatEvent(state, 'baseMult', '基础倍率', before, amount, before + amount);
   dispatch(state, 'multiplierGain', { amount });
   applyEnemyFirstMultiplierGain(state);
 }
 
 function addMultiplier(state: CombatState, amount: number): void {
+  const before = state.multipliers.reduce((product, value) => product * value, 1);
   state.multipliers.push(amount);
+  pushCombatEvent(state, 'mult', '独立倍率', before, amount, before * amount);
   dispatch(state, 'multiplierGain', { amount });
   applyEnemyFirstMultiplierGain(state);
 }
@@ -599,7 +633,10 @@ function dispatch(state: CombatState, event: TriggerEvent, payload: TriggerPaylo
     if (passive.oncePerTurn && state.onceFlags[passive.id]) continue;
     if (passive.oncePerTurn) state.onceFlags[passive.id] = true;
     const local: LocalContext = { moved: false, released: false, ownerId: char.id };
+    const previousSource = state.sourceName;
+    state.sourceName = char.displayName;
     applyEffects(state, passive.effects, local, 'passive', {});
+    state.sourceName = previousSource;
     log(state, `被动触发：${char.displayName}「${passive.text}」`);
   }
 }
@@ -737,6 +774,8 @@ function startTurn(state: CombatState): void {
   state.scorePenalty = 0;
   state.baseMultiplier = 1;
   state.multipliers = [];
+  state.events = [];
+  state.sourceName = '';
 
   log(state, `—— 第 ${state.turn} 回合 ——`);
   applyEnemyTurnStart(state);
@@ -773,6 +812,8 @@ export function earlyWinBonus(remainingTurns: number, kind: EnemyDef['kind']): n
 }
 
 function settle(state: CombatState): void {
+  state.sourceName = '';
+  state.lastEvents = state.events.slice();
   state.phase = 'settling';
   const chars = combatCharacters(state);
 
@@ -957,6 +998,7 @@ export function playCard(
   state.stats.colorCount[color] += 1;
   if (!state.stats.colors.includes(color)) state.stats.colors.push(color);
   state.stats.lastColor = color;
+  state.sourceName = def.name;
   log(state, `打出「${def.name}」。`);
 
   // 先处理“下一张”增益，再执行卡面效果。

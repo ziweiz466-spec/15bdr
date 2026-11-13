@@ -1922,6 +1922,26 @@ function animateTurnSettlement(breakdown: ScoreBreakdown, beforeTotal: number, d
     node.classList.add('score-pop');
   };
 
+  document.querySelector('.settle-effects')?.remove();
+  {
+    const panel = el('aside', 'settle-effects');
+    panel.append(el('p', 'eyebrow', '本次演奏效果'));
+    const entries = (combat?.lastEvents ?? []).slice(-6);
+    if (entries.length === 0) {
+      panel.append(el('p', 'settle-effect-empty', '本回合没有额外数值变化'));
+    } else {
+      for (const item of entries) {
+        const row = el('div', 'settle-effect');
+        row.append(el('span', '', item.source));
+        const sign = item.change >= 0 ? '+' : '';
+        const suffix = item.type === 'score' ? '' : item.type === 'mult' ? '×' : '';
+        row.append(el('em', '', item.label + ' ' + sign + item.change + suffix));
+        panel.append(row);
+      }
+    }
+    document.body.append(panel);
+    window.setTimeout(() => panel.remove(), 2400);
+  }
   const characters = [...document.querySelectorAll<HTMLElement>('.char-card')];
   const per = breakdown.perCharacter;
   const step = animSpeed === 'turbo' ? 0 : animSpeed === 'fast' ? 110 : 220;
