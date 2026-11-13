@@ -359,3 +359,8 @@ export function mountApp(container: HTMLElement): void;
 - `GameEvent{seq,turn,type,source?,cardUid?,cardId?,data?}` 追加到 `CombatState.gameEvents`，只记录已发生事实，不驱动逻辑。
 - 类型：turnStart / turnEnd / draw / cardPlayed / backstageEntered / backstageLeft / discard / exhaust / enemyEffect / settle。
 - 旧存档缺少 gameEvents 时补空数组（save.ts）。
+
+## 卡牌复制（M2.5）
+
+- `copyCardToDrawPile(state, uid)`：把指定实例的复制品随机放入抽牌堆；复制品 `createdInBattle: true`、不继承强化/战斗成长、不能再次复制。
+- 事件流追加 `cardCopied{cardUid,cardId,data.from}`；旧存档 `copySeq` 缺失补 0。
