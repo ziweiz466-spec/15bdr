@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createCombat, endTurn, exhaustCard, playCard } from '../src/game/combat/engine';
+import { createCombat, endTurn, exhaustCard, copyCardToDrawPile, playCard } from '../src/game/combat/engine';
 import type { CardInstance, CombatState } from '../src/game/combat/types';
 
 const SEED = 20261114;
@@ -49,5 +49,17 @@ describe('GameEvent 事件流（M2.4）', () => {
     const played = state.discard[0] as CardInstance;
     exhaustCard(state, played.uid);
     expect(state.gameEvents.some((event) => event.type === 'exhaust')).toBe(true);
+  });
+
+  it('复制品进入抽牌堆且不能被再次复制', () => {
+    const state = make();
+    giveHand(state, ['card-basic-play', 'card-basic-invest']);
+    const source = state.hand[0] as CardInstance;
+    const copy = copyCardToDrawPile(state, source.uid);
+    expect(copy).not.toBeNull();
+    expect(copy?.createdInBattle).toBe(true);
+    expect(state.drawPile.some((card) => card.uid === copy?.uid)).toBe(true);
+    expect(state.gameEvents.some((event) => event.type === 'cardCopied')).toBe(true);
+    expect(copyCardToDrawPile(state, copy?.uid ?? '')).toBeNull();
   });
 });

@@ -95,6 +95,7 @@ export type GameEventType =
   | 'backstageLeft'
   | 'discard'
   | 'exhaust'
+  | 'cardCopied'
   | 'enemyEffect'
   | 'settle';
 
@@ -184,6 +185,8 @@ export interface CombatState {
   lastEvents: CombatEvent[];
   /** 规则层事件流，按发生顺序追加。 */
   gameEvents: GameEvent[];
+  /** 战斗内生成卡牌的 uid 计数。 */
+  copySeq: number;
   /** 当前效果来源名，用于事件与日志。 */
   sourceName: string;
   lastBreakdown: ScoreBreakdown | null;

@@ -148,6 +148,7 @@ export function createCombat(config: CombatConfig): CombatState {
   events: [],
   lastEvents: [],
   gameEvents: [],
+  copySeq: 0,
   sourceName: '',
     lastBreakdown: null,
     gold: 0,
@@ -1021,6 +1022,32 @@ export function exhaustCard(state: CombatState, uid: string): boolean {
     return true;
   }
   return false;
+}
+
+/**
+ * 把一张牌的复制品随机放入抽牌堆（M2.5）。
+ * 复制品不继承强化/战斗成长；复制品不能再次被复制，避免无限套娃。
+ */
+export function copyCardToDrawPile(state: CombatState, uid: string): CardInstance | null {
+  const zones = [state.hand, state.discard, state.backstage, state.drawPile];
+  const card = zones.flat().find((item) => item.uid === uid);
+  if (!card || card.createdInBattle) return null;
+  const copy: CardInstance = {
+    uid: `copy-${state.copySeq++}`,
+    cardId: card.cardId,
+    createdInBattle: true,
+  };
+  const rng = rngFromState(state.rng);
+  const index = rng.int(state.drawPile.length + 1);
+  state.rng = rng.state();
+  state.drawPile.splice(index, 0, copy);
+  emitGameEvent(state, 'cardCopied', {
+    cardUid: copy.uid,
+    cardId: copy.cardId,
+    data: { from: card.uid },
+  });
+  log(state, `复制了「${getCard(card.cardId).name}」，放入抽牌堆。`);
+  return copy;
 }
 
 /** 结算“从弃牌堆回收”：把指定实例置入后台顶部。 */
