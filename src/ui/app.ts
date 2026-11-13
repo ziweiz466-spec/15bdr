@@ -1869,13 +1869,14 @@ function showSettlement(
   overlay.append(panel);
   document.body.append(overlay);
 
-  const steps: { label: string; value: string; kind?: 'mult' | 'total' | 'char' }[] = [];
+  const steps: { label: string; value: string; kind?: 'mult' | 'total' | 'char'; charId?: string }[] = [];
   for (const c of chars) {
     const entry = breakdown.perCharacter.find((item) => item.characterId === c.id);
     steps.push({
       label: `${c.letter} · ${c.displayName}`,
       value: `+${entry?.baseScore ?? 0}`,
       kind: 'char',
+      charId: c.id,
     });
   }
   steps.push({ label: '基础分合计', value: `${breakdown.base}` });
@@ -1903,7 +1904,13 @@ function showSettlement(
     return row;
   });
 
+  const highlight = (charId?: string): void => {
+    document.querySelector('.char-card.active')?.classList.remove('active');
+    if (charId) document.querySelector(`.char-card[data-char="${charId}"]`)?.classList.add('active');
+  };
+
   const revealAll = (): void => {
+    highlight();
     for (const row of rowNodes) row.classList.remove('hidden');
     revealed = steps.length;
     forwardTotal(0);
@@ -1922,6 +1929,7 @@ function showSettlement(
     if (finished) return;
     if (revealed < rowNodes.length) {
       rowNodes[revealed]?.classList.remove('hidden');
+      highlight((steps[revealed] as { charId?: string }).charId);
       revealed++;
       timers.push(window.setTimeout(step, 260));
     } else {
