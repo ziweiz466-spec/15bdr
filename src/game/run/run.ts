@@ -188,6 +188,7 @@ export function chooseReward(run: RunState, cardId: string | null): void {
   if (run.phase !== 'reward') return;
   if (cardId) {
     if (!run.rewardOptions.includes(cardId)) throw new Error('奖励卡不在本次候选中');
+    run.deck.push({ uid: `r${run.uidSeq++}`, cardId });
     run.deckCardIds.push(cardId);
   }
   run.rewardOptions = [];

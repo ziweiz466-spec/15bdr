@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "《15块组乐队》 — 浏览器 Roguelike 卡牌构筑游戏",
+  "description": "《15块组乐队》——浏览器 Roguelike 卡牌构筑游戏",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "autoplay": "vitest run tests/autoplay.test.ts --reporter=verbose",
     "ui:check": "node tools/ui-check.mjs",
     "check": "node tools/check.mjs"
   },
