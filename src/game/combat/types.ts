@@ -86,6 +86,29 @@ export interface BattleReward {
   totalGold: number;
 }
 
+export type GameEventType =
+  | 'turnStart'
+  | 'turnEnd'
+  | 'draw'
+  | 'cardPlayed'
+  | 'backstageEntered'
+  | 'backstageLeft'
+  | 'discard'
+  | 'exhaust'
+  | 'enemyEffect'
+  | 'settle';
+
+/** 规则层事件：只记录发生了什么，不驱动逻辑。 */
+export interface GameEvent {
+  seq: number;
+  turn: number;
+  type: GameEventType;
+  source?: string;
+  cardUid?: string;
+  cardId?: string;
+  data?: Record<string, number | string>;
+}
+
 export interface CombatEvent {
   type: 'score' | 'baseMult' | 'mult';
   source: string;
@@ -159,6 +182,8 @@ export interface CombatState {
   events: CombatEvent[];
   /** 上一次结算的事件快照，供结算播放使用。 */
   lastEvents: CombatEvent[];
+  /** 规则层事件流，按发生顺序追加。 */
+  gameEvents: GameEvent[];
   /** 当前效果来源名，用于事件与日志。 */
   sourceName: string;
   lastBreakdown: ScoreBreakdown | null;

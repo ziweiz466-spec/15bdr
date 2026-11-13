@@ -24,6 +24,7 @@ import type {
   CombatConfig,
   CombatState,
   CombatView,
+  GameEvent,
   PlayOptions,
   ScoreBreakdown,
   TurnStats,
@@ -146,6 +147,7 @@ export function createCombat(config: CombatConfig): CombatState {
     log: [],
   events: [],
   lastEvents: [],
+  gameEvents: [],
   sourceName: '',
     lastBreakdown: null,
     gold: 0,
@@ -258,6 +260,7 @@ function drawCards(state: CombatState, count: number): number {
     const card = state.drawPile.shift();
     if (!card) break;
     state.hand.push(card);
+    emitGameEvent(state, 'draw', { cardUid: card.uid, cardId: card.cardId });
     drawn++;
   }
   state.rng = rng.state();
@@ -276,6 +279,7 @@ function discardCard(state: CombatState, uid: string): boolean {
   if (!card) return false;
   state.discard.push(card);
   state.stats.discarded += 1;
+  emitGameEvent(state, 'discard', { cardUid: card.uid, cardId: card.cardId });
   log(state, `弃掉「${getCard(card.cardId).name}」。`);
   dispatch(state, 'discard', {});
   return true;
@@ -289,6 +293,7 @@ function moveToBackstage(state: CombatState, uid: string): boolean {
   if (!card) return false;
   state.backstage.push(card);
   state.stats.backstageEntered += 1;
+  emitGameEvent(state, 'backstageEntered', { cardUid: card.uid, cardId: card.cardId });
   log(state, `「${getCard(card.cardId).name}」进入后台。`);
   dispatch(state, 'backstageEntered', { cardId: card.cardId });
   applyEnemyFirstCardToBackstage(state);
@@ -313,6 +318,11 @@ function releaseOne(state: CombatState, to: 'hand' | 'discard' = 'hand'): CardIn
     state.discard.push(card);
   }
   dispatch(state, 'backstageLeft', { cardId: card.cardId });
+  emitGameEvent(state, 'backstageLeft', {
+    cardUid: card.uid,
+    cardId: card.cardId,
+    data: { to: card.cardId === 'card-obstacle' ? 'discard' : to },
+  });
   return card;
 }
 
@@ -373,6 +383,14 @@ interface LocalContext {
 /** ---- 得分池 ---- */
 
 type ScoreSource = 'card' | 'passive' | 'relic';
+
+function emitGameEvent(
+  state: CombatState,
+  type: GameEvent['type'],
+  extra: Omit<GameEvent, 'seq' | 'turn' | 'type'> = {},
+): void {
+  state.gameEvents.push({ seq: state.gameEvents.length + 1, turn: state.turn, type, ...extra });
+}
 
 function pushCombatEvent(
   state: CombatState,
@@ -808,6 +826,7 @@ function startTurn(state: CombatState): void {
   state.sourceName = '';
 
   log(state, `—— 第 ${state.turn} 回合 ——`);
+  emitGameEvent(state, 'turnStart');
   applyEnemyTurnStart(state);
   dispatch(state, 'turnStart', {});
   const bonus = state.nextTurnDraw;
@@ -819,6 +838,7 @@ export function endTurn(state: CombatState): void {
   if (state.phase !== 'player') return;
   if (state.pendingRecover > 0) return;
   if (state.pendingDiscard > 0) resolvePendingDiscard(state);
+  emitGameEvent(state, 'turnEnd');
   settle(state);
   if (state.totalScore >= state.targetScore) return;
 
@@ -884,6 +904,9 @@ function settle(state: CombatState): void {
   };
   state.lastBreakdown = breakdown;
   state.totalScore += total;
+  emitGameEvent(state, 'settle', {
+    data: { total, addPool, baseMultiplier: state.baseMultiplier, totalScore: state.totalScore },
+  });
   log(state, `本次演奏得分 ${total}（累计 ${state.totalScore} / ${state.targetScore}）。`);
 
   if (state.totalScore >= state.targetScore) {
@@ -993,6 +1016,7 @@ export function exhaustCard(state: CombatState, uid: string): boolean {
     const [card] = zone.splice(index, 1);
     if (!card) return false;
     state.exhaust.push(card);
+    emitGameEvent(state, 'exhaust', { cardUid: card.uid, cardId: card.cardId });
     log(state, `「${getCard(card.cardId).name}」被消耗。`);
     return true;
   }
@@ -1101,6 +1125,11 @@ export function playCard(
     cardId: def.id,
     color: def.color,
     scoreDelta: state.scoreCard - scoreBefore,
+  });
+  emitGameEvent(state, 'cardPlayed', {
+    cardUid: uid,
+    cardId: def.id,
+    data: { color: def.color },
   });
   state.discard.push(card);
 

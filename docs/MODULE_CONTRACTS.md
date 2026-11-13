@@ -353,3 +353,9 @@ export function mountApp(container: HTMLElement): void;
 - `CombatState.cardBonus` 保留为兼容镜像；新增成长通过 `addCardModifier` 同时写两者。
 - `PendingBuff` 扩展可选 `id/source/remaining/duration`，现有“下一张牌”行为不变。
 - 战斗结束由新 `CombatState` 自然清理，不跨战斗残留（测试覆盖）。
+
+## GameEvent（M2.4）
+
+- `GameEvent{seq,turn,type,source?,cardUid?,cardId?,data?}` 追加到 `CombatState.gameEvents`，只记录已发生事实，不驱动逻辑。
+- 类型：turnStart / turnEnd / draw / cardPlayed / backstageEntered / backstageLeft / discard / exhaust / enemyEffect / settle。
+- 旧存档缺少 gameEvents 时补空数组（save.ts）。
