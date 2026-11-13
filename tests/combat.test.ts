@@ -89,23 +89,23 @@ describe('出牌与得分', () => {
   });
 
   it('费用不足时不可打出', () => {
-    const state = make(['card-b1-b']);
-    give(state, ['card-b1-b']);
+    const state = make(['card-basic-boost']);
+    give(state, ['card-basic-boost']);
     expect(canPlay(state, 't0')).toBe(false);
     const result = playCard(state, 't0');
     expect(result.ok).toBe(false);
   });
 
-  it('即兴独奏支付 1 张手牌并产生独立倍率', () => {
-    const state = make(['card-b1-b', 'card-basic-play']);
-    give(state, ['card-b1-b', 'card-basic-play']);
-    const result = playCard(state, 't0', { moveUids: ['t1'] });
+  it('基础强化弃置后台牌并提升基础倍率', () => {
+    const state = make(['card-basic-boost']);
+    give(state, ['card-basic-boost']);
+    state.backstage = [{ uid: 'bg', cardId: 'card-basic-play' }];
+    const result = playCard(state, 't0');
     expect(result.ok).toBe(true);
-    expect(state.multipliers).toEqual([1.5]);
-    expect(state.backstage.map((c) => c.cardId)).toEqual(['card-basic-play']);
+    expect(state.baseMultiplier).toBeCloseTo(1.2);
+    expect(state.discard.map((c) => c.cardId)).toContain('card-basic-play');
     expect(state.scoreCard).toBe(0);
   });
-
   it('抽牌堆耗尽时洗回弃牌堆', () => {
     const state = make();
     state.drawPile = [];
@@ -127,17 +127,16 @@ describe('后台与设备障碍', () => {
       seed: SEED,
       bandId: 'b3',
       enemyId: 'enemy-practice-room',
-      deckCardIds: ['card-b3-d'],
+      deckCardIds: ['card-basic-release'],
       levels: { 'b3-d': 1 },
     });
-    give(state, ['card-b3-d']);
+    give(state, ['card-basic-release']);
     state.backstage = [{ uid: 'obs', cardId: 'card-obstacle' }];
 
     const result = playCard(state, 't0');
     expect(result.ok).toBe(true);
     expect(state.scorePenalty).toBe(10);
     expect(state.spent.map((c) => c.cardId)).toEqual(['card-obstacle']);
-    expect(state.multipliers).toContain(1.4);
 
     endTurn(state);
     expect(state.lastBreakdown?.addPool).toBe(31);

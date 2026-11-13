@@ -130,8 +130,6 @@ export type CharacterDef = {
   baseScore: number;
   attrs: Record<Color, number>;
   passive: PassiveDef;
-  uniqueCardId: string;
-  extraCommonCardIds: string[];
 };
 
 export type BandDef = {

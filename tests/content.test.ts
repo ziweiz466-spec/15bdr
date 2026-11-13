@@ -34,8 +34,7 @@ describe('内容数据', () => {
   it('初始卡组只含固定卡与三维基础卡，不再直接发放独特卡', () => {
     const deck = buildStartingDeck(bandACharacters, content.fixedCards);
     for (const character of bandACharacters) {
-      expect(deck).not.toContain(character.uniqueCardId);
-    }
+      }
   });
 
   it('卡组生成是纯组合且顺序稳定', () => {
@@ -72,17 +71,11 @@ describe('校验器负向测试（检查工具自身必须能报错）', () => {
     expect(errorCodes(bundle)).toContain('deck/legendary');
   });
 
-  it('悬空的独特卡引用会被拒绝', () => {
-    const bundle = cloneContent();
-    bundle.characters[0]!.uniqueCardId = 'card-does-not-exist';
-    expect(errorCodes(bundle)).toContain('character/unique');
-  });
-
-  it('低价格角色携带额外普通卡会被拒绝', () => {
-    const bundle = cloneContent();
-    const member = bundle.characters.find((character) => character.id === 'b1-b')!;
-    member.extraCommonCardIds = ['card-basic-play'];
-    expect(errorCodes(bundle)).toContain('character/extra-count');
+  it('角色数据不再包含独特卡或额外卡字段', () => {
+    for (const character of content.characters) {
+      expect('uniqueCardId' in character).toBe(false);
+      expect('extraCommonCardIds' in character).toBe(false);
+    }
   });
 
   it('固定卡总数不是 7 会被拒绝', () => {
@@ -110,7 +103,7 @@ describe('校验器负向测试（检查工具自身必须能报错）', () => {
 
 describe('卡组统计', () => {
   it('按颜色与罕贵度逐卡统计', () => {
-    const deck = ['card-basic-play', 'card-basic-play', 'card-b1-a'];
+    const deck = ['card-basic-play', 'card-basic-play', 'card-reward-spotlight'];
     const summary = summarizeDeck(deck, content.cards);
     expect(summary.total).toBe(3);
     expect(summary.byColor.red).toBe(3);

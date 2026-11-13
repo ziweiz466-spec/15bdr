@@ -643,3 +643,11 @@
 - 完成自动游玩 MVP 与 10 局报告（0/10 通关，平均第 2.6 层）。
 - 新增 npm run autoplay、docs/AUTOPLAY.md；记录 DEC-147。
 - 修复 chooseReward 未写入 deck 实例的问题。
+
+## 2026-11-13 22:30 移除角色独特卡
+
+- 按用户确认：最新设计不再有角色独特卡/额外普通卡。
+- 删除 `uniqueCardId`、`extraCommonCardIds` 字段与校验；删除 20 张独特卡 + 4 张额外普通卡，卡牌 48→24。
+- 初始卡组维持 7 固定 + 按价位/三维 0–2 张基础卡（11–12 张）。
+- GAME_DESIGN/ROADMAP/MODULE_CONTRACTS/TASK_BOARD/CURRENT_STATUS/DECISION_LOG 同步；DEC-141 废弃。
+- npm run check 与 ui:check 通过。

@@ -29,9 +29,6 @@ describe('跨队自选（draft）', () => {
     expect(draftCost(selected)).toBeLessThanOrEqual(DRAFT_BUDGET);
     const chars = draftCharacters(selected);
     const deck = draftDeck(selected);
-    for (const char of chars) {
-      expect(deck).not.toContain(char.uniqueCardId);
-    }
     const summary = summarizeDeck(deck, content.cards);
     expect(summary.total).toBe(12);
   });

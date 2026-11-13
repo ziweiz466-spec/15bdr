@@ -242,8 +242,6 @@ export interface CharacterDef {
   baseScore: number;
   attrs: Attrs;                     // 仅展示/均衡度，不参与卡组生成
   passive: PassiveDef;
-  uniqueCard: string;               // 恰好 1 张，卡牌 defId，不得为传奇
-  extraCommons: readonly string[];  // 4 块=1，5 块=1~2，其余 0
 }
 
 export const DRAFT_BUDGET = 15;
@@ -278,7 +276,7 @@ export function summarizeDeck(deck: readonly string[], cards: readonly CardDef[]
 - 选人逻辑与卡组生成是纯函数，UI 只调用。
 - **预览与最终生成必须调用同一个 `buildStartingDeck`**（同输入 → 同结果），禁止两套实现。
 - 初始卡组合成不使用 RNG；洗牌才使用种子 RNG。
-- 校验：5 人、ID 不重复、总价 ≤15、每支乐队五人总价 ≤15、价格 1–5、独特卡恰好 1、额外普通卡数量符合价格档、传奇卡不得进入初始卡、卡牌引用存在。
+- 校验：5 人、ID 不重复、总价 ≤15、每支乐队五人总价 ≤15、价格 1–5、传奇卡不得进入初始卡、卡牌引用存在。角色不再有独特卡/额外普通卡字段。
 - 三维属性不得进入卡组生成逻辑；只允许出现在展示与（DEC-110 确认后的）卡牌条件中。
 
 ## 12. 得分结算 `src/game/scoring/`
@@ -293,7 +291,7 @@ export interface ScorePart {
 export interface ScoreBreakdown {
   base: number;                       // 加算池
   baseMultiplier: number;             // 1 + Σ baseMult 增量（基础强化、同源增量）
-  multipliers: readonly number[];     // 独立乘区因子（B/E 独特卡等），互相相乘
+  multipliers: readonly number[];     // 独立乘区因子（角色被动/遗物等），互相相乘
   multiplier: number;                 // baseMultiplier × Π multipliers
   total: number;                      // floor(base * multiplier)
   parts: readonly ScorePart[];

@@ -411,31 +411,6 @@ export function validateContent(bundle: ContentBundle): ValidationIssue[] {
       error('character/passive-color', `${character.id} 的被动颜色非法`);
     }
     checkEffects(character.passive?.effects, `passive:${character.id}`, issues);
-
-    const unique = cardById.get(character.uniqueCardId);
-    if (!unique) {
-      error('character/unique', `${character.id} 的独特卡不存在：${character.uniqueCardId}`);
-    } else if (unique.rarity === 'legendary') {
-      error('character/unique', `${character.id} 的独特卡不能是传奇`);
-    }
-
-    const extras = character.extraCommonCardIds ?? [];
-    for (const cardId of extras) {
-      const card = cardById.get(cardId);
-      if (!card) error('character/extra', `${character.id} 的额外普通卡不存在：${cardId}`);
-      else if (card.rarity === 'legendary') {
-        error('character/extra', `${character.id} 的额外普通卡不能是传奇：${cardId}`);
-      }
-    }
-    if (character.price === 4 && extras.length !== 1) {
-      error('character/extra-count', `${character.id}（4 块）必须恰好携带 1 张额外普通卡`);
-    }
-    if (character.price === 5 && (extras.length < 1 || extras.length > 2)) {
-      error('character/extra-count', `${character.id}（5 块）必须携带 1–2 张额外普通卡`);
-    }
-    if (character.price <= 3 && extras.length > 0) {
-      error('character/extra-count', `${character.id}（≤3 块）不能携带额外普通卡`);
-    }
   }
 
   for (const band of bundle.bands) {

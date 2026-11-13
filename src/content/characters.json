@@ -26,11 +26,7 @@
         }
       ],
       "text": "持续演奏：每回合演奏结算后，若本回合打出至少 3 张牌，自己基础表演分 +1（本场战斗）。"
-    },
-    "uniqueCardId": "card-b1-a",
-    "extraCommonCardIds": [
-      "card-basic-play"
-    ]
+    }
   },
   {
     "id": "b1-b",
@@ -56,9 +52,7 @@
         }
       ],
       "text": "红色打磨：每回合首次打出红色卡牌时，该卡牌本场战斗以后每次打出额外 +2 固定分。"
-    },
-    "uniqueCardId": "card-b1-b",
-    "extraCommonCardIds": []
+    }
   },
   {
     "id": "b1-c",
@@ -85,9 +79,7 @@
         }
       ],
       "text": "黄色积累：每回合首次打出黄色卡牌时，自己基础表演分 +1（本场战斗）。"
-    },
-    "uniqueCardId": "card-b1-c",
-    "extraCommonCardIds": []
+    }
   },
   {
     "id": "b1-d",
@@ -112,9 +104,7 @@
         }
       ],
       "text": "后台练习：每回合首次有卡牌进入后台时，一张手牌本场战斗以后每次打出额外 +2 固定分。"
-    },
-    "uniqueCardId": "card-b1-d",
-    "extraCommonCardIds": []
+    }
   },
   {
     "id": "b1-e",
@@ -145,9 +135,7 @@
         }
       ],
       "text": "蓝色熟练：每回合首次打出蓝色卡牌时，若本回合曾抽过牌，自己基础表演分 +1（本场战斗）。"
-    },
-    "uniqueCardId": "card-b1-e",
-    "extraCommonCardIds": []
+    }
   },
   {
     "id": "b2-a",
@@ -175,12 +163,7 @@
         }
       ],
       "text": "后台共鸣：演奏结算时，若本回合至少 1 张牌从后台取回手牌，本次演奏 ×1.5。"
-    },
-    "uniqueCardId": "card-b2-a",
-    "extraCommonCardIds": [
-      "card-b2-extra-accent",
-      "card-b2-extra-prep"
-    ]
+    }
   },
   {
     "id": "b2-b",
@@ -205,9 +188,7 @@
         }
       ],
       "text": "蓄势：每回合首次取回后台顶部卡牌时，本次演奏倍率 +0.3。"
-    },
-    "uniqueCardId": "card-b2-b",
-    "extraCommonCardIds": []
+    }
   },
   {
     "id": "b2-c",
@@ -232,9 +213,7 @@
         }
       ],
       "text": "解放：每回合首次解放后台顶部卡牌时，本次演奏 +8 固定分。"
-    },
-    "uniqueCardId": "card-b2-c",
-    "extraCommonCardIds": []
+    }
   },
   {
     "id": "b2-d",
@@ -271,9 +250,7 @@
         }
       ],
       "text": "资源转换：演奏结算时，若本回合至少 2 张牌进入后台且至少 1 张离开后台，本次演奏 ×1.4。"
-    },
-    "uniqueCardId": "card-b2-d",
-    "extraCommonCardIds": []
+    }
   },
   {
     "id": "b2-e",
@@ -298,9 +275,7 @@
         }
       ],
       "text": "最后一击：每回合首次解放后台顶部卡牌后，下一张打出的牌使本次演奏 ×1.2。"
-    },
-    "uniqueCardId": "card-b2-e",
-    "extraCommonCardIds": []
+    }
   },
   {
     "id": "b3-a",
@@ -329,11 +304,7 @@
       ],
       "text": "快速进入状态：每回合抽牌阶段结束时，若手牌少于 5 张，额外抽 1 张。",
       "oncePerTurn": true
-    },
-    "uniqueCardId": "card-b3-a",
-    "extraCommonCardIds": [
-      "card-b3-extra-recycle"
-    ]
+    }
   },
   {
     "id": "b3-b",
@@ -363,9 +334,7 @@
         }
       ],
       "text": "蓝色调度：每回合首次打出蓝色卡牌时，抽 2 张，然后弃 1 张手牌。"
-    },
-    "uniqueCardId": "card-b3-b",
-    "extraCommonCardIds": []
+    }
   },
   {
     "id": "b3-c",
@@ -390,9 +359,7 @@
         }
       ],
       "text": "弃牌利用：每回合首次因卡牌效果弃掉手牌时，抽 1 张。"
-    },
-    "uniqueCardId": "card-b3-c",
-    "extraCommonCardIds": []
+    }
   },
   {
     "id": "b3-d",
@@ -417,9 +384,7 @@
         }
       ],
       "text": "后台周转：每回合首次有卡牌进入后台时，抽 1 张。"
-    },
-    "uniqueCardId": "card-b3-d",
-    "extraCommonCardIds": []
+    }
   },
   {
     "id": "b3-e",
@@ -444,9 +409,7 @@
         }
       ],
       "text": "重新组织：每回合首次打出第 3 张卡牌时，将弃牌堆顶 1 张放回抽牌堆顶。"
-    },
-    "uniqueCardId": "card-b3-e",
-    "extraCommonCardIds": []
+    }
   },
   {
     "id": "b4-a",
@@ -471,11 +434,7 @@
         }
       ],
       "text": "后台共鸣：演奏结算时，后台每有 1 张牌，本次演奏 +2 固定分，最多 +10。"
-    },
-    "uniqueCardId": "card-b4-a",
-    "extraCommonCardIds": [
-      "card-b4-extra-chord"
-    ]
+    }
   },
   {
     "id": "b4-b",
@@ -503,9 +462,7 @@
         }
       ],
       "text": "后台积蓄：演奏结算时，若后台至少有 3 张牌，本次演奏倍率 +0.2。"
-    },
-    "uniqueCardId": "card-b4-b",
-    "extraCommonCardIds": []
+    }
   },
   {
     "id": "b4-c",
@@ -532,9 +489,7 @@
         }
       ],
       "text": "色彩储备：演奏结算时，若后台有红、黄、蓝三种颜色的卡牌，本次演奏 +8 固定分。"
-    },
-    "uniqueCardId": "card-b4-c",
-    "extraCommonCardIds": []
+    }
   },
   {
     "id": "b4-d",
@@ -562,9 +517,7 @@
         }
       ],
       "text": "顶部优势：演奏结算时，若后台顶部卡牌为黄色，本次演奏 ×1.3。"
-    },
-    "uniqueCardId": "card-b4-d",
-    "extraCommonCardIds": []
+    }
   },
   {
     "id": "b4-e",
@@ -592,8 +545,6 @@
         }
       ],
       "text": "留存资源：回合结束时，若后台至少有 1 张牌，下回合抽牌阶段额外抽 1 张。"
-    },
-    "uniqueCardId": "card-b4-e",
-    "extraCommonCardIds": []
+    }
   }
 ]
