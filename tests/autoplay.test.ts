@@ -1,39 +1,40 @@
 import { describe, expect, it } from 'vitest';
-import { runAutoAct1 } from '../src/game/autoplay/autoplay';
+import { runAutoAct1, runAutoAct1Batch } from '../src/game/autoplay/autoplay';
 
 describe('第一幕自动游玩 MVP', () => {
-  it('十局都能在真实规则下结束，且同种子可复现', () => {
+  it('两种策略各跑十局，输出对照且同种子可复现', () => {
     const seeds = Array.from({ length: 10 }, (_, index) => 100 + index);
-    const reports = seeds.map((seed) => runAutoAct1({ seed, bandId: 'b1' }));
-    for (const report of reports) {
+    const greedy = runAutoAct1Batch(seeds, 'b1', 'greedy');
+    const conservative = runAutoAct1Batch(seeds, 'b1', 'conservative');
+
+    for (const report of [...greedy.reports, ...conservative.reports]) {
       expect(report.error ?? '').toBe('');
       expect(report.battles).toBeGreaterThan(0);
       expect(report.steps).toBeLessThan(400);
-      expect(['won', 'lost']).toContain(report.won ? 'won' : 'lost');
     }
 
-    const again = runAutoAct1({ seed: 100, bandId: 'b1' });
-    expect(again).toEqual(runAutoAct1({ seed: 100, bandId: 'b1' }));
-    expect(again.won).toBe(reports[0]!.won);
-    expect(again.deckSize).toBe(reports[0]!.deckSize);
+    const again = runAutoAct1({ seed: 100, bandId: 'b1', policy: 'conservative' });
+    expect(again).toEqual(runAutoAct1({ seed: 100, bandId: 'b1', policy: 'conservative' }));
 
-    const wins = reports.filter((report) => report.won).length;
-    const avgTurns = reports.reduce((sum, report) => sum + report.turns, 0) / reports.length;
-    const avgCards = reports.reduce((sum, report) => sum + report.cardsPlayed, 0) / reports.length;
-    const avgGold = reports.reduce((sum, report) => sum + (report.goldEnd - report.goldStart), 0) / reports.length;
-
+    const avg = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
+    const summarize = (batch: typeof greedy, label: string) => {
+      const rows = batch.reports.map(
+        (report) =>
+          `${label} | ${report.seed} | ${report.won ? 'Y' : 'N'} | ${report.layer + 1} | ${report.battles} | ${report.turns} | ${report.cardsPlayed} | ${report.deckSize} | ${report.goldEnd - report.goldStart} | ${report.shopVisits}/${report.shopEntryGold} | ${report.purchases}`,
+      );
+      return [
+        `${label} 通关 ${batch.wins}/10 · 平均抵达层 ${avg(batch.reports.map((r) => r.layer + 1)).toFixed(2)} · 平均金币变化 ${avg(batch.reports.map((r) => r.goldEnd - r.goldStart)).toFixed(1)} · 商店访问 ${batch.reports.reduce((s, r) => s + r.shopVisits, 0)} · 购买 ${batch.reports.reduce((s, r) => s + r.purchases, 0)}`,
+        ...rows,
+      ].join('\n');
+    };
     console.log(
       [
-        'seed | win | layer | battles | turns | cards | backstage | goldΔ | deck | relics | steps',
-        ...reports.map(
-          (report) =>
-            `${report.seed} | ${report.won ? 'Y' : 'N'} | ${report.layer + 1} | ${report.battles} | ${report.turns} | ${report.cardsPlayed} | ${report.backstageMoves} | ${report.goldEnd - report.goldStart} | ${report.deckSize} | ${report.relics} | ${report.steps}`,
-        ),
-        `通关 ${wins}/10 · 平均回合 ${avgTurns.toFixed(1)} · 平均出牌 ${avgCards.toFixed(1)} · 平均金币变化 ${avgGold.toFixed(1)}`,
+        'policy | seed | win | layer | battles | turns | cards | deck | goldΔ | shops/gold | buys',
+        summarize(greedy, 'greedy'),
+        summarize(conservative, 'conservative'),
       ].join('\n'),
     );
 
-    expect(wins).toBeGreaterThanOrEqual(0);
-    expect(avgTurns).toBeGreaterThan(0);
+    expect(greedy.wins + conservative.wins).toBeGreaterThanOrEqual(0);
   }, 30_000);
 });

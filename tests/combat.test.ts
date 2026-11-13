@@ -43,7 +43,7 @@ describe('战斗初始化', () => {
     expect(state.phase).toBe('player');
     expect(state.turn).toBe(1);
     expect(state.hand).toHaveLength(5);
-    expect(state.targetScore).toBe(300);
+    expect(state.targetScore).toBe(260);
     expect(state.turnLimit).toBe(6);
   });
 
@@ -222,6 +222,6 @@ describe('只读视图', () => {
     const view = getCombatView(state);
     view.hand.push({ uid: 'x', cardId: 'card-basic-play' } as CardInstance);
     expect(state.hand).not.toHaveLength(6);
-    expect(view.targetScore).toBe(300);
+    expect(view.targetScore).toBe(260);
   });
 });

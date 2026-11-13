@@ -8,13 +8,17 @@ import { canPlay, playCard, endTurn, resolvePendingDiscard } from '../combat/eng
 import type { PlayOptions } from '../combat/types';
 import { chooseEventOption, closeEvent, currentEvent, eventDef, resolveEventCard, resolveEventCharacter, resolveEventRemove } from '../run/events';
 import { chooseRestAction, closeRest, resolveRestCard, resolveRestCharacter } from '../run/rest';
-import { closeShop } from '../run/shop';
+import { buyItem, closeShop } from '../run/shop';
 import { content } from '../../content';
 import { levelForExp } from '../run/level';
 import type { MapNode } from '../run/map';
+import type { CardDef } from '../data/types';
+
+export type AutoPolicy = 'greedy' | 'conservative';
 
 export interface AutoRunReport {
   seed: number;
+  policy: AutoPolicy;
   won: boolean;
   layer: number;
   battles: number;
@@ -25,6 +29,11 @@ export interface AutoRunReport {
   goldEnd: number;
   deckSize: number;
   relics: number;
+  shopVisits: number;
+  shopEntryGold: number;
+  purchases: number;
+  finalScore: number;
+  targetScore: number;
   steps: number;
   error?: string;
 }
@@ -33,7 +42,22 @@ export interface AutoRunOptions {
   seed: number;
   bandId: RunState['bandId'];
   characterIds?: string[];
+  policy?: AutoPolicy;
   maxSteps?: number;
+}
+
+/** 简单估值：越能直接转化为本回合得分越优先。 */
+function cardValue(def: CardDef): number {
+  let value = 0;
+  for (const effect of def.effects) {
+    if (effect.kind === 'score') value += effect.amount;
+    else if (effect.kind === 'baseMult') value += effect.amount * 30;
+    else if (effect.kind === 'mult') value += (effect.amount - 1) * 24;
+    else if (effect.kind === 'draw') value += effect.count * 3;
+  }
+  if (def.cost?.kind === 'moveHandToBackstage') value -= 3 * def.cost.count;
+  if (def.cost?.kind === 'discardBackstage') value -= 2;
+  return value;
 }
 
 function entriesFor(state: ReturnType<typeof currentCombat>, uid: string): PlayOptions {
@@ -48,8 +72,8 @@ function entriesFor(state: ReturnType<typeof currentCombat>, uid: string): PlayO
   return {};
 }
 
-/** 尽量出牌，直到没有可出的牌；返回本次战斗出牌数与后台操作数。 */
-function playBattle(state: RunState): { cards: number; backstage: number } {
+/** 出牌直到没有值得出的牌；返回本次战斗出牌数与后台操作数。 */
+function playBattle(state: RunState, policy: AutoPolicy): { cards: number; backstage: number } {
   const combat = currentCombat(state);
   let cards = 0;
   let backstage = 0;
@@ -59,16 +83,20 @@ function playBattle(state: RunState): { cards: number; backstage: number } {
       resolvePendingDiscard(combat);
       continue;
     }
-    const playable = combat.hand.find((card) => canPlay(combat, card.uid));
-    if (!playable) {
+    const candidates = combat.hand
+      .filter((card) => canPlay(combat, card.uid))
+      .map((card) => ({ card, value: cardValue(content.cards.find((entry) => entry.id === card.cardId)!) }))
+      .sort((a, b) => b.value - a.value);
+    const best = candidates[0];
+    const floor = policy === 'conservative' ? 4 : 0;
+    if (!best || best.value < floor) {
       endTurn(combat);
       if ((combat.phase as string) === 'won' || (combat.phase as string) === 'lost') break;
       continue;
     }
     const before = combat.stats.backstageEntered;
-    const result = playCard(combat, playable.uid, entriesFor(combat, playable.uid));
+    const result = playCard(combat, best.card.uid, entriesFor(combat, best.card.uid));
     if (!result.ok) {
-      // 无法支付或目标不合法：换下一张，避免死循环。
       endTurn(combat);
       if ((combat.phase as string) === 'won' || (combat.phase as string) === 'lost') break;
       continue;
@@ -80,22 +108,38 @@ function playBattle(state: RunState): { cards: number; backstage: number } {
   return { cards, backstage };
 }
 
-function chooseNodeFor(state: RunState): MapNode | null {
+function chooseNodeFor(state: RunState, policy: AutoPolicy): MapNode | null {
   const nodes = availableNodes(state);
   if (nodes.length === 0) return null;
+  if (policy === 'conservative') {
+    const order = { rest: 0, event: 1, shop: 2, normal: 3, elite: 4, boss: 5 } as const;
+    return [...nodes].sort((a, b) => order[a.kind] - order[b.kind])[0] ?? null;
+  }
   const order = { normal: 0, event: 1, rest: 2, shop: 3, elite: 4, boss: 5 } as const;
   return [...nodes].sort((a, b) => order[a.kind] - order[b.kind])[0] ?? null;
 }
 
-function handleReward(state: RunState): string | undefined {
+function bestRewardCard(state: RunState): string | null {
+  const options = state.rewardOptions
+    .map((id) => ({ id, def: content.cards.find((card) => card.id === id) }))
+    .filter((entry): entry is { id: string; def: CardDef } => Boolean(entry.def))
+    .sort((a, b) => cardValue(b.def) - cardValue(a.def));
+  return options[0]?.id ?? null;
+}
+
+function handleReward(state: RunState, policy: AutoPolicy): string | undefined {
   let expGuard = 0;
   while (state.expPool > 0 && expGuard++ < 40) {
-    const target = state.characterIds.find((id) => (state.charExp[id] ?? 0) < 6 && levelForExp(state.charExp[id] ?? 0) < 3);
+    const order =
+      policy === 'conservative'
+        ? [...state.characterIds].sort((a, b) => (state.charExp[b] ?? 0) - (state.charExp[a] ?? 0))
+        : state.characterIds;
+    const target = order.find((id) => (state.charExp[id] ?? 0) < 6 && levelForExp(state.charExp[id] ?? 0) < 3);
     if (!target) break;
     const result = allocateExp(state, target, 1);
     if (!result.ok) return result.error;
   }
-  chooseReward(state, state.rewardOptions[0] ?? null);
+  chooseReward(state, policy === 'conservative' ? bestRewardCard(state) : (state.rewardOptions[0] ?? null));
   return undefined;
 }
 
@@ -144,10 +188,25 @@ function handleRest(state: RunState): string | undefined {
   return undefined;
 }
 
+function handleShop(state: RunState, report: AutoRunReport): void {
+  report.shopVisits++;
+  report.shopEntryGold += state.gold;
+  if (state.shop) {
+    for (const item of [...state.shop.items]) {
+      if (item.sold || state.gold < item.price) continue;
+      if (buyItem(state, item.id).ok) report.purchases++;
+      if (report.purchases > 0) break;
+    }
+  }
+  closeShop(state);
+}
+
 export function runAutoAct1(options: AutoRunOptions): AutoRunReport {
+  const policy = options.policy ?? 'greedy';
   const state = createRun({ seed: options.seed, bandId: options.bandId, characterIds: options.characterIds });
   const report: AutoRunReport = {
     seed: options.seed,
+    policy,
     won: false,
     layer: 0,
     battles: 0,
@@ -158,6 +217,11 @@ export function runAutoAct1(options: AutoRunOptions): AutoRunReport {
     goldEnd: 0,
     deckSize: 0,
     relics: 0,
+    shopVisits: 0,
+    shopEntryGold: 0,
+    purchases: 0,
+    finalScore: 0,
+    targetScore: 0,
     steps: 0,
   };
   const maxSteps = options.maxSteps ?? 400;
@@ -166,20 +230,20 @@ export function runAutoAct1(options: AutoRunOptions): AutoRunReport {
     while (state.phase !== 'won' && state.phase !== 'lost' && report.steps < maxSteps) {
       report.steps++;
       if (state.phase === 'map') {
-        const node = chooseNodeFor(state);
+        const node = chooseNodeFor(state, policy);
         if (!node) throw new Error('路线没有可前往节点');
         const result = chooseNode(state, node.id);
         if (!result.ok) throw new Error(result.error ?? '无法前往节点');
       } else if (state.phase === 'battle') {
         report.battles++;
         const combat = currentCombat(state);
-        const stats = playBattle(state);
+        const stats = playBattle(state, policy);
         report.cardsPlayed += stats.cards;
         report.backstageMoves += stats.backstage;
         report.turns += combat.turn;
         settleBattle(state);
       } else if (state.phase === 'reward') {
-        const error = handleReward(state);
+        const error = handleReward(state, policy);
         if (error) throw new Error(error);
       } else if (state.phase === 'event') {
         const error = handleEvent(state);
@@ -187,7 +251,7 @@ export function runAutoAct1(options: AutoRunOptions): AutoRunReport {
       } else if (state.phase === 'rest') {
         handleRest(state);
       } else if (state.phase === 'shop') {
-        closeShop(state);
+        handleShop(state, report);
       } else {
         throw new Error(`未知阶段：${state.phase}`);
       }
@@ -201,21 +265,23 @@ export function runAutoAct1(options: AutoRunOptions): AutoRunReport {
   report.goldEnd = state.gold;
   report.deckSize = state.deck.length;
   report.relics = state.relics.length;
+  report.finalScore = state.combat?.totalScore ?? 0;
+  report.targetScore = state.combat?.targetScore ?? 0;
   if (!report.won && !report.error && report.steps >= maxSteps) report.error = '达到最大步数仍未结束';
   return report;
 }
 
 /** 批量运行并汇总。 */
-export function runAutoAct1Batch(seeds: number[], bandId: RunState['bandId'], characterIds?: string[]): {
+export function runAutoAct1Batch(seeds: number[], bandId: RunState['bandId'], policy: AutoPolicy = 'greedy'): {
   reports: AutoRunReport[];
   wins: number;
   errors: number;
 } {
-  const reports = seeds.map((seed) => runAutoAct1({ seed, bandId, characterIds }));
+  const reports = seeds.map((seed) => runAutoAct1({ seed, bandId, policy }));
   return {
     reports,
     wins: reports.filter((report) => report.won).length,
-    errors: reports.filter((report) => report.error && !report.won).length,
+    errors: reports.filter((report) => report.error).length,
   };
 }
 
