@@ -2135,3 +2135,5 @@ p {
 .played-float em { font-style: normal; color: var(--gold); font-size: 12px; }
 .played-color { font-size: 10px; color: var(--muted); letter-spacing: 0.1em; }
 @keyframes played-rise { 0% { opacity: 0; transform: translate(-50%, 12px); } 18% { opacity: 1; transform: translate(-50%, 0); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -14px); } }
+.score-block strong.score-pop { animation: scorePop 420ms ease; display: inline-block; }
+@keyframes scorePop { 0% { transform: scale(1); } 40% { transform: scale(1.45); color: var(--gold); } 100% { transform: scale(1); } }

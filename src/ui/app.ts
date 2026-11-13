@@ -1424,7 +1424,7 @@ function renderBattle(): void {
         : '最后一回合：无提前奖励';
   progress.innerHTML = `
     <div class="turn-line">第 <strong>${state.turn}</strong> / ${state.turnLimit} 回合 · 第 ${(run?.layer ?? 0) + 1} / ${run?.map.length ?? 1} 层</div>
-    <div class="score-line"><strong>${state.totalScore}</strong><span> / ${state.targetScore}</span></div>
+    <div class="score-line"><strong data-total>${state.totalScore}</strong><span> / ${state.targetScore}</span></div>
     <div class="score-bar"><i style="width:${pct}%"></i></div>
     <div class="early-hint">${earlyText}</div>
   `;
@@ -1459,14 +1459,12 @@ function renderBattle(): void {
   }
   const pool = state.scoreCard + state.scorePassive - state.scorePenalty;
   const independent = state.multipliers.reduce((product, value) => product * value, 1);
-  const preview = previewScore(state);
   const hint = el('div', 'score-strip');
   hint.innerHTML = `
-    <div class="score-block"><span>本次加算</span><strong>${pool}</strong></div>
-    <div class="score-block"><span>倍率</span><strong>×${state.baseMultiplier.toFixed(1)}</strong>${
+    <div class="score-block" data-pool><span>基础得分</span><strong>${pool}</strong></div>
+    <div class="score-block" data-mult><span>倍率</span><strong>×${state.baseMultiplier.toFixed(1)}</strong>${
       state.multipliers.length ? `<em>额外 ×${independent.toFixed(2)}</em>` : ''
     }</div>
-    <div class="score-block preview"><span>预计本次演奏</span><strong>${preview.total}</strong></div>
   `;
   board.append(hint);
 
@@ -1839,15 +1837,16 @@ function handleEndTurn(): void {
   battleBusy = true;
   selectedUid = null;
   targets = [];
-  const turnNo = state.turn;
+  const beforeTotal = state.totalScore;
   endTurn(state);
   persist();
   const breakdown = state.lastBreakdown;
   if (!breakdown) {
+    battleBusy = false;
     renderBattle();
     return;
   }
-  showSettlement(breakdown, turnNo, afterCombat);
+  animateTurnSettlement(breakdown, beforeTotal, afterCombat);
 }
 
 /** 战斗动作用完后：推进单局状态并切换界面。 */
@@ -1869,119 +1868,60 @@ function afterCombat(): void {
   }
 }
 
-function showSettlement(
-  breakdown: ScoreBreakdown,
-  turnNo: number,
-  done: () => void,
-): void {
-  const state = combat;
-  if (!state) return;
-  const chars = state.characterIds.map(character);
-
-  const overlay = el('div', 'overlay settlement-overlay');
-  const panel = el('div', 'settle-panel');
-  const head = el('div', 'settle-head');
-  head.innerHTML = `<p class="eyebrow">第 ${turnNo} 回合 · 演奏结算</p><h2>演出结算</h2>
-    <p class="settle-formula">(${breakdown.base} + ${breakdown.cardScore} + ${breakdown.passiveScore}${breakdown.penalty ? ` - ${breakdown.penalty}` : ''}) × ${breakdown.baseMultiplier.toFixed(1)}${
-      breakdown.multipliers.length ? ` × ${breakdown.multipliers.map((value) => value.toFixed(2)).join(' × ')}` : ''
-    }</p>`;
-  const rows = el('div', 'settle-rows');
-  const totalLine = el('div', 'settle-total');
-  totalLine.innerHTML = `<span>本次演奏</span><strong>—</strong>`;
-  const actions = el('div', 'settle-actions');
-  const skip = el('button', 'secondary', '跳过动画') as HTMLButtonElement;
-  skip.type = 'button';
-  const next = el('button', 'primary hidden', '继续') as HTMLButtonElement;
-  next.type = 'button';
-  actions.append(skip, next);
-  panel.append(head, rows, totalLine, actions);
-  overlay.append(panel);
-  document.body.append(overlay);
-
-  const steps: { label: string; value: string; kind?: 'mult' | 'total' | 'char'; charId?: string }[] = [];
-  for (const c of chars) {
-    const entry = breakdown.perCharacter.find((item) => item.characterId === c.id);
-    steps.push({
-      label: `${c.letter} · ${c.displayName}`,
-      value: `+${entry?.baseScore ?? 0}`,
-      kind: 'char',
-      charId: c.id,
-    });
+function animateNumberText(node: HTMLElement, from: number, to: number, ms: number, format: (value: number) => string): void {
+  if (ms <= 0) {
+    node.textContent = format(to);
+    return;
   }
-  steps.push({ label: '基础分合计', value: `${breakdown.base}` });
-  if (breakdown.cardScore !== 0) steps.push({ label: '卡牌加分', value: `+${breakdown.cardScore}` });
-  if (breakdown.passiveScore !== 0)
-    steps.push({ label: '被动加分', value: `+${breakdown.passiveScore}` });
-  if (breakdown.penalty !== 0) steps.push({ label: '惩罚', value: `-${breakdown.penalty}` });
-  steps.push({ label: '加算池', value: `${breakdown.addPool}` });
-  steps.push({ label: '基础倍率', value: `× ${breakdown.baseMultiplier.toFixed(2)}`, kind: 'mult' });
-  let running = breakdown.baseMultiplier;
-  breakdown.multipliers.forEach((m, i) => {
-    running *= m;
-    steps.push({ label: `独立倍率 ${i + 1}`, value: `× ${m.toFixed(2)}`, kind: 'mult' });
-  });
-
-  let revealed = 0;
-  let timers: number[] = [];
-  let finished = false;
-
-  const rowNodes: HTMLElement[] = steps.map((step) => {
-    const row = el('div', `settle-row ${step.kind ?? ''}`);
-    row.innerHTML = `<span>${step.label}</span><strong>${step.value}</strong>`;
-    row.classList.add('hidden');
-    rows.append(row);
-    return row;
-  });
-
-  const highlight = (charId?: string): void => {
-    document.querySelector('.char-card.active')?.classList.remove('active');
-    if (charId) document.querySelector(`.char-card[data-char="${charId}"]`)?.classList.add('active');
+  const start = performance.now();
+  const tick = (now: number) => {
+    const t = Math.min(1, (now - start) / ms);
+    const eased = 1 - (1 - t) ** 3;
+    node.textContent = format(from + (to - from) * eased);
+    if (t < 1) window.requestAnimationFrame(tick);
+    else node.textContent = format(to);
   };
-
-  const revealAll = (): void => {
-    highlight();
-    for (const row of rowNodes) row.classList.remove('hidden');
-    revealed = steps.length;
-    forwardTotal(0);
-  };
-
-  const forwardTotal = (override?: number): void => {
-    const duration = override ?? (animSpeed === 'turbo' ? 0 : animSpeed === 'fast' ? 160 : 300);
-    animateValue(totalLine.querySelector('strong'), breakdown.total, duration);
-    totalLine.classList.add('pop');
-    skip.classList.add('hidden');
-    next.classList.remove('hidden');
-    finished = true;
-  };
-
-  const step = (): void => {
-    if (finished) return;
-    if (revealed < rowNodes.length) {
-      rowNodes[revealed]?.classList.remove('hidden');
-      highlight((steps[revealed] as { charId?: string }).charId);
-      revealed++;
-      timers.push(window.setTimeout(step, 260));
-    } else {
-      forwardTotal();
-    }
-  };
-
-  skip.addEventListener('click', () => {
-    timers.forEach((t) => window.clearTimeout(t));
-    timers = [];
-    revealAll();
-  });
-  next.addEventListener('click', () => {
-    overlay.remove();
-    done();
-  });
-
-  timers.push(window.setTimeout(step, 180));
+  window.requestAnimationFrame(tick);
 }
 
-/** ---- 结果界面 ---- */
+/** 不弹结算窗：分数条依次滚动基础分、倍率、总分，并做放大反馈。 */
+function animateTurnSettlement(breakdown: ScoreBreakdown, beforeTotal: number, done: () => void): void {
+  const strip = document.querySelector('.score-strip');
+  const poolNode = strip?.querySelector<HTMLElement>('[data-pool] strong') ?? null;
+  const multNode = strip?.querySelector<HTMLElement>('[data-mult] strong') ?? null;
+  const totalNode = document.querySelector<HTMLElement>('[data-total]');
+  const duration = animSpeed === 'turbo' ? 0 : animSpeed === 'fast' ? 220 : 380;
+  const gap = duration === 0 ? 40 : 120;
+  const multProduct = breakdown.baseMultiplier * breakdown.multipliers.reduce((product, value) => product * value, 1);
 
-/** 奖励界面的经验分配：Lv0→1 需 1、Lv1→2 需 2、Lv2→3 需 3（累计 1/3/6）。 */
+  const pulse = (node: HTMLElement | null) => {
+    if (!node) return;
+    node.classList.remove('score-pop');
+    void node.offsetWidth;
+    node.classList.add('score-pop');
+  };
+
+  if (poolNode) {
+    animateNumberText(poolNode, 0, breakdown.addPool, duration, (value) => String(Math.round(value)));
+    pulse(poolNode);
+  }
+  if (multNode) multNode.textContent = '×1.0';
+
+  window.setTimeout(() => {
+    if (multNode) {
+      animateNumberText(multNode, 1, multProduct, duration, (value) => `×${value.toFixed(2)}`);
+      pulse(multNode);
+    }
+    window.setTimeout(() => {
+      if (totalNode) {
+        animateNumberText(totalNode, beforeTotal, beforeTotal + breakdown.total, duration, (value) => String(Math.round(value)));
+        pulse(totalNode);
+      }
+      window.setTimeout(done, duration + 320);
+    }, duration + gap);
+  }, duration + gap);
+}
+
 function buildExpPanel(run: RunState, characterIds: readonly string[]): HTMLElement {
   const section = el('section', 'exp-panel');
   const head = el('div', 'exp-head');

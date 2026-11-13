@@ -227,22 +227,18 @@ try {
     check((await page.locator('.hand .card').count()) === handBeforeDrag - 1, '拖拽出牌后手牌应减少 1 张');
   }
 
-  // 结束回合 → 结算动画 → 跳过 → 进入第 2 回合。
+  // 结束回合 → 分数条依次滚动，不弹结算窗 → 进入第 2 回合。
   await page.getByRole('button', { name: '结束回合' }).click();
-  await page.locator('.settle-panel').waitFor();
   await mkdir('artifacts', { recursive: true });
-  await delay(450);
+  await delay(520);
   await page.screenshot({ path: 'artifacts/ui-settlement.png' });
-  await page.getByRole('button', { name: '跳过动画' }).click();
-  await page.getByRole('button', { name: '继续' }).waitFor();
-  const totalText = await page.locator('.settle-total strong').innerText();
-  check(Number(totalText) > 0, `结算总分应为正数，实际 ${totalText}`);
-  await page.getByRole('button', { name: '继续' }).click();
-  await page.locator('.battle-app').waitFor();
-  check(
-    (await page.locator('.turn-line').innerText()).includes('第 2'),
-    '结算后应进入第 2 回合',
+  await page.waitForFunction(
+    () => (document.querySelector('.turn-line')?.textContent ?? '').includes('第 2'),
+    null,
+    { timeout: 8000 },
   );
+  const totalText = await page.locator('[data-total]').innerText();
+  check(Number(totalText) > 0, `结算后总分应为正数，实际 ${totalText}`);
 
   await mkdir('artifacts', { recursive: true });
   await page.screenshot({ path: 'artifacts/ui-battle.png', fullPage: true });
@@ -278,10 +274,7 @@ try {
   for (let turn = 0; turn < 8; turn++) {
     if ((await lossPage.locator('.result-screen').count()) > 0) break;
     await lossPage.keyboard.press(' ');
-    await lossPage.locator('.settle-panel').waitFor();
-    await lossPage.getByRole('button', { name: '跳过动画' }).click();
-    await lossPage.getByRole('button', { name: '继续' }).click();
-    await delay(80);
+    await delay(1900);
   }
   await lossPage.locator('.result-screen').waitFor();
   check((await lossPage.locator('.result-screen').innerText()).includes('演出失败'), '空过六回合应失败');
