@@ -18,7 +18,7 @@
       "effects": [
         {
           "kind": "score",
-          "amount": 5
+          "amount": 8
         }
       ],
       "note": "最基础的固定分牌，任何卡组都能用。",
@@ -36,7 +36,7 @@
       "effects": [
         {
           "kind": "score",
-          "amount": 8
+          "amount": 12
         }
       ],
       "note": "用一张后台牌换 8 分，前期需要先投入。",
@@ -53,7 +53,7 @@
       "effects": [
         {
           "kind": "baseMult",
-          "amount": 0.1
+          "amount": 0.2
         }
       ],
       "note": "最基础的倍率牌。",
@@ -70,11 +70,11 @@
       "effects": [
         {
           "kind": "score",
-          "amount": 4
+          "amount": 6
         },
         {
           "kind": "baseMult",
-          "amount": 0.05
+          "amount": 0.15
         }
       ],
       "note": "小额分与小额倍率兼顾。",
@@ -91,7 +91,7 @@
       "effects": [
         {
           "kind": "score",
-          "amount": 6
+          "amount": 9
         }
       ],
       "note": "无条件的稳定开场分。",
@@ -108,11 +108,11 @@
       "effects": [
         {
           "kind": "score",
-          "amount": 4
+          "amount": 6
         },
         {
           "kind": "baseMult",
-          "amount": 0.05
+          "amount": 0.15
         }
       ],
       "note": "节奏型低费组件。",
@@ -209,7 +209,7 @@
       "effects": [
         {
           "kind": "score",
-          "amount": 3
+          "amount": 5
         },
         {
           "kind": "draw",
@@ -259,7 +259,7 @@
         },
         {
           "kind": "score",
-          "amount": 3
+          "amount": 5
         },
         {
           "kind": "draw",
@@ -339,7 +339,7 @@
         },
         {
           "kind": "score",
-          "amount": 4
+          "amount": 6
         }
       ],
       "note": "释放后台换分。",
@@ -360,7 +360,7 @@
         },
         {
           "kind": "baseMult",
-          "amount": 0.1
+          "amount": 0.2
         }
       ],
       "note": "释放后台换基础倍率。",
@@ -381,7 +381,7 @@
         },
         {
           "kind": "score",
-          "amount": 4,
+          "amount": 6,
           "when": {
             "kind": "backstageAtLeast",
             "count": 3
@@ -402,7 +402,7 @@
       "effects": [
         {
           "kind": "score",
-          "amount": 6,
+          "amount": 9,
           "when": {
             "kind": "colorPlayed",
             "color": "blue"
@@ -423,7 +423,7 @@
       "effects": [
         {
           "kind": "score",
-          "amount": 5,
+          "amount": 8,
           "when": {
             "kind": "colorPlayed",
             "color": "yellow"
@@ -444,7 +444,7 @@
       "effects": [
         {
           "kind": "score",
-          "amount": 8,
+          "amount": 12,
           "when": {
             "kind": "colorsPlayedAtLeast",
             "count": 3
@@ -469,7 +469,7 @@
         },
         {
           "kind": "score",
-          "amount": 7
+          "amount": 11
         }
       ],
       "note": "弃一张换 7 分。",
@@ -490,7 +490,7 @@
         },
         {
           "kind": "score",
-          "amount": 3
+          "amount": 5
         }
       ],
       "note": "抽牌并补分。",
@@ -507,7 +507,7 @@
       "effects": [
         {
           "kind": "score",
-          "amount": 4
+          "amount": 6
         },
         {
           "kind": "draw",
@@ -528,7 +528,7 @@
       "effects": [
         {
           "kind": "baseMult",
-          "amount": 0.1,
+          "amount": 0.2,
           "when": {
             "kind": "handAtLeast",
             "count": 5
@@ -549,7 +549,7 @@
       "effects": [
         {
           "kind": "score",
-          "amount": 8,
+          "amount": 12,
           "when": {
             "kind": "handAtMost",
             "count": 1
@@ -570,7 +570,7 @@
       "effects": [
         {
           "kind": "score",
-          "amount": 5,
+          "amount": 8,
           "when": {
             "kind": "handAtLeast",
             "count": 6
@@ -612,7 +612,7 @@
       "effects": [
         {
           "kind": "baseMult",
-          "amount": 0.1,
+          "amount": 0.2,
           "when": {
             "kind": "colorsPlayedAtLeast",
             "count": 2
@@ -633,7 +633,7 @@
       "effects": [
         {
           "kind": "score",
-          "amount": 14
+          "amount": 21
         }
       ],
       "note": "高固定分终结牌。",
@@ -650,7 +650,7 @@
       "effects": [
         {
           "kind": "score",
-          "amount": 8
+          "amount": 12
         },
         {
           "kind": "draw",
@@ -671,7 +671,7 @@
       "effects": [
         {
           "kind": "baseMult",
-          "amount": 0.2,
+          "amount": 0.3,
           "when": {
             "kind": "cardsPlayedAtLeast",
             "count": 2
@@ -692,7 +692,7 @@
       "effects": [
         {
           "kind": "baseMult",
-          "amount": 0.2
+          "amount": 0.3
         }
       ],
       "note": "稳定基础倍率。",
@@ -741,7 +741,7 @@
         },
         {
           "kind": "score",
-          "amount": 4
+          "amount": 6
         }
       ],
       "note": "释放后补牌并补 4 分。",
@@ -758,7 +758,7 @@
       "effects": [
         {
           "kind": "score",
-          "amount": 10,
+          "amount": 15,
           "when": {
             "kind": "backstageAtLeast",
             "count": 3
@@ -779,7 +779,7 @@
       "effects": [
         {
           "kind": "baseMult",
-          "amount": 0.2,
+          "amount": 0.3,
           "when": {
             "kind": "backstageHasAllColors"
           }
@@ -799,7 +799,7 @@
       "effects": [
         {
           "kind": "baseMult",
-          "amount": 0.2,
+          "amount": 0.3,
           "when": {
             "kind": "backstageTopColor",
             "color": "yellow"
@@ -828,7 +828,7 @@
         },
         {
           "kind": "score",
-          "amount": 4
+          "amount": 6
         }
       ],
       "note": "回收后台、抽牌并补 4 分。",
@@ -845,11 +845,11 @@
       "effects": [
         {
           "kind": "score",
-          "amount": 3
+          "amount": 5
         },
         {
           "kind": "growPlayedCardScore",
-          "amount": 3
+          "amount": 4
         }
       ],
       "note": "本场战斗中这张牌越打越强。",
@@ -866,14 +866,14 @@
       "effects": [
         {
           "kind": "nextCardScore",
-          "amount": 6,
+          "amount": 9,
           "colors": [
             "red"
           ]
         },
         {
           "kind": "score",
-          "amount": 6
+          "amount": 9
         }
       ],
       "note": "下一张红卡 +6；自身也补 6 分。",
@@ -895,7 +895,7 @@
         },
         {
           "kind": "score",
-          "amount": 6
+          "amount": 9
         }
       ],
       "note": "下一张蓝卡额外倍率；自身补 6 分。",
@@ -916,7 +916,7 @@
         },
         {
           "kind": "score",
-          "amount": 4
+          "amount": 6
         }
       ],
       "note": "下一张牌独立倍率，自身补 4 分。",
@@ -933,7 +933,7 @@
       "effects": [
         {
           "kind": "score",
-          "amount": 11,
+          "amount": 17,
           "when": {
             "kind": "handAtLeast",
             "count": 7
@@ -962,7 +962,7 @@
         },
         {
           "kind": "score",
-          "amount": 6
+          "amount": 9
         }
       ],
       "note": "把手牌转成后台资源再回收，补 6 分。",
@@ -979,11 +979,11 @@
       "effects": [
         {
           "kind": "baseMult",
-          "amount": 0.2
+          "amount": 0.3
         },
         {
           "kind": "score",
-          "amount": 6
+          "amount": 9
         }
       ],
       "note": "倍率与固定分兼顾。",
@@ -1000,7 +1000,7 @@
       "effects": [
         {
           "kind": "score",
-          "amount": 12,
+          "amount": 18,
           "when": {
             "kind": "handAtLeast",
             "count": 5
@@ -1021,7 +1021,7 @@
       "effects": [
         {
           "kind": "score",
-          "amount": 12,
+          "amount": 18,
           "when": {
             "kind": "backstageAtLeast",
             "count": 4
@@ -1042,7 +1042,7 @@
       "effects": [
         {
           "kind": "score",
-          "amount": 10,
+          "amount": 15,
           "when": {
             "kind": "handAtMost",
             "count": 2
@@ -1063,7 +1063,7 @@
       "effects": [
         {
           "kind": "mult",
-          "amount": 1.4,
+          "amount": 1.5,
           "when": {
             "kind": "all",
             "of": [
@@ -1118,7 +1118,7 @@
       "effects": [
         {
           "kind": "scorePerBackstage",
-          "amount": 6,
+          "amount": 7,
           "cap": 30
         }
       ],
@@ -1136,11 +1136,11 @@
       "effects": [
         {
           "kind": "score",
-          "amount": 10
+          "amount": 15
         },
         {
           "kind": "baseMult",
-          "amount": 0.2,
+          "amount": 0.3,
           "when": {
             "kind": "colorsPlayedAtLeast",
             "count": 2
@@ -1169,7 +1169,7 @@
         },
         {
           "kind": "baseMult",
-          "amount": 0.2
+          "amount": 0.3
         }
       ],
       "note": "抽牌、置入后台与倍率三合一。",
@@ -1194,7 +1194,7 @@
         },
         {
           "kind": "score",
-          "amount": 8
+          "amount": 12
         }
       ],
       "note": "从弃牌堆回收两张、抽牌并补 8 分。",
@@ -1211,11 +1211,11 @@
       "effects": [
         {
           "kind": "score",
-          "amount": 18
+          "amount": 27
         },
         {
           "kind": "score",
-          "amount": 8,
+          "amount": 12,
           "when": {
             "kind": "cardsPlayedAtLeast",
             "count": 3
@@ -1244,7 +1244,7 @@
         },
         {
           "kind": "baseMult",
-          "amount": 0.2,
+          "amount": 0.3,
           "when": {
             "kind": "movedToBackstageThisPlay"
           }
@@ -1264,11 +1264,11 @@
       "effects": [
         {
           "kind": "score",
-          "amount": 14
+          "amount": 21
         },
         {
           "kind": "score",
-          "amount": 8,
+          "amount": 12,
           "when": {
             "kind": "all",
             "of": [
@@ -1298,11 +1298,11 @@
       "effects": [
         {
           "kind": "mult",
-          "amount": 1.3
+          "amount": 1.4
         },
         {
           "kind": "mult",
-          "amount": 1.2,
+          "amount": 1.3,
           "when": {
             "kind": "backstageAtLeast",
             "count": 3

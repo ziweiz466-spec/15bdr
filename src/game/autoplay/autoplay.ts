@@ -4,7 +4,7 @@
  */
 import { createRun, availableNodes, chooseNode, currentCombat, settleBattle, chooseReward, allocateExp, claimRelic } from '../run/run';
 import type { RunState } from '../run/types';
-import { canPlay, playCard, endTurn, resolvePendingDiscard, resolvePendingRecover } from '../combat/engine';
+import { canPlay, playCard, endTurn, resolvePendingDiscard, resolvePendingRecover, resolvePendingMove } from '../combat/engine';
 import type { PlayOptions } from '../combat/types';
 import { chooseEventOption, closeEvent, currentEvent, eventDef, resolveEventCard, resolveEventCharacter, resolveEventRemove } from '../run/events';
 import { chooseRestAction, closeRest, resolveRestCard, resolveRestCharacter } from '../run/rest';
@@ -104,6 +104,21 @@ function playBattle(state: RunState, policy: AutoPolicy): { cards: number; backs
   let guard = 0;
   // 抽牌/弃牌循环可能让手牌不减少；给每回合一个出牌上限，避免自动玩家卡死。
   while (combat.phase === 'player' && guard++ < 60) {
+    if (combat.pendingRecover > 0) {
+      if (combat.discard.length > 0) resolvePendingRecover(combat, combat.discard[0]!.uid);
+      else break;
+      continue;
+    }
+    if (combat.pendingMove > 0) {
+      const target = combat.hand[0];
+      if (target && combat.backstage.length < combat.backstageCap) {
+        resolvePendingMove(combat, target.uid);
+        continue;
+      }
+      endTurn(combat);
+      if ((combat.phase as string) === 'won' || (combat.phase as string) === 'lost') break;
+      continue;
+    }
     if (combat.pendingDiscard > 0) {
       resolvePendingDiscard(combat);
       continue;

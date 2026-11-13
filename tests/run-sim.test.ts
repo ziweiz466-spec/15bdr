@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canPlay } from '../src/game/combat/engine';
+import { canPlay, resolvePendingDiscard, resolvePendingMove, resolvePendingRecover } from '../src/game/combat/engine';
 import { closeShop } from '../src/game/run/shop';
 import {
   allocateExp,
@@ -62,6 +62,22 @@ function playBattle(run: ReturnType<typeof createRun>): void {
       turn = state.turn;
       playsThisTurn = 0;
     }
+    if (state.pendingRecover > 0 && state.discard.length > 0) {
+      resolvePendingRecover(state, state.discard[0]!.uid);
+      continue;
+    }
+    if (state.pendingMove > 0) {
+      if (state.hand.length > 0 && state.backstage.length < state.backstageCap) {
+        resolvePendingMove(state, state.hand[0]!.uid);
+        continue;
+      }
+      runEndTurn(run);
+      continue;
+    }
+    if (state.pendingDiscard > 0) {
+      resolvePendingDiscard(state);
+      continue;
+    }
     // 简单策略每回合最多打 12 张，避免调度牌无限循环。
     const playable = playsThisTurn < 12 ? state.hand.find((card) => canPlay(state, card.uid)) : undefined;
     if (playable) {
@@ -74,6 +90,10 @@ function playBattle(run: ReturnType<typeof createRun>): void {
       continue;
     }
     runEndTurn(run);
+  }
+  if (guard >= 800) {
+    const st = currentCombat(run);
+    console.info('STUCK', st.turn, st.phase, st.pendingMove, st.pendingRecover, st.pendingDiscard, st.hand.length, st.backstage.length, st.backstageCap);
   }
   expect(guard).toBeLessThan(800);
 }

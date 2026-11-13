@@ -865,7 +865,17 @@ function startTurn(state: CombatState): void {
 
 export function endTurn(state: CombatState): void {
   if (state.phase !== 'player') return;
-  if (state.pendingRecover > 0) return;
+  if (state.pendingRecover > 0 && state.discard.length > 0) return;
+  if (state.pendingRecover > 0) {
+    state.pendingRecover = 0;
+    state.pendingQueue = state.pendingQueue.filter((entry) => entry.kind !== 'recover');
+    log(state, '弃牌堆为空，回收效果落空。');
+  }
+  if (state.pendingMove > 0 && (state.hand.length === 0 || state.backstage.length >= state.backstageCap)) {
+    state.pendingMove = 0;
+    state.pendingQueue = state.pendingQueue.filter((entry) => entry.kind !== 'move');
+    log(state, '后台已满或手牌为空，置入效果落空。');
+  }
   if (state.pendingDiscard > 0) resolvePendingDiscard(state);
   emitGameEvent(state, 'turnEnd');
   settle(state);
@@ -995,6 +1005,9 @@ export function canPlay(state: CombatState, uid: string): boolean {
 /** 返回不能打出的原因；可以打出时返回 null。 */
 export function playBlockReason(state: CombatState, uid: string): string | null {
   if (state.phase !== 'player') return '现在不是出牌阶段';
+  if (state.pendingDiscard > 0 || state.pendingMove > 0 || state.pendingRecover > 0) {
+    return '请先处理当前的选择';
+  }
   if (state.maxPlaysPerTurn !== null && state.stats.cardsPlayed >= state.maxPlaysPerTurn) {
     return '本回合出牌次数已用尽';
   }
@@ -1083,7 +1096,11 @@ export function resolvePendingRecover(state: CombatState, uid: string): boolean 
   if (state.pendingRecover <= 0) return false;
   const index = state.discard.findIndex((item) => item.uid === uid);
   if (index < 0) return false;
-  if (state.backstage.length >= state.backstageCap) return false;
+  if (state.backstage.length >= state.backstageCap) {
+    consumeChoice(state, 'recover', 1);
+    log(state, '后台已满，回收效果落空。');
+    return false;
+  }
   const [card] = state.discard.splice(index, 1);
   if (!card) return false;
   const def = getCard(card.cardId);
@@ -1099,6 +1116,11 @@ export function resolvePendingRecover(state: CombatState, uid: string): boolean 
 /** 处理“置入后台”的待选：从手牌选择一张放入后台。 */
 export function resolvePendingMove(state: CombatState, uid: string): boolean {
   if (state.pendingMove <= 0) return false;
+  if (state.backstage.length >= state.backstageCap) {
+    consumeChoice(state, 'move', 1);
+    log(state, '后台已满，置入效果落空。');
+    return false;
+  }
   if (!moveToBackstage(state, uid)) return false;
   const def = getCard(state.backstage[state.backstage.length - 1]!.cardId);
   consumeChoice(state, 'move', 1);

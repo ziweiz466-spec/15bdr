@@ -351,12 +351,14 @@ export function validateContent(bundle: ContentBundle): ValidationIssue[] {
     }
     checkEffects(card.effects, `card:${card.id}`, issues);
     if (card.rewardPool !== undefined) {
-      if (card.rewardPool !== 'common' && card.rewardPool !== 'rare') {
+      if (card.rewardPool !== 'common' && card.rewardPool !== 'rare' && card.rewardPool !== 'legendary') {
         error('card/reward-pool', `${card.id} 奖励池非法：${String(card.rewardPool)}`);
       } else if (card.rewardPool === 'common' && card.rarity !== 'common') {
         error('card/reward-pool', `${card.id} 在普通奖励池但罕贵度不是普通`);
       } else if (card.rewardPool === 'rare' && card.rarity !== 'uncommon') {
         error('card/reward-pool', `${card.id} 在罕见奖励池但罕贵度不是罕见`);
+      } else if (card.rewardPool === 'legendary' && card.rarity !== 'rare') {
+        error('card/reward-pool', `${card.id} 在稀有奖励池但罕贵度不是稀有`);
       }
     }
   }

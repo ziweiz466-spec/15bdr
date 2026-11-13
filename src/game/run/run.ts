@@ -20,6 +20,7 @@ const EXP_BY_KIND = { normal: 1, elite: 2, boss: 2 } as const;
 
 const commonPool: CardDef[] = content.cards.filter((card) => card.rewardPool === 'common');
 const rarePool: CardDef[] = content.cards.filter((card) => card.rewardPool === 'rare');
+const legendaryPool: CardDef[] = content.cards.filter((card) => card.rewardPool === 'legendary');
 
 function charactersByIds(ids: string[]) {
   return ids.map((id) => {
@@ -185,7 +186,10 @@ function rollRelic(run: RunState): string | null {
 
 function rollRewardOptions(run: RunState, kind: 'normal' | 'elite'): string[] {
   const rng = createRng((run.seed + (run.layer + 1) * 7919 + 17) >>> 0);
-  const source = kind === 'elite' ? rarePool : commonPool;
+  let source = kind === 'elite' ? rarePool : commonPool;
+  if (kind === 'elite' && legendaryPool.length > 0 && rng.next() < 0.15) {
+    source = legendaryPool;
+  }
   return rng.shuffle([...source]).slice(0, 3).map((card) => card.id);
 }
 

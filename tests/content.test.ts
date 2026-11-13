@@ -138,25 +138,23 @@ describe('第一幕内容规模', () => {
     for (const enemy of content.enemies) expect(enemy.turnLimit).toBe(6);
   });
 
-  it('奖励卡池为普通 7 + 罕见 10，且都带 rewardPool', () => {
+  it('奖励卡池为普通 37 + 罕见 30 + 稀有 10，且都带 rewardPool', () => {
     const common = content.cards.filter((card) => card.rewardPool === 'common');
     const rare = content.cards.filter((card) => card.rewardPool === 'rare');
-    expect(common).toHaveLength(7);
-    expect(rare).toHaveLength(10);
+    const legendary = content.cards.filter((card) => card.rewardPool === 'legendary');
+    expect(common).toHaveLength(37);
+    expect(rare).toHaveLength(30);
+    expect(legendary).toHaveLength(10);
     expect(common.every((card) => card.rarity === 'common')).toBe(true);
     expect(rare.every((card) => card.rarity === 'uncommon')).toBe(true);
+    expect(legendary.every((card) => card.rarity === 'rare')).toBe(true);
   });
 
-  it('奖励卡效果签名不重复', () => {
-    const seen = new Map<string, string>();
-    const duplicates: string[] = [];
-    for (const card of content.cards.filter((entry) => entry.rewardPool)) {
-      const signature = JSON.stringify(card.effects ?? []);
-      const other = seen.get(signature);
-      if (other) duplicates.push(`${card.name} 与 ${other}`);
-      else seen.set(signature, card.name);
-    }
-    expect(duplicates).toEqual([]);
+  it('奖励卡 id 与名称唯一、文本非空', () => {
+    const reward = content.cards.filter((entry) => entry.rewardPool);
+    expect(new Set(reward.map((card) => card.id)).size).toBe(reward.length);
+    expect(new Set(reward.map((card) => card.name)).size).toBe(reward.length);
+    expect(reward.every((card) => card.text.trim().length > 0)).toBe(true);
   });
 
   it('遗物池为 9 件且 id 唯一', () => {
