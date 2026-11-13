@@ -7,6 +7,7 @@ import { content } from '../../content';
 import { levelForExp } from './level';
 import type { MapNode } from './map';
 import type { RunState } from './types';
+import type { CardRef } from '../data/types';
 
 export const MAX_LEVEL_EXP = 6;
 
@@ -16,10 +17,8 @@ export function startRest(run: RunState, _node: MapNode): { ok: boolean; error?:
   return { ok: true };
 }
 
-/** 是否有可强化的卡牌（卡组里存在尚未强化的卡 id）。 */
-export function upgradableCards(run: RunState): string[] {
-  const done = new Set(run.upgradedCardIds);
-  return [...new Set(run.deckCardIds.filter((id) => !done.has(id)))];
+export function upgradableCards(run: RunState): CardRef[] {
+  return run.deck.filter((ref) => !ref.upgraded);
 }
 
 export function chooseRestAction(
@@ -56,15 +55,16 @@ export function resolveRestCharacter(
 
 export function resolveRestCard(
   run: RunState,
-  cardId: string,
+  uid: string,
 ): { ok: boolean; error?: string } {
   if (run.phase !== 'rest' || !run.rest || run.rest.stage !== 'pickCard') {
     return { ok: false, error: '当前不能强化卡牌' };
   }
-  if (!run.deckCardIds.includes(cardId)) return { ok: false, error: '卡组中没有这张牌' };
-  if (run.upgradedCardIds.includes(cardId)) return { ok: false, error: '这张牌已经强化过' };
-  run.upgradedCardIds.push(cardId);
-  const name = content.cards.find((card) => card.id === cardId)?.name ?? cardId;
+  const ref = run.deck.find((entry) => entry.uid === uid);
+  if (!ref) return { ok: false, error: '卡组中没有这张牌' };
+  if (ref.upgraded) return { ok: false, error: '这张牌已经强化过' };
+  ref.upgraded = true;
+  const name = content.cards.find((card) => card.id === ref.cardId)?.name ?? ref.cardId;
   finishRest(run, `「${name}」已强化。`);
   return { ok: true };
 }

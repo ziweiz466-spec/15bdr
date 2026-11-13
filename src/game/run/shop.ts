@@ -79,6 +79,7 @@ export function buyItem(run: RunState, itemId: string): { ok: boolean; error?: s
 
   if (item.kind === 'card') {
     run.deckCardIds.push(item.refId);
+    run.deck.push({ uid: `r${run.uidSeq++}`, cardId: item.refId });
   } else {
     if (run.relics.includes(item.refId)) return { ok: false, error: '已经拥有该遗物' };
     run.relics.push(item.refId);
@@ -111,6 +112,9 @@ export function removeCard(run: RunState, cardId: string): { ok: boolean; error?
   if (index < 0) return { ok: false, error: '卡组中没有这张牌' };
   if (run.deckCardIds.length <= 1) return { ok: false, error: '卡组只剩一张，无法移除' };
   run.deckCardIds.splice(index, 1);
+  const refIndex = run.deck.findIndex((ref) => ref.cardId === cardId && !ref.upgraded);
+  const fallbackIndex = refIndex >= 0 ? refIndex : run.deck.findIndex((ref) => ref.cardId === cardId);
+  if (fallbackIndex >= 0) run.deck.splice(fallbackIndex, 1);
   run.gold -= shop.removePrice;
   shop.removeUsed = true;
   shop.stage = 'result';

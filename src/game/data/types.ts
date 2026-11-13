@@ -100,6 +100,13 @@ export type PassiveDef = {
   text: string;
 };
 
+/** 卡组中的一张具体卡牌实例；uid 在整局内唯一，强化按实例记录。 */
+export interface CardRef {
+  uid: string;
+  cardId: string;
+  upgraded?: boolean;
+}
+
 export type CardDef = {
   id: string;
   name: string;

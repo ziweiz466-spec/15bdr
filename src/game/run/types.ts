@@ -2,7 +2,7 @@
  * 单局状态：第一幕路线图、金币/经验、战斗后卡牌与遗物奖励。
  * 全部可 JSON 序列化，便于存档。
  */
-import type { BandId } from '../data/types';
+import type { BandId, CardRef } from '../data/types';
 import type { CombatState } from '../combat/types';
 import type { MapNode } from './map';
 
@@ -68,8 +68,12 @@ export interface RunState {
   charExp: Record<string, number>;
   /** 角色 id → 基础分加成（等级 - 1）。 */
   levels: Record<string, number>;
-  /** 当前卡组（卡牌 defId 列表）。 */
+  /** 当前卡组（实例；uid 整局唯一，强化按实例记录）。 */
+  deck: CardRef[];
+  /** 当前卡组 defId 列表（兼容旧逻辑，与 deck 同步）。 */
   deckCardIds: string[];
+  /** 新建卡牌实例的自增序号。 */
+  uidSeq: number;
   /** 已强化过的卡牌 defId（同一 id 的所有副本视为已强化）。 */
   upgradedCardIds: string[];
   /** 已获得遗物 id。 */

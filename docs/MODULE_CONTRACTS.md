@@ -328,3 +328,9 @@ export function mountApp(container: HTMLElement): void;
 - `startShop(run)` / `buyItem(run,itemId)` / `beginRemove(run)` / `removeCard(run,cardId)` / `continueShopping(run)` / `closeShop(run)`。
 - `generateShop(seed, layer, ownedRelics)` 纯函数，同种子可复现。
 - 状态：`RunState.shop`（stage: browse/pickRemove/result，items，removeUsed）；存档兼容，缺失时补 null。
+
+### 卡牌实例（存档 v2）
+
+- `CardRef{ uid, cardId, upgraded? }` 存在于 `RunState.deck`；`deckCardIds` 仅作兼容镜像。
+- 战斗 `CardInstance.upgraded` 由卡组实例传入；`playCard` 优先按实例判断强化。
+- `SAVE_VERSION=2`；读取 v1 时把 `upgradedCardIds` 迁移为实例标记。

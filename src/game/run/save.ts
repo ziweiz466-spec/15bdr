@@ -7,7 +7,7 @@
 import type { RunState } from './types';
 import { content } from '../../content';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 export const SAVE_KEY = 'fifteen-yuan-band.run.v1';
 
 /** 存储端口：浏览器用 localStorage，测试用内存实现。 */
@@ -60,7 +60,7 @@ export function deserializeRun(raw: string): { run: RunState; savedAt: number } 
   }
   if (!parsed || typeof parsed !== 'object') throw new SaveError('存档结构错误');
   const envelope = parsed as Partial<SaveEnvelope>;
-  if (envelope.version !== SAVE_VERSION) {
+  if (envelope.version !== 1 && envelope.version !== SAVE_VERSION) {
     throw new SaveError(`存档版本不兼容：${String(envelope.version)}`);
   }
   const saved = envelope.run;
@@ -70,6 +70,15 @@ export function deserializeRun(raw: string): { run: RunState; savedAt: number } 
   if (!Array.isArray(saved.deckCardIds) || !Array.isArray(saved.map)) {
     throw new SaveError('存档卡组或路线图缺失');
   }
+  // v1 → v2：把按 defId 的强化迁移为卡牌实例。
+  if (!Array.isArray(saved.deck) || saved.deck.length === 0) {
+    const legacy = new Set(saved.upgradedCardIds ?? []);
+    saved.deck = saved.deckCardIds.map((cardId, index) => ({
+      uid: `d${index}`,
+      cardId,
+      ...(legacy.has(cardId) ? { upgraded: true } : {}),
+    }));
+  }
   if (!['map', 'battle', 'reward', 'event', 'rest', 'shop', 'won', 'lost'].includes(saved.phase)) {
     throw new SaveError('存档阶段不合法');
   }
@@ -77,6 +86,7 @@ export function deserializeRun(raw: string): { run: RunState; savedAt: number } 
   if (!saved.rest) saved.rest = null;
   if (!saved.shop) saved.shop = null;
   if (!Array.isArray(saved.upgradedCardIds)) saved.upgradedCardIds = [];
+  if (typeof saved.uidSeq !== 'number') saved.uidSeq = saved.deckCardIds.length;
   // v1 旧存档没有 characterIds：按乐队默认五人补齐。
   const band = content.bands.find((item) => item.id === saved.bandId);
   if (!band) throw new SaveError('存档乐队未知');

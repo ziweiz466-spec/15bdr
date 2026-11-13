@@ -42,15 +42,16 @@ describe('休整点', () => {
     expect(state.rest).toBeNull();
   });
 
-  it('强化一张卡后记录 id，同一张卡不能重复强化', () => {
+  it('强化一张卡实例，同一张卡不能重复强化', () => {
     const state = run();
     startRest(state, REST_NODE);
     expect(chooseRestAction(state, 'upgrade').ok).toBe(true);
     expect(state.rest?.stage).toBe('pickCard');
-    const cardId = upgradableCards(state)[0]!;
-    expect(resolveRestCard(state, cardId).ok).toBe(true);
-    expect(state.upgradedCardIds).toContain(cardId);
-    expect(upgradableCards(state)).not.toContain(cardId);
+    const ref = upgradableCards(state)[0]!;
+    expect(resolveRestCard(state, ref.uid).ok).toBe(true);
+    expect(state.deck.find((entry) => entry.uid === ref.uid)?.upgraded).toBe(true);
+    expect(upgradableCards(state).some((entry) => entry.uid === ref.uid)).toBe(false);
+    expect(upgradableCards(state).length).toBe(state.deck.length - 1);
   });
 
   it('休整点只允许选一次行动', () => {
@@ -73,6 +74,31 @@ describe('卡牌强化在战斗中生效', () => {
       upgradedCardIds: upgraded,
     });
   }
+
+  it('实例强化只影响被强化的那一张，同名复制卡不受影响', () => {
+    const deck = [
+      { uid: 'u1', cardId: 'card-basic-play', upgraded: true },
+      { uid: 'u2', cardId: 'card-basic-play' },
+      { uid: 'u3', cardId: 'card-basic-play' },
+      { uid: 'u4', cardId: 'card-basic-play' },
+      { uid: 'u5', cardId: 'card-basic-play' },
+      { uid: 'u6', cardId: 'card-basic-play' },
+    ];
+    const state = createCombat({
+      bandId: 'b1',
+      characterIds: [...TEAM],
+      enemyId: 'enemy-practice-room',
+      seed: 7,
+      deck,
+      drawPerTurn: 6,
+    });
+    const upgraded = state.hand.find((item) => item.uid === 'u1')!;
+    expect(playCard(state, upgraded.uid).ok).toBe(true);
+    expect(state.scoreCard).toBe(8);
+    const plain = state.hand.find((item) => item.cardId === 'card-basic-play')!;
+    expect(playCard(state, plain.uid).ok).toBe(true);
+    expect(state.scoreCard).toBe(13);
+  });
 
   it('红色卡强化：固定分 +3', () => {
     const state = combat('card-basic-play', ['card-basic-play']);

@@ -45,6 +45,7 @@ function entryCombat(run: RunState, node: MapNode): CombatState {
     bandId: run.bandId,
     characterIds: run.characterIds,
     enemyId: node.enemyId,
+    deck: run.deck.map((ref) => ({ ...ref })),
     deckCardIds: [...run.deckCardIds],
     levels: { ...run.levels },
     relics: [...run.relics],
@@ -56,7 +57,8 @@ export function createRun(config: RunConfig): RunState {
   const characterIds = config.characterIds ?? charactersOf(config.bandId).map((char) => char.id);
   if (characterIds.length !== 5) throw new Error('队伍必须恰好 5 人');
   const chars = charactersByIds(characterIds);
-  const deck = [...buildStartingDeck(chars, content.fixedCards)];
+  const deckCardIds = [...buildStartingDeck(chars, content.fixedCards)];
+  const deck = deckCardIds.map((cardId, index) => ({ uid: `d${index}`, cardId }));
   return {
     seed: config.seed,
     bandId: config.bandId,
@@ -68,7 +70,9 @@ export function createRun(config: RunConfig): RunState {
     expPool: 0,
     charExp: {},
     levels: {},
-    deckCardIds: deck,
+    deck,
+    deckCardIds,
+    uidSeq: deckCardIds.length,
     upgradedCardIds: [],
     relics: [],
     map: generateMap(config.seed),

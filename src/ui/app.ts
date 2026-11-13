@@ -101,6 +101,12 @@ function enemy(id: string): EnemyDef {
 }
 
 /** 卡面文本：颜色词按对应颜色显示，数值高亮。 */
+function upgradedText(def: CardDef): string {
+  if (def.color === 'red') return `${def.text}（强化：额外 +3 固定分）`;
+  if (def.color === 'blue') return `${def.text}（强化：额外抽 1 张）`;
+  return `${def.text}（强化：基础倍率额外 +0.1）`;
+}
+
 function formatCardText(text: string): string {
   const escaped = text
     .replace(/&/g, '&amp;')
@@ -1062,8 +1068,8 @@ function renderRest(): void {
   } else if (stage === 'pickCard') {
     body.append(el('p', 'event-hint', '选择一张要强化的卡牌：'));
     const list = el('div', 'event-cards');
-    for (const cardId of upgradableCards(state)) {
-      const card = cardById.get(cardId);
+    for (const ref of upgradableCards(state)) {
+      const card = cardById.get(ref.cardId);
       if (!card) continue;
       const button = el('button', 'event-card') as HTMLButtonElement;
       button.type = 'button';
@@ -1072,7 +1078,7 @@ function renderRest(): void {
         <small>${card.text}</small>
         <small class="upgrade-hint">${UPGRADE_TEXT[card.color]}</small>`;
       button.addEventListener('click', () => {
-        const result = resolveRestCard(state, cardId);
+        const result = resolveRestCard(state, ref.uid);
         if (!result.ok) return toast(result.error ?? '无法强化');
         persist();
         renderRest();
@@ -1519,7 +1525,7 @@ function renderBattle(): void {
       <span class="card-cost">${costLabel(def)}</span>
       <span class="card-color">${COLOR_LABEL[def.color] ?? def.color}${upgraded ? ' · 强化' : ''}</span>
       <span class="card-name">${def.name}</span>
-      <span class="card-text">${formatCardText(def.text)}</span>
+      <span class="card-text">${formatCardText(inst.upgraded ? upgradedText(def) : def.text)}</span>
     `;
     cardButton.addEventListener('click', () => onHandClick(inst.uid));
     hand.append(cardButton);

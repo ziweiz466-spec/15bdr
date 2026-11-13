@@ -1,7 +1,7 @@
 /**
  * 战斗状态类型。全部可 JSON 序列化，便于存档与测试复现。
  */
-import type { BandId, CardColor, Color } from '../data/types';
+import type { BandId, CardRef, CardColor, Color } from '../data/types';
 import type { RngState } from '../../core/rng';
 
 export type CombatPhase = 'player' | 'settling' | 'won' | 'lost';
@@ -9,6 +9,8 @@ export type CombatPhase = 'player' | 'settling' | 'won' | 'lost';
 export interface CardInstance {
   uid: string;
   cardId: string;
+  /** 本实例是否已强化（整局永久或战斗内临时）。 */
+  upgraded?: boolean;
 }
 
 export interface PlayedCard {
@@ -126,8 +128,10 @@ export interface CombatConfig {
   /** 覆盖队伍角色（须恰好 5 人）。 */
   characterIds?: string[];
   enemyId: string;
-  /** 覆盖初始卡组，便于测试。 */
+  /** 覆盖初始卡组，便于测试（无实例信息）。 */
   deckCardIds?: string[];
+  /** 覆盖初始卡组（含实例 uid 与强化状态）。 */
+  deck?: CardRef[];
   levels?: Record<string, number>;
   relics?: string[];
   upgradedCardIds?: string[];

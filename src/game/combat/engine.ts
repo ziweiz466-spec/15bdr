@@ -91,12 +91,13 @@ export function createCombat(config: CombatConfig): CombatState {
   const chars = resolveCharacters(config);
   const enemy = getEnemy(config.enemyId);
   const deckIds = config.deckCardIds ?? buildStartingDeck(chars, content.fixedCards);
+  const deckRefs = config.deck;
+  const hasRefs = Boolean(deckRefs && deckRefs.length > 0);
   const rng = createRng(config.seed);
 
-  const deck: CardInstance[] = deckIds.map((cardId, index) => ({
-    uid: `c${index}`,
-    cardId,
-  }));
+  const deck: CardInstance[] = hasRefs
+    ? deckRefs!.map((ref) => ({ uid: ref.uid, cardId: ref.cardId, upgraded: ref.upgraded }))
+    : deckIds.map((cardId, index) => ({ uid: `c${index}`, cardId }));
 
   const state: CombatState = {
     seed: config.seed,
@@ -968,7 +969,7 @@ export function playCard(
   const permanentBonus = state.cardBonus[uid] ?? 0;
   if (permanentBonus !== 0) addScore(state, permanentBonus, 'card');
   // 休整点强化：红 +3 固定分，蓝 +1 抽牌，黄 +0.1 基础倍率。
-  if (state.upgradedCardIds.includes(def.id)) {
+  if (card.upgraded || state.upgradedCardIds.includes(def.id)) {
     if (def.color === 'red') addScore(state, 3, 'card');
     else if (def.color === 'blue') drawCards(state, 1);
     else if (def.color === 'yellow') addBaseMultiplier(state, 0.1);
