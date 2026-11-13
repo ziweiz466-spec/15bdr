@@ -2167,3 +2167,5 @@ p {
 .char-settle-tip { left: 8px; right: 8px; bottom: 42px; text-align: left; border-radius: 8px; padding: 5px 8px; line-height: 1.35; }
 .char-settle-tip b { display: block; color: var(--gold); font-size: 11px; }
 .char-settle-tip span { display: block; font-size: 9px; color: var(--muted); max-height: 26px; overflow: hidden; }
+.card { position: relative; }
+.target-count { position: absolute; top: 6px; right: 6px; font-size: 10px; padding: 1px 6px; border-radius: 999px; background: rgba(233,187,98,0.16); border: 1px solid rgba(233,187,98,0.55); color: var(--gold); }

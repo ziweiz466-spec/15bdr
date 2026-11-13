@@ -1582,8 +1582,12 @@ function renderBattle(): void {
     cardButton.classList.add(`color-${def.color}`, `rarity-${def.rarity}`);
     const upgraded = state.upgradedCardIds.includes(def.id);
     if (upgraded) cardButton.classList.add('upgraded');
+    const selectedNeed = selectedDef ? targetDemand(selectedDef) : 0;
     cardButton.innerHTML = `
       <span class="card-cost">${costLabel(def)}</span>
+      ${selectedNeed > 0 && selectedUid === inst.uid
+        ? `<span class="target-count">${targets.length} / ${selectedNeed}</span>`
+        : ''}
       <span class="card-color">${COLOR_LABEL[def.color] ?? def.color}${upgraded ? ' · 强化' : ''}</span>
       <span class="card-name">${def.name}</span>
       <span class="card-text">${formatCardText(inst.upgraded ? upgradedText(def) : def.text)}</span>
@@ -1612,10 +1616,13 @@ function renderBattle(): void {
     : undefined;
   const selectedDef = selectedInst ? card(selectedInst.cardId) : null;
   if (selectedDef) {
-    const need = moveCost(selectedDef);
+    const need = targetDemand(selectedDef);
+    const chosen = targets.filter((t) => t !== selectedUid).length;
     const extra =
       need > 0
-        ? ` · 费用：将 ${need} 张其他手牌置入后台（已选 ${targets.filter((t) => t !== selectedUid).length}）`
+        ? chosen >= need
+          ? ` · 目标已选好（${chosen} / ${need}），可以打出`
+          : ` · 还需选择 ${need - chosen} 张手牌作为费用/目标（${chosen} / ${need}）`
         : '';
     detail.textContent = `${selectedDef.name}：${selectedDef.text}${extra}`;
   } else {

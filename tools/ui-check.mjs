@@ -172,6 +172,8 @@ try {
   check(boostIndex >= 0, '开局手牌应包含基础强化');
 
   await cards.nth(investIndex).click();
+  await delay(220);
+  await page.screenshot({ path: 'artifacts/ui-target.png' });
   let targetIndex = -1;
   for (let i = 0; i < handBefore; i++) {
     if (i === investIndex) continue;
