@@ -185,7 +185,7 @@
     "name": "严厉的指挥家",
     "kind": "boss",
     "act": 1,
-    "targetScore": 400,
+    "targetScore": 380,
     "turnLimit": 6,
     "effects": [
       {
@@ -210,7 +210,7 @@
     "name": "失控的舞台机械",
     "kind": "boss",
     "act": 1,
-    "targetScore": 430,
+    "targetScore": 400,
     "turnLimit": 6,
     "effects": [
       {
@@ -233,7 +233,7 @@
     "name": "狂热的观众",
     "kind": "boss",
     "act": 1,
-    "targetScore": 460,
+    "targetScore": 420,
     "turnLimit": 6,
     "effects": [
       {

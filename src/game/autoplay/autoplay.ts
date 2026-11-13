@@ -47,15 +47,17 @@ export interface AutoRunOptions {
 }
 
 /** 简单估值：越能直接转化为本回合得分越优先。 */
-function cardValue(def: CardDef): number {
+function cardValue(def: CardDef, pool = 40): number {
   let value = 0;
   for (const effect of def.effects) {
     if (effect.kind === 'score') value += effect.amount;
-    else if (effect.kind === 'baseMult') value += effect.amount * 30;
-    else if (effect.kind === 'mult') value += (effect.amount - 1) * 24;
-    else if (effect.kind === 'draw') value += effect.count * 3;
+    else if (effect.kind === 'baseMult') value += effect.amount * Math.max(30, pool);
+    else if (effect.kind === 'mult') value += (effect.amount - 1) * Math.max(24, pool * 0.8);
+    else if (effect.kind === 'draw') value += effect.count * 4;
+    else if (effect.kind === 'moveToBackstage') value += effect.count * 3;
   }
-  if (def.cost?.kind === 'moveHandToBackstage') value -= 3 * def.cost.count;
+  if (def.cost?.kind === 'moveHandToBackstage') value -= 2 * def.cost.count;
+  if (def.cost?.kind === 'discardBackstage') value -= 2 * def.cost.count;
   if (def.cost?.kind === 'discardBackstage') value -= 2;
   return value;
 }
@@ -114,6 +116,10 @@ function chooseNodeFor(state: RunState, policy: AutoPolicy): MapNode | null {
   if (policy === 'conservative') {
     const order = { rest: 0, event: 1, shop: 2, normal: 3, elite: 4, boss: 5 } as const;
     return [...nodes].sort((a, b) => order[a.kind] - order[b.kind])[0] ?? null;
+  }
+  if (state.layer >= 3) {
+    const rest = nodes.find((node) => node.kind === 'rest');
+    if (rest) return rest;
   }
   const order = { normal: 0, event: 1, rest: 2, shop: 3, elite: 4, boss: 5 } as const;
   return [...nodes].sort((a, b) => order[a.kind] - order[b.kind])[0] ?? null;
