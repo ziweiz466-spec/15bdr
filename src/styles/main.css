@@ -2117,3 +2117,7 @@ p {
 .source-chip strong { color: var(--gold-soft); font-size: 12px; }
 .source-chip.passive strong { color: #9fc4ea; }
 .source-chip.penalty strong { color: #e07a72; }
+.card.dragging { opacity: 0.55; transform: scale(0.98); }
+.stage.drag-over { outline: 2px dashed var(--gold); outline-offset: -8px; background: rgba(233,187,98,0.05); }
+.party-chip.dragging { opacity: 0.5; }
+.party-chip[draggable="true"] { cursor: grab; }

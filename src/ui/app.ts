@@ -689,8 +689,8 @@ function renderMap(): void {
     <div class="map-party-list">
       ${chars
         .map(
-          (c) =>
-            `<button type="button" class="party-chip" data-team-char="${c.id}" title="${c.displayName} · Lv${state.levels[c.id] ?? 0} · ${c.passive.text}">
+          (c, index) =>
+            `<button type="button" class="party-chip" draggable="true" data-index="${index}" data-team-char="${c.id}" title="${c.displayName} · Lv${state.levels[c.id] ?? 0} · ${c.passive.text}">
               <span class="party-avatar">${c.letter}</span>
               <span class="party-name">${c.displayName}</span>
               <span class="party-level">Lv${state.levels[c.id] ?? 0}</span>
@@ -703,7 +703,30 @@ function renderMap(): void {
       <button type="button" class="primary map-go" data-action="go" ${mapSelectedId ? '' : 'disabled'}>前往该地点</button>
     </div>
   `;
+  let dragCharIndex: number | null = null;
   for (const button of party.querySelectorAll<HTMLButtonElement>('[data-team-char]')) {
+    button.addEventListener('dragstart', (event) => {
+      dragCharIndex = Number(button.dataset.index ?? -1);
+      button.classList.add('dragging');
+      event.dataTransfer?.setData('text/plain', String(dragCharIndex));
+    });
+    button.addEventListener('dragend', () => {
+      dragCharIndex = null;
+      button.classList.remove('dragging');
+    });
+    button.addEventListener('dragover', (event) => {
+      if (dragCharIndex !== null) event.preventDefault();
+    });
+    button.addEventListener('drop', (event) => {
+      event.preventDefault();
+      const target = Number(button.dataset.index ?? -1);
+      if (dragCharIndex === null || target < 0 || dragCharIndex === target) return;
+      const [moved] = state.characterIds.splice(dragCharIndex, 1);
+      state.characterIds.splice(target, 0, moved!);
+      dragCharIndex = null;
+      persist();
+      renderMap();
+    });
     button.addEventListener('click', () => {
       const id = button.dataset.teamChar;
       if (id) openCharacterModal(state, id);
@@ -1463,6 +1486,22 @@ function renderBattle(): void {
 
   // 中央舞台
   const stage = el('section', 'stage');
+  stage.addEventListener('dragover', (event) => {
+    if (!dragUid) return;
+    event.preventDefault();
+    stage.classList.add('drag-over');
+  });
+  stage.addEventListener('dragleave', () => stage.classList.remove('drag-over'));
+  stage.addEventListener('drop', (event) => {
+    event.preventDefault();
+    stage.classList.remove('drag-over');
+    const uid = dragUid;
+    dragUid = null;
+    if (!uid) return;
+    selectedUid = uid;
+    targets = [];
+    playSelected();
+  });
   for (const c of chars) {
     const cardNode = el('article', 'char-card');
     cardNode.dataset.char = c.id;
@@ -1527,6 +1566,17 @@ function renderBattle(): void {
       <span class="card-name">${def.name}</span>
       <span class="card-text">${formatCardText(inst.upgraded ? upgradedText(def) : def.text)}</span>
     `;
+    cardButton.draggable = true;
+    cardButton.addEventListener('dragstart', (event) => {
+      dragUid = inst.uid;
+      cardButton.classList.add('dragging');
+      event.dataTransfer?.setData('text/plain', inst.uid);
+      if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
+    });
+    cardButton.addEventListener('dragend', () => {
+      cardButton.classList.remove('dragging');
+      dragUid = null;
+    });
     cardButton.addEventListener('click', () => onHandClick(inst.uid));
     hand.append(cardButton);
   }
@@ -1856,7 +1906,8 @@ function showSettlement(
   };
 
   const forwardTotal = (): void => {
-    totalLine.querySelector('strong')!.textContent = String(breakdown.total);
+    const duration = animSpeed === 'turbo' ? 0 : animSpeed === 'fast' ? 160 : 300;
+    animateValue(totalLine.querySelector('strong'), breakdown.total, duration);
     totalLine.classList.add('pop');
     skip.classList.add('hidden');
     next.classList.remove('hidden');
@@ -1934,6 +1985,22 @@ function buildExpPanel(run: RunState, characterIds: readonly string[]): HTMLElem
 }
 
 /** 金币数字滚动；不影响真实数值。 */
+function animateValue(node: HTMLElement | null, target: number, duration: number): void {
+  if (!node) return;
+  if (duration <= 0 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    node.textContent = String(target);
+    return;
+  }
+  const start = performance.now();
+  const tick = (now: number) => {
+    const t = Math.min(1, (now - start) / duration);
+    const eased = 1 - (1 - t) ** 3;
+    node.textContent = String(Math.round(target * eased));
+    if (t < 1) window.requestAnimationFrame(tick);
+  };
+  window.requestAnimationFrame(tick);
+}
+
 function animateGold(node: HTMLElement | null, target: number): void {
   if (!node) return;
   const duration = animSpeed === 'turbo' ? 0 : animSpeed === 'fast' ? 220 : 420;
@@ -1952,6 +2019,7 @@ function animateGold(node: HTMLElement | null, target: number): void {
 }
 
 let rewardChoice: string | null | undefined;
+let dragUid: string | null = null;
 
 function renderReward(): void {
   if (!run) {

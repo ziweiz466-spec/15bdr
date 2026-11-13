@@ -114,6 +114,14 @@ try {
   await delay(260);
   await page.screenshot({ path: 'artifacts/ui-deck.png', fullPage: false });
   await page.locator('.deck-panel').getByRole('button', { name: '关闭' }).click();
+  // 队伍顺序拖拽：把 A 拖到 C 的位置。
+  const chips = page.locator('.party-chip');
+  if ((await chips.count()) >= 3) {
+    await chips.nth(0).dragTo(chips.nth(2));
+    await delay(150);
+    check((await page.locator('.party-chip').nth(2).innerText()).includes('第一队 A'), '拖拽后角色顺序应变化');
+  }
+
   await page.locator('.map-node.selectable').first().click();
   await page.locator('.map-go').waitFor();
   check(await page.locator('.map-go').isEnabled(), '选中节点后前往按钮应可用');
@@ -201,6 +209,15 @@ try {
     (await page.locator('.backstage-zone .mini-card').count()) === 0,
     '读档后后台应与刷新前一致（费用牌已弃置）',
   );
+
+  // 拖拽一张基础演奏到舞台，应直接打出。
+  const dragCard = page.locator('.hand .card').filter({ hasText: '基础演奏' }).first();
+  if ((await dragCard.count()) > 0) {
+    const handBeforeDrag = await page.locator('.hand .card').count();
+    await dragCard.dragTo(page.locator('.stage'));
+    await delay(200);
+    check((await page.locator('.hand .card').count()) === handBeforeDrag - 1, '拖拽出牌后手牌应减少 1 张');
+  }
 
   // 结束回合 → 结算动画 → 跳过 → 进入第 2 回合。
   await page.getByRole('button', { name: '结束回合' }).click();
