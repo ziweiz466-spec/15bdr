@@ -1470,7 +1470,7 @@ function renderBattle(): void {
     mini.style.zIndex = String(index + 1);
     mini.innerHTML = `<span class="mini-color ${def.color}"></span><span>${def.name}</span>`;
     mini.addEventListener('click', () =>
-      openList('后台（顶部在最上）', [...state.backstage].reverse()),
+      openPiles(state, 'backstage'),
     );
     stack.append(mini);
   });
@@ -1549,11 +1549,11 @@ function renderBattle(): void {
   const drawButton = el('button', 'pile') as HTMLButtonElement;
   drawButton.type = 'button';
   drawButton.innerHTML = `<span class="pile-count">${state.drawPile.length}</span><span>抽牌堆</span>`;
-  drawButton.addEventListener('click', () => openList('抽牌堆（顺序）', state.drawPile));
+  drawButton.addEventListener('click', () => openPiles(state, 'draw'));
   const discardButton = el('button', 'pile') as HTMLButtonElement;
   discardButton.type = 'button';
   discardButton.innerHTML = `<span class="pile-count">${state.discard.length}</span><span>弃牌堆</span>`;
-  discardButton.addEventListener('click', () => openList('弃牌堆', state.discard));
+  discardButton.addEventListener('click', () => openPiles(state, 'discard'));
   piles.append(drawButton, discardButton);
   const seedNote = el('p', 'seed-note', `种子 ${state.seed}`);
   const logButton = el('button', 'secondary small log-btn', '战斗记录') as HTMLButtonElement;
@@ -2086,6 +2086,86 @@ function renderResult(): void {
 }
 
 /** ---- 通用：牌堆/后台列表 ---- */
+
+function openPiles(state: CombatState, initial: 'draw' | 'discard' | 'backstage' | 'deck'): void {
+  const overlay = el('div', 'overlay');
+  const panel = el('div', 'pile-panel');
+  const known = new Map<string, number>();
+  for (const card of [...state.drawPile, ...state.hand, ...state.discard, ...state.backstage, ...state.spent]) {
+    known.set(card.cardId, (known.get(card.cardId) ?? 0) + 1);
+  }
+  const tabs: { id: typeof initial; label: string; cards: { cardId: string }[] }[] = [
+    { id: 'draw', label: `抽牌堆 ${state.drawPile.length}`, cards: state.drawPile },
+    { id: 'discard', label: `弃牌堆 ${state.discard.length}`, cards: state.discard },
+    { id: 'backstage', label: `后台 ${state.backstage.length}`, cards: [...state.backstage].reverse() },
+    {
+      id: 'deck',
+      label: `完整卡组 ${known.size ? [...known.values()].reduce((a, b) => a + b, 0) : 0}`,
+      cards: [...known.keys()].map((cardId) => ({ cardId })),
+    },
+  ];
+  let active = initial;
+
+  const head = el('div', 'pile-head');
+  head.innerHTML = `<h2>卡组查看</h2><span class="pile-note">查看不会改变牌序或状态</span>`;
+  const tabBar = el('div', 'pile-tabs');
+  const body = el('div', 'pile-body');
+
+  const draw = () => {
+    const current = tabs.find((tab) => tab.id === active)!;
+    for (const button of tabBar.querySelectorAll('.pile-tab')) {
+      button.classList.toggle('active', (button as HTMLElement).dataset.tab === active);
+    }
+    body.innerHTML = '';
+    if (current.cards.length === 0) {
+      body.append(el('p', 'empty-hint', '这里没有卡牌'));
+      return;
+    }
+    const groups: Record<string, { cardId: string; count: number }[]> = { red: [], yellow: [], blue: [], colorless: [] };
+    for (const entry of current.cards) {
+      const def = card(entry.cardId);
+      const count = active === 'deck' ? (known.get(entry.cardId) ?? 1) : 1;
+      const bucket = groups[def.color];
+      if (bucket) bucket.push({ cardId: entry.cardId, count });
+    }
+    for (const color of ['red', 'yellow', 'blue', 'colorless'] as const) {
+      const bucket = groups[color] ?? [];
+      if (bucket.length === 0) continue;
+      const section = el('section', 'pile-group');
+      section.innerHTML = `<h4><span class="mini-color ${color}"></span>${COLOR_LABEL[color] ?? color}</h4>`;
+      for (const entry of bucket) {
+        const def = card(entry.cardId);
+        const row = el('div', 'pile-card');
+        row.dataset.card = entry.cardId;
+        row.innerHTML = `<span class="pile-name">${def.name}${entry.count > 1 ? ` ×${entry.count}` : ''}</span>
+          <span class="pile-text">${formatCardText(def.text)}</span>`;
+        section.append(row);
+      }
+      body.append(section);
+    }
+  };
+
+  for (const tab of tabs) {
+    const button = el('button', 'pile-tab', tab.label) as HTMLButtonElement;
+    button.type = 'button';
+    button.dataset.tab = tab.id;
+    button.addEventListener('click', () => {
+      active = tab.id;
+      draw();
+    });
+    tabBar.append(button);
+  }
+  const close = el('button', 'primary', '关闭') as HTMLButtonElement;
+  close.type = 'button';
+  close.addEventListener('click', () => overlay.remove());
+  panel.append(head, tabBar, body, close);
+  overlay.append(panel);
+  overlay.addEventListener('click', (event) => {
+    if (event.target === overlay) overlay.remove();
+  });
+  document.body.append(overlay);
+  draw();
+}
 
 function openList(title: string, cards: { cardId: string }[]): void {
   const overlay = el('div', 'overlay');

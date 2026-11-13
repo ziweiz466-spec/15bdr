@@ -142,6 +142,15 @@ try {
   const handBefore = await cards.count();
   check(handBefore === 5, `开局手牌应为 5 张，实际 ${handBefore}`);
 
+  // 卡组查看：四标签覆盖层。
+  await page.locator('.pile').first().click();
+  await page.locator('.pile-panel').waitFor();
+  check((await page.locator('.pile-tab').count()) === 4, '卡组覆盖层应有四个标签');
+  await page.locator('.pile-tab').filter({ hasText: '完整卡组' }).click();
+  await delay(200);
+  await page.screenshot({ path: 'artifacts/ui-piles.png' });
+  await page.getByRole('button', { name: '关闭' }).click();
+
   // 先用「基础投入」把一张手牌送进后台，再用「基础强化」弃置后台支付费用。
   let investIndex = -1;
   let boostIndex = -1;
