@@ -6,7 +6,8 @@ const COUNT = Math.max(10, Number(env?.AUTOPLAY_SEEDS ?? 10));
 
 describe('第一幕自动游玩 MVP', () => {
   it(`两种策略各跑 ${COUNT} 局，输出对照且同种子可复现`, () => {
-    const seeds = Array.from({ length: COUNT }, (_, index) => 100 + index);
+    const BASE = Math.max(0, Number(env?.AUTOPLAY_BASE ?? 100));
+const seeds = Array.from({ length: COUNT }, (_, index) => BASE + index);
     const greedy = runAutoAct1Batch(seeds, 'b1', 'greedy');
     const conservative = runAutoAct1Batch(seeds, 'b1', 'conservative');
 

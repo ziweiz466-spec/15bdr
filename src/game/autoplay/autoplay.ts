@@ -86,7 +86,8 @@ function playBattle(state: RunState, policy: AutoPolicy): { cards: number; backs
   let cards = 0;
   let backstage = 0;
   let guard = 0;
-  while (combat.phase === 'player' && guard++ < 80) {
+  // 抽牌/弃牌循环可能让手牌不减少；给每回合一个出牌上限，避免自动玩家卡死。
+  while (combat.phase === 'player' && guard++ < 60) {
     if (combat.pendingDiscard > 0) {
       resolvePendingDiscard(combat);
       continue;
@@ -113,6 +114,7 @@ function playBattle(state: RunState, policy: AutoPolicy): { cards: number; backs
     backstage += Math.max(0, combat.stats.backstageEntered - before);
     if (combat.pendingDiscard > 0) resolvePendingDiscard(combat);
   }
+  if (combat.phase === 'player') endTurn(combat);
   return { cards, backstage };
 }
 
@@ -280,7 +282,7 @@ export function runAutoAct1(options: AutoRunOptions): AutoRunReport {
   report.relics = state.relics.length;
   report.finalScore = state.combat?.totalScore ?? 0;
   report.targetScore = state.combat?.targetScore ?? 0;
-  if (!report.won && !report.error && report.steps >= maxSteps) report.error = '达到最大步数仍未结束';
+  if (!report.won && !report.error && report.steps >= maxSteps) report.error = `达到最大步数仍未结束（phase=${state.phase}, layer=${state.layer}, combat=${state.combat?.phase}/${state.combat?.turn}/${state.combat?.totalScore}, pendingRelic=${state.pendingRelic ?? 'none'}）`;
   return report;
 }
 
