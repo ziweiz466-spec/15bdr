@@ -1,0 +1,1316 @@
+{
+  "version": 1,
+  "budget": 60,
+  "counts": {
+    "common": 30,
+    "rare": 20,
+    "legendary": 10
+  },
+  "cards": [
+    {
+      "id": "pool-001",
+      "name": "稳定节拍",
+      "color": "red",
+      "rarity": "common",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "score",
+          "amount": 5
+        }
+      ],
+      "note": "最基础的固定分牌，任何卡组都能用。",
+      "value": 5
+    },
+    {
+      "id": "pool-002",
+      "name": "重音落点",
+      "color": "red",
+      "rarity": "common",
+      "cost": {
+        "kind": "discardBackstage",
+        "count": 1
+      },
+      "effects": [
+        {
+          "kind": "score",
+          "amount": 8
+        }
+      ],
+      "note": "用一张后台牌换 8 分，前期需要先投入。",
+      "value": 6
+    },
+    {
+      "id": "pool-003",
+      "name": "轻快拨弦",
+      "color": "yellow",
+      "rarity": "common",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "baseMult",
+          "amount": 0.1
+        }
+      ],
+      "note": "最基础的倍率牌。",
+      "value": 5
+    },
+    {
+      "id": "pool-004",
+      "name": "跟拍练习",
+      "color": "yellow",
+      "rarity": "common",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "score",
+          "amount": 4
+        },
+        {
+          "kind": "baseMult",
+          "amount": 0.05
+        }
+      ],
+      "note": "小额分与小额倍率兼顾。",
+      "value": 6.5
+    },
+    {
+      "id": "pool-005",
+      "name": "开场白",
+      "color": "red",
+      "rarity": "common",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "score",
+          "amount": 6
+        }
+      ],
+      "note": "无条件的稳定开场分。",
+      "value": 6
+    },
+    {
+      "id": "pool-006",
+      "name": "节拍器",
+      "color": "yellow",
+      "rarity": "common",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "score",
+          "amount": 4
+        },
+        {
+          "kind": "baseMult",
+          "amount": 0.05
+        }
+      ],
+      "note": "节奏型低费组件。",
+      "value": 6.5
+    },
+    {
+      "id": "pool-007",
+      "name": "呼吸",
+      "color": "blue",
+      "rarity": "common",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "draw",
+          "count": 1
+        }
+      ],
+      "note": "最基础的抽牌。",
+      "value": 4
+    },
+    {
+      "id": "pool-008",
+      "name": "换气",
+      "color": "blue",
+      "rarity": "common",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "draw",
+          "count": 1
+        },
+        {
+          "kind": "discard",
+          "count": 1
+        }
+      ],
+      "note": "抽一弃一，整理手牌。",
+      "value": 2
+    },
+    {
+      "id": "pool-009",
+      "name": "清嗓",
+      "color": "blue",
+      "rarity": "common",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "discard",
+          "count": 1
+        },
+        {
+          "kind": "draw",
+          "count": 1
+        }
+      ],
+      "note": "先弃后抽，弃牌联动起手。",
+      "value": 2
+    },
+    {
+      "id": "pool-010",
+      "name": "记谱",
+      "color": "blue",
+      "rarity": "common",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "draw",
+          "count": 2
+        },
+        {
+          "kind": "discard",
+          "count": 1
+        }
+      ],
+      "note": "净赚一张手牌。",
+      "value": 6
+    },
+    {
+      "id": "pool-011",
+      "name": "热身",
+      "color": "red",
+      "rarity": "common",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "score",
+          "amount": 3
+        },
+        {
+          "kind": "draw",
+          "count": 1
+        }
+      ],
+      "note": "出分同时补牌。",
+      "value": 7
+    },
+    {
+      "id": "pool-012",
+      "name": "分段练习",
+      "color": "blue",
+      "rarity": "common",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "draw",
+          "count": 1
+        },
+        {
+          "kind": "draw",
+          "count": 1,
+          "when": {
+            "kind": "handAtMost",
+            "count": 4
+          }
+        }
+      ],
+      "note": "低手牌时额外抽。",
+      "value": 8
+    },
+    {
+      "id": "pool-013",
+      "name": "省力",
+      "color": "blue",
+      "rarity": "common",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "discard",
+          "count": 1
+        },
+        {
+          "kind": "score",
+          "amount": 3
+        },
+        {
+          "kind": "draw",
+          "count": 1
+        }
+      ],
+      "note": "弃牌换分与补牌。",
+      "value": 5
+    },
+    {
+      "id": "pool-014",
+      "name": "递谱",
+      "color": "yellow",
+      "rarity": "common",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "moveToBackstage",
+          "count": 1
+        }
+      ],
+      "note": "最基础的置入后台。",
+      "value": 2
+    },
+    {
+      "id": "pool-015",
+      "name": "取回乐谱",
+      "color": "blue",
+      "rarity": "common",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "recoverFromDiscard",
+          "count": 1
+        }
+      ],
+      "note": "从弃牌堆回收一张到后台。",
+      "value": 3
+    },
+    {
+      "id": "pool-016",
+      "name": "整理后台",
+      "color": "blue",
+      "rarity": "common",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "moveToBackstage",
+          "count": 1
+        },
+        {
+          "kind": "draw",
+          "count": 1
+        }
+      ],
+      "note": "置入后台并补一张。",
+      "value": 6
+    },
+    {
+      "id": "pool-017",
+      "name": "释放压力",
+      "color": "red",
+      "rarity": "common",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "releaseBackstage",
+          "count": 1
+        },
+        {
+          "kind": "score",
+          "amount": 4
+        }
+      ],
+      "note": "释放后台换分。",
+      "value": 7
+    },
+    {
+      "id": "pool-018",
+      "name": "支援和声",
+      "color": "yellow",
+      "rarity": "common",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "releaseBackstage",
+          "count": 1
+        },
+        {
+          "kind": "baseMult",
+          "amount": 0.1
+        }
+      ],
+      "note": "释放后台换基础倍率。",
+      "value": 8
+    },
+    {
+      "id": "pool-019",
+      "name": "备用琴弦",
+      "color": "yellow",
+      "rarity": "common",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "moveToBackstage",
+          "count": 1
+        },
+        {
+          "kind": "score",
+          "amount": 4,
+          "when": {
+            "kind": "backstageAtLeast",
+            "count": 3
+          }
+        }
+      ],
+      "note": "后台达到 3 张后追加固定分。",
+      "value": 6
+    },
+    {
+      "id": "pool-020",
+      "name": "红蓝交替",
+      "color": "red",
+      "rarity": "common",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "score",
+          "amount": 6,
+          "when": {
+            "kind": "colorPlayed",
+            "color": "blue"
+          }
+        }
+      ],
+      "note": "本回合先打过蓝卡后追加 6 分。",
+      "value": 6
+    },
+    {
+      "id": "pool-021",
+      "name": "同色连奏",
+      "color": "yellow",
+      "rarity": "common",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "score",
+          "amount": 5,
+          "when": {
+            "kind": "colorPlayed",
+            "color": "yellow"
+          }
+        }
+      ],
+      "note": "本回合先打过黄卡后追加 5 分。",
+      "value": 5
+    },
+    {
+      "id": "pool-022",
+      "name": "三色练习",
+      "color": "blue",
+      "rarity": "common",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "score",
+          "amount": 8,
+          "when": {
+            "kind": "colorsPlayedAtLeast",
+            "count": 3
+          }
+        }
+      ],
+      "note": "本回合打出三种颜色后追加 8 分。",
+      "value": 8
+    },
+    {
+      "id": "pool-023",
+      "name": "借力",
+      "color": "red",
+      "rarity": "common",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "discard",
+          "count": 1
+        },
+        {
+          "kind": "score",
+          "amount": 7
+        }
+      ],
+      "note": "弃一张换 7 分。",
+      "value": 5
+    },
+    {
+      "id": "pool-024",
+      "name": "调音",
+      "color": "blue",
+      "rarity": "common",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "draw",
+          "count": 1
+        },
+        {
+          "kind": "score",
+          "amount": 3
+        }
+      ],
+      "note": "抽牌并补分。",
+      "value": 7
+    },
+    {
+      "id": "pool-025",
+      "name": "快打",
+      "color": "red",
+      "rarity": "common",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "score",
+          "amount": 4
+        },
+        {
+          "kind": "draw",
+          "count": 1
+        }
+      ],
+      "note": "出分并补充手牌。",
+      "value": 8
+    },
+    {
+      "id": "pool-026",
+      "name": "慢练",
+      "color": "yellow",
+      "rarity": "common",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "baseMult",
+          "amount": 0.1,
+          "when": {
+            "kind": "handAtLeast",
+            "count": 5
+          }
+        }
+      ],
+      "note": "手牌多时额外倍率。",
+      "value": 5
+    },
+    {
+      "id": "pool-027",
+      "name": "收尾",
+      "color": "yellow",
+      "rarity": "common",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "score",
+          "amount": 8,
+          "when": {
+            "kind": "handAtMost",
+            "count": 1
+          }
+        }
+      ],
+      "note": "手牌只剩 1 张时追加 8 分。",
+      "value": 8
+    },
+    {
+      "id": "pool-028",
+      "name": "稳场",
+      "color": "blue",
+      "rarity": "common",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "score",
+          "amount": 5,
+          "when": {
+            "kind": "handAtLeast",
+            "count": 6
+          }
+        }
+      ],
+      "note": "手牌不少于 6 张时追加 5 分。",
+      "value": 5
+    },
+    {
+      "id": "pool-029",
+      "name": "轮指",
+      "color": "blue",
+      "rarity": "common",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "draw",
+          "count": 1,
+          "when": {
+            "kind": "colorPlayed",
+            "color": "red"
+          }
+        }
+      ],
+      "note": "本回合打过红卡后抽 1。",
+      "value": 4
+    },
+    {
+      "id": "pool-030",
+      "name": "复调",
+      "color": "yellow",
+      "rarity": "common",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "baseMult",
+          "amount": 0.1,
+          "when": {
+            "kind": "colorsPlayedAtLeast",
+            "count": 2
+          }
+        }
+      ],
+      "note": "本回合打出两种颜色后额外倍率。",
+      "value": 5
+    },
+    {
+      "id": "pool-031",
+      "name": "加重音头",
+      "color": "red",
+      "rarity": "rare",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "score",
+          "amount": 14
+        }
+      ],
+      "note": "高固定分终结牌。",
+      "value": 14
+    },
+    {
+      "id": "pool-032",
+      "name": "连续切分",
+      "color": "red",
+      "rarity": "rare",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "score",
+          "amount": 8
+        },
+        {
+          "kind": "draw",
+          "count": 1
+        }
+      ],
+      "note": "出分并继续手牌。",
+      "value": 12
+    },
+    {
+      "id": "pool-033",
+      "name": "层层推进",
+      "color": "yellow",
+      "rarity": "rare",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "baseMult",
+          "amount": 0.2,
+          "when": {
+            "kind": "cardsPlayedAtLeast",
+            "count": 2
+          }
+        }
+      ],
+      "note": "本回合第 2 张后额外倍率。",
+      "value": 10
+    },
+    {
+      "id": "pool-034",
+      "name": "渐强终句",
+      "color": "yellow",
+      "rarity": "rare",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "baseMult",
+          "amount": 0.2
+        }
+      ],
+      "note": "稳定基础倍率。",
+      "value": 10
+    },
+    {
+      "id": "pool-035",
+      "name": "疾速换谱",
+      "color": "blue",
+      "rarity": "rare",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "draw",
+          "count": 3
+        },
+        {
+          "kind": "discard",
+          "count": 1
+        }
+      ],
+      "note": "高效手牌过滤。",
+      "value": 10
+    },
+    {
+      "id": "pool-036",
+      "name": "换位循环",
+      "color": "blue",
+      "rarity": "rare",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "releaseBackstage",
+          "count": 1
+        },
+        {
+          "kind": "draw",
+          "count": 1,
+          "when": {
+            "kind": "releasedThisPlay"
+          }
+        },
+        {
+          "kind": "score",
+          "amount": 4
+        }
+      ],
+      "note": "释放后补牌并补 4 分。",
+      "value": 11
+    },
+    {
+      "id": "pool-037",
+      "name": "后台共鸣",
+      "color": "yellow",
+      "rarity": "rare",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "score",
+          "amount": 10,
+          "when": {
+            "kind": "backstageAtLeast",
+            "count": 3
+          }
+        }
+      ],
+      "note": "后台 3 张后 10 分。",
+      "value": 10
+    },
+    {
+      "id": "pool-038",
+      "name": "三色后台",
+      "color": "blue",
+      "rarity": "rare",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "baseMult",
+          "amount": 0.2,
+          "when": {
+            "kind": "backstageHasAllColors"
+          }
+        }
+      ],
+      "note": "后台三色时额外倍率。",
+      "value": 10
+    },
+    {
+      "id": "pool-039",
+      "name": "顶部优势",
+      "color": "yellow",
+      "rarity": "rare",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "baseMult",
+          "amount": 0.2,
+          "when": {
+            "kind": "backstageTopColor",
+            "color": "yellow"
+          }
+        }
+      ],
+      "note": "后台顶为黄时额外倍率。",
+      "value": 10
+    },
+    {
+      "id": "pool-040",
+      "name": "回收再利用",
+      "color": "blue",
+      "rarity": "rare",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "recoverFromDiscard",
+          "count": 1
+        },
+        {
+          "kind": "draw",
+          "count": 1
+        },
+        {
+          "kind": "score",
+          "amount": 4
+        }
+      ],
+      "note": "回收后台、抽牌并补 4 分。",
+      "value": 11
+    },
+    {
+      "id": "pool-041",
+      "name": "红色打磨",
+      "color": "red",
+      "rarity": "rare",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "score",
+          "amount": 3
+        },
+        {
+          "kind": "growPlayedCardScore",
+          "amount": 3
+        }
+      ],
+      "note": "本场战斗中这张牌越打越强。",
+      "value": 12
+    },
+    {
+      "id": "pool-042",
+      "name": "舞台热场",
+      "color": "red",
+      "rarity": "rare",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "nextCardScore",
+          "amount": 6,
+          "colors": [
+            "red"
+          ]
+        },
+        {
+          "kind": "score",
+          "amount": 6
+        }
+      ],
+      "note": "下一张红卡 +6；自身也补 6 分。",
+      "value": 10.8
+    },
+    {
+      "id": "pool-043",
+      "name": "蓝色预判",
+      "color": "blue",
+      "rarity": "rare",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "nextCardBaseMult",
+          "amount": 0.1,
+          "color": "blue"
+        },
+        {
+          "kind": "score",
+          "amount": 6
+        }
+      ],
+      "note": "下一张蓝卡额外倍率；自身补 6 分。",
+      "value": 10
+    },
+    {
+      "id": "pool-044",
+      "name": "抢拍",
+      "color": "yellow",
+      "rarity": "rare",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "nextCardMult",
+          "factor": 1.2
+        },
+        {
+          "kind": "score",
+          "amount": 4
+        }
+      ],
+      "note": "下一张牌独立倍率，自身补 4 分。",
+      "value": 12
+    },
+    {
+      "id": "pool-045",
+      "name": "保留实力",
+      "color": "blue",
+      "rarity": "rare",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "score",
+          "amount": 11,
+          "when": {
+            "kind": "handAtLeast",
+            "count": 7
+          }
+        }
+      ],
+      "note": "手牌多时补 11 分。",
+      "value": 11
+    },
+    {
+      "id": "pool-046",
+      "name": "费用转换",
+      "color": "blue",
+      "rarity": "rare",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "moveToBackstage",
+          "count": 1
+        },
+        {
+          "kind": "recoverFromDiscard",
+          "count": 1
+        },
+        {
+          "kind": "score",
+          "amount": 6
+        }
+      ],
+      "note": "把手牌转成后台资源再回收，补 6 分。",
+      "value": 11
+    },
+    {
+      "id": "pool-047",
+      "name": "双重和声",
+      "color": "yellow",
+      "rarity": "rare",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "baseMult",
+          "amount": 0.2
+        },
+        {
+          "kind": "score",
+          "amount": 6
+        }
+      ],
+      "note": "倍率与固定分兼顾。",
+      "value": 16
+    },
+    {
+      "id": "pool-048",
+      "name": "满场呼应",
+      "color": "red",
+      "rarity": "rare",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "score",
+          "amount": 12,
+          "when": {
+            "kind": "handAtLeast",
+            "count": 5
+          }
+        }
+      ],
+      "note": "手牌多时 12 分。",
+      "value": 12
+    },
+    {
+      "id": "pool-049",
+      "name": "后台爆发",
+      "color": "yellow",
+      "rarity": "rare",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "score",
+          "amount": 12,
+          "when": {
+            "kind": "backstageAtLeast",
+            "count": 4
+          }
+        }
+      ],
+      "note": "后台 4 张后 12 分。",
+      "value": 12
+    },
+    {
+      "id": "pool-050",
+      "name": "最后的余音",
+      "color": "red",
+      "rarity": "rare",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "score",
+          "amount": 10,
+          "when": {
+            "kind": "handAtMost",
+            "count": 2
+          }
+        }
+      ],
+      "note": "手牌少时 10 分。",
+      "value": 10
+    },
+    {
+      "id": "pool-051",
+      "name": "终曲齐鸣",
+      "color": "yellow",
+      "rarity": "legendary",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "mult",
+          "amount": 1.4,
+          "when": {
+            "kind": "all",
+            "of": [
+              {
+                "kind": "colorPlayed",
+                "color": "red"
+              },
+              {
+                "kind": "colorPlayed",
+                "color": "blue"
+              }
+            ]
+          }
+        }
+      ],
+      "note": "红蓝都打过后 1.4 倍。",
+      "value": 20
+    },
+    {
+      "id": "pool-052",
+      "name": "全曲复现",
+      "color": "blue",
+      "rarity": "legendary",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "draw",
+          "count": 3
+        },
+        {
+          "kind": "draw",
+          "count": 2,
+          "when": {
+            "kind": "drewAtLeast",
+            "count": 3
+          }
+        }
+      ],
+      "note": "抽 3，若已抽过 3 再抽 2。",
+      "value": 20
+    },
+    {
+      "id": "pool-053",
+      "name": "后台交响",
+      "color": "yellow",
+      "rarity": "legendary",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "scorePerBackstage",
+          "amount": 6,
+          "cap": 30
+        }
+      ],
+      "note": "每张后台牌 +6，最多 30。",
+      "value": 18
+    },
+    {
+      "id": "pool-054",
+      "name": "双色终章",
+      "color": "red",
+      "rarity": "legendary",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "score",
+          "amount": 10
+        },
+        {
+          "kind": "baseMult",
+          "amount": 0.2,
+          "when": {
+            "kind": "colorsPlayedAtLeast",
+            "count": 2
+          }
+        }
+      ],
+      "note": "双色后 10 分与额外倍率。",
+      "value": 20
+    },
+    {
+      "id": "pool-055",
+      "name": "全员合奏",
+      "color": "blue",
+      "rarity": "legendary",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "draw",
+          "count": 2
+        },
+        {
+          "kind": "moveToBackstage",
+          "count": 1
+        },
+        {
+          "kind": "baseMult",
+          "amount": 0.2
+        }
+      ],
+      "note": "抽牌、置入后台与倍率三合一。",
+      "value": 20
+    },
+    {
+      "id": "pool-056",
+      "name": "无限返场",
+      "color": "blue",
+      "rarity": "legendary",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "recoverFromDiscard",
+          "count": 2
+        },
+        {
+          "kind": "draw",
+          "count": 2
+        },
+        {
+          "kind": "score",
+          "amount": 8
+        }
+      ],
+      "note": "从弃牌堆回收两张、抽牌并补 8 分。",
+      "value": 19
+    },
+    {
+      "id": "pool-057",
+      "name": "压轴重音",
+      "color": "red",
+      "rarity": "legendary",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "score",
+          "amount": 18
+        },
+        {
+          "kind": "score",
+          "amount": 8,
+          "when": {
+            "kind": "cardsPlayedAtLeast",
+            "count": 3
+          }
+        }
+      ],
+      "note": "18 分，连打三张再 +8。",
+      "value": 26
+    },
+    {
+      "id": "pool-058",
+      "name": "指挥手势",
+      "color": "blue",
+      "rarity": "legendary",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "draw",
+          "count": 3
+        },
+        {
+          "kind": "moveToBackstage",
+          "count": 1
+        },
+        {
+          "kind": "baseMult",
+          "amount": 0.2,
+          "when": {
+            "kind": "movedToBackstageThisPlay"
+          }
+        }
+      ],
+      "note": "调度牌，置入成功再给倍率。",
+      "value": 24
+    },
+    {
+      "id": "pool-059",
+      "name": "谢幕和弦",
+      "color": "red",
+      "rarity": "legendary",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "score",
+          "amount": 14
+        },
+        {
+          "kind": "score",
+          "amount": 8,
+          "when": {
+            "kind": "all",
+            "of": [
+              {
+                "kind": "colorPlayed",
+                "color": "red"
+              },
+              {
+                "kind": "colorPlayed",
+                "color": "yellow"
+              }
+            ]
+          }
+        }
+      ],
+      "note": "红黄都打过后追加 8。",
+      "value": 22
+    },
+    {
+      "id": "pool-060",
+      "name": "循环终曲",
+      "color": "yellow",
+      "rarity": "legendary",
+      "cost": {
+        "kind": "none"
+      },
+      "effects": [
+        {
+          "kind": "mult",
+          "amount": 1.3
+        },
+        {
+          "kind": "mult",
+          "amount": 1.2,
+          "when": {
+            "kind": "backstageAtLeast",
+            "count": 3
+          }
+        }
+      ],
+      "note": "基础 1.3 倍，后台 3 张再乘 1.2。",
+      "value": 25
+    }
+  ]
+}
