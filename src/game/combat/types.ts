@@ -93,6 +93,8 @@ export interface CombatState {
   pending: PendingBuff[];
   /** 打出卡牌后等待玩家选择的弃牌数量。 */
   pendingDiscard: number;
+  /** 待从弃牌堆选择并置入后台的张数。 */
+  pendingRecover: number;
   /** 本回合累加池的三部分。 */
   scoreCard: number;
   scorePassive: number;

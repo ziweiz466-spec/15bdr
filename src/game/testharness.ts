@@ -1,3 +1,4 @@
+import { resolvePendingRecover } from './combat/engine';
 /**
  * 自动化游戏测试接口（TestHarness）。
  *
@@ -90,7 +91,11 @@ export class CombatHarness {
   playByCardId(cardId: string, options?: PlayOptions): { ok: boolean; error?: string } {
     const entry = this.state.hand.find((card) => card.cardId === cardId);
     if (!entry) return { ok: false, error: `手牌中没有 ${cardId}` };
-    return playCard(this.state, entry.uid, options);
+    const result = playCard(this.state, entry.uid, options);
+    while (result.ok && this.state.pendingRecover > 0 && this.state.discard.length > 0) {
+      resolvePendingRecover(this.state, this.state.discard[0]!.uid);
+    }
+    return result;
   }
 
   canPlayCardId(cardId: string): boolean {

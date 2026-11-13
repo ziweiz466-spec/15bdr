@@ -3,7 +3,7 @@
  * 布局参考 docs/UI_DESIGN.md。
  */
 import { content } from '../content';
-import { earlyWinBonus, endTurn, playBlockReason, playCard, previewScore, resolvePendingDiscard } from '../game/combat/engine';
+import { earlyWinBonus, endTurn, playBlockReason, playCard, previewScore, resolvePendingDiscard, resolvePendingRecover } from '../game/combat/engine';
 import { combatCardView, deckCardView, pendingScore } from '../game/cards/view';
 import type { CombatEvent } from '../game/combat/types';
 import type { CardInstance, CombatState, ScoreBreakdown } from '../game/combat/types';
@@ -1885,9 +1885,41 @@ function playSelected(): void {
     if (poolAfter !== poolBefore) floatDelta(`${poolAfter > poolBefore ? '+' : ''}${poolAfter - poolBefore} 分`, 'pool', poolAfter > poolBefore);
     if (multAfter !== multBefore) floatDelta(`×${multAfter.toFixed(2)}`, 'mult', true);
     if (state.pendingDiscard > 0) openDiscardChooser(state);
+    else if (state.pendingRecover > 0) openRecoverChooser(state);
     flashPassives(state, beforeLog);
     battleBusy = false;
   }, delay);
+}
+
+/** 基础回收：从弃牌堆选择指定张数置入后台。 */
+function openRecoverChooser(state: CombatState): void {
+  document.querySelector('.toast')?.remove();
+  const overlay = el('div', 'overlay');
+  const panel = el('div', 'discard-panel');
+  const head = el('div', 'discard-head');
+  head.innerHTML = `<p class="eyebrow">回收</p><h2>选择 ${state.pendingRecover} 张弃牌置入后台</h2>`;
+  const list = el('div', 'discard-list');
+  for (const cardItem of state.discard) {
+    const def = card(cardItem.cardId);
+    const button = el('button', `discard-card ${def.color}`) as HTMLButtonElement;
+    button.type = 'button';
+    button.innerHTML = `<strong>${def.name}</strong><span>${def.text}</span>`;
+    button.addEventListener('click', () => {
+      if (!resolvePendingRecover(state, cardItem.uid)) {
+        toast('后台已满或该牌已不在弃牌堆');
+        return;
+      }
+      overlay.remove();
+      battleBusy = false;
+      persist();
+      renderBattle();
+      if (state.pendingRecover > 0) openRecoverChooser(state);
+    });
+    list.append(button);
+  }
+  panel.append(head, list);
+  overlay.append(panel);
+  document.body.append(overlay);
 }
 
 /** 先抽牌、后弃牌：弹层让玩家从当前手牌中选择。 */

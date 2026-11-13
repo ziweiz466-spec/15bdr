@@ -26,6 +26,7 @@ const EFFECT_KINDS = new Set([
   'discard',
   'moveToBackstage',
   'releaseBackstage',
+  'recoverFromDiscard',
   'discardThenDrawSame',
   'nextCardScore',
   'nextCardBaseMult',

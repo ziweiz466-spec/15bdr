@@ -5,6 +5,7 @@ import {
   endTurn,
   getCombatView,
   playCard,
+  resolvePendingRecover,
 } from '../src/game/combat/engine';
 import type { CardInstance } from '../src/game/combat/types';
 
@@ -122,24 +123,30 @@ describe('出牌与得分', () => {
 });
 
 describe('后台与设备障碍', () => {
-  it('解放设备障碍扣 10 分并移出循环', () => {
+  it('基础回收从弃牌堆取牌，不能清理设备障碍', () => {
     const state = createCombat({
       seed: SEED,
       bandId: 'b3',
       enemyId: 'enemy-practice-room',
       deckCardIds: ['card-basic-release'],
-      levels: { 'b3-d': 1 },
+      levels: {},
     });
     give(state, ['card-basic-release']);
     state.backstage = [{ uid: 'obs', cardId: 'card-obstacle' }];
+    state.discard = [{ uid: 'gone', cardId: 'card-basic-play' }];
 
     const result = playCard(state, 't0');
     expect(result.ok).toBe(true);
-    expect(state.scorePenalty).toBe(10);
-    expect(state.spent.map((c) => c.cardId)).toEqual(['card-obstacle']);
+    expect(state.pendingRecover).toBe(1);
+
+    expect(resolvePendingRecover(state, 'gone')).toBe(true);
+    expect(state.discard).toHaveLength(1);
+    expect(state.backstage.map((c) => c.cardId)).toContain('card-basic-play');
+    expect(state.backstage.map((c) => c.cardId)).toContain('card-obstacle');
 
     endTurn(state);
-    expect(state.lastBreakdown?.addPool).toBe(31);
+    expect(state.lastBreakdown?.penalty).toBe(0);
+    expect(state.lastBreakdown?.addPool).toBe(40);
   });
 
   it('设备障碍开局进入后台底部且不可直接打出', () => {

@@ -334,11 +334,11 @@
     },
     "effects": [
       {
-        "kind": "releaseBackstage",
+        "kind": "recoverFromDiscard",
         "count": 1
       }
     ],
-    "text": "将后台顶部 1 张返回手牌。"
+    "text": "从弃牌堆选择 1 张，置入后台（弃牌堆为空时不能打出）。"
   },
   {
     "id": "card-basic-invest",

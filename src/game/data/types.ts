@@ -46,6 +46,8 @@ export type CardEffect =
   | { kind: 'discard'; count: number; when?: Condition }
   | { kind: 'moveToBackstage'; count: number; when?: Condition }
   | { kind: 'releaseBackstage'; count: number; when?: Condition }
+  /** 从弃牌堆选择 count 张，置入后台（后台已满则溢出部分失败）。 */
+  | { kind: 'recoverFromDiscard'; count: number; when?: Condition }
   /** 弃最多 max 张手牌，然后抽等量（队 C「重新编排」）。 */
   | { kind: 'discardThenDrawSame'; max: number; when?: Condition }
   /** 本回合下一张指定颜色的卡牌额外 +amount 固定分。 */

@@ -120,6 +120,7 @@ export function createCombat(config: CombatConfig): CombatState {
     stats: emptyStats(),
     pending: [],
     pendingDiscard: 0,
+  pendingRecover: 0,
     scoreCard: 0,
     scorePassive: 0,
     scorePenalty: 0,
@@ -488,6 +489,10 @@ function applyEffects(
         }
         break;
       }
+      case 'recoverFromDiscard': {
+        state.pendingRecover += effect.count;
+        break;
+      }
       case 'discardThenDrawSame': {
         const uids = options.discardUids ?? [];
         let done = 0;
@@ -791,6 +796,7 @@ function startTurn(state: CombatState): void {
 
 export function endTurn(state: CombatState): void {
   if (state.phase !== 'player') return;
+  if (state.pendingRecover > 0) return;
   if (state.pendingDiscard > 0) resolvePendingDiscard(state);
   settle(state);
   if (state.totalScore >= state.targetScore) return;
@@ -922,6 +928,10 @@ export function playBlockReason(state: CombatState, uid: string): string | null 
   const card = state.hand.find((item) => item.uid === uid);
   if (!card) return '这张牌不在手牌里';
   const def = getCard(card.cardId);
+  if (def.effects.some((effect) => effect.kind === 'recoverFromDiscard')) {
+    if (state.discard.length === 0) return '弃牌堆为空，无法回收';
+    if (state.backstage.length >= state.backstageCap) return '后台已满，无法回收';
+  }
   if (def.color === 'colorless') return '诅咒牌不能打出';
   if (def.cost.kind === 'moveHandToBackstage') {
     const others = state.hand.filter((item) => item.uid !== uid).length;
@@ -954,6 +964,24 @@ export function resolvePendingDiscard(state: CombatState, uids: readonly string[
   return done;
 }
 
+/** 结算“从弃牌堆回收”：把指定实例置入后台顶部。 */
+export function resolvePendingRecover(state: CombatState, uid: string): boolean {
+  if (state.pendingRecover <= 0) return false;
+  const index = state.discard.findIndex((item) => item.uid === uid);
+  if (index < 0) return false;
+  if (state.backstage.length >= state.backstageCap) return false;
+  const [card] = state.discard.splice(index, 1);
+  if (!card) return false;
+  const def = getCard(card.cardId);
+  state.backstage.push(card);
+  state.pendingRecover -= 1;
+  log(state, `把弃牌堆的「${def.name}」置入后台。`);
+  dispatch(state, 'backstageEntered', {
+    color: def.color === 'colorless' ? undefined : (def.color as Color),
+  });
+  return true;
+}
+
 export function playCard(
   state: CombatState,
   uid: string,
@@ -961,6 +989,7 @@ export function playCard(
 ): { ok: boolean; error?: string } {
   if (state.phase !== 'player') return { ok: false, error: '当前不是玩家出牌阶段' };
   if (state.pendingDiscard > 0) return { ok: false, error: '请先选择要弃掉的手牌' };
+  if (state.pendingRecover > 0) return { ok: false, error: '请先选择要回收的卡牌' };
   if (state.maxPlaysPerTurn !== null && state.stats.cardsPlayed >= state.maxPlaysPerTurn) {
     return { ok: false, error: '本回合出牌次数已达上限' };
   }

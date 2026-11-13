@@ -4,7 +4,7 @@
  */
 import { createRun, availableNodes, chooseNode, currentCombat, settleBattle, chooseReward, allocateExp, claimRelic } from '../run/run';
 import type { RunState } from '../run/types';
-import { canPlay, playCard, endTurn, resolvePendingDiscard } from '../combat/engine';
+import { canPlay, playCard, endTurn, resolvePendingDiscard, resolvePendingRecover } from '../combat/engine';
 import type { PlayOptions } from '../combat/types';
 import { chooseEventOption, closeEvent, currentEvent, eventDef, resolveEventCard, resolveEventCharacter, resolveEventRemove } from '../run/events';
 import { chooseRestAction, closeRest, resolveRestCard, resolveRestCharacter } from '../run/rest';
@@ -121,6 +121,9 @@ function playBattle(state: RunState, policy: AutoPolicy): { cards: number; backs
     }
     const before = combat.stats.backstageEntered;
     const result = playCard(combat, best.card.uid, entriesFor(combat, best.card.uid));
+    while (combat.pendingRecover > 0 && combat.discard.length > 0) {
+      resolvePendingRecover(combat, combat.discard[0]!.uid);
+    }
     if (!result.ok) {
       endTurn(combat);
       if ((combat.phase as string) === 'won' || (combat.phase as string) === 'lost') break;

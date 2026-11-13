@@ -7,7 +7,7 @@ import { createRng } from '../../core/rng';
 import { content } from '../../content';
 import type { CardDef } from '../data/types';
 import { buildStartingDeck } from '../draft/deck';
-import { createCombat, endTurn, playCard } from '../combat/engine';
+import { createCombat, endTurn, playCard, resolvePendingRecover } from '../combat/engine';
 import type { CombatState } from '../combat/types';
 import { generateMap, nodeAt, type MapNode } from './map';
 import { startEvent } from './events';
@@ -243,7 +243,11 @@ export function allocateExp(
 
 /** 便捷封装：出牌并同步战斗结果。 */
 export function runPlayCard(run: RunState, uid: string, options?: Parameters<typeof playCard>[2]) {
-  const result = playCard(currentCombat(run), uid, options ?? {});
+  const combat = currentCombat(run);
+  const result = playCard(combat, uid, options ?? {});
+  while (result.ok && combat.pendingRecover > 0 && combat.discard.length > 0) {
+    resolvePendingRecover(combat, combat.discard[0]!.uid);
+  }
   if (result.ok) settleBattle(run);
   return result;
 }
