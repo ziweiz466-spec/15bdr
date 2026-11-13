@@ -99,6 +99,25 @@ describe('第一幕树状路线', () => {
     expect(shapes.size).toBeGreaterThan(1);
   });
 
+  it('同层连线按顺序排列，不产生交叉', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const map = generateMap(seed);
+      for (let layer = 0; layer < map.length - 1; layer++) {
+        const targets = map[layer]!.flatMap((node) => node.next.map((id) => Number(id.split('-')[2])));
+        for (let i = 1; i < targets.length; i++) {
+          expect(targets[i]!, `seed ${seed} layer ${layer}`).toBeGreaterThanOrEqual(targets[i - 1]!);
+        }
+      }
+    }
+  });
+
+  it('非 Boss 节点都有后继', () => {
+    const map = generateMap(42);
+    for (const node of map.slice(0, -1).flat()) {
+      expect(node.next.length).toBeGreaterThan(0);
+    }
+  });
+
   it('同种子生成结果一致，不同种子会变化', () => {
     const a = generateMap(2026);
     const b = generateMap(2026);

@@ -2236,3 +2236,29 @@ p {
 .upgrade-diff strong { color:var(--gold); }
 .upgrade-note { font-size:11px; color:var(--muted); line-height:1.6; }
 .upgrade-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:16px; }
+
+/* 战斗信息压缩与三段计分板（2026-11-14 反馈） */
+.battle-top { align-items: center; padding: 10px 14px; gap: 16px; }
+.enemy-box { padding: 0; min-height: 0; }
+.enemy-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 12px; }
+.progress { width: 250px; flex: none; padding: 8px 12px; }
+.progress .score-line strong { font-size: 26px; }
+.scoreboard { display: block; }
+.score-strip { grid-template-columns: 1.1fr 1fr 1.5fr; gap: 10px; }
+.score-block { padding: 12px 18px; }
+.score-block strong { font-size: 30px; }
+.score-block.turn { border-color: rgba(233,187,98,0.55); background: linear-gradient(180deg, rgba(233,187,98,0.12), rgba(233,187,98,0.04)); }
+.score-block.turn strong { color: var(--gold); font-size: 40px; letter-spacing: 0.02em; }
+.score-block.turn.hit { animation: turn-hit 0.5s cubic-bezier(.2,.9,.2,1); }
+@keyframes turn-hit {
+  0% { transform: scale(1); }
+  30% { transform: scale(1.06) rotate(-0.6deg); }
+  55% { transform: scale(0.985) translateY(1px); }
+  75% { transform: scale(1.02); }
+  100% { transform: scale(1); }
+}
+.play-row { justify-content: flex-end; gap: 10px; }
+.play-row button { flex: none; min-width: 138px; }
+
+.play-row .primary,
+.play-row .secondary { flex: 0 0 auto; width: 170px; min-width: 0; }

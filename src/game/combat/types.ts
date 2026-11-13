@@ -87,7 +87,7 @@ export interface BattleReward {
 }
 
 export interface PendingChoice {
-  kind: 'discard' | 'recover';
+  kind: 'discard' | 'recover' | 'move';
   count: number;
 }
 
@@ -153,6 +153,8 @@ export interface CombatState {
   pendingDiscard: number;
   /** 待从弃牌堆选择并置入后台的张数。 */
   pendingRecover: number;
+  /** 待置入后台的手牌数。 */
+  pendingMove: number;
   /** 多请求队列：按效果发生顺序依次要求玩家选择。 */
   pendingQueue: PendingChoice[];
   /** 本回合累加池的三部分。 */

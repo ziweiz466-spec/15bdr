@@ -33,41 +33,31 @@ const LAYER_KINDS: NodeKind[][] = [
 ];
 
 /** 按种子生成列间连线：每个节点连 1–2 个后继，并保证每个后继至少有一个前驱。 */
-function buildEdges(rng: ReturnType<typeof createRng>, kindsByLayer: NodeKind[][]): number[][][] {
+function buildEdges(kindsByLayer: NodeKind[][]): number[][][] {
   const edges: number[][][] = [];
   for (let layer = 0; layer < kindsByLayer.length - 1; layer++) {
     const current = kindsByLayer[layer]!.length;
     const nextCount = kindsByLayer[layer + 1]!.length;
     const links: number[][] = Array.from({ length: current }, () => []);
-    for (let column = 0; column < current; column++) {
-      // 按列位置对齐后继，避免长距离交叉线。
-      const center = current === 1 ? (nextCount - 1) / 2 : (column / (current - 1)) * (nextCount - 1);
-      const base = Math.min(nextCount - 1, Math.max(0, Math.floor(center)));
-      links[column]!.push(base);
-      if (nextCount > 1 && rng.next() < 0.6) {
-        const second = base + (rng.next() < 0.5 ? -1 : 1);
-        if (second >= 0 && second < nextCount) links[column]!.push(second);
+    if (nextCount === 1) {
+      for (const list of links) list.push(0);
+    } else {
+      // 每个后继只挂到一个前驱；前驱顺序与后继顺序一致，保证直线不交叉。
+      for (let target = 0; target < nextCount; target++) {
+        const parent = Math.round((target * (current - 1)) / (nextCount - 1));
+        links[parent]!.push(target);
+      }
+      // 没有后继的节点补一条就近汇合边，避免死路；仍保持单调。
+      for (let parent = 0; parent < current; parent++) {
+        if (links[parent]!.length > 0) continue;
+        const target = Math.min(
+          nextCount - 1,
+          Math.round((parent * (nextCount - 1)) / Math.max(1, current - 1)),
+        );
+        links[parent]!.push(target);
+        links[parent]!.sort((a, b) => a - b);
       }
     }
-    // 教学保底：保证第一层任意节点都能看到第二层的精英（玩家可主动挑战）。
-    if (layer === 1) {
-      const eliteColumn = kindsByLayer[2]!.indexOf('elite');
-      if (eliteColumn >= 0) {
-        for (const list of links) {
-          if (!list.includes(eliteColumn)) list.push(eliteColumn);
-        }
-      }
-    }
-    const covered = new Set(links.flat());
-    for (let target = 0; target < nextCount; target++) {
-      if (covered.has(target)) continue;
-      const candidates = links
-        .map((list, column) => ({ column, list }))
-        .filter((entry) => entry.list.length < 2);
-      const pick = rng.pick(candidates.length > 0 ? candidates : links.map((list, column) => ({ column, list })));
-      pick.list.push(target);
-    }
-    for (const list of links) list.sort((a, b) => a - b);
     edges.push(links);
   }
   return edges;
@@ -88,7 +78,7 @@ export function generateMap(seed: number): MapNode[][] {
   const kindsByLayer = LAYER_KINDS.map((kinds, layer) =>
     layer === 0 || layer === LAYER_KINDS.length - 1 ? kinds : rng.shuffle(kinds),
   );
-  const edges = buildEdges(rng, kindsByLayer);
+  const edges = buildEdges(kindsByLayer);
 
   return kindsByLayer.map((kinds, layer) => {
     return kinds.map((kind, column) => {

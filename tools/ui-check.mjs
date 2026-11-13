@@ -136,7 +136,8 @@ try {
   await page.locator('.battle-app').waitFor();
 
   check((await page.locator('.char-card').count()) === 5, '舞台应有 5 名角色');
-  check((await page.locator('.chip').count()) === 5, '记分板应有 5 个位置');
+  check((await page.locator('.score-block').count()) === 3, '计分板应有基础分、倍率、本回合得分三块');
+  check((await page.locator('.chip').count()) === 0, '计分板不应再重复五个角色的基础分');
 
   await page.getByRole('button', { name: '规则' }).click();
   await page.locator('.rules-panel').waitFor();
@@ -176,26 +177,22 @@ try {
   check(boostIndex >= 0, '开局手牌应包含基础强化');
 
   await cards.nth(investIndex).click();
-  await delay(220);
-  await page.screenshot({ path: 'artifacts/ui-target.png' });
-  let targetIndex = -1;
-  for (let i = 0; i < handBefore; i++) {
-    if (i === investIndex) continue;
-    if ((await cards.nth(i).innerText()).includes('基础强化')) continue;
-    targetIndex = i;
-    break;
-  }
-  check(targetIndex >= 0, '应能找到一张非强化的牌作为投入目标');
-  await cards.nth(targetIndex).click();
+  await delay(180);
   // 连续两次点击：第二下应被出牌锁忽略。
   await page.evaluate(() => {
     const button = [...document.querySelectorAll('button')].find((item) => item.textContent?.includes('打出卡牌'));
     button?.click();
     button?.click();
   });
-  await delay(140);
+  await delay(180);
   await page.screenshot({ path: 'artifacts/ui-played.png' });
-  await delay(200);
+  await page.locator('.discard-panel').first().waitFor();
+  await page
+    .locator('.discard-panel .discard-card')
+    .filter({ hasNotText: '基础强化' })
+    .first()
+    .click();
+  await delay(220);
   check(
     (await page.locator('.backstage-zone .mini-card').count()) === 1,
     '基础投入后后台应有 1 张牌',
@@ -204,6 +201,8 @@ try {
   const boostNow = page.locator('.hand .card').filter({ hasText: '基础强化' }).first();
   check((await boostNow.locator('.card-cost').innerText()).startsWith('弃后台'), '基础强化应显示弃后台费用');
   await boostNow.click();
+  await delay(180);
+  await page.screenshot({ path: 'artifacts/ui-target.png' });
   await page.getByRole('button', { name: '打出卡牌' }).click();
   await delay(300);
   check((await page.locator('.backstage-zone .mini-card').count()) === 0, '支付后后台费用牌应被弃置');

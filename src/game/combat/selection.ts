@@ -3,9 +3,9 @@
  * 统一“当前需要玩家选什么”的读取入口；具体规则仍由引擎执行。
  */
 import type { CardInstance, CombatState } from './types';
-import { resolvePendingDiscard, resolvePendingRecover } from './engine';
+import { resolvePendingDiscard, resolvePendingMove, resolvePendingRecover } from './engine';
 
-export type SelectionKind = 'discard' | 'recover';
+export type SelectionKind = 'discard' | 'recover' | 'move';
 
 export interface PendingSelection {
   kind: SelectionKind;
@@ -20,8 +20,15 @@ export interface PendingSelection {
 export function pendingSelection(state: CombatState): PendingSelection | null {
   const first = state.pendingQueue[0];
   const kind: SelectionKind =
-    first?.kind ?? (state.pendingRecover > 0 ? 'recover' : 'discard');
-  const count = first?.count ?? (kind === 'recover' ? state.pendingRecover : state.pendingDiscard);
+    first?.kind ??
+    (state.pendingRecover > 0 ? 'recover' : state.pendingMove > 0 ? 'move' : 'discard');
+  const count =
+    first?.count ??
+    (kind === 'recover'
+      ? state.pendingRecover
+      : kind === 'move'
+        ? state.pendingMove
+        : state.pendingDiscard);
   if (count <= 0) return null;
   if (kind === 'recover') {
     return {
@@ -44,13 +51,14 @@ export function applySelection(state: CombatState, uid: string): boolean {
   const pending = pendingSelection(state);
   if (!pending || !pending.options.includes(uid)) return false;
   if (pending.kind === 'recover') return resolvePendingRecover(state, uid);
+  if (pending.kind === 'move') return resolvePendingMove(state, uid);
   resolvePendingDiscard(state, [uid]);
   return true;
 }
 
 /** 便捷：当前是否阻塞出牌/结束回合。 */
 export function hasPendingSelection(state: CombatState): boolean {
-  return state.pendingDiscard > 0 || state.pendingRecover > 0;
+  return state.pendingDiscard > 0 || state.pendingRecover > 0 || state.pendingMove > 0;
 }
 
 /** 仅供 UI 做空态提示：从区域取实例。 */

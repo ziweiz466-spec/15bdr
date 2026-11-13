@@ -126,6 +126,7 @@ export function createCombat(config: CombatConfig): CombatState {
     pendingQueue: [],
   pendingDiscard: 0,
   pendingRecover: 0,
+  pendingMove: 0,
     scoreCard: 0,
     scorePassive: 0,
     scorePenalty: 0,
@@ -390,6 +391,7 @@ type ScoreSource = 'card' | 'passive' | 'relic';
 function enqueueChoice(state: CombatState, kind: PendingChoice['kind'], count: number): void {
   if (count <= 0) return;
   if (kind === 'discard') state.pendingDiscard += count;
+  else if (kind === 'move') state.pendingMove += count;
   else state.pendingRecover += count;
   const last = state.pendingQueue[state.pendingQueue.length - 1];
   if (last && last.kind === kind) last.count += count;
@@ -408,6 +410,7 @@ function consumeChoice(state: CombatState, kind: PendingChoice['kind'], amount: 
     i -= 1;
   }
   if (kind === 'discard') state.pendingDiscard = Math.max(0, state.pendingDiscard - amount);
+  else if (kind === 'move') state.pendingMove = Math.max(0, state.pendingMove - amount);
   else state.pendingRecover = Math.max(0, state.pendingRecover - amount);
 }
 
@@ -537,13 +540,12 @@ function applyEffects(
             local.moved = true;
           }
         }
-        while (done < effect.count && state.hand.length > 0) {
-          const first = state.hand[0];
-          if (!first) break;
-          if (moveToBackstage(state, first.uid)) {
-            done++;
-            local.moved = true;
-          } else break;
+        if (done < effect.count) {
+          if (state.backstage.length < state.backstageCap && state.hand.length > 0) {
+            enqueueChoice(state, 'move', Math.min(effect.count - done, state.hand.length));
+          } else {
+            log(state, '后台已满，置入效果落空。');
+          }
         }
         break;
       }
@@ -1088,6 +1090,19 @@ export function resolvePendingRecover(state: CombatState, uid: string): boolean 
   state.backstage.push(card);
   consumeChoice(state, 'recover', 1);
   log(state, `把弃牌堆的「${def.name}」置入后台。`);
+  dispatch(state, 'backstageEntered', {
+    color: def.color === 'colorless' ? undefined : (def.color as Color),
+  });
+  return true;
+}
+
+/** 处理“置入后台”的待选：从手牌选择一张放入后台。 */
+export function resolvePendingMove(state: CombatState, uid: string): boolean {
+  if (state.pendingMove <= 0) return false;
+  if (!moveToBackstage(state, uid)) return false;
+  const def = getCard(state.backstage[state.backstage.length - 1]!.cardId);
+  consumeChoice(state, 'move', 1);
+  log(state, `把「${def.name}」置入后台。`);
   dispatch(state, 'backstageEntered', {
     color: def.color === 'colorless' ? undefined : (def.color as Color),
   });

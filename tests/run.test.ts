@@ -8,6 +8,7 @@ import {
   claimRelic,
   createRun,
   currentCombat,
+  currentNode,
   expToNextLevel,
   levelForExp,
   runEndTurn,
@@ -129,12 +130,29 @@ describe('单局路线图流程', () => {
   it('精英胜利：奖励来自罕见池并获得遗物', () => {
     const run = createRun({ seed: 7, bandId: 'b1' });
     startFirst(run);
-    forceWin(run);
-    chooseReward(run, null);
-    chooseBattle(run);
-    forceWin(run);
-    chooseReward(run, null);
-    chooseBattle(run, 'elite');
+    const byId = new Map(run.map.flat().map((node) => [node.id, node]));
+    for (let guard = 0; guard < 10; guard++) {
+      if (run.phase === 'battle' && currentNode(run)?.kind === 'elite') break;
+      if (run.phase === 'battle') {
+        forceWin(run);
+        continue;
+      }
+      if (run.phase === 'reward') {
+        chooseReward(run, null);
+        continue;
+      }
+      if (run.phase !== 'map') throw new Error(`unexpected phase ${run.phase}`);
+      const nodes = availableNodes(run);
+      const elite = nodes.find((node) => node.kind === 'elite');
+      const approach = nodes.find((node) =>
+        node.next.some((id) => byId.get(id)?.kind === 'elite'),
+      );
+      const next = elite ?? approach ?? nodes[0];
+      if (!next) throw new Error('没有可走节点');
+      expect(chooseNode(run, next.id).ok).toBe(true);
+      settleSpecial(run);
+    }
+    expect(currentNode(run)?.kind).toBe('elite');
     forceWin(run);
     expect(run.phase).toBe('reward');
     expect(run.rewardOptions.every((id) => content.cards.find((c) => c.id === id)?.rewardPool === 'rare')).toBe(true);

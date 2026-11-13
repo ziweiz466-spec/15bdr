@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createCombat, playCard } from '../src/game/combat/engine';
+import { createCombat, playCard, resolvePendingMove } from '../src/game/combat/engine';
 import { createRun } from '../src/game/run/run';
 import {
   chooseRestAction,
@@ -113,6 +113,7 @@ describe('卡牌强化在战斗中生效', () => {
     const state = combat('card-basic-boost', ['card-basic-boost'], Array.from({ length: 12 }, (_, i) => (i < 6 ? 'card-basic-invest' : 'card-basic-boost')));
     const invest = state.hand.find((item) => item.cardId === 'card-basic-invest')!;
     expect(playCard(state, invest.uid).ok).toBe(true);
+    resolvePendingMove(state, state.hand[0]!.uid);
     const card = state.hand.find((item) => item.cardId === 'card-basic-boost')!;
     expect(playCard(state, card.uid).ok).toBe(true);
     expect(state.baseMultiplier).toBeCloseTo(1.3, 5);

@@ -6,6 +6,7 @@ import {
   exhaustCard,
   getCombatView,
   playCard,
+  resolvePendingMove,
   resolvePendingRecover,
 } from '../src/game/combat/engine';
 import type { CardInstance } from '../src/game/combat/types';
@@ -192,6 +193,23 @@ describe('后台与设备障碍', () => {
       levels: { 'b1-b': 1 },
     });
     expect(second.cardBonus).toEqual({});
+  });
+
+  it('置入后台效果进入待选队列，不再自动取第一张', () => {
+    const state = createCombat({
+      seed: SEED,
+      bandId: 'b1',
+      enemyId: 'enemy-practice-room',
+      deckCardIds: ['card-basic-invest', 'card-basic-play'],
+      levels: {},
+    });
+    give(state, ['card-basic-invest', 'card-basic-play']);
+    expect(playCard(state, 't0', { costUids: [] }).ok).toBe(true);
+    expect(state.pendingMove).toBe(1);
+    expect(state.backstage).toHaveLength(0);
+    expect(resolvePendingMove(state, 't1')).toBe(true);
+    expect(state.pendingMove).toBe(0);
+    expect(state.backstage.map((item) => item.uid)).toEqual(['t1']);
   });
 
   it('基础回收从弃牌堆取牌，不能清理设备障碍', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createCombat, endTurn, playCard } from '../src/game/combat/engine';
+import { createCombat, endTurn, playCard, resolvePendingMove } from '../src/game/combat/engine';
 import type { CombatState } from '../src/game/combat/types';
 
 function deck(cardId: string, count: number): string[] {
@@ -18,7 +18,11 @@ function makeState(relics: string[], cards = deck('card-basic-play', 5)): Combat
 
 function playYellow(state: CombatState): void {
   const invest = state.hand.find((card) => card.cardId === 'card-basic-invest');
-  if (invest) playCard(state, invest.uid, {});
+  if (invest) {
+    playCard(state, invest.uid, {});
+    const moveTarget = state.hand[0];
+    if (moveTarget) resolvePendingMove(state, moveTarget.uid);
+  }
   const boost = state.hand.find((card) => card.cardId === 'card-basic-boost');
   if (!boost) throw new Error('手牌中没有黄卡');
   playCard(state, boost.uid, {});

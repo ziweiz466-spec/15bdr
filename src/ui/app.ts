@@ -3,8 +3,8 @@
  * 布局参考 docs/UI_DESIGN.md。
  */
 import { content } from '../content';
-import { earlyWinBonus, endTurn, playBlockReason, playCard, previewScore, resolvePendingDiscard, resolvePendingRecover } from '../game/combat/engine';
-import { combatCardView, deckCardView, pendingScore } from '../game/cards/view';
+import { earlyWinBonus, endTurn, playBlockReason, playCard, previewScore, resolvePendingDiscard, resolvePendingMove, resolvePendingRecover } from '../game/combat/engine';
+import { combatCardView, deckCardView, fixedScoreOf, pendingScore } from '../game/cards/view';
 import type { CombatEvent } from '../game/combat/types';
 import type { CardInstance, CombatState, ScoreBreakdown } from '../game/combat/types';
 import {
@@ -1512,16 +1512,6 @@ function renderBattle(): void {
 
   // 记分板
   const board = el('section', 'scoreboard');
-  for (const c of chars) {
-    const chip = el('div', 'chip');
-    chip.dataset.char = c.id;
-    chip.innerHTML = `
-      <span class="chip-letter">${c.letter}</span>
-      <span class="chip-name">${c.displayName}</span>
-      <span class="chip-score">${baseOf(state, c)}</span>
-    `;
-    board.append(chip);
-  }
   const pool = state.scoreCard + state.scorePassive - state.scorePenalty;
   const independent = state.multipliers.reduce((product, value) => product * value, 1);
   const hint = el('div', 'score-strip');
@@ -1530,6 +1520,7 @@ function renderBattle(): void {
     <div class="score-block" data-mult><span>倍率</span><strong>×${state.baseMultiplier.toFixed(1)}</strong>${
       state.multipliers.length ? `<em>额外 ×${independent.toFixed(2)}</em>` : ''
     }</div>
+    <div class="score-block turn" data-turn><span>本回合得分</span><strong>0</strong></div>
   `;
   board.append(hint);
 
@@ -1696,7 +1687,7 @@ function renderBattle(): void {
     const blocked = playBlockReason(state, selectedUid ?? '');
     detail.textContent = `${selectedDef.name}：${selectedDef.text}${extra}${blocked ? ` · 无法打出：${blocked}` : ''}`;
   } else {
-    detail.textContent = '点击手牌查看效果；带费用的牌需再点其他手牌作为费用。快捷键：1–9 选牌，空格结束回合。';
+    detail.textContent = '点击手牌查看效果；费用会自动用最低分的手牌垫付，点击其他手牌可替换。快捷键：1–9 选牌，空格结束回合。';
   }
 
   const playRow = el('div', 'play-row');
@@ -1762,11 +1753,7 @@ function moveCost(def: CardDef): number {
 
 /** 这张牌需要玩家预先指定多少张其他手牌（费用 + 置入后台）。弃牌在结算后另选。 */
 function targetDemand(def: CardDef): number {
-  const effects = def.effects.reduce(
-    (sum, effect) => sum + (effect.kind === 'moveToBackstage' ? effect.count : 0),
-    0,
-  );
-  return moveCost(def) + effects;
+  return moveCost(def);
 }
 
 function costLabel(def: CardDef): string {
@@ -1805,6 +1792,16 @@ function onHandClick(uid: string): void {
   }
   selectedUid = uid;
   targets = [];
+  const picked = combat.hand.find((item) => item.uid === uid);
+  const pickedDef = picked ? card(picked.cardId) : null;
+  const demand = pickedDef ? moveCost(pickedDef) : 0;
+  if (demand > 0) {
+    // 自动用当前固定分最低的其他手牌垫付费用，玩家仍可点击替换。
+    const pool = combat.hand
+      .filter((item) => item.uid !== uid)
+      .sort((a, b) => fixedScoreOf(card(a.cardId)) - fixedScoreOf(card(b.cardId)));
+    targets = pool.slice(0, demand).map((item) => item.uid);
+  }
   renderBattle();
 }
 
@@ -1878,9 +1875,6 @@ function playSelected(): void {
   const selected = state.hand.find((item) => item.uid === uid);
   const def = selected ? card(selected.cardId) : null;
   const need = def ? moveCost(def) : 0;
-  const effectMoves = def
-    ? def.effects.reduce((sum, effect) => sum + (effect.kind === 'moveToBackstage' ? effect.count : 0), 0)
-    : 0;
   const effectDiscards = def
     ? def.effects.reduce(
         (sum, effect) =>
@@ -1889,18 +1883,16 @@ function playSelected(): void {
         0,
       )
     : 0;
-  const required = need + effectMoves;
+  const required = need;
   if (required > 0 && targets.filter((t) => t !== uid).length < required) {
-    toast(`需要先选择 ${required} 张其他手牌作为费用/效果目标`);
+    toast(`需要先选择 ${required} 张其他手牌作为费用`);
     return;
   }
   const poolBefore = state.scoreCard + state.scorePassive - state.scorePenalty;
   const multBefore = state.baseMultiplier * state.multipliers.reduce((product, value) => product * value, 1);
   const costUids = targets.slice(0, need);
-  const moveUids = targets.slice(need, need + effectMoves);
   const result = playCard(state, uid, {
     costUids,
-    moveUids,
     deferDiscard: effectDiscards > 0,
   });
   if (!result.ok) {
@@ -1934,9 +1926,45 @@ function openNextChoice(state: CombatState): void {
   const kind = next?.kind ?? (state.pendingRecover > 0 ? 'recover' : state.pendingDiscard > 0 ? 'discard' : null);
   if (kind === 'recover') openRecoverChooser(state);
   else if (kind === 'discard') openDiscardChooser(state);
+  else if (kind === 'move') openMoveChooser(state);
 }
 
 /** 基础回收：从弃牌堆选择指定张数置入后台。 */
+/** 置入后台：从手牌中选择指定张数放入后台。 */
+function openMoveChooser(state: CombatState): void {
+  document.querySelector('.toast')?.remove();
+  const overlay = el('div', 'overlay');
+  const panel = el('div', 'discard-panel');
+  const head = el('div', 'discard-head');
+  head.innerHTML = `<p class="eyebrow">后台</p><h2>选择 ${state.pendingMove} 张手牌置入后台</h2>`;
+  const list = el('div', 'discard-list');
+  if (state.hand.length === 0) {
+    list.append(el('p', 'event-hint', '手牌为空，置入效果落空。'));
+  }
+  for (const cardItem of state.hand) {
+    const def = card(cardItem.cardId);
+    const button = el('button', `discard-card ${def.color}`) as HTMLButtonElement;
+    button.type = 'button';
+    button.innerHTML = `<strong>${def.name}</strong><span>${def.text}</span>`;
+    button.addEventListener('click', () => {
+      button.disabled = true;
+      resolvePendingMove(state, cardItem.uid);
+      persist();
+      if (state.pendingMove <= 0) {
+        overlay.remove();
+        renderBattle();
+        openNextChoice(state);
+      } else {
+        head.innerHTML = `<p class="eyebrow">后台</p><h2>选择 ${state.pendingMove} 张手牌置入后台</h2>`;
+      }
+    });
+    list.append(button);
+  }
+  panel.append(head, list);
+  overlay.append(panel);
+  root.append(overlay);
+}
+
 function openRecoverChooser(state: CombatState): void {
   document.querySelector('.toast')?.remove();
   const overlay = el('div', 'overlay');
@@ -2073,6 +2101,23 @@ function animateNumberText(node: HTMLElement, from: number, to: number, ms: numb
   window.requestAnimationFrame(tick);
 }
 
+/** 本回合得分的老虎机式滚动：高频随机数字后落到最终值。 */
+function slotRoll(node: HTMLElement, to: number, ms: number): void {
+  if (ms <= 0) {
+    node.textContent = String(to);
+    return;
+  }
+  const end = performance.now() + ms;
+  const timer = window.setInterval(() => {
+    if (performance.now() >= end) {
+      window.clearInterval(timer);
+      node.textContent = String(to);
+      return;
+    }
+    node.textContent = String(Math.floor(Math.random() * Math.max(1, to) * 1.35));
+  }, 38);
+}
+
 /** 在计分条旁飘出本次变化，纯表现。 */
 function floatDelta(text: string, kind: 'pool' | 'mult', up: boolean): void {
   const strip = document.querySelector('.score-strip');
@@ -2088,6 +2133,8 @@ function animateTurnSettlement(breakdown: ScoreBreakdown, beforeTotal: number, d
   const strip = document.querySelector('.score-strip');
   const poolNode = strip?.querySelector<HTMLElement>('[data-pool] strong') ?? null;
   const multNode = strip?.querySelector<HTMLElement>('[data-mult] strong') ?? null;
+  const turnNode = strip?.querySelector<HTMLElement>('[data-turn] strong') ?? null;
+  const turnBlock = strip?.querySelector<HTMLElement>('[data-turn]') ?? null;
   const totalNode = document.querySelector<HTMLElement>('[data-total]');
   const duration = animSpeed === 'turbo' ? 0 : animSpeed === 'fast' ? 220 : 380;
   const gap = duration === 0 ? 40 : 120;
@@ -2159,6 +2206,7 @@ function animateTurnSettlement(breakdown: ScoreBreakdown, beforeTotal: number, d
     clearActive();
     if (poolNode) poolNode.textContent = String(breakdown.addPool);
     if (multNode) multNode.textContent = '×' + multProduct.toFixed(2);
+    if (turnNode) turnNode.textContent = String(breakdown.total);
     if (totalNode) totalNode.textContent = String(beforeTotal + breakdown.total);
     done();
   };
@@ -2208,11 +2256,18 @@ function animateTurnSettlement(breakdown: ScoreBreakdown, beforeTotal: number, d
         pulse(multNode);
       }
       later(() => {
-        if (totalNode) {
-          animateNumberText(totalNode, beforeTotal, beforeTotal + breakdown.total, duration, (value) => String(Math.round(value)));
-          pulse(totalNode);
+        if (turnNode) {
+          slotRoll(turnNode, breakdown.total, duration);
+          turnBlock?.classList.add('hit');
+          window.setTimeout(() => turnBlock?.classList.remove('hit'), 520);
         }
-        later(finish, duration + 320);
+        later(() => {
+          if (totalNode) {
+            animateNumberText(totalNode, beforeTotal, beforeTotal + breakdown.total, duration, (value) => String(Math.round(value)));
+            pulse(totalNode);
+          }
+          later(finish, duration + 320);
+        }, duration + gap);
       }, duration + gap);
     }, duration + gap);
   };
