@@ -234,6 +234,10 @@ try {
   await mkdir('artifacts', { recursive: true });
   await delay(520);
   await page.screenshot({ path: 'artifacts/ui-settlement.png' });
+  if ((await page.locator('.settle-effect').count()) > 0) {
+    await page.locator('.settle-effect').first().click();
+    await page.locator('.source-flash').first().waitFor({ timeout: 2000 });
+  }
   await page.locator('.settle-skip').click();
   await page.locator('.settle-skip').waitFor({ state: 'detached' });
   await page.waitForFunction(

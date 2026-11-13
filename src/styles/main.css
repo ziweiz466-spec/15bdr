@@ -2171,3 +2171,5 @@ p {
 .target-count { position: absolute; top: 6px; right: 6px; font-size: 10px; padding: 1px 6px; border-radius: 999px; background: rgba(233,187,98,0.16); border: 1px solid rgba(233,187,98,0.55); color: var(--gold); }
 .card.unplayable { opacity: 0.62; filter: saturate(0.65); }
 .card.unplayable.selected { opacity: 0.92; border-style: dashed; }
+.source-flash { outline: 2px solid var(--gold); outline-offset: 2px; box-shadow: 0 0 18px rgba(233,187,98,0.45); }
+.settle-effect { cursor: pointer; }

@@ -1770,6 +1770,29 @@ function flyCardToDiscard(uid: string): void {
     .addEventListener('finish', () => ghost.remove());
 }
 
+/** 结算效果点击反查：高亮对应角色/手牌/遗物，仅视觉反馈。 */
+function flashSource(name: string): void {
+  const char = content.characters.find((item) => item.displayName === name);
+  const targets: HTMLElement[] = [];
+  if (char) {
+    const node = document.querySelector<HTMLElement>(`.char-card[data-char="${char.id}"]`);
+    if (node) targets.push(node);
+  }
+  for (const node of document.querySelectorAll<HTMLElement>('.hand .card')) {
+    if (node.querySelector('.card-name')?.textContent === name) targets.push(node);
+  }
+  for (const node of document.querySelectorAll<HTMLElement>('.source-chip')) {
+    if ((node.textContent ?? '').includes(name)) targets.push(node);
+  }
+  for (const node of document.querySelectorAll<HTMLElement>('.relic-chip')) {
+    if ((node.textContent ?? '').includes(name) || (node.title ?? '').includes(name)) targets.push(node);
+  }
+  for (const node of targets) {
+    node.classList.add('source-flash');
+    window.setTimeout(() => node.classList.remove('source-flash'), 700);
+  }
+}
+
 function showPlayedCard(def: CardDef, scoreDelta: number): void {
   const node = el('div', `played-float ${def.color}`);
   node.innerHTML = `<span class="played-color">${COLOR_LABEL[def.color] ?? def.color}</span>
@@ -1991,7 +2014,13 @@ function animateTurnSettlement(breakdown: ScoreBreakdown, beforeTotal: number, d
       panel.append(el('p', 'settle-effect-empty', '本回合没有额外数值变化'));
     } else {
       for (const item of entries) {
-        const row = el('div', 'settle-effect');
+        const row = el('button', 'settle-effect') as HTMLButtonElement;
+        row.type = 'button';
+        row.addEventListener('click', () => {
+          row.classList.add('source-flash');
+          window.setTimeout(() => row.classList.remove('source-flash'), 900);
+          flashSource(item.source);
+        });
         row.append(el('span', '', item.source));
         const sign = item.change >= 0 ? '+' : '';
         const suffix = item.type === 'score' ? '' : item.type === 'mult' ? '×' : '';
