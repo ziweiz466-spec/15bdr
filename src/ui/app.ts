@@ -1993,6 +1993,7 @@ function animateTurnSettlement(breakdown: ScoreBreakdown, beforeTotal: number, d
   };
 
   document.querySelector('.settle-effects')?.remove();
+  const effectRows: { row: HTMLButtonElement; source: string; type: CombatEvent['type'] }[] = [];
   {
     const panel = el('aside', 'settle-effects');
     panel.append(el('p', 'eyebrow', '本次演奏效果'));
@@ -2027,6 +2028,7 @@ function animateTurnSettlement(breakdown: ScoreBreakdown, beforeTotal: number, d
         const times = item.count > 1 ? ` ×${item.count}` : '';
         row.append(el('em', '', `${item.label}${times} ${sign}${item.change.toFixed(item.type === 'score' ? 0 : 2)}${suffix}`));
         panel.append(row);
+        effectRows.push({ row, source: item.source, type: item.type });
       }
     }
     document.body.append(panel);
@@ -2057,6 +2059,10 @@ function animateTurnSettlement(breakdown: ScoreBreakdown, beforeTotal: number, d
   const clearActive = (): void => {
     document.querySelectorAll('.char-settle-tip').forEach((node) => node.remove());
     document.querySelector('.char-card.active')?.classList.remove('active');
+    effectRows.forEach(({ row }) => row.classList.remove('source-active'));
+  };
+  const activateRows = (match: (item: { source: string; type: CombatEvent['type'] }) => boolean): void => {
+    effectRows.forEach(({ row, source, type }) => row.classList.toggle('source-active', match({ source, type })));
   };
   const runCharacters = (index: number): void => {
     if (index >= per.length) {
@@ -2068,6 +2074,7 @@ function animateTurnSettlement(breakdown: ScoreBreakdown, beforeTotal: number, d
     clearActive();
     const cardNode = document.querySelector<HTMLElement>(`.char-card[data-char="${entry.characterId}"]`);
     cardNode?.classList.add('active');
+    activateRows((item) => item.source === character(entry.characterId).displayName);
     if (cardNode) {
       const ch = character(entry.characterId);
       const passiveFired = (combat?.lastEvents ?? []).some((event) => event.source === ch.displayName);
@@ -2080,12 +2087,14 @@ function animateTurnSettlement(breakdown: ScoreBreakdown, beforeTotal: number, d
     later(() => runCharacters(index + 1), step);
   };
   const startNumbers = (): void => {
+    activateRows((item) => item.type === 'score');
     if (poolNode) {
       animateNumberText(poolNode, 0, breakdown.addPool, duration, (value) => String(Math.round(value)));
       pulse(poolNode);
     }
     if (multNode) multNode.textContent = '×1.0';
     later(() => {
+      activateRows((item) => item.type !== 'score');
       if (multNode) {
         animateNumberText(multNode, 1, multProduct, duration, (value) => '×' + value.toFixed(2));
         pulse(multNode);

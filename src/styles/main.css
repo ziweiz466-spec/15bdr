@@ -2173,3 +2173,4 @@ p {
 .card.unplayable.selected { opacity: 0.92; border-style: dashed; }
 .source-flash { outline: 2px solid var(--gold); outline-offset: 2px; box-shadow: 0 0 18px rgba(233,187,98,0.45); }
 .settle-effect { cursor: pointer; }
+.settle-effect.source-active { background: rgba(233,187,98,0.14); border-radius: 6px; }
