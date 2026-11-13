@@ -232,6 +232,8 @@ try {
   await mkdir('artifacts', { recursive: true });
   await delay(520);
   await page.screenshot({ path: 'artifacts/ui-settlement.png' });
+  await page.locator('.settle-skip').click();
+  await page.locator('.settle-skip').waitFor({ state: 'detached' });
   await page.waitForFunction(
     () => (document.querySelector('.turn-line')?.textContent ?? '').includes('第 2'),
     null,

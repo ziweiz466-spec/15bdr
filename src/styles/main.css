@@ -2159,3 +2159,6 @@ p {
 .char-card { position: relative; }
 .char-settle-tip { position: absolute; left: 10px; right: 10px; bottom: 46px; text-align: center; padding: 4px 8px; border-radius: 999px; background: rgba(20,26,36,0.92); border: 1px solid rgba(233,187,98,0.5); color: var(--gold); font-size: 11px; z-index: 3; }
 .score-strip > * { position: relative; }
+.settle-skip { position: fixed; right: 24px; bottom: 96px; z-index: 40; padding: 7px 14px; font-size: 12px; border-radius: 999px; background: rgba(20,26,36,0.9); border: 1px solid var(--line); color: var(--muted); }
+.settle-skip:hover { color: var(--gold); border-color: var(--gold); }
+.card-ghost { position: fixed; z-index: 60; pointer-events: none; margin: 0; }

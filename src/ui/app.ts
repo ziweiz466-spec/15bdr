@@ -1646,6 +1646,7 @@ function renderBattle(): void {
   const discardButton = el('button', 'pile') as HTMLButtonElement;
   discardButton.type = 'button';
   discardButton.innerHTML = `<span class="pile-count">${state.discard.length}</span><span>弃牌堆</span>`;
+  discardButton.dataset.pile = 'discard';
   discardButton.addEventListener('click', () => openPiles(state, 'discard'));
   piles.append(drawButton, discardButton);
   const seedNote = el('p', 'seed-note', `种子 ${state.seed}`);
@@ -1724,6 +1725,35 @@ function onHandClick(uid: string): void {
 }
 
 /** 出牌后在舞台中央短暂展示，帮助玩家确认刚打出的牌。 */
+/** 把出牌瞬间的手牌克隆飞向弃牌堆；仅动画，不改状态。 */
+function flyCardToDiscard(uid: string): void {
+  if (animSpeed === 'turbo') return;
+  const source = document.querySelector<HTMLElement>(`.hand .card[data-uid="${uid}"]`);
+  const target = document.querySelector<HTMLElement>('[data-pile="discard"]');
+  if (!source || !target) return;
+  const from = source.getBoundingClientRect();
+  const to = target.getBoundingClientRect();
+  const ghost = source.cloneNode(true) as HTMLElement;
+  ghost.className = 'card card-ghost';
+  ghost.style.left = from.left + 'px';
+  ghost.style.top = from.top + 'px';
+  ghost.style.width = from.width + 'px';
+  ghost.style.height = from.height + 'px';
+  document.body.append(ghost);
+  const dx = to.left + to.width / 2 - (from.left + from.width / 2);
+  const dy = to.top + to.height / 2 - (from.top + from.height / 2);
+  const duration = animSpeed === 'fast' ? 180 : 260;
+  ghost
+    .animate(
+      [
+        { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+        { transform: `translate(${dx}px, ${dy}px) scale(0.32)`, opacity: 0.15 },
+      ],
+      { duration, easing: 'cubic-bezier(.4,0,.7,1)', fill: 'forwards' },
+    )
+    .addEventListener('finish', () => ghost.remove());
+}
+
 function showPlayedCard(def: CardDef, scoreDelta: number): void {
   const node = el('div', `played-float ${def.color}`);
   node.innerHTML = `<span class="played-color">${COLOR_LABEL[def.color] ?? def.color}</span>
@@ -1773,6 +1803,7 @@ function playSelected(): void {
   selectedUid = null;
   targets = [];
   battleBusy = true;
+  flyCardToDiscard(uid);
   persist();
   const playedEntry = state.playedThisTurn.at(-1);
   if (def) showPlayedCard(def, playedEntry?.scoreDelta ?? 0);
@@ -1942,10 +1973,29 @@ function animateTurnSettlement(breakdown: ScoreBreakdown, beforeTotal: number, d
     document.body.append(panel);
     window.setTimeout(() => panel.remove(), 2400);
   }
-  const characters = [...document.querySelectorAll<HTMLElement>('.char-card')];
   const per = breakdown.perCharacter;
   const step = animSpeed === 'turbo' ? 0 : animSpeed === 'fast' ? 110 : 220;
-  const clearActive = () => {
+  let finished = false;
+  const timers: number[] = [];
+  const later = (fn: () => void, ms: number): void => {
+    timers.push(window.setTimeout(fn, ms));
+  };
+  const skip = el('button', 'settle-skip', '跳过') as HTMLButtonElement;
+  skip.type = 'button';
+  const finish = (): void => {
+    if (finished) return;
+    finished = true;
+    timers.forEach((timer) => window.clearTimeout(timer));
+    skip.remove();
+    clearActive();
+    if (poolNode) poolNode.textContent = String(breakdown.addPool);
+    if (multNode) multNode.textContent = '×' + multProduct.toFixed(2);
+    if (totalNode) totalNode.textContent = String(beforeTotal + breakdown.total);
+    done();
+  };
+  skip.addEventListener('click', finish);
+  document.body.append(skip);
+  const clearActive = (): void => {
     document.querySelectorAll('.char-settle-tip').forEach((node) => node.remove());
     document.querySelector('.char-card.active')?.classList.remove('active');
   };
@@ -1965,7 +2015,7 @@ function animateTurnSettlement(breakdown: ScoreBreakdown, beforeTotal: number, d
       const tip = el('span', 'char-settle-tip', `+${entry.baseScore} 基础分${passiveFired ? ' · 被动触发' : ''}`);
       cardNode.append(tip);
     }
-    window.setTimeout(() => runCharacters(index + 1), step);
+    later(() => runCharacters(index + 1), step);
   };
   const startNumbers = (): void => {
     if (poolNode) {
@@ -1973,22 +2023,20 @@ function animateTurnSettlement(breakdown: ScoreBreakdown, beforeTotal: number, d
       pulse(poolNode);
     }
     if (multNode) multNode.textContent = '×1.0';
-
-    window.setTimeout(() => {
+    later(() => {
       if (multNode) {
-        animateNumberText(multNode, 1, multProduct, duration, (value) => `×${value.toFixed(2)}`);
+        animateNumberText(multNode, 1, multProduct, duration, (value) => '×' + value.toFixed(2));
         pulse(multNode);
       }
-      window.setTimeout(() => {
+      later(() => {
         if (totalNode) {
           animateNumberText(totalNode, beforeTotal, beforeTotal + breakdown.total, duration, (value) => String(Math.round(value)));
           pulse(totalNode);
         }
-        window.setTimeout(done, duration + 320);
+        later(finish, duration + 320);
       }, duration + gap);
     }, duration + gap);
   };
-
   runCharacters(0);
 }
 
