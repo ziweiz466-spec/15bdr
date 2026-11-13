@@ -13,6 +13,59 @@ import {
   settleBattle,
 } from '../src/game/run/run';
 import { generateMap } from '../src/game/run/map';
+import {
+  chooseEventOption,
+  closeEvent,
+  currentEvent,
+  resolveEventCard,
+  resolveEventCharacter,
+  resolveEventRemove,
+  eventDef,
+} from '../src/game/run/events';
+import {
+  chooseRestAction,
+  closeRest,
+  resolveRestCard,
+  resolveRestCharacter,
+  upgradableCards,
+} from '../src/game/run/rest';
+
+/** 事件/休整必须走完才能继续路线；测试统一选第一个可完成的分支。 */
+function settleSpecial(run: ReturnType<typeof createRun>): void {
+  if (run.phase === 'event') {
+    const ev = currentEvent(run);
+    const def = ev ? eventDef(ev.defId) : undefined;
+    const option = def?.options[0];
+    if (option) chooseEventOption(run, option.id);
+    if (run.event?.stage === 'pickCard') resolveEventCard(run, run.event.cardChoices[0]!);
+    if (run.event?.stage === 'pickCharacter') resolveEventCharacter(run, run.characterIds[0]!);
+    if (run.event?.stage === 'pickRemove') resolveEventRemove(run, run.deckCardIds[0]!);
+    closeEvent(run);
+  }
+  if (run.phase === 'rest') {
+    chooseRestAction(run, 'train');
+    resolveRestCharacter(run, run.characterIds[0]!);
+    closeRest(run);
+  }
+}
+
+/** 选一个普通/精英/Boss 节点（跳过事件与休整）。 */
+function chooseBattle(run: ReturnType<typeof createRun>, kind?: string): void {
+  for (let guard = 0; guard < 12; guard++) {
+    const node = availableNodes(run).find((item) =>
+      kind ? item.kind === kind : item.kind !== 'event' && item.kind !== 'rest',
+    );
+    if (node) {
+      expect(chooseNode(run, node.id).ok).toBe(true);
+      return;
+    }
+    const special = availableNodes(run)[0];
+    if (!special) throw new Error('没有可走节点');
+    chooseNode(run, special.id);
+    settleSpecial(run);
+  }
+  throw new Error('找不到战斗节点');
+}
 
 function forceWin(run: ReturnType<typeof createRun>): void {
   currentCombat(run).scoreCard = 99999;
@@ -77,14 +130,10 @@ describe('单局路线图流程', () => {
     startFirst(run);
     forceWin(run);
     chooseReward(run, null);
-    const step = availableNodes(run).at(-1);
-    expect(step).toBeDefined();
-    chooseNode(run, step?.id as string);
+    chooseBattle(run);
     forceWin(run);
     chooseReward(run, null);
-    const elite = availableNodes(run).find((node) => node.kind === 'elite');
-    expect(elite).toBeDefined();
-    chooseNode(run, elite?.id as string);
+    chooseBattle(run, 'elite');
     forceWin(run);
     expect(run.phase).toBe('reward');
     expect(run.rewardOptions.every((id) => content.cards.find((c) => c.id === id)?.rewardPool === 'rare')).toBe(true);
@@ -94,11 +143,12 @@ describe('单局路线图流程', () => {
 
   it('打到 Boss 并通关，金币与遗物累计', () => {
     const run = createRun({ seed: 7, bandId: 'b1' });
-    for (let i = 0; i < 10 && run.phase !== 'won' && run.phase !== 'lost'; i++) {
+    for (let i = 0; i < 24 && run.phase !== 'won' && run.phase !== 'lost'; i++) {
       if (run.phase === 'map') {
         const node = availableNodes(run)[0];
         if (!node) break;
         chooseNode(run, node.id);
+        settleSpecial(run);
       }
       if (run.phase === 'battle') forceWin(run);
       if (run.phase === 'reward') chooseReward(run, null);
@@ -149,8 +199,7 @@ describe('单局路线图流程', () => {
     expect(expToNextLevel(2)).toBe(1);
 
     chooseReward(run, null);
-    const next = availableNodes(run)[0];
-    chooseNode(run, next?.id as string);
+    chooseBattle(run);
     expect(currentCombat(run).levels[charId]).toBe(1);
   });
 

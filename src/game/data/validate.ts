@@ -577,6 +577,60 @@ export function validateContent(bundle: ContentBundle): ValidationIssue[] {
     checkRelicEffects(relic.effects, `relic:${relic.id}`, issues);
   }
 
+  // ---- 事件 ----
+  const eventIds = new Set<string>();
+  for (const event of bundle.events) {
+    if (!event.id || eventIds.has(event.id)) {
+      error('event/id', `事件 id 缺失或重复：${event.id}`);
+      continue;
+    }
+    eventIds.add(event.id);
+    if (!event.title || !event.tag || !event.text) {
+      error('event/text', `${event.id} 缺少标题、标签或正文`);
+    }
+    if (!Array.isArray(event.options) || event.options.length < 2) {
+      error('event/options', `${event.id} 至少需要两个选项`);
+      continue;
+    }
+    const optionIds = new Set<string>();
+    for (const option of event.options) {
+      if (!option.id || optionIds.has(option.id)) {
+        error('event/option-id', `${event.id} 选项 id 缺失或重复：${option.id}`);
+      }
+      optionIds.add(option.id);
+      if (!option.label || !option.text) error('event/option-text', `${event.id}/${option.id} 缺少文案`);
+      if (option.cost !== undefined && (!Number.isInteger(option.cost) || option.cost < 0)) {
+        error('event/cost', `${event.id}/${option.id} 费用必须是非负整数`);
+      }
+      for (const effect of option.effects) {
+        switch (effect.kind) {
+          case 'gold':
+            if (!Number.isFinite(effect.amount) || effect.amount === 0) {
+              error('event/gold', `${event.id}/${option.id} 金币变化必须是非零数字`);
+            }
+            break;
+          case 'grantExp':
+            if (!Number.isInteger(effect.amount) || effect.amount <= 0) {
+              error('event/exp', `${event.id}/${option.id} 经验必须是正整数`);
+            }
+            break;
+          case 'addCard':
+            if (!Number.isInteger(effect.choices) || effect.choices <= 0) {
+              error('event/add-card', `${event.id}/${option.id} 候选数量必须是正整数`);
+            }
+            if (effect.pool !== 'common' && effect.pool !== 'rare') {
+              error('event/add-card', `${event.id}/${option.id} 卡池非法`);
+            }
+            break;
+          case 'removeCard':
+            break;
+          default:
+            error('event/effect', `${event.id}/${option.id} 使用了未知事件效果`);
+        }
+      }
+    }
+  }
+
   return issues;
 }
 

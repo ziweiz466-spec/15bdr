@@ -7,7 +7,7 @@ import { createRng } from '../../core/rng';
 import { content } from '../../content';
 import type { BandId } from '../data/types';
 
-export type NodeKind = 'normal' | 'elite' | 'boss';
+export type NodeKind = 'normal' | 'elite' | 'boss' | 'event' | 'rest' | 'shop';
 
 export interface MapNode {
   id: string;
@@ -15,16 +15,18 @@ export interface MapNode {
   column: number;
   kind: NodeKind;
   enemyId: string;
+  /** 事件节点的内容 id；战斗节点为空。 */
+  eventId?: string;
   /** 可前往的下一层节点 id。 */
   next: string[];
 }
 
 const LAYER_KINDS: NodeKind[][] = [
   ['normal', 'normal'],
-  ['normal', 'normal'],
+  ['event', 'normal'],
   ['normal', 'elite'],
-  ['normal', 'normal'],
-  ['elite', 'normal'],
+  ['event', 'rest'],
+  ['elite', 'shop'],
   ['boss'],
 ];
 
@@ -38,7 +40,7 @@ const EDGES: number[][][] = [
   [],
 ];
 
-const ENEMIES_BY_KIND: Record<NodeKind, string[]> = {
+const ENEMIES_BY_KIND: Record<'normal' | 'elite' | 'boss', string[]> = {
   normal: content.enemies.filter((enemy) => enemy.kind === 'normal').map((enemy) => enemy.id),
   elite: content.enemies.filter((enemy) => enemy.kind === 'elite').map((enemy) => enemy.id),
   boss: content.enemies.filter((enemy) => enemy.kind === 'boss').map((enemy) => enemy.id),
@@ -49,9 +51,24 @@ export const MAP_LAYER_COUNT = LAYER_KINDS.length;
 export function generateMap(seed: number): MapNode[][] {
   const rng = createRng((seed ^ 0x9e3779b9) >>> 0);
   const used = new Set<string>();
+  const eventIds = content.events.map((event) => event.id);
+  let eventPool = rng.shuffle([...eventIds]);
   return LAYER_KINDS.map((kinds, layer) => {
     const picked: string[] = [];
     return kinds.map((kind, column) => {
+      if (kind === 'event' || kind === 'rest' || kind === 'shop') {
+        const eventId = kind === 'event' ? eventPool[0] ?? eventIds[0]! : undefined;
+        if (kind === 'event') eventPool = eventPool.slice(1);
+        return {
+          id: `node-${layer}-${column}`,
+          layer,
+          column,
+          kind,
+          enemyId: '',
+          ...(eventId ? { eventId } : {}),
+          next: (EDGES[layer]?.[column] ?? []).map((nextColumn) => `node-${layer + 1}-${nextColumn}`),
+        } satisfies MapNode;
+      }
       // 第一层固定为两个教学敌人，避免开局随机到高目标分敌人。
       const basePool =
         layer === 0 && kind === 'normal'

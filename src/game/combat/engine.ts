@@ -103,6 +103,7 @@ export function createCombat(config: CombatConfig): CombatState {
     rng: rng.state(),
     bandId: config.bandId,
     characterIds: chars.map((char) => char.id),
+    upgradedCardIds: [...(config.upgradedCardIds ?? [])],
     enemyId: config.enemyId,
     turn: 1,
     phase: 'player',
@@ -950,6 +951,13 @@ export function playCard(
   }
   const permanentBonus = state.cardBonus[uid] ?? 0;
   if (permanentBonus !== 0) addScore(state, permanentBonus, 'card');
+  // 休整点强化：红 +3 固定分，蓝 +1 抽牌，黄 +0.1 基础倍率。
+  if (state.upgradedCardIds.includes(def.id)) {
+    if (def.color === 'red') addScore(state, 3, 'card');
+    else if (def.color === 'blue') drawCards(state, 1);
+    else if (def.color === 'yellow') addBaseMultiplier(state, 0.1);
+    log(state, `「${def.name}」强化生效。`);
+  }
   applyEffects(state, def.effects, local, 'card', options);
 
   state.playedThisTurn.push({

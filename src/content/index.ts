@@ -8,6 +8,7 @@ import bandsJson from './bands.json' with { type: 'json' };
 import fixedCardsJson from './fixed-cards.json' with { type: 'json' };
 import enemiesJson from './enemies.json' with { type: 'json' };
 import relicsJson from './relics.json' with { type: 'json' };
+import eventsJson from './events.json' with { type: 'json' };
 import type { ContentBundle } from '../game/data/types';
 
 export const content: ContentBundle = {
@@ -17,4 +18,5 @@ export const content: ContentBundle = {
   fixedCards: fixedCardsJson as ContentBundle['fixedCards'],
   enemies: enemiesJson as ContentBundle['enemies'],
   relics: relicsJson as ContentBundle['relics'],
+  events: eventsJson as ContentBundle['events'],
 };

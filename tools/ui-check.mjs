@@ -242,13 +242,33 @@ try {
   check(mapMeta.includes('经验池 0'), `路线图分配后经验池应归零，实际：${mapMeta}`);
   await mkdir('artifacts', { recursive: true });
   await page.screenshot({ path: 'artifacts/ui-map.png', fullPage: true });
-  await page.locator('.map-node.selectable').first().click();
+
+  // 事件节点：查看文本、选择分支、处理后续选择并返回地图。
+  const eventNode = page.locator('.map-node.selectable.event');
+  if ((await eventNode.count()) > 0) {
+    await eventNode.first().click();
+    await page.locator('.map-detail .map-go').waitFor();
+    await page.locator('.map-go').click();
+    await page.locator('.event-panel').waitFor();
+    await delay(250);
+    await page.screenshot({ path: 'artifacts/ui-event.png' });
+    await page.locator('.event-option:not(.disabled)').first().click();
+    if ((await page.locator('.event-card').count()) > 0) {
+      await page.locator('.event-card').first().click();
+      await delay(80);
+    }
+    await page.locator('.event-done').waitFor();
+    await page.locator('.event-done').click();
+    await page.locator('.map-screen').waitFor();
+  }
+
+  await page.locator('.map-node.selectable.normal').first().click();
   await page.locator('.map-detail .map-go').waitFor();
   check((await page.locator('.map-detail').innerText()).includes('目标分'), '右侧应显示节点详情');
   await page.locator('.map-go').click();
   await page.locator('.battle-app').waitFor();
   const secondLine = await page.locator('.turn-line').innerText();
-  check(secondLine.includes('第 2 / 6 层'), `选牌后应进入第 2 层，实际：${secondLine}`);
+  check(/第 [23] \/ 6 层/.test(secondLine), `处理事件后应进入第 2 或第 3 层，实际：${secondLine}`);
 
   check(errors.length === 0, `控制台存在错误：${errors.join(' | ')}`);
 
@@ -275,8 +295,28 @@ try {
   await mkdir('artifacts', { recursive: true });
   await lossPage.screenshot({ path: 'artifacts/ui-failure.png' });
 
+  const shopContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const shopPage = await shopContext.newPage();
+  await shopPage.goto(URL + '?scene=shop');
+  await shopPage.locator('.shop-panel').waitFor();
+  await delay(300);
+  await shopPage.screenshot({ path: 'artifacts/ui-shop.png' });
+  const buy = shopPage.locator('.shop-item button:not([disabled])').first();
+  await buy.click();
+  await shopPage.locator('.shop-panel h2').waitFor();
+  check((await shopPage.locator('.shop-panel').innerText()).includes('已购买'), '购买后应显示交易结果');
+  await shopPage.getByRole('button', { name: '继续选购' }).click();
+  await shopPage.locator('.shop-panel').waitFor();
+  const service = shopPage.locator('.shop-item').filter({ hasText: '卡组精简' });
+  await service.getByRole('button').click();
+  await shopPage.locator('.event-cards').waitFor();
+  await shopPage.locator('.event-card').first().click();
+  await shopPage.locator('.shop-panel h2').waitFor();
+  await shopPage.getByRole('button', { name: '离开商店' }).last().click();
+  await shopPage.locator('.map-screen').waitFor();
+
   console.log('UI 交互验证通过：路线图 → 战斗、费用支付、出牌、刷新续玩、结算、奖励三选一与经验分配、返回路线图并进入下一层；空过失败正常。');
-  console.log('截图：artifacts/ui-battle.png、ui-settlement.png、ui-reward.png、ui-map.png');
+  console.log('截图：artifacts/ui-battle.png、ui-settlement.png、ui-reward.png、ui-map.png、ui-event.png、ui-shop.png');
 } catch (error) {
   failed = true;
   console.error(error instanceof Error ? error.message : error);

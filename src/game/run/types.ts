@@ -6,7 +6,50 @@ import type { BandId } from '../data/types';
 import type { CombatState } from '../combat/types';
 import type { MapNode } from './map';
 
-export type RunPhase = 'map' | 'battle' | 'reward' | 'won' | 'lost';
+export type RunPhase = 'map' | 'battle' | 'reward' | 'event' | 'rest' | 'shop' | 'won' | 'lost';
+
+export type EventStage = 'choice' | 'pickCard' | 'pickCharacter' | 'pickRemove' | 'result';
+
+export type RestStage = 'choice' | 'pickCharacter' | 'pickCard' | 'result';
+
+/** 休整点进行中的临时状态；结束后清空。 */
+export interface RunRest {
+  stage: RestStage;
+  action: 'train' | 'upgrade' | null;
+  message: string;
+}
+
+/** 事件进行中的临时状态；结束后清空。 */
+export interface RunEvent {
+  defId: string;
+  stage: EventStage;
+  optionId: string | null;
+  /** 三选一候选（乐器店）。 */
+  cardChoices: string[];
+  /** 结果文本，供结果页展示。 */
+  message: string;
+  /** 本次已获得的金币变化，用于结果高亮。 */
+  goldDelta: number;
+}
+
+export type ShopStage = 'browse' | 'pickRemove' | 'result';
+
+export interface ShopItem {
+  id: string;
+  kind: 'card' | 'relic';
+  refId: string;
+  price: number;
+  sold: boolean;
+}
+
+/** 商店访问期间的临时状态；离开后清空。 */
+export interface RunShop {
+  stage: ShopStage;
+  items: ShopItem[];
+  removePrice: number;
+  removeUsed: boolean;
+  message: string;
+}
 
 export interface RunState {
   seed: number;
@@ -27,6 +70,8 @@ export interface RunState {
   levels: Record<string, number>;
   /** 当前卡组（卡牌 defId 列表）。 */
   deckCardIds: string[];
+  /** 已强化过的卡牌 defId（同一 id 的所有副本视为已强化）。 */
+  upgradedCardIds: string[];
   /** 已获得遗物 id。 */
   relics: string[];
   /** 第一幕路线图。 */
@@ -38,6 +83,9 @@ export interface RunState {
   lastGold: number;
   lastExp: number;
   combat: CombatState | null;
+  event: RunEvent | null;
+  rest: RunRest | null;
+  shop: RunShop | null;
 }
 
 export interface RunConfig {

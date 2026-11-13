@@ -63,6 +63,8 @@ export interface CombatState {
   bandId: BandId;
   /** 本场使用的五名角色（跨队自选）。 */
   characterIds: string[];
+  /** 已强化的卡牌 defId；同一 id 的副本都按强化后计算。 */
+  upgradedCardIds: string[];
   enemyId: string;
   turn: number;
   phase: CombatPhase;
@@ -128,6 +130,7 @@ export interface CombatConfig {
   deckCardIds?: string[];
   levels?: Record<string, number>;
   relics?: string[];
+  upgradedCardIds?: string[];
   drawPerTurn?: number;
   handLimit?: number;
   maxPlaysPerTurn?: number | null;

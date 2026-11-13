@@ -19,6 +19,24 @@ import {
 } from '../game/run/run';
 import type { MapNode } from '../game/run/map';
 import type { RunState } from '../game/run/types';
+import {
+  chooseEventOption,
+  closeEvent,
+  currentEvent,
+  eventDef,
+  optionAvailable,
+  resolveEventCard,
+  resolveEventCharacter,
+  resolveEventRemove,
+} from '../game/run/events';
+import {
+  chooseRestAction,
+  closeRest,
+  resolveRestCard,
+  resolveRestCharacter,
+  upgradableCards,
+} from '../game/run/rest';
+import { beginRemove, buyItem, closeShop, continueShopping, removeCard, startShop } from '../game/run/shop';
 import { buildStartingDeck, summarizeDeck } from '../game/draft/deck';
 import { clearRun, loadRun, saveRun, type RunStorage } from '../game/run/save';
 import {
@@ -33,6 +51,7 @@ import {
 import type {
   BandDef,
   BandId,
+  CardColor,
   CardDef,
   CharacterDef,
   Color,
@@ -155,6 +174,9 @@ function resumeRun(): void {
   if (saved.phase === 'map') renderMap();
   else if (saved.phase === 'battle') renderBattle();
   else if (saved.phase === 'reward') renderReward();
+  else if (saved.phase === 'event') renderEvent();
+  else if (saved.phase === 'rest') renderRest();
+  else if (saved.phase === 'shop') renderShop();
   else renderResult();
 }
 
@@ -184,6 +206,14 @@ export function mountApp(container: HTMLElement): void {
     }
   });
   renderSetup();
+  const scene = new URLSearchParams(window.location.search).get('scene');
+  if (scene === 'shop') {
+    run = createRun({ seed: 6, bandId: 'b1' });
+    run.gold = 200;
+    run.layer = 4;
+    startShop(run);
+    renderShop();
+  }
 }
 
 /** ---- 开始界面 ---- */
@@ -391,12 +421,18 @@ const NODE_LABEL: Record<MapNode['kind'], string> = {
   normal: '普通战',
   elite: '精英战',
   boss: 'Boss',
+  event: '事件',
+  rest: '休整',
+  shop: '商店',
 };
 
 const NODE_ICON: Record<MapNode['kind'], string> = {
   normal: '战',
   elite: '精',
   boss: '王',
+  event: '◇',
+  rest: '✚',
+  shop: '¥',
 };
 
 let mapSelectedId: string | null = null;
@@ -562,7 +598,80 @@ function renderMapDetail(state: RunState, panel: HTMLElement): void {
     return;
   }
   const enemy = content.enemies.find((item) => item.id === node.enemyId);
+  const def = node.eventId ? eventDef(node.eventId) : undefined;
+  if (node.kind === 'event' && def) {
+    panel.innerHTML = `
+      <p class="eyebrow">地点详情</p>
+      <span class="detail-kind event">${def.tag}</span>
+      <h2>${def.title}</h2>
+      <p class="map-detail-text">${def.text}</p>
+      <dl class="map-detail-list">
+        <div><dt>类型</dt><dd>事件</dd></div>
+        <div><dt>选项</dt><dd>${def.options.length}</dd></div>
+      </dl>
+      <button type="button" class="primary map-go">前往该地点</button>
+    `;
+    panel.querySelector<HTMLButtonElement>('.map-go')?.addEventListener('click', () => {
+      const result = chooseNode(state, node.id);
+      if (!result.ok) {
+        toast(result.error ?? '无法前往');
+        return;
+      }
+      mapSelectedId = null;
+      persist();
+      renderEvent();
+    });
+    return;
+  }
   const relicText = node.kind === 'normal' ? '无' : '1 件遗物';
+  if (node.kind === 'rest') {
+    panel.innerHTML = `
+      <p class="eyebrow">地点详情</p>
+      <span class="detail-kind rest">休整</span>
+      <h2>休整区域</h2>
+      <p class="map-detail-text">队伍抵达休整区域，可以选择一种方式为下一场演出做准备。</p>
+      <dl class="map-detail-list">
+        <div><dt>可选</dt><dd>成员特训 / 卡牌强化</dd></div>
+        <div><dt>消耗</dt><dd>免费</dd></div>
+      </dl>
+      <button type="button" class="primary map-go">前往该地点</button>
+    `;
+    panel.querySelector<HTMLButtonElement>('.map-go')?.addEventListener('click', () => {
+      const result = chooseNode(state, node.id);
+      if (!result.ok) {
+        toast(result.error ?? '无法前往');
+        return;
+      }
+      mapSelectedId = null;
+      persist();
+      renderRest();
+    });
+    return;
+  }
+  if (node.kind === 'shop') {
+    panel.innerHTML = `
+      <p class="eyebrow">地点详情</p>
+      <span class="detail-kind shop">商店</span>
+      <h2>街角唱片行</h2>
+      <p class="map-detail-text">用金币购买卡牌、遗物，或支付费用精简卡组。</p>
+      <dl class="map-detail-list">
+        <div><dt>商品</dt><dd>卡牌 4 件 / 遗物 2 件</dd></div>
+        <div><dt>服务</dt><dd>移除卡牌 1 次</dd></div>
+      </dl>
+      <button type="button" class="primary map-go">前往该地点</button>
+    `;
+    panel.querySelector<HTMLButtonElement>('.map-go')?.addEventListener('click', () => {
+      const result = chooseNode(state, node.id);
+      if (!result.ok) {
+        toast(result.error ?? '无法前往');
+        return;
+      }
+      mapSelectedId = null;
+      persist();
+      renderShop();
+    });
+    return;
+  }
   panel.innerHTML = `
     <p class="eyebrow">地点详情</p>
     <span class="detail-kind ${node.kind}">${NODE_LABEL[node.kind]}</span>
@@ -589,6 +698,271 @@ function renderMapDetail(state: RunState, panel: HTMLElement): void {
     persist();
     renderBattle();
   });
+}
+
+/** ---- 事件 ---- */
+
+function renderEvent(): void {
+  if (!run) {
+    renderSetup();
+    return;
+  }
+  const state = run;
+  const ev = currentEvent(state);
+  const def = ev ? eventDef(ev.defId) : undefined;
+  if (!ev || !def) {
+    state.phase = 'map';
+    renderMap();
+    return;
+  }
+
+  root.innerHTML = '';
+  const screen = el('div', 'event-screen');
+  const top = el('div', 'event-top');
+  top.innerHTML = `<div><p class="eyebrow">第一幕 · 巡演途中</p><h1>${def.title}</h1></div>
+    <div class="event-wallet"><span>金币</span><strong>${state.gold}</strong></div>`;
+  screen.append(top);
+
+  const panel = el('div', 'event-panel');
+  const head = el('div', 'event-head');
+  head.innerHTML = `<span class="detail-kind event">${def.tag}</span>
+    <p class="event-text">${def.text}</p>`;
+  panel.append(head);
+
+  const body = el('div', 'event-body');
+  if (ev.stage === 'choice') {
+    const list = el('div', 'event-options');
+    for (const option of def.options) {
+      const available = optionAvailable(state, option);
+      const button = el('button', `event-option${available ? '' : ' disabled'}`) as HTMLButtonElement;
+      button.type = 'button';
+      button.disabled = !available;
+      button.innerHTML = `<span class="event-option-label">${option.label}${
+        option.cost ? `<em>${option.cost} 金币</em>` : ''
+      }</span><span class="event-option-text">${option.text}</span>`;
+      button.addEventListener('click', () => {
+        const result = chooseEventOption(state, option.id);
+        if (!result.ok) {
+          toast(result.error ?? '无法选择');
+          return;
+        }
+        persist();
+        renderEvent();
+      });
+      list.append(button);
+    }
+    body.append(list);
+  } else if (ev.stage === 'pickCard') {
+    body.append(el('p', 'event-hint', '选择一张乐谱加入卡组：'));
+    const list = el('div', 'event-cards');
+    for (const cardId of ev.cardChoices) {
+      const card = cardById.get(cardId);
+      if (!card) continue;
+      const button = el('button', 'event-card') as HTMLButtonElement;
+      button.type = 'button';
+      button.innerHTML = `<span class="color-tag ${card.color}">${card.color}</span>
+        <strong>${card.name}</strong><small>${card.text}</small>`;
+      button.addEventListener('click', () => {
+        const result = resolveEventCard(state, cardId);
+        if (!result.ok) {
+          toast(result.error ?? '无法选择');
+          return;
+        }
+        persist();
+        renderEvent();
+      });
+      list.append(button);
+    }
+    body.append(list);
+  } else if (ev.stage === 'pickCharacter') {
+    body.append(el('p', 'event-hint', '选择一名角色获得 1 点经验：'));
+    const list = el('div', 'event-chars');
+    for (const charId of state.characterIds) {
+      const char = charById.get(charId);
+      if (!char) continue;
+      const exp = state.charExp[charId] ?? 0;
+      const button = el('button', 'event-card') as HTMLButtonElement;
+      button.type = 'button';
+      button.disabled = exp >= 6;
+      button.innerHTML = `<strong>${char.displayName}</strong>
+        <small>Lv${levelForExp(exp)} · 经验 ${exp} / 6</small>`;
+      button.addEventListener('click', () => {
+        const result = resolveEventCharacter(state, charId);
+        if (!result.ok) {
+          toast(result.error ?? '无法选择');
+          return;
+        }
+        persist();
+        renderEvent();
+      });
+      list.append(button);
+    }
+    body.append(list);
+  } else if (ev.stage === 'pickRemove') {
+    body.append(el('p', 'event-hint', '选择一张要移除的卡牌：'));
+    const counts = new Map<string, number>();
+    for (const id of state.deckCardIds) counts.set(id, (counts.get(id) ?? 0) + 1);
+    const list = el('div', 'event-cards');
+    for (const [cardId, count] of counts) {
+      const card = cardById.get(cardId);
+      if (!card) continue;
+      const button = el('button', 'event-card') as HTMLButtonElement;
+      button.type = 'button';
+      button.innerHTML = `<span class="color-tag ${card.color}">${card.color}</span>
+        <strong>${card.name}${count > 1 ? ` ×${count}` : ''}</strong><small>${card.text}</small>`;
+      button.addEventListener('click', () => {
+        const result = resolveEventRemove(state, cardId);
+        if (!result.ok) {
+          toast(result.error ?? '无法移除');
+          return;
+        }
+        persist();
+        renderEvent();
+      });
+      list.append(button);
+    }
+    body.append(list);
+  } else {
+    const result = el('div', 'event-result');
+    result.innerHTML = `<strong>${ev.message}</strong>
+      ${ev.goldDelta !== 0 ? `<p>金币 ${ev.goldDelta > 0 ? '+' : ''}${ev.goldDelta}（当前 ${state.gold}）</p>` : ''}`;
+    const done = el('button', 'primary event-done', '返回路线图') as HTMLButtonElement;
+    done.type = 'button';
+    done.addEventListener('click', () => {
+      closeEvent(state);
+      persist();
+      renderMap();
+    });
+    result.append(done);
+    body.append(result);
+  }
+
+  panel.append(body);
+  screen.append(panel);
+  root.append(screen);
+}
+
+/** ---- 休整 ---- */
+
+const UPGRADE_TEXT: Record<CardColor, string> = {
+  red: '强化：本次演奏 +3 固定分',
+  yellow: '强化：本次演奏基础倍率 +0.1',
+  blue: '强化：额外抽 1 张牌',
+  colorless: '',
+};
+
+function renderRest(): void {
+  if (!run) {
+    renderSetup();
+    return;
+  }
+  const state = run;
+  if (!state.rest) {
+    state.phase = 'map';
+    renderMap();
+    return;
+  }
+
+  root.innerHTML = '';
+  const screen = el('div', 'event-screen');
+  const top = el('div', 'event-top');
+  top.innerHTML = `<div><p class="eyebrow">第一幕 · 巡演途中</p><h1>休整区域</h1></div>
+    <div class="event-wallet"><span>金币</span><strong>${state.gold}</strong></div>`;
+  const panel = el('div', 'event-panel');
+  const head = el('div', 'event-head');
+  head.innerHTML = `<span class="detail-kind rest">休整</span>
+    <p class="event-text">队伍抵达休整区域，可以选择一种方式为下一场演出做准备。只能选择一种，完成后不能撤销。</p>`;
+  panel.append(head);
+
+  const body = el('div', 'event-body');
+  const stage = state.rest.stage;
+  if (stage === 'choice') {
+    const list = el('div', 'event-options');
+    const train = el('button', 'event-option') as HTMLButtonElement;
+    train.type = 'button';
+    train.innerHTML = `<span class="event-option-label">成员特训</span>
+      <span class="event-option-text">选择一名角色，获得 1 点经验；不消耗金币。</span>`;
+    train.addEventListener('click', () => {
+      const result = chooseRestAction(state, 'train');
+      if (!result.ok) return toast(result.error ?? '无法选择');
+      persist();
+      renderRest();
+    });
+    const cards = upgradableCards(state);
+    const upgrade = el('button', `event-option${cards.length ? '' : ' disabled'}`) as HTMLButtonElement;
+    upgrade.type = 'button';
+    upgrade.disabled = cards.length === 0;
+    upgrade.innerHTML = `<span class="event-option-label">卡牌强化</span>
+      <span class="event-option-text">${
+        cards.length ? '选择一张牌强化；同一张牌只能强化一次。' : '没有可强化的卡牌。'
+      }</span>`;
+    upgrade.addEventListener('click', () => {
+      const result = chooseRestAction(state, 'upgrade');
+      if (!result.ok) return toast(result.error ?? '无法选择');
+      persist();
+      renderRest();
+    });
+    list.append(train, upgrade);
+    body.append(list);
+  } else if (stage === 'pickCharacter') {
+    body.append(el('p', 'event-hint', '选择一名角色获得 1 点经验：'));
+    const list = el('div', 'event-chars');
+    for (const charId of state.characterIds) {
+      const char = charById.get(charId);
+      if (!char) continue;
+      const exp = state.charExp[charId] ?? 0;
+      const button = el('button', 'event-card') as HTMLButtonElement;
+      button.type = 'button';
+      button.disabled = exp >= 6;
+      button.innerHTML = `<strong>${char.displayName}</strong>
+        <small>Lv${levelForExp(exp)} · 经验 ${exp} / 6</small>`;
+      button.addEventListener('click', () => {
+        const result = resolveRestCharacter(state, charId);
+        if (!result.ok) return toast(result.error ?? '无法选择');
+        persist();
+        renderRest();
+      });
+      list.append(button);
+    }
+    body.append(list);
+  } else if (stage === 'pickCard') {
+    body.append(el('p', 'event-hint', '选择一张要强化的卡牌：'));
+    const list = el('div', 'event-cards');
+    for (const cardId of upgradableCards(state)) {
+      const card = cardById.get(cardId);
+      if (!card) continue;
+      const button = el('button', 'event-card') as HTMLButtonElement;
+      button.type = 'button';
+      button.innerHTML = `<span class="color-tag ${card.color}">${card.color}</span>
+        <strong>${card.name}</strong>
+        <small>${card.text}</small>
+        <small class="upgrade-hint">${UPGRADE_TEXT[card.color]}</small>`;
+      button.addEventListener('click', () => {
+        const result = resolveRestCard(state, cardId);
+        if (!result.ok) return toast(result.error ?? '无法强化');
+        persist();
+        renderRest();
+      });
+      list.append(button);
+    }
+    body.append(list);
+  } else {
+    const result = el('div', 'event-result');
+    result.innerHTML = `<strong>${state.rest.message}</strong>`;
+    const done = el('button', 'primary event-done', '返回路线图') as HTMLButtonElement;
+    done.type = 'button';
+    done.addEventListener('click', () => {
+      closeRest(state);
+      persist();
+      renderMap();
+    });
+    result.append(done);
+    body.append(result);
+  }
+
+  panel.append(body);
+  screen.append(top, panel);
+  root.append(screen);
 }
 
 function openCharacterModal(state: RunState, characterId: string): void {
@@ -653,7 +1027,7 @@ function openDeckModal(run: RunState): void {
     const row = el('div', 'deck-row');
     row.innerHTML = `
       <span class="reward-color ${def.color}">${COLOR_LABEL[def.color] ?? def.color}</span>
-      <span class="deck-card-name">${def.name}${count > 1 ? ` ×${count}` : ''}</span>
+      <span class="deck-card-name">${def.name}${count > 1 ? ` ×${count}` : ''}${run.upgradedCardIds.includes(cardId) ? ' · 强化' : ''}</span>
       <span class="deck-card-text">${formatCardText(def.text)}</span>
     `;
     list.append(row);
@@ -687,6 +1061,159 @@ function nextThreats(e: ReturnType<typeof enemy>, nextTurn: number): string[] {
     }
   }
   return parts;
+}
+
+function renderShop(): void {
+  const state = run;
+  if (!state || state.phase !== 'shop' || !state.shop) return;
+  const shop = state.shop;
+  root.innerHTML = '';
+
+  const screen = el('div', 'event-screen');
+  const top = el('div', 'event-top');
+  top.innerHTML = `<div><p class="eyebrow">第一幕 · 巡演途中</p><h1>街角唱片行</h1></div>
+    <div class="event-wallet"><span>金币</span><strong>${state.gold}</strong></div>`;
+  const leave = el('button', 'secondary', '离开商店') as HTMLButtonElement;
+  leave.type = 'button';
+  leave.addEventListener('click', () => {
+    closeShop(state);
+    persist();
+    renderMap();
+  });
+  top.append(leave);
+  screen.append(top);
+
+  const panel = el('div', 'shop-panel');
+
+  if (shop.stage === 'pickRemove') {
+    panel.innerHTML = `<p class="eyebrow">卡组精简</p><h2>选择一张要移除的卡牌</h2>
+      <p class="event-hint">支付 ${shop.removePrice} 金币后永久移除；本次访问只能使用一次。</p>`;
+    const list = el('div', 'event-cards');
+    for (const cardId of state.deckCardIds) {
+      const card = cardById.get(cardId);
+      if (!card) continue;
+      const button = el('button', 'event-card') as HTMLButtonElement;
+      button.type = 'button';
+      button.innerHTML = `<span class="shop-color c-${card.color}">${COLOR_LABEL[card.color]}</span>
+        <strong>${card.name}</strong><span class="shop-text">${card.text}</span>`;
+      button.addEventListener('click', () => {
+        const result = removeCard(state, cardId);
+        if (!result.ok) {
+          toast(result.error ?? '无法移除');
+          return;
+        }
+        persist();
+        renderShop();
+      });
+      list.append(button);
+    }
+    panel.append(list);
+    screen.append(panel);
+    root.append(screen);
+    return;
+  }
+
+  if (shop.stage === 'result') {
+    panel.innerHTML = `<p class="eyebrow">交易完成</p><h2>${shop.message}</h2>
+      <p class="event-hint">当前金币 ${state.gold} · 卡组 ${state.deckCardIds.length} 张。</p>`;
+    const actions = el('div', 'event-actions');
+    const more = el('button', 'primary', '继续选购') as HTMLButtonElement;
+    more.type = 'button';
+    more.addEventListener('click', () => {
+      continueShopping(state);
+      persist();
+      renderShop();
+    });
+    const done = el('button', 'secondary', '离开商店') as HTMLButtonElement;
+    done.type = 'button';
+    done.addEventListener('click', () => {
+      closeShop(state);
+      persist();
+      renderMap();
+    });
+    actions.append(more, done);
+    panel.append(actions);
+    screen.append(panel);
+    root.append(screen);
+    return;
+  }
+
+  panel.innerHTML = `<p class="eyebrow">货架</p><h2>本次巡演补给</h2>
+    <p class="event-hint">商品在本次访问期间保持不变；已购买的商品会下架。</p>`;
+  const cards = shop.items.filter((item) => item.kind === 'card');
+  const relics = shop.items.filter((item) => item.kind === 'relic');
+
+  const section = (title: string) => {
+    const heading = el('h3', 'shop-section', title);
+    panel.append(heading);
+  };
+  const grid = el('div', 'shop-grid');
+
+  section('卡牌');
+  for (const item of cards) {
+    const cardDef = cardById.get(item.refId);
+    const box = el('div', `shop-item${item.sold ? ' sold' : ''}`);
+    box.innerHTML = `<span class="shop-color c-${cardDef?.color ?? 'colorless'}">${cardDef ? COLOR_LABEL[cardDef.color] : '卡牌'}</span>
+      <strong>${cardDef?.name ?? item.refId}</strong>
+      <span class="shop-text">${cardDef?.text ?? ''}</span>
+      <div class="shop-buy"><span class="shop-price">${item.price} 金币</span>
+      <button type="button" class="primary" ${item.sold || state.gold < item.price ? 'disabled' : ''}>${item.sold ? '已售出' : '购买'}</button></div>`;
+    box.querySelector<HTMLButtonElement>('button')?.addEventListener('click', () => {
+      const result = buyItem(state, item.id);
+      if (!result.ok) {
+        toast(result.error ?? '无法购买');
+        return;
+      }
+      persist();
+      renderShop();
+    });
+    grid.append(box);
+  }
+  panel.append(grid);
+  section('遗物');
+  const relicGrid = el('div', 'shop-grid');
+  for (const item of relics) {
+    const box = el('div', `shop-item${item.sold ? ' sold' : ''}`);
+    const relic = content.relics.find((entry) => entry.id === item.refId);
+    box.innerHTML = `<span class="shop-color c-relic">遗物</span>
+      <strong>${relic?.name ?? item.refId}</strong>
+      <span class="shop-text">${relic?.text ?? ''}</span>
+      <div class="shop-buy"><span class="shop-price">${item.price} 金币</span>
+      <button type="button" class="primary" ${item.sold || state.gold < item.price ? 'disabled' : ''}>${item.sold ? '已售出' : '购买'}</button></div>`;
+    box.querySelector<HTMLButtonElement>('button')?.addEventListener('click', () => {
+      const result = buyItem(state, item.id);
+      if (!result.ok) {
+        toast(result.error ?? '无法购买');
+        return;
+      }
+      persist();
+      renderShop();
+    });
+    relicGrid.append(box);
+  }
+  panel.append(relicGrid);
+
+  section('服务');
+  const service = el('div', 'shop-item');
+  const canRemove = !shop.removeUsed && state.gold >= shop.removePrice && state.deckCardIds.length > 1;
+  service.innerHTML = `<span class="shop-color c-service">服务</span>
+    <strong>卡组精简</strong>
+    <span class="shop-text">支付 ${shop.removePrice} 金币，永久移除一张卡牌；每次访问限一次。</span>
+    <div class="shop-buy"><span class="shop-price">${shop.removePrice} 金币</span>
+    <button type="button" class="primary" ${canRemove ? '' : 'disabled'}>${shop.removeUsed ? '已使用' : '移除卡牌'}</button></div>`;
+  service.querySelector<HTMLButtonElement>('button')?.addEventListener('click', () => {
+    const result = beginRemove(state);
+    if (!result.ok) {
+      toast(result.error ?? '无法使用');
+      return;
+    }
+    persist();
+    renderShop();
+  });
+  panel.append(service);
+
+  screen.append(panel);
+  root.append(screen);
 }
 
 function renderBattle(): void {
@@ -829,9 +1356,11 @@ function renderBattle(): void {
     if (inst.uid === selectedUid) cardButton.classList.add('selected');
     if (targets.includes(inst.uid)) cardButton.classList.add('target');
     cardButton.classList.add(`color-${def.color}`, `rarity-${def.rarity}`);
+    const upgraded = state.upgradedCardIds.includes(def.id);
+    if (upgraded) cardButton.classList.add('upgraded');
     cardButton.innerHTML = `
       <span class="card-cost">${costLabel(def)}</span>
-      <span class="card-color">${COLOR_LABEL[def.color] ?? def.color}</span>
+      <span class="card-color">${COLOR_LABEL[def.color] ?? def.color}${upgraded ? ' · 强化' : ''}</span>
       <span class="card-name">${def.name}</span>
       <span class="card-text">${formatCardText(def.text)}</span>
     `;

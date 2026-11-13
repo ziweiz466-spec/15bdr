@@ -198,6 +198,31 @@ export type RelicDef = {
   text: string;
 };
 
+/** 事件选项效果：数据只声明结果，由 `src/game/run/events.ts` 执行。 */
+export type EventEffect =
+  | { kind: 'gold'; amount: number }
+  | { kind: 'grantExp'; amount: number }
+  | { kind: 'addCard'; choices: number; pool: 'common' | 'rare' }
+  | { kind: 'removeCard' };
+
+export type EventOptionDef = {
+  id: string;
+  label: string;
+  text: string;
+  /** 需要并消耗的金币；不足时不可选。 */
+  cost?: number;
+  effects: EventEffect[];
+};
+
+export type EventDef = {
+  id: string;
+  title: string;
+  /** 设计标签，如“金币收益”“卡组调整”。 */
+  tag: string;
+  text: string;
+  options: EventOptionDef[];
+};
+
 /** 一次校验使用的完整内容包。 */
 export type ContentBundle = {
   cards: CardDef[];
@@ -206,4 +231,5 @@ export type ContentBundle = {
   fixedCards: FixedCardEntry[];
   enemies: EnemyDef[];
   relics: RelicDef[];
+  events: EventDef[];
 };

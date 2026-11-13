@@ -322,3 +322,9 @@ export function mountApp(container: HTMLElement): void;
 
 > 说明：单局状态与命令以 `src/game/run/types.ts`、`src/game/run/run.ts` 为准；战斗种子由 `run.seed + (layer + 1) * 1009` 派生，同种子同层可复现。路线图节点决定敌人与普通/精英/Boss 奖励池。
 
+
+### 商店（src/game/run/shop.ts）
+
+- `startShop(run)` / `buyItem(run,itemId)` / `beginRemove(run)` / `removeCard(run,cardId)` / `continueShopping(run)` / `closeShop(run)`。
+- `generateShop(seed, layer, ownedRelics)` 纯函数，同种子可复现。
+- 状态：`RunState.shop`（stage: browse/pickRemove/result，items，removeUsed）；存档兼容，缺失时补 null。

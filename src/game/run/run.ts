@@ -10,6 +10,10 @@ import { buildStartingDeck } from '../draft/deck';
 import { createCombat, endTurn, playCard } from '../combat/engine';
 import type { CombatState } from '../combat/types';
 import { generateMap, nodeAt, type MapNode } from './map';
+import { startEvent } from './events';
+import { startRest } from './rest';
+import { startShop } from './shop';
+import { levelForExp } from './level';
 import type { RunConfig, RunPhase, RunState } from './types';
 
 const EXP_BY_KIND = { normal: 1, elite: 2, boss: 2 } as const;
@@ -44,6 +48,7 @@ function entryCombat(run: RunState, node: MapNode): CombatState {
     deckCardIds: [...run.deckCardIds],
     levels: { ...run.levels },
     relics: [...run.relics],
+    upgradedCardIds: [...run.upgradedCardIds],
   });
 }
 
@@ -64,6 +69,7 @@ export function createRun(config: RunConfig): RunState {
     charExp: {},
     levels: {},
     deckCardIds: deck,
+    upgradedCardIds: [],
     relics: [],
     map: generateMap(config.seed),
     rewardOptions: [],
@@ -71,6 +77,9 @@ export function createRun(config: RunConfig): RunState {
     lastExp: 0,
     lastGold: 0,
     combat: null,
+    event: null,
+    rest: null,
+    shop: null,
   };
 }
 
@@ -100,10 +109,20 @@ export function chooseNode(run: RunState, nodeId: string): { ok: boolean; error?
   if (!node) return { ok: false, error: '该节点不可达' };
   run.layer = node.layer;
   run.nodeId = node.id;
-  run.combat = entryCombat(run, node);
-  run.phase = 'battle';
+  run.combat = null;
   run.rewardOptions = [];
   run.lastRelic = null;
+  if (node.kind === 'event') {
+    return startEvent(run, node);
+  }
+  if (node.kind === 'rest') {
+    return startRest(run, node);
+  }
+  if (node.kind === 'shop') {
+    return startShop(run);
+  }
+  run.combat = entryCombat(run, node);
+  run.phase = 'battle';
   return { ok: true };
 }
 
@@ -123,7 +142,8 @@ export function settleBattle(run: RunState): void {
   if (combat.phase !== 'won') return;
 
   const node = currentNode(run);
-  const kind = node?.kind ?? 'normal';
+  if (!node || node.kind === 'event' || node.kind === 'rest' || node.kind === 'shop') return;
+  const kind = node.kind;
   const enemy = content.enemies.find((item) => item.id === combat.enemyId);
 
   run.gold += combat.gold;
@@ -174,23 +194,7 @@ export function chooseReward(run: RunState, cardId: string | null): void {
 
 export type { RunPhase };
 
-/** 累计经验对应的角色等级（1–3）。 */
-/** 累计经验阈值：Lv0→1 需 1，Lv1→2 需 2，Lv2→3 需 3（累计 1/3/6）。 */
-const LEVEL_THRESHOLDS = [0, 1, 3, 6] as const;
-
-export function levelForExp(exp: number): number {
-  if (exp >= LEVEL_THRESHOLDS[3]) return 3;
-  if (exp >= LEVEL_THRESHOLDS[2]) return 2;
-  if (exp >= LEVEL_THRESHOLDS[1]) return 1;
-  return 0;
-}
-
-/** 距离下一级还需多少经验；已满级返回 0。 */
-export function expToNextLevel(exp: number): number {
-  const level = levelForExp(exp);
-  if (level >= 3) return 0;
-  return LEVEL_THRESHOLDS[level + 1]! - exp;
-}
+export { levelForExp, expToNextLevel } from './level';
 
 /**
  * 把经验池中的经验分配给角色。

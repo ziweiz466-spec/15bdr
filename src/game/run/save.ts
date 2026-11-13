@@ -70,9 +70,13 @@ export function deserializeRun(raw: string): { run: RunState; savedAt: number } 
   if (!Array.isArray(saved.deckCardIds) || !Array.isArray(saved.map)) {
     throw new SaveError('存档卡组或路线图缺失');
   }
-  if (!['map', 'battle', 'reward', 'won', 'lost'].includes(saved.phase)) {
+  if (!['map', 'battle', 'reward', 'event', 'rest', 'shop', 'won', 'lost'].includes(saved.phase)) {
     throw new SaveError('存档阶段不合法');
   }
+  if (!saved.event) saved.event = null;
+  if (!saved.rest) saved.rest = null;
+  if (!saved.shop) saved.shop = null;
+  if (!Array.isArray(saved.upgradedCardIds)) saved.upgradedCardIds = [];
   // v1 旧存档没有 characterIds：按乐队默认五人补齐。
   const band = content.bands.find((item) => item.id === saved.bandId);
   if (!band) throw new SaveError('存档乐队未知');

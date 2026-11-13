@@ -10,6 +10,37 @@ import {
   runEndTurn,
   runPlayCard,
 } from '../src/game/run/run';
+import {
+  chooseEventOption,
+  closeEvent,
+  currentEvent,
+  eventDef,
+  optionAvailable,
+  resolveEventCard,
+  resolveEventCharacter,
+  resolveEventRemove,
+} from '../src/game/run/events';
+import { chooseRestAction, closeRest, resolveRestCharacter } from '../src/game/run/rest';
+
+function resolveEvent(run: ReturnType<typeof createRun>): void {
+  const ev = currentEvent(run);
+  const def = ev ? eventDef(ev.defId) : undefined;
+  if (!def) return;
+  const leave = def.options.find((option) => option.effects.length === 0);
+  const option = leave ?? def.options.find((item) => optionAvailable(run, item)) ?? def.options[0];
+  if (!option) return;
+  chooseEventOption(run, option.id);
+  if (run.event?.stage === 'pickCard') resolveEventCard(run, run.event.cardChoices[0]!);
+  if (run.event?.stage === 'pickCharacter') resolveEventCharacter(run, run.characterIds[0]!);
+  if (run.event?.stage === 'pickRemove') resolveEventRemove(run, run.deckCardIds[0]!);
+  closeEvent(run);
+}
+
+function resolveRest(run: ReturnType<typeof createRun>): void {
+  chooseRestAction(run, 'train');
+  resolveRestCharacter(run, run.characterIds[0]!);
+  closeRest(run);
+}
 
 const TEAMS = [
   { bandId: 'b1', characterIds: ['b1-a', 'b1-b', 'b1-c', 'b1-d', 'b1-e'] },
@@ -60,7 +91,14 @@ describe('第一幕整局模拟', () => {
         runs++;
         const run = createRun({ seed: seed * 104729, bandId: team.bandId, characterIds: [...team.characterIds] });
         let guard = 0;
-        while (guard++ < 40 && (run.phase === 'map' || run.phase === 'battle' || run.phase === 'reward')) {
+        while (
+          guard++ < 60 &&
+          (run.phase === 'map' ||
+            run.phase === 'battle' ||
+            run.phase === 'reward' ||
+            run.phase === 'event' ||
+            run.phase === 'rest')
+        ) {
           if (run.phase === 'map') {
             const next = availableNodes(run).find(() => true);
             expect(next).toBeTruthy();
@@ -69,6 +107,10 @@ describe('第一幕整局模拟', () => {
             totalBattles++;
             playBattle(run);
             if (run.phase === 'battle') break;
+          } else if (run.phase === 'event') {
+            resolveEvent(run);
+          } else if (run.phase === 'rest') {
+            resolveRest(run);
           } else {
             // 经验优先给下一个还没满级的角色。
             while (run.expPool > 0) {
@@ -80,7 +122,7 @@ describe('第一幕整局模拟', () => {
             chooseReward(run, run.rewardOptions[0] ?? null);
           }
         }
-        expect(guard).toBeLessThan(40);
+        expect(guard).toBeLessThan(60);
         expect(['won', 'lost']).toContain(run.phase);
         if (run.phase === 'won') wins++;
         totalGold += run.gold;

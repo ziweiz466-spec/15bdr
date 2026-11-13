@@ -1,0 +1,130 @@
+/**
+ * 第一章商店（MVP）：进入时生成货架，本次访问内不变；卡牌/遗物/移除服务。
+ */
+import { createRng } from '../../core/rng';
+import { content } from '../../content';
+import type { CardDef, RelicDef } from '../data/types';
+import type { RunShop, RunState, ShopItem } from './types';
+
+const CARD_PRICE: Record<CardDef['rarity'], number> = {
+  common: 25,
+  uncommon: 30,
+  rare: 40,
+  legendary: 60,
+};
+
+const RELIC_PRICE: Record<RelicDef['rarity'], number> = {
+  common: 60,
+  uncommon: 70,
+  rare: 80,
+  legendary: 100,
+};
+
+export const SHOP_REMOVE_PRICE = 50;
+const SHOP_CARD_COUNT = 4;
+const SHOP_RELIC_COUNT = 2;
+
+export function shopCardPrice(card: CardDef): number {
+  return CARD_PRICE[card.rarity];
+}
+
+export function shopRelicPrice(relic: RelicDef): number {
+  return RELIC_PRICE[relic.rarity];
+}
+
+/** 生成货架；同一 seed + 层数可复现。 */
+export function generateShop(seed: number, layer: number, ownedRelics: string[]): ShopItem[] {
+  const rng = createRng((seed ^ (layer * 7919 + 104729)) >>> 0);
+  const cards = content.cards.filter((card) => card.rewardPool);
+  const relics = content.relics.filter((relic) => !ownedRelics.includes(relic.id));
+  const pickedCards = rng.shuffle([...cards]).slice(0, SHOP_CARD_COUNT);
+  const pickedRelics = rng.shuffle([...relics]).slice(0, SHOP_RELIC_COUNT);
+  return [
+    ...pickedCards.map((card) => ({
+      id: `shop-card-${card.id}`,
+      kind: 'card' as const,
+      refId: card.id,
+      price: shopCardPrice(card),
+      sold: false,
+    })),
+    ...pickedRelics.map((relic) => ({
+      id: `shop-relic-${relic.id}`,
+      kind: 'relic' as const,
+      refId: relic.id,
+      price: shopRelicPrice(relic),
+      sold: false,
+    })),
+  ];
+}
+
+export function startShop(run: RunState): { ok: boolean } {
+  run.phase = 'shop';
+  run.shop = {
+    stage: 'browse',
+    items: generateShop(run.seed, run.layer, run.relics),
+    removePrice: SHOP_REMOVE_PRICE,
+    removeUsed: false,
+    message: '',
+  };
+  return { ok: true };
+}
+
+export function buyItem(run: RunState, itemId: string): { ok: boolean; error?: string } {
+  const shop = run.shop;
+  if (!shop || shop.stage !== 'browse') return { ok: false, error: '当前不能购买' };
+  const item = shop.items.find((entry) => entry.id === itemId);
+  if (!item) return { ok: false, error: '商品不存在' };
+  if (item.sold) return { ok: false, error: '该商品已售出' };
+  if (run.gold < item.price) return { ok: false, error: '金币不足' };
+
+  if (item.kind === 'card') {
+    run.deckCardIds.push(item.refId);
+  } else {
+    if (run.relics.includes(item.refId)) return { ok: false, error: '已经拥有该遗物' };
+    run.relics.push(item.refId);
+  }
+  run.gold -= item.price;
+  item.sold = true;
+  const name =
+    item.kind === 'card'
+      ? content.cards.find((card) => card.id === item.refId)?.name
+      : content.relics.find((relic) => relic.id === item.refId)?.name;
+  shop.message = `已购买「${name ?? item.refId}」。`;
+  shop.stage = 'result';
+  return { ok: true };
+}
+
+export function beginRemove(run: RunState): { ok: boolean; error?: string } {
+  const shop = run.shop;
+  if (!shop || shop.stage !== 'browse') return { ok: false, error: '当前不能移除卡牌' };
+  if (shop.removeUsed) return { ok: false, error: '本次访问已经使用过移除服务' };
+  if (run.gold < shop.removePrice) return { ok: false, error: '金币不足' };
+  if (run.deckCardIds.length <= 1) return { ok: false, error: '卡组只剩一张，无法移除' };
+  shop.stage = 'pickRemove';
+  return { ok: true };
+}
+
+export function removeCard(run: RunState, cardId: string): { ok: boolean; error?: string } {
+  const shop = run.shop;
+  if (!shop || shop.stage !== 'pickRemove') return { ok: false, error: '当前不能移除卡牌' };
+  const index = run.deckCardIds.indexOf(cardId);
+  if (index < 0) return { ok: false, error: '卡组中没有这张牌' };
+  if (run.deckCardIds.length <= 1) return { ok: false, error: '卡组只剩一张，无法移除' };
+  run.deckCardIds.splice(index, 1);
+  run.gold -= shop.removePrice;
+  shop.removeUsed = true;
+  shop.stage = 'result';
+  const card = content.cards.find((entry) => entry.id === cardId);
+  shop.message = `已移除「${card?.name ?? cardId}」。`;
+  return { ok: true };
+}
+
+export function closeShop(run: RunState): void {
+  run.shop = null;
+  run.phase = 'map';
+}
+
+/** 离开结果页，回到浏览货架（购买后可继续买）。 */
+export function continueShopping(run: RunState): void {
+  if (run.shop) run.shop.stage = 'browse';
+}
