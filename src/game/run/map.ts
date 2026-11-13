@@ -1,7 +1,7 @@
 /**
- * 第一幕路线图（原型）：横向 6 层、分支与汇合，层间按固定边连接。
- * 节点类型目前只有普通/精英/首领；事件/休整/商店待系统实现后接入。
- * 具体层数与生成规则仍待 DEC-127；当前结构用于跑通路线选择与战斗闭环。
+ * 第一幕路线图：横向 7 列、树状分叉与汇合。
+ * 列节点数 1-2-3-2-3-2-1；边显式声明，节点类型与敌人按种子生成。
+ * 起点固定为教学战；终点固定为首领。生成规则仍可在后续章节扩展。
  */
 import { createRng } from '../../core/rng';
 import { content } from '../../content';
@@ -21,21 +21,24 @@ export interface MapNode {
   next: string[];
 }
 
+/** 每列节点类型；顺序固定，敌人与事件按种子抽取。 */
 const LAYER_KINDS: NodeKind[][] = [
-  ['normal', 'normal'],
+  ['normal'],
   ['event', 'normal'],
+  ['normal', 'elite', 'normal'],
+  ['rest', 'normal'],
+  ['elite', 'shop', 'event'],
   ['normal', 'elite'],
-  ['event', 'rest'],
-  ['elite', 'shop'],
   ['boss'],
 ];
 
-/** 固定边：起点→第一层全连；之后逐步收束，形成分支与汇合。 */
+/** 固定边：EDGES[layer][column] = 下一列可去的 column 列表。 */
 const EDGES: number[][][] = [
-  [[0, 1], [0, 1]],
-  [[0], [0, 1]],
-  [[0, 1], [1]],
-  [[0, 1], [0, 1]],
+  [[0, 1]],
+  [[0, 1], [1, 2]],
+  [[0], [0, 1], [1]],
+  [[0, 1], [1, 2]],
+  [[0], [0, 1], [1]],
   [[0], [0]],
   [],
 ];
@@ -51,13 +54,13 @@ export const MAP_LAYER_COUNT = LAYER_KINDS.length;
 export function generateMap(seed: number): MapNode[][] {
   const rng = createRng((seed ^ 0x9e3779b9) >>> 0);
   const used = new Set<string>();
-  const eventIds = content.events.map((event) => event.id);
-  let eventPool = rng.shuffle([...eventIds]);
+  let eventPool = rng.shuffle(content.events.map((event) => event.id));
+
   return LAYER_KINDS.map((kinds, layer) => {
-    const picked: string[] = [];
     return kinds.map((kind, column) => {
+      const next = (EDGES[layer]?.[column] ?? []).map((nextColumn) => `node-${layer + 1}-${nextColumn}`);
       if (kind === 'event' || kind === 'rest' || kind === 'shop') {
-        const eventId = kind === 'event' ? eventPool[0] ?? eventIds[0]! : undefined;
+        const eventId = kind === 'event' ? (eventPool[0] ?? content.events[0]?.id) : undefined;
         if (kind === 'event') eventPool = eventPool.slice(1);
         return {
           id: `node-${layer}-${column}`,
@@ -66,18 +69,15 @@ export function generateMap(seed: number): MapNode[][] {
           kind,
           enemyId: '',
           ...(eventId ? { eventId } : {}),
-          next: (EDGES[layer]?.[column] ?? []).map((nextColumn) => `node-${layer + 1}-${nextColumn}`),
+          next,
         } satisfies MapNode;
       }
-      // 第一层固定为两个教学敌人，避免开局随机到高目标分敌人。
+
       const basePool =
-        layer === 0 && kind === 'normal'
-          ? ['enemy-practice-room', 'enemy-metronome']
-          : ENEMIES_BY_KIND[kind];
-      let pool = basePool.filter((id) => !used.has(id) && !picked.includes(id));
+        layer === 0 ? ['enemy-practice-room'] : ENEMIES_BY_KIND[kind as 'normal' | 'elite' | 'boss'];
+      let pool = basePool.filter((id) => !used.has(id));
       if (pool.length === 0) pool = basePool;
       const enemyId = rng.pick(pool);
-      picked.push(enemyId);
       used.add(enemyId);
       return {
         id: `node-${layer}-${column}`,
@@ -85,7 +85,7 @@ export function generateMap(seed: number): MapNode[][] {
         column,
         kind,
         enemyId,
-        next: (EDGES[layer]?.[column] ?? []).map((nextColumn) => `node-${layer + 1}-${nextColumn}`),
+        next,
       } satisfies MapNode;
     });
   });

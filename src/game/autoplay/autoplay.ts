@@ -28,6 +28,8 @@ export interface AutoRunReport {
   goldStart: number;
   goldEnd: number;
   deckSize: number;
+  levelSum: number;
+  deckPower: number;
   relics: number;
   shopVisits: number;
   shopEntryGold: number;
@@ -231,6 +233,8 @@ export function runAutoAct1(options: AutoRunOptions): AutoRunReport {
     goldStart: state.gold,
     goldEnd: 0,
     deckSize: 0,
+    levelSum: 0,
+    deckPower: 0,
     relics: 0,
     shopVisits: 0,
     shopEntryGold: 0,
@@ -279,6 +283,8 @@ export function runAutoAct1(options: AutoRunOptions): AutoRunReport {
   report.layer = state.layer;
   report.goldEnd = state.gold;
   report.deckSize = state.deck.length;
+  report.levelSum = Object.values(state.levels).reduce((sum, level) => sum + level, 0);
+  report.deckPower = state.deck.reduce((sum, ref) => sum + cardValue(content.cards.find((card) => card.id === ref.cardId)!), 0);
   report.relics = state.relics.length;
   report.finalScore = state.combat?.totalScore ?? 0;
   report.targetScore = state.combat?.targetScore ?? 0;

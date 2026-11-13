@@ -558,6 +558,8 @@ const NODE_LABEL: Record<MapNode['kind'], string> = {
   shop: '商店',
 };
 
+const MAP_TOPS: Record<number, number[]> = { 1: [48], 2: [28, 70], 3: [20, 48, 76] };
+
 const NODE_ICON: Record<MapNode['kind'], string> = {
   normal: '战',
   elite: '精',
@@ -622,7 +624,7 @@ function renderMap(): void {
   state.map.forEach((layer, layerIndex) => {
     const column = el('div', 'map-col');
     column.dataset.layer = String(layerIndex);
-    const two = layer.length > 1;
+    const tops = MAP_TOPS[layer.length] ?? [48];
     layer.forEach((node, index) => {
       const selectable = available.has(node.id);
       const nodeEl = el(selectable ? 'button' : 'div', 'map-node') as HTMLElement;
@@ -642,7 +644,7 @@ function renderMap(): void {
       } else {
         nodeEl.classList.add('locked');
       }
-      nodeEl.style.top = `${two ? (index === 0 ? 26 : 70) : 48}%`;
+      nodeEl.style.top = `${tops[index] ?? 48}%`;
       const known = selectable || layerIndex <= state.layer;
       const enemyName = content.enemies.find((enemy) => enemy.id === node.enemyId)?.name ?? '';
       const hint = known ? (enemyName || NODE_LABEL[node.kind]) : '继续前进以揭示';
@@ -662,8 +664,7 @@ function renderMap(): void {
   svg.setAttribute('viewBox', '0 0 1000 100');
   svg.setAttribute('preserveAspectRatio', 'none');
   const columnWidth = 920 / state.map.length;
-  const yOf = (layerLength: number, index: number) =>
-    layerLength > 1 ? (index === 0 ? 26 : 70) : 48;
+  const yOf = (layerLength: number, index: number) => (MAP_TOPS[layerLength] ?? [48])[index] ?? 48;
   for (const layer of state.map) {
     for (const node of layer) {
       for (const nextId of node.next ?? []) {

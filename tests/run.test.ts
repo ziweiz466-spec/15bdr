@@ -80,16 +80,16 @@ function startFirst(run: ReturnType<typeof createRun>): void {
 }
 
 describe('单局路线图流程', () => {
-  it('开局在路线图：12 张卡组、0 金币、两个第一层节点', () => {
+  it('开局在路线图：12 张卡组、0 金币、单一起点', () => {
     const run = createRun({ seed: 7, bandId: 'b1' });
     expect(run.phase).toBe('map');
     expect(run.layer).toBe(-1);
     expect(run.deckCardIds).toHaveLength(12);
     expect(run.gold).toBe(0);
     expect(run.relics).toEqual([]);
-    expect(availableNodes(run)).toHaveLength(2);
-    expect(run.map).toHaveLength(6);
-    expect(run.map[5]?.[0]?.kind).toBe('boss');
+    expect(availableNodes(run)).toHaveLength(1);
+    expect(run.map).toHaveLength(7);
+    expect(run.map[6]?.[0]?.kind).toBe('boss');
   });
 
   it('选择节点后进入战斗，敌人来自该节点', () => {
