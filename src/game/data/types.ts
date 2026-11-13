@@ -116,7 +116,7 @@ export type CardDef = {
   effects: CardEffect[];
   /** 面向玩家的中文说明。 */
   text: string;
-  /** 战斗奖励池；初始卡与独特卡不填。 */
+  /** 战斗奖励池；初始卡不填。 */
   rewardPool?: 'common' | 'rare';
 };
 
