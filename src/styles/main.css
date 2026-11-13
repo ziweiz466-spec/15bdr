@@ -2126,3 +2126,7 @@ p {
 .char-card.active { border-color: var(--gold); box-shadow: 0 0 0 1px rgba(233,187,98,0.65), 0 8px 26px rgba(233,187,98,0.16); }
 .card-leaving { animation: card-leave 0.16s ease forwards; pointer-events: none; }
 @keyframes card-leave { to { transform: translateY(-26px) scale(0.94); opacity: 0; } }
+.mini-card.top { border-color: rgba(233,187,98,0.7); }
+.mini-card.inactive { opacity: 0.5; }
+.mini-tag { margin-left: auto; font-style: normal; font-size: 9px; color: var(--muted); }
+.mini-card.top .mini-tag { color: var(--gold); }

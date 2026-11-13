@@ -1530,7 +1530,7 @@ function renderBattle(): void {
   const bottom = el('div', 'battle-bottom');
   const backstage = el('aside', 'backstage-zone');
   const bsCount = el('div', 'zone-head');
-  bsCount.innerHTML = `<span>后台</span><span>${state.backstage.length} / ${state.backstageCap}</span>`;
+  bsCount.innerHTML = `<span>后台</span><span>${state.backstage.length} / ${state.backstageCap} · 顶部可解放</span>`;
   const stack = el('div', 'backstage-stack');
   const shown = state.backstage.slice(-5);
   shown.forEach((inst, index) => {
@@ -1539,7 +1539,11 @@ function renderBattle(): void {
     mini.type = 'button';
     mini.style.bottom = `${index * 16}px`;
     mini.style.zIndex = String(index + 1);
-    mini.innerHTML = `<span class="mini-color ${def.color}"></span><span>${def.name}</span>`;
+    const isTop = index === shown.length - 1;
+    mini.classList.toggle('top', isTop);
+    mini.classList.toggle('inactive', !isTop);
+    mini.innerHTML = `<span class="mini-color ${def.color}"></span><span>${def.name}</span>
+      <em class="mini-tag">${isTop ? '顶部' : '已失效'}</em>`;
     mini.addEventListener('click', () =>
       openPiles(state, 'backstage'),
     );
