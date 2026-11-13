@@ -84,6 +84,9 @@ export interface RunState {
   rewardOptions: string[];
   /** 本次战斗后获得的遗物 id。 */
   lastRelic: string | null;
+  /** 战斗奖励中待领取的遗物（领取或跳过后清空）。 */
+  pendingRelic: string | null;
+  relicResolved: boolean;
   lastGold: number;
   lastExp: number;
   combat: CombatState | null;

@@ -2,7 +2,7 @@
  * 第一幕自动游玩（MVP）：从组队开始，用真实规则完整跑一局。
  * 只用于测试与数值观测，不写入正式存档，不修改游戏结果。
  */
-import { createRun, availableNodes, chooseNode, currentCombat, settleBattle, chooseReward, allocateExp } from '../run/run';
+import { createRun, availableNodes, chooseNode, currentCombat, settleBattle, chooseReward, allocateExp, claimRelic } from '../run/run';
 import type { RunState } from '../run/types';
 import { canPlay, playCard, endTurn, resolvePendingDiscard } from '../combat/engine';
 import type { PlayOptions } from '../combat/types';
@@ -128,6 +128,7 @@ function bestRewardCard(state: RunState): string | null {
 }
 
 function handleReward(state: RunState, policy: AutoPolicy): string | undefined {
+  if (state.pendingRelic) claimRelic(state, true);
   let expGuard = 0;
   while (state.expPool > 0 && expGuard++ < 40) {
     const order =

@@ -78,6 +78,8 @@ export function createRun(config: RunConfig): RunState {
     map: generateMap(config.seed),
     rewardOptions: [],
     lastRelic: null,
+    pendingRelic: null,
+    relicResolved: false,
     lastExp: 0,
     lastGold: 0,
     combat: null,
@@ -155,7 +157,11 @@ export function settleBattle(run: RunState): void {
   run.lastExp = EXP_BY_KIND[enemy?.kind ?? kind];
   run.expPool += run.lastExp;
 
-  if (kind === 'elite' || kind === 'boss') {
+  if (kind === 'elite') {
+    run.pendingRelic = rollRelic(run);
+    run.lastRelic = run.pendingRelic;
+    run.relicResolved = false;
+  } else if (kind === 'boss') {
     run.lastRelic = rollRelic(run);
     if (run.lastRelic) run.relics.push(run.lastRelic);
   }
@@ -181,6 +187,14 @@ function rollRewardOptions(run: RunState, kind: 'normal' | 'elite'): string[] {
   const rng = createRng((run.seed + (run.layer + 1) * 7919 + 17) >>> 0);
   const source = kind === 'elite' ? rarePool : commonPool;
   return rng.shuffle([...source]).slice(0, 3).map((card) => card.id);
+}
+
+/** 领取或跳过待领取遗物。 */
+export function claimRelic(run: RunState, take: boolean): void {
+  if (!run.pendingRelic) return;
+  if (take) run.relics.push(run.pendingRelic);
+  run.pendingRelic = null;
+  run.relicResolved = true;
 }
 
 /** 选择奖励卡；传 null 表示跳过。随后回到路线图。 */

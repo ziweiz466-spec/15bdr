@@ -86,6 +86,8 @@ export function deserializeRun(raw: string): { run: RunState; savedAt: number } 
   if (!saved.rest) saved.rest = null;
   if (!saved.shop) saved.shop = null;
   if (!Array.isArray(saved.upgradedCardIds)) saved.upgradedCardIds = [];
+  if (saved.pendingRelic === undefined) saved.pendingRelic = null;
+  if (typeof saved.relicResolved !== 'boolean') saved.relicResolved = true;
   if (typeof saved.uidSeq !== 'number') saved.uidSeq = saved.deckCardIds.length;
   // v1 旧存档没有 characterIds：按乐队默认五人补齐。
   const band = content.bands.find((item) => item.id === saved.bandId);

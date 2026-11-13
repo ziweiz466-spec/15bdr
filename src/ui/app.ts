@@ -10,6 +10,7 @@ import {
   availableNodes,
   chooseNode,
   chooseReward,
+  claimRelic,
   createRun,
   currentCombat,
   currentNode,
@@ -228,6 +229,9 @@ export function mountApp(container: HTMLElement): void {
     run.lastGold = 35;
     run.lastExp = 2;
     run.expPool = 2;
+    run.pendingRelic = content.relics[0]?.id ?? null;
+    run.lastRelic = run.pendingRelic;
+    run.relicResolved = false;
     run.rewardOptions = content.cards
       .filter((card) => card.rewardPool === 'common')
       .slice(0, 3)
@@ -2052,7 +2056,7 @@ function renderReward(): void {
   const main = el('section', 'reward-main');
   main.append(buildExpPanel(run, run.characterIds));
 
-  const ready = run.expPool === 0;
+  const ready = run.expPool === 0 && !run.pendingRelic;
   const grid = el('div', 'reward-grid');
   for (const cardId of run.rewardOptions) {
     const def = card(cardId);
@@ -2074,7 +2078,11 @@ function renderReward(): void {
   }
   main.append(grid);
 
-  const hint = el('p', 'reward-hint', ready ? '选择一张卡牌，或跳过；然后点「继续冒险」。' : `还有 ${run.expPool} 点经验未分配，分配完才能继续。`);
+  const hint = el('p', 'reward-hint', ready
+    ? '选择一张卡牌，或跳过；然后点「继续冒险」。'
+    : run.pendingRelic
+      ? '先领取或跳过本场遗物，再继续。'
+      : `还有 ${run.expPool} 点经验未分配，分配完才能继续。`);
   main.append(hint);
 
   const actions = el('div', 'reward-actions');
@@ -2105,7 +2113,15 @@ function renderReward(): void {
     <div class="reward-gain"><span>金币</span><strong>+${run.lastGold}</strong></div>
     <div class="reward-gain"><span>经验</span><strong>+${run.lastExp}</strong></div>
     <div class="reward-gain"><span>遗物</span><strong>${relic ? relic.name : '无'}</strong></div>
-    <p class="reward-side-note">${relic ? '遗物已自动装备，悬停右上角遗物条可查看效果。' : '本场没有遗物奖励。'}</p>`;
+    ${relic ? `<p class="reward-side-note">${relic.text}</p>` : '<p class="reward-side-note">本场没有遗物奖励。</p>'}
+    ${run.pendingRelic ? '<div class="relic-claim"><button type="button" class="primary" data-claim="1">领取遗物</button><button type="button" class="secondary" data-claim="0">跳过遗物</button></div>' : ''}`;
+  for (const button of side.querySelectorAll<HTMLButtonElement>('[data-claim]')) {
+    button.addEventListener('click', () => {
+      claimRelic(run as RunState, button.dataset.claim === '1');
+      persist();
+      renderReward();
+    });
+  }
   body.append(side);
 
   wrap.append(body);

@@ -2121,3 +2121,5 @@ p {
 .stage.drag-over { outline: 2px dashed var(--gold); outline-offset: -8px; background: rgba(233,187,98,0.05); }
 .party-chip.dragging { opacity: 0.5; }
 .party-chip[draggable="true"] { cursor: grab; }
+.relic-claim { display: flex; gap: 8px; margin-top: 12px; }
+.relic-claim button { flex: 1; padding: 8px 10px; font-size: 12px; }

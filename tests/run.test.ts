@@ -5,6 +5,7 @@ import {
   availableNodes,
   chooseNode,
   chooseReward,
+  claimRelic,
   createRun,
   currentCombat,
   expToNextLevel,
@@ -137,6 +138,7 @@ describe('单局路线图流程', () => {
     forceWin(run);
     expect(run.phase).toBe('reward');
     expect(run.rewardOptions.every((id) => content.cards.find((c) => c.id === id)?.rewardPool === 'rare')).toBe(true);
+    claimRelic(run, true);
     expect(run.relics).toHaveLength(1);
     expect(run.lastRelic).toBe(run.relics[0]);
   });

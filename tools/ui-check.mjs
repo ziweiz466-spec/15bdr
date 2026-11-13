@@ -287,6 +287,8 @@ try {
   check((await rewardPage.locator('.reward-card').count()) === 3, '奖励应有三选一');
   await delay(300);
   await rewardPage.screenshot({ path: 'artifacts/ui-reward.png' });
+  await rewardPage.getByRole('button', { name: '领取遗物' }).click();
+  await delay(80);
   const expButtons = rewardPage.locator('.exp-row button');
   for (let i = 0; i < 2 && (await expButtons.count()) > 0; i++) {
     await expButtons.first().click();
