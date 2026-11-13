@@ -99,6 +99,12 @@ export function deserializeRun(raw: string): { run: RunState; savedAt: number } 
   if (saved.combat && typeof saved.combat.pendingRecover !== 'number') saved.combat.pendingRecover = 0;
   if (saved.combat && !Array.isArray(saved.combat.gameEvents)) saved.combat.gameEvents = [];
   if (saved.combat && typeof saved.combat.copySeq !== 'number') saved.combat.copySeq = 0;
+  if (saved.combat && !Array.isArray(saved.combat.pendingQueue)) {
+    const queue: { kind: 'discard' | 'recover'; count: number }[] = [];
+    if (saved.combat.pendingRecover > 0) queue.push({ kind: 'recover', count: saved.combat.pendingRecover });
+    if (saved.combat.pendingDiscard > 0) queue.push({ kind: 'discard', count: saved.combat.pendingDiscard });
+    saved.combat.pendingQueue = queue;
+  }
   if (saved.combat && (!Array.isArray(saved.combat.characterIds) || saved.combat.characterIds.length !== 5)) {
     saved.combat.characterIds = [...saved.characterIds];
   }

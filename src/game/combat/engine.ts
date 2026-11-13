@@ -25,6 +25,7 @@ import type {
   CombatState,
   CombatView,
   GameEvent,
+  PendingChoice,
   PlayOptions,
   ScoreBreakdown,
   TurnStats,
@@ -122,7 +123,8 @@ export function createCombat(config: CombatConfig): CombatState {
     playedThisTurn: [],
     stats: emptyStats(),
     pending: [],
-    pendingDiscard: 0,
+    pendingQueue: [],
+  pendingDiscard: 0,
   pendingRecover: 0,
     scoreCard: 0,
     scorePassive: 0,
@@ -385,6 +387,30 @@ interface LocalContext {
 
 type ScoreSource = 'card' | 'passive' | 'relic';
 
+function enqueueChoice(state: CombatState, kind: PendingChoice['kind'], count: number): void {
+  if (count <= 0) return;
+  if (kind === 'discard') state.pendingDiscard += count;
+  else state.pendingRecover += count;
+  const last = state.pendingQueue[state.pendingQueue.length - 1];
+  if (last && last.kind === kind) last.count += count;
+  else state.pendingQueue.push({ kind, count });
+}
+
+function consumeChoice(state: CombatState, kind: PendingChoice['kind'], amount: number): void {
+  let left = amount;
+  for (let i = 0; i < state.pendingQueue.length && left > 0; i++) {
+    const entry = state.pendingQueue[i];
+    if (!entry || entry.kind !== kind) continue;
+    const take = Math.min(entry.count, left);
+    entry.count -= take;
+    left -= take;
+    if (entry.count === 0) state.pendingQueue.splice(i, 1);
+    i -= 1;
+  }
+  if (kind === 'discard') state.pendingDiscard = Math.max(0, state.pendingDiscard - amount);
+  else state.pendingRecover = Math.max(0, state.pendingRecover - amount);
+}
+
 function emitGameEvent(
   state: CombatState,
   type: GameEvent['type'],
@@ -485,7 +511,7 @@ function applyEffects(
         break;
       case 'discard': {
         if (options.deferDiscard) {
-          state.pendingDiscard += effect.count;
+          enqueueChoice(state, 'discard', effect.count);
           break;
         }
         const uids = options.discardUids ?? [];
@@ -530,7 +556,7 @@ function applyEffects(
         break;
       }
       case 'recoverFromDiscard': {
-        state.pendingRecover += effect.count;
+        enqueueChoice(state, 'recover', effect.count);
         break;
       }
       case 'discardThenDrawSame': {
@@ -1005,7 +1031,7 @@ export function resolvePendingDiscard(state: CombatState, uids: readonly string[
     if (!first || !discardCard(state, first.uid)) break;
     done++;
   }
-  state.pendingDiscard = Math.max(0, state.pendingDiscard - done);
+  consumeChoice(state, 'discard', done);
   return done;
 }
 
@@ -1060,7 +1086,7 @@ export function resolvePendingRecover(state: CombatState, uid: string): boolean 
   if (!card) return false;
   const def = getCard(card.cardId);
   state.backstage.push(card);
-  state.pendingRecover -= 1;
+  consumeChoice(state, 'recover', 1);
   log(state, `把弃牌堆的「${def.name}」置入后台。`);
   dispatch(state, 'backstageEntered', {
     color: def.color === 'colorless' ? undefined : (def.color as Color),

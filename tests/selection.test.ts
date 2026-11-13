@@ -46,4 +46,21 @@ describe('通用目标选择门面（M2-502）', () => {
     expect(applySelection(state, 'd0')).toBe(true);
     expect(state.backstage.some((card) => card.uid === 'd0')).toBe(true);
   });
+
+  it('多请求按队列顺序推进：先回收再弃牌', () => {
+    const state = make();
+    state.discard = [{ uid: 'd0', cardId: 'card-basic-play' }];
+    state.hand = [{ uid: 'h0', cardId: 'card-basic-play' }];
+    state.pendingRecover = 1;
+    state.pendingDiscard = 1;
+    state.pendingQueue = [
+      { kind: 'recover', count: 1 },
+      { kind: 'discard', count: 1 },
+    ];
+    expect(pendingSelection(state)?.kind).toBe('recover');
+    expect(applySelection(state, 'd0')).toBe(true);
+    expect(pendingSelection(state)?.kind).toBe('discard');
+    expect(applySelection(state, 'h0')).toBe(true);
+    expect(pendingSelection(state)).toBeNull();
+  });
 });

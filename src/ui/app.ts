@@ -1885,11 +1885,18 @@ function playSelected(): void {
     const multAfter = state.baseMultiplier * state.multipliers.reduce((product, value) => product * value, 1);
     if (poolAfter !== poolBefore) floatDelta(`${poolAfter > poolBefore ? '+' : ''}${poolAfter - poolBefore} 分`, 'pool', poolAfter > poolBefore);
     if (multAfter !== multBefore) floatDelta(`×${multAfter.toFixed(2)}`, 'mult', true);
-    if (state.pendingDiscard > 0) openDiscardChooser(state);
-    else if (state.pendingRecover > 0) openRecoverChooser(state);
+    openNextChoice(state);
     flashPassives(state, beforeLog);
     battleBusy = false;
   }, delay);
+}
+
+/** 按队列顺序打开下一个待选请求。 */
+function openNextChoice(state: CombatState): void {
+  const next = state.pendingQueue[0];
+  const kind = next?.kind ?? (state.pendingRecover > 0 ? 'recover' : state.pendingDiscard > 0 ? 'discard' : null);
+  if (kind === 'recover') openRecoverChooser(state);
+  else if (kind === 'discard') openDiscardChooser(state);
 }
 
 /** 基础回收：从弃牌堆选择指定张数置入后台。 */
@@ -1914,7 +1921,7 @@ function openRecoverChooser(state: CombatState): void {
       battleBusy = false;
       persist();
       renderBattle();
-      if (state.pendingRecover > 0) openRecoverChooser(state);
+      openNextChoice(state);
     });
     list.append(button);
   }
@@ -1943,6 +1950,7 @@ function openDiscardChooser(state: CombatState): void {
       if (state.pendingDiscard <= 0) {
         overlay.remove();
         renderBattle();
+        openNextChoice(state);
       } else {
         head.innerHTML = `<p class="eyebrow">调度</p><h2>选择 ${state.pendingDiscard} 张弃牌</h2>`;
       }

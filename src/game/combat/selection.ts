@@ -18,23 +18,25 @@ export interface PendingSelection {
 
 /** 读取当前待选请求；没有则返回 null。 */
 export function pendingSelection(state: CombatState): PendingSelection | null {
-  if (state.pendingRecover > 0) {
+  const first = state.pendingQueue[0];
+  const kind: SelectionKind =
+    first?.kind ?? (state.pendingRecover > 0 ? 'recover' : 'discard');
+  const count = first?.count ?? (kind === 'recover' ? state.pendingRecover : state.pendingDiscard);
+  if (count <= 0) return null;
+  if (kind === 'recover') {
     return {
-      kind: 'recover',
-      count: state.pendingRecover,
+      kind,
+      count,
       zone: 'discard',
       options: state.discard.map((card) => card.uid),
     };
   }
-  if (state.pendingDiscard > 0) {
-    return {
-      kind: 'discard',
-      count: state.pendingDiscard,
-      zone: 'hand',
-      options: state.hand.map((card) => card.uid),
-    };
-  }
-  return null;
+  return {
+    kind,
+    count,
+    zone: 'hand',
+    options: state.hand.map((card) => card.uid),
+  };
 }
 
 /** 提交一次选择；返回是否被接受。 */

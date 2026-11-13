@@ -86,6 +86,11 @@ export interface BattleReward {
   totalGold: number;
 }
 
+export interface PendingChoice {
+  kind: 'discard' | 'recover';
+  count: number;
+}
+
 export type GameEventType =
   | 'turnStart'
   | 'turnEnd'
@@ -148,6 +153,8 @@ export interface CombatState {
   pendingDiscard: number;
   /** 待从弃牌堆选择并置入后台的张数。 */
   pendingRecover: number;
+  /** 多请求队列：按效果发生顺序依次要求玩家选择。 */
+  pendingQueue: PendingChoice[];
   /** 本回合累加池的三部分。 */
   scoreCard: number;
   scorePassive: number;
