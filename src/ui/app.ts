@@ -237,6 +237,7 @@ export function mountApp(container: HTMLElement): void {
       .filter((card) => card.rewardPool === 'common')
       .slice(0, 3)
       .map((card) => card.id);
+    persist();
     renderReward();
   }
 }

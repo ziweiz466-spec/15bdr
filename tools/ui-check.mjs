@@ -302,6 +302,12 @@ try {
     await expButtons.first().click();
     await delay(80);
   }
+  await rewardPage.goto(URL);
+  await rewardPage.locator('.menu-screen').waitFor();
+  await rewardPage.getByRole('button', { name: '继续游戏' }).click();
+  await rewardPage.locator('.reward-screen').waitFor();
+  check(!(await rewardPage.locator('.reward-main').innerText()).includes('未分配经验'), '刷新后经验分配状态应保留');
+  check((await rewardPage.locator('.relic-claim').count()) === 0, '刷新后已领取遗物不应再次出现');
   await rewardPage.locator('.reward-card').first().click();
   await rewardPage.getByRole('button', { name: '继续冒险' }).click();
   await rewardPage.locator('.map-screen').waitFor();
