@@ -1433,6 +1433,28 @@ function renderBattle(): void {
   `;
   board.append(hint);
 
+  const sourceRow = el('div', 'score-sources');
+  const played = new Map<string, number>();
+  for (const entry of state.playedThisTurn) {
+    const name = card(entry.cardId).name;
+    played.set(name, (played.get(name) ?? 0) + entry.scoreDelta);
+  }
+  const chips: string[] = [];
+  for (const [name, value] of played) {
+    if (value === 0) continue;
+    chips.push(`<span class="source-chip"><em>${name}</em><strong>${value > 0 ? '+' : ''}${value}</strong></span>`);
+  }
+  if (state.scorePassive !== 0) {
+    chips.push(`<span class="source-chip passive"><em>角色被动</em><strong>+${state.scorePassive}</strong></span>`);
+  }
+  if (state.scorePenalty !== 0) {
+    chips.push(`<span class="source-chip penalty"><em>惩罚</em><strong>-${state.scorePenalty}</strong></span>`);
+  }
+  if (chips.length > 0) {
+    sourceRow.innerHTML = `<span class="source-label">本次来源</span>${chips.join('')}`;
+    board.append(sourceRow);
+  }
+
   // 中央舞台
   const stage = el('section', 'stage');
   for (const c of chars) {

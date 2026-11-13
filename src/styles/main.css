@@ -2109,3 +2109,11 @@ p {
 .pile-text { color: var(--muted); font-size: 11px; line-height: 1.5; }
 .pile-panel { background: linear-gradient(180deg, #1b2433, #141a24); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; }
 .pile-panel > button.primary { width: auto; align-self: flex-end; padding: 8px 28px; }
+
+.score-sources { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: -2px; }
+.source-label { font-size: 10px; color: var(--muted); letter-spacing: 0.08em; margin-right: 2px; }
+.source-chip { display: inline-flex; align-items: baseline; gap: 5px; padding: 3px 8px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.03); font-size: 11px; }
+.source-chip em { font-style: normal; color: var(--muted); }
+.source-chip strong { color: var(--gold-soft); font-size: 12px; }
+.source-chip.passive strong { color: #9fc4ea; }
+.source-chip.penalty strong { color: #e07a72; }
