@@ -180,7 +180,12 @@ try {
   }
   check(targetIndex >= 0, '应能找到一张非强化的牌作为投入目标');
   await cards.nth(targetIndex).click();
-  await page.getByRole('button', { name: '打出卡牌' }).click();
+  // 连续两次点击：第二下应被出牌锁忽略。
+  await page.evaluate(() => {
+    const button = [...document.querySelectorAll('button')].find((item) => item.textContent?.includes('打出卡牌'));
+    button?.click();
+    button?.click();
+  });
   await delay(300);
   check(
     (await page.locator('.backstage-zone .mini-card').count()) === 1,

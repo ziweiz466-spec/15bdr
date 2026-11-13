@@ -133,6 +133,7 @@ let root: HTMLElement;
 let run: RunState | null = null;
 let combat: CombatState | null = null;
 let selectedUid: string | null = null;
+let battleBusy = false;
 let targets: string[] = [];
 let seed = 6;
 let bandId: BandId = 'b1';
@@ -1718,7 +1719,8 @@ function onHandClick(uid: string): void {
 
 function playSelected(): void {
   const state = combat;
-  if (!state || !selectedUid) return;
+  if (!state || !selectedUid || battleBusy) return;
+  if (state.phase !== 'player' || document.querySelector('.settlement-overlay')) return;
   const beforeLog = state.log.length;
   const uid = selectedUid;
   const selected = state.hand.find((item) => item.uid === uid);
@@ -1753,6 +1755,7 @@ function playSelected(): void {
   }
   selectedUid = null;
   targets = [];
+  battleBusy = true;
   persist();
   document.querySelector('.hand .card.selected')?.classList.add('card-leaving');
   const delay = animSpeed === 'turbo' ? 0 : animSpeed === 'fast' ? 90 : 160;
@@ -1760,6 +1763,7 @@ function playSelected(): void {
     renderBattle();
     if (state.pendingDiscard > 0) openDiscardChooser(state);
     flashPassives(state, beforeLog);
+    battleBusy = false;
   }, delay);
 }
 
@@ -1816,7 +1820,9 @@ function flashPassives(state: CombatState, from: number): void {
 
 function handleEndTurn(): void {
   const state = combat;
-  if (!state || state.phase !== 'player') return;
+  if (!state || state.phase !== 'player' || battleBusy) return;
+  if (document.querySelector('.settlement-overlay')) return;
+  battleBusy = true;
   selectedUid = null;
   targets = [];
   const turnNo = state.turn;
@@ -1832,6 +1838,7 @@ function handleEndTurn(): void {
 
 /** 战斗动作用完后：推进单局状态并切换界面。 */
 function afterCombat(): void {
+  battleBusy = false;
   if (!run) {
     renderResult();
     return;
