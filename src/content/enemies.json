@@ -120,6 +120,41 @@
     "rewardGold": 20
   },
   {
+    "id": "enemy-cold-audience",
+    "name": "冷淡的观众席",
+    "kind": "normal",
+    "act": 1,
+    "targetScore": 260,
+    "turnLimit": 6,
+    "effects": [
+      {
+        "kind": "discardRandomHandCard",
+        "trigger": "turnStart",
+        "turns": [
+          3
+        ]
+      }
+    ],
+    "text": "第 3 回合开始时，随机弃掉 1 张手牌。",
+    "rewardGold": 20
+  },
+  {
+    "id": "enemy-late-drummer",
+    "name": "抢拍的鼓手",
+    "kind": "normal",
+    "act": 1,
+    "targetScore": 300,
+    "turnLimit": 6,
+    "effects": [
+      {
+        "kind": "addCurseOnFirstDraw",
+        "cardId": "card-misbeat"
+      }
+    ],
+    "text": "本场第一次抽牌后，加入 1 张「错拍」。",
+    "rewardGold": 20
+  },
+  {
     "id": "enemy-strict-coach",
     "name": "严苛的音乐指导",
     "kind": "elite",

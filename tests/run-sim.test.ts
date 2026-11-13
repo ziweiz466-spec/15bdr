@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { canPlay } from '../src/game/combat/engine';
+import { closeShop } from '../src/game/run/shop';
 import {
   allocateExp,
   availableNodes,
@@ -97,7 +98,8 @@ describe('第一幕整局模拟', () => {
             run.phase === 'battle' ||
             run.phase === 'reward' ||
             run.phase === 'event' ||
-            run.phase === 'rest')
+            run.phase === 'rest' ||
+            run.phase === 'shop')
         ) {
           if (run.phase === 'map') {
             const next = availableNodes(run).find(() => true);
@@ -111,6 +113,8 @@ describe('第一幕整局模拟', () => {
             resolveEvent(run);
           } else if (run.phase === 'rest') {
             resolveRest(run);
+          } else if (run.phase === 'shop') {
+            closeShop(run);
           } else {
             // 经验优先给下一个还没满级的角色。
             while (run.expPool > 0) {

@@ -125,13 +125,13 @@ describe('类型覆盖', () => {
 });
 
 describe('第一幕内容规模', () => {
-  it('敌人 13 个：普通 7 / 精英 3 / Boss 3', () => {
+  it('敌人 15 个：普通 9 / 精英 3 / Boss 3', () => {
     const count = (kind: string) =>
       content.enemies.filter((enemy) => enemy.kind === kind).length;
-    expect(count('normal')).toBe(7);
+    expect(count('normal')).toBe(9);
     expect(count('elite')).toBe(3);
     expect(count('boss')).toBe(3);
-    expect(content.enemies).toHaveLength(13);
+    expect(content.enemies).toHaveLength(15);
   });
 
   it('第一幕敌人回合上限均为 6', () => {

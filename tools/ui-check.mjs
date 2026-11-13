@@ -369,6 +369,21 @@ try {
   await restPage.locator('.rest-main').getByRole('button').first().click();
   await delay(200);
 
+  const upContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const upPage = await upContext.newPage();
+  await upPage.goto(URL + '?scene=rest');
+  await upPage.locator('.rest-screen').waitFor();
+  await upPage.getByRole('button', { name: '卡牌强化' }).click();
+  await upPage.locator('.upgrade-card').first().waitFor();
+  await delay(200);
+  await upPage.screenshot({ path: 'artifacts/ui-upgrade.png' });
+  await upPage.locator('.upgrade-card').first().click();
+  await upPage.locator('.upgrade-confirm').waitFor();
+  await delay(200);
+  await upPage.screenshot({ path: 'artifacts/ui-upgrade-confirm.png' });
+  await upPage.getByRole('button', { name: '取消' }).click();
+  await upPage.close();
+
   console.log('UI 交互验证通过：组队 → 路线图 → 战斗、后台费用支付、抽牌后弃牌、刷新续玩、结算；奖励三选一与经验分配；商店购买与移除；休整页三栏与特训。');
   console.log('截图：artifacts/ui-battle.png、ui-settlement.png、ui-reward.png、ui-map.png、ui-shop.png、ui-rest.png');
 } catch (error) {

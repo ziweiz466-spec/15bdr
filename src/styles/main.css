@@ -2224,3 +2224,15 @@ p {
 .rest-main .event-option:hover { border-color: rgba(233,187,98,0.45); transform: translateY(-2px); }
 
 .card-score-chip { font-size: 10px; color: var(--gold); border: 1px solid rgba(233,187,98,0.35); border-radius: 999px; padding: 1px 6px; margin-left: 4px; }
+
+.upgrade-card { border-color: rgba(233,187,98,0.28); }
+.upgrade-card:hover { border-color: rgba(233,187,98,0.7); transform: translateY(-2px); }
+.upgrade-preview { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:8px; padding:6px 9px; border-radius:8px; background:rgba(233,187,98,0.08); font-size:11px; color:var(--muted); }
+.upgrade-preview b { color: var(--gold); font-size:12px; }
+.upgrade-confirm { width:min(460px,92vw); background:linear-gradient(180deg,#1d2636,#151b26); border:1px solid rgba(233,187,98,.35); border-radius:16px; padding:22px; }
+.upgrade-confirm h2 { margin:4px 0 10px; }
+.upgrade-confirm .upgrade-current { color:var(--muted); font-size:12px; line-height:1.7; }
+.upgrade-diff { display:flex; align-items:center; justify-content:space-between; margin:14px 0; padding:10px 12px; border-radius:10px; background:rgba(233,187,98,.08); }
+.upgrade-diff strong { color:var(--gold); }
+.upgrade-note { font-size:11px; color:var(--muted); line-height:1.6; }
+.upgrade-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:16px; }

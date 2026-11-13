@@ -68,6 +68,37 @@ describe('第一幕树状路线', () => {
     for (const event of events) expect(event.eventId).toBeTruthy();
   });
 
+  it('多组种子都保持层数、可达性与首领终局', () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const map = generateMap(seed);
+      expect(map.map((layer) => layer.length)).toEqual(LAYER_SIZES);
+      const byId = new Map(map.flat().map((node) => [node.id, node]));
+      for (const node of map.flat()) {
+        for (const nextId of node.next) {
+          expect(byId.get(nextId)?.layer).toBe(node.layer + 1);
+        }
+      }
+      const seen = new Set<string>();
+      const queue = [map[0]![0]!.id];
+      while (queue.length > 0) {
+        const id = queue.shift()!;
+        if (seen.has(id)) continue;
+        seen.add(id);
+        for (const next of byId.get(id)?.next ?? []) queue.push(next);
+      }
+      expect(seen.size, `seed ${seed}`).toBe(14);
+    }
+  });
+
+  it('列内类型顺序随种子变化', () => {
+    const shapes = new Set<string>();
+    for (let seed = 1; seed <= 30; seed++) {
+      const map = generateMap(seed);
+      shapes.add(map.map((layer) => layer.map((node) => node.kind).join(',')).join('|'));
+    }
+    expect(shapes.size).toBeGreaterThan(1);
+  });
+
   it('同种子生成结果一致，不同种子会变化', () => {
     const a = generateMap(2026);
     const b = generateMap(2026);

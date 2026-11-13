@@ -1121,23 +1121,18 @@ function renderRest(): void {
     }
     body.append(list);
   } else if (stage === 'pickCard') {
-    body.append(el('p', 'event-hint', '选择一张要强化的卡牌：'));
+    body.append(el('p', 'event-hint', '选择一张要强化的卡牌。强化只作用于这一张实例，持续到本局结束：'));
     const list = el('div', 'event-cards');
     for (const ref of upgradableCards(state)) {
       const card = cardById.get(ref.cardId);
       if (!card) continue;
-      const button = el('button', 'event-card') as HTMLButtonElement;
+      const button = el('button', 'event-card upgrade-card') as HTMLButtonElement;
       button.type = 'button';
-      button.innerHTML = `<span class="color-tag ${card.color}">${card.color}</span>
+      button.innerHTML = `<span class="color-tag ${card.color}">${COLOR_LABEL[card.color] ?? card.color}</span>
         <strong>${card.name}</strong>
-        <small>${card.text}</small>
-        <small class="upgrade-hint">${UPGRADE_TEXT[card.color]}</small>`;
-      button.addEventListener('click', () => {
-        const result = resolveRestCard(state, ref.uid);
-        if (!result.ok) return toast(result.error ?? '无法强化');
-        persist();
-        renderRest();
-      });
+        <small class="upgrade-current">${card.text}</small>
+        <span class="upgrade-preview"><span>强化后</span><b>${upgradeGain(card.color)}</b></span>`;
+      button.addEventListener('click', () => openUpgradeConfirm(state, ref.uid));
       list.append(button);
     }
     body.append(list);
@@ -1162,6 +1157,48 @@ function renderRest(): void {
   bodyRow.append(team, panel, side);
   screen.append(top, bodyRow);
   root.append(screen);
+}
+
+function upgradeGain(color: string): string {
+  if (color === 'red') return '固定分 +3';
+  if (color === 'yellow') return '基础倍率 +0.1';
+  if (color === 'blue') return '抽牌 +1';
+  return '效果提升';
+}
+
+/** 强化确认：展示当前文本与强化增量，避免误点后不可撤销。 */
+function openUpgradeConfirm(state: RunState, uid: string): void {
+  const ref = state.deck.find((entry) => entry.uid === uid);
+  if (!ref) return;
+  const def = cardById.get(ref.cardId);
+  if (!def) return;
+  const overlay = el('div', 'overlay');
+  const panel = el('div', 'upgrade-confirm');
+  panel.innerHTML = `<p class="eyebrow">卡牌强化</p>
+    <h2>${def.name}</h2>
+    <p class="upgrade-current">${def.text}</p>
+    <div class="upgrade-diff"><span>强化后</span><strong>${upgradeGain(def.color)}</strong></div>
+    <p class="upgrade-note">只强化这一张实例，永久生效到本局结束；同名牌的其他副本不受影响。</p>`;
+  const actions = el('div', 'upgrade-actions');
+  const cancel = el('button', 'secondary', '取消') as HTMLButtonElement;
+  cancel.type = 'button';
+  cancel.addEventListener('click', () => overlay.remove());
+  const confirm = el('button', 'primary', '确认强化') as HTMLButtonElement;
+  confirm.type = 'button';
+  confirm.addEventListener('click', () => {
+    const result = resolveRestCard(state, uid);
+    if (!result.ok) {
+      toast(result.error ?? '无法强化');
+      return;
+    }
+    overlay.remove();
+    persist();
+    renderRest();
+  });
+  actions.append(cancel, confirm);
+  panel.append(actions);
+  overlay.append(panel);
+  root.append(overlay);
 }
 
 function openCharacterModal(state: RunState, characterId: string): void {
