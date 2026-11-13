@@ -1808,5 +1808,788 @@
     ],
     "text": "本次演奏获得独立倍率 ×1.4；若后台不少于 3 张，本次演奏获得独立倍率 ×1.3。",
     "rewardPool": "legendary"
+  },
+  {
+    "id": "lv2-b5-a-1",
+    "name": "歌词独白",
+    "color": "red",
+    "rarity": "rare",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "score",
+        "amount": 8,
+        "when": {
+          "kind": "handAtLeast",
+          "count": 4
+        }
+      },
+      {
+        "kind": "score",
+        "amount": 6
+      }
+    ],
+    "text": "本次演奏 +8 固定分；若手牌不少于 4 张，再 +6。"
+  },
+  {
+    "id": "lv2-b5-a-2",
+    "name": "诗的朗读",
+    "color": "yellow",
+    "rarity": "rare",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "baseMult",
+        "amount": 0.3
+      }
+    ],
+    "text": "本次演奏基础倍率 +0.3。"
+  },
+  {
+    "id": "lv2-b5-a-3",
+    "name": "捡起词句",
+    "color": "blue",
+    "rarity": "rare",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "draw",
+        "count": 2
+      },
+      {
+        "kind": "discard",
+        "count": 1
+      }
+    ],
+    "text": "抽 2 张，然后弃 1 张。"
+  },
+  {
+    "id": "lv2-b5-b-1",
+    "name": "换色领奏",
+    "color": "red",
+    "rarity": "rare",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "score",
+        "amount": 10,
+        "when": {
+          "kind": "colorsPlayedAtLeast",
+          "count": 2
+        }
+      },
+      {
+        "kind": "score",
+        "amount": 6
+      }
+    ],
+    "text": "本次演奏 +10 固定分；若本回合打出至少 2 种颜色，再 +6。"
+  },
+  {
+    "id": "lv2-b5-b-2",
+    "name": "社交节拍",
+    "color": "yellow",
+    "rarity": "rare",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "nextCardScore",
+        "amount": 6,
+        "colors": [
+          "red",
+          "yellow",
+          "blue"
+        ]
+      }
+    ],
+    "text": "本回合下一张牌 +6 固定分。"
+  },
+  {
+    "id": "lv2-b5-b-3",
+    "name": "圆场",
+    "color": "blue",
+    "rarity": "rare",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "draw",
+        "count": 1
+      },
+      {
+        "kind": "moveToBackstage",
+        "count": 1
+      }
+    ],
+    "text": "抽 1 张，然后将 1 张手牌置入后台。"
+  },
+  {
+    "id": "lv2-b5-c-1",
+    "name": "野性独奏",
+    "color": "red",
+    "rarity": "rare",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "mult",
+        "amount": 1.4
+      }
+    ],
+    "text": "本次演奏获得独立倍率 ×1.4。"
+  },
+  {
+    "id": "lv2-b5-c-2",
+    "name": "追着光跑",
+    "color": "yellow",
+    "rarity": "rare",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "nextCardMult",
+        "factor": 1.3
+      }
+    ],
+    "text": "本回合下一张牌获得独立倍率 ×1.3。"
+  },
+  {
+    "id": "lv2-b5-c-3",
+    "name": "随性发挥",
+    "color": "blue",
+    "rarity": "rare",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "releaseBackstage",
+        "count": 1
+      },
+      {
+        "kind": "draw",
+        "count": 1
+      }
+    ],
+    "text": "将后台顶部 1 张返回手牌，然后抽 1 张。"
+  },
+  {
+    "id": "lv2-b5-d-1",
+    "name": "严格拍点",
+    "color": "red",
+    "rarity": "rare",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "score",
+        "amount": 9,
+        "when": {
+          "kind": "cardsPlayedAtLeast",
+          "count": 3
+        }
+      },
+      {
+        "kind": "score",
+        "amount": 9
+      }
+    ],
+    "text": "本次演奏 +9 固定分；若本回合已打出至少 3 张牌，再 +9。"
+  },
+  {
+    "id": "lv2-b5-d-2",
+    "name": "定音",
+    "color": "yellow",
+    "rarity": "rare",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "baseMult",
+        "amount": 0.2,
+        "when": {
+          "kind": "cardsPlayedAtLeast",
+          "count": 3
+        }
+      }
+    ],
+    "text": "若本回合已打出至少 3 张牌，基础倍率 +0.2。"
+  },
+  {
+    "id": "lv2-b5-d-3",
+    "name": "数拍子",
+    "color": "blue",
+    "rarity": "rare",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "draw",
+        "count": 2
+      }
+    ],
+    "text": "抽 2 张牌。"
+  },
+  {
+    "id": "lv2-b5-e-1",
+    "name": "圆滑低音",
+    "color": "yellow",
+    "rarity": "rare",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "baseMult",
+        "amount": 0.3,
+        "when": {
+          "kind": "backstageLeftAtLeast",
+          "count": 1
+        }
+      }
+    ],
+    "text": "若本回合已有牌离开后台，基础倍率 +0.3。"
+  },
+  {
+    "id": "lv2-b5-e-2",
+    "name": "表面功夫",
+    "color": "blue",
+    "rarity": "rare",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "recoverFromDiscard",
+        "count": 1
+      },
+      {
+        "kind": "score",
+        "amount": 6
+      }
+    ],
+    "text": "从弃牌堆选择 1 张置入后台；本次演奏 +6 固定分。"
+  },
+  {
+    "id": "lv2-b5-e-3",
+    "name": "幕后支撑",
+    "color": "red",
+    "rarity": "rare",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "scorePerBackstage",
+        "amount": 2,
+        "cap": 8
+      }
+    ],
+    "text": "每张后台牌 +2 固定分，最多 +8。"
+  },
+  {
+    "id": "lv2-b6-a-1",
+    "name": "孤独独奏",
+    "color": "red",
+    "rarity": "rare",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "score",
+        "amount": 12,
+        "when": {
+          "kind": "handAtMost",
+          "count": 3
+        }
+      },
+      {
+        "kind": "score",
+        "amount": 6
+      }
+    ],
+    "text": "本次演奏 +12 固定分；若手牌不多于 3 张，再 +6。"
+  },
+  {
+    "id": "lv2-b6-a-2",
+    "name": "社恐爆发",
+    "color": "yellow",
+    "rarity": "rare",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "mult",
+        "amount": 1.4,
+        "when": {
+          "kind": "handAtMost",
+          "count": 4
+        }
+      }
+    ],
+    "text": "若手牌不多于 4 张，本次演奏获得独立倍率 ×1.4。"
+  },
+  {
+    "id": "lv2-b6-a-3",
+    "name": "缩回壳里",
+    "color": "blue",
+    "rarity": "rare",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "moveToBackstage",
+        "count": 2
+      },
+      {
+        "kind": "draw",
+        "count": 1
+      }
+    ],
+    "text": "将 2 张手牌置入后台，然后抽 1 张。"
+  },
+  {
+    "id": "lv2-b6-b-1",
+    "name": "开场鼓点",
+    "color": "red",
+    "rarity": "rare",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "nextCardScore",
+        "amount": 8,
+        "colors": [
+          "red"
+        ]
+      }
+    ],
+    "text": "本回合下一张红卡 +8 固定分。"
+  },
+  {
+    "id": "lv2-b6-b-2",
+    "name": "元气满满",
+    "color": "yellow",
+    "rarity": "rare",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "nextCardScore",
+        "amount": 8,
+        "colors": [
+          "yellow"
+        ]
+      }
+    ],
+    "text": "本回合下一张黄卡 +8 固定分。"
+  },
+  {
+    "id": "lv2-b6-b-3",
+    "name": "带动全场",
+    "color": "blue",
+    "rarity": "rare",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "draw",
+        "count": 2
+      },
+      {
+        "kind": "discard",
+        "count": 1
+      }
+    ],
+    "text": "抽 2 张，然后弃 1 张。"
+  },
+  {
+    "id": "lv2-b6-c-1",
+    "name": "省钱贝斯",
+    "color": "red",
+    "rarity": "rare",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "score",
+        "amount": 8,
+        "when": {
+          "kind": "cardsPlayedAtLeast",
+          "count": 2
+        }
+      },
+      {
+        "kind": "score",
+        "amount": 4
+      }
+    ],
+    "text": "本次演奏 +8 固定分；若本回合已打出至少 2 张牌，再 +4。"
+  },
+  {
+    "id": "lv2-b6-c-2",
+    "name": "冷淡旁观",
+    "color": "yellow",
+    "rarity": "rare",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "baseMult",
+        "amount": 0.3
+      }
+    ],
+    "text": "本次演奏基础倍率 +0.3。"
+  },
+  {
+    "id": "lv2-b6-c-3",
+    "name": "借钱生活",
+    "color": "blue",
+    "rarity": "rare",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "draw",
+        "count": 1
+      },
+      {
+        "kind": "discard",
+        "count": 1
+      }
+    ],
+    "text": "抽 1 张，然后弃 1 张。"
+  },
+  {
+    "id": "lv2-b6-d-1",
+    "name": "阳光主唱",
+    "color": "red",
+    "rarity": "rare",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "score",
+        "amount": 9,
+        "when": {
+          "kind": "colorPlayed",
+          "color": "yellow"
+        }
+      },
+      {
+        "kind": "score",
+        "amount": 5
+      }
+    ],
+    "text": "本次演奏 +9 固定分；若本回合打出过黄卡，再 +5。"
+  },
+  {
+    "id": "lv2-b6-d-2",
+    "name": "放声歌唱",
+    "color": "yellow",
+    "rarity": "rare",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "baseMult",
+        "amount": 0.25,
+        "when": {
+          "kind": "colorPlayed",
+          "color": "yellow"
+        }
+      }
+    ],
+    "text": "若本回合打出过黄卡，基础倍率 +0.25。"
+  },
+  {
+    "id": "lv2-b6-d-3",
+    "name": "自来熟",
+    "color": "blue",
+    "rarity": "rare",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "draw",
+        "count": 1
+      },
+      {
+        "kind": "nextCardScore",
+        "amount": 4,
+        "colors": [
+          "red",
+          "yellow",
+          "blue"
+        ]
+      }
+    ],
+    "text": "抽 1 张；本回合下一张牌 +4 固定分。"
+  },
+  {
+    "id": "lv2-b7-a-1",
+    "name": "不服输",
+    "color": "red",
+    "rarity": "rare",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "score",
+        "amount": 11,
+        "when": {
+          "kind": "cardsPlayedAtLeast",
+          "count": 3
+        }
+      },
+      {
+        "kind": "score",
+        "amount": 5
+      }
+    ],
+    "text": "本次演奏 +11 固定分；若本回合已打出至少 3 张牌，再 +5。"
+  },
+  {
+    "id": "lv2-b7-a-2",
+    "name": "怒吼",
+    "color": "yellow",
+    "rarity": "rare",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "mult",
+        "amount": 1.4
+      }
+    ],
+    "text": "本次演奏获得独立倍率 ×1.4。"
+  },
+  {
+    "id": "lv2-b7-a-3",
+    "name": "冲劲",
+    "color": "blue",
+    "rarity": "rare",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "draw",
+        "count": 2
+      },
+      {
+        "kind": "discard",
+        "count": 1
+      }
+    ],
+    "text": "抽 2 张，然后弃 1 张。"
+  },
+  {
+    "id": "lv2-b7-b-1",
+    "name": "老练拨弦",
+    "color": "red",
+    "rarity": "rare",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "score",
+        "amount": 10,
+        "when": {
+          "kind": "cardsPlayedAtLeast",
+          "count": 2
+        }
+      },
+      {
+        "kind": "score",
+        "amount": 4
+      }
+    ],
+    "text": "本次演奏 +10 固定分；若本回合已打出至少 2 张牌，再 +4。"
+  },
+  {
+    "id": "lv2-b7-b-2",
+    "name": "稳住音准",
+    "color": "yellow",
+    "rarity": "rare",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "baseMult",
+        "amount": 0.3
+      }
+    ],
+    "text": "本次演奏基础倍率 +0.3。"
+  },
+  {
+    "id": "lv2-b7-b-3",
+    "name": "收束",
+    "color": "blue",
+    "rarity": "rare",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "releaseBackstage",
+        "count": 1
+      },
+      {
+        "kind": "score",
+        "amount": 6
+      }
+    ],
+    "text": "将后台顶部 1 张返回手牌；本次演奏 +6 固定分。"
+  },
+  {
+    "id": "lv2-b7-c-1",
+    "name": "舞台灯",
+    "color": "red",
+    "rarity": "rare",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "scorePerBackstage",
+        "amount": 2,
+        "cap": 6
+      }
+    ],
+    "text": "每张后台牌 +2 固定分，最多 +6。"
+  },
+  {
+    "id": "lv2-b7-c-2",
+    "name": "聚光",
+    "color": "yellow",
+    "rarity": "rare",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "baseMult",
+        "amount": 0.2,
+        "when": {
+          "kind": "backstageAtLeast",
+          "count": 2
+        }
+      }
+    ],
+    "text": "若后台不少于 2 张牌，基础倍率 +0.2。"
+  },
+  {
+    "id": "lv2-b7-c-3",
+    "name": "换场",
+    "color": "blue",
+    "rarity": "rare",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "draw",
+        "count": 2
+      },
+      {
+        "kind": "moveToBackstage",
+        "count": 1
+      }
+    ],
+    "text": "抽 2 张，然后将 1 张手牌置入后台。"
+  },
+  {
+    "id": "lv2-b7-d-1",
+    "name": "精确计算",
+    "color": "red",
+    "rarity": "rare",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "score",
+        "amount": 9,
+        "when": {
+          "kind": "handAtMost",
+          "count": 4
+        }
+      },
+      {
+        "kind": "score",
+        "amount": 5
+      }
+    ],
+    "text": "本次演奏 +9 固定分；若手牌不多于 4 张，再 +5。"
+  },
+  {
+    "id": "lv2-b7-d-2",
+    "name": "键盘铺底",
+    "color": "yellow",
+    "rarity": "rare",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "nextCardBaseMult",
+        "amount": 0.3,
+        "color": "blue"
+      }
+    ],
+    "text": "本回合下一张蓝卡基础倍率 +0.3。"
+  },
+  {
+    "id": "lv2-b7-d-3",
+    "name": "精简配置",
+    "color": "blue",
+    "rarity": "rare",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "discard",
+        "count": 2
+      },
+      {
+        "kind": "draw",
+        "count": 2
+      }
+    ],
+    "text": "弃 2 张，然后抽 2 张。"
   }
 ]

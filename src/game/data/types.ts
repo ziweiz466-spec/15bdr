@@ -132,6 +132,17 @@ export type CharacterDef = {
   baseScore: number;
   attrs: Record<Color, number>;
   passive: PassiveDef;
+  /** LV2 三选一的专属卡。 */
+  lv2Cards?: string[];
+  /** LV3 二选一的被动升级。 */
+  lv3Options?: Lv3Option[];
+}
+
+export interface Lv3Option {
+  id: string;
+  name: string;
+  description: string;
+  passive: PassiveDef;
 };
 
 export type BandDef = {

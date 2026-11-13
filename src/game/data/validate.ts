@@ -414,6 +414,41 @@ export function validateContent(bundle: ContentBundle): ValidationIssue[] {
       error('character/passive-color', `${character.id} 的被动颜色非法`);
     }
     checkEffects(character.passive?.effects, `passive:${character.id}`, issues);
+
+    if (character.lv2Cards) {
+      if (character.lv2Cards.length !== 3) {
+        error('character/lv2-count', `${character.id} 的 LV2 专属卡必须正好 3 张`);
+      }
+      const seen = new Set<string>();
+      for (const cardId of character.lv2Cards) {
+        if (seen.has(cardId)) error('character/lv2-duplicate', `${character.id} 的 LV2 卡重复：${cardId}`);
+        seen.add(cardId);
+        const card = cardById.get(cardId);
+        if (!card) error('character/lv2-missing', `${character.id} 的 LV2 卡不存在：${cardId}`);
+        else if (card.rewardPool) {
+          error('character/lv2-reward', `${character.id} 的 LV2 卡不应进入奖励池：${cardId}`);
+        }
+      }
+    }
+    if (character.lv3Options) {
+      if (character.lv3Options.length !== 2) {
+        error('character/lv3-count', `${character.id} 的 LV3 选项必须正好 2 个`);
+      }
+      const ids = new Set<string>();
+      for (const option of character.lv3Options) {
+        if (!option.id || ids.has(option.id)) {
+          error('character/lv3-id', `${character.id} 的 LV3 选项 id 缺失或重复`);
+        }
+        ids.add(option.id);
+        if (!option.name || !option.description || !option.passive?.text) {
+          error('character/lv3-text', `${character.id} 的 LV3 选项缺少名称/说明`);
+        }
+        if (!PASSIVE_TRIGGERS.has(String(option.passive?.trigger))) {
+          error('character/lv3-trigger', `${character.id} 的 LV3 触发时机非法`);
+        }
+        checkEffects(option.passive?.effects, `lv3:${character.id}`, issues);
+      }
+    }
   }
 
   for (const band of bundle.bands) {
