@@ -854,6 +854,7 @@ function playSelected(): void {
 
 /** 先抽牌、后弃牌：弹层让玩家从当前手牌中选择。 */
 function openDiscardChooser(state: CombatState): void {
+  document.querySelector('.toast')?.remove();
   const overlay = el('div', 'overlay');
   const panel = el('div', 'discard-panel');
   const head = el('div', 'discard-head');
