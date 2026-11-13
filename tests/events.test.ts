@@ -37,8 +37,8 @@ function enter(runState: ReturnType<typeof run>, eventId: string) {
 }
 
 describe('第一章事件', () => {
-  it('内容包含 5 个事件，且每个事件都有两个以上选项', () => {
-    expect(content.events).toHaveLength(5);
+  it('内容包含 9 个事件，且每个事件都有两个以上选项', () => {
+    expect(content.events).toHaveLength(9);
     for (const event of content.events) {
       expect(event.options.length).toBeGreaterThanOrEqual(2);
     }

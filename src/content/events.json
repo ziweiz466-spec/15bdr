@@ -131,5 +131,121 @@
         "effects": []
       }
     ]
+  },
+  {
+    "id": "event-pedal-market",
+    "title": "二手效果器",
+    "tag": "卡组调整",
+    "text": "演出前，你在旧货市场看到一个成色不错的效果器。摊主说可以试，也可以直接卖你个“能用的”。",
+    "options": [
+      {
+        "id": "buy",
+        "label": "买下效果器",
+        "text": "支付 20 金币，从三张罕见卡中选择一张加入卡组。",
+        "cost": 20,
+        "effects": [
+          {
+            "kind": "addCard",
+            "choices": 3,
+            "pool": "rare"
+          }
+        ]
+      },
+      {
+        "id": "browse",
+        "label": "只逛逛",
+        "text": "不花钱，离开。",
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "event-late-jam",
+    "title": "深夜合奏",
+    "tag": "角色成长",
+    "text": "排练室还亮着灯。有人提议再合一遍，也有人只想早点回去睡觉。",
+    "options": [
+      {
+        "id": "jam",
+        "label": "再合一遍",
+        "text": "获得 1 点经验，自行分配。",
+        "effects": [
+          {
+            "kind": "grantExp",
+            "amount": 1
+          }
+        ]
+      },
+      {
+        "id": "rest",
+        "label": "回去休息",
+        "text": "获得 25 金币（省下的场地费）。",
+        "effects": [
+          {
+            "kind": "gold",
+            "amount": 25
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "event-studio-shift",
+    "title": "录音棚时薪",
+    "tag": "卡组调整",
+    "text": "录音棚老板问你们要不要帮忙收拾设备：要么拿钱，要么把一段没用的旧伴奏从编曲里删掉。",
+    "options": [
+      {
+        "id": "cash",
+        "label": "拿钱走人",
+        "text": "获得 30 金币。",
+        "effects": [
+          {
+            "kind": "gold",
+            "amount": 30
+          }
+        ]
+      },
+      {
+        "id": "clean",
+        "label": "整理编曲",
+        "text": "从卡组移除一张卡牌。",
+        "effects": [
+          {
+            "kind": "removeCard"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "event-stand-in",
+    "title": "临时替补",
+    "tag": "角色成长",
+    "text": "隔壁乐队的主唱临时来不了，问你们有没有人愿意顶一场。",
+    "options": [
+      {
+        "id": "fill",
+        "label": "顶上",
+        "text": "获得 2 点经验，自行分配。",
+        "effects": [
+          {
+            "kind": "grantExp",
+            "amount": 2
+          }
+        ]
+      },
+      {
+        "id": "decline",
+        "label": "婉拒",
+        "text": "获得 20 金币（对方给的谢礼）。",
+        "effects": [
+          {
+            "kind": "gold",
+            "amount": 20
+          }
+        ]
+      }
+    ]
   }
 ]
