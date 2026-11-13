@@ -2026,18 +2026,43 @@ function renderResult(): void {
   const totalGold = run?.gold ?? state.gold;
   const deckSize = run?.deckCardIds.length ?? 0;
   root.innerHTML = '';
-  const wrap = el('main', 'result');
+  const wrap = el('main', 'result-screen');
+  const levelRows = run
+    ? run.characterIds
+        .map((id) => {
+          const c = character(id);
+          return `<div class="result-member"><span class="letter">${c.letter}</span><span>${c.displayName}</span>
+            <em>Lv${run?.levels[id] ?? 0} · ${run?.charExp[id] ?? 0} 经验</em></div>`;
+        })
+        .join('')
+    : '';
   wrap.innerHTML = `
-    <p class="eyebrow">${won ? '第一幕原型完成' : '演出失败'}</p>
-    <h1 class="${won ? 'win' : 'lose'}">${won ? '第一幕通关！' : '演出失败'}</h1>
-    <p class="result-score">${state.totalScore} <span>/ ${state.targetScore}</span></p>
-    <p class="result-meta">${enemy(state.enemyId).name} · 第 ${state.turn} 回合 · 种子 ${state.seed}</p>
-    <p class="result-gold">累计金币 <strong>${totalGold}</strong>
-      <span>${won ? `最终卡组 ${deckSize} 张 · 经验池 ${run?.expPool ?? 0} · 遗物 ${run?.relics.length ?? 0} 件` : `进行到第 ${(run?.layer ?? 0) + 1} 层`}</span>
-    </p>
+    <header class="result-top">
+      <div><p class="eyebrow">第一幕 · 巡演结束</p><h1 class="${won ? 'win' : 'lose'}">${won ? '第一幕通关' : '演出失败'}</h1></div>
+      <div class="result-seed">种子 <strong>${state.seed}</strong></div>
+    </header>
+    <div class="result-body">
+      <section class="result-summary">
+        <p class="eyebrow">${won ? '最终演出' : '终止于'}</p>
+        <p class="result-score">${state.totalScore} <span>/ ${state.targetScore}</span></p>
+        <p class="result-meta">${enemy(state.enemyId).name} · 第 ${state.turn} 回合 · ${won ? '达成目标' : '未能达标'}</p>
+        <p class="result-reason">${won ? '全员撑过了第一幕的城市街区巡演。' : `在「${enemy(state.enemyId).name}」停下了脚步；调整卡组与出牌顺序后再来。`}</p>
+      </section>
+      <section class="result-stats">
+        <dl>
+          <div><dt>抵达层数</dt><dd>${(run?.layer ?? 0) + 1} / ${run?.map.length ?? 6}</dd></div>
+          <div><dt>累计金币</dt><dd>${totalGold}</dd></div>
+          <div><dt>最终卡组</dt><dd>${deckSize} 张</dd></div>
+          <div><dt>遗物</dt><dd>${run?.relics.length ?? 0} 件</dd></div>
+          <div><dt>未分配经验</dt><dd>${run?.expPool ?? 0}</dd></div>
+        </dl>
+        <p class="eyebrow">队伍</p>
+        <div class="result-team">${levelRows}</div>
+      </section>
+    </div>
   `;
   const actions = el('div', 'result-actions');
-  const again = el('button', 'primary', '相同种子重新组队') as HTMLButtonElement;
+  const again = el('button', 'primary', '相同种子再来一局') as HTMLButtonElement;
   again.type = 'button';
   again.addEventListener('click', () => {
     run = createRun({ seed: state.seed, bandId: state.bandId, characterIds: [...state.characterIds] });
@@ -2047,10 +2072,15 @@ function renderResult(): void {
     persist();
     renderMap();
   });
-  const back = el('button', 'secondary', '返回选择') as HTMLButtonElement;
-  back.type = 'button';
-  back.addEventListener('click', renderSetup);
-  actions.append(again, back);
+  const deckBtn = el('button', 'secondary', '查看最终卡组') as HTMLButtonElement;
+  deckBtn.type = 'button';
+  deckBtn.addEventListener('click', () => {
+    if (run) openDeckModal(run);
+  });
+  const menu = el('button', 'secondary', '返回主菜单') as HTMLButtonElement;
+  menu.type = 'button';
+  menu.addEventListener('click', renderMenu);
+  actions.append(again, deckBtn, menu);
   wrap.append(actions);
   root.append(wrap);
 }

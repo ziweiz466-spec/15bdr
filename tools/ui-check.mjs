@@ -242,15 +242,15 @@ try {
   await lossPage.locator('.map-go').click();
   await lossPage.locator('.battle-app').waitFor();
   for (let turn = 0; turn < 8; turn++) {
-    if ((await lossPage.locator('.result').count()) > 0) break;
+    if ((await lossPage.locator('.result-screen').count()) > 0) break;
     await lossPage.keyboard.press(' ');
     await lossPage.locator('.settle-panel').waitFor();
     await lossPage.getByRole('button', { name: '跳过动画' }).click();
     await lossPage.getByRole('button', { name: '继续' }).click();
     await delay(80);
   }
-  await lossPage.locator('.result').waitFor();
-  check((await lossPage.locator('.result').innerText()).includes('演出失败'), '空过六回合应失败');
+  await lossPage.locator('.result-screen').waitFor();
+  check((await lossPage.locator('.result-screen').innerText()).includes('演出失败'), '空过六回合应失败');
   await mkdir('artifacts', { recursive: true });
   await lossPage.screenshot({ path: 'artifacts/ui-failure.png' });
 
