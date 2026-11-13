@@ -364,3 +364,10 @@ export function mountApp(container: HTMLElement): void;
 
 - `copyCardToDrawPile(state, uid)`：把指定实例的复制品随机放入抽牌堆；复制品 `createdInBattle: true`、不继承强化/战斗成长、不能再次复制。
 - 事件流追加 `cardCopied{cardUid,cardId,data.from}`；旧存档 `copySeq` 缺失补 0。
+
+## 目标选择门面（M2-502）
+
+- `pendingSelection(state)` 返回 `{kind:'discard'|'recover', count, zone, options}` 或 null。
+- `applySelection(state, uid)` 统一提交；非法 uid 返回 false。
+- `hasPendingSelection(state)` 用于 UI 判断是否阻塞。
+- 现有弃牌/回收 UI 仍走原接口，行为不变；后续卡牌效果可直接复用该门面。
