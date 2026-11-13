@@ -1902,11 +1902,11 @@ function showSettlement(
   const revealAll = (): void => {
     for (const row of rowNodes) row.classList.remove('hidden');
     revealed = steps.length;
-    forwardTotal();
+    forwardTotal(0);
   };
 
-  const forwardTotal = (): void => {
-    const duration = animSpeed === 'turbo' ? 0 : animSpeed === 'fast' ? 160 : 300;
+  const forwardTotal = (override?: number): void => {
+    const duration = override ?? (animSpeed === 'turbo' ? 0 : animSpeed === 'fast' ? 160 : 300);
     animateValue(totalLine.querySelector('strong'), breakdown.total, duration);
     totalLine.classList.add('pop');
     skip.classList.add('hidden');
