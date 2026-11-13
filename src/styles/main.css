@@ -2262,3 +2262,10 @@ p {
 
 .play-row .primary,
 .play-row .secondary { flex: 0 0 auto; width: 170px; min-width: 0; }
+
+button.exp-row { width: 100%; text-align: left; cursor: pointer; }
+.rest-exp-list { gap: 8px; }
+.rest-exp-row { background: rgba(255,255,255,0.02); border: 1px solid var(--line); }
+.rest-exp-row:hover:not(:disabled) { border-color: rgba(233,187,98,0.5); background: rgba(233,187,98,0.05); }
+.rest-exp-row:disabled { opacity: 0.5; cursor: not-allowed; }
+.rest-exp-row .exp-plus { color: var(--gold); font-weight: 700; }

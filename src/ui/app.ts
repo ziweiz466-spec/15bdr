@@ -31,6 +31,7 @@ import {
   resolveEventCard,
   resolveEventCharacter,
   resolveEventRemove,
+  startEvent,
 } from '../game/run/events';
 import {
   chooseRestAction,
@@ -247,6 +248,22 @@ export function mountApp(container: HTMLElement): void {
     run = createRun({ seed: 6, bandId: 'b1' });
     startRest(run, { id: 'rest', layer: 3, column: 0, kind: 'rest', enemyId: '', next: [] });
     renderRest();
+  }
+
+  if (scene === 'event') {
+    run = createRun({ seed: 6, bandId: 'b1' });
+    run.gold = 30;
+    run.phase = 'event';
+    startEvent(run, {
+      id: 'event',
+      layer: 1,
+      column: 0,
+      kind: 'event',
+      enemyId: '',
+      eventId: 'event-training',
+      next: [],
+    });
+    renderEvent();
   }
 }
 
@@ -1001,6 +1018,19 @@ function renderEvent(): void {
       list.append(button);
     }
     body.append(list);
+  } else if (ev.stage === 'allocate') {
+    body.append(buildExpPanel(state, state.characterIds, () => renderEvent()));
+    const done = el('button', 'primary event-done', '完成分配') as HTMLButtonElement;
+    done.type = 'button';
+    done.disabled = state.expPool > 0;
+    done.title = done.disabled ? '还有经验未分配' : '';
+    done.addEventListener('click', () => {
+      if (state.expPool > 0) return;
+      ev.stage = 'result';
+      persist();
+      renderEvent();
+    });
+    body.append(done);
   } else {
     const result = el('div', 'event-result');
     result.innerHTML = `<strong>${ev.message}</strong>
@@ -1100,17 +1130,30 @@ function renderRest(): void {
     list.append(train, upgrade);
     body.append(list);
   } else if (stage === 'pickCharacter') {
-    body.append(el('p', 'event-hint', '选择一名角色获得 1 点经验：'));
-    const list = el('div', 'event-chars');
+    body.append(el('p', 'event-hint', '选择一名角色获得 1 点经验；经验达到门槛会自动升级。'));
+    const list = el('div', 'exp-list rest-exp-list');
     for (const charId of state.characterIds) {
       const char = charById.get(charId);
       if (!char) continue;
       const exp = state.charExp[charId] ?? 0;
-      const button = el('button', 'event-card') as HTMLButtonElement;
+      const level = levelForExp(exp);
+      const need = expToNextLevel(exp);
+      const nextLevel = level >= 3
+        ? '已满级'
+        : level === 0
+          ? '升到 Lv1：解锁被动，基础表演分 +1'
+          : `升到 Lv${level + 1}：基础表演分 +1`;
+      const button = el('button', 'exp-row rest-exp-row') as HTMLButtonElement;
       button.type = 'button';
-      button.disabled = exp >= 6;
-      button.innerHTML = `<strong>${char.displayName}</strong>
-        <small>Lv${levelForExp(exp)} · 经验 ${exp} / 6</small>`;
+      button.disabled = need === 0;
+      button.innerHTML = `<span class="exp-name"><b>${char.displayName}</b>
+          <small class="exp-passive">${char.passive.text}</small>
+          <small class="exp-next">${nextLevel}</small></span>
+        <span class="exp-level">Lv${level}</span>
+        <span class="exp-progress">${
+          need === 0 ? '已满级' : `<span class="exp-bar"><i style="width:${Math.min(100, (exp / (exp + need)) * 100)}%"></i></span>${exp}/${exp + need}`
+        }</span>
+        <span class="exp-plus">${need === 0 ? 'MAX' : '+1'}</span>`;
       button.addEventListener('click', () => {
         const result = resolveRestCharacter(state, charId);
         if (!result.ok) return toast(result.error ?? '无法选择');
@@ -2274,7 +2317,11 @@ function animateTurnSettlement(breakdown: ScoreBreakdown, beforeTotal: number, d
   runCharacters(0);
 }
 
-function buildExpPanel(run: RunState, characterIds: readonly string[]): HTMLElement {
+function buildExpPanel(
+  run: RunState,
+  characterIds: readonly string[],
+  onChange?: () => void,
+): HTMLElement {
   const section = el('section', 'exp-panel');
   const head = el('div', 'exp-head');
   head.innerHTML = `<h2>经验分配</h2><span>剩余经验 <strong>${run.expPool}</strong></span>`;
@@ -2316,7 +2363,8 @@ function buildExpPanel(run: RunState, characterIds: readonly string[]): HTMLElem
         const levelAfter = levelForExp(run.charExp[charId] ?? 0);
         if (levelAfter > levelBefore) toast(`${char.displayName} 升到 Lv${levelAfter}`);
         persist();
-        if (run.phase === 'map') renderMap();
+        if (onChange) onChange();
+        else if (run.phase === 'map') renderMap();
         else renderReward();
       }
     });

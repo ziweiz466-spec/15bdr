@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { content } from '../src/content';
-import { createRun } from '../src/game/run/run';
+import { allocateExp, createRun } from '../src/game/run/run';
 import {
   chooseEventOption,
   closeEvent,
   currentEvent,
   eventDef,
   resolveEventCard,
-  resolveEventCharacter,
   resolveEventRemove,
 } from '../src/game/run/events';
 import type { MapNode } from '../src/game/run/map';
@@ -80,15 +79,33 @@ describe('第一章事件', () => {
     expect(state.event?.stage).toBe('result');
   });
 
-  it('临时特训：选择角色获得 1 点经验并升到 Lv1', () => {
+  it('临时特训：进入经验分配，1 点经验可分配', () => {
     const state = run();
     enter(state, 'event-training');
     expect(chooseEventOption(state, 'focus').ok).toBe(true);
-    expect(state.event?.stage).toBe('pickCharacter');
+    expect(state.event?.stage).toBe('allocate');
+    expect(state.expPool).toBe(1);
     const charId = state.characterIds[0]!;
-    expect(resolveEventCharacter(state, charId).ok).toBe(true);
+    expect(allocateExp(state, charId).ok).toBe(true);
     expect(state.charExp[charId]).toBe(1);
     expect(state.levels[charId]).toBe(1);
+    expect(state.expPool).toBe(0);
+  });
+
+  it('临时特训：专业指导给 2 点经验，可分给两名角色', () => {
+    const state = run();
+    state.gold = 30;
+    enter(state, 'event-training');
+    expect(chooseEventOption(state, 'group').ok).toBe(true);
+    expect(state.event?.stage).toBe('allocate');
+    expect(state.expPool).toBe(2);
+    const [a, b] = state.characterIds;
+    expect(allocateExp(state, a!).ok).toBe(true);
+    expect(allocateExp(state, b!).ok).toBe(true);
+    expect(state.charExp[a!]).toBe(1);
+    expect(state.charExp[b!]).toBe(1);
+    expect(state.expPool).toBe(0);
+    expect(state.gold).toBe(10);
   });
 
   it('可疑的演出邀约：支付 15 获得 60，净赚 45', () => {

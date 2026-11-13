@@ -69,7 +69,9 @@ export function chooseEventOption(
         break;
       }
       case 'grantExp': {
-        run.event.stage = 'pickCharacter';
+        run.expPool += effect.amount;
+        run.event.stage = 'allocate';
+        run.event.message = `获得 ${effect.amount} 点经验，请分配给队员。`;
         return { ok: true };
       }
       case 'addCard': {

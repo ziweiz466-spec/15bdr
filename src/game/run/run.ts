@@ -224,8 +224,8 @@ export function allocateExp(
   charId: string,
   amount = 1,
 ): { ok: boolean; error?: string } {
-  if (run.phase !== 'reward' && run.phase !== 'map') {
-    return { ok: false, error: '只能在路线或奖励界面分配经验' };
+  if (run.phase !== 'reward' && run.phase !== 'map' && run.phase !== 'event') {
+    return { ok: false, error: '只能在路线、奖励或事件界面分配经验' };
   }
   if (amount <= 0) return { ok: false, error: '经验数量必须大于 0' };
   if (!charactersByIds(run.characterIds).some((char) => char.id === charId)) {

@@ -365,6 +365,8 @@ try {
   await delay(260);
   await restPage.screenshot({ path: 'artifacts/ui-rest.png' });
   await restPage.getByRole('button', { name: '成员特训' }).click();
+  await delay(220);
+  await restPage.screenshot({ path: 'artifacts/ui-rest-train.png' });
   await restPage.locator('.rest-main').getByRole('button').first().click();
   await delay(200);
 
@@ -382,6 +384,23 @@ try {
   await upPage.screenshot({ path: 'artifacts/ui-upgrade-confirm.png' });
   await upPage.getByRole('button', { name: '取消' }).click();
   await upPage.close();
+
+  const eventContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const eventPage = await eventContext.newPage();
+  await eventPage.goto(URL + '?scene=event');
+  await eventPage.locator('.event-screen').waitFor();
+  await eventPage.getByRole('button', { name: '专业指导' }).click();
+  await eventPage.locator('.exp-panel').waitFor();
+  await delay(200);
+  await eventPage.locator('.exp-plus').nth(0).click();
+  await delay(120);
+  await eventPage.locator('.exp-plus').nth(1).click();
+  await delay(120);
+  check((await eventPage.locator('.exp-head').innerText()).includes('0'), '两点经验应分配完');
+  await eventPage.screenshot({ path: 'artifacts/ui-event-exp.png' });
+  await eventPage.getByRole('button', { name: '完成分配' }).click();
+  await eventPage.locator('.event-result').waitFor();
+  await eventPage.close();
 
   console.log('UI 交互验证通过：组队 → 路线图 → 战斗、后台费用支付、抽牌后弃牌、刷新续玩、结算；奖励三选一与经验分配；商店购买与移除；休整页三栏与特训。');
   console.log('截图：artifacts/ui-battle.png、ui-settlement.png、ui-reward.png、ui-map.png、ui-shop.png、ui-rest.png');

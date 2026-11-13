@@ -8,7 +8,7 @@ import type { MapNode } from './map';
 
 export type RunPhase = 'map' | 'battle' | 'reward' | 'event' | 'rest' | 'shop' | 'won' | 'lost';
 
-export type EventStage = 'choice' | 'pickCard' | 'pickCharacter' | 'pickRemove' | 'result';
+export type EventStage = 'choice' | 'pickCard' | 'pickCharacter' | 'pickRemove' | 'allocate' | 'result';
 
 export type RestStage = 'choice' | 'pickCharacter' | 'pickCard' | 'result';
 
