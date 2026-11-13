@@ -2156,3 +2156,6 @@ p {
 .settle-effect em { font-style: normal; color: var(--gold); }
 .settle-effect-empty { margin: 0; color: var(--muted); font-size: 11px; }
 
+.char-card { position: relative; }
+.char-settle-tip { position: absolute; left: 10px; right: 10px; bottom: 46px; text-align: center; padding: 4px 8px; border-radius: 999px; background: rgba(20,26,36,0.92); border: 1px solid rgba(233,187,98,0.5); color: var(--gold); font-size: 11px; z-index: 3; }
+.score-strip > * { position: relative; }

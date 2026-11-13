@@ -1945,7 +1945,10 @@ function animateTurnSettlement(breakdown: ScoreBreakdown, beforeTotal: number, d
   const characters = [...document.querySelectorAll<HTMLElement>('.char-card')];
   const per = breakdown.perCharacter;
   const step = animSpeed === 'turbo' ? 0 : animSpeed === 'fast' ? 110 : 220;
-  const clearActive = () => document.querySelector('.char-card.active')?.classList.remove('active');
+  const clearActive = () => {
+    document.querySelectorAll('.char-settle-tip').forEach((node) => node.remove());
+    document.querySelector('.char-card.active')?.classList.remove('active');
+  };
   const runCharacters = (index: number): void => {
     if (index >= per.length) {
       clearActive();
@@ -1954,7 +1957,14 @@ function animateTurnSettlement(breakdown: ScoreBreakdown, beforeTotal: number, d
     }
     const entry = per[index]!;
     clearActive();
-    document.querySelector(`.char-card[data-char="${entry.characterId}"]`)?.classList.add('active');
+    const cardNode = document.querySelector<HTMLElement>(`.char-card[data-char="${entry.characterId}"]`);
+    cardNode?.classList.add('active');
+    if (cardNode) {
+      const ch = character(entry.characterId);
+      const passiveFired = (combat?.lastEvents ?? []).some((event) => event.source === ch.displayName);
+      const tip = el('span', 'char-settle-tip', `+${entry.baseScore} 基础分${passiveFired ? ' · 被动触发' : ''}`);
+      cardNode.append(tip);
+    }
     window.setTimeout(() => runCharacters(index + 1), step);
   };
   const startNumbers = (): void => {
