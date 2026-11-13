@@ -145,11 +145,11 @@ describe('第一幕内容规模', () => {
     for (const enemy of content.enemies) expect(enemy.turnLimit).toBe(6);
   });
 
-  it('奖励卡池为普通 6 + 罕见 6，且都带 rewardPool', () => {
+  it('奖励卡池为普通 7 + 罕见 10，且都带 rewardPool', () => {
     const common = content.cards.filter((card) => card.rewardPool === 'common');
     const rare = content.cards.filter((card) => card.rewardPool === 'rare');
-    expect(common).toHaveLength(6);
-    expect(rare).toHaveLength(6);
+    expect(common).toHaveLength(7);
+    expect(rare).toHaveLength(10);
     expect(common.every((card) => card.rarity === 'common')).toBe(true);
     expect(rare.every((card) => card.rarity === 'uncommon')).toBe(true);
   });

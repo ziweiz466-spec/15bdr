@@ -942,5 +942,153 @@
       }
     ],
     "text": "将 1 张其他手牌置入后台。"
+  },
+  {
+    "id": "card-reward-press",
+    "name": "压轴重击",
+    "color": "red",
+    "rarity": "uncommon",
+    "rewardPool": "rare",
+    "text": "本次演奏 +18 固定分数；若本回合已打出至少 3 张牌，额外 +8。",
+    "effects": [
+      {
+        "kind": "score",
+        "amount": 18
+      },
+      {
+        "kind": "score",
+        "amount": 8,
+        "when": {
+          "kind": "cardsPlayedAtLeast",
+          "count": 3
+        }
+      }
+    ],
+    "cost": {
+      "kind": "none"
+    }
+  },
+  {
+    "id": "card-reward-loop-swap",
+    "name": "循环换位",
+    "color": "blue",
+    "rarity": "common",
+    "rewardPool": "common",
+    "text": "解放后台顶部 1 张牌；抽 1 张牌；若本回合解放过后台牌，额外抽 1 张。",
+    "effects": [
+      {
+        "kind": "releaseBackstage",
+        "count": 1
+      },
+      {
+        "kind": "draw",
+        "count": 1
+      },
+      {
+        "kind": "draw",
+        "count": 1,
+        "when": {
+          "kind": "releasedThisPlay"
+        }
+      }
+    ],
+    "cost": {
+      "kind": "none"
+    }
+  },
+  {
+    "id": "card-reward-curtain",
+    "name": "谢幕重音",
+    "color": "red",
+    "rarity": "uncommon",
+    "rewardPool": "rare",
+    "text": "本次演奏 +14 固定分数；若本回合打出过红色卡牌，额外 +8；打出过黄色卡牌，再 +8。",
+    "effects": [
+      {
+        "kind": "score",
+        "amount": 14
+      },
+      {
+        "kind": "score",
+        "amount": 8,
+        "when": {
+          "kind": "colorPlayed",
+          "color": "red"
+        }
+      },
+      {
+        "kind": "score",
+        "amount": 8,
+        "when": {
+          "kind": "colorPlayed",
+          "color": "yellow"
+        }
+      }
+    ],
+    "cost": {
+      "kind": "none"
+    }
+  },
+  {
+    "id": "card-reward-conductor",
+    "name": "指挥调度",
+    "color": "blue",
+    "rarity": "uncommon",
+    "rewardPool": "rare",
+    "text": "抽 3 张牌；将 1 张手牌置入后台；若本回合有牌进入后台，基础倍率 +0.2。",
+    "effects": [
+      {
+        "kind": "draw",
+        "count": 3
+      },
+      {
+        "kind": "moveToBackstage",
+        "count": 1
+      },
+      {
+        "kind": "baseMult",
+        "amount": 0.2,
+        "when": {
+          "kind": "movedToBackstageThisPlay"
+        }
+      }
+    ],
+    "cost": {
+      "kind": "none"
+    }
+  },
+  {
+    "id": "card-reward-finale",
+    "name": "终曲和鸣",
+    "color": "yellow",
+    "rarity": "uncommon",
+    "rewardPool": "rare",
+    "text": "本次演奏获得独立倍率 ×1.4；若本回合打出过红色和蓝色卡牌，额外 ×1.3。",
+    "effects": [
+      {
+        "kind": "mult",
+        "amount": 1.4
+      },
+      {
+        "kind": "mult",
+        "amount": 1.3,
+        "when": {
+          "kind": "all",
+          "of": [
+            {
+              "kind": "colorPlayed",
+              "color": "red"
+            },
+            {
+              "kind": "colorPlayed",
+              "color": "blue"
+            }
+          ]
+        }
+      }
+    ],
+    "cost": {
+      "kind": "none"
+    }
   }
 ]
