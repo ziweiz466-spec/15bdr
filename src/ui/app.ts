@@ -232,6 +232,23 @@ export function mountApp(container: HTMLElement): void {
 
 /** ---- 主菜单 ---- */
 
+/** 全局遗物条：主要场景右上角的简要展示。 */
+function relicStrip(state: RunState): HTMLElement {
+  const strip = el('div', 'relic-strip');
+  if (state.relics.length === 0) {
+    strip.innerHTML = '<span class="relic-empty">本局尚无遗物</span>';
+    return strip;
+  }
+  for (const id of state.relics) {
+    const relic = content.relics.find((entry) => entry.id === id);
+    const chip = el('span', 'relic-chip');
+    chip.textContent = relic?.name ?? id;
+    chip.title = relic ? `${relic.name}：${relic.text}` : id;
+    strip.append(chip);
+  }
+  return strip;
+}
+
 function renderMenu(): void {
   root.innerHTML = '';
   const wrap = el('main', 'menu-screen');
@@ -560,6 +577,7 @@ function renderMap(): void {
       <button type="button" class="secondary" data-action="settings">设置</button>
     </div>
   `;
+  top.querySelector('.map-header-actions')?.prepend(relicStrip(state));
   top.querySelector<HTMLButtonElement>('[data-action="menu"]')?.addEventListener('click', () => renderMenu());
   top.querySelector<HTMLButtonElement>('[data-action="settings"]')?.addEventListener('click', () => renderSettings(true));
 
@@ -837,6 +855,7 @@ function renderEvent(): void {
   top.innerHTML = `<div><p class="eyebrow">第一幕 · 巡演途中</p><h1>${def.title}</h1></div>
     <div class="event-wallet"><span>金币</span><strong>${state.gold}</strong></div>`;
   screen.append(top);
+  screen.append(relicStrip(state));
 
   const panel = el('div', 'event-panel');
   const head = el('div', 'event-head');
@@ -1197,6 +1216,7 @@ function renderShop(): void {
   });
   top.append(leave);
   screen.append(top);
+  screen.append(relicStrip(state));
 
   const panel = el('div', 'shop-panel');
 
@@ -1902,6 +1922,7 @@ function renderReward(): void {
     }</p>
   `;
 
+  wrap.append(relicStrip(run));
   wrap.append(buildExpPanel(run, run.characterIds));
 
   const ready = run.expPool === 0;
