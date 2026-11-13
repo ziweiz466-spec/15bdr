@@ -6,17 +6,31 @@
     "displayName": "第一队 A",
     "price": 4,
     "baseScore": 10,
-    "attrs": { "red": 5, "yellow": 3, "blue": 2 },
+    "attrs": {
+      "red": 5,
+      "yellow": 3,
+      "blue": 2
+    },
     "passive": {
       "id": "passive-b1-a",
-      "trigger": "firstCardOfColorPlayed",
-      "color": "red",
-      "oncePerTurn": true,
-      "effects": [{ "kind": "score", "amount": 2 }],
-      "text": "每回合首次打出红色卡牌时，本次演奏 +2 固定分数。"
+      "trigger": "onScoreSettlement",
+      "effects": [
+        {
+          "kind": "growCharacterScore",
+          "amount": 1,
+          "target": "self",
+          "when": {
+            "kind": "cardsPlayedAtLeast",
+            "count": 3
+          }
+        }
+      ],
+      "text": "持续演奏：每回合演奏结算后，若本回合打出至少 3 张牌，自己基础表演分 +1（本场战斗）。"
     },
     "uniqueCardId": "card-b1-a",
-    "extraCommonCardIds": ["card-basic-play"]
+    "extraCommonCardIds": [
+      "card-basic-play"
+    ]
   },
   {
     "id": "b1-b",
@@ -25,13 +39,23 @@
     "displayName": "第一队 B",
     "price": 3,
     "baseScore": 8,
-    "attrs": { "red": 2, "yellow": 5, "blue": 3 },
+    "attrs": {
+      "red": 2,
+      "yellow": 5,
+      "blue": 3
+    },
     "passive": {
       "id": "passive-b1-b",
-      "trigger": "firstMultiplierGain",
+      "trigger": "firstCardOfColorPlayed",
+      "color": "red",
       "oncePerTurn": true,
-      "effects": [{ "kind": "mult", "amount": 1.1 }],
-      "text": "每回合首次获得倍率提升时，额外获得 ×1.1 独立乘区（归类待用户确认）。"
+      "effects": [
+        {
+          "kind": "growPlayedCardScore",
+          "amount": 2
+        }
+      ],
+      "text": "红色打磨：每回合首次打出红色卡牌时，该卡牌本场战斗以后每次打出额外 +2 固定分。"
     },
     "uniqueCardId": "card-b1-b",
     "extraCommonCardIds": []
@@ -43,14 +67,24 @@
     "displayName": "第一队 C",
     "price": 3,
     "baseScore": 8,
-    "attrs": { "red": 4, "yellow": 3, "blue": 3 },
+    "attrs": {
+      "red": 4,
+      "yellow": 3,
+      "blue": 3
+    },
     "passive": {
       "id": "passive-b1-c",
-      "trigger": "onScoreSettlement",
+      "trigger": "firstCardOfColorPlayed",
+      "color": "yellow",
+      "oncePerTurn": true,
       "effects": [
-        { "kind": "score", "amount": 3, "when": { "kind": "colorPlayed", "color": "yellow" } }
+        {
+          "kind": "growCharacterScore",
+          "amount": 1,
+          "target": "self"
+        }
       ],
-      "text": "演奏结算时，若本回合打出过至少 1 张黄色卡牌，本次演奏 +3 固定分数。"
+      "text": "黄色积累：每回合首次打出黄色卡牌时，自己基础表演分 +1（本场战斗）。"
     },
     "uniqueCardId": "card-b1-c",
     "extraCommonCardIds": []
@@ -62,13 +96,22 @@
     "displayName": "第一队 D",
     "price": 3,
     "baseScore": 8,
-    "attrs": { "red": 3, "yellow": 2, "blue": 5 },
+    "attrs": {
+      "red": 3,
+      "yellow": 2,
+      "blue": 5
+    },
     "passive": {
       "id": "passive-b1-d",
       "trigger": "firstCardToBackstage",
       "oncePerTurn": true,
-      "effects": [{ "kind": "draw", "count": 1 }],
-      "text": "每回合首次有卡牌进入后台时，抽 1 张牌。"
+      "effects": [
+        {
+          "kind": "growHandCardScore",
+          "amount": 2
+        }
+      ],
+      "text": "后台练习：每回合首次有卡牌进入后台时，一张手牌本场战斗以后每次打出额外 +2 固定分。"
     },
     "uniqueCardId": "card-b1-d",
     "extraCommonCardIds": []
@@ -80,14 +123,28 @@
     "displayName": "第一队 E",
     "price": 2,
     "baseScore": 6,
-    "attrs": { "red": 3, "yellow": 3, "blue": 4 },
+    "attrs": {
+      "red": 3,
+      "yellow": 3,
+      "blue": 4
+    },
     "passive": {
       "id": "passive-b1-e",
-      "trigger": "firstCardNotOfColorPlayed",
+      "trigger": "firstCardOfColorPlayed",
       "color": "blue",
       "oncePerTurn": true,
-      "effects": [{ "kind": "score", "amount": 2 }],
-      "text": "每回合首次打出蓝色以外的卡牌时，本次演奏 +2 固定分数。"
+      "effects": [
+        {
+          "kind": "growCharacterScore",
+          "amount": 1,
+          "target": "self",
+          "when": {
+            "kind": "drewAtLeast",
+            "count": 1
+          }
+        }
+      ],
+      "text": "蓝色熟练：每回合首次打出蓝色卡牌时，若本回合曾抽过牌，自己基础表演分 +1（本场战斗）。"
     },
     "uniqueCardId": "card-b1-e",
     "extraCommonCardIds": []
@@ -99,17 +156,31 @@
     "displayName": "第二队 A",
     "price": 5,
     "baseScore": 12,
-    "attrs": { "red": 3, "yellow": 5, "blue": 2 },
+    "attrs": {
+      "red": 3,
+      "yellow": 5,
+      "blue": 2
+    },
     "passive": {
       "id": "passive-b2-a",
       "trigger": "onScoreSettlement",
       "effects": [
-        { "kind": "mult", "amount": 1.2, "when": { "kind": "cardsPlayedAtLeast", "count": 3 } }
+        {
+          "kind": "mult",
+          "amount": 1.5,
+          "when": {
+            "kind": "backstageLeftAtLeast",
+            "count": 1
+          }
+        }
       ],
-      "text": "演奏结算时，若本回合打出至少 3 张卡牌，本次演奏获得独立倍率 ×1.2。"
+      "text": "后台共鸣：演奏结算时，若本回合至少 1 张牌从后台取回手牌，本次演奏 ×1.5。"
     },
     "uniqueCardId": "card-b2-a",
-    "extraCommonCardIds": ["card-b2-extra-accent", "card-b2-extra-prep"]
+    "extraCommonCardIds": [
+      "card-b2-extra-accent",
+      "card-b2-extra-prep"
+    ]
   },
   {
     "id": "b2-b",
@@ -118,13 +189,22 @@
     "displayName": "第二队 B",
     "price": 3,
     "baseScore": 8,
-    "attrs": { "red": 2, "yellow": 4, "blue": 4 },
+    "attrs": {
+      "red": 2,
+      "yellow": 4,
+      "blue": 4
+    },
     "passive": {
       "id": "passive-b2-b",
-      "trigger": "firstCardToBackstage",
+      "trigger": "firstBackstageLeave",
       "oncePerTurn": true,
-      "effects": [{ "kind": "nextCardBaseMult", "amount": 0.2, "color": "yellow" }],
-      "text": "每回合首次有卡牌进入后台时激活；此后第一张黄色卡牌使基础倍率额外 +0.2。"
+      "effects": [
+        {
+          "kind": "baseMult",
+          "amount": 0.3
+        }
+      ],
+      "text": "蓄势：每回合首次取回后台顶部卡牌时，本次演奏倍率 +0.3。"
     },
     "uniqueCardId": "card-b2-b",
     "extraCommonCardIds": []
@@ -136,18 +216,22 @@
     "displayName": "第二队 C",
     "price": 3,
     "baseScore": 8,
-    "attrs": { "red": 4, "yellow": 3, "blue": 3 },
+    "attrs": {
+      "red": 4,
+      "yellow": 3,
+      "blue": 3
+    },
     "passive": {
       "id": "passive-b2-c",
-      "trigger": "onScoreSettlement",
+      "trigger": "firstBackstageLeave",
+      "oncePerTurn": true,
       "effects": [
         {
           "kind": "score",
-          "amount": 10,
-          "when": { "kind": "colorPlayedAtLeast", "color": "yellow", "count": 2 }
+          "amount": 8
         }
       ],
-      "text": "演奏结算时，若本回合打出至少 2 张黄色卡牌，本次演奏 +10 固定分。"
+      "text": "解放：每回合首次解放后台顶部卡牌时，本次演奏 +8 固定分。"
     },
     "uniqueCardId": "card-b2-c",
     "extraCommonCardIds": []
@@ -159,13 +243,34 @@
     "displayName": "第二队 D",
     "price": 2,
     "baseScore": 6,
-    "attrs": { "red": 3, "yellow": 2, "blue": 5 },
+    "attrs": {
+      "red": 3,
+      "yellow": 2,
+      "blue": 5
+    },
     "passive": {
       "id": "passive-b2-d",
-      "trigger": "firstCardToBackstage",
-      "oncePerTurn": true,
-      "effects": [{ "kind": "score", "amount": 3 }],
-      "text": "每回合首次有卡牌进入后台时，本次演奏 +3 固定分。"
+      "trigger": "onScoreSettlement",
+      "effects": [
+        {
+          "kind": "mult",
+          "amount": 1.4,
+          "when": {
+            "kind": "all",
+            "of": [
+              {
+                "kind": "backstageEnteredAtLeast",
+                "count": 2
+              },
+              {
+                "kind": "backstageLeftAtLeast",
+                "count": 1
+              }
+            ]
+          }
+        }
+      ],
+      "text": "资源转换：演奏结算时，若本回合至少 2 张牌进入后台且至少 1 张离开后台，本次演奏 ×1.4。"
     },
     "uniqueCardId": "card-b2-d",
     "extraCommonCardIds": []
@@ -177,14 +282,22 @@
     "displayName": "第二队 E",
     "price": 2,
     "baseScore": 6,
-    "attrs": { "red": 4, "yellow": 3, "blue": 3 },
+    "attrs": {
+      "red": 4,
+      "yellow": 3,
+      "blue": 3
+    },
     "passive": {
       "id": "passive-b2-e",
-      "trigger": "onScoreSettlement",
+      "trigger": "firstBackstageLeave",
+      "oncePerTurn": true,
       "effects": [
-        { "kind": "mult", "amount": 1.15, "when": { "kind": "backstageEnteredAtLeast", "count": 2 } }
+        {
+          "kind": "nextCardMult",
+          "factor": 1.2
+        }
       ],
-      "text": "演奏结算时，若本回合有至少 2 张卡牌进入后台，获得独立倍率 ×1.15。"
+      "text": "最后一击：每回合首次解放后台顶部卡牌后，下一张打出的牌使本次演奏 ×1.2。"
     },
     "uniqueCardId": "card-b2-e",
     "extraCommonCardIds": []
@@ -196,16 +309,31 @@
     "displayName": "第三队 A",
     "price": 4,
     "baseScore": 10,
-    "attrs": { "red": 2, "yellow": 3, "blue": 5 },
+    "attrs": {
+      "red": 2,
+      "yellow": 3,
+      "blue": 5
+    },
     "passive": {
       "id": "passive-b3-a",
       "trigger": "firstDraw",
-      "oncePerTurn": true,
-      "effects": [{ "kind": "draw", "count": 1 }],
-      "text": "每回合首次抽牌时，额外抽 1 张牌（含回合开始的抽牌）。"
+      "effects": [
+        {
+          "kind": "draw",
+          "count": 1,
+          "when": {
+            "kind": "handAtMost",
+            "count": 4
+          }
+        }
+      ],
+      "text": "快速进入状态：每回合抽牌阶段结束时，若手牌少于 5 张，额外抽 1 张。",
+      "oncePerTurn": true
     },
     "uniqueCardId": "card-b3-a",
-    "extraCommonCardIds": ["card-b3-extra-recycle"]
+    "extraCommonCardIds": [
+      "card-b3-extra-recycle"
+    ]
   },
   {
     "id": "b3-b",
@@ -214,13 +342,27 @@
     "displayName": "第三队 B",
     "price": 3,
     "baseScore": 8,
-    "attrs": { "red": 3, "yellow": 3, "blue": 4 },
+    "attrs": {
+      "red": 3,
+      "yellow": 3,
+      "blue": 4
+    },
     "passive": {
       "id": "passive-b3-b",
-      "trigger": "firstCardToBackstage",
+      "trigger": "firstCardOfColorPlayed",
+      "color": "blue",
       "oncePerTurn": true,
-      "effects": [{ "kind": "score", "amount": 5 }],
-      "text": "每回合首次将卡牌置入后台时，本次演奏 +5 固定分。"
+      "effects": [
+        {
+          "kind": "draw",
+          "count": 2
+        },
+        {
+          "kind": "discard",
+          "count": 1
+        }
+      ],
+      "text": "蓝色调度：每回合首次打出蓝色卡牌时，抽 2 张，然后弃 1 张手牌。"
     },
     "uniqueCardId": "card-b3-b",
     "extraCommonCardIds": []
@@ -232,13 +374,22 @@
     "displayName": "第三队 C",
     "price": 3,
     "baseScore": 8,
-    "attrs": { "red": 3, "yellow": 4, "blue": 3 },
+    "attrs": {
+      "red": 3,
+      "yellow": 4,
+      "blue": 3
+    },
     "passive": {
       "id": "passive-b3-c",
       "trigger": "firstDiscard",
       "oncePerTurn": true,
-      "effects": [{ "kind": "draw", "count": 1 }],
-      "text": "每回合首次弃掉手牌时，抽 1 张牌；不含回合结束的手牌清理。"
+      "effects": [
+        {
+          "kind": "draw",
+          "count": 1
+        }
+      ],
+      "text": "弃牌利用：每回合首次因卡牌效果弃掉手牌时，抽 1 张。"
     },
     "uniqueCardId": "card-b3-c",
     "extraCommonCardIds": []
@@ -250,13 +401,22 @@
     "displayName": "第三队 D",
     "price": 3,
     "baseScore": 8,
-    "attrs": { "red": 4, "yellow": 2, "blue": 4 },
+    "attrs": {
+      "red": 4,
+      "yellow": 2,
+      "blue": 4
+    },
     "passive": {
       "id": "passive-b3-d",
-      "trigger": "firstBackstageLeave",
+      "trigger": "firstCardToBackstage",
       "oncePerTurn": true,
-      "effects": [{ "kind": "mult", "amount": 1.2 }],
-      "text": "每回合首次从后台解放卡牌时，本次演奏获得独立倍率 ×1.2。"
+      "effects": [
+        {
+          "kind": "draw",
+          "count": 1
+        }
+      ],
+      "text": "后台周转：每回合首次有卡牌进入后台时，抽 1 张。"
     },
     "uniqueCardId": "card-b3-d",
     "extraCommonCardIds": []
@@ -268,14 +428,22 @@
     "displayName": "第三队 E",
     "price": 2,
     "baseScore": 6,
-    "attrs": { "red": 4, "yellow": 3, "blue": 3 },
+    "attrs": {
+      "red": 4,
+      "yellow": 3,
+      "blue": 3
+    },
     "passive": {
       "id": "passive-b3-e",
-      "trigger": "onScoreSettlement",
+      "trigger": "thirdCardPlayed",
+      "oncePerTurn": true,
       "effects": [
-        { "kind": "score", "amount": 6, "when": { "kind": "backstageEnteredAtLeast", "count": 2 } }
+        {
+          "kind": "discardToDrawTop",
+          "count": 1
+        }
       ],
-      "text": "演奏结算时，若本回合至少有 2 张卡牌进入后台，本次演奏 +6 固定分。"
+      "text": "重新组织：每回合首次打出第 3 张卡牌时，将弃牌堆顶 1 张放回抽牌堆顶。"
     },
     "uniqueCardId": "card-b3-e",
     "extraCommonCardIds": []
@@ -287,17 +455,27 @@
     "displayName": "第四队 A",
     "price": 4,
     "baseScore": 10,
-    "attrs": { "red": 4, "yellow": 4, "blue": 2 },
+    "attrs": {
+      "red": 4,
+      "yellow": 4,
+      "blue": 2
+    },
     "passive": {
       "id": "passive-b4-a",
-      "trigger": "firstCardOfColorPlayed",
-      "color": "yellow",
-      "oncePerTurn": true,
-      "effects": [{ "kind": "mult", "amount": 1.15 }],
-      "text": "每回合首次打出黄色卡牌后，本次演奏获得独立倍率 ×1.15。"
+      "trigger": "onScoreSettlement",
+      "effects": [
+        {
+          "kind": "scorePerBackstage",
+          "amount": 2,
+          "cap": 10
+        }
+      ],
+      "text": "后台共鸣：演奏结算时，后台每有 1 张牌，本次演奏 +2 固定分，最多 +10。"
     },
     "uniqueCardId": "card-b4-a",
-    "extraCommonCardIds": ["card-b4-extra-chord"]
+    "extraCommonCardIds": [
+      "card-b4-extra-chord"
+    ]
   },
   {
     "id": "b4-b",
@@ -306,13 +484,25 @@
     "displayName": "第四队 B",
     "price": 3,
     "baseScore": 8,
-    "attrs": { "red": 3, "yellow": 4, "blue": 3 },
+    "attrs": {
+      "red": 3,
+      "yellow": 4,
+      "blue": 3
+    },
     "passive": {
       "id": "passive-b4-b",
-      "trigger": "firstColorSwitch",
-      "oncePerTurn": true,
-      "effects": [{ "kind": "score", "amount": 6 }],
-      "text": "每回合首次连续打出两种不同颜色的卡牌时，本次演奏 +6 固定分。"
+      "trigger": "onScoreSettlement",
+      "effects": [
+        {
+          "kind": "baseMult",
+          "amount": 0.2,
+          "when": {
+            "kind": "backstageAtLeast",
+            "count": 3
+          }
+        }
+      ],
+      "text": "后台积蓄：演奏结算时，若后台至少有 3 张牌，本次演奏倍率 +0.2。"
     },
     "uniqueCardId": "card-b4-b",
     "extraCommonCardIds": []
@@ -324,14 +514,24 @@
     "displayName": "第四队 C",
     "price": 3,
     "baseScore": 8,
-    "attrs": { "red": 2, "yellow": 4, "blue": 4 },
+    "attrs": {
+      "red": 2,
+      "yellow": 4,
+      "blue": 4
+    },
     "passive": {
       "id": "passive-b4-c",
-      "trigger": "firstCardOfColorPlayed",
-      "color": "blue",
-      "oncePerTurn": true,
-      "effects": [{ "kind": "nextCardScore", "amount": 4, "colors": ["red", "yellow"] }],
-      "text": "每回合首次打出蓝色卡牌后，本回合下一张红色或黄色卡牌额外 +4 固定分。"
+      "trigger": "onScoreSettlement",
+      "effects": [
+        {
+          "kind": "score",
+          "amount": 8,
+          "when": {
+            "kind": "backstageHasAllColors"
+          }
+        }
+      ],
+      "text": "色彩储备：演奏结算时，若后台有红、黄、蓝三种颜色的卡牌，本次演奏 +8 固定分。"
     },
     "uniqueCardId": "card-b4-c",
     "extraCommonCardIds": []
@@ -343,14 +543,25 @@
     "displayName": "第四队 D",
     "price": 3,
     "baseScore": 8,
-    "attrs": { "red": 4, "yellow": 2, "blue": 4 },
+    "attrs": {
+      "red": 4,
+      "yellow": 2,
+      "blue": 4
+    },
     "passive": {
       "id": "passive-b4-d",
-      "trigger": "firstCardOfColorPlayed",
-      "color": "red",
-      "oncePerTurn": true,
-      "effects": [{ "kind": "nextCardBaseMult", "amount": 0.2, "color": "yellow" }],
-      "text": "每回合首次打出红色卡牌后，本回合下一张黄色卡牌使基础倍率额外 +0.2。"
+      "trigger": "onScoreSettlement",
+      "effects": [
+        {
+          "kind": "mult",
+          "amount": 1.3,
+          "when": {
+            "kind": "backstageTopColor",
+            "color": "yellow"
+          }
+        }
+      ],
+      "text": "顶部优势：演奏结算时，若后台顶部卡牌为黄色，本次演奏 ×1.3。"
     },
     "uniqueCardId": "card-b4-d",
     "extraCommonCardIds": []
@@ -362,14 +573,25 @@
     "displayName": "第四队 E",
     "price": 2,
     "baseScore": 6,
-    "attrs": { "red": 3, "yellow": 3, "blue": 4 },
+    "attrs": {
+      "red": 3,
+      "yellow": 3,
+      "blue": 4
+    },
     "passive": {
       "id": "passive-b4-e",
       "trigger": "onScoreSettlement",
       "effects": [
-        { "kind": "mult", "amount": 1.2, "when": { "kind": "colorsPlayedAtLeast", "count": 3 } }
+        {
+          "kind": "nextTurnDraw",
+          "count": 1,
+          "when": {
+            "kind": "backstageAtLeast",
+            "count": 1
+          }
+        }
       ],
-      "text": "演奏结算时，若本回合打出过至少 3 种不同颜色的卡牌，获得独立倍率 ×1.2。"
+      "text": "留存资源：回合结束时，若后台至少有 1 张牌，下回合抽牌阶段额外抽 1 张。"
     },
     "uniqueCardId": "card-b4-e",
     "extraCommonCardIds": []

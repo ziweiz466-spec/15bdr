@@ -24,7 +24,7 @@ function playFirst(state: CombatState): void {
 
 describe('遗物效果', () => {
   it('备用谱架使后台上限 +2', () => {
-    expect(makeState(['relic-spare-stand']).backstageCap).toBe(12);
+    expect(makeState(['relic-spare-stand']).backstageCap).toBe(8);
   });
 
   it('舞台灯光在战斗开始时提供基础倍率 +0.1', () => {
@@ -60,13 +60,10 @@ describe('遗物效果', () => {
   });
 
   it('纪念徽章在胜利时额外给 5 金币', () => {
-    const state = makeState(['relic-badge'], deck('card-basic-boost', 30));
-    let guard = 0;
-    while (state.phase !== 'won' && state.phase !== 'lost' && guard < 12) {
-      while (state.phase === 'player' && state.hand.length > 0) playFirst(state);
-      if (state.phase === 'player') endTurn(state);
-      guard += 1;
-    }
+    const state = makeState(['relic-badge'], deck('card-basic-boost', 5));
+    state.totalScore = 455;
+    playFirst(state);
+    endTurn(state);
     expect(state.phase).toBe('won');
     expect(state.lastReward?.relicGold).toBe(5);
     expect(state.lastReward?.totalGold).toBe(

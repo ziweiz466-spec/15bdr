@@ -90,6 +90,16 @@ export interface CombatState {
   /** 敌人一次性效果已触发标记。 */
   enemyFlags: Record<string, boolean>;
   heroFlags: Record<string, boolean>;
+  /** 本场战斗内由被动永久提高的基础表演分。 */
+  heroBonus: Record<string, number>;
+  /** 本场战斗内由被动永久提高的卡牌固定分（按 uid）。 */
+  cardBonus: Record<string, number>;
+  /** 待生效的"下一张牌独立倍率"。 */
+  nextCardMults: number[];
+  /** 下回合抽牌阶段的额外抽牌。 */
+  nextTurnDraw: number;
+  /** 当前正在打出的卡牌 uid（用于排除"选择一张手牌"时选中自己）。 */
+  playingUid: string | null;
   backstageCap: number;
   /** 可配置规则（默认值可被卡牌/遗物改写）。 */
   drawPerTurn: number;

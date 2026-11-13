@@ -35,6 +35,7 @@ import type {
   BandId,
   CardDef,
   CharacterDef,
+  Color,
   EnemyDef,
 } from '../game/data/types';
 
@@ -604,17 +605,19 @@ function renderBattle(): void {
   for (const c of chars) {
     const cardNode = el('article', 'char-card');
     cardNode.dataset.char = c.id;
+    const level = state.levels[c.id] ?? 0;
+    const affinity = (['red', 'yellow', 'blue'] as Color[]).reduce((best, color) =>
+      c.attrs[color] > c.attrs[best] ? color : best,
+    );
+    const affinityLabel = { red: '表现力', yellow: '节奏感', blue: '协调性' }[affinity];
     cardNode.innerHTML = `
       <div class="char-letter">${c.letter}</div>
       <h3>${c.displayName}</h3>
+      <span class="char-level">Lv${level}</span>
       <div class="char-art" aria-hidden="true"><span>♪</span></div>
-      <p class="char-passive">${c.passive.text}</p>
+      <p class="char-passive${level < 1 ? ' locked' : ''}" title="${c.passive.text}">${level < 1 ? 'Lv1 解锁：' : ''}${c.passive.text}</p>
       <div class="char-score"><span>${baseOf(state, c)}</span><small>基础表演分</small></div>
-      <div class="char-attrs">
-        <span class="attr red" title="表现力">${c.attrs.red}</span>
-        <span class="attr yellow" title="节奏感">${c.attrs.yellow}</span>
-        <span class="attr blue" title="协调性">${c.attrs.blue}</span>
-      </div>
+      <div class="char-affinity ${affinity}" title="能力偏向：${affinityLabel}">${affinityLabel}</div>
     `;
     stage.append(cardNode);
   }
@@ -737,7 +740,7 @@ function renderBattle(): void {
 }
 
 function baseOf(state: CombatState, c: CharacterDef): number {
-  return c.baseScore + (state.levels[c.id] ?? 0);
+  return c.baseScore + (state.levels[c.id] ?? 0) + (state.heroBonus[c.id] ?? 0);
 }
 
 function moveCost(def: CardDef): number {
@@ -962,7 +965,7 @@ function showSettlement(
 
 /** ---- 结果界面 ---- */
 
-/** 奖励界面的经验分配：每点 1 经验，Lv2 需 2、Lv3 需累计 5。 */
+/** 奖励界面的经验分配：Lv0→1 需 1、Lv1→2 需 2、Lv2→3 需 3（累计 1/3/6）。 */
 function buildExpPanel(run: RunState, characterIds: readonly string[]): HTMLElement {
   const section = el('section', 'exp-panel');
   const head = el('div', 'exp-head');
@@ -975,7 +978,7 @@ function buildExpPanel(run: RunState, characterIds: readonly string[]): HTMLElem
     const exp = run.charExp[charId] ?? 0;
     const level = levelForExp(exp);
     const need = expToNextLevel(exp);
-    const target = level >= 3 ? 5 : level === 2 ? 5 : 2;
+    const target = exp + need;
 
     const row = el('div', 'exp-row');
     const label = el('span', 'exp-name', char.displayName);

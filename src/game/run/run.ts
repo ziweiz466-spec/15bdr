@@ -167,22 +167,26 @@ export function chooseReward(run: RunState, cardId: string | null): void {
 export type { RunPhase };
 
 /** 累计经验对应的角色等级（1–3）。 */
+/** 累计经验阈值：Lv0→1 需 1，Lv1→2 需 2，Lv2→3 需 3（累计 1/3/6）。 */
+const LEVEL_THRESHOLDS = [0, 1, 3, 6] as const;
+
 export function levelForExp(exp: number): number {
-  if (exp >= 5) return 3;
-  if (exp >= 2) return 2;
-  return 1;
+  if (exp >= LEVEL_THRESHOLDS[3]) return 3;
+  if (exp >= LEVEL_THRESHOLDS[2]) return 2;
+  if (exp >= LEVEL_THRESHOLDS[1]) return 1;
+  return 0;
 }
 
 /** 距离下一级还需多少经验；已满级返回 0。 */
 export function expToNextLevel(exp: number): number {
-  if (exp >= 5) return 0;
-  if (exp >= 2) return 5 - exp;
-  return 2 - exp;
+  const level = levelForExp(exp);
+  if (level >= 3) return 0;
+  return LEVEL_THRESHOLDS[level + 1]! - exp;
 }
 
 /**
  * 把经验池中的经验分配给角色。
- * `levels` 存的是“基础分加成”（等级 - 1），与战斗引擎一致。
+ * `levels` 存角色实际等级（0–3），战斗引擎按每级 +1 基础分计算。
  */
 export function allocateExp(
   run: RunState,
@@ -197,11 +201,11 @@ export function allocateExp(
     return { ok: false, error: '角色不在当前乐队' };
   }
   const current = run.charExp[charId] ?? 0;
-  if (current >= 5) return { ok: false, error: '该角色已满级' };
+  if (current >= 6) return { ok: false, error: '该角色已满级' };
   if (run.expPool < amount) return { ok: false, error: '经验池不足' };
-  const next = Math.min(5, current + amount);
+  const next = Math.min(6, current + amount);
   run.charExp[charId] = next;
-  run.levels[charId] = levelForExp(next) - 1;
+  run.levels[charId] = levelForExp(next);
   run.expPool -= next - current;
   return { ok: true };
 }

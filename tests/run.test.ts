@@ -30,7 +30,7 @@ describe('单局路线图流程', () => {
     const run = createRun({ seed: 7, bandId: 'b1' });
     expect(run.phase).toBe('map');
     expect(run.layer).toBe(-1);
-    expect(run.deckCardIds).toHaveLength(12);
+    expect(run.deckCardIds).toHaveLength(16);
     expect(run.gold).toBe(0);
     expect(run.relics).toEqual([]);
     expect(availableNodes(run)).toHaveLength(2);
@@ -67,7 +67,7 @@ describe('单局路线图流程', () => {
     chooseReward(run, picked);
     expect(run.phase).toBe('map');
     expect(run.layer).toBe(0);
-    expect(run.deckCardIds).toHaveLength(13);
+    expect(run.deckCardIds).toHaveLength(17);
     expect(run.deckCardIds.at(-1)).toBe(picked);
     expect(availableNodes(run)).toHaveLength(2);
   });
@@ -133,15 +133,15 @@ describe('单局路线图流程', () => {
     expect(allocateExp(run, charId, 1).ok).toBe(true);
     expect(run.expPool).toBe(0);
     expect(run.charExp[charId]).toBe(1);
-    expect(run.levels[charId] ?? 0).toBe(0);
+    expect(run.levels[charId] ?? 0).toBe(1);
     expect(allocateExp(run, charId, 1).ok).toBe(false);
 
     run.expPool = 3;
     expect(allocateExp(run, charId, 1).ok).toBe(true);
     expect(run.charExp[charId]).toBe(2);
     expect(run.levels[charId]).toBe(1);
-    expect(levelForExp(2)).toBe(2);
-    expect(expToNextLevel(2)).toBe(3);
+    expect(levelForExp(2)).toBe(1);
+    expect(expToNextLevel(2)).toBe(1);
 
     chooseReward(run, null);
     const next = availableNodes(run)[0];
@@ -156,8 +156,8 @@ describe('单局路线图流程', () => {
     chooseReward(run, null);
     const charId = content.bands.find((item) => item.id === 'b1')?.characterIds[0] as string;
     run.expPool = 20;
-    expect(allocateExp(run, charId, 5).ok).toBe(true);
-    expect(run.levels[charId]).toBe(2);
+    expect(allocateExp(run, charId, 6).ok).toBe(true);
+    expect(run.levels[charId]).toBe(3);
     expect(allocateExp(run, charId, 1).ok).toBe(false);
     expect(allocateExp(run, 'char-b2-a', 1).ok).toBe(false);
   });

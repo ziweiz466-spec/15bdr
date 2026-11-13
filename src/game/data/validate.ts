@@ -29,6 +29,13 @@ const EFFECT_KINDS = new Set([
   'discardThenDrawSame',
   'nextCardScore',
   'nextCardBaseMult',
+  'nextCardMult',
+  'growCharacterScore',
+  'growPlayedCardScore',
+  'growHandCardScore',
+  'discardToDrawTop',
+  'scorePerBackstage',
+  'nextTurnDraw',
 ]);
 
 const PASSIVE_TRIGGERS = new Set([
@@ -41,6 +48,7 @@ const PASSIVE_TRIGGERS = new Set([
   'firstColorSwitch',
   'firstMultiplierGain',
   'firstCardNotOfColorPlayed',
+  'thirdCardPlayed',
   'onScoreSettlement',
 ]);
 
@@ -59,12 +67,30 @@ function checkCondition(condition: Condition, path: string, issues: ValidationIs
     case 'backstageEnteredAtLeast':
     case 'backstageLeftAtLeast':
     case 'handAtLeast':
+    case 'backstageAtLeast':
+    case 'drewAtLeast':
       if (!isInt(condition.count) || condition.count < 1) {
         issues.push({
           level: 'error',
           code: 'condition/count',
           message: `${path} 的 count 必须是 ≥1 的整数`,
         });
+      }
+      break;
+    case 'handAtMost':
+      if (!isInt(condition.count) || condition.count < 0) {
+        issues.push({
+          level: 'error',
+          code: 'condition/count',
+          message: `${path} 的 count 必须是 ≥0 的整数`,
+        });
+      }
+      break;
+    case 'backstageHasAllColors':
+      break;
+    case 'backstageTopColor':
+      if (!COLORS.has(condition.color)) {
+        issues.push({ level: 'error', code: 'condition/color', message: `${path} 颜色非法` });
       }
       break;
     case 'colorPlayedAtLeast':
@@ -183,6 +209,41 @@ function checkEffects(effects: unknown, path: string, issues: ValidationIssue[])
           level: 'error',
           code: 'effect/count',
           message: `${path}[${index}] discardThenDrawSame 的 max 必须是 ≥1 的整数`,
+        });
+      }
+    } else if (
+      item.kind === 'growCharacterScore' ||
+      item.kind === 'growPlayedCardScore' ||
+      item.kind === 'growHandCardScore'
+    ) {
+      if (!isInt(item.amount) || item.amount < 1) {
+        issues.push({
+          level: 'error',
+          code: 'effect/amount',
+          message: `${path}[${index}] ${item.kind} 的 amount 必须是 ≥1 的整数`,
+        });
+      }
+      if (item.kind === 'growCharacterScore' && item.target && !['self', 'lowest'].includes(item.target)) {
+        issues.push({
+          level: 'error',
+          code: 'effect/target',
+          message: `${path}[${index}] growCharacterScore 的 target 非法`,
+        });
+      }
+    } else if (item.kind === 'nextCardMult') {
+      if (typeof item.factor !== 'number' || !(item.factor >= 1)) {
+        issues.push({
+          level: 'error',
+          code: 'effect/factor',
+          message: `${path}[${index}] nextCardMult 的 factor 必须 ≥1`,
+        });
+      }
+    } else if (item.kind === 'scorePerBackstage') {
+      if (!isInt(item.amount) || item.amount < 1 || !isInt(item.cap) || item.cap < 1) {
+        issues.push({
+          level: 'error',
+          code: 'effect/amount',
+          message: `${path}[${index}] scorePerBackstage 的 amount/cap 必须是 ≥1 的整数`,
         });
       }
     } else {
@@ -427,17 +488,11 @@ export function validateContent(bundle: ContentBundle): ValidationIssue[] {
       continue;
     }
     const summary = summarizeDeck(deck, bundle.cards);
-    if (summary.total < 11 || summary.total > 15) {
-      error('deck/size', `${band.id} 初始卡组应为 11–15 张，当前 ${summary.total}`);
+    if (summary.total < 15 || summary.total > 16) {
+      error('deck/size', `${band.id} 初始卡组应为 15–16 张，当前 ${summary.total}`);
     }
     if (summary.byRarity.legendary > 0) {
       error('deck/legendary', `${band.id} 初始卡组包含传奇卡`);
-    }
-    for (const member of members) {
-      const copies = deck.filter((cardId) => cardId === member.uniqueCardId).length;
-      if (copies !== 1) {
-        error('deck/unique', `${band.id} 中 ${member.id} 的独特卡应恰好 1 张，当前 ${copies}`);
-      }
     }
   }
 

@@ -16,6 +16,7 @@ function make(deckCardIds?: string[], enemyId = 'enemy-practice-room') {
     bandId: 'b1',
     enemyId,
     deckCardIds,
+    levels: { 'b1-a': 1, 'b1-b': 1, 'b1-c': 1, 'b1-d': 1, 'b1-e': 1 },
   });
 }
 
@@ -42,45 +43,49 @@ describe('战斗初始化', () => {
     expect(state.phase).toBe('player');
     expect(state.turn).toBe(1);
     expect(state.hand).toHaveLength(5);
-    expect(state.targetScore).toBe(460);
+    expect(state.targetScore).toBe(300);
     expect(state.turnLimit).toBe(6);
   });
 
-  it('第三队 A 的首次抽牌被动额外抽 1 张', () => {
+  it('第三队 A 的抽牌被动在手牌不足 5 张时额外抽 1 张', () => {
     const state = createCombat({
       seed: SEED,
       bandId: 'b3',
       enemyId: 'enemy-practice-room',
+      levels: { 'b3-a': 1 },
+      drawPerTurn: 3,
     });
-    expect(state.hand).toHaveLength(6);
-    expect(state.drawPile).toHaveLength(6);
+    expect(state.hand).toHaveLength(4);
+    expect(state.drawPile).toHaveLength(12);
   });
 });
 
 describe('出牌与得分', () => {
-  it('红色基础卡 +5，A/E 被动各 +2，结算 49', () => {
+  it('Lv1 基础分每级 +1：红色基础卡 +5 后结算 50', () => {
     const state = make();
     const result = playCard(state, uidOf(state, 'card-basic-play'));
     expect(result.ok).toBe(true);
     expect(state.scoreCard).toBe(5);
-    expect(state.scorePassive).toBe(4);
     expect(state.playedThisTurn[0]?.scoreDelta).toBe(5);
 
     endTurn(state);
-    expect(state.lastBreakdown?.base).toBe(40);
-    expect(state.lastBreakdown?.addPool).toBe(49);
-    expect(state.totalScore).toBe(49);
+    expect(state.lastBreakdown?.base).toBe(45);
+    expect(state.lastBreakdown?.addPool).toBe(50);
+    expect(state.totalScore).toBe(50);
     expect(state.turn).toBe(2);
     expect(state.phase).toBe('player');
   });
 
-  it('A/E 被动每回合只触发一次', () => {
+  it('第一队 A 在打出 3 张牌后永久提高基础分，下回合生效', () => {
     const state = make();
-    give(state, ['card-basic-play', 'card-basic-play']);
+    give(state, ['card-basic-play', 'card-basic-play', 'card-basic-play']);
     playCard(state, 't0');
     playCard(state, 't1');
-    expect(state.scoreCard).toBe(10);
-    expect(state.scorePassive).toBe(4);
+    playCard(state, 't2');
+    endTurn(state);
+    expect(state.heroBonus['b1-a']).toBe(1);
+    expect(state.lastBreakdown?.base).toBe(46);
+    expect(state.lastBreakdown?.addPool).toBe(61);
   });
 
   it('费用不足时不可打出', () => {
@@ -96,7 +101,7 @@ describe('出牌与得分', () => {
     give(state, ['card-b1-b', 'card-basic-play']);
     const result = playCard(state, 't0', { moveUids: ['t1'] });
     expect(result.ok).toBe(true);
-    expect(state.multipliers).toEqual([1.5, 1.1]);
+    expect(state.multipliers).toEqual([1.5]);
     expect(state.backstage.map((c) => c.cardId)).toEqual(['card-basic-play']);
     expect(state.scoreCard).toBe(0);
   });
@@ -123,6 +128,7 @@ describe('后台与设备障碍', () => {
       bandId: 'b3',
       enemyId: 'enemy-practice-room',
       deckCardIds: ['card-b3-d'],
+      levels: { 'b3-d': 1 },
     });
     give(state, ['card-b3-d']);
     state.backstage = [{ uid: 'obs', cardId: 'card-obstacle' }];
@@ -131,11 +137,10 @@ describe('后台与设备障碍', () => {
     expect(result.ok).toBe(true);
     expect(state.scorePenalty).toBe(10);
     expect(state.spent.map((c) => c.cardId)).toEqual(['card-obstacle']);
-    expect(state.multipliers).toContain(1.2);
     expect(state.multipliers).toContain(1.4);
 
     endTurn(state);
-    expect(state.lastBreakdown?.addPool).toBe(30);
+    expect(state.lastBreakdown?.addPool).toBe(31);
   });
 
   it('设备障碍开局进入后台底部且不可直接打出', () => {
@@ -160,11 +165,11 @@ describe('敌人干扰', () => {
 describe('胜负判定', () => {
   it('累计达到目标分即胜利', () => {
     const state = make();
-    state.totalScore = 459;
+    state.totalScore = 299;
     playCard(state, uidOf(state, 'card-basic-play'));
     endTurn(state);
     expect(state.phase).toBe('won');
-    expect(state.totalScore).toBeGreaterThanOrEqual(460);
+    expect(state.totalScore).toBeGreaterThanOrEqual(300);
   });
 
   it('最后一回合未达标即失败', () => {
@@ -217,6 +222,6 @@ describe('只读视图', () => {
     const view = getCombatView(state);
     view.hand.push({ uid: 'x', cardId: 'card-basic-play' } as CardInstance);
     expect(state.hand).not.toHaveLength(6);
-    expect(view.targetScore).toBe(460);
+    expect(view.targetScore).toBe(300);
   });
 });

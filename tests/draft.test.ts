@@ -30,10 +30,10 @@ describe('跨队自选（draft）', () => {
     const chars = draftCharacters(selected);
     const deck = draftDeck(selected);
     for (const char of chars) {
-      expect(deck).toContain(char.uniqueCardId);
+      expect(deck).not.toContain(char.uniqueCardId);
     }
     const summary = summarizeDeck(deck, content.cards);
-    expect(summary.total).toBe(deck.length);
+    expect(summary.total).toBe(16);
   });
 
   it('超过 5 人时拒绝', () => {

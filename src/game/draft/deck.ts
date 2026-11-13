@@ -1,9 +1,23 @@
-import type { CardDef, CharacterDef, FixedCardEntry } from '../data/types';
+import type { CardDef, CharacterDef, Color, FixedCardEntry } from '../data/types';
+
+const ATTR_BASIC: Record<Color, string> = {
+  red: 'card-basic-play',
+  yellow: 'card-basic-boost',
+  blue: 'card-basic-schedule',
+};
+
+/** 按三维取最高的两种颜色；同值时红 > 黄 > 蓝。 */
+function topColors(character: CharacterDef): Color[] {
+  return (['red', 'yellow', 'blue'] as Color[])
+    .slice()
+    .sort((a, b) => character.attrs[b] - character.attrs[a])
+    .slice(0, 2);
+}
 
 /**
  * 生成初始卡组（卡牌 id 列表）。
  *
- * 顺序固定：固定卡 → 按队伍顺序的角色独特卡 → 额外普通卡，
+ * 顺序固定：固定卡 → 每名角色按三维最高的两种颜色各 1 张基础卡，
  * 保证选人界面预览与最终卡组完全一致（纯组合，不使用 RNG）。
  */
 export function buildStartingDeck(
@@ -17,8 +31,7 @@ export function buildStartingDeck(
   }
 
   for (const character of characters) {
-    deck.push(character.uniqueCardId);
-    for (const cardId of character.extraCommonCardIds) deck.push(cardId);
+    for (const color of topColors(character)) deck.push(ATTR_BASIC[color]);
   }
 
   return deck;

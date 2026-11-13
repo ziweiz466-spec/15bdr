@@ -21,6 +21,14 @@ export type Condition =
   | { kind: 'backstageEnteredAtLeast'; count: number }
   | { kind: 'backstageLeftAtLeast'; count: number }
   | { kind: 'handAtLeast'; count: number }
+  | { kind: 'handAtMost'; count: number }
+  | { kind: 'backstageAtLeast'; count: number }
+  /** 后台同时存在红、黄、蓝三种颜色。 */
+  | { kind: 'backstageHasAllColors' }
+  /** 后台顶部（最后进入）的卡牌颜色。 */
+  | { kind: 'backstageTopColor'; color: Color }
+  /** 本回合抽过至少 count 张牌（用于"曾抽过牌"类条件）。 */
+  | { kind: 'drewAtLeast'; count: number }
   /** 本张牌本次结算中成功移入过后台（用于"未成功置入则不抽"类效果）。 */
   | { kind: 'movedToBackstageThisPlay' }
   /** 本张牌本次结算中成功解放过后台（用于"成功解放才抽"类效果）。 */
@@ -43,7 +51,21 @@ export type CardEffect =
   /** 本回合下一张指定颜色的卡牌额外 +amount 固定分。 */
   | { kind: 'nextCardScore'; amount: number; colors: Color[]; when?: Condition }
   /** 本回合下一张指定颜色的卡牌使基础倍率额外 +amount。 */
-  | { kind: 'nextCardBaseMult'; amount: number; color: Color; when?: Condition };
+  | { kind: 'nextCardBaseMult'; amount: number; color: Color; when?: Condition }
+  /** 本回合下一张打出的卡牌获得独立倍率 factor（如 1.2）。 */
+  | { kind: 'nextCardMult'; factor: number; when?: Condition }
+  /** 永久提高本场战斗某名角色的基础表演分（默认自己）。 */
+  | { kind: 'growCharacterScore'; amount: number; target?: 'self' | 'lowest'; when?: Condition }
+  /** 永久提高本场战斗中刚打出的这张牌的固定分。 */
+  | { kind: 'growPlayedCardScore'; amount: number; when?: Condition }
+  /** 永久提高本场战斗中一张手牌的固定分（自动选最左侧合法牌）。 */
+  | { kind: 'growHandCardScore'; amount: number; when?: Condition }
+  /** 把弃牌堆顶 count 张放回抽牌堆顶。 */
+  | { kind: 'discardToDrawTop'; count: number; when?: Condition }
+  /** 后台每有 1 张牌，本次演奏 +amount（最多 cap）。 */
+  | { kind: 'scorePerBackstage'; amount: number; cap: number; when?: Condition }
+  /** 下回合抽牌阶段额外抽 count 张。 */
+  | { kind: 'nextTurnDraw'; count: number; when?: Condition };
 
 /** 打出费用。移入后台是"移动"，不是消耗。 */
 export type CardCost =
@@ -61,6 +83,7 @@ export type PassiveTrigger =
   | 'firstColorSwitch'
   | 'firstMultiplierGain'
   | 'firstCardNotOfColorPlayed'
+  | 'thirdCardPlayed'
   | 'onScoreSettlement';
 
 export type PassiveDef = {

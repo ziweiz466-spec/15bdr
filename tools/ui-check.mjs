@@ -224,7 +224,7 @@ try {
   await rewardCards.first().click();
   await page.locator('.map').waitFor();
   check((await page.locator('.exp-panel').count()) === 1, '未分配的经验应带到路线图');
-  check((await page.locator('.exp-progress').first().innerText()).includes('0/2'), '首次分配前应显示 0/2 进度');
+  check((await page.locator('.exp-progress').first().innerText()).includes('0/1'), '首次分配前应显示 0/1 进度');
   await page.locator('.exp-plus:not([disabled])').first().click();
   await delay(150);
   check((await page.locator('.map').count()) === 1, '路线图分配经验后不应跳到其他页面');

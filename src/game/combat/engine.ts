@@ -30,7 +30,7 @@ import type {
 } from './types';
 
 const PLAYER_HAND_LIMIT = 10;
-const BASE_BACKSTAGE_CAP = 10;
+const BASE_BACKSTAGE_CAP = 6;
 const DRAW_PER_TURN = 5;
 
 const cardById = new Map(content.cards.map((card) => [card.id, card]));
@@ -125,6 +125,11 @@ export function createCombat(config: CombatConfig): CombatState {
     onceFlags: {},
     enemyFlags: {},
     heroFlags: {},
+    heroBonus: {},
+    cardBonus: {},
+    nextCardMults: [],
+    nextTurnDraw: 0,
+    playingUid: null,
     backstageCap:
       (config.backstageCap ?? BASE_BACKSTAGE_CAP) + relicBackstageCapBonus(config.relics ?? []),
     drawPerTurn: config.drawPerTurn ?? DRAW_PER_TURN,
@@ -317,6 +322,20 @@ function checkCondition(state: CombatState, condition: Condition, local: LocalCo
       return state.stats.backstageLeft >= condition.count;
     case 'handAtLeast':
       return state.hand.length >= condition.count;
+    case 'handAtMost':
+      return state.hand.length <= condition.count;
+    case 'backstageAtLeast':
+      return state.backstage.length >= condition.count;
+    case 'backstageHasAllColors': {
+      const colors = new Set(state.backstage.map((item) => getCard(item.cardId).color));
+      return colors.has('red') && colors.has('yellow') && colors.has('blue');
+    }
+    case 'backstageTopColor': {
+      const top = state.backstage[state.backstage.length - 1];
+      return Boolean(top && getCard(top.cardId).color === condition.color);
+    }
+    case 'drewAtLeast':
+      return state.stats.drawn >= condition.count;
     case 'movedToBackstageThisPlay':
       return local.moved;
     case 'releasedThisPlay':
@@ -335,6 +354,8 @@ function checkCondition(state: CombatState, condition: Condition, local: LocalCo
 interface LocalContext {
   moved: boolean;
   released: boolean;
+  ownerId?: string;
+  played?: CardInstance;
 }
 
 /** ---- 得分池 ---- */
@@ -445,6 +466,58 @@ function applyEffects(
       case 'nextCardBaseMult':
         state.pending.push({ kind: 'baseMult', amount: effect.amount, colors: [effect.color] });
         break;
+      case 'nextCardMult':
+        state.nextCardMults.push(effect.factor);
+        break;
+      case 'growCharacterScore': {
+        const chars = combatCharacters(state);
+        const target =
+          effect.target === 'lowest'
+            ? chars.reduce((best, item) =>
+                (state.heroBonus[best.id] ?? 0) <= (state.heroBonus[item.id] ?? 0) ? best : item,
+              )
+            : chars.find((item) => item.id === local.ownerId);
+        if (target) {
+          state.heroBonus[target.id] = (state.heroBonus[target.id] ?? 0) + effect.amount;
+          log(state, `${target.displayName} 基础表演分 +${effect.amount}（本场战斗）。`);
+        }
+        break;
+      }
+      case 'growPlayedCardScore': {
+        const played = local.played;
+        if (played) {
+          state.cardBonus[played.uid] = (state.cardBonus[played.uid] ?? 0) + effect.amount;
+          log(state, `「${getCard(played.cardId).name}」固定分 +${effect.amount}（本场战斗）。`);
+        }
+        break;
+      }
+      case 'growHandCardScore': {
+        const target = state.hand.find(
+          (item) => item.uid !== local.played?.uid && item.uid !== state.playingUid,
+        );
+        if (target) {
+          state.cardBonus[target.uid] = (state.cardBonus[target.uid] ?? 0) + effect.amount;
+          log(state, `「${getCard(target.cardId).name}」固定分 +${effect.amount}（本场战斗）。`);
+        }
+        break;
+      }
+      case 'discardToDrawTop': {
+        let moved = 0;
+        while (moved < effect.count && state.discard.length > 0) {
+          const top = state.discard.pop();
+          if (!top) break;
+          state.drawPile.unshift(top);
+          moved++;
+        }
+        if (moved > 0) log(state, `弃牌堆顶 ${moved} 张放回抽牌堆顶。`);
+        break;
+      }
+      case 'scorePerBackstage':
+        addScore(state, Math.min(state.backstage.length, effect.cap) * effect.amount, source);
+        break;
+      case 'nextTurnDraw':
+        state.nextTurnDraw += effect.count;
+        break;
       default:
         break;
     }
@@ -465,7 +538,7 @@ type TriggerEvent =
 function passiveMatches(
   passive: PassiveDef,
   event: TriggerEvent,
-  payload: { color?: Color; previousColor?: Color | null },
+  payload: { color?: Color; previousColor?: Color | null; count?: number },
 ): boolean {
   switch (passive.trigger) {
     case 'turnStart':
@@ -491,6 +564,8 @@ function passiveMatches(
         payload.color != null &&
         payload.color !== payload.previousColor
       );
+    case 'thirdCardPlayed':
+      return event === 'cardPlayed' && payload.count === 3;
     case 'onScoreSettlement':
       return false;
     default:
@@ -509,11 +584,12 @@ interface TriggerPayload {
 function dispatch(state: CombatState, event: TriggerEvent, payload: TriggerPayload): void {
   applyRelicTrigger(state, event, payload);
   for (const char of combatCharacters(state)) {
+    if ((state.levels[char.id] ?? 0) < 1) continue;
     const passive = char.passive;
     if (!passiveMatches(passive, event, payload)) continue;
     if (passive.oncePerTurn && state.onceFlags[passive.id]) continue;
     if (passive.oncePerTurn) state.onceFlags[passive.id] = true;
-    const local: LocalContext = { moved: false, released: false };
+    const local: LocalContext = { moved: false, released: false, ownerId: char.id };
     applyEffects(state, passive.effects, local, 'passive', {});
     log(state, `被动触发：${char.displayName}「${passive.text}」`);
   }
@@ -656,7 +732,9 @@ function startTurn(state: CombatState): void {
   log(state, `—— 第 ${state.turn} 回合 ——`);
   applyEnemyTurnStart(state);
   dispatch(state, 'turnStart', {});
-  drawCards(state, state.drawPerTurn);
+  const bonus = state.nextTurnDraw;
+  state.nextTurnDraw = 0;
+  drawCards(state, state.drawPerTurn + bonus);
 }
 
 export function endTurn(state: CombatState): void {
@@ -690,9 +768,10 @@ function settle(state: CombatState): void {
 
   // 先结算角色被动（左→右）。
   for (const char of chars) {
+    if ((state.levels[char.id] ?? 0) < 1) continue;
     const passive = char.passive;
     if (passive.trigger !== 'onScoreSettlement') continue;
-    const local: LocalContext = { moved: false, released: false };
+    const local: LocalContext = { moved: false, released: false, ownerId: char.id };
     const applicable = passive.effects.filter(
       (effect) => !effect.when || checkCondition(state, effect.when, local),
     );
@@ -703,7 +782,7 @@ function settle(state: CombatState): void {
 
   const perCharacter = chars.map((char) => ({
     characterId: char.id,
-    baseScore: char.baseScore + (state.levels[char.id] ?? 0),
+    baseScore: char.baseScore + (state.levels[char.id] ?? 0) + (state.heroBonus[char.id] ?? 0),
   }));
   const base = perCharacter.reduce((sum, item) => sum + item.baseScore, 0);
   const addPool = Math.max(0, base + state.scoreCard + state.scorePassive - state.scorePenalty);
@@ -809,7 +888,8 @@ export function playCard(
   if (!canPlay(state, uid)) return { ok: false, error: '费用不足（没有可置入后台的其他手牌）' };
 
   const previousColor = state.stats.lastColor;
-  const local: LocalContext = { moved: false, released: false };
+  state.playingUid = uid;
+  const local: LocalContext = { moved: false, released: false, played: card };
 
   // 支付费用。
   if (def.cost.kind === 'moveHandToBackstage') {
@@ -820,12 +900,16 @@ export function playCard(
     for (const costUid of chosen.slice(0, def.cost.count)) {
       if (moveToBackstage(state, costUid)) local.moved = true;
     }
-    if (chosen.length < def.cost.count) return { ok: false, error: '费用支付失败' };
+    if (chosen.length < def.cost.count) {
+      state.playingUid = null;
+      return { ok: false, error: '费用支付失败' };
+    }
   }
 
   // 移出手牌并记录。
   const handIndex = state.hand.findIndex((item) => item.uid === uid);
   state.hand.splice(handIndex, 1);
+  local.played = card;
   state.stats.cardsPlayed += 1;
   const color = def.color as Color;
   state.stats.colorCount[color] += 1;
@@ -836,6 +920,12 @@ export function playCard(
   // 先处理“下一张”增益，再执行卡面效果。
   const scoreBefore = state.scoreCard;
   consumePending(state, def.color, local);
+  while (state.nextCardMults.length > 0) {
+    const factor = state.nextCardMults.shift();
+    if (factor) addMultiplier(state, factor);
+  }
+  const permanentBonus = state.cardBonus[uid] ?? 0;
+  if (permanentBonus !== 0) addScore(state, permanentBonus, 'card');
   applyEffects(state, def.effects, local, 'card', options);
 
   state.playedThisTurn.push({
@@ -845,9 +935,14 @@ export function playCard(
   });
   state.discard.push(card);
 
-  dispatch(state, 'cardPlayed', { color: def.color as Color, previousColor });
+  dispatch(state, 'cardPlayed', {
+    color: def.color as Color,
+    previousColor,
+    count: state.stats.cardsPlayed,
+  });
   if (def.color === 'yellow') applyEnemyFirstYellowCard(state);
   applyEnemyAfterFirstCard(state);
+  state.playingUid = null;
 
   return { ok: true };
 }
