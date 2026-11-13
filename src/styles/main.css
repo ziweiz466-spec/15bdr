@@ -1901,7 +1901,7 @@ p {
 .map-board-head h2 { margin: 0; font-size: 18px; }
 .map-board-head span { color: var(--muted); font-size: 12px; }
 .map-canvas { position: relative; flex: 1; min-height: 440px; margin: 10px 0; }
-.map-columns { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.map-columns { position: absolute; inset: 0; padding: 0 4%; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .map-col { position: relative; }
 .map-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .map-line { stroke: #5d6d84; stroke-width: 2; vector-effect: non-scaling-stroke; }
@@ -1960,5 +1960,5 @@ p {
 .char-panel-meta { color: var(--muted); font-size: 11px; }
 
 .map-board { overflow-x: auto; }
-.map-canvas { min-width: 860px; }
-.map-node { width: 104px; }
+.map-canvas { min-width: 0; }
+.map-node { width: 94px; }

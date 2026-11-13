@@ -488,7 +488,7 @@ function renderMap(): void {
       nodeEl.innerHTML = `
         <span class="node-icon">${known ? NODE_ICON[node.kind] : '?'}</span>
         <span class="node-kind">${known ? NODE_LABEL[node.kind] : '未探索'}</span>
-        <span class="node-enemy">${known ? enemyName : '继续前进以揭示'}</span>
+        <span class="node-enemy">${known ? enemyName : ''}</span>
       `;
       column.append(nodeEl);
     });
@@ -497,9 +497,9 @@ function renderMap(): void {
 
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('class', 'map-lines');
-  svg.setAttribute('viewBox', '0 0 100 100');
+  svg.setAttribute('viewBox', '0 0 1000 100');
   svg.setAttribute('preserveAspectRatio', 'none');
-  const columnWidth = 100 / state.map.length;
+  const columnWidth = 920 / state.map.length;
   const yOf = (layerLength: number, index: number) =>
     layerLength > 1 ? (index === 0 ? 26 : 70) : 48;
   for (const layer of state.map) {
@@ -510,9 +510,9 @@ function renderMap(): void {
         const nextLayer = state.map[target.layer];
         if (!nextLayer) continue;
         const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-        line.setAttribute('x1', String((node.layer + 0.5) * columnWidth));
+        line.setAttribute('x1', String(40 + (node.layer + 0.5) * columnWidth));
         line.setAttribute('y1', String(yOf(layer.length, node.column)));
-        line.setAttribute('x2', String((target.layer + 0.5) * columnWidth));
+        line.setAttribute('x2', String(40 + (target.layer + 0.5) * columnWidth));
         line.setAttribute('y2', String(yOf(nextLayer.length, target.column)));
         line.setAttribute('class', 'map-line');
         svg.append(line);
