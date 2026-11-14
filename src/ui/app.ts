@@ -159,6 +159,30 @@ let run: RunState | null = null;
 let combat: CombatState | null = null;
 let selectedUid: string | null = null;
 let stageDragChar: string | null = null;
+let dragGhostEl: HTMLElement | null = null;
+
+function startDragGhost(node: HTMLElement): void {
+  stopDragGhost();
+  const ghost = node.cloneNode(true) as HTMLElement;
+  ghost.classList.add('drag-ghost');
+  ghost.style.width = `${node.offsetWidth}px`;
+  ghost.style.height = `${node.offsetHeight}px`;
+  ghost.style.left = `${node.getBoundingClientRect().left}px`;
+  ghost.style.top = `${node.getBoundingClientRect().top}px`;
+  document.body.append(ghost);
+  dragGhostEl = ghost;
+}
+
+function moveDragGhost(event: DragEvent): void {
+  if (!dragGhostEl) return;
+  dragGhostEl.style.left = `${event.clientX}px`;
+  dragGhostEl.style.top = `${event.clientY}px`;
+}
+
+function stopDragGhost(): void {
+  dragGhostEl?.remove();
+  dragGhostEl = null;
+}
 type ResolutionKind = 'move' | 'discard';
 let resolution: { kind: ResolutionKind; chosen: string | null; layer: HTMLElement } | null = null;
 let battleBusy = false;
@@ -1765,6 +1789,12 @@ function renderBattle(): void {
 
   // 中央舞台
   const stage = el('section', 'stage band-stage-dock');
+  if (!(window as unknown as { __dragGhostBound?: boolean }).__dragGhostBound) {
+    (window as unknown as { __dragGhostBound?: boolean }).__dragGhostBound = true;
+    window.addEventListener('dragover', (event) => moveDragGhost(event));
+    window.addEventListener('dragend', () => stopDragGhost());
+    window.addEventListener('drop', () => stopDragGhost());
+  }
   stage.id = 'stage-members-container';
   stage.addEventListener('dragover', (event) => {
     if (!dragUid) return;
@@ -1923,10 +1953,12 @@ function renderBattle(): void {
     cardButton.addEventListener('dragstart', (event) => {
       dragUid = inst.uid;
       cardButton.classList.add('dragging');
+      startDragGhost(cardButton);
       event.dataTransfer?.setData('text/plain', inst.uid);
       if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
     });
     cardButton.addEventListener('dragend', () => {
+      stopDragGhost();
       cardButton.classList.remove('dragging');
       dragUid = null;
     });

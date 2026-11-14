@@ -2527,3 +2527,5 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 .recover-card span { font-size: 10px; line-height: 1.5; color: var(--muted); }
 .recover-card.selected { border-color: var(--gold); box-shadow: 0 0 0 1px rgba(233,187,98,.45); }
 #combat-scene.resolution-active.recover-mode .hand { opacity: .3; pointer-events: none; }
+
+.drag-ghost { position: fixed; z-index: 240; pointer-events: none; opacity: .85; transform: translate(-50%, -70%) rotate(2deg) scale(.92); box-shadow: 0 18px 40px rgba(0,0,0,.55); }
