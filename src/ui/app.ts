@@ -2201,7 +2201,7 @@ function openNextChoice(state: CombatState): void {
 /** 置入后台：从手牌中选择指定张数放入后台。 */
 function openMoveChooser(state: CombatState): void {
   document.querySelector('.toast')?.remove();
-  const overlay = el('div', 'overlay');
+  const overlay = el('div', 'overlay play-resolution');
   const panel = el('div', 'discard-panel');
   const head = el('div', 'discard-head');
   head.innerHTML = `<p class="eyebrow">后台</p><h2>选择 ${state.pendingMove} 张手牌加入后台顶</h2>`;
@@ -2235,7 +2235,7 @@ function openMoveChooser(state: CombatState): void {
 
 function openRecoverChooser(state: CombatState): void {
   document.querySelector('.toast')?.remove();
-  const overlay = el('div', 'overlay');
+  const overlay = el('div', 'overlay play-resolution');
   const panel = el('div', 'discard-panel');
   const head = el('div', 'discard-head');
   head.innerHTML = `<p class="eyebrow">从弃牌堆加入后台</p><h2>选择 ${state.pendingRecover} 张弃牌加入后台顶</h2>`;
@@ -2266,7 +2266,7 @@ function openRecoverChooser(state: CombatState): void {
 /** 先抽牌、后弃牌：弹层让玩家从当前手牌中选择。 */
 function openDiscardChooser(state: CombatState): void {
   document.querySelector('.toast')?.remove();
-  const overlay = el('div', 'overlay');
+  const overlay = el('div', 'overlay play-resolution');
   const panel = el('div', 'discard-panel');
   const head = el('div', 'discard-head');
   head.innerHTML = `<p class="eyebrow">调度</p><h2>选择 ${state.pendingDiscard} 张弃牌</h2>`;

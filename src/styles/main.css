@@ -2410,3 +2410,18 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 .enemy-box .enemy-text, .enemy-box p { -webkit-line-clamp: 1; font-size: 11px; margin: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .progress-box { padding: 8px 12px; }
 .progress-box .score-line strong { font-size: 22px; }
+
+/* 中场悬浮决议区：不再遮罩整屏 */
+.overlay.play-resolution { background: transparent; backdrop-filter: none; pointer-events: none; }
+.overlay.play-resolution .discard-panel {
+  pointer-events: auto;
+  position: fixed;
+  left: 50%;
+  top: 54%;
+  transform: translate(-50%, -50%);
+  width: min(520px, 72vw);
+  max-height: 46vh;
+  overflow: auto;
+  border: 1px solid rgba(233,187,98,.35);
+  box-shadow: 0 24px 80px rgba(0,0,0,.6), 0 0 0 1px rgba(0,0,0,.4);
+}

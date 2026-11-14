@@ -201,6 +201,8 @@ try {
   await delay(180);
   await page.screenshot({ path: 'artifacts/ui-played.png' });
   await page.locator('.discard-panel').first().waitFor();
+  await delay(240);
+  await page.screenshot({ path: 'artifacts/ui-move-choice.png' });
   await page
     .locator('.discard-panel .discard-card')
     .filter({ hasNotText: '基础强化' })
