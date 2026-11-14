@@ -2280,3 +2280,10 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 .levelup-card strong { font-size: 18px; }
 .levelup-text { font-size: 12px; line-height: 1.7; color: var(--muted); flex: 1; }
 .levelup-take { align-self: flex-start; font-size: 12px; color: var(--gold); border: 1px solid rgba(233,187,98,0.5); border-radius: 999px; padding: 3px 10px; }
+
+.band-filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.band-filter { font-size: 12px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,0.02); color: var(--muted); cursor: pointer; }
+.band-filter:hover { border-color: rgba(233,187,98,0.4); color: var(--text); }
+.band-filter.active { border-color: var(--gold); color: var(--gold); background: rgba(233,187,98,0.08); }
+
+.band-filters { scroll-margin-top: 12px; }

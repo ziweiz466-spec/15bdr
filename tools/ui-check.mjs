@@ -92,6 +92,12 @@ try {
   check((await page.locator('.char-pick').count()) === 33, '选人界面应有 33 名角色');
   await mkdir('artifacts', { recursive: true });
   await page.screenshot({ path: 'artifacts/ui-setup.png', fullPage: true });
+  await page.locator('.band-filter').filter({ hasText: 'MyGO' }).click();
+  check((await page.locator('.char-pick').count()) === 5, 'MyGO 筛选应显示 5 名角色');
+  await page.screenshot({ path: 'artifacts/ui-setup-mygo.png', fullPage: true });
+  await page.locator('.band-filter').filter({ hasText: '全部' }).click();
+  check((await page.locator('.char-pick').count()) === 33, '切回全部应恢复 33 名角色');
+
 
   await page.locator('.seed-input').fill('1');
   await page.locator('.seed-input').blur();

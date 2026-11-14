@@ -144,6 +144,8 @@ let targets: string[] = [];
 let seed = 6;
 let bandId: BandId = 'b1';
 let draftSelected: string[] = [];
+/** 选人页当前查看的乐队；'all' 显示全部。 */
+let bandFilter = 'all';
 let toastTimer: number | undefined;
 
 /** 浏览器存档端口；隐私模式下不可用时退化为内存（仅本页有效）。 */
@@ -443,6 +445,24 @@ function renderSetup(): void {
     `组建乐队：${draftSelected.length} / ${DRAFT_SIZE} 人 · ${cost} / ${DRAFT_BUDGET} 块 · 卡组 ${summary.total} 张（红${summary.byColor.red} 黄${summary.byColor.yellow} 蓝${summary.byColor.blue}）`,
   );
 
+  const filters = el('div', 'band-filters');
+  const allBtn = el('button', `band-filter${bandFilter === 'all' ? ' active' : ''}`, `全部 ${content.characters.length}`) as HTMLButtonElement;
+  allBtn.type = 'button';
+  allBtn.addEventListener('click', () => {
+    bandFilter = 'all';
+    renderSetup();
+  });
+  filters.append(allBtn);
+  for (const b of content.bands) {
+    const btn = el('button', `band-filter${bandFilter === b.id ? ' active' : ''}`, `${b.name} ${b.characterIds.length}`) as HTMLButtonElement;
+    btn.type = 'button';
+    btn.addEventListener('click', () => {
+      bandFilter = b.id;
+      renderSetup();
+    });
+    filters.append(btn);
+  }
+
   const quick = el('div', 'team-quick');
   for (const b of content.bands) {
     const btn = el('button', 'secondary small', `整队：${b.name}`) as HTMLButtonElement;
@@ -468,6 +488,7 @@ function renderSetup(): void {
 
   const grid = el('div', 'char-grid');
   for (const b of content.bands) {
+    if (bandFilter !== 'all' && bandFilter !== b.id) continue;
     const group = el('div', 'char-group');
     group.append(el('h3', 'char-group-title', b.name));
     for (const id of b.characterIds) {
@@ -495,7 +516,7 @@ function renderSetup(): void {
     }
     grid.append(group);
   }
-  bandLabel.append(quick, grid);
+  bandLabel.append(filters, quick, grid);
 
   const pathLabel = el('div', 'field field-wide', '第一幕 · 路线图（原型）');
   const pathText = el('p', 'setup-note');
