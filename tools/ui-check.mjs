@@ -160,6 +160,8 @@ try {
     await page.locator('.battle-intro').click({ timeout: 1200 }).catch(() => {});
     await delay(220);
   }
+  await delay(100);
+  await page.screenshot({ path: 'artifacts/ui-deal.png' });
 
   check((await page.locator('.char-card').count()) === 5, '舞台应有 5 名角色');
   const idleAnim = await page.locator('.member-avatar').first().evaluate((node) => getComputedStyle(node).animationName);

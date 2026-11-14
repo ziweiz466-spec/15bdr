@@ -1946,9 +1946,7 @@ function renderBattle(): void {
     if (upgraded) cardButton.classList.add('upgraded');
     cardButton.dataset.uid = inst.uid;
     if (newDeal && animSpeed !== 'turbo' && introShown.has(state)) {
-      cardButton.classList.add('deal-in');
-      cardButton.style.animationDelay = `${state.hand.indexOf(inst) * 45}ms`;
-      cardButton.addEventListener('animationend', () => cardButton.classList.remove('deal-in'), { once: true });
+      cardButton.style.opacity = '0';
     }
     if (targets.includes(inst.uid)) cardButton.classList.add('target');
     if (selectedNeed > 0 && selectedUid === inst.uid) {
@@ -1972,6 +1970,7 @@ function renderBattle(): void {
     hand.append(cardButton);
   }
   const handCards = hand.querySelectorAll<HTMLElement>('.card.card-instance');
+  const shouldDeal = newDeal && animSpeed !== 'turbo' && introShown.has(state);
   if (state.hand.length === 0) {
     hand.append(el('p', 'empty-hint', '手牌已空，结束回合抽新牌。'));
   }
