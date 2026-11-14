@@ -2455,3 +2455,7 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 /* 奖励/商店卡牌按内容自适应 */
 .reward-grid .card.card-instance { height: auto; min-height: 196px; }
 .shop-card .card.card-instance { height: auto; min-height: 172px; }
+
+.intro-band { display: flex; justify-content: center; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+.intro-band span { padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(233,187,98,.35); color: #cfd8e6; font-size: 12px; opacity: 0; transform: translateY(6px); transition: opacity .3s ease, transform .3s ease; }
+.intro-band.show span { opacity: 1; transform: none; }

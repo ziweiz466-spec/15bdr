@@ -143,6 +143,8 @@ try {
   if (await page.locator('.battle-intro').count()) {
     await delay(260);
     await page.screenshot({ path: 'artifacts/ui-intro.png' });
+    await delay(760);
+    await page.screenshot({ path: 'artifacts/ui-intro-band.png' });
     await page.locator('.battle-intro').click();
     await delay(220);
   }

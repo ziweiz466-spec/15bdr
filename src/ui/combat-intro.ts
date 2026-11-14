@@ -4,6 +4,7 @@ export interface CombatIntroInfo {
   targetScore: number;
   turnLimit: number;
   effectLines: string[];
+  members: string[];
 }
 
 export type IntroSpeed = 'normal' | 'fast' | 'turbo';
@@ -36,11 +37,17 @@ export function runCombatIntro(info: CombatIntroInfo, speed: IntroSpeed): Promis
         <p class="intro-hint">点击继续 · 空格跳过</p>
       </div>`;
 
+    const band = document.createElement('div');
+    band.className = 'intro-band';
+    band.innerHTML = info.members.map((name, index) => `<span style="transition-delay:${index * 45}ms">${name}</span>`).join('');
+    overlay.querySelector('.intro-card')?.append(band);
+
     let settled = false;
     const finish = () => {
       if (settled) return;
       settled = true;
       window.clearTimeout(timer);
+      window.clearTimeout(bandTimer);
       window.removeEventListener('keydown', onKey);
       overlay.remove();
       resolve();
@@ -51,6 +58,7 @@ export function runCombatIntro(info: CombatIntroInfo, speed: IntroSpeed): Promis
         finish();
       }
     };
+    const bandTimer = window.setTimeout(() => band.classList.add('show'), DURATION[speed] * 0.55);
     const timer = window.setTimeout(finish, DURATION[speed]);
     overlay.addEventListener('click', finish);
     window.addEventListener('keydown', onKey);

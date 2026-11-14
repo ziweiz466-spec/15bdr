@@ -2036,6 +2036,7 @@ function showBattleIntro(state: CombatState): void {
       targetScore: state.targetScore,
       turnLimit: state.turnLimit,
       effectLines,
+      members: state.characterIds.map((id) => character(id).displayName),
     },
     animSpeed,
   );
