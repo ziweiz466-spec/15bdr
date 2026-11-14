@@ -41,3 +41,4 @@
 游戏内目前没有图鉴页；以上文档是审查入口。若要直接在游戏里浏览全部角色/卡牌，需要另做「图鉴」界面。
 
 - 卡牌价值：docs/CARD_VALUE_MODEL.md、docs/CARD_VALUE_TABLE.md
+- 卡牌模拟：docs/CARD_SIM_TABLE.md（v1 场景模拟）

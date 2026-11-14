@@ -46,6 +46,8 @@ export interface AutoRunOptions {
   characterIds?: string[];
   policy?: AutoPolicy;
   maxSteps?: number;
+  /** 场景模拟用：把起始卡组一张基础演奏替换成指定卡。 */
+  injectCardId?: string;
 }
 
 /** 简单估值：越能直接转化为本回合得分越优先。 */
@@ -280,6 +282,16 @@ function handleShop(state: RunState, report: AutoRunReport): void {
 export function runAutoAct1(options: AutoRunOptions): AutoRunReport {
   const policy = options.policy ?? 'greedy';
   const state = createRun({ seed: options.seed, bandId: options.bandId, characterIds: options.characterIds });
+  if (options.injectCardId) {
+    const slot =
+      state.deck.find((card) => card.cardId === 'card-basic-play' && !card.upgraded) ??
+      state.deck[state.deck.length - 1];
+    if (slot) {
+      slot.cardId = options.injectCardId;
+      slot.upgraded = false;
+      state.deckCardIds = state.deck.map((card) => card.cardId);
+    }
+  }
   const report: AutoRunReport = {
     seed: options.seed,
     policy,
