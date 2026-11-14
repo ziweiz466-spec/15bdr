@@ -74,8 +74,8 @@ export const MAP_LAYER_COUNT = LAYER_KINDS.length;
 export function generateMap(seed: number): MapNode[][] {
   const rng = createRng((seed ^ 0x9e3779b9) >>> 0);
   const used = new Set<string>();
-  let eventPool = rng.shuffle(content.events.map((event) => event.id));
-  let firstEventTag: string | null = null;
+  const usedEventIds = new Set<string>();
+  let eventTagPool = rng.shuffle([...new Set(content.events.map((event) => event.tag))]);
   const kindsByLayer = LAYER_KINDS.map((kinds, layer) =>
     layer === 0 || layer === LAYER_KINDS.length - 1 ? kinds : rng.shuffle(kinds),
   );
@@ -87,14 +87,20 @@ export function generateMap(seed: number): MapNode[][] {
       if (kind === 'event' || kind === 'rest' || kind === 'shop') {
         let eventId: string | undefined;
         if (kind === 'event') {
-          const preferred = firstEventTag
-            ? eventPool.findIndex((id) => content.events.find((event) => event.id === id)?.tag !== firstEventTag)
-            : 0;
-          const pick = preferred >= 0 ? preferred : 0;
-          eventId = eventPool[pick] ?? content.events[0]?.id;
-          const picked = content.events.find((event) => event.id === eventId);
-          if (firstEventTag === null && picked) firstEventTag = picked.tag;
-          eventPool = eventPool.filter((id) => id !== eventId);
+          const tag = eventTagPool.find((candidate) =>
+            content.events.some((event) => event.tag === candidate && !usedEventIds.has(event.id)),
+          );
+          const candidates = content.events.filter(
+            (event) => event.tag === tag && !usedEventIds.has(event.id),
+          );
+          const picked = candidates.length
+            ? rng.pick(candidates)
+            : rng.pick(content.events.filter((event) => !usedEventIds.has(event.id)));
+          eventId = picked?.id;
+          if (picked) {
+            usedEventIds.add(picked.id);
+            eventTagPool = eventTagPool.filter((candidate) => candidate !== picked.tag);
+          }
         }
         return {
           id: `node-${layer}-${column}`,
