@@ -1702,6 +1702,7 @@ function renderShop(): void {
 }
 
 function renderBattle(): void {
+  document.querySelectorAll('.drag-ghost').forEach((node) => node.remove());
   const state = combat;
   if (!state) {
     renderSetup();
