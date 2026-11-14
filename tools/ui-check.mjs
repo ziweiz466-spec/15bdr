@@ -288,6 +288,13 @@ try {
 
   await mkdir('artifacts', { recursive: true });
   await delay(1200);
+  const turn2Opacity = await page.$$eval('.hand .card', (cards) =>
+    cards.map((card) => Number(getComputedStyle(card).opacity)),
+  );
+  check(
+    turn2Opacity.length > 0 && turn2Opacity.every((value) => value === 1),
+    `第 2 回合手牌应全部可见，实际 ${turn2Opacity.join(',')}`,
+  );
   await page.screenshot({ path: 'artifacts/ui-battle.png', fullPage: true });
 
   const hoverFirst = page.locator('.hand .card').first();

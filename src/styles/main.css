@@ -1,4 +1,4 @@
-﻿:root {
+:root {
   --bg: #0a0c12;
   --bg-2: #11151f;
   --panel: #171d29;
@@ -2164,8 +2164,6 @@ p {
 .settle-skip { position: fixed; right: 24px; bottom: 96px; z-index: 40; padding: 7px 14px; font-size: 12px; border-radius: 999px; background: rgba(20,26,36,0.9); border: 1px solid var(--line); color: var(--muted); }
 .settle-skip:hover { color: var(--gold); border-color: var(--gold); }
 .card-ghost { position: fixed; z-index: 60; pointer-events: none; margin: 0; }
-@keyframes dealIn { 0% { opacity: 0; transform: translate(300px, 60px) scale(0.72) rotate(3deg); } 100% { opacity: 1; transform: translate(0,0) scale(1); } }
-.card.deal-in { animation: dealIn 260ms cubic-bezier(.2,.7,.3,1) both; }
 .char-settle-tip { left: 8px; right: 8px; bottom: 42px; text-align: left; border-radius: 8px; padding: 5px 8px; line-height: 1.35; }
 .char-settle-tip b { display: block; color: var(--gold); font-size: 11px; }
 .char-settle-tip span { display: block; font-size: 9px; color: var(--muted); max-height: 26px; overflow: hidden; }
@@ -2352,7 +2350,6 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 .card-score-chip { font-size: 10px; color: #e3b95f; white-space: nowrap; }
 .card-instance-badges { display: flex; gap: 3px; padding: 0 6px 5px; }
 .card-badge { font-size: 9px; border-radius: 999px; padding: 1px 5px; background: rgba(233,187,98,.14); color: #e3b95f; border: 1px solid rgba(233,187,98,.3); }
-.deal-in { animation: deal-in .5s cubic-bezier(.2,.7,.2,1) both; }
 .global-tooltip { position: fixed; z-index: 300; max-width: 280px; background: #111722; border: 1px solid #39445a; color: #e6edf7; font-size: 11px; line-height: 1.5; padding: 6px 8px; border-radius: 6px; opacity: 0; pointer-events: none; transition: opacity .12s ease; }
 .global-tooltip.visible { opacity: 1; }
 

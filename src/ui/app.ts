@@ -1945,9 +1945,6 @@ function renderBattle(): void {
     cardButton.classList.add('card', `color-${def.color}`, `rarity-${def.rarity}`);
     if (upgraded) cardButton.classList.add('upgraded');
     cardButton.dataset.uid = inst.uid;
-    if (newDeal && animSpeed !== 'turbo' && introShown.has(state)) {
-      cardButton.style.opacity = '0';
-    }
     if (targets.includes(inst.uid)) cardButton.classList.add('target');
     if (selectedNeed > 0 && selectedUid === inst.uid) {
       cardButton.insertAdjacentHTML(
@@ -1975,7 +1972,10 @@ function renderBattle(): void {
     hand.append(el('p', 'empty-hint', '手牌已空，结束回合抽新牌。'));
   }
   hand.style.width = '100%';
-  requestAnimationFrame(() => layoutHand(hand));
+  requestAnimationFrame(() => {
+    layoutHand(hand);
+    if (shouldDeal) playDealAnimation(hand);
+  });
   hand.onpointerover = (event) => {
     const target = event.target as Element | null;
     const node = target?.closest<HTMLElement>('.card.card-instance');
@@ -2166,19 +2166,40 @@ function animateBandEntrance(): void {
   });
 }
 
-function replayDealAnimation(): void {
+function playDealAnimation(scope: ParentNode = document): void {
   if (animSpeed === 'turbo') return;
-  const cards = document.querySelectorAll<HTMLElement>('.hand .card.card-instance');
+  const cards = Array.from(scope.querySelectorAll<HTMLElement>('.card.card-instance')).filter(
+    (card) => card.closest('.hand'),
+  );
   cards.forEach((card, index) => {
-    card.classList.remove('deal-in');
-    void card.offsetWidth;
-    card.style.animationDelay = `${index * 45}ms`;
-    card.classList.add('deal-in');
-    card.addEventListener('animationend', () => card.classList.remove('deal-in'), { once: true });
-    window.setTimeout(() => {
-      card.style.animationDelay = '';
-    }, 260 + index * 45);
+    const target = card.style.transform;
+    const delay = index * 45;
+    const clear = (): void => {
+      card.style.opacity = '';
+    };
+    try {
+      card.style.opacity = '0';
+      const animation = card.animate(
+        [
+          { transform: `translate(300px, 60px) ${target}`, opacity: 0 },
+          { transform: target, opacity: 1 },
+        ],
+        { duration: 260, delay, easing: 'cubic-bezier(.22,.9,.3,1)', fill: 'both' },
+      );
+      animation.addEventListener('finish', () => {
+        animation.cancel();
+        clear();
+      });
+      animation.addEventListener('cancel', clear);
+    } catch {
+      clear();
+    }
+    window.setTimeout(clear, 320 + delay);
   });
+}
+
+function replayDealAnimation(): void {
+  playDealAnimation();
 }
 
 function showBattleIntro(state: CombatState): void {
