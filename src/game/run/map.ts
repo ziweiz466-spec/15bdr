@@ -75,6 +75,7 @@ export function generateMap(seed: number): MapNode[][] {
   const rng = createRng((seed ^ 0x9e3779b9) >>> 0);
   const used = new Set<string>();
   let eventPool = rng.shuffle(content.events.map((event) => event.id));
+  let firstEventTag: string | null = null;
   const kindsByLayer = LAYER_KINDS.map((kinds, layer) =>
     layer === 0 || layer === LAYER_KINDS.length - 1 ? kinds : rng.shuffle(kinds),
   );
@@ -84,8 +85,17 @@ export function generateMap(seed: number): MapNode[][] {
     return kinds.map((kind, column) => {
       const next = (edges[layer]?.[column] ?? []).map((nextColumn) => `node-${layer + 1}-${nextColumn}`);
       if (kind === 'event' || kind === 'rest' || kind === 'shop') {
-        const eventId = kind === 'event' ? (eventPool[0] ?? content.events[0]?.id) : undefined;
-        if (kind === 'event') eventPool = eventPool.slice(1);
+        let eventId: string | undefined;
+        if (kind === 'event') {
+          const preferred = firstEventTag
+            ? eventPool.findIndex((id) => content.events.find((event) => event.id === id)?.tag !== firstEventTag)
+            : 0;
+          const pick = preferred >= 0 ? preferred : 0;
+          eventId = eventPool[pick] ?? content.events[0]?.id;
+          const picked = content.events.find((event) => event.id === eventId);
+          if (firstEventTag === null && picked) firstEventTag = picked.tag;
+          eventPool = eventPool.filter((id) => id !== eventId);
+        }
         return {
           id: `node-${layer}-${column}`,
           layer,

@@ -44,6 +44,13 @@ describe('第一幕内容与随机性验收', () => {
       const battleEnemies = map.filter((node) => node.enemyId).map((node) => node.enemyId);
       expect(new Set(battleEnemies).size).toBe(battleEnemies.length);
 
+      const routeEvents = map.filter((node) => node.eventId).map((node) => node.eventId);
+      expect(new Set(routeEvents).size).toBe(routeEvents.length);
+      const tags = routeEvents.map(
+        (id) => content.events.find((event) => event.id === id)?.tag ?? id,
+      );
+      expect(new Set(tags).size).toBe(tags.length);
+
       // 同层连线按顺序单调，不交叉。
       for (let layer = 0; layer < LAYER_SIZES.length - 1; layer++) {
         const row = map.filter((node) => node.layer === layer).sort((a, b) => a.column - b.column);
