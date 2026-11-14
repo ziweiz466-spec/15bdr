@@ -7,6 +7,7 @@ import { earlyWinBonus, endTurn, playBlockReason, playCard, previewScore, resolv
 import { combatCardView, deckCardView, fixedScoreOf, pendingScore } from '../game/cards/view';
 import { createCardInstanceEl } from './components/card-instance';
 import { createStageMemberEl } from './components/stage-member';
+import { runCombatIntro } from './combat-intro';
 import type { CombatEvent } from '../game/combat/types';
 import type { CardInstance, CombatState, ScoreBreakdown } from '../game/combat/types';
 import {
@@ -1982,28 +1983,21 @@ function flyGhost(fromEl: HTMLElement, toEl: HTMLElement, def: CardDef, label: s
 function showBattleIntro(state: CombatState): void {
   const enemy = content.enemies.find((item) => item.id === state.enemyId);
   if (!enemy) return;
-  const overlay = el('div', 'battle-intro');
   const effectLines = enemy.text
     .split(/[；;。]/)
     .map((line) => line.trim())
     .filter(Boolean)
-    .map((line) => `<li>${line}</li>`)
-    .join('');
-  overlay.innerHTML = `
-    <div class="intro-card">
-      <p class="intro-kind">${enemy.kind === 'boss' ? 'BOSS' : enemy.kind === 'elite' ? '精英' : '演出'}</p>
-      <h2>${enemy.name}</h2>
-      <div class="intro-stats">
-        <div><span>目标分</span><strong>${state.targetScore}</strong></div>
-        <div><span>回合上限</span><strong>${state.turnLimit}</strong></div>
-      </div>
-      ${effectLines ? `<ul class="intro-effects">${effectLines}</ul>` : ''}
-      <p class="intro-hint">点击继续</p>
-    </div>`;
-  overlay.addEventListener('click', () => overlay.remove());
-  document.body.append(overlay);
-  const duration = animSpeed === 'turbo' ? 600 : animSpeed === 'fast' ? 1100 : 1900;
-  window.setTimeout(() => overlay.remove(), duration);
+    .map((line) => `· ${line}`);
+  void runCombatIntro(
+    {
+      kind: enemy.kind,
+      name: enemy.name,
+      targetScore: state.targetScore,
+      turnLimit: state.turnLimit,
+      effectLines,
+    },
+    animSpeed,
+  );
 }
 
 function baseOf(state: CombatState, c: CharacterDef): number {
