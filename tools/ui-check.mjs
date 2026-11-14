@@ -148,6 +148,7 @@ try {
   await page.locator('.map-go').click();
   await page.locator('.battle-app').waitFor();
   if (await page.locator('.battle-intro').count()) {
+    check((await page.locator('.stage-member-card').count()) === 5, '进场时舞台应有 5 张乐手卡');
     await delay(260);
     await page.screenshot({ path: 'artifacts/ui-intro.png' });
     await delay(760);
@@ -311,6 +312,18 @@ try {
   check(overflow <= 2, `手牌不应横向溢出，实际溢出 ${overflow}px（${JSON.stringify(handMeta)}）`);
   await handPage.screenshot({ path: 'artifacts/ui-hand10.png' });
 
+  const sched = handPage.locator('.hand .card').filter({ hasText: '基础调度' }).first();
+  if (await sched.count()) {
+    await sched.click();
+    await handPage.getByRole('button', { name: /打出卡牌/ }).click();
+    await handPage.locator('.discard-window').waitFor();
+    await delay(240);
+    await handPage.screenshot({ path: 'artifacts/ui-discard-window.png' });
+    await handPage.locator('.discard-choice').first().click();
+    await handPage.locator('[data-discard="confirm"]').click();
+    await handPage.locator('.discard-window').waitFor({ state: 'hidden' });
+  }
+
   const lossContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const lossPage = await lossContext.newPage();
   await lossPage.goto(URL);
@@ -374,7 +387,7 @@ try {
   }
   await delay(1400);
   const offsets = await backPage.locator('.backstage-stack .mini-card').evaluateAll((nodes) =>
-    nodes.map((node) => parseFloat(getComputedStyle(node).left)),
+    nodes.map((node) => parseFloat(getComputedStyle(node).bottom)),
   );
   check(offsets.length === 6, '后台应有 6 张抽屉卡');
   check(new Set(offsets).size === 6, '后台抽屉卡应逐张错开');

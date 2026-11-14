@@ -160,30 +160,6 @@ let combat: CombatState | null = null;
 let selectedUid: string | null = null;
 let stageDragChar: string | null = null;
 let backstageRects = new Map<string, { rect: DOMRect; cardId: string }>();
-let dragGhostEl: HTMLElement | null = null;
-
-function startDragGhost(node: HTMLElement): void {
-  stopDragGhost();
-  const ghost = node.cloneNode(true) as HTMLElement;
-  ghost.classList.add('drag-ghost');
-  ghost.style.width = `${node.offsetWidth}px`;
-  ghost.style.height = `${node.offsetHeight}px`;
-  ghost.style.left = `${node.getBoundingClientRect().left}px`;
-  ghost.style.top = `${node.getBoundingClientRect().top}px`;
-  document.body.append(ghost);
-  dragGhostEl = ghost;
-}
-
-function moveDragGhost(event: DragEvent): void {
-  if (!dragGhostEl) return;
-  dragGhostEl.style.left = `${event.clientX}px`;
-  dragGhostEl.style.top = `${event.clientY}px`;
-}
-
-function stopDragGhost(): void {
-  dragGhostEl?.remove();
-  dragGhostEl = null;
-}
 type ResolutionKind = 'move' | 'discard';
 let resolution: { kind: ResolutionKind; chosen: string | null; layer: HTMLElement } | null = null;
 let battleBusy = false;
@@ -1791,12 +1767,6 @@ function renderBattle(): void {
 
   // 中央舞台
   const stage = el('section', 'stage band-stage-dock');
-  if (!(window as unknown as { __dragGhostBound?: boolean }).__dragGhostBound) {
-    (window as unknown as { __dragGhostBound?: boolean }).__dragGhostBound = true;
-    window.addEventListener('dragover', (event) => moveDragGhost(event));
-    window.addEventListener('dragend', () => stopDragGhost());
-    window.addEventListener('drop', () => stopDragGhost());
-  }
   stage.id = 'stage-members-container';
   stage.addEventListener('dragover', (event) => {
     if (!dragUid) return;
@@ -1889,8 +1859,9 @@ function renderBattle(): void {
     const mini = el('button', 'mini-card') as HTMLButtonElement;
     mini.type = 'button';
     mini.dataset.uid = inst.uid;
-    mini.style.left = `${index * 8}px`;
-    mini.style.top = `${index * 10}px`;
+    mini.style.left = '0px';
+    mini.style.top = 'auto';
+    mini.style.bottom = `${index * 16}px`;
     mini.style.zIndex = String(index + 1);
     const isTop = index === shown.length - 1;
     mini.classList.toggle('top', isTop);
@@ -1940,7 +1911,7 @@ function renderBattle(): void {
     cardButton.classList.add('card', `color-${def.color}`, `rarity-${def.rarity}`);
     if (upgraded) cardButton.classList.add('upgraded');
     cardButton.dataset.uid = inst.uid;
-    if (newDeal && animSpeed !== 'turbo') {
+    if (newDeal && animSpeed !== 'turbo' && introShown.has(state)) {
       cardButton.classList.add('deal-in');
       cardButton.style.animationDelay = `${state.hand.indexOf(inst) * 45}ms`;
     }
@@ -1955,13 +1926,11 @@ function renderBattle(): void {
     cardButton.addEventListener('dragstart', (event) => {
       dragUid = inst.uid;
       cardButton.classList.add('dragging');
-      startDragGhost(cardButton);
-      event.dataTransfer?.setData('text/plain', inst.uid);
+        event.dataTransfer?.setData('text/plain', inst.uid);
       if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
     });
     cardButton.addEventListener('dragend', () => {
-      stopDragGhost();
-      cardButton.classList.remove('dragging');
+        cardButton.classList.remove('dragging');
       dragUid = null;
     });
     cardButton.addEventListener('click', () => onHandClick(inst.uid));
@@ -1988,7 +1957,7 @@ function renderBattle(): void {
   }
 
   const playRow = el('div', 'play-row');
-  const play = el('button', 'primary', '打出卡牌') as HTMLButtonElement;
+  const play = el('button', 'primary', '打出卡牌 (Enter)') as HTMLButtonElement;
   play.type = 'button';
   const need = selectedDef ? moveCost(selectedDef) : 0;
   const selectedTargets = targets.filter((uid) => uid !== selectedUid).length;
@@ -2003,7 +1972,7 @@ function renderBattle(): void {
     playSelected();
   });
 
-  const end = el('button', 'secondary', '结束回合') as HTMLButtonElement;
+  const end = el('button', 'secondary', '结束回合 (Space)') as HTMLButtonElement;
   end.type = 'button';
   end.addEventListener('click', handleEndTurn);
 
@@ -2388,8 +2357,64 @@ function openMoveChooser(state: CombatState): void {
   beginResolution(state, 'move', '选择 1 张手牌加入后台顶');
 }
 
+
+function openDiscardWindow(state: CombatState, hint: string): void {
+  const layer = el('div', 'resolution-layer discard-layer');
+  layer.innerHTML = `
+    <div class="resolution-backdrop"></div>
+    <div class="discard-window">
+      <p class="discard-window-title">选择 1 张弃牌</p>
+      <p class="discard-window-hint">${hint} · 点击下方卡牌实例选择</p>
+      <div class="discard-pick"></div>
+      <div class="resolution-actions">
+        <button type="button" class="secondary" data-discard="cancel">取消</button>
+        <button type="button" class="primary" data-discard="confirm" disabled>确定</button>
+      </div>
+    </div>`;
+  const grid = layer.querySelector<HTMLElement>('.discard-pick');
+  const confirm = layer.querySelector<HTMLButtonElement>('[data-discard="confirm"]');
+  const chosen = { uid: null as string | null };
+  for (const inst of state.hand) {
+    const view = combatCardView(state, inst);
+    const node = createCardInstanceEl(view, {
+      def: card(inst.cardId),
+      currentScore: view.currentScore,
+    });
+    node.classList.add('discard-choice');
+    node.addEventListener('click', () => {
+      chosen.uid = inst.uid;
+      grid?.querySelectorAll('.card').forEach((item) => item.classList.toggle('selected', item === node));
+      if (confirm) confirm.disabled = false;
+    });
+    grid?.append(node);
+  }
+  layer.querySelector('[data-discard="cancel"]')?.addEventListener('click', () => {
+    chosen.uid = null;
+    grid?.querySelectorAll('.card').forEach((item) => item.classList.remove('selected'));
+    if (confirm) confirm.disabled = true;
+  });
+  layer.querySelector('[data-discard="confirm"]')?.addEventListener('click', () => {
+    if (!chosen.uid) return;
+    resolvePendingDiscard(state, [chosen.uid]);
+    persist();
+    resolution = null;
+    layer.remove();
+    document.getElementById('combat-scene')?.classList.remove('resolution-active', 'recover-mode');
+    renderBattle();
+    openNextChoice(state);
+  });
+  resolution = { kind: 'discard', chosen: null, layer };
+  root.append(layer);
+  document.getElementById('combat-scene')?.classList.add('resolution-active');
+  document.getElementById('combat-scene')?.classList.remove('recover-mode');
+}
+
 function beginResolution(state: CombatState, kind: ResolutionKind, hint: string): void {
   closeResolution();
+  if (kind === 'discard') {
+    openDiscardWindow(state, hint);
+    return;
+  }
   const held = state.effectCursor?.card;
   const def = held ? card(held.cardId) : null;
   const layer = el('div', 'resolution-layer');
