@@ -11,6 +11,7 @@ import { chooseRestAction, closeRest, resolveRestCard, resolveRestCharacter } fr
 import { buyItem, closeShop } from '../run/shop';
 import { content } from '../../content';
 import { levelForExp } from '../run/level';
+import { createRng } from '../../core/rng';
 import type { MapNode } from '../run/map';
 import type { CardDef, Condition, Color } from '../data/types';
 
@@ -202,8 +203,13 @@ function evaluateCombat(combat: CombatState): number {
   );
 }
 
-function simulatePlay(combat: CombatState, uid: string): CombatState | null {
+function simulatePlay(combat: CombatState, uid: string, hiddenInfo = true): CombatState | null {
   const copy = structuredClone(combat) as CombatState;
+  if (hiddenInfo) {
+    const rng = createRng((copy.rng.s ^ uid.length * 2654435761) >>> 0);
+    copy.drawPile = rng.shuffle(copy.drawPile);
+    copy.discard = rng.shuffle(copy.discard);
+  }
   const result = playCard(copy, uid, entriesFor(copy, uid));
   if (!result.ok) return null;
   for (let guard = 0; guard < 8; guard++) {
