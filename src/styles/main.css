@@ -2434,3 +2434,11 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 .hand.hand-dense .card-desc-box p { -webkit-line-clamp: 4; }
 .hand.hand-dense .card-instance-head { height: 22px; }
 .hand.hand-dense .card-instance-title { font-size: 10px; }
+
+/* 五段式高度：顶部/遗物/计分自适应，舞台 170，底部占满剩余 */
+.battle-app { grid-template-rows: auto auto auto 170px minmax(240px, 1fr); }
+.stage { height: 170px; min-height: 170px; align-items: center; }
+
+.battle-bottom { align-items: start; }
+.backstage-zone { height: 244px; }
+.controls-dock { align-self: start; }
