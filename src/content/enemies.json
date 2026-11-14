@@ -4,7 +4,7 @@
     "name": "空旷练习室",
     "kind": "normal",
     "act": 1,
-    "targetScore": 260,
+    "targetScore": 265,
     "turnLimit": 6,
     "effects": [],
     "text": "无干扰，纯得分挑战。",
@@ -15,7 +15,7 @@
     "name": "失控的节拍器",
     "kind": "normal",
     "act": 1,
-    "targetScore": 280,
+    "targetScore": 285,
     "turnLimit": 6,
     "effects": [
       {
@@ -35,7 +35,7 @@
     "name": "沉重的舞台设备",
     "kind": "normal",
     "act": 1,
-    "targetScore": 320,
+    "targetScore": 325,
     "turnLimit": 6,
     "effects": [
       {
@@ -52,7 +52,7 @@
     "name": "嘈杂的观众席",
     "kind": "normal",
     "act": 1,
-    "targetScore": 300,
+    "targetScore": 305,
     "turnLimit": 6,
     "effects": [
       {
@@ -71,7 +71,7 @@
     "name": "临时更换曲目",
     "kind": "normal",
     "act": 1,
-    "targetScore": 340,
+    "targetScore": 345,
     "turnLimit": 6,
     "effects": [
       {
@@ -91,7 +91,7 @@
     "name": "拥挤的后台",
     "kind": "normal",
     "act": 1,
-    "targetScore": 380,
+    "targetScore": 390,
     "turnLimit": 6,
     "effects": [
       {
@@ -108,7 +108,7 @@
     "name": "紧张的彩排",
     "kind": "normal",
     "act": 1,
-    "targetScore": 360,
+    "targetScore": 365,
     "turnLimit": 6,
     "effects": [
       {
@@ -124,7 +124,7 @@
     "name": "冷淡的观众席",
     "kind": "normal",
     "act": 1,
-    "targetScore": 260,
+    "targetScore": 265,
     "turnLimit": 6,
     "effects": [
       {
@@ -143,7 +143,7 @@
     "name": "抢拍的鼓手",
     "kind": "normal",
     "act": 1,
-    "targetScore": 300,
+    "targetScore": 305,
     "turnLimit": 6,
     "effects": [
       {
@@ -159,7 +159,7 @@
     "name": "严苛的音乐指导",
     "kind": "elite",
     "act": 1,
-    "targetScore": 310,
+    "targetScore": 315,
     "turnLimit": 6,
     "effects": [
       {
@@ -175,7 +175,7 @@
     "name": "失衡的音响系统",
     "kind": "elite",
     "act": 1,
-    "targetScore": 330,
+    "targetScore": 335,
     "turnLimit": 6,
     "effects": [
       {
@@ -196,7 +196,7 @@
     "name": "混乱的现场演出",
     "kind": "elite",
     "act": 1,
-    "targetScore": 350,
+    "targetScore": 355,
     "turnLimit": 6,
     "effects": [
       {
@@ -220,7 +220,7 @@
     "name": "严厉的指挥家",
     "kind": "boss",
     "act": 1,
-    "targetScore": 380,
+    "targetScore": 390,
     "turnLimit": 6,
     "effects": [
       {
@@ -245,7 +245,7 @@
     "name": "失控的舞台机械",
     "kind": "boss",
     "act": 1,
-    "targetScore": 400,
+    "targetScore": 410,
     "turnLimit": 6,
     "effects": [
       {
@@ -268,7 +268,7 @@
     "name": "狂热的观众",
     "kind": "boss",
     "act": 1,
-    "targetScore": 420,
+    "targetScore": 430,
     "turnLimit": 6,
     "effects": [
       {

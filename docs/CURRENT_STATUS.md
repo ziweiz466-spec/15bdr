@@ -33,11 +33,11 @@
 - 单局：随机树状地图、奖励防重、事件分配、商店、休整、存档 v2
 - 表现：三段计分（基础/倍率/本回合）、数字滚动、来源明细、角色/装备高亮、抽牌与出牌动画、动画速度
 - 自动游玩：真实规则跑完整第一幕；固定种子可复现；异常会记录
-- 验证：`npm run check` **187 项测试**、`npm run ui:check` 真实 Chrome 交互
+- 验证：`npm run check` **186 项测试**、`npm run ui:check` 真实 Chrome 交互
 
 ## 平衡与数据
 
-- 1000 局模拟：**57.5%** 通关、4.62 层；起始牌调整后待小幅上调敌人目标分
+- 1000 局模拟：**51.2%** 通关、4.4 层；起始牌调整后待小幅上调敌人目标分
 - b2 已从 98% 调到 **69%**；b1 61%、b5 66%、b6 60%、b7 67%（100 局抽样）
 - 起始牌设计：`docs/STARTING_DECK_DESIGN.md`（7 固定 + 按价位 0/1/2 张，3 张强牌约 6.7 分）
 - 卡牌价值三模型：静态 `docs/CARD_VALUE_TABLE.md`、场景 `docs/CARD_SIM_TABLE.md`、条件触发 `docs/CONDITION_CARDS.md` / `docs/CONDITION_NATURAL.md`
