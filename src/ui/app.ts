@@ -2132,7 +2132,7 @@ function openRecoverChooser(state: CombatState): void {
   const overlay = el('div', 'overlay');
   const panel = el('div', 'discard-panel');
   const head = el('div', 'discard-head');
-  head.innerHTML = `<p class="eyebrow">打捞</p><h2>选择 ${state.pendingRecover} 张弃牌加入后台顶</h2>`;
+  head.innerHTML = `<p class="eyebrow">从弃牌堆加入后台</p><h2>选择 ${state.pendingRecover} 张弃牌加入后台顶</h2>`;
   const list = el('div', 'discard-list');
   for (const cardItem of state.discard) {
     const def = card(cardItem.cardId);
