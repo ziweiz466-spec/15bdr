@@ -499,7 +499,17 @@ try {
   await eventPage.close();
 
   console.log('UI 交互验证通过：组队 → 路线图 → 战斗、后台费用支付、抽牌后弃牌、刷新续玩、结算；奖励三选一与经验分配；商店购买与移除；休整页三栏与特训。');
-  console.log('截图：artifacts/ui-battle.png、ui-settlement.png、ui-reward.png、ui-map.png、ui-shop.png、ui-rest.png');
+  const removeContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const removePage = await removeContext.newPage();
+  await removePage.goto(`${URL}?scene=remove`, { waitUntil: 'networkidle' });
+  await removePage.locator('.event-cards').waitFor();
+  await delay(200);
+  const removeCount = await removePage.locator('.event-cards .remove-card').count();
+  check(removeCount >= 10, `事件移除应逐实例展示，实际 ${removeCount} 张`);
+  check(!(await removePage.locator('.event-cards').innerText()).includes('×'), '事件移除不应出现 × 聚合');
+  await removePage.screenshot({ path: 'artifacts/ui-remove-event.png' });
+
+  console.log('截图：artifacts/ui-battle.png、ui-settlement.png、ui-reward.png、ui-map.png、ui-shop.png、ui-rest.png、ui-remove-event.png');
 
   const wide = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
   const widePage = await wide.newPage();

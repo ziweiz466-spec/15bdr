@@ -300,6 +300,20 @@ export function mountApp(container: HTMLElement): void {
     renderBattle();
     if (state) openRecoverChooser(state);
   }
+  if (scene === 'remove') {
+    run = createRun({ seed: 1, bandId: 'b1' });
+    run.phase = 'event';
+    run.layer = 3;
+    run.event = {
+      defId: 'event-old-scores',
+      stage: 'pickRemove',
+      optionId: 'remove',
+      cardChoices: [],
+      message: '',
+      goldDelta: 0,
+    };
+    renderEvent();
+  }
   if (scene === 'shop') {
     run = createRun({ seed: 6, bandId: 'b1' });
     run.gold = 200;
