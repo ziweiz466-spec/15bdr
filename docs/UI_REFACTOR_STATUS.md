@@ -31,3 +31,9 @@
 ## 验证
 
 每轮执行 `npm run check` 与 `npm run ui:check`；截图见 `artifacts/ui-battle.png`、`ui-intro.png`、`ui-move-choice.png`、`ui-piles.png`、`ui-reward.png`、`ui-shop.png`、`ui-remove.png`。
+
+## 2026-11-15 补充
+
+- 舞台被动改为自定义悬停提示（与卡牌关键词同一 tooltip）。
+- 拖拽到舞台时按 playBlockReason 判定：合法蓝框、非法红框并 toast。
+- 10 张手牌密集布局与横向溢出断言已加入 ui:check。

@@ -2442,3 +2442,5 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 .battle-bottom { align-items: start; }
 .backstage-zone { height: 244px; }
 .controls-dock { align-self: start; }
+
+.stage.drag-blocked { outline: 2px solid #c8574f; outline-offset: -8px; background: rgba(200,87,79,0.08); }

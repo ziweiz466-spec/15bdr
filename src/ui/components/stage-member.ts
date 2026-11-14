@@ -9,6 +9,8 @@ export interface StageMemberView {
   ready: boolean;
 }
 
+import { hideTooltip, showTooltip } from './card-instance';
+
 export function createStageMemberEl(member: StageMemberView, index: number): HTMLElement {
   const card = document.createElement('div');
   card.className = 'stage-member-card char-card';
@@ -34,5 +36,10 @@ export function createStageMemberEl(member: StageMemberView, index: number): HTM
       <span class="skill-pip ${member.ready ? 'is-ready' : ''}">被动</span>
     </div>
   `;
+  const passive = card.querySelector<HTMLElement>('.member-passive');
+  if (passive) {
+    passive.addEventListener('mouseenter', () => showTooltip(passive, member.passiveText));
+    passive.addEventListener('mouseleave', hideTooltip);
+  }
   return card;
 }

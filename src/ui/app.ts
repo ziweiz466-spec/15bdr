@@ -1737,15 +1737,22 @@ function renderBattle(): void {
   stage.addEventListener('dragover', (event) => {
     if (!dragUid) return;
     event.preventDefault();
-    stage.classList.add('drag-over');
+    const blocked = Boolean(playBlockReason(state, dragUid));
+    stage.classList.toggle('drag-blocked', blocked);
+    stage.classList.toggle('drag-over', !blocked);
   });
-  stage.addEventListener('dragleave', () => stage.classList.remove('drag-over'));
+  stage.addEventListener('dragleave', () => stage.classList.remove('drag-over', 'drag-blocked'));
   stage.addEventListener('drop', (event) => {
     event.preventDefault();
-    stage.classList.remove('drag-over');
+    stage.classList.remove('drag-over', 'drag-blocked');
     const uid = dragUid;
     dragUid = null;
     if (!uid) return;
+    const blocked = playBlockReason(state, uid);
+    if (blocked) {
+      toast(blocked);
+      return;
+    }
     selectedUid = uid;
     targets = [];
     playSelected();
