@@ -2021,6 +2021,20 @@ function flyGhost(fromEl: HTMLElement, toEl: HTMLElement, def: CardDef, label: s
   anim.onfinish = () => ghost.remove();
 }
 
+function replayDealAnimation(): void {
+  if (animSpeed === 'turbo') return;
+  const cards = document.querySelectorAll<HTMLElement>('.hand .card.card-instance');
+  cards.forEach((card, index) => {
+    card.classList.remove('deal-in');
+    void card.offsetWidth;
+    card.style.animationDelay = `${index * 45}ms`;
+    card.classList.add('deal-in');
+    window.setTimeout(() => {
+      card.style.animationDelay = '';
+    }, 260 + index * 45);
+  });
+}
+
 function showBattleIntro(state: CombatState): void {
   const enemy = content.enemies.find((item) => item.id === state.enemyId);
   if (!enemy) return;
@@ -2039,7 +2053,7 @@ function showBattleIntro(state: CombatState): void {
       members: state.characterIds.map((id) => character(id).displayName),
     },
     animSpeed,
-  );
+  ).then(() => replayDealAnimation());
 }
 
 function baseOf(state: CombatState, c: CharacterDef): number {
