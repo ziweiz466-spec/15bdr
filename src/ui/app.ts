@@ -2882,14 +2882,14 @@ function openPiles(
       section.innerHTML = `<h4><span class="mini-color ${color}"></span>${COLOR_LABEL[color] ?? color} · ${bucket.length}</h4>`;
       for (const entry of bucket) {
         const view = combatCardView(state, entry as CardInstance);
-        const row = el('div', `pile-card${view.upgraded ? ' upgraded' : ''}`);
-        row.dataset.card = view.cardId;
-        row.innerHTML = `<span class="pile-name">${view.name}${view.upgraded ? ' · 强化' : ''}${
-          view.battleBonus > 0 ? ` · 本场 +${view.battleBonus}` : ''
-        }</span>
-          ${view.currentScore !== null ? `<span class="card-score-chip">+${view.currentScore}</span>` : ''}
-          <span class="pile-text">${formatCardText(view.text)}</span>`;
-        section.append(row);
+        const node = createCardInstanceEl(view, {
+          def: card(view.cardId),
+          currentScore: view.currentScore,
+          badges: view.badges,
+          disabled: true,
+        });
+        node.classList.add('pile-instance');
+        section.append(node);
       }
       body.append(section);
     }

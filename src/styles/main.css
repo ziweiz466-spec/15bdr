@@ -2378,3 +2378,11 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 .member-score-label { color: #7c8798; font-size: 9px; }
 .skill-pip { margin-left: auto; font-size: 8.5px; color: #7c8798; border: 1px solid #2c3548; border-radius: 999px; padding: 1px 5px; }
 .skill-pip.is-ready { color: #e3b95f; border-color: rgba(233,187,98,.4); }
+
+.pile-group { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; align-items: start; }
+.card.pile-instance { width: 100%; height: 148px; }
+.pile-instance .card-instance-head { height: 22px; }
+.pile-instance .card-art-frame { height: 24px; margin: 3px 5px 0; }
+.pile-instance .card-desc-box { font-size: 9px; padding: 2px 5px 4px; }
+.pile-instance .card-desc-box p { -webkit-line-clamp: 3; }
+.pile-instance:disabled { opacity: 1; cursor: default; }
