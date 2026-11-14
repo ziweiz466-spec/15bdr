@@ -1658,7 +1658,8 @@ function renderBattle(): void {
   const chars = state.characterIds.map(character);
 
   root.innerHTML = '';
-  const app = el('div', 'battle-app');
+  const app = el('div', 'battle-app combat-scene-layout');
+  app.id = 'combat-scene';
 
   // 顶部：敌人与进度
   const threats = e && state.phase === 'player' ? nextThreats(e, state.turn + 1) : [];
@@ -1701,7 +1702,7 @@ function renderBattle(): void {
   }
 
   // 记分板
-  const board = el('section', 'scoreboard');
+  const board = el('section', 'scoreboard scoreboard-dock');
   const pool = state.scoreCard + state.scorePassive - state.scorePenalty;
   const hint = createScoreStrip({
     pool,
@@ -1733,7 +1734,7 @@ function renderBattle(): void {
   }
 
   // 中央舞台
-  const stage = el('section', 'stage');
+  const stage = el('section', 'stage band-stage-dock');
   stage.addEventListener('dragover', (event) => {
     if (!dragUid) return;
     event.preventDefault();
@@ -1753,6 +1754,8 @@ function renderBattle(): void {
       toast(blocked);
       return;
     }
+    stage.classList.add('card-landed');
+    window.setTimeout(() => stage.classList.remove('card-landed'), 380);
     selectedUid = uid;
     targets = [];
     playSelected();
@@ -1781,8 +1784,8 @@ function renderBattle(): void {
   }
 
   // 底部：后台 + 手牌 + 牌堆
-  const bottom = el('div', 'battle-bottom');
-  const backstage = el('aside', 'backstage-zone');
+  const bottom = el('div', 'battle-bottom combat-bottom-bar');
+  const backstage = el('aside', 'backstage-zone backstage-dock');
   const bsCount = el('div', 'zone-head');
   bsCount.innerHTML = `<span>后台</span><span>${state.backstage.length} / ${state.backstageCap} · 顶部可取回</span>`;
   const stack = el('div', 'backstage-stack');
@@ -1814,7 +1817,7 @@ function renderBattle(): void {
   const handHead = el('div', 'hand-head');
   const pending = pendingScore(state);
   handHead.innerHTML = `<span>手牌 ${state.hand.length} / ${state.handLimit}</span><span>${pending > 0 ? `待触发：下一张固定分 +${pending} · ` : ''}出牌 ${state.stats.cardsPlayed}${state.maxPlaysPerTurn === null ? '' : ` / ${state.maxPlaysPerTurn}`}</span>`;
-  const hand = el('div', `hand${state.hand.length > 6 ? ' hand-dense' : ''}`);
+  const hand = el('div', `hand hand-cards-dock${state.hand.length > 6 ? ' hand-dense' : ''}`);
   const newDeal = state.turn !== dealTurn || state.enemyId !== dealCombatKey;
   dealTurn = state.turn;
   dealCombatKey = state.enemyId;

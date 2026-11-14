@@ -2444,3 +2444,6 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 .controls-dock { align-self: start; }
 
 .stage.drag-blocked { outline: 2px solid #c8574f; outline-offset: -8px; background: rgba(200,87,79,0.08); }
+
+.stage.card-landed { animation: stage-land .34s ease; }
+@keyframes stage-land { 0% { transform: translateY(4px); filter: brightness(1.12); } 100% { transform: none; filter: none; } }

@@ -16,7 +16,7 @@ export interface BattleTopInput {
 /** 战斗顶部通栏：敌人威胁 + 目标进度。 */
 export function createBattleTop(input: BattleTopInput): HTMLElement {
   const top = document.createElement('header');
-  top.className = 'battle-top';
+  top.className = 'battle-top combat-top-bar';
   const pct = Math.min(100, Math.round((input.totalScore / input.targetScore) * 100));
   top.innerHTML = `
     <div class="enemy-box">
