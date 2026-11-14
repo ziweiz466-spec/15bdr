@@ -1,4 +1,4 @@
-id,name,pool,winRate,dWin,dScore,dLayer,staticExpected,staticCeiling
+id,name,pool,winRate,cardsPerTurn,dWin,dScore,dLayer,staticExpected,staticCeiling
 "pool-056","无限返场","legendary","80.00","25.00","35.54","0.92","14.3","14.3"
 "pool-052","全曲复现","legendary","76.00","21.00","34.48","0.79","14.6","16.7"
 "card-reward-finale","终曲和鸣","rare","78.00","23.00","33.00","0.72","18.83","27.2"

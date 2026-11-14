@@ -20,6 +20,8 @@ function batch(injectCardId?: string) {
   let wins = 0;
   let score = 0;
   let layer = 0;
+  let cards = 0;
+  let turns = 0;
   for (const seed of SEEDS) {
     const report = runAutoAct1({
       seed,
@@ -32,11 +34,14 @@ function batch(injectCardId?: string) {
     if (report.won) wins += 1;
     score += report.finalScore;
     layer += report.layer;
+    cards += report.cardsPlayed;
+    turns += report.turns;
   }
   return {
     winRate: (wins / SEEDS.length) * 100,
     score: score / SEEDS.length,
     layer: layer / SEEDS.length,
+    cardsPerTurn: cards / Math.max(1, turns),
   };
 }
 
@@ -55,6 +60,7 @@ for (const [index, card] of CARDS.entries()) {
     dWin: result.winRate - baseline.winRate,
     dScore: result.score - baseline.score,
     dLayer: result.layer - baseline.layer,
+    cardsPerTurn: result.cardsPerTurn,
     winRate: result.winRate,
     score: result.score,
   });
@@ -90,17 +96,17 @@ md.push(`基线：MyGO 五人队，100 个固定种子（5000–5099），greedy
 md.push('');
 md.push('> 每次只把 1 张基础演奏替换为目标卡；Δ 为相对基线。用于和静态价值表交叉验证，不是最终平衡结论。');
 md.push('');
-md.push('| 卡牌 | 池 | 静态期望/上限 | 通关率 | ΔWin | ΔScore | ΔLayer |');
+md.push('| 卡牌 | 池 | 静态期望/上限 | 通关率 | 卡/回合 | ΔWin | ΔScore | ΔLayer |');
 md.push('|---|---|---:|---:|---:|---:|---:|');
 for (const row of rows) {
   const staticText = row.expected === null ? '-' : `${row.expected.toFixed(1)} / ${row.ceiling!.toFixed(1)}`;
   md.push(
-    `| ${row.name} | ${row.pool} | ${staticText} | ${row.winRate.toFixed(1)}% | ${row.dWin >= 0 ? '+' : ''}${row.dWin.toFixed(1)} | ${row.dScore >= 0 ? '+' : ''}${row.dScore.toFixed(1)} | ${row.dLayer >= 0 ? '+' : ''}${row.dLayer.toFixed(2)} |`,
+    `| ${row.name} | ${row.pool} | ${staticText} | ${row.winRate.toFixed(1)}% | ${row.cardsPerTurn.toFixed(2)} | ${row.dWin >= 0 ? '+' : ''}${row.dWin.toFixed(1)} | ${row.dScore >= 0 ? '+' : ''}${row.dScore.toFixed(1)} | ${row.dLayer >= 0 ? '+' : ''}${row.dLayer.toFixed(2)} |`,
   );
 }
 writeFileSync('docs/CARD_SIM_TABLE.md', `${md.join('\n')}\n`);
 
-const csv = ['id,name,pool,winRate,dWin,dScore,dLayer,staticExpected,staticCeiling'];
+const csv = ['id,name,pool,winRate,cardsPerTurn,dWin,dScore,dLayer,staticExpected,staticCeiling'];
 for (const row of rows) {
   csv.push(
     [row.id, row.name, row.pool, row.winRate.toFixed(2), row.dWin.toFixed(2), row.dScore.toFixed(2), row.dLayer.toFixed(2), row.expected ?? '', row.ceiling ?? '']
