@@ -2494,3 +2494,14 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 #combat-scene.resolution-active .controls-dock,
 #combat-scene.resolution-active .piles { opacity: .32; filter: blur(1px); pointer-events: none; }
 #combat-scene.resolution-active .hand .card { opacity: .95; }
+
+/* 扇形手牌（仅非密集布局） */
+.hand:not(.hand-dense) { padding-left: 8px; }
+.hand:not(.hand-dense) .card.card-instance { transform-origin: 50% 140%; }
+.hand:not(.hand-dense) .card.card-instance:nth-child(1) { transform: rotate(-4deg) translateY(4px); }
+.hand:not(.hand-dense) .card.card-instance:nth-child(2) { transform: rotate(-2deg) translateY(1px); }
+.hand:not(.hand-dense) .card.card-instance:nth-child(4) { transform: rotate(2deg) translateY(1px); }
+.hand:not(.hand-dense) .card.card-instance:nth-child(5) { transform: rotate(4deg) translateY(4px); }
+.hand:not(.hand-dense) .card.card-instance:hover { transform: translateY(-12px) scale(1.04) rotate(0deg); }
+.hand:not(.hand-dense) .card.card-instance.selected { transform: translateY(-14px) scale(1.05) rotate(0deg); }
+.stage-member-card.dragging { opacity: .45; }

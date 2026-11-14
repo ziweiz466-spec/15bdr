@@ -158,6 +158,7 @@ let root: HTMLElement;
 let run: RunState | null = null;
 let combat: CombatState | null = null;
 let selectedUid: string | null = null;
+let stageDragChar: string | null = null;
 type ResolutionKind = 'move' | 'discard';
 let resolution: { kind: ResolutionKind; chosen: string | null; layer: HTMLElement } | null = null;
 let battleBusy = false;
@@ -1786,6 +1787,36 @@ function renderBattle(): void {
       ),
     );
   }
+
+  stage.querySelectorAll<HTMLElement>('.stage-member-card').forEach((member) => {
+    member.draggable = true;
+    member.addEventListener('dragstart', (event) => {
+      stageDragChar = member.dataset.char ?? null;
+      event.dataTransfer?.setData('text/plain', stageDragChar ?? '');
+      member.classList.add('dragging');
+    });
+    member.addEventListener('dragend', () => {
+      stageDragChar = null;
+      member.classList.remove('dragging');
+    });
+    member.addEventListener('dragover', (event) => event.preventDefault());
+    member.addEventListener('drop', (event) => {
+      event.preventDefault();
+      const from = stageDragChar;
+      const to = member.dataset.char;
+      stageDragChar = null;
+      if (!from || !to || from === to) return;
+      const order = [...state.characterIds];
+      const fromIndex = order.indexOf(from);
+      const toIndex = order.indexOf(to);
+      if (fromIndex < 0 || toIndex < 0) return;
+      order.splice(toIndex, 0, order.splice(fromIndex, 1)[0]!);
+      state.characterIds = order;
+      if (run) run.characterIds = [...order];
+      persist();
+      renderBattle();
+    });
+  });
 
   // 底部：后台 + 手牌 + 牌堆
   const bottom = el('div', 'battle-bottom combat-bottom-bar');

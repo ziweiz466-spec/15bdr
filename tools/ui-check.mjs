@@ -29,7 +29,14 @@ function check(condition, message) {
 /** 尽量打出手牌：优先普通牌；费用牌再点一张作为费用。 */
 async function playHand(page) {
   for (let i = 0; i < 24; i++) {
-    const cards = page.locator('.hand .card');
+    const stageCards = page.locator('.stage-member-card');
+  const dragFrom = await stageCards.first().getAttribute('data-char');
+  await stageCards.first().dragTo(stageCards.nth(2));
+  await delay(220);
+  const stageOrder = await stageCards.evaluateAll((nodes) => nodes.map((node) => node.dataset.char));
+  check(stageOrder.indexOf(dragFrom ?? '') === 2, '舞台拖拽应把第一名移动到第三位');
+
+  const cards = page.locator('.hand .card');
     const count = await cards.count();
     if (count === 0) return;
     const play = page.getByRole('button', { name: '打出卡牌' });
