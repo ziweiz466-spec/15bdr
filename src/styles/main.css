@@ -2401,3 +2401,12 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 .card.shop-card:disabled { opacity: .5; }
 .shop-item .shop-buy { display: flex; justify-content: space-between; align-items: center; }
 .event-cards .card.remove-card { width: 124px; height: 168px; }
+
+/* 顶部压缩：敌人信息与进度并排 */
+.battle-top { align-items: center; gap: 12px; }
+.enemy-box { display: flex; align-items: baseline; gap: 12px; padding: 8px 14px; }
+.enemy-box .eyebrow { display: none; }
+.enemy-box h2 { margin: 0; font-size: 18px; white-space: nowrap; }
+.enemy-box .enemy-text, .enemy-box p { -webkit-line-clamp: 1; font-size: 11px; margin: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.progress-box { padding: 8px 12px; }
+.progress-box .score-line strong { font-size: 22px; }

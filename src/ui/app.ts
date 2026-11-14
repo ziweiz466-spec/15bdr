@@ -8,6 +8,7 @@ import { combatCardView, deckCardView, fixedScoreOf, pendingScore } from '../gam
 import { createCardInstanceEl } from './components/card-instance';
 import { createStageMemberEl } from './components/stage-member';
 import { runCombatIntro } from './combat-intro';
+import { createScoreStrip } from './views/combat-view';
 import type { CombatEvent } from '../game/combat/types';
 import type { CardInstance, CombatState, ScoreBreakdown } from '../game/combat/types';
 import {
@@ -1687,15 +1688,11 @@ function renderBattle(): void {
   // 记分板
   const board = el('section', 'scoreboard');
   const pool = state.scoreCard + state.scorePassive - state.scorePenalty;
-  const independent = state.multipliers.reduce((product, value) => product * value, 1);
-  const hint = el('div', 'score-strip');
-  hint.innerHTML = `
-    <div class="score-block" data-pool><span>基础得分</span><strong>${pool}</strong></div>
-    <div class="score-block" data-mult><span>倍率</span><strong>×${state.baseMultiplier.toFixed(1)}</strong>${
-      state.multipliers.length ? `<em>额外 ×${independent.toFixed(2)}</em>` : ''
-    }</div>
-    <div class="score-block turn" data-turn><span>本回合得分</span><strong>0</strong></div>
-  `;
+  const hint = createScoreStrip({
+    pool,
+    baseMultiplier: state.baseMultiplier,
+    multipliers: state.multipliers,
+  });
   board.append(hint);
 
   const sourceRow = el('div', 'score-sources');
