@@ -2497,9 +2497,6 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 
 /* 扇形手牌（仅非密集布局） */
 .hand:not(.hand-dense) { padding-left: 8px; }
-.hand:not(.hand-dense) .card.card-instance { transform-origin: 50% 140%; }
-.hand:not(.hand-dense) .card.card-instance:hover { transform: translateY(-12px) scale(1.04) rotate(0deg); }
-.hand:not(.hand-dense) .card.card-instance.selected { transform: translateY(-14px) scale(1.05) rotate(0deg); }
 .stage-member-card.dragging { opacity: .45; }
 
 .stage-member-card.active { border-color: var(--gold); box-shadow: 0 0 0 1px rgba(233,187,98,.45), 0 10px 26px rgba(0,0,0,.4); }
@@ -2562,8 +2559,6 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 .hand.discard-mode { opacity: .35; pointer-events: none; }
 
 /* 扇形手牌：按实时张数计算 */
-.hand:not(.hand-dense) .card.card-instance { transform: rotate(var(--fan, 0deg)) translateY(var(--fan-y, 0px)); }
-.hand:not(.hand-dense) .card.card-instance:hover { transform: translateY(-12px) scale(1.04) rotate(0deg); }
 
 /* 卡牌颜色增强 */
 .card.card-instance[data-color="red"] { background: linear-gradient(180deg, rgba(224,122,114,.24), #141a24 58%); }
@@ -2625,3 +2620,8 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 @keyframes member-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(3px); } }
 .score-bar i { transition: width .38s ease; }
 @media (prefers-reduced-motion: reduce) { .member-avatar { animation: none; } }
+
+/* JS 手牌布局：绝对定位由 hand-layout.ts 调度 */
+.hand { position: relative; display: block; height: 232px; min-height: 232px; overflow: visible; padding: 0; }
+.hand .card.card-instance { position: absolute; left: 50%; bottom: 10px; transform-origin: center bottom; transition: transform .2s cubic-bezier(.2,.8,.2,1), z-index 0s; }
+.hand .empty-hint { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); }

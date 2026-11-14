@@ -285,8 +285,22 @@ try {
   check(Number(totalText) > 0, `结算后总分应为正数，实际 ${totalText}`);
 
   await mkdir('artifacts', { recursive: true });
-  await delay(500);
+  await delay(1200);
   await page.screenshot({ path: 'artifacts/ui-battle.png', fullPage: true });
+
+  const hoverFirst = page.locator('.hand .card').first();
+  const hoverSecond = page.locator('.hand .card').nth(1);
+  const readTx = (locator) =>
+    locator.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41);
+  await delay(500);
+  const txBefore = await readTx(hoverSecond);
+  await hoverFirst.evaluate((el) => el.dispatchEvent(new PointerEvent('pointerover', { bubbles: true })));
+  await delay(280);
+  const txAfter = await readTx(hoverSecond);
+  await page.screenshot({ path: 'artifacts/ui-hand-hover.png' });
+  check(Math.abs(txAfter - txBefore - 26) < 1, `悬停第一张手牌时右侧邻牌应被推开（${txBefore}→${txAfter}）`);
+  await page.mouse.move(12, 12);
+  await delay(240);
   await page.getByRole('button', { name: '战斗记录' }).click();
   await page.locator('.log-panel').waitFor();
   check((await page.locator('.log-line').count()) > 0, '战斗记录应有内容');
@@ -299,7 +313,6 @@ try {
   // 选中一张牌后直接结束回合：验证旧选择不会在下一回合报错。
   await page.locator('.hand .card').first().click();
   check((await page.locator('.card.selected').count()) === 1, '点击手牌应进入选中态');
-  await page.screenshot({ path: 'artifacts/ui-battle.png', fullPage: true });
 
   check(errors.length === 0, `控制台存在错误：${errors.join(' | ')}`);
 
@@ -535,7 +548,10 @@ try {
     };
     return cards.map(angle);
   });
-  check(fan[0] < -1 && fan[2] > 1, `三张手牌应左右对称成扇，实际 ${JSON.stringify(fan)}`);
+  check(fan.every((value) => Math.abs(value) < 0.4), `三张手牌应平整居中，实际 ${JSON.stringify(fan)}`);
+  const firstBox = await threePage.locator('.hand .card').first().boundingBox();
+  const secondBox = await threePage.locator('.hand .card').nth(1).boundingBox();
+  check((firstBox?.x ?? 0) < (secondBox?.x ?? 0), '三张手牌应按顺序排列');
   await threePage.screenshot({ path: 'artifacts/ui-hand3.png' });
 
   const narrow = await browser.newContext({ viewport: { width: 1280, height: 720 } });

@@ -9,6 +9,7 @@ import { createCardInstanceEl } from './components/card-instance';
 import { createStageMemberEl } from './components/stage-member';
 import { runCombatIntro } from './combat-intro';
 import { createBattleTop, createScoreStrip } from './views/combat-view';
+import { clearHandHover, hoverHandCard, layoutHand } from './hand-layout';
 import type { CombatEvent } from '../game/combat/types';
 import type { CardInstance, CombatState, ScoreBreakdown } from '../game/combat/types';
 import {
@@ -1971,15 +1972,19 @@ function renderBattle(): void {
     hand.append(cardButton);
   }
   const handCards = hand.querySelectorAll<HTMLElement>('.card.card-instance');
-  const total = handCards.length;
-  handCards.forEach((node, index) => {
-    const offset = index - (total - 1) / 2;
-    const angle = total <= 3 ? 12 : 6;
-    node.style.setProperty('--fan', `${offset * angle}deg`);
-    node.style.setProperty('--fan-y', `${Math.abs(offset) * 4}px`);
-  });
   if (state.hand.length === 0) {
     hand.append(el('p', 'empty-hint', '手牌已空，结束回合抽新牌。'));
+  }
+  hand.style.width = '100%';
+  requestAnimationFrame(() => layoutHand(hand));
+  hand.onpointerover = (event) => {
+    const target = event.target as Element | null;
+    const node = target?.closest<HTMLElement>('.card.card-instance');
+    if (node && hand.contains(node)) hoverHandCard(hand, node);
+  };
+  hand.onpointerleave = () => clearHandHover(hand);
+  for (const node of handCards) {
+    node.addEventListener('animationend', () => layoutHand(hand));
   }
 
   const detail = el('div', 'card-detail');
