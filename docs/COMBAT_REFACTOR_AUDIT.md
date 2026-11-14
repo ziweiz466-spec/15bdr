@@ -41,7 +41,7 @@
 - `#cur-round / #score-bar / #target-score-text`
 
 缺口：
-- 任务书的 `#play-resolution-zone` 是布局内固定槽位；当前决议层仍是全屏 overlay + 面板悬浮（无遮罩）
+- 已新增 `#play-resolution-zone` 布局内槽位，决议层挂载其中，背景遮罩固定全屏
 - 遗物栏尚未改成“无边框透明平铺”的 `floating-relics-bar`
 - 后台仍是竖排/普通堆叠，未做“只露侧边、顶牌展开”的抽屉式横叠
 - 顶部通栏已锁 44px；威胁提示移入 title（悬停可见）

@@ -2034,7 +2034,9 @@ function renderBattle(): void {
   piles.append(seedNote, deckButton, logButton, rulesButton);
 
   bottom.append(backstage, handZone, piles);
-  app.append(top, relicBar, board, stage, bottom);
+  const resolutionZone = el('div', 'play-resolution-zone');
+  resolutionZone.id = 'play-resolution-zone';
+  app.append(top, relicBar, board, stage, resolutionZone, bottom);
   app.querySelector<HTMLElement>('.play-row .primary')?.setAttribute('id', 'btn-play-card');
   app.querySelector<HTMLElement>('.play-row .secondary')?.setAttribute('id', 'btn-end-turn');
   root.append(app);
@@ -2401,13 +2403,26 @@ function beginResolution(state: CombatState, kind: ResolutionKind, hint: string)
     openNextChoice(state);
   });
   resolution = { kind, chosen: null, layer };
-  root.append(layer);
+  mountResolutionLayer(layer);
   document.getElementById('combat-scene')?.classList.add('resolution-active');
   document.getElementById('combat-scene')?.classList.remove('recover-mode');
 }
 
+function mountResolutionLayer(layer: HTMLElement): void {
+  const zone = document.getElementById('play-resolution-zone');
+  if (zone) {
+    zone.style.display = 'block';
+    layer.classList.add('slotted');
+    zone.append(layer);
+    return;
+  }
+  root.append(layer);
+}
+
 function closeResolution(): void {
   if (resolution) resolution.layer.remove();
+  const zone = document.getElementById('play-resolution-zone');
+  if (zone) zone.style.display = 'none';
   resolution = null;
   document.getElementById('combat-scene')?.classList.remove('resolution-active');
 }
