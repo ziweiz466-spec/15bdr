@@ -12,7 +12,7 @@ import { buyItem, closeShop } from '../run/shop';
 import { content } from '../../content';
 import { levelForExp } from '../run/level';
 import type { MapNode } from '../run/map';
-import type { CardDef } from '../data/types';
+import type { CardDef, Condition, Color } from '../data/types';
 
 export type AutoPolicy = 'greedy' | 'conservative';
 
@@ -52,33 +52,28 @@ export interface AutoRunOptions {
 }
 
 /** 简单估值：越能直接转化为本回合得分越优先。 */
+function effectWorth(effect: CardDef['effects'][number], pool: number): number {
+  if (effect.kind === 'score') return effect.amount;
+  if (effect.kind === 'baseMult') return effect.amount * Math.max(30, pool);
+  if (effect.kind === 'mult') return (effect.amount - 1) * Math.max(24, pool * 0.8);
+  if (effect.kind === 'draw') return effect.count * 4;
+  if (effect.kind === 'discard') return -effect.count * 1.5;
+  if (effect.kind === 'moveToBackstage') return effect.count * 3;
+  if (effect.kind === 'releaseBackstage') return effect.count * 2.2;
+  if (effect.kind === 'recoverFromDiscard') return effect.count * 2.6;
+  if (effect.kind === 'scorePerBackstage') return Math.min(effect.cap ?? 99, effect.amount * 2);
+  if (effect.kind === 'nextCardScore') return effect.amount * 0.85;
+  if (effect.kind === 'nextCardBaseMult') return effect.amount * Math.max(30, pool) * 0.8;
+  if (effect.kind === 'nextCardMult') return Math.max(0, (effect.factor - 1) * Math.max(24, pool * 0.8) * 0.8);
+  return 0;
+}
+
 function cardValue(def: CardDef, pool = 40): number {
   let value = 0;
-  for (const effect of def.effects) {
-    if (effect.kind === 'score') value += effect.amount;
-    else if (effect.kind === 'baseMult') value += effect.amount * Math.max(30, pool);
-    else if (effect.kind === 'mult') value += (effect.amount - 1) * Math.max(24, pool * 0.8);
-    else if (effect.kind === 'draw') value += effect.count * 4;
-    else if (effect.kind === 'discard') value -= effect.count * 1.5;
-    else if (effect.kind === 'moveToBackstage') value += effect.count * 3;
-    else if (effect.kind === 'releaseBackstage') value += effect.count * 2.2;
-    else if (effect.kind === 'recoverFromDiscard') value += effect.count * 2.6;
-    else if (effect.kind === 'scorePerBackstage') {
-      value += Math.min(effect.cap ?? 99, effect.amount * 2);
-    } else if (effect.kind === 'nextCardScore') value += effect.amount * 0.85;
-    else if (effect.kind === 'nextCardBaseMult') value += effect.amount * Math.max(30, pool) * 0.8;
-    else if (effect.kind === 'nextCardMult') {
-      value += Math.max(0, (effect.factor - 1) * Math.max(24, pool * 0.8) * 0.8);
-    }
-  }
+  for (const effect of def.effects) value += effectWorth(effect, pool);
   if (def.equip) {
     let perTurn = 0;
-    for (const effect of def.equip.effects) {
-      if (effect.kind === 'score') perTurn += effect.amount;
-      else if (effect.kind === 'baseMult') perTurn += effect.amount * Math.max(30, pool);
-      else if (effect.kind === 'draw') perTurn += effect.count * 4;
-      else if (effect.kind === 'mult') perTurn += (effect.amount - 1) * Math.max(24, pool * 0.8);
-    }
+    for (const effect of def.equip.effects) perTurn += effectWorth(effect, pool);
     value += perTurn * (def.equip.trigger === 'backstageLeft' ? 1.2 : 2.4);
   }
   if (def.retain) value += 1.2;
@@ -87,18 +82,65 @@ function cardValue(def: CardDef, pool = 40): number {
   return value;
 }
 
+function conditionMet(state: ReturnType<typeof currentCombat>, condition: Condition): boolean {
+  switch (condition.kind) {
+    case 'cardsPlayedAtLeast': return state.stats.cardsPlayed >= condition.count;
+    case 'colorPlayed': return (state.stats.colorCount[condition.color] ?? 0) > 0;
+    case 'colorPlayedAtLeast': return (state.stats.colorCount[condition.color] ?? 0) >= condition.count;
+    case 'colorsPlayedAtLeast': return new Set(state.stats.colors).size >= condition.count;
+    case 'backstageEnteredAtLeast': return state.stats.backstageEntered >= condition.count;
+    case 'backstageLeftAtLeast': return state.stats.backstageLeft >= condition.count;
+    case 'handAtLeast': return state.hand.length >= condition.count;
+    case 'handAtMost': return state.hand.length <= condition.count;
+    case 'backstageAtLeast': return state.backstage.length >= condition.count;
+    case 'backstageHasAllColors': {
+      const colors = new Set(state.backstage.map((item) => content.cards.find((card) => card.id === item.cardId)?.color));
+      return colors.has('red') && colors.has('yellow') && colors.has('blue');
+    }
+    case 'backstageTopColor': {
+      const top = state.backstage[state.backstage.length - 1];
+      return Boolean(top && content.cards.find((card) => card.id === top.cardId)?.color === condition.color);
+    }
+    case 'drewAtLeast': return state.stats.drawn >= condition.count;
+    case 'movedToBackstageThisPlay': return false;
+    case 'releasedThisPlay': return false;
+    case 'not': return !conditionMet(state, condition.of);
+    case 'all': return condition.of.every((item) => conditionMet(state, item));
+    case 'any': return condition.of.some((item) => conditionMet(state, item));
+    default: return false;
+  }
+}
+
+function unmetConditions(state: ReturnType<typeof currentCombat>, def: CardDef): Condition[] {
+  return def.effects.flatMap((effect) => (effect.when && !conditionMet(state, effect.when) ? [effect.when] : []));
+}
+
+function conditionPenalty(state: ReturnType<typeof currentCombat>, def: CardDef): number {
+  let penalty = 0;
+  for (const effect of def.effects) {
+    if (effect.when && !conditionMet(state, effect.when)) penalty += effectWorth(effect, 40) * 0.55;
+  }
+  return penalty;
+}
+
 /** 组合估值：后台为空且手里有倍率牌时，优先把牌送进后台做铺垫。 */
 function comboValue(state: ReturnType<typeof currentCombat>, def: CardDef): number {
-  let value = cardValue(def);
-  const canSetup = def.effects.some((effect) => effect.kind === 'moveToBackstage');
-  const hasMultiplier = state.hand.some((item) => {
-    const other = content.cards.find((entry) => entry.id === item.cardId);
-    return (
-      other?.effects.some((effect) => effect.kind === 'baseMult' || effect.kind === 'mult') ??
-      false
-    );
-  });
-  if (canSetup && hasMultiplier && state.backstage.length === 0) value += 4;
+  let value = cardValue(def) - conditionPenalty(state, def);
+  const needs = state.hand
+    .map((item) => content.cards.find((entry) => entry.id === item.cardId))
+    .filter((card): card is CardDef => Boolean(card))
+    .flatMap((card) => unmetConditions(state, card));
+  const needsBackstage = needs.some((condition) =>
+    ['backstageAtLeast', 'backstageHasAllColors', 'backstageTopColor', 'backstageEnteredAtLeast'].includes(condition.kind),
+  );
+  const needsColor = new Set<Color>();
+  for (const condition of needs) {
+    if (condition.kind === 'colorPlayed' || condition.kind === 'colorPlayedAtLeast') needsColor.add(condition.color);
+  }
+  if (needsBackstage && (def.effects.some((effect) => effect.kind === 'moveToBackstage') || def.deployToBackstage)) {
+    value += 6;
+  }
+  if (needsColor.has(def.color as Color)) value += 2.5;
   return value;
 }
 
