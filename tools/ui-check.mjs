@@ -573,6 +573,47 @@ try {
   check(narrowOverflow <= 2, `1280 layout overflow ${narrowOverflow}px`);
   await narrowPage.screenshot({ path: 'artifacts/ui-battle-1280.png' });
 
+  for (const [label, width, height] of [
+    ['1100', 1100, 700],
+    ['1440x760', 1440, 760],
+  ]) {
+    const ctx = await browser.newContext({ viewport: { width, height } });
+    const view = await ctx.newPage();
+    await view.goto(`${URL}?scene=hand10`, { waitUntil: 'networkidle' });
+    await view.locator('.battle-app').waitFor();
+    if (await view.locator('.battle-intro').count()) await view.locator('.battle-intro').click();
+    await delay(1700);
+    await view.waitForFunction(
+      () => [...document.querySelectorAll('.hand .card')].every((card) => card.getAnimations().length === 0),
+      null,
+      { timeout: 4000 },
+    );
+    const metrics = await view.evaluate(() => {
+      const doc = document.documentElement;
+      const rect = (selector) => {
+        const node = document.querySelector(selector);
+        return node ? node.getBoundingClientRect() : null;
+      };
+      return {
+        scrollX: doc.scrollWidth - window.innerWidth,
+        scrollY: doc.scrollHeight - window.innerHeight,
+        bottom: rect('.battle-bottom')?.bottom ?? 0,
+        controls: rect('.piles')?.bottom ?? 0,
+        cards: [...document.querySelectorAll('.hand .card')].map((card) => card.getBoundingClientRect()),
+      };
+    });
+    await view.screenshot({ path: `artifacts/ui-battle-${label}.png` });
+    check(metrics.scrollX <= 2, `${label} 横向溢出 ${metrics.scrollX}px`);
+    check(metrics.scrollY <= 2, `${label} 纵向溢出 ${metrics.scrollY}px`);
+    check(metrics.bottom <= height + 1, `${label} 底部操作区超出视口 ${metrics.bottom - height}px`);
+    check(metrics.controls <= height + 1, `${label} 右栏按钮超出视口 ${metrics.controls - height}px`);
+    check(
+      metrics.cards.every((box) => box.left >= 0 && box.right <= width + 1),
+      `${label} 手牌横向超出视口`,
+    );
+    await ctx.close();
+  }
+
   const wide = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
   const widePage = await wide.newPage();
   await widePage.goto(`${URL}?scene=hand10`, { waitUntil: 'networkidle' });

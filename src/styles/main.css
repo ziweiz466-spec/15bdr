@@ -2622,3 +2622,34 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 .hand { position: relative; display: block; height: 232px; min-height: 232px; overflow: visible; padding: 0; }
 .hand .card.card-instance { position: absolute; left: 50%; bottom: 10px; transform-origin: center bottom; transition: transform .2s cubic-bezier(.2,.8,.2,1), z-index 0s; }
 .hand .empty-hint { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); }
+
+/* 低高度屏幕兜底：1280×720 / 1100×700 仍保持一屏可操作 */
+@media (max-height: 760px) {
+  .battle-app { padding: 8px 12px; gap: 6px; grid-template-rows: 44px 30px auto 132px 0 minmax(190px, 1fr); }
+  .battle-top { gap: 8px; }
+  .score-block { padding: 8px 14px; }
+  .score-block strong { font-size: 24px; }
+  .score-block.turn strong { font-size: 32px; }
+  .stage { height: 140px; min-height: 140px; }
+  .stage-member-card { width: 104px; height: 124px; }
+  .hand { height: 196px; min-height: 196px; }
+  .hand .card.card-instance { width: 104px; height: 148px; }
+  .hand.hand-dense .card.card-instance { width: 84px; height: 136px; }
+  .battle-bottom { min-height: 190px; grid-template-columns: 180px minmax(0, 1fr) 122px; gap: 8px; }
+  .backstage-zone { height: 190px; }
+  .piles { gap: 6px; padding: 8px 9px; }
+  .pile { padding: 7px 8px; }
+  .pile strong { font-size: 22px; }
+  .pile span { font-size: 10px; }
+  .log-btn { margin-top: 3px; padding: 5px 6px; font-size: 11px; }
+  .seed-note { font-size: 9px; }
+  .play-row .primary, .play-row .secondary { width: 170px; padding: 9px 12px; }
+  .hand-detail { font-size: 11px; }
+}
+
+@media (max-width: 1180px) {
+  .battle-bottom { grid-template-columns: 168px minmax(0, 1fr) 116px; }
+  .backstage-zone { width: 100%; }
+  .stage { gap: 10px; }
+  .stage-member-card { width: 100px; }
+}
