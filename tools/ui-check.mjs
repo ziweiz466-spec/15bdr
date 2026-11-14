@@ -511,6 +511,16 @@ try {
 
   console.log('截图：artifacts/ui-battle.png、ui-settlement.png、ui-reward.png、ui-map.png、ui-shop.png、ui-rest.png、ui-remove-event.png');
 
+  const narrow = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const narrowPage = await narrow.newPage();
+  await narrowPage.goto(`${URL}?scene=hand10`, { waitUntil: 'networkidle' });
+  await narrowPage.locator('.battle-app').waitFor();
+  if (await narrowPage.locator('.battle-intro').count()) await narrowPage.locator('.battle-intro').click();
+  await delay(1200);
+  const narrowOverflow = await narrowPage.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  check(narrowOverflow <= 2, `1280 layout overflow ${narrowOverflow}px`);
+  await narrowPage.screenshot({ path: 'artifacts/ui-battle-1280.png' });
+
   const wide = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
   const widePage = await wide.newPage();
   await widePage.goto(`${URL}?scene=hand10`, { waitUntil: 'networkidle' });

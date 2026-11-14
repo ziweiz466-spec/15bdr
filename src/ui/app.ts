@@ -1068,10 +1068,12 @@ function renderEvent(): void {
     for (const cardId of ev.cardChoices) {
       const card = cardById.get(cardId);
       if (!card) continue;
-      const button = el('button', 'event-card') as HTMLButtonElement;
-      button.type = 'button';
-      button.innerHTML = `<span class="color-tag ${card.color}">${card.color}</span>
-        <strong>${card.name}</strong><small>${card.text}</small>`;
+      const view = deckCardView(state, { uid: 'choice-' + cardId, cardId });
+      const button = createCardInstanceEl(view, {
+        def: card,
+        currentScore: view.currentScore,
+      });
+      button.classList.add('event-card');
       button.addEventListener('click', () => {
         const result = resolveEventCard(state, cardId);
         if (!result.ok) {
@@ -1284,12 +1286,17 @@ function renderRest(): void {
     for (const ref of upgradableCards(state)) {
       const card = cardById.get(ref.cardId);
       if (!card) continue;
-      const button = el('button', 'event-card upgrade-card') as HTMLButtonElement;
-      button.type = 'button';
-      button.innerHTML = `<span class="color-tag ${card.color}">${COLOR_LABEL[card.color] ?? card.color}</span>
-        <strong>${card.name}</strong>
-        <small class="upgrade-current">${card.text}</small>
-        <span class="upgrade-preview"><span>强化后</span><b>${upgradeGain(card.color)}</b></span>`;
+      const view = deckCardView(state, ref);
+      const button = createCardInstanceEl(view, {
+        def: card,
+        currentScore: view.currentScore,
+        badges: ['upgrade'],
+      });
+      button.classList.add('upgrade-card');
+      const preview = document.createElement('span');
+      preview.className = 'upgrade-preview';
+      preview.innerHTML = `<span>强化后</span><b>${upgradeGain(card.color)}</b>`;
+      button.append(preview);
       button.addEventListener('click', () => openUpgradeConfirm(state, ref.uid));
       list.append(button);
     }
@@ -1318,9 +1325,9 @@ function renderRest(): void {
 }
 
 function upgradeGain(color: string): string {
-  if (color === 'red') return '固定分 +3';
-  if (color === 'yellow') return '基础倍率 +0.1';
-  if (color === 'blue') return '抽牌 +1';
+  if (color === 'red') return '+3 分';
+  if (color === 'yellow') return '+0.1 倍率';
+  if (color === 'blue') return '+1 抽牌';
   return '效果提升';
 }
 
@@ -1930,6 +1937,7 @@ function renderBattle(): void {
     if (newDeal && animSpeed !== 'turbo' && introShown.has(state)) {
       cardButton.classList.add('deal-in');
       cardButton.style.animationDelay = `${state.hand.indexOf(inst) * 45}ms`;
+      cardButton.addEventListener('animationend', () => cardButton.classList.remove('deal-in'), { once: true });
     }
     if (targets.includes(inst.uid)) cardButton.classList.add('target');
     if (selectedNeed > 0 && selectedUid === inst.uid) {
@@ -1956,8 +1964,9 @@ function renderBattle(): void {
   const total = handCards.length;
   handCards.forEach((node, index) => {
     const offset = index - (total - 1) / 2;
-    node.style.setProperty('--fan', `${offset * 2.4}deg`);
-    node.style.setProperty('--fan-y', `${Math.abs(offset) * 1.5}px`);
+    const angle = total <= 3 ? 12 : 6;
+    node.style.setProperty('--fan', `${offset * angle}deg`);
+    node.style.setProperty('--fan-y', `${Math.abs(offset) * 4}px`);
   });
   if (state.hand.length === 0) {
     hand.append(el('p', 'empty-hint', '手牌已空，结束回合抽新牌。'));

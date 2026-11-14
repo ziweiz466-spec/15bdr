@@ -2593,3 +2593,34 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 .battle-bottom { min-height: 240px; align-items: center; }
 
 .stage { height: 100%; min-height: 170px; }
+
+.rest-main .upgrade-card { height: 196px; }
+.rest-main .upgrade-card .upgrade-preview { margin-top: auto; }
+
+.rest-main .event-cards { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; }
+.rest-main .upgrade-card { width: 118px; height: 196px; }
+.rest-main .upgrade-card .upgrade-preview { margin-top: auto; font-size: 10px; }
+
+.rest-main .upgrade-preview { white-space: nowrap; font-size: 9px; display: flex; gap: 4px; align-items: baseline; }
+
+/* 窄屏与低高度兜底 */
+@media (max-width: 1280px) {
+  .battle-app { padding: 10px 12px; gap: 8px; }
+  .hand .card.card-instance { width: 104px; height: 158px; }
+  .stage-member-card { width: 108px; height: 132px; }
+  .stage { min-height: 150px; }
+  .backstage-zone { height: 216px; width: 150px; }
+  .controls-dock { width: 142px; }
+  .hand.hand-dense { gap: 3px; }
+  .hand.hand-dense .card.card-instance { width: 86px; height: 146px; }
+  .play-row button { width: 150px; }
+}
+@media (max-height: 820px) {
+  .battle-app { grid-template-rows: auto auto auto 148px auto; padding-top: 8px; }
+  .stage-member-card { height: 124px; }
+  .hand .card.card-instance { height: 150px; }
+  .backstage-zone { height: 196px; }
+  .battle-bottom { min-height: 210px; }
+}
+
+.battle-app { overflow-x: clip; }
