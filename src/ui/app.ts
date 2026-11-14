@@ -2731,6 +2731,8 @@ function animateTurnSettlement(breakdown: ScoreBreakdown, beforeTotal: number, d
     window.setTimeout(() => panel.remove(), 2400);
   }
   const per = breakdown.perCharacter;
+  let poolValue = 0;
+  if (poolNode) poolNode.textContent = '0';
   const step = animSpeed === 'turbo' ? 0 : animSpeed === 'fast' ? 110 : 220;
   let finished = false;
   const timers: number[] = [];
@@ -2768,6 +2770,12 @@ function animateTurnSettlement(breakdown: ScoreBreakdown, beforeTotal: number, d
       return;
     }
     const entry = per[index]!;
+    const nextPool = poolValue + entry.baseScore;
+    if (poolNode) {
+      animateNumberText(poolNode, poolValue, nextPool, Math.max(160, duration * 0.6), (value) => String(Math.round(value)));
+      pulse(poolNode);
+    }
+    poolValue = nextPool;
     clearActive();
     const cardNode = document.querySelector<HTMLElement>(`.stage-member-card[data-char="${entry.characterId}"]`);
     cardNode?.classList.add('active', 'firing');
@@ -2787,7 +2795,7 @@ function animateTurnSettlement(breakdown: ScoreBreakdown, beforeTotal: number, d
   const startNumbers = (): void => {
     activateRows((item) => item.type === 'score');
     if (poolNode) {
-      animateNumberText(poolNode, 0, breakdown.addPool, duration, (value) => String(Math.round(value)));
+      animateNumberText(poolNode, poolValue, breakdown.addPool, duration, (value) => String(Math.round(value)));
       pulse(poolNode);
     }
     if (multNode) multNode.textContent = '×1.0';
