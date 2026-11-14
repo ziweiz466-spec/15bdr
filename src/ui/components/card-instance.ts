@@ -12,7 +12,7 @@ const KEYWORD_TIPS: Record<string, string> = {
 function costText(def: CardDef, upgraded: boolean): string {
   if (def.cost.kind === 'moveHandToBackstage') return `费用：置入后台 ${def.cost.count} 张`;
   if (def.cost.kind === 'discardBackstage') return `费用：弃置后台 ${def.cost.count} 张`;
-  return '费用：无';
+  return '';
 }
 
 function highlightKeywords(text: string): string {
@@ -58,6 +58,8 @@ export function createCardInstanceEl(view: CardView, options: CardElementOptions
       ? `<span class="card-score-chip">+${options.currentScore}</span>`
       : '';
 
+  const cost = costText(options.def, view.upgraded);
+  el.title = view.text;
   el.innerHTML = `
     <header class="card-instance-head">
       <span class="rarity-gem"></span>
@@ -66,7 +68,7 @@ export function createCardInstanceEl(view: CardView, options: CardElementOptions
     </header>
     <div class="card-art-frame"><span class="card-art-placeholder">♪</span></div>
     <div class="card-desc-box">
-      <div class="card-cost-line">${costText(options.def, view.upgraded)}</div>
+      ${cost ? `<div class="card-cost-line">${cost}</div>` : ''}
       <p>${highlightKeywords(view.text)}</p>
     </div>
     ${badges ? `<footer class="card-instance-badges">${badges}</footer>` : ''}

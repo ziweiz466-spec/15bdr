@@ -2342,11 +2342,11 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 .card-instance[data-rarity="rare"] .rarity-gem { background: #e3b95f; box-shadow: 0 0 6px #e3b95f; }
 .card-instance[data-rarity="legendary"] .rarity-gem { background: #d886e8; box-shadow: 0 0 6px #d886e8; }
 .upgrade-mark { color: #79d68a; font-size: 10px; margin-left: 2px; }
-.card-art-frame { height: 44px; background: linear-gradient(180deg, #161b26, #11151d); display: grid; place-items: center; margin: 4px 6px 0; border-radius: 4px; }
+.card-art-frame { height: 34px; background: linear-gradient(180deg, #161b26, #11151d); display: grid; place-items: center; margin: 4px 6px 0; border-radius: 4px; }
 .card-art-placeholder { color: rgba(233,187,98,.5); font-size: 18px; }
-.card-desc-box { flex: 1; padding: 4px 7px 6px; font-size: 10px; line-height: 1.45; color: #c3cad6; display: flex; flex-direction: column; gap: 2px; overflow: hidden; }
+.card-desc-box { flex: 1; padding: 3px 7px 5px; font-size: 10px; line-height: 1.4; color: #c3cad6; display: flex; flex-direction: column; gap: 2px; overflow: hidden; }
 .card-cost-line { font-size: 9.5px; color: #e3b95f; }
-.card-desc-box p { margin: 0; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.card-desc-box p { margin: 0; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
 .card-num { color: #f0c96e; font-weight: 700; }
 .card-keyword { color: #6fc3dd; border-bottom: 1px dotted currentColor; cursor: help; }
 .card-score-chip { font-size: 10px; color: #e3b95f; white-space: nowrap; }
@@ -2371,7 +2371,7 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 .member-level { font-size: 9px; color: #7c8798; }
 .member-viewport { flex: 1; background: #10151e; border-radius: 5px; padding: 4px; display: flex; flex-direction: column; align-items: center; gap: 2px; overflow: hidden; }
 .member-avatar { color: rgba(233,187,98,.55); font-size: 16px; }
-.member-passive { font-size: 8.5px; line-height: 1.35; color: #8e9aae; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.member-passive { font-size: 9px; line-height: 1.35; color: #8e9aae; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .stage-member-card.passive-locked .member-passive { font-style: italic; opacity: .7; }
 .member-footer { display: flex; align-items: baseline; gap: 4px; }
 .member-score { color: #e3b95f; font-size: 16px; font-weight: 800; }
