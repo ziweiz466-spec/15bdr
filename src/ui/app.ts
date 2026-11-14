@@ -1100,10 +1100,13 @@ function renderEvent(): void {
     for (const ref of state.deck) {
       const card = cardById.get(ref.cardId);
       if (!card) continue;
-      const button = el('button', 'event-card') as HTMLButtonElement;
-      button.type = 'button';
-      button.innerHTML = `<span class="color-tag ${card.color}">${COLOR_LABEL[card.color] ?? card.color}</span>
-        <strong>${card.name}${ref.upgraded ? ' · 强化' : ''}</strong><small>${ref.upgraded ? upgradedText(card) : card.text}</small>`;
+      const view = deckCardView(state, ref);
+      const button = createCardInstanceEl(view, {
+        def: card,
+        currentScore: view.currentScore,
+        badges: view.badges,
+      });
+      button.classList.add('remove-card', 'event-card');
       button.addEventListener('click', () => {
         const result = resolveEventRemove(state, ref.uid);
         if (!result.ok) {
@@ -1853,7 +1856,7 @@ function renderBattle(): void {
   const bsCount = el('div', 'zone-head');
   bsCount.innerHTML = `<span>后台</span><span>${state.backstage.length} / ${state.backstageCap} · 顶部可取回</span>`;
   const stack = el('div', 'backstage-stack');
-  const shown = state.backstage.slice(-6);
+  const shown = state.backstage.slice(-6).reverse();
   shown.forEach((inst, index) => {
     const def = card(inst.cardId);
     const mini = el('button', 'mini-card') as HTMLButtonElement;
@@ -1936,6 +1939,13 @@ function renderBattle(): void {
     cardButton.addEventListener('click', () => onHandClick(inst.uid));
     hand.append(cardButton);
   }
+  const handCards = hand.querySelectorAll<HTMLElement>('.card.card-instance');
+  const total = handCards.length;
+  handCards.forEach((node, index) => {
+    const offset = index - (total - 1) / 2;
+    node.style.setProperty('--fan', `${offset * 2.4}deg`);
+    node.style.setProperty('--fan-y', `${Math.abs(offset) * 1.5}px`);
+  });
   if (state.hand.length === 0) {
     hand.append(el('p', 'empty-hint', '手牌已空，结束回合抽新牌。'));
   }

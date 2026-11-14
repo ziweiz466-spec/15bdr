@@ -2564,3 +2564,20 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 .discard-pick .card.card-instance { width: 100%; height: 148px; }
 .discard-pick .card.selected { outline: 2px solid var(--gold); }
 .hand.discard-mode { opacity: .35; pointer-events: none; }
+
+/* 扇形手牌：按实时张数计算 */
+.hand:not(.hand-dense) .card.card-instance { transform: rotate(var(--fan, 0deg)) translateY(var(--fan-y, 0px)); }
+.hand:not(.hand-dense) .card.card-instance:hover { transform: translateY(-12px) scale(1.04) rotate(0deg); }
+
+/* 卡牌颜色增强 */
+.card.card-instance[data-color="red"] { background: linear-gradient(180deg, rgba(224,122,114,.24), #141a24 58%); }
+.card.card-instance[data-color="yellow"] { background: linear-gradient(180deg, rgba(227,185,95,.24), #141a24 58%); }
+.card.card-instance[data-color="blue"] { background: linear-gradient(180deg, rgba(116,169,232,.24), #141a24 58%); }
+.card.card-instance[data-color="red"] { border-color: rgba(224,122,114,.55); }
+.card.card-instance[data-color="yellow"] { border-color: rgba(227,185,95,.55); }
+.card.card-instance[data-color="blue"] { border-color: rgba(116,169,232,.55); }
+
+/* 后台：不堆叠，一屏 6 张 */
+.backstage-stack { position: static; height: auto; display: flex; flex-wrap: wrap; gap: 4px; align-content: flex-start; }
+.backstage-stack .mini-card { position: static; width: 100%; height: 34px; left: auto; bottom: auto; flex-direction: row; align-items: center; justify-content: space-between; gap: 6px; }
+.backstage-stack .mini-card.top { height: 38px; }
