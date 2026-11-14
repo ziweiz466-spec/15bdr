@@ -2350,13 +2350,14 @@ function beginResolution(state: CombatState, kind: ResolutionKind, hint: string)
     persist();
     resolution = null;
     layer.remove();
-    document.getElementById('combat-scene')?.classList.remove('resolution-active');
+    document.getElementById('combat-scene')?.classList.remove('resolution-active', 'recover-mode');
     renderBattle();
     openNextChoice(state);
   });
   resolution = { kind, chosen: null, layer };
   root.append(layer);
   document.getElementById('combat-scene')?.classList.add('resolution-active');
+  document.getElementById('combat-scene')?.classList.remove('recover-mode');
 }
 
 function closeResolution(): void {
@@ -2367,35 +2368,61 @@ function closeResolution(): void {
 
 function openRecoverChooser(state: CombatState): void {
   document.querySelector('.toast')?.remove();
-  const overlay = el('div', 'overlay play-resolution');
-  const panel = el('div', 'discard-panel');
-  const head = el('div', 'discard-head');
-  head.innerHTML = `<p class="eyebrow">从弃牌堆加入后台</p><h2>选择 ${state.pendingRecover} 张弃牌加入后台顶</h2>`;
-  const list = el('div', 'discard-list');
-  for (const cardItem of state.discard) {
-    const def = card(cardItem.cardId);
-    const button = el('button', `discard-card ${def.color}`) as HTMLButtonElement;
-    button.type = 'button';
-    button.innerHTML = `<strong>${def.name}</strong><span>${def.text}</span>`;
-    button.addEventListener('click', () => {
-      if (!resolvePendingRecover(state, cardItem.uid)) {
-        toast('后台已满或该牌已不在弃牌堆');
-        return;
-      }
-      overlay.remove();
-      battleBusy = false;
-      persist();
-      renderBattle();
-      openNextChoice(state);
-    });
-    list.append(button);
+  const held = state.effectCursor?.card;
+  const def = held ? card(held.cardId) : null;
+  const layer = el('div', 'resolution-layer recover-layer');
+  const chosen = { uid: null as string | null };
+  layer.innerHTML = `
+    <div class="resolution-backdrop"></div>
+    <div class="resolution-focus recover-focus">
+      <div class="held-card ${def?.color ?? ''}">
+        <span class="held-cost">回收</span>
+        <strong>${def?.name ?? '演奏中'}</strong>
+        <p>${def?.text ?? ''}</p>
+      </div>
+      <p class="resolution-hint">从弃牌堆选择 1 张加入后台顶</p>
+      <div class="recover-strip"></div>
+      <div class="resolution-actions">
+        <button type="button" class="secondary" data-resolve="cancel">取消</button>
+        <button type="button" class="primary" data-resolve="confirm" disabled>确定</button>
+      </div>
+    </div>`;
+  const strip = layer.querySelector<HTMLElement>('.recover-strip')!;
+  const confirm = layer.querySelector<HTMLButtonElement>('[data-resolve="confirm"]')!;
+  if (state.discard.length === 0) {
+    strip.append(el('p', 'settle-effect-empty', '弃牌堆为空'));
   }
-  panel.append(head, list);
-  overlay.append(panel);
-  document.body.append(overlay);
+  for (const inst of [...state.discard].reverse()) {
+    const cardDef = card(inst.cardId);
+    const button = el('button', `recover-card ${cardDef.color}`) as HTMLButtonElement;
+    button.type = 'button';
+    button.innerHTML = `<strong>${cardDef.name}</strong><span>${cardDef.text}</span>`;
+    button.addEventListener('click', () => {
+      strip.querySelectorAll('.recover-card').forEach((node) => node.classList.remove('selected'));
+      button.classList.add('selected');
+      chosen.uid = inst.uid;
+      confirm.disabled = false;
+    });
+    strip.append(button);
+  }
+  layer.querySelector('[data-resolve="cancel"]')?.addEventListener('click', () => {
+    chosen.uid = null;
+    strip.querySelectorAll('.recover-card').forEach((node) => node.classList.remove('selected'));
+    confirm.disabled = true;
+  });
+  layer.querySelector('[data-resolve="confirm"]')?.addEventListener('click', () => {
+    if (!chosen.uid) return;
+    resolvePendingRecover(state, chosen.uid);
+    persist();
+    layer.remove();
+    document.getElementById('combat-scene')?.classList.remove('resolution-active');
+    renderBattle();
+    openNextChoice(state);
+  });
+  document.getElementById('combat-scene')?.classList.add('resolution-active', 'recover-mode');
+  root.append(layer);
 }
 
-/** 先抽牌、后弃牌：弹层让玩家从当前手牌中选择。 */
 function openDiscardChooser(state: CombatState): void {
   beginResolution(state, 'discard', `选择 ${state.pendingDiscard} 张手牌弃置`);
 }

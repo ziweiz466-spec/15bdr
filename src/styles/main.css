@@ -2518,3 +2518,12 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 .backstage-zone { width: 196px; }
 .backstage-stack { height: 104px; }
 .backstage-stack .mini-card { width: 164px; bottom: auto; height: 48px; }
+
+/* 回收决议：从弃牌堆点选 */
+.recover-focus { width: 620px; bottom: 250px; }
+.recover-strip { display: flex; gap: 8px; overflow-x: auto; padding: 8px 4px; max-width: 620px; pointer-events: auto; }
+.recover-card { flex: 0 0 132px; text-align: left; padding: 8px 10px; border-radius: 8px; border: 1px solid #2c3548; background: linear-gradient(180deg, #1d2636, #141a24); color: var(--text); }
+.recover-card strong { display: block; font-size: 12px; margin-bottom: 4px; }
+.recover-card span { font-size: 10px; line-height: 1.5; color: var(--muted); }
+.recover-card.selected { border-color: var(--gold); box-shadow: 0 0 0 1px rgba(233,187,98,.45); }
+#combat-scene.resolution-active.recover-mode .hand { opacity: .3; pointer-events: none; }
