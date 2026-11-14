@@ -2427,8 +2427,8 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 }
 
 /* 手牌拥挤时的缩卡，保证最多 10 张仍在一屏内 */
-.hand.hand-dense { gap: 4px; }
-.hand.hand-dense .card.card-instance { width: 98px; height: 156px; }
+.hand.hand-dense { gap: 4px !important; }
+.hand.hand-dense .card.card-instance { width: 98px !important; height: 156px; }
 .hand.hand-dense .card-art-frame { height: 26px; }
 .hand.hand-dense .card-desc-box { font-size: 9px; padding: 2px 5px 4px; }
 .hand.hand-dense .card-desc-box p { -webkit-line-clamp: 4; }
@@ -2471,3 +2471,26 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 .combat-top-bar .score-line { font-size: 18px; }
 .combat-top-bar .score-bar { height: 4px; }
 .combat-top-bar .early-hint { font-size: 10px; }
+
+.stage-member-card.band-enter { animation: band-enter .4s cubic-bezier(.2,.8,.3,1) both; }
+@keyframes band-enter { 0% { opacity: 0; transform: translateY(18px) scale(.92); } 100% { opacity: 1; transform: none; } }
+
+/* 决议交互：悬浮打出牌 + 遮罩无关区域 + 手牌选择 */
+.resolution-layer { position: fixed; inset: 0; z-index: 130; pointer-events: none; }
+.resolution-backdrop { position: absolute; inset: 0; background: rgba(4,7,12,.55); }
+.resolution-focus { position: absolute; left: 50%; bottom: 318px; transform: translateX(-50%); width: 280px; pointer-events: auto; text-align: center; }
+.held-card { padding: 12px 14px; border-radius: 10px; border: 2px solid var(--gold); background: linear-gradient(180deg, #22304a, #141a24); box-shadow: 0 18px 40px rgba(0,0,0,.5); text-align: left; }
+.held-card.red { border-color: #e07a72; } .held-card.yellow { border-color: #e3b95f; } .held-card.blue { border-color: #74a9e8; }
+.held-card .held-cost { font-size: 10px; color: var(--gold); letter-spacing: .1em; }
+.held-card strong { display: block; margin: 2px 0 6px; font-size: 15px; }
+.held-card p { margin: 0; font-size: 11px; line-height: 1.6; color: #cfd8e6; }
+.resolution-hint { margin: 10px 0 8px; font-size: 11px; color: var(--gold-soft); white-space: nowrap; }
+.resolution-actions { display: flex; gap: 8px; justify-content: center; }
+.resolution-actions button { min-width: 84px; }
+#combat-scene.resolution-active .battle-top,
+#combat-scene.resolution-active .scoreboard,
+#combat-scene.resolution-active .stage,
+#combat-scene.resolution-active .backstage-zone,
+#combat-scene.resolution-active .controls-dock,
+#combat-scene.resolution-active .piles { opacity: .32; filter: blur(1px); pointer-events: none; }
+#combat-scene.resolution-active .hand .card { opacity: .95; }

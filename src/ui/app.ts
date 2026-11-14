@@ -158,6 +158,8 @@ let root: HTMLElement;
 let run: RunState | null = null;
 let combat: CombatState | null = null;
 let selectedUid: string | null = null;
+type ResolutionKind = 'move' | 'discard';
+let resolution: { kind: ResolutionKind; chosen: string | null; layer: HTMLElement } | null = null;
 let battleBusy = false;
 let targets: string[] = [];
 let seed = 6;
@@ -2021,6 +2023,18 @@ function flyGhost(fromEl: HTMLElement, toEl: HTMLElement, def: CardDef, label: s
   anim.onfinish = () => ghost.remove();
 }
 
+function animateBandEntrance(): void {
+  const members = document.querySelectorAll<HTMLElement>('.stage-member-card');
+  members.forEach((member, index) => {
+    member.style.animationDelay = `${index * 70}ms`;
+    member.classList.add('band-enter');
+    window.setTimeout(() => {
+      member.style.animationDelay = '';
+      member.classList.remove('band-enter');
+    }, 420 + index * 70);
+  });
+}
+
 function replayDealAnimation(): void {
   if (animSpeed === 'turbo') return;
   const cards = document.querySelectorAll<HTMLElement>('.hand .card.card-instance');
@@ -2050,10 +2064,10 @@ function showBattleIntro(state: CombatState): void {
       targetScore: state.targetScore,
       turnLimit: state.turnLimit,
       effectLines,
-      members: state.characterIds.map((id) => character(id).displayName),
     },
     animSpeed,
-  ).then(() => replayDealAnimation());
+    { onBandEnter: () => animateBandEntrance(), onDealCards: () => replayDealAnimation() },
+  );
 }
 
 function baseOf(state: CombatState, c: CharacterDef): number {
@@ -2077,6 +2091,15 @@ function costLabel(def: CardDef): string {
 
 function onHandClick(uid: string): void {
   if (!combat) return;
+  if (resolution) {
+    resolution.chosen = resolution.chosen === uid ? null : uid;
+    document.querySelectorAll('.hand .card').forEach((node) => {
+      node.classList.toggle('selected', (node as HTMLElement).dataset.uid === resolution?.chosen);
+    });
+    const confirm = document.querySelector<HTMLButtonElement>('.resolution-actions .primary');
+    if (confirm) confirm.disabled = resolution.chosen === null;
+    return;
+  }
   if (selectedUid === uid) {
     selectedUid = null;
     targets = [];
@@ -2246,37 +2269,56 @@ function openNextChoice(state: CombatState): void {
 /** 基础回收：从弃牌堆选择指定张数置入后台。 */
 /** 置入后台：从手牌中选择指定张数放入后台。 */
 function openMoveChooser(state: CombatState): void {
-  document.querySelector('.toast')?.remove();
-  const overlay = el('div', 'overlay play-resolution');
-  const panel = el('div', 'discard-panel');
-  const head = el('div', 'discard-head');
-  head.innerHTML = `<p class="eyebrow">后台</p><h2>选择 ${state.pendingMove} 张手牌加入后台顶</h2>`;
-  const list = el('div', 'discard-list');
-  if (state.hand.length === 0) {
-    list.append(el('p', 'event-hint', '手牌为空，置入效果落空。'));
-  }
-  for (const cardItem of state.hand) {
-    const def = card(cardItem.cardId);
-    const button = el('button', `discard-card ${def.color}`) as HTMLButtonElement;
-    button.type = 'button';
-    button.innerHTML = `<strong>${def.name}</strong><span>${def.text}</span>`;
-    button.addEventListener('click', () => {
-      button.disabled = true;
-      resolvePendingMove(state, cardItem.uid);
-      persist();
-      if (state.pendingMove <= 0) {
-        overlay.remove();
-        renderBattle();
-        openNextChoice(state);
-      } else {
-        head.innerHTML = `<p class="eyebrow">后台</p><h2>选择 ${state.pendingMove} 张手牌加入后台顶</h2>`;
-      }
-    });
-    list.append(button);
-  }
-  panel.append(head, list);
-  overlay.append(panel);
-  root.append(overlay);
+  beginResolution(state, 'move', '选择 1 张手牌加入后台顶');
+}
+
+function beginResolution(state: CombatState, kind: ResolutionKind, hint: string): void {
+  closeResolution();
+  const held = state.effectCursor?.card;
+  const def = held ? card(held.cardId) : null;
+  const layer = el('div', 'resolution-layer');
+  layer.innerHTML = `
+    <div class="resolution-backdrop"></div>
+    <div class="resolution-focus">
+      <div class="held-card ${def?.color ?? ''}">
+        <span class="held-cost">${def ? (def.color === 'red' ? '红' : def.color === 'yellow' ? '黄' : '蓝') : ''}</span>
+        <strong>${def?.name ?? '演奏中'}</strong>
+        <p>${def?.text ?? ''}</p>
+      </div>
+      <p class="resolution-hint">${hint} · 点击手牌选择</p>
+      <div class="resolution-actions">
+        <button type="button" class="secondary" data-resolve="cancel">取消</button>
+        <button type="button" class="primary" data-resolve="confirm" disabled>确定</button>
+      </div>
+    </div>`;
+  layer.querySelector('[data-resolve="cancel"]')?.addEventListener('click', () => {
+    if (!resolution) return;
+    resolution.chosen = null;
+    document.querySelectorAll('.hand .card').forEach((node) => node.classList.remove('selected'));
+    const confirm = layer.querySelector<HTMLButtonElement>('[data-resolve="confirm"]');
+    if (confirm) confirm.disabled = true;
+  });
+  layer.querySelector('[data-resolve="confirm"]')?.addEventListener('click', () => {
+    const uid = resolution?.chosen;
+    if (!uid) return;
+    if (kind === 'move') resolvePendingMove(state, uid);
+    else resolvePendingDiscard(state, [uid]);
+    persist();
+    resolution = null;
+    layer.remove();
+    document.getElementById('combat-scene')?.classList.remove('resolution-active');
+    renderBattle();
+    openNextChoice(state);
+  });
+  resolution = { kind, chosen: null, layer };
+  root.append(layer);
+  document.getElementById('combat-scene')?.classList.add('resolution-active');
+}
+
+function closeResolution(): void {
+  if (resolution) resolution.layer.remove();
+  resolution = null;
+  document.getElementById('combat-scene')?.classList.remove('resolution-active');
 }
 
 function openRecoverChooser(state: CombatState): void {
@@ -2311,34 +2353,7 @@ function openRecoverChooser(state: CombatState): void {
 
 /** 先抽牌、后弃牌：弹层让玩家从当前手牌中选择。 */
 function openDiscardChooser(state: CombatState): void {
-  document.querySelector('.toast')?.remove();
-  const overlay = el('div', 'overlay play-resolution');
-  const panel = el('div', 'discard-panel');
-  const head = el('div', 'discard-head');
-  head.innerHTML = `<p class="eyebrow">调度</p><h2>选择 ${state.pendingDiscard} 张弃牌</h2>`;
-  const list = el('div', 'discard-list');
-  for (const cardItem of state.hand) {
-    const def = card(cardItem.cardId);
-    const button = el('button', `discard-card ${def.color}`) as HTMLButtonElement;
-    button.type = 'button';
-    button.innerHTML = `<strong>${def.name}</strong><span>${def.text}</span>`;
-    button.addEventListener('click', () => {
-      button.disabled = true;
-      resolvePendingDiscard(state, [cardItem.uid]);
-      persist();
-      if (state.pendingDiscard <= 0) {
-        overlay.remove();
-        renderBattle();
-        openNextChoice(state);
-      } else {
-        head.innerHTML = `<p class="eyebrow">调度</p><h2>选择 ${state.pendingDiscard} 张弃牌</h2>`;
-      }
-    });
-    list.append(button);
-  }
-  panel.append(head, list);
-  overlay.append(panel);
-  root.append(overlay);
+  beginResolution(state, 'discard', `选择 ${state.pendingDiscard} 张手牌弃置`);
 }
 
 function flashPassives(state: CombatState, from: number): void {

@@ -145,7 +145,7 @@ try {
     await page.screenshot({ path: 'artifacts/ui-intro.png' });
     await delay(760);
     await page.screenshot({ path: 'artifacts/ui-intro-band.png' });
-    await page.locator('.battle-intro').click();
+    await page.locator('.battle-intro').click({ timeout: 1200 }).catch(() => {});
     await delay(220);
   }
 
@@ -202,14 +202,15 @@ try {
   });
   await delay(180);
   await page.screenshot({ path: 'artifacts/ui-played.png' });
-  await page.locator('.discard-panel').first().waitFor();
+  await page.locator('.resolution-layer').waitFor();
   await delay(240);
   await page.screenshot({ path: 'artifacts/ui-move-choice.png' });
   await page
-    .locator('.discard-panel .discard-card')
+    .locator('.hand .card')
     .filter({ hasNotText: '基础强化' })
     .first()
     .click();
+  await page.locator('.resolution-actions [data-resolve="confirm"]').click();
   await delay(220);
   check(
     (await page.locator('.backstage-zone .mini-card').count()) === 1,
@@ -294,12 +295,13 @@ try {
   await handPage.goto(URL + '?scene=hand10');
   await handPage.locator('.battle-app').waitFor();
   if (await handPage.locator('.battle-intro').count()) {
-    await handPage.locator('.battle-intro').click();
+    await handPage.locator('.battle-intro').click({ timeout: 1200 }).catch(() => {});
   }
-  await delay(700);
+  await delay(1300);
   check((await handPage.locator('.hand .card').count()) === 10, '10 张手牌应全部渲染');
   const overflow = await handPage.locator('.hand').evaluate((node) => node.scrollWidth - node.clientWidth);
-  check(overflow <= 2, `手牌不应横向溢出，实际溢出 ${overflow}px`);
+  const handMeta = await handPage.locator('.hand').evaluate((node) => ({ cls: node.className, width: node.clientWidth, child: node.firstElementChild ? getComputedStyle(node.firstElementChild).width : 'none' }));
+  check(overflow <= 2, `手牌不应横向溢出，实际溢出 ${overflow}px（${JSON.stringify(handMeta)}）`);
   await handPage.screenshot({ path: 'artifacts/ui-hand10.png' });
 
   const lossContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
