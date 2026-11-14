@@ -171,15 +171,15 @@ try {
   await page.screenshot({ path: 'artifacts/ui-piles.png' });
   await page.getByRole('button', { name: '关闭' }).click();
 
-  // 先用「基础投入」把一张手牌送进后台，再用「基础强化」弃置后台支付费用。
+  // 先用「基础铺垫」把一张手牌送进后台，再用「基础强化」弃置后台支付费用。
   let investIndex = -1;
   let boostIndex = -1;
   for (let i = 0; i < handBefore; i++) {
     const text = await cards.nth(i).innerText();
-    if (text.includes('基础投入')) investIndex = i;
+    if (text.includes('基础铺垫')) investIndex = i;
     if (text.includes('基础强化')) boostIndex = i;
   }
-  check(investIndex >= 0, '开局手牌应包含基础投入');
+  check(investIndex >= 0, '开局手牌应包含基础铺垫');
   check(boostIndex >= 0, '开局手牌应包含基础强化');
 
   await cards.nth(investIndex).click();
@@ -201,7 +201,7 @@ try {
   await delay(220);
   check(
     (await page.locator('.backstage-zone .mini-card').count()) === 1,
-    '基础投入后后台应有 1 张牌',
+    '基础铺垫后后台应有 1 张牌',
   );
 
   const boostNow = page.locator('.hand .card').filter({ hasText: '基础强化' }).first();
