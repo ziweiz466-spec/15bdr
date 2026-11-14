@@ -287,6 +287,19 @@ try {
   check(errors.length === 0, `控制台存在错误：${errors.join(' | ')}`);
 
   // 失败路径：不出一张牌，六个回合后必败，再确认同种子重开。
+  const handContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const handPage = await handContext.newPage();
+  await handPage.goto(URL + '?scene=hand10');
+  await handPage.locator('.battle-app').waitFor();
+  if (await handPage.locator('.battle-intro').count()) {
+    await handPage.locator('.battle-intro').click();
+  }
+  await delay(700);
+  check((await handPage.locator('.hand .card').count()) === 10, '10 张手牌应全部渲染');
+  const overflow = await handPage.locator('.hand').evaluate((node) => node.scrollWidth - node.clientWidth);
+  check(overflow <= 2, `手牌不应横向溢出，实际溢出 ${overflow}px`);
+  await handPage.screenshot({ path: 'artifacts/ui-hand10.png' });
+
   const lossContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const lossPage = await lossContext.newPage();
   await lossPage.goto(URL);

@@ -258,6 +258,18 @@ export function mountApp(container: HTMLElement): void {
     run.levelupFrom = 'map';
     renderLevelUp();
   }
+  if (scene === 'hand10') {
+    run = createRun({ seed: 1, bandId: 'b1' });
+    const first = availableNodes(run)[0];
+    if (!first) return;
+    chooseNode(run, first.id);
+    const state = currentCombat(run);
+    while (state && state.hand.length < 10 && state.drawPile.length > 0) {
+      state.hand.push(state.drawPile.pop()!);
+    }
+    combat = state;
+    renderBattle();
+  }
   if (scene === 'shop') {
     run = createRun({ seed: 6, bandId: 'b1' });
     run.gold = 200;

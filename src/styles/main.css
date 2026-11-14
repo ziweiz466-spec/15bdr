@@ -2427,8 +2427,8 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 }
 
 /* 手牌拥挤时的缩卡，保证最多 10 张仍在一屏内 */
-.hand.hand-dense { gap: 5px; }
-.hand.hand-dense .card.card-instance { width: 102px; height: 156px; }
+.hand.hand-dense { gap: 4px; }
+.hand.hand-dense .card.card-instance { width: 98px; height: 156px; }
 .hand.hand-dense .card-art-frame { height: 26px; }
 .hand.hand-dense .card-desc-box { font-size: 9px; padding: 2px 5px 4px; }
 .hand.hand-dense .card-desc-box p { -webkit-line-clamp: 4; }
