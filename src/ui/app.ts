@@ -107,6 +107,14 @@ function enemy(id: string): EnemyDef {
   return found;
 }
 
+/** 关键词徽标：保留 / 装备。 */
+function keywordBadges(def: CardDef): string {
+  const out: string[] = [];
+  if (def.retain) out.push('<i class="kw kw-retain">保留</i>');
+  if (def.equip) out.push('<i class="kw kw-equip">装备</i>');
+  return out.join('');
+}
+
 /** 卡面文本：颜色词按对应颜色显示，数值高亮。 */
 function upgradedText(def: CardDef): string {
   if (def.color === 'red') return `${def.text}（强化：额外 +3 固定分）`;
@@ -1401,7 +1409,7 @@ function renderLevelUp(): void {
       const button = el('button', 'levelup-card') as HTMLButtonElement;
       button.type = 'button';
       button.innerHTML = `<span class="color-tag ${def.color}">${COLOR_LABEL[def.color] ?? def.color}</span>
-        <strong>${def.name}</strong>
+        <strong>${def.name}</strong>${keywordBadges(def)}
         <span class="levelup-text">${formatCardText(def.text)}</span>
         <span class="levelup-take">选择这张</span>`;
       button.addEventListener('click', () => {
@@ -1745,7 +1753,7 @@ function renderBattle(): void {
     const isTop = index === shown.length - 1;
     mini.classList.toggle('top', isTop);
     mini.classList.toggle('inactive', !isTop);
-    mini.innerHTML = `<span class="mini-color ${def.color}"></span><span>${def.name}</span>
+    mini.innerHTML = `<span class="mini-color ${def.color}"></span><span>${def.equip ? '◆ ' : ''}${def.name}</span>
       <em class="mini-tag">${isTop ? '顶部' : '已失效'}</em>`;
     mini.addEventListener('click', () =>
       openPiles(state, 'backstage'),
@@ -1793,7 +1801,7 @@ function renderBattle(): void {
         ? `<span class="target-count">${targets.length} / ${selectedNeed}</span>`
         : ''}
       <span class="card-color">${COLOR_LABEL[def.color] ?? def.color}${upgraded ? ' · 强化' : ''}</span>
-      <span class="card-name">${def.name}</span>
+      <span class="card-name">${def.name}</span>${keywordBadges(def)}
       ${cardBonus > 0 ? `<span class="card-bonus">本场 +${cardBonus}</span>` : ''}
       <span class="card-text">${formatCardText(view.text)}</span>
     `;

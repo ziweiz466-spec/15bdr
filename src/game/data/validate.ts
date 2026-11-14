@@ -350,6 +350,18 @@ export function validateContent(bundle: ContentBundle): ValidationIssue[] {
       error('card/cost', `${card.id} 费用数量必须是 ≥1 的整数`);
     }
     checkEffects(card.effects, `card:${card.id}`, issues);
+    if (card.equip) {
+      if (!card.deployToBackstage) {
+        error('card/equip', `${card.id} 装备牌必须打出后进入后台`);
+      }
+      if (!['turnStart', 'settle', 'backstageLeft'].includes(card.equip.trigger)) {
+        error('card/equip', `${card.id} 装备触发时机非法`);
+      }
+      checkEffects(card.equip.effects, `card:${card.id}:equip`, issues);
+    }
+    if (card.deployToBackstage && !card.equip && !card.text.includes('装备')) {
+      error('card/deploy', `${card.id} 进入后台的牌需说明装备效果`);
+    }
     if (card.rewardPool !== undefined) {
       if (card.rewardPool !== 'common' && card.rewardPool !== 'rare' && card.rewardPool !== 'legendary') {
         error('card/reward-pool', `${card.id} 奖励池非法：${String(card.rewardPool)}`);

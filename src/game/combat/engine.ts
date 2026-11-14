@@ -317,13 +317,14 @@ function releaseOne(state: CombatState, to: 'hand' | 'discard' = 'hand'): CardIn
     state.discard.push(card);
     log(state, '设备障碍离开后台：本次演奏 -10，进入弃牌堆。');
   } else if (to === 'hand') {
-    log(state, `将「${def.name}」返回手牌。`);
+    log(state, `从后台顶将「${def.name}」加入手牌。`);
     state.hand.push(card);
   } else {
     log(state, `将「${def.name}」置入弃牌堆。`);
     state.discard.push(card);
   }
   dispatch(state, 'backstageLeft', { cardId: card.cardId });
+  applyEquip(state, 'backstageLeft');
   emitGameEvent(state, 'backstageLeft', {
     cardUid: card.uid,
     cardId: card.cardId,
@@ -410,7 +411,7 @@ function pauseEffects(
 
 /** ---- 得分池 ---- */
 
-type ScoreSource = 'card' | 'passive' | 'relic';
+type ScoreSource = 'card' | 'passive' | 'relic' | 'equip';
 
 function enqueueChoice(state: CombatState, kind: PendingChoice['kind'], count: number): void {
   if (count <= 0) return;
@@ -489,7 +490,7 @@ function addScore(state: CombatState, amount: number, source: ScoreSource): void
   pushCombatEvent(
     state,
     'score',
-    source === 'card' ? '卡牌固定分' : source === 'relic' ? '遗物固定分' : '被动固定分',
+    source === 'card' ? '卡牌固定分' : source === 'relic' ? '遗物固定分' : source === 'equip' ? '装备固定分' : '被动固定分',
     before,
     amount,
     before + amount,
@@ -736,6 +737,34 @@ function passiveOf(state: CombatState, char: CharacterDef): PassiveDef {
   return state.passiveOverrides[char.id] ?? char.passive;
 }
 
+/** 装备：后台牌在指定时机持续提供效果。 */
+function applyEquip(state: CombatState, trigger: 'turnStart' | 'settle' | 'backstageLeft'): void {
+  for (const inst of [...state.backstage]) {
+    if (!state.backstage.some((item) => item.uid === inst.uid)) continue;
+    const def = getCard(inst.cardId);
+    const equip = def.equip;
+    if (!equip || equip.trigger !== trigger) continue;
+    const previous = state.sourceName;
+    state.sourceName = def.name;
+    for (const effect of equip.effects) {
+      if (effect.kind === 'score') addScore(state, effect.amount, 'equip');
+      else if (effect.kind === 'baseMult') addBaseMultiplier(state, effect.amount);
+      else if (effect.kind === 'mult') addMultiplier(state, effect.amount);
+      else if (effect.kind === 'draw') drawCards(state, effect.count);
+      else if (effect.kind === 'nextCardScore') {
+        state.pending.push({
+          kind: 'score',
+          amount: effect.amount,
+          colors: effect.colors,
+          source: def.name,
+        });
+      }
+    }
+    state.sourceName = previous;
+    log(state, `装备生效：${def.name}「${equip.text}」`);
+  }
+}
+
 function dispatch(state: CombatState, event: TriggerEvent, payload: TriggerPayload): void {
   applyRelicTrigger(state, event, payload);
   for (const char of combatCharacters(state)) {
@@ -897,6 +926,7 @@ function startTurn(state: CombatState): void {
   emitGameEvent(state, 'turnStart');
   applyEnemyTurnStart(state);
   dispatch(state, 'turnStart', {});
+  applyEquip(state, 'turnStart');
   const bonus = state.nextTurnDraw;
   state.nextTurnDraw = 0;
   drawCards(state, state.drawPerTurn + bonus);
@@ -925,9 +955,14 @@ export function endTurn(state: CombatState): void {
   settle(state);
   if (state.totalScore >= state.targetScore) return;
 
-  // 回合结束：弃掉手牌（不触发弃牌效果）。
-  state.discard.push(...state.hand);
-  state.hand = [];
+  // 回合结束：弃掉手牌（不触发弃牌效果）；“保留”牌留在手中。
+  const retained: CardInstance[] = [];
+  for (const card of state.hand) {
+    if (getCard(card.cardId).retain) retained.push(card);
+    else state.discard.push(card);
+  }
+  state.hand = retained;
+  if (retained.length > 0) log(state, `保留了 ${retained.length} 张手牌。`);
 
   if (state.turn >= state.turnLimit) {
     state.phase = 'lost';
@@ -949,6 +984,7 @@ function settle(state: CombatState): void {
   state.sourceName = '';
   state.lastEvents = state.events.slice();
   state.phase = 'settling';
+  applyEquip(state, 'settle');
   const chars = combatCharacters(state);
 
   // 先结算角色被动（左→右）。
@@ -1058,6 +1094,9 @@ export function playBlockReason(state: CombatState, uid: string): string | null 
   const card = state.hand.find((item) => item.uid === uid);
   if (!card) return '这张牌不在手牌里';
   const def = getCard(card.cardId);
+  if (def.deployToBackstage && state.backstage.length >= state.backstageCap) {
+    return '后台已满，无法装备';
+  }
   if (def.effects.some((effect) => effect.kind === 'recoverFromDiscard')) {
     if (state.discard.length === 0) return '弃牌堆为空，无法回收';
     if (state.backstage.length >= state.backstageCap) return '后台已满，无法回收';
@@ -1286,7 +1325,13 @@ function finishCardPlay(
     cardId: def.id,
     data: { color: def.color },
   });
-  state.discard.push(card);
+  if (def.deployToBackstage && state.backstage.length < state.backstageCap) {
+    state.backstage.push(card);
+    emitGameEvent(state, 'backstageEntered', { cardUid: card.uid, cardId: def.id });
+    dispatch(state, 'backstageEntered', { cardId: def.id });
+  } else {
+    state.discard.push(card);
+  }
 
   dispatch(state, 'cardPlayed', {
     color: def.color as Color,

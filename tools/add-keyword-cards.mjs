@@ -1,0 +1,92 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+const p = 'src/content/cards.json';
+const cards = JSON.parse(readFileSync(p, 'utf8'));
+const add = [
+  {
+    id: 'card-keyword-retain-tone',
+    name: '长音',
+    color: 'red',
+    rarity: 'common',
+    cost: { kind: 'none' },
+    effects: [{ kind: 'score', amount: 7 }],
+    text: '保留。本次演奏 +7 固定分。',
+    retain: true,
+    rewardPool: 'common',
+  },
+  {
+    id: 'card-keyword-retain-note',
+    name: '备忘条',
+    color: 'blue',
+    rarity: 'common',
+    cost: { kind: 'none' },
+    effects: [{ kind: 'draw', count: 1 }],
+    text: '保留。抽取 1 张。',
+    retain: true,
+    rewardPool: 'common',
+  },
+  {
+    id: 'card-keyword-equip-metronome',
+    name: '节拍器',
+    color: 'blue',
+    rarity: 'common',
+    cost: { kind: 'none' },
+    effects: [],
+    text: '装备。打出后加入后台顶。',
+    deployToBackstage: true,
+    equip: { trigger: 'turnStart', effects: [{ kind: 'draw', count: 1 }], text: '每回合开始时抽取 1 张。' },
+    rewardPool: 'common',
+  },
+  {
+    id: 'card-keyword-equip-headphone',
+    name: '监听耳机',
+    color: 'yellow',
+    rarity: 'common',
+    cost: { kind: 'none' },
+    effects: [],
+    text: '装备。打出后加入后台顶。',
+    deployToBackstage: true,
+    equip: { trigger: 'settle', effects: [{ kind: 'baseMult', amount: 0.1 }], text: '每次演奏结算时基础倍率 +0.1。' },
+    rewardPool: 'common',
+  },
+  {
+    id: 'card-keyword-equip-pedal',
+    name: '效果器',
+    color: 'blue',
+    rarity: 'uncommon',
+    cost: { kind: 'none' },
+    effects: [],
+    text: '装备。打出后加入后台顶。',
+    deployToBackstage: true,
+    equip: { trigger: 'backstageLeft', effects: [{ kind: 'score', amount: 4 }], text: '每次有牌离开后台后，本次演奏 +4 固定分。' },
+    rewardPool: 'rare',
+  },
+  {
+    id: 'card-keyword-equip-doublepedal',
+    name: '双踩踏板',
+    color: 'red',
+    rarity: 'uncommon',
+    cost: { kind: 'none' },
+    effects: [],
+    text: '装备。打出后加入后台顶。',
+    deployToBackstage: true,
+    equip: { trigger: 'settle', effects: [{ kind: 'score', amount: 6 }], text: '每次演奏结算时 +6 固定分。' },
+    rewardPool: 'rare',
+  },
+  {
+    id: 'card-keyword-equip-score',
+    name: '总谱架',
+    color: 'yellow',
+    rarity: 'rare',
+    cost: { kind: 'none' },
+    effects: [],
+    text: '装备。打出后加入后台顶。',
+    deployToBackstage: true,
+    equip: { trigger: 'settle', effects: [{ kind: 'baseMult', amount: 0.15 }, { kind: 'score', amount: 4 }], text: '每次演奏结算时基础倍率 +0.15、固定分 +4。' },
+    rewardPool: 'legendary',
+  },
+];
+for (const card of add) {
+  if (!cards.some((item) => item.id === card.id)) cards.push(card);
+}
+writeFileSync(p, `${JSON.stringify(cards, null, 2)}\n`);
+console.log(`cards ${cards.length}`);

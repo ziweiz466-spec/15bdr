@@ -2287,3 +2287,7 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 .band-filter.active { border-color: var(--gold); color: var(--gold); background: rgba(233,187,98,0.08); }
 
 .band-filters { scroll-margin-top: 12px; }
+
+.kw { font-style: normal; font-size: 9px; padding: 1px 5px; border-radius: 4px; margin-left: 4px; vertical-align: middle; letter-spacing: 0.04em; }
+.kw-retain { color: #8fd0ff; border: 1px solid rgba(143,208,255,0.45); }
+.kw-equip { color: #e3b95f; border: 1px solid rgba(227,185,95,0.45); }

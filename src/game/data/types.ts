@@ -120,6 +120,16 @@ export type CardDef = {
   text: string;
   /** 战斗奖励池；初始卡不填。 */
   rewardPool?: 'common' | 'rare' | 'legendary';
+  /** 关键词：保留，回合结束不自动弃置。 */
+  retain?: boolean;
+  /** 关键词：装备，打出后进入后台并持续提供效果。 */
+  deployToBackstage?: boolean;
+  /** 关键词：装备，在后台时持续提供效果。 */
+  equip?: {
+    trigger: 'turnStart' | 'settle' | 'backstageLeft';
+    effects: CardEffect[];
+    text: string;
+  };
 };
 
 export type CharacterDef = {
