@@ -210,6 +210,8 @@ export interface CombatState {
   events: CombatEvent[];
   /** 上一次结算的事件快照，供结算播放使用。 */
   lastEvents: CombatEvent[];
+  /** 条件卡触发统计：卡 id -> 打出次数与条件满足次数。 */
+  conditionStats: Record<string, { total: number; met: number }>;
   /** 规则层事件流，按发生顺序追加。 */
   gameEvents: GameEvent[];
   /** 战斗内生成卡牌的 uid 计数。 */

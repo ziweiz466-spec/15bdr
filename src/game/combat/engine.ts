@@ -152,6 +152,7 @@ export function createCombat(config: CombatConfig): CombatState {
     log: [],
   events: [],
   lastEvents: [],
+  conditionStats: {},
   gameEvents: [],
   copySeq: 0,
   sourceName: '',
@@ -334,6 +335,16 @@ function releaseOne(state: CombatState, to: 'hand' | 'discard' = 'hand'): CardIn
 }
 
 /** ---- 条件判断 ---- */
+
+function recordConditionPlay(state: CombatState, def: CardDef, local: LocalContext): void {
+  const conditions = def.effects.flatMap((effect) => (effect.when ? [effect.when] : []));
+  if (conditions.length === 0) return;
+  const stats = state.conditionStats ?? (state.conditionStats = {});
+  const entry = stats[def.id] ?? { total: 0, met: 0 };
+  entry.total += 1;
+  if (conditions.every((condition) => checkCondition(state, condition, local))) entry.met += 1;
+  stats[def.id] = entry;
+}
 
 function checkCondition(state: CombatState, condition: Condition, local: LocalContext): boolean {
   switch (condition.kind) {
@@ -1273,6 +1284,7 @@ export function playCard(
   const handIndex = state.hand.findIndex((item) => item.uid === uid);
   state.hand.splice(handIndex, 1);
   local.played = card;
+  recordConditionPlay(state, def, local);
   state.stats.cardsPlayed += 1;
   const color = def.color as Color;
   state.stats.colorCount[color] += 1;

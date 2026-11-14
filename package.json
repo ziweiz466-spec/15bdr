@@ -16,7 +16,8 @@
     "check": "node tools/check.mjs",
     "card:value": "node tools/card-value.mjs",
     "card:sim": "vite-node tools/card-sim.ts",
-    "card:probe": "vite-node tools/card-probe.ts"
+    "card:probe": "vite-node tools/card-probe.ts",
+    "card:natural": "vite-node tools/card-natural.ts"
   },
   "devDependencies": {
     "playwright-core": "^1.65.0",

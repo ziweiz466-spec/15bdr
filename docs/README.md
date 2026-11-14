@@ -44,3 +44,5 @@
 - 卡牌模拟：docs/CARD_SIM_TABLE.md（v1 场景模拟）
 
 - 条件卡探针：[CONDITION_CARDS.md](CONDITION_CARDS.md)（工具 `npm run card:probe`）
+
+- 条件卡自然触发率：[CONDITION_NATURAL.md](CONDITION_NATURAL.md)（工具 `npm run card:natural`）

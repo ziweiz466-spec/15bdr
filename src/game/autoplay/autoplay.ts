@@ -37,6 +37,7 @@ export interface AutoRunReport {
   finalScore: number;
   targetScore: number;
   steps: number;
+  conditionStats?: Record<string, { total: number; met: number }>;
   error?: string;
 }
 
@@ -120,7 +121,7 @@ function entriesFor(state: ReturnType<typeof currentCombat>, uid: string): PlayO
 }
 
 /** 出牌直到没有值得出的牌；返回本次战斗出牌数与后台操作数。 */
-function playBattle(state: RunState, policy: AutoPolicy): { cards: number; backstage: number } {
+function playBattle(state: RunState, policy: AutoPolicy): { cards: number; backstage: number; conditionStats: Record<string, { total: number; met: number }> } {
   const combat = currentCombat(state);
   let cards = 0;
   let backstage = 0;
@@ -172,7 +173,7 @@ function playBattle(state: RunState, policy: AutoPolicy): { cards: number; backs
     if (combat.pendingDiscard > 0) resolvePendingDiscard(combat);
   }
   if (combat.phase === 'player') endTurn(combat);
-  return { cards, backstage };
+  return { cards, backstage, conditionStats: combat.conditionStats ?? {} };
 }
 
 function chooseNodeFor(state: RunState, policy: AutoPolicy): MapNode | null {
@@ -351,6 +352,13 @@ export function runAutoAct1(options: AutoRunOptions): AutoRunReport {
         const stats = playBattle(state, policy);
         report.cardsPlayed += stats.cards;
         report.backstageMoves += stats.backstage;
+        const aggregate = report.conditionStats ?? (report.conditionStats = {});
+        for (const [cardId, item] of Object.entries(stats.conditionStats ?? {})) {
+          const entry = aggregate[cardId] ?? { total: 0, met: 0 };
+          entry.total += item.total;
+          entry.met += item.met;
+          aggregate[cardId] = entry;
+        }
         report.turns += combat.turn;
         settleBattle(state);
       } else if (state.phase === 'reward') {
