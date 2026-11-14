@@ -365,6 +365,21 @@ try {
   await rewardPage.getByRole('button', { name: '继续冒险' }).click();
   await rewardPage.locator('.map-screen').waitFor();
 
+  const backContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const backPage = await backContext.newPage();
+  await backPage.goto(URL + '?scene=backstage', { waitUntil: 'networkidle' });
+  await backPage.locator('.battle-app').waitFor();
+  if (await backPage.locator('.battle-intro').count()) {
+    await backPage.locator('.battle-intro').click({ timeout: 1200 }).catch(() => {});
+  }
+  await delay(1400);
+  const offsets = await backPage.locator('.backstage-stack .mini-card').evaluateAll((nodes) =>
+    nodes.map((node) => parseFloat(getComputedStyle(node).left)),
+  );
+  check(offsets.length === 6, '后台应有 6 张抽屉卡');
+  check(new Set(offsets).size === 6, '后台抽屉卡应逐张错开');
+  await backPage.screenshot({ path: 'artifacts/ui-backstage.png' });
+
   const shopContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const shopPage = await shopContext.newPage();
   await shopPage.goto(URL + '?scene=shop');

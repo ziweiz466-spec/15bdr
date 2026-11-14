@@ -273,6 +273,18 @@ export function mountApp(container: HTMLElement): void {
     combat = state;
     renderBattle();
   }
+  if (scene === 'backstage') {
+    run = createRun({ seed: 1, bandId: 'b1' });
+    const first = availableNodes(run)[0];
+    if (!first) return;
+    chooseNode(run, first.id);
+    const state = currentCombat(run);
+    while (state && state.backstage.length < 6 && state.drawPile.length > 0) {
+      state.backstage.push(state.drawPile.pop()!);
+    }
+    combat = state;
+    renderBattle();
+  }
   if (scene === 'shop') {
     run = createRun({ seed: 6, bandId: 'b1' });
     run.gold = 200;
@@ -1825,13 +1837,14 @@ function renderBattle(): void {
   const bsCount = el('div', 'zone-head');
   bsCount.innerHTML = `<span>后台</span><span>${state.backstage.length} / ${state.backstageCap} · 顶部可取回</span>`;
   const stack = el('div', 'backstage-stack');
-  const shown = state.backstage.slice(-5);
+  const shown = state.backstage.slice(-6);
   shown.forEach((inst, index) => {
     const def = card(inst.cardId);
     const mini = el('button', 'mini-card') as HTMLButtonElement;
     mini.type = 'button';
     mini.dataset.uid = inst.uid;
-    mini.style.bottom = `${index * 16}px`;
+    mini.style.left = `${index * 8}px`;
+    mini.style.top = `${index * 10}px`;
     mini.style.zIndex = String(index + 1);
     const isTop = index === shown.length - 1;
     mini.classList.toggle('top', isTop);

@@ -2513,3 +2513,8 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 .stage-member-card .char-settle-tip span { display: block; color: var(--muted); margin-top: 2px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 
 .stage-member-card { position: relative; }
+
+/* 后台抽屉：左侧露边、顶牌完全展开 */
+.backstage-zone { width: 196px; }
+.backstage-stack { height: 104px; }
+.backstage-stack .mini-card { width: 164px; bottom: auto; height: 48px; }
