@@ -1753,6 +1753,7 @@ function renderBattle(): void {
     const def = card(inst.cardId);
     const mini = el('button', 'mini-card') as HTMLButtonElement;
     mini.type = 'button';
+    mini.dataset.uid = inst.uid;
     mini.style.bottom = `${index * 16}px`;
     mini.style.zIndex = String(index + 1);
     const isTop = index === shown.length - 1;
@@ -1900,6 +1901,106 @@ function renderBattle(): void {
   bottom.append(backstage, handZone, piles);
   app.append(top, relicBar, board, stage, bottom);
   root.append(app);
+  animateBattleTransitions(state);
+}
+
+/** 战斗入场与卡牌移动的视觉反馈；不改变任何游戏状态。 */
+const introShown = new WeakSet<CombatState>();
+let seenCombat: CombatState | null = null;
+let seenHand = new Set<string>();
+let seenBackstage = new Set<string>();
+
+function animateBattleTransitions(state: CombatState): void {
+  const freshCombat = seenCombat !== state;
+  if (freshCombat) {
+    seenCombat = state;
+    seenHand = new Set(state.hand.map((item) => item.uid));
+    seenBackstage = new Set(state.backstage.map((item) => item.uid));
+    if (!introShown.has(state)) {
+      introShown.add(state);
+      showBattleIntro(state);
+    }
+    if (animSpeed !== 'turbo') {
+      for (const inst of state.backstage) {
+        const target = document.querySelector<HTMLElement>(`.mini-card[data-uid="${inst.uid}"]`);
+        const enemyBox = document.querySelector<HTMLElement>('.enemy-intro, .battle-top');
+        if (target && enemyBox) {
+          flyGhost(enemyBox, target, card(inst.cardId), '加入后台');
+          target.classList.add('mini-arrive');
+        }
+      }
+    }
+    return;
+  }
+
+  const newBackstage = state.backstage.filter((item) => !seenBackstage.has(item.uid));
+  for (const inst of newBackstage) {
+    const target = document.querySelector<HTMLElement>(`.mini-card[data-uid="${inst.uid}"]`);
+    const source = document.querySelector<HTMLElement>('.hand-zone');
+    if (target && source && animSpeed !== 'turbo') {
+      flyGhost(source, target, card(inst.cardId), '加入后台');
+      target.classList.add('mini-arrive');
+    }
+  }
+  const newHand = state.hand.filter((item) => !seenHand.has(item.uid));
+  for (const inst of newHand) {
+    const target = document.querySelector<HTMLElement>(`.hand .card[data-uid="${inst.uid}"]`);
+    const source = document.querySelector<HTMLElement>('.enemy-intro, .battle-top');
+    if (target && source && animSpeed !== 'turbo') {
+      flyGhost(source, target, card(inst.cardId), '');
+      target.classList.add('card-arrive');
+    }
+  }
+  seenHand = new Set(state.hand.map((item) => item.uid));
+  seenBackstage = new Set(state.backstage.map((item) => item.uid));
+}
+
+function flyGhost(fromEl: HTMLElement, toEl: HTMLElement, def: CardDef, label: string): void {
+  const from = fromEl.getBoundingClientRect();
+  const to = toEl.getBoundingClientRect();
+  const ghost = el('div', `card-ghost ${def.color}`);
+  ghost.innerHTML = `<span>${def.name}</span>${label ? `<em>${label}</em>` : ''}`;
+  ghost.style.left = `${from.left + from.width / 2 - 46}px`;
+  ghost.style.top = `${from.top + from.height / 2 - 30}px`;
+  document.body.append(ghost);
+  const dx = to.left + to.width / 2 - (from.left + from.width / 2);
+  const dy = to.top + to.height / 2 - (from.top + from.height / 2);
+  const duration = animSpeed === 'fast' ? 260 : 420;
+  const anim = ghost.animate(
+    [
+      { transform: 'translate(0,0) scale(1)', opacity: 0.95 },
+      { transform: `translate(${dx}px, ${dy}px) scale(0.42)`, opacity: 0.2 },
+    ],
+    { duration, easing: 'cubic-bezier(.2,.7,.2,1)' },
+  );
+  anim.onfinish = () => ghost.remove();
+}
+
+function showBattleIntro(state: CombatState): void {
+  const enemy = content.enemies.find((item) => item.id === state.enemyId);
+  if (!enemy) return;
+  const overlay = el('div', 'battle-intro');
+  const effectLines = enemy.text
+    .split(/[；;。]/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => `<li>${line}</li>`)
+    .join('');
+  overlay.innerHTML = `
+    <div class="intro-card">
+      <p class="intro-kind">${enemy.kind === 'boss' ? 'BOSS' : enemy.kind === 'elite' ? '精英' : '演出'}</p>
+      <h2>${enemy.name}</h2>
+      <div class="intro-stats">
+        <div><span>目标分</span><strong>${state.targetScore}</strong></div>
+        <div><span>回合上限</span><strong>${state.turnLimit}</strong></div>
+      </div>
+      ${effectLines ? `<ul class="intro-effects">${effectLines}</ul>` : ''}
+      <p class="intro-hint">点击继续</p>
+    </div>`;
+  overlay.addEventListener('click', () => overlay.remove());
+  document.body.append(overlay);
+  const duration = animSpeed === 'turbo' ? 600 : animSpeed === 'fast' ? 1100 : 1900;
+  window.setTimeout(() => overlay.remove(), duration);
 }
 
 function baseOf(state: CombatState, c: CharacterDef): number {

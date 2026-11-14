@@ -140,6 +140,12 @@ try {
   await page.screenshot({ path: 'artifacts/ui-map-selected.png' });
   await page.locator('.map-go').click();
   await page.locator('.battle-app').waitFor();
+  if (await page.locator('.battle-intro').count()) {
+    await delay(260);
+    await page.screenshot({ path: 'artifacts/ui-intro.png' });
+    await page.locator('.battle-intro').click();
+    await delay(220);
+  }
 
   check((await page.locator('.char-card').count()) === 5, '舞台应有 5 名角色');
   check((await page.locator('.score-block').count()) === 3, '计分板应有基础分、倍率、本回合得分三块');

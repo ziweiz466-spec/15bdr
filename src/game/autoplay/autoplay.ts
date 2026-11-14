@@ -4,7 +4,7 @@
  */
 import { createRun, availableNodes, chooseNode, currentCombat, settleBattle, chooseReward, allocateExp, claimRelic, chooseLv2Card, chooseLv3Option } from '../run/run';
 import type { RunState } from '../run/types';
-import { canPlay, playCard, endTurn, resolvePendingDiscard, resolvePendingRecover, resolvePendingMove } from '../combat/engine';
+import { createCombat, canPlay, playCard, endTurn, resolvePendingDiscard, resolvePendingRecover, resolvePendingMove } from '../combat/engine';
 import type { CombatState, PlayOptions } from '../combat/types';
 import { chooseEventOption, closeEvent, currentEvent, eventDef, resolveEventCard, resolveEventCharacter, resolveEventRemove } from '../run/events';
 import { chooseRestAction, closeRest, resolveRestCard, resolveRestCharacter } from '../run/rest';
@@ -628,3 +628,38 @@ export function runAutoAct1Batch(seeds: number[], bandId: RunState['bandId'], po
 }
 
 export type { RunState };
+
+export interface FixedBattleReport {
+  won: boolean;
+  score: number;
+  target: number;
+  turns: number;
+  cards: number;
+}
+
+/** 固定卡组/固定敌人/固定等级的单场对战，用于隔离敌人强度。 */
+export function runFixedBattle(options: {
+  enemyId: string;
+  seed: number;
+  bandId: RunState['bandId'];
+  characterIds?: string[];
+  levels?: Record<string, number>;
+  policy?: AutoPolicy;
+}): FixedBattleReport {
+  const combat = createCombat({
+    seed: options.seed,
+    bandId: options.bandId,
+    characterIds: options.characterIds,
+    enemyId: options.enemyId,
+    levels: options.levels ?? {},
+  });
+  const fake = { combat } as RunState;
+  const stats = playBattle(fake, options.policy ?? 'planner');
+  return {
+    won: combat.phase === 'won',
+    score: combat.totalScore,
+    target: combat.targetScore,
+    turns: combat.turn,
+    cards: stats.cards,
+  };
+}

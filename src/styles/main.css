@@ -2293,3 +2293,24 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 .kw-equip { color: #e3b95f; border: 1px solid rgba(227,185,95,0.45); }
 
 .mini-card.flash { border-color: rgba(233,187,98,0.85); box-shadow: 0 0 0 1px rgba(233,187,98,0.45), 0 0 18px rgba(233,187,98,0.28); }
+
+.battle-intro { position: fixed; inset: 0; z-index: 120; display: grid; place-items: center; background: radial-gradient(60% 50% at 50% 40%, rgba(20,28,42,.55), rgba(6,9,14,.9)); animation: fade-in .18s ease; cursor: pointer; }
+.intro-card { min-width: min(520px, 80vw); padding: 28px 34px 22px; border-radius: 18px; border: 1px solid rgba(233,187,98,.35); background: linear-gradient(180deg, #1d2636, #131924); box-shadow: 0 30px 80px rgba(0,0,0,.55); text-align: center; }
+.intro-kind { margin: 0; font-size: 11px; letter-spacing: .28em; color: var(--gold); }
+.intro-card h2 { margin: 6px 0 16px; font-size: 30px; letter-spacing: .04em; }
+.intro-stats { display: flex; justify-content: center; gap: 38px; }
+.intro-stats div { display: flex; flex-direction: column; gap: 2px; }
+.intro-stats span { font-size: 11px; color: var(--muted); letter-spacing: .08em; }
+.intro-stats strong { font-size: 34px; color: var(--gold); font-variant-numeric: tabular-nums; }
+.intro-effects { margin: 16px auto 6px; padding: 0; list-style: none; max-width: 40em; color: #cfd8e6; font-size: 13px; line-height: 1.7; }
+.intro-effects li::before { content: '· '; color: var(--gold); }
+.intro-hint { margin: 10px 0 0; font-size: 11px; color: rgba(255,255,255,.35); }
+.card-ghost { position: fixed; z-index: 140; width: 92px; min-height: 60px; padding: 8px 10px; border-radius: 10px; background: linear-gradient(180deg, #233049, #161d2a); border: 2px solid var(--gold); box-shadow: 0 0 24px rgba(233,187,98,.45); pointer-events: none; font-size: 11px; display: flex; flex-direction: column; gap: 4px; }
+.card-ghost em { font-style: normal; font-size: 10px; color: var(--gold); }
+.card-ghost.red { border-color: #e07a72; box-shadow: 0 0 24px rgba(224,122,114,.4); }
+.card-ghost.yellow { border-color: #e3b95f; }
+.card-ghost.blue { border-color: #74a9e8; }
+.mini-arrive { animation: mini-arrive .6s ease; }
+@keyframes mini-arrive { 0% { transform: translateY(-4px); box-shadow: 0 0 0 2px rgba(233,187,98,.9); } 100% { box-shadow: 0 0 0 0 rgba(233,187,98,0); } }
+.card-arrive { animation: card-arrive .55s ease; }
+@keyframes card-arrive { 0% { transform: translateY(-18px) scale(.94); opacity: .4; } 100% { transform: none; opacity: 1; } }
