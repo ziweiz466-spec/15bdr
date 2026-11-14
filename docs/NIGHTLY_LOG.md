@@ -651,3 +651,8 @@
 - 初始卡组维持 7 固定 + 按价位/三维 0–2 张基础卡（11–12 张）。
 - GAME_DESIGN/ROADMAP/MODULE_CONTRACTS/TASK_BOARD/CURRENT_STATUS/DECISION_LOG 同步；DEC-141 废弃。
 - npm run check 与 ui:check 通过。
+
+## 2026-11-15 03:11 手牌可见性修复验收
+- 修复非进场回合手牌被 opacity:0 残留隐藏的问题；抽牌动画改为 WAAPI 并与布局解耦。
+- ui:check 新增第 2 回合手牌可见性断言；probe-deal 临时探针已删除。
+- 用户验收通过。下一步候选：任务书尾部 CSS 收敛与窄/低屏兜底。
