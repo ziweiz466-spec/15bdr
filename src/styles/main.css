@@ -2581,3 +2581,9 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 .backstage-stack { position: static; height: auto; display: flex; flex-wrap: wrap; gap: 4px; align-content: flex-start; }
 .backstage-stack .mini-card { position: static; width: 100%; height: 34px; left: auto; bottom: auto; flex-direction: row; align-items: center; justify-content: space-between; gap: 6px; }
 .backstage-stack .mini-card.top { height: 38px; }
+
+/* 回收：弃牌堆卡牌实例网格 */
+.recover-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 6px; max-height: 220px; overflow: auto; margin: 8px 0; }
+.recover-strip .card.card-instance { width: 100%; height: 142px; }
+.recover-strip .card.selected { outline: 2px solid var(--gold); }
+.mini-card.inactive { opacity: .6; }

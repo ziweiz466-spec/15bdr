@@ -1866,11 +1866,10 @@ function renderBattle(): void {
     mini.style.top = 'auto';
     mini.style.bottom = `${index * 16}px`;
     mini.style.zIndex = String(index + 1);
-    const isTop = index === shown.length - 1;
+    const isTop = index === 0;
     mini.classList.toggle('top', isTop);
-    mini.classList.toggle('inactive', !isTop);
     mini.innerHTML = `<span class="mini-color ${def.color}"></span><span>${def.name}</span>
-      <em class="mini-tag">${def.equip ? '装备 · ' : ''}${isTop ? '顶部' : '已失效'}</em>`;
+      <em class="mini-tag">${def.equip ? '装备' : ''}${isTop ? ' · 顶部' : ''}</em>`;
     if (def.equip) mini.title = `装备：${def.equip.text}`;
     mini.addEventListener('click', () =>
       openPiles(state, 'backstage'),
@@ -2138,6 +2137,7 @@ function replayDealAnimation(): void {
     void card.offsetWidth;
     card.style.animationDelay = `${index * 45}ms`;
     card.classList.add('deal-in');
+    card.addEventListener('animationend', () => card.classList.remove('deal-in'), { once: true });
     window.setTimeout(() => {
       card.style.animationDelay = '';
     }, 260 + index * 45);
@@ -2514,11 +2514,14 @@ function openRecoverChooser(state: CombatState): void {
   }
   for (const inst of [...state.discard].reverse()) {
     const cardDef = card(inst.cardId);
-    const button = el('button', `recover-card ${cardDef.color}`) as HTMLButtonElement;
-    button.type = 'button';
-    button.innerHTML = `<strong>${cardDef.name}</strong><span>${cardDef.text}</span>`;
+    const view = combatCardView(state, inst);
+    const button = createCardInstanceEl(view, {
+      def: cardDef,
+      currentScore: view.currentScore,
+    });
+    button.classList.add('recover-card');
     button.addEventListener('click', () => {
-      strip.querySelectorAll('.recover-card').forEach((node) => node.classList.remove('selected'));
+      strip.querySelectorAll('.card').forEach((node) => node.classList.remove('selected'));
       button.classList.add('selected');
       chosen.uid = inst.uid;
       confirm.disabled = false;
@@ -2527,7 +2530,7 @@ function openRecoverChooser(state: CombatState): void {
   }
   layer.querySelector('[data-resolve="cancel"]')?.addEventListener('click', () => {
     chosen.uid = null;
-    strip.querySelectorAll('.recover-card').forEach((node) => node.classList.remove('selected'));
+    strip.querySelectorAll('.card').forEach((node) => node.classList.remove('selected'));
     confirm.disabled = true;
   });
   layer.querySelector('[data-resolve="confirm"]')?.addEventListener('click', () => {
@@ -3221,7 +3224,7 @@ function openRules(): void {
       <li>抽牌堆：抽完时洗回弃牌堆。</li>
       <li>手牌：上限 10 张。</li>
       <li>弃牌堆：回合结束弃掉手牌。</li>
-      <li>后台：上限 10 张，后进先出。普通牌进入后台后失效；后台支援牌持续生效；离开后台会触发效果。</li>
+      <li>后台：上限 6 张，后进先出；只有顶部牌可取回。普通牌进入后台不触发效果，装备牌持续生效；离开后台会触发离场效果。</li>
     </ul>
     <h3>颜色与费用</h3>
     <p>红卡偏固定分，黄卡偏倍率，蓝卡偏抽弃调度。带费用的牌需要把指定数量的其他手牌移入后台，移入不算消耗。</p>
