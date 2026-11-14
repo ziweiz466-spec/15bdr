@@ -8,7 +8,7 @@ import { combatCardView, deckCardView, fixedScoreOf, pendingScore } from '../gam
 import { createCardInstanceEl } from './components/card-instance';
 import { createStageMemberEl } from './components/stage-member';
 import { runCombatIntro } from './combat-intro';
-import { createScoreStrip } from './views/combat-view';
+import { createBattleTop, createScoreStrip } from './views/combat-view';
 import type { CombatEvent } from '../game/combat/types';
 import type { CardInstance, CombatState, ScoreBreakdown } from '../game/combat/types';
 import {
@@ -1641,20 +1641,8 @@ function renderBattle(): void {
   const app = el('div', 'battle-app');
 
   // 顶部：敌人与进度
-  const top = el('header', 'battle-top');
-  const enemyBox = el('div', 'enemy-box');
-  const threats = state.phase === 'player' ? nextThreats(e, state.turn + 1) : [];
-  enemyBox.innerHTML = `
-    <div class="enemy-title">
-      <span class="enemy-kind ${e.kind}">${KIND_LABEL[e.kind] ?? e.kind}</span>
-      <h2>${e.name}</h2>
-    </div>
-    <p class="enemy-text">${e.text}</p>
-    ${threats.length ? `<p class="threat-line">下回合：${threats.join('；')}</p>` : ''}
-  `;
-  const progress = el('div', 'progress-box');
-  const pct = Math.min(100, Math.round((state.totalScore / state.targetScore) * 100));
-  const enemyKind = content.enemies.find((item) => item.id === state.enemyId)?.kind ?? 'normal';
+  const threats = e && state.phase === 'player' ? nextThreats(e, state.turn + 1) : [];
+  const enemyKind = e?.kind ?? 'normal';
   const remaining = Math.max(0, state.turnLimit - state.turn);
   const earlyText =
     enemyKind === 'boss'
@@ -1662,13 +1650,20 @@ function renderBattle(): void {
       : remaining > 0
         ? `现在达成：额外 +${earlyWinBonus(remaining, enemyKind)} 金币`
         : '最后一回合：无提前奖励';
-  progress.innerHTML = `
-    <div class="turn-line">第 <strong>${state.turn}</strong> / ${state.turnLimit} 回合 · 第 ${(run?.layer ?? 0) + 1} / ${run?.map.length ?? 1} 层</div>
-    <div class="score-line"><strong data-total>${state.totalScore}</strong><span> / ${state.targetScore}</span></div>
-    <div class="score-bar"><i style="width:${pct}%"></i></div>
-    <div class="early-hint">${earlyText}</div>
-  `;
-  top.append(enemyBox, progress);
+  const top = createBattleTop({
+    kindLabel: e ? KIND_LABEL[e.kind] ?? e.kind : '普通',
+    kind: enemyKind,
+    name: e?.name ?? '未知演出',
+    text: e?.text ?? '',
+    threats,
+    turn: state.turn,
+    turnLimit: state.turnLimit,
+    layer: run?.layer ?? 0,
+    layerCount: run?.map.length ?? 1,
+    totalScore: state.totalScore,
+    targetScore: state.targetScore,
+    earlyText,
+  });
 
   // 遗物栏
   const relicBar = el('div', 'relic-bar');
@@ -1792,7 +1787,7 @@ function renderBattle(): void {
   const handHead = el('div', 'hand-head');
   const pending = pendingScore(state);
   handHead.innerHTML = `<span>手牌 ${state.hand.length} / ${state.handLimit}</span><span>${pending > 0 ? `待触发：下一张固定分 +${pending} · ` : ''}出牌 ${state.stats.cardsPlayed}${state.maxPlaysPerTurn === null ? '' : ` / ${state.maxPlaysPerTurn}`}</span>`;
-  const hand = el('div', 'hand');
+  const hand = el('div', `hand${state.hand.length > 6 ? ' hand-dense' : ''}`);
   const newDeal = state.turn !== dealTurn || state.enemyId !== dealCombatKey;
   dealTurn = state.turn;
   dealCombatKey = state.enemyId;
