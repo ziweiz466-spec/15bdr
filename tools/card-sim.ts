@@ -2,7 +2,7 @@
  * 卡牌场景模拟 v1（粗粒度）。
  *
  * 做法：固定 MyGO 五人队，起始卡组把一张基础演奏替换成目标卡；
- * 用 greedy 自动玩家跑 40 个固定种子，对比同一批种子的基线。
+ * 用 greedy 自动玩家跑 100 个固定种子，对比同一批种子的基线。
  * 输出 ΔWin / ΔScore / ΔLayer，与静态价值表并排，找“静态与模拟同时离群”的卡。
  *
  * 注意：只替换一张、自动 AI 估值粗糙、不含经济路径，结果仅作方向性参考。
@@ -12,7 +12,7 @@ import { content } from '../src/content';
 import { fillDraftWithBand } from '../src/game/draft/draft';
 import { runAutoAct1 } from '../src/game/autoplay/autoplay';
 
-const SEEDS = Array.from({ length: 40 }, (_, index) => 5000 + index);
+const SEEDS = Array.from({ length: 100 }, (_, index) => 5000 + index);
 const TEAM = fillDraftWithBand('b5');
 const CARDS = content.cards.filter((card) => card.rewardPool);
 
@@ -86,7 +86,7 @@ rows.sort((a, b) => b.dScore - a.dScore);
 const md = [];
 md.push('# 卡牌场景模拟 v1（2026-11-14）');
 md.push('');
-md.push(`基线：MyGO 五人队，40 个固定种子（5000–5039），greedy；基线通关 ${baseline.winRate.toFixed(1)}%，均分 ${baseline.score.toFixed(1)}。`);
+md.push(`基线：MyGO 五人队，100 个固定种子（5000–5099），greedy；基线通关 ${baseline.winRate.toFixed(1)}%，均分 ${baseline.score.toFixed(1)}。`);
 md.push('');
 md.push('> 每次只把 1 张基础演奏替换为目标卡；Δ 为相对基线。用于和静态价值表交叉验证，不是最终平衡结论。');
 md.push('');

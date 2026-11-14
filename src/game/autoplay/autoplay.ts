@@ -58,8 +58,29 @@ function cardValue(def: CardDef, pool = 40): number {
     else if (effect.kind === 'baseMult') value += effect.amount * Math.max(30, pool);
     else if (effect.kind === 'mult') value += (effect.amount - 1) * Math.max(24, pool * 0.8);
     else if (effect.kind === 'draw') value += effect.count * 4;
+    else if (effect.kind === 'discard') value -= effect.count * 1.5;
     else if (effect.kind === 'moveToBackstage') value += effect.count * 3;
+    else if (effect.kind === 'releaseBackstage') value += effect.count * 2.2;
+    else if (effect.kind === 'recoverFromDiscard') value += effect.count * 2.6;
+    else if (effect.kind === 'scorePerBackstage') {
+      value += Math.min(effect.cap ?? 99, effect.amount * 2);
+    } else if (effect.kind === 'nextCardScore') value += effect.amount * 0.85;
+    else if (effect.kind === 'nextCardBaseMult') value += effect.amount * Math.max(30, pool) * 0.8;
+    else if (effect.kind === 'nextCardMult') {
+      value += Math.max(0, (effect.factor - 1) * Math.max(24, pool * 0.8) * 0.8);
+    }
   }
+  if (def.equip) {
+    let perTurn = 0;
+    for (const effect of def.equip.effects) {
+      if (effect.kind === 'score') perTurn += effect.amount;
+      else if (effect.kind === 'baseMult') perTurn += effect.amount * Math.max(30, pool);
+      else if (effect.kind === 'draw') perTurn += effect.count * 4;
+      else if (effect.kind === 'mult') perTurn += (effect.amount - 1) * Math.max(24, pool * 0.8);
+    }
+    value += perTurn * (def.equip.trigger === 'backstageLeft' ? 1.2 : 2.4);
+  }
+  if (def.retain) value += 1.2;
   if (def.cost?.kind === 'moveHandToBackstage') value -= 2 * def.cost.count;
   if (def.cost?.kind === 'discardBackstage') value -= 2 * def.cost.count;
   return value;

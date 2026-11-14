@@ -273,10 +273,10 @@
     "effects": [
       {
         "kind": "mult",
-        "amount": 1.5
+        "amount": 1.3
       }
     ],
-    "text": "本次演奏获得独立倍率 ×1.5。",
+    "text": "本次演奏获得独立倍率 ×1.3。",
     "rewardPool": "rare"
   },
   {
@@ -1046,14 +1046,14 @@
     "effects": [
       {
         "kind": "score",
-        "amount": 12,
+        "amount": 18,
         "when": {
           "kind": "handAtMost",
           "count": 1
         }
       }
     ],
-    "text": "若手牌不多于 1 张，本次演奏 +12 固定分。",
+    "text": "若手牌不多于 1 张，本次演奏 +18 固定分。",
     "rewardPool": "common"
   },
   {
@@ -1276,13 +1276,13 @@
     "effects": [
       {
         "kind": "baseMult",
-        "amount": 0.3,
+        "amount": 0.45,
         "when": {
           "kind": "backstageHasAllColors"
         }
       }
     ],
-    "text": "若后台同时有红黄蓝三色，本次演奏基础倍率 +0.3。",
+    "text": "若后台同时有红黄蓝三色，本次演奏基础倍率 +0.45。",
     "rewardPool": "rare"
   },
   {
@@ -1687,14 +1687,14 @@
       },
       {
         "kind": "draw",
-        "count": 2
+        "count": 1
       },
       {
         "kind": "score",
-        "amount": 12
+        "amount": 6
       }
     ],
-    "text": "打捞 2 张；抽取 2 张牌；本次演奏 +12 固定分。",
+    "text": "打捞 2 张；抽取 1 张牌；本次演奏 +6 固定分。",
     "rewardPool": "legendary"
   },
   {
@@ -1708,18 +1708,18 @@
     "effects": [
       {
         "kind": "score",
-        "amount": 27
+        "amount": 22
       },
       {
         "kind": "score",
-        "amount": 12,
+        "amount": 8,
         "when": {
           "kind": "cardsPlayedAtLeast",
           "count": 3
         }
       }
     ],
-    "text": "本次演奏 +27 固定分；若本回合已打出至少 3 张牌，本次演奏 +12 固定分。",
+    "text": "本次演奏 +22 固定分；若本回合已打出至少 3 张牌，本次演奏 +8 固定分。",
     "rewardPool": "legendary"
   },
   {
