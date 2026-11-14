@@ -380,6 +380,19 @@ try {
   check(new Set(offsets).size === 6, '后台抽屉卡应逐张错开');
   await backPage.screenshot({ path: 'artifacts/ui-backstage.png' });
 
+  const recoverContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const recoverPage = await recoverContext.newPage();
+  await recoverPage.goto(URL + '?scene=recover', { waitUntil: 'networkidle' });
+  await recoverPage.locator('.recover-focus').waitFor();
+  if (await recoverPage.locator('.battle-intro').count()) {
+    await recoverPage.locator('.battle-intro').click({ timeout: 1200 }).catch(() => {});
+  }
+  await delay(500);
+  check((await recoverPage.locator('.recover-card').count()) >= 3, '回收决议应列出弃牌堆卡牌');
+  await recoverPage.locator('.recover-card').first().click();
+  check(await recoverPage.locator('.resolution-actions .primary').isEnabled(), '选中后确定应可用');
+  await recoverPage.screenshot({ path: 'artifacts/ui-recover.png' });
+
   const shopContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const shopPage = await shopContext.newPage();
   await shopPage.goto(URL + '?scene=shop');

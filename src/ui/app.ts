@@ -285,6 +285,20 @@ export function mountApp(container: HTMLElement): void {
     combat = state;
     renderBattle();
   }
+  if (scene === 'recover') {
+    run = createRun({ seed: 1, bandId: 'b1' });
+    const first = availableNodes(run)[0];
+    if (!first) return;
+    chooseNode(run, first.id);
+    const state = currentCombat(run);
+    while (state && state.discard.length < 3 && state.drawPile.length > 0) {
+      state.discard.push(state.drawPile.pop()!);
+    }
+    if (state) state.pendingRecover = 1;
+    combat = state;
+    renderBattle();
+    if (state) openRecoverChooser(state);
+  }
   if (scene === 'shop') {
     run = createRun({ seed: 6, bandId: 'b1' });
     run.gold = 200;
