@@ -2451,3 +2451,7 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 @media (min-width: 1700px) {
   .battle-app { max-width: 1800px; }
 }
+
+/* 奖励/商店卡牌按内容自适应 */
+.reward-grid .card.card-instance { height: auto; min-height: 196px; }
+.shop-card .card.card-instance { height: auto; min-height: 172px; }
