@@ -5,7 +5,7 @@
 import { createRun, availableNodes, chooseNode, currentCombat, settleBattle, chooseReward, allocateExp, claimRelic, chooseLv2Card, chooseLv3Option } from '../run/run';
 import type { RunState } from '../run/types';
 import { canPlay, playCard, endTurn, resolvePendingDiscard, resolvePendingRecover, resolvePendingMove } from '../combat/engine';
-import type { PlayOptions } from '../combat/types';
+import type { CombatState, PlayOptions } from '../combat/types';
 import { chooseEventOption, closeEvent, currentEvent, eventDef, resolveEventCard, resolveEventCharacter, resolveEventRemove } from '../run/events';
 import { chooseRestAction, closeRest, resolveRestCard, resolveRestCharacter } from '../run/rest';
 import { buyItem, closeShop } from '../run/shop';
@@ -14,7 +14,15 @@ import { levelForExp } from '../run/level';
 import type { MapNode } from '../run/map';
 import type { CardDef, Condition, Color } from '../data/types';
 
-export type AutoPolicy = 'greedy' | 'conservative';
+export type AutoPolicy = 'greedy' | 'conservative' | 'planner';
+
+export interface AutoDecision {
+  turn: number;
+  cardId: string;
+  value: number;
+  candidates: number;
+}
+
 
 export interface AutoRunReport {
   seed: number;
@@ -38,6 +46,7 @@ export interface AutoRunReport {
   targetScore: number;
   steps: number;
   conditionStats?: Record<string, { total: number; met: number }>;
+  decisions?: AutoDecision[];
   error?: string;
 }
 
@@ -163,11 +172,80 @@ function entriesFor(state: ReturnType<typeof currentCombat>, uid: string): PlayO
 }
 
 /** 出牌直到没有值得出的牌；返回本次战斗出牌数与后台操作数。 */
-function playBattle(state: RunState, policy: AutoPolicy): { cards: number; backstage: number; conditionStats: Record<string, { total: number; met: number }> } {
+function evaluateCombat(combat: CombatState): number {
+  const progress = Math.min(1.5, combat.totalScore / Math.max(1, combat.targetScore));
+  const hand = combat.hand.reduce((sum, item) => {
+    const def = content.cards.find((entry) => entry.id === item.cardId);
+    return sum + (def ? Math.min(12, comboValue(combat, def)) * 0.08 : 0);
+  }, 0);
+  const mult = combat.baseMultiplier * combat.multipliers.reduce((acc, value) => acc * value, 1);
+  const remaining = combat.turnLimit - combat.turn;
+  const risk = combat.totalScore >= combat.targetScore ? 15 : remaining <= 1 ? -30 : 0;
+  return (
+    combat.totalScore +
+    progress * 40 +
+    combat.scoreCard * 0.6 +
+    combat.backstage.length * 1.5 +
+    hand +
+    mult * 8 +
+    risk
+  );
+}
+
+function simulatePlay(combat: CombatState, uid: string): CombatState | null {
+  const copy = structuredClone(combat) as CombatState;
+  const result = playCard(copy, uid, entriesFor(copy, uid));
+  if (!result.ok) return null;
+  for (let guard = 0; guard < 8; guard++) {
+    if (copy.pendingRecover > 0 && copy.discard.length > 0) {
+      resolvePendingRecover(copy, copy.discard[0]!.uid);
+      continue;
+    }
+    if (copy.pendingMove > 0 && copy.hand.length > 0 && copy.backstage.length < copy.backstageCap) {
+      resolvePendingMove(copy, copy.hand[0]!.uid);
+      continue;
+    }
+    if (copy.pendingDiscard > 0) {
+      resolvePendingDiscard(copy);
+      continue;
+    }
+    break;
+  }
+  return copy;
+}
+
+/** AI-2/3：在当前回合内做有限深度束搜索，返回当前应打出的牌。 */
+function searchTurn(combat: CombatState, depth: number): { uid: string | null; value: number; candidates: number } {
+  const playable = combat.hand
+    .filter((card) => canPlay(combat, card.uid))
+    .map((card) => ({ uid: card.uid, value: comboValue(combat, content.cards.find((entry) => entry.id === card.cardId)!) }))
+    .sort((a, b) => b.value - a.value)
+    .slice(0, 6);
+  let bestUid: string | null = null;
+  const endState = structuredClone(combat) as CombatState;
+  endTurn(endState);
+  let bestValue = evaluateCombat(endState);
+  for (const candidate of playable) {
+    const next = simulatePlay(combat, candidate.uid);
+    if (!next) continue;
+    let value = evaluateCombat(next);
+    if (depth > 1 && next.phase === 'player') {
+      value = Math.max(value, searchTurn(next, depth - 1).value);
+    }
+    if (value > bestValue) {
+      bestValue = value;
+      bestUid = candidate.uid;
+    }
+  }
+  return { uid: bestUid, value: bestValue, candidates: playable.length };
+}
+
+function playBattle(state: RunState, policy: AutoPolicy): { cards: number; backstage: number; conditionStats: Record<string, { total: number; met: number }>; decisions: AutoDecision[] } {
   const combat = currentCombat(state);
   let cards = 0;
   let backstage = 0;
   let guard = 0;
+  const decisions: AutoDecision[] = [];
   // 抽牌/弃牌循环可能让手牌不减少；给每回合一个出牌上限，避免自动玩家卡死。
   while (combat.phase === 'player' && guard++ < 60) {
     if (combat.pendingRecover > 0) {
@@ -187,6 +265,43 @@ function playBattle(state: RunState, policy: AutoPolicy): { cards: number; backs
     }
     if (combat.pendingDiscard > 0) {
       resolvePendingDiscard(combat);
+      continue;
+    }
+    if (policy === 'planner') {
+      const plan = searchTurn(combat, 2);
+      const chosen = plan.uid ? combat.hand.find((card) => card.uid === plan.uid) : null;
+      if (!chosen || plan.value <= evaluateCombat(combat)) {
+        endTurn(combat);
+        if ((combat.phase as string) === 'won' || (combat.phase as string) === 'lost') break;
+        continue;
+      }
+      const before = combat.stats.backstageEntered;
+      const result = playCard(combat, chosen.uid, entriesFor(combat, chosen.uid));
+      for (let guard = 0; guard < 8; guard++) {
+        if (combat.pendingRecover > 0 && combat.discard.length > 0) {
+          resolvePendingRecover(combat, combat.discard[0]!.uid);
+          continue;
+        }
+        if (combat.pendingMove > 0 && combat.hand.length > 0 && combat.backstage.length < combat.backstageCap) {
+          resolvePendingMove(combat, combat.hand[0]!.uid);
+          continue;
+        }
+        if (combat.pendingDiscard > 0) resolvePendingDiscard(combat);
+        break;
+      }
+      if (!result.ok) {
+        endTurn(combat);
+        if ((combat.phase as string) === 'won' || (combat.phase as string) === 'lost') break;
+        continue;
+      }
+      decisions.push({
+        turn: combat.turn,
+        cardId: chosen.cardId,
+        value: Math.round(plan.value),
+        candidates: plan.candidates,
+      });
+      cards++;
+      backstage += Math.max(0, combat.stats.backstageEntered - before);
       continue;
     }
     const candidates = combat.hand
@@ -215,7 +330,7 @@ function playBattle(state: RunState, policy: AutoPolicy): { cards: number; backs
     if (combat.pendingDiscard > 0) resolvePendingDiscard(combat);
   }
   if (combat.phase === 'player') endTurn(combat);
-  return { cards, backstage, conditionStats: combat.conditionStats ?? {} };
+  return { cards, backstage, conditionStats: combat.conditionStats ?? {}, decisions };
 }
 
 function chooseNodeFor(state: RunState, policy: AutoPolicy): MapNode | null {
@@ -395,6 +510,7 @@ export function runAutoAct1(options: AutoRunOptions): AutoRunReport {
         report.cardsPlayed += stats.cards;
         report.backstageMoves += stats.backstage;
         const aggregate = report.conditionStats ?? (report.conditionStats = {});
+    if (stats.decisions.length > 0) (report.decisions ??= []).push(...stats.decisions);
         for (const [cardId, item] of Object.entries(stats.conditionStats ?? {})) {
           const entry = aggregate[cardId] ?? { total: 0, met: 0 };
           entry.total += item.total;
