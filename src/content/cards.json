@@ -76,7 +76,7 @@
       "kind": "none"
     },
     "effects": [],
-    "text": "障碍。不可直接打出或移除；可作为卡牌费用；进入后台时不触发效果；离开后台时本次演奏 -10 固定分数，随后进入弃牌堆；战斗结束后清除。"
+    "text": "障碍。不可直接打出或移除；可作为卡牌费用；进入后台时不触发效果；在后台时每次演奏 -4 固定分数；离开后台时本次演奏再 -10 固定分数，随后进入弃牌堆；战斗结束后清除。"
   },
   {
     "id": "card-reward-heavy-accent",
@@ -2752,5 +2752,74 @@
       "text": "每次演奏结算时基础倍率 +0.1、固定分 +2。"
     },
     "rewardPool": "legendary"
+  },
+  {
+    "id": "card-equip-monitor",
+    "name": "返听耳机",
+    "color": "blue",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [],
+    "equip": {
+      "trigger": "settle",
+      "effects": [
+        {
+          "kind": "score",
+          "amount": 5
+        }
+      ],
+      "text": "装备：每次演奏 +5 固定分数。"
+    },
+    "rewardPool": "common",
+    "text": "装备。打出后加入后台顶。装备：每次演奏 +5 固定分数。",
+    "deployToBackstage": true
+  },
+  {
+    "id": "card-equip-mixer",
+    "name": "调音台",
+    "color": "yellow",
+    "rarity": "uncommon",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [],
+    "equip": {
+      "trigger": "settle",
+      "effects": [
+        {
+          "kind": "baseMult",
+          "amount": 0.12
+        }
+      ],
+      "text": "装备：每次演奏基础倍率 +0.12。"
+    },
+    "rewardPool": "rare",
+    "text": "装备。打出后加入后台顶。装备：每次演奏基础倍率 +0.12。",
+    "deployToBackstage": true
+  },
+  {
+    "id": "card-equip-speaker",
+    "name": "主音箱",
+    "color": "red",
+    "rarity": "rare",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [],
+    "equip": {
+      "trigger": "settle",
+      "effects": [
+        {
+          "kind": "score",
+          "amount": 12
+        }
+      ],
+      "text": "装备：每次演奏 +12 固定分数。"
+    },
+    "rewardPool": "legendary",
+    "text": "装备。打出后加入后台顶。装备：每次演奏 +12 固定分数。",
+    "deployToBackstage": true
   }
 ]

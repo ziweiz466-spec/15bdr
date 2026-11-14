@@ -1042,18 +1042,16 @@ function renderEvent(): void {
     body.append(list);
   } else if (ev.stage === 'pickRemove') {
     body.append(el('p', 'event-hint', '选择一张要移除的卡牌：'));
-    const counts = new Map<string, number>();
-    for (const id of state.deckCardIds) counts.set(id, (counts.get(id) ?? 0) + 1);
     const list = el('div', 'event-cards');
-    for (const [cardId, count] of counts) {
-      const card = cardById.get(cardId);
+    for (const ref of state.deck) {
+      const card = cardById.get(ref.cardId);
       if (!card) continue;
       const button = el('button', 'event-card') as HTMLButtonElement;
       button.type = 'button';
-      button.innerHTML = `<span class="color-tag ${card.color}">${card.color}</span>
-        <strong>${card.name}${count > 1 ? ` ×${count}` : ''}</strong><small>${card.text}</small>`;
+      button.innerHTML = `<span class="color-tag ${card.color}">${COLOR_LABEL[card.color] ?? card.color}</span>
+        <strong>${card.name}${ref.upgraded ? ' · 强化' : ''}</strong><small>${ref.upgraded ? upgradedText(card) : card.text}</small>`;
       button.addEventListener('click', () => {
-        const result = resolveEventRemove(state, cardId);
+        const result = resolveEventRemove(state, ref.uid);
         if (!result.ok) {
           toast(result.error ?? '无法移除');
           return;
@@ -1486,15 +1484,15 @@ function renderShop(): void {
     panel.innerHTML = `<p class="eyebrow">卡组精简</p><h2>选择一张要移除的卡牌</h2>
       <p class="event-hint">支付 ${shop.removePrice} 金币后永久移除；本次访问只能使用一次。</p>`;
     const list = el('div', 'event-cards');
-    for (const cardId of state.deckCardIds) {
-      const card = cardById.get(cardId);
+    for (const ref of state.deck) {
+      const card = cardById.get(ref.cardId);
       if (!card) continue;
       const button = el('button', 'event-card') as HTMLButtonElement;
       button.type = 'button';
-      button.innerHTML = `<span class="shop-color c-${card.color}">${COLOR_LABEL[card.color]}</span>
-        <strong>${card.name}</strong><span class="shop-text">${card.text}</span>`;
+      button.innerHTML = `<span class="shop-color c-${card.color}">${COLOR_LABEL[card.color] ?? card.color}</span>
+        <strong>${card.name}${ref.upgraded ? ' · 强化' : ''}</strong><span class="shop-text">${ref.upgraded ? upgradedText(card) : card.text}</span>`;
       button.addEventListener('click', () => {
-        const result = removeCard(state, cardId);
+        const result = removeCard(state, ref.uid);
         if (!result.ok) {
           toast(result.error ?? '无法移除');
           return;

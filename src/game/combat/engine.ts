@@ -991,8 +991,18 @@ export function earlyWinBonus(remainingTurns: number, kind: EnemyDef['kind']): n
   return safe * 3;
 }
 
+const OBSTACLE_PENALTY = 4;
+
 function settle(state: CombatState): void {
   state.sourceName = '';
+  const obstacles = state.backstage.filter((card) => card.cardId === 'card-obstacle').length;
+  if (obstacles > 0) {
+    const penalty = obstacles * OBSTACLE_PENALTY;
+    const before = state.scorePenalty;
+    state.scorePenalty += penalty;
+    pushCombatEvent(state, 'score', '设备障碍', before, -penalty, state.scorePenalty);
+    state.log.push(`设备障碍：后台 ${obstacles} 张，本次演奏 -${penalty} 分。`);
+  }
   state.lastEvents = state.events.slice();
   state.phase = 'settling';
   applyEquip(state, 'settle');

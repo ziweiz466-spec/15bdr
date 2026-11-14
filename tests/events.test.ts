@@ -121,9 +121,9 @@ describe('第一章事件', () => {
     const state = run();
     enter(state, 'event-old-scores');
     expect(chooseEventOption(state, 'tidy').ok).toBe(true);
-    const cardId = state.deckCardIds[0]!;
+    const uid = state.deck[0]!.uid;
     const before = state.deckCardIds.length;
-    expect(resolveEventRemove(state, cardId).ok).toBe(true);
+    expect(resolveEventRemove(state, uid).ok).toBe(true);
     expect(state.deckCardIds).toHaveLength(before - 1);
   });
 

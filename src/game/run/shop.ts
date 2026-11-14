@@ -105,21 +105,19 @@ export function beginRemove(run: RunState): { ok: boolean; error?: string } {
   return { ok: true };
 }
 
-export function removeCard(run: RunState, cardId: string): { ok: boolean; error?: string } {
+export function removeCard(run: RunState, uid: string): { ok: boolean; error?: string } {
   const shop = run.shop;
   if (!shop || shop.stage !== 'pickRemove') return { ok: false, error: '当前不能移除卡牌' };
-  const index = run.deckCardIds.indexOf(cardId);
+  const index = run.deck.findIndex((ref) => ref.uid === uid);
   if (index < 0) return { ok: false, error: '卡组中没有这张牌' };
-  if (run.deckCardIds.length <= 1) return { ok: false, error: '卡组只剩一张，无法移除' };
-  run.deckCardIds.splice(index, 1);
-  const refIndex = run.deck.findIndex((ref) => ref.cardId === cardId && !ref.upgraded);
-  const fallbackIndex = refIndex >= 0 ? refIndex : run.deck.findIndex((ref) => ref.cardId === cardId);
-  if (fallbackIndex >= 0) run.deck.splice(fallbackIndex, 1);
+  if (run.deck.length <= 1) return { ok: false, error: '卡组只剩一张，无法移除' };
+  const [removed] = run.deck.splice(index, 1);
+  run.deckCardIds = run.deck.map((ref) => ref.cardId);
   run.gold -= shop.removePrice;
   shop.removeUsed = true;
   shop.stage = 'result';
-  const card = content.cards.find((entry) => entry.id === cardId);
-  shop.message = `已移除「${card?.name ?? cardId}」。`;
+  const card = content.cards.find((entry) => entry.id === removed?.cardId);
+  shop.message = `已移除「${card?.name ?? removed?.cardId ?? uid}」。`;
   return { ok: true };
 }
 

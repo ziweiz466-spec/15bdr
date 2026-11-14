@@ -132,20 +132,16 @@ export function resolveEventCharacter(
 /** 旧乐谱：移除一张指定卡（只移除一张同名卡）。 */
 export function resolveEventRemove(
   run: RunState,
-  cardId: string,
+  uid: string,
 ): { ok: boolean; error?: string } {
   if (run.phase !== 'event' || !run.event) return { ok: false, error: '当前不在事件中' };
   if (run.event.stage !== 'pickRemove') return { ok: false, error: '当前不能移除卡牌' };
-  const deckIndex = run.deck.findIndex((entry) => entry.uid === cardId);
-  const mirrorIndex = run.deckCardIds.indexOf(cardId);
-  const index = deckIndex >= 0 ? deckIndex : mirrorIndex;
+  const index = run.deck.findIndex((entry) => entry.uid === uid);
   if (index < 0) return { ok: false, error: '卡组中没有这张牌' };
   if (run.deck.length <= 1) return { ok: false, error: '卡组至少要保留 1 张牌' };
-  const removed = deckIndex >= 0 ? run.deck[deckIndex] : undefined;
-  run.deck.splice(index, 1);
-  if (mirrorIndex >= 0) run.deckCardIds.splice(mirrorIndex, 1);
-  else run.deckCardIds.splice(index, 1);
-  const name = content.cards.find((card) => card.id === (removed?.cardId ?? cardId))?.name ?? cardId;
+  const [removed] = run.deck.splice(index, 1);
+  run.deckCardIds = run.deck.map((ref) => ref.cardId);
+  const name = content.cards.find((card) => card.id === removed?.cardId)?.name ?? removed?.cardId ?? uid;
   finish(run, `已从卡组移除「${name}」。`);
   return { ok: true };
 }

@@ -41,7 +41,7 @@ function settleSpecial(run: ReturnType<typeof createRun>): void {
     if (option) chooseEventOption(run, option.id);
     if (run.event?.stage === 'pickCard') resolveEventCard(run, run.event.cardChoices[0]!);
     if (run.event?.stage === 'pickCharacter') resolveEventCharacter(run, run.characterIds[0]!);
-    if (run.event?.stage === 'pickRemove') resolveEventRemove(run, run.deckCardIds[0]!);
+    if (run.event?.stage === 'pickRemove') resolveEventRemove(run, run.deck[0]!.uid);
     closeEvent(run);
   }
   if (run.phase === 'rest') {

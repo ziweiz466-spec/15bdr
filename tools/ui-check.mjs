@@ -346,6 +346,10 @@ try {
   const service = shopPage.locator('.shop-item').filter({ hasText: '卡组精简' });
   await service.getByRole('button').click();
   await shopPage.locator('.event-cards').waitFor();
+  await delay(200);
+  await shopPage.screenshot({ path: 'artifacts/ui-remove.png' });
+  check((await shopPage.locator('.event-card').count()) >= 10, '移除界面应逐张列出实例');
+  check(!(await shopPage.locator('.event-cards').innerText()).includes('×'), '移除界面不应按卡名聚合');
   await shopPage.locator('.event-card').first().click();
   await shopPage.locator('.shop-panel h2').waitFor();
   await shopPage.getByRole('button', { name: '离开商店' }).last().click();

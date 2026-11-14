@@ -138,13 +138,13 @@ describe('第一幕内容规模', () => {
     for (const enemy of content.enemies) expect(enemy.turnLimit).toBe(6);
   });
 
-  it('奖励卡池为普通 41 + 罕见 32 + 稀有 11，且都带 rewardPool', () => {
+  it('奖励卡池为普通 42 + 罕见 33 + 稀有 12，且都带 rewardPool', () => {
     const common = content.cards.filter((card) => card.rewardPool === 'common');
     const rare = content.cards.filter((card) => card.rewardPool === 'rare');
     const legendary = content.cards.filter((card) => card.rewardPool === 'legendary');
-    expect(common).toHaveLength(41);
-    expect(rare).toHaveLength(32);
-    expect(legendary).toHaveLength(11);
+    expect(common).toHaveLength(42);
+    expect(rare).toHaveLength(33);
+    expect(legendary).toHaveLength(12);
     expect(common.every((card) => card.rarity === 'common')).toBe(true);
     expect(rare.every((card) => card.rarity === 'uncommon')).toBe(true);
     expect(legendary.every((card) => card.rarity === 'rare')).toBe(true);

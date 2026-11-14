@@ -46,3 +46,5 @@
 - 条件卡探针：[CONDITION_CARDS.md](CONDITION_CARDS.md)（工具 `npm run card:probe`）
 
 - 条件卡自然触发率：[CONDITION_NATURAL.md](CONDITION_NATURAL.md)（工具 `npm run card:natural`）
+
+- [后台障碍与装备牌](OBSTACLE_AND_EQUIPMENT.md)

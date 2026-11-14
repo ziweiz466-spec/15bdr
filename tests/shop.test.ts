@@ -63,12 +63,13 @@ describe('商店', () => {
 
   it('移除服务：扣金币、移出卡组、只能使用一次', () => {
     const state = run();
-    const cardId = state.deckCardIds[0]!;
+    const uid = state.deck[0]!.uid;
+    const cardId = state.deck[0]!.cardId;
     const deck = state.deckCardIds.length;
     const countBefore = state.deckCardIds.filter((id) => id === cardId).length;
     expect(beginRemove(state).ok).toBe(true);
     expect(state.shop?.stage).toBe('pickRemove');
-    expect(removeCard(state, cardId).ok).toBe(true);
+    expect(removeCard(state, uid).ok).toBe(true);
     expect(state.deckCardIds).toHaveLength(deck - 1);
     expect(state.deckCardIds.filter((id) => id === cardId)).toHaveLength(countBefore - 1);
     expect(state.gold).toBe(200 - SHOP_REMOVE_PRICE);

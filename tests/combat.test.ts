@@ -234,8 +234,8 @@ describe('后台与设备障碍', () => {
     expect(state.backstage.map((c) => c.cardId)).toContain('card-obstacle');
 
     endTurn(state);
-    expect(state.lastBreakdown?.penalty).toBe(0);
-    expect(state.lastBreakdown?.addPool).toBe(40);
+    expect(state.lastBreakdown?.penalty).toBe(4);
+    expect(state.lastBreakdown?.addPool).toBe(36);
   });
 
   it('设备障碍开局进入后台底部且不可直接打出', () => {
