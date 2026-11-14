@@ -76,6 +76,13 @@ const KIND_LABEL: Record<string, string> = {
   boss: '首领',
 };
 
+const RARITY_LABEL: Record<string, string> = {
+  common: '普通',
+  uncommon: '罕见',
+  rare: '稀有',
+  legendary: '传奇',
+};
+
 const COLOR_LABEL: Record<string, string> = {
   red: '红',
   yellow: '黄',
@@ -1544,8 +1551,8 @@ function renderShop(): void {
     const cardDef = cardById.get(item.refId);
     const box = el('div', `shop-item${item.sold ? ' sold' : ''}`);
     box.innerHTML = `<span class="shop-color c-${cardDef?.color ?? 'colorless'}">${cardDef ? COLOR_LABEL[cardDef.color] : '卡牌'}</span>
-      <strong>${cardDef?.name ?? item.refId}</strong>
-      <span class="shop-text">${cardDef?.text ?? ''}</span>
+      <strong>${cardDef?.name ?? item.refId}${cardDef ? keywordBadges(cardDef) : ''}</strong>
+      <span class="shop-text">${cardDef ? formatCardText(cardDef.text) : ''}</span>
       <div class="shop-buy"><span class="shop-price">${item.price} 金币</span>
       <button type="button" class="primary" ${item.sold || state.gold < item.price ? 'disabled' : ''}>${item.sold ? '已售出' : '购买'}</button></div>`;
     box.querySelector<HTMLButtonElement>('button')?.addEventListener('click', () => {
@@ -2572,8 +2579,8 @@ function renderReward(): void {
     button.dataset.card = cardId;
     button.innerHTML = `
       <span class="reward-color ${def.color}">${COLOR_LABEL[def.color] ?? def.color}</span>
-      <span class="reward-name">${def.name}</span>
-      <span class="reward-rarity">${def.rarity === 'common' ? '普通' : '罕见'}</span>
+      <span class="reward-name">${def.name}${keywordBadges(def)}</span>
+      <span class="reward-rarity">${RARITY_LABEL[def.rarity] ?? def.rarity}</span>
       <span class="reward-text">${formatCardText(def.text)}</span>
     `;
     button.addEventListener('click', () => {
