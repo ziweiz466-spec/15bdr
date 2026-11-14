@@ -105,7 +105,7 @@ describe('出牌与得分', () => {
     state.backstage = [{ uid: 'bg', cardId: 'card-basic-play' }];
     const result = playCard(state, 't0');
     expect(result.ok).toBe(true);
-    expect(state.baseMultiplier).toBeCloseTo(1.2);
+    expect(state.baseMultiplier).toBeCloseTo(1.21);
     expect(state.discard.map((c) => c.cardId)).toContain('card-basic-play');
     expect(state.scoreCard).toBe(0);
   });

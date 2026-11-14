@@ -27,10 +27,10 @@
     "effects": [
       {
         "kind": "baseMult",
-        "amount": 0.2
+        "amount": 0.21
       }
     ],
-    "text": "费用：解放 1 张；本次演奏基础倍率 +0.2。"
+    "text": "费用：解放 1 张；本次演奏基础倍率 +0.21。"
   },
   {
     "id": "card-basic-schedule",
@@ -48,9 +48,13 @@
       {
         "kind": "discard",
         "count": 1
+      },
+      {
+        "kind": "score",
+        "amount": 2
       }
     ],
-    "text": "抽取 2 张，然后弃置 1 张手牌。"
+    "text": "抽取 2 张，然后弃置 1 张手牌；本次演奏 +2 固定分。"
   },
   {
     "id": "card-misbeat",

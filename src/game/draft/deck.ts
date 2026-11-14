@@ -11,7 +11,7 @@ function topColors(character: CharacterDef): Color[] {
   return (['red', 'yellow', 'blue'] as Color[])
     .slice()
     .sort((a, b) => character.attrs[b] - character.attrs[a])
-    .slice(0, 2);
+    .slice(0, 3);
 }
 
 /** 价位决定额外基础卡数量：1–2 档 0 张、3 档 1 张、4–5 档 2 张。 */

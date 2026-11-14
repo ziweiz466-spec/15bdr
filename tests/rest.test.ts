@@ -116,7 +116,7 @@ describe('卡牌强化在战斗中生效', () => {
     resolvePendingMove(state, state.hand[0]!.uid);
     const card = state.hand.find((item) => item.cardId === 'card-basic-boost')!;
     expect(playCard(state, card.uid).ok).toBe(true);
-    expect(state.baseMultiplier).toBeCloseTo(1.3, 5);
+    expect(state.baseMultiplier).toBeCloseTo(1.31, 5);
   });
 
   it('蓝色卡强化：额外抽 1 张', () => {
