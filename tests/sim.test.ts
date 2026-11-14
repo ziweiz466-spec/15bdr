@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { canPlay, createCombat, endTurn, playCard, resolvePendingRecover } from '../src/game/combat/engine';
+import {
+  canPlay,
+  createCombat,
+  endTurn,
+  playCard,
+  resolvePendingDiscard,
+  resolvePendingMove,
+  resolvePendingRecover,
+} from '../src/game/combat/engine';
 import type { CombatState } from '../src/game/combat/types';
 
 const BANDS = ['b1', 'b2', 'b3', 'b4'] as const;
@@ -19,6 +27,10 @@ function autoPlay(state: CombatState): void {
     while (state.pendingRecover > 0 && state.discard.length > 0) {
       resolvePendingRecover(state, state.discard[0]!.uid);
     }
+    while (state.pendingMove > 0 && state.hand.length > 0) {
+      resolvePendingMove(state, state.hand[0]!.uid);
+    }
+    if (state.pendingDiscard > 0) resolvePendingDiscard(state);
     if (!result.ok) endTurn(state);
   }
 }

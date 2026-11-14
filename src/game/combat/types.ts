@@ -1,7 +1,7 @@
 /**
  * 战斗状态类型。全部可 JSON 序列化，便于存档与测试复现。
  */
-import type { BandId, CardRef, CardColor, Color, PassiveDef } from '../data/types';
+import type { BandId, CardEffect, CardRef, CardColor, Color, PassiveDef } from '../data/types';
 import type { RngState } from '../../core/rng';
 
 export type CombatPhase = 'player' | 'settling' | 'won' | 'lost';
@@ -124,6 +124,20 @@ export interface CombatEvent {
   newValue: number;
 }
 
+/** 卡面效果顺序执行时的暂停点：等待玩家选择目标后继续。 */
+export interface EffectCursor {
+  effects: readonly CardEffect[];
+  /** 下一个待执行效果的下标。 */
+  index: number;
+  source: 'card' | 'passive' | 'relic';
+  options: PlayOptions;
+  moved: boolean;
+  released: boolean;
+  card?: CardInstance;
+  scoreBefore: number;
+  previousColor?: Color | null;
+}
+
 export interface CombatState {
   seed: number;
   rng: RngState;
@@ -157,6 +171,8 @@ export interface CombatState {
   pendingMove: number;
   /** 多请求队列：按效果发生顺序依次要求玩家选择。 */
   pendingQueue: PendingChoice[];
+  /** 卡面效果顺序执行的暂停点。 */
+  effectCursor: EffectCursor | null;
   /** 本回合累加池的三部分。 */
   scoreCard: number;
   scorePassive: number;

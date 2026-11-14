@@ -1,4 +1,4 @@
-import { resolvePendingRecover } from './combat/engine';
+import { resolvePendingDiscard, resolvePendingMove, resolvePendingRecover } from './combat/engine';
 /**
  * 自动化游戏测试接口（TestHarness）。
  *
@@ -92,10 +92,19 @@ export class CombatHarness {
     const entry = this.state.hand.find((card) => card.cardId === cardId);
     if (!entry) return { ok: false, error: `手牌中没有 ${cardId}` };
     const result = playCard(this.state, entry.uid, options);
-    while (result.ok && this.state.pendingRecover > 0 && this.state.discard.length > 0) {
+    this.resolveChoices();
+    return result;
+  }
+
+  /** 测试接口：自动处理所有待选目标，保持战斗可继续。 */
+  resolveChoices(): void {
+    while (this.state.pendingRecover > 0 && this.state.discard.length > 0) {
       resolvePendingRecover(this.state, this.state.discard[0]!.uid);
     }
-    return result;
+    while (this.state.pendingMove > 0 && this.state.hand.length > 0) {
+      resolvePendingMove(this.state, this.state.hand[0]!.uid);
+    }
+    if (this.state.pendingDiscard > 0) resolvePendingDiscard(this.state);
   }
 
   canPlayCardId(cardId: string): boolean {

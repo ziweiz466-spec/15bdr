@@ -124,6 +124,7 @@ export function createCombat(config: CombatConfig): CombatState {
     stats: emptyStats(),
     pending: [],
     pendingQueue: [],
+  effectCursor: null,
   pendingDiscard: 0,
   pendingRecover: 0,
   pendingMove: 0,
@@ -385,6 +386,28 @@ interface LocalContext {
   played?: CardInstance;
 }
 
+function pauseEffects(
+  state: CombatState,
+  effects: readonly CardEffect[],
+  index: number,
+  source: ScoreSource,
+  options: PlayOptions,
+  local: LocalContext,
+  finish?: { card?: CardInstance; scoreBefore?: number; previousColor?: Color | null },
+): void {
+  state.effectCursor = {
+    effects,
+    index,
+    source: source === 'relic' ? 'relic' : source === 'passive' ? 'passive' : 'card',
+    options,
+    moved: local.moved,
+    released: local.released,
+    card: finish?.card ?? local.played,
+    scoreBefore: finish?.scoreBefore ?? 0,
+    previousColor: finish?.previousColor,
+  };
+}
+
 /** ---- 得分池 ---- */
 
 type ScoreSource = 'card' | 'passive' | 'relic';
@@ -497,8 +520,12 @@ function applyEffects(
   local: LocalContext,
   source: ScoreSource,
   options: PlayOptions,
+  startIndex = 0,
+  finish?: { card?: CardInstance; scoreBefore?: number; previousColor?: Color | null },
 ): void {
-  for (const effect of effects) {
+  for (let i = startIndex; i < effects.length; i++) {
+    const effect = effects[i];
+    if (!effect) continue;
     if (effect.when && !checkCondition(state, effect.when, local)) continue;
     switch (effect.kind) {
       case 'score':
@@ -516,7 +543,8 @@ function applyEffects(
       case 'discard': {
         if (options.deferDiscard) {
           enqueueChoice(state, 'discard', effect.count);
-          break;
+          pauseEffects(state, effects, i + 1, source, options, local, finish);
+          return;
         }
         const uids = options.discardUids ?? [];
         let done = 0;
@@ -544,9 +572,10 @@ function applyEffects(
         if (done < effect.count) {
           if (state.backstage.length < state.backstageCap && state.hand.length > 0) {
             enqueueChoice(state, 'move', Math.min(effect.count - done, state.hand.length));
-          } else {
-            log(state, '后台已满，置入效果落空。');
+            pauseEffects(state, effects, i + 1, source, options, local, finish);
+            return;
           }
+          log(state, '后台已满，置入效果落空。');
         }
         break;
       }
@@ -559,7 +588,12 @@ function applyEffects(
         break;
       }
       case 'recoverFromDiscard': {
-        enqueueChoice(state, 'recover', effect.count);
+        if (state.discard.length > 0 && state.backstage.length < state.backstageCap) {
+          enqueueChoice(state, 'recover', Math.min(effect.count, state.discard.length));
+          pauseEffects(state, effects, i + 1, source, options, local, finish);
+          return;
+        }
+        log(state, '弃牌堆为空或后台已满，回收效果落空。');
         break;
       }
       case 'discardThenDrawSame': {
@@ -870,6 +904,9 @@ function startTurn(state: CombatState): void {
 
 export function endTurn(state: CombatState): void {
   if (state.phase !== 'player') return;
+  if (state.pendingMove > 0 && state.hand.length > 0 && state.backstage.length < state.backstageCap) {
+    return;
+  }
   if (state.pendingRecover > 0 && state.discard.length > 0) return;
   if (state.pendingRecover > 0) {
     state.pendingRecover = 0;
@@ -882,6 +919,8 @@ export function endTurn(state: CombatState): void {
     log(state, '后台已满或手牌为空，置入效果落空。');
   }
   if (state.pendingDiscard > 0) resolvePendingDiscard(state);
+  continueEffects(state);
+  if (state.effectCursor) return;
   emitGameEvent(state, 'turnEnd');
   settle(state);
   if (state.totalScore >= state.targetScore) return;
@@ -1052,6 +1091,7 @@ export function resolvePendingDiscard(state: CombatState, uids: readonly string[
     done++;
   }
   consumeChoice(state, 'discard', done);
+  continueEffects(state);
   return done;
 }
 
@@ -1104,6 +1144,7 @@ export function resolvePendingRecover(state: CombatState, uid: string): boolean 
   if (state.backstage.length >= state.backstageCap) {
     consumeChoice(state, 'recover', 1);
     log(state, '后台已满，回收效果落空。');
+    continueEffects(state);
     return false;
   }
   const [card] = state.discard.splice(index, 1);
@@ -1115,6 +1156,7 @@ export function resolvePendingRecover(state: CombatState, uid: string): boolean 
   dispatch(state, 'backstageEntered', {
     color: def.color === 'colorless' ? undefined : (def.color as Color),
   });
+  continueEffects(state);
   return true;
 }
 
@@ -1124,6 +1166,7 @@ export function resolvePendingMove(state: CombatState, uid: string): boolean {
   if (state.backstage.length >= state.backstageCap) {
     consumeChoice(state, 'move', 1);
     log(state, '后台已满，置入效果落空。');
+    continueEffects(state);
     return false;
   }
   if (!moveToBackstage(state, uid)) return false;
@@ -1133,6 +1176,7 @@ export function resolvePendingMove(state: CombatState, uid: string): boolean {
   dispatch(state, 'backstageEntered', {
     color: def.color === 'colorless' ? undefined : (def.color as Color),
   });
+  continueEffects(state);
   return true;
 }
 
@@ -1214,15 +1258,31 @@ export function playCard(
     else if (def.color === 'yellow') addBaseMultiplier(state, 0.1);
     log(state, `「${def.name}」强化生效。`);
   }
-  applyEffects(state, def.effects, local, 'card', options);
+  applyEffects(state, def.effects, local, 'card', options, 0, {
+    card,
+    scoreBefore,
+    previousColor,
+  });
+  if (state.effectCursor) return { ok: true };
+  finishCardPlay(state, def, card, scoreBefore, previousColor);
+  return { ok: true };
+}
 
+/** 卡面效果全部执行完后，结算“打出”的善后动作。 */
+function finishCardPlay(
+  state: CombatState,
+  def: CardDef,
+  card: CardInstance,
+  scoreBefore: number,
+  previousColor: Color | null,
+): void {
   state.playedThisTurn.push({
     cardId: def.id,
     color: def.color,
     scoreDelta: state.scoreCard - scoreBefore,
   });
   emitGameEvent(state, 'cardPlayed', {
-    cardUid: uid,
+    cardUid: card.uid,
     cardId: def.id,
     data: { color: def.color },
   });
@@ -1230,14 +1290,35 @@ export function playCard(
 
   dispatch(state, 'cardPlayed', {
     color: def.color as Color,
-    previousColor,
+    previousColor: previousColor ?? undefined,
     count: state.stats.cardsPlayed,
   });
   if (def.color === 'yellow') applyEnemyFirstYellowCard(state);
   applyEnemyAfterFirstCard(state);
+  state.effectCursor = null;
   state.playingUid = null;
+}
 
-  return { ok: true };
+/** 玩家完成一次待选目标后，继续执行卡面剩余效果。 */
+function continueEffects(state: CombatState): void {
+  const cursor = state.effectCursor;
+  if (!cursor) return;
+  if (state.pendingMove > 0 || state.pendingRecover > 0 || state.pendingDiscard > 0) return;
+  state.effectCursor = null;
+  const local: LocalContext = {
+    moved: cursor.moved,
+    released: cursor.released,
+    played: cursor.card,
+  };
+  applyEffects(state, cursor.effects, local, cursor.source, cursor.options, cursor.index, {
+    card: cursor.card,
+    scoreBefore: cursor.scoreBefore,
+    previousColor: cursor.previousColor,
+  });
+  if (state.effectCursor) return;
+  if (cursor.card) {
+    finishCardPlay(state, getCard(cursor.card.cardId), cursor.card, cursor.scoreBefore, cursor.previousColor ?? 'red');
+  }
 }
 
 /** 只读：按当前状态估算本次演奏得分（不触发被动、不写状态）。 */
