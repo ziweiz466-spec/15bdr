@@ -33,6 +33,7 @@ export function createBattleTop(input: BattleTopInput): HTMLElement {
       <div class="score-bar" id="score-bar"><i style="width:${pct}%"></i></div>
       <div class="early-hint">${input.earlyText}</div>
     </div>`;
+  if (input.threats.length) top.title = `下回合：${input.threats.join('；')}`;
   return top;
 }
 
