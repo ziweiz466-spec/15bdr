@@ -13,7 +13,8 @@
     "test:watch": "vitest",
     "autoplay": "vitest run tests/autoplay.test.ts --reporter=verbose",
     "ui:check": "node tools/ui-check.mjs",
-    "check": "node tools/check.mjs"
+    "check": "node tools/check.mjs",
+    "card:value": "node tools/card-value.mjs"
   },
   "devDependencies": {
     "playwright-core": "^1.65.0",
