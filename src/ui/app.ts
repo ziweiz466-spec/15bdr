@@ -1903,7 +1903,7 @@ function targetDemand(def: CardDef): number {
 
 function costLabel(def: CardDef): string {
   if (def.cost.kind === 'moveHandToBackstage') return `移${def.cost.count}`;
-  if (def.cost.kind === 'discardBackstage') return `弃后台${def.cost.count}`;
+  if (def.cost.kind === 'discardBackstage') return `解放${def.cost.count}`;
   return '—';
 }
 
@@ -2081,7 +2081,7 @@ function openMoveChooser(state: CombatState): void {
   const overlay = el('div', 'overlay');
   const panel = el('div', 'discard-panel');
   const head = el('div', 'discard-head');
-  head.innerHTML = `<p class="eyebrow">后台</p><h2>选择 ${state.pendingMove} 张手牌置入后台</h2>`;
+  head.innerHTML = `<p class="eyebrow">后台</p><h2>选择 ${state.pendingMove} 张手牌投入后台</h2>`;
   const list = el('div', 'discard-list');
   if (state.hand.length === 0) {
     list.append(el('p', 'event-hint', '手牌为空，置入效果落空。'));
@@ -2100,7 +2100,7 @@ function openMoveChooser(state: CombatState): void {
         renderBattle();
         openNextChoice(state);
       } else {
-        head.innerHTML = `<p class="eyebrow">后台</p><h2>选择 ${state.pendingMove} 张手牌置入后台</h2>`;
+        head.innerHTML = `<p class="eyebrow">后台</p><h2>选择 ${state.pendingMove} 张手牌投入后台</h2>`;
       }
     });
     list.append(button);
@@ -2115,7 +2115,7 @@ function openRecoverChooser(state: CombatState): void {
   const overlay = el('div', 'overlay');
   const panel = el('div', 'discard-panel');
   const head = el('div', 'discard-head');
-  head.innerHTML = `<p class="eyebrow">回收</p><h2>选择 ${state.pendingRecover} 张弃牌置入后台</h2>`;
+  head.innerHTML = `<p class="eyebrow">打捞</p><h2>选择 ${state.pendingRecover} 张弃牌打捞至后台</h2>`;
   const list = el('div', 'discard-list');
   for (const cardItem of state.discard) {
     const def = card(cardItem.cardId);

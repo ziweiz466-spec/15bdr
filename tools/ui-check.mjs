@@ -205,7 +205,7 @@ try {
   );
 
   const boostNow = page.locator('.hand .card').filter({ hasText: '基础强化' }).first();
-  check((await boostNow.locator('.card-cost').innerText()).startsWith('弃后台'), '基础强化应显示弃后台费用');
+  check((await boostNow.locator('.card-cost').innerText()).startsWith('解放'), '基础强化应显示解放费用');
   await boostNow.click();
   await delay(180);
   await page.screenshot({ path: 'artifacts/ui-target.png' });
