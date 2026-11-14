@@ -497,6 +497,19 @@ try {
   const wideOverflow = await widePage.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   check(wideOverflow <= 2, `1920 layout overflow ${wideOverflow}px`);
   await widePage.screenshot({ path: 'artifacts/ui-battle-1920.png' });
+  const investWide = widePage.locator('.hand .card').filter({ hasText: '基础铺垫' }).first();
+  if (await investWide.count()) {
+    await investWide.click();
+    await widePage.getByRole('button', { name: '打出卡牌' }).click();
+    await widePage.locator('.resolution-focus').waitFor({ timeout: 3000 }).catch(() => {});
+    const box = await widePage.locator('.resolution-focus').boundingBox();
+    check(Boolean(box), '1920 决议层应可见');
+    if (box) {
+      check(box.x >= 0 && box.y >= 0 && box.x + box.width <= 1920 && box.y + box.height <= 1080, '1920 决议层应完整在视口内');
+    }
+    await delay(240);
+    await widePage.screenshot({ path: 'artifacts/ui-resolution-1920.png' });
+  }
   await wide.close();
 
 } catch (error) {
