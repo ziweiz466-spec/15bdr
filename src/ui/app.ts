@@ -274,6 +274,16 @@ export function mountApp(container: HTMLElement): void {
     combat = state;
     renderBattle();
   }
+  if (scene === 'hand3') {
+    run = createRun({ seed: 1, bandId: 'b1' });
+    const first = availableNodes(run)[0];
+    if (!first) return;
+    chooseNode(run, first.id);
+    const state = currentCombat(run);
+    if (state) state.hand.splice(3);
+    combat = state;
+    renderBattle();
+  }
   if (scene === 'backstage') {
     run = createRun({ seed: 1, bandId: 'b1' });
     const first = availableNodes(run)[0];

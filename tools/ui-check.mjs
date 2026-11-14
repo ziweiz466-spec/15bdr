@@ -511,6 +511,27 @@ try {
 
   console.log('截图：artifacts/ui-battle.png、ui-settlement.png、ui-reward.png、ui-map.png、ui-shop.png、ui-rest.png、ui-remove-event.png');
 
+  const threePage = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await threePage.goto(`${URL}?scene=hand3`, { waitUntil: 'networkidle' });
+  await threePage.locator('.battle-app').waitFor();
+  if (await threePage.locator('.battle-intro').count()) await threePage.locator('.battle-intro').click();
+  await delay(1200);
+  check((await threePage.locator('.hand .card').count()) === 3, '三张手牌应全部渲染');
+  const fan = await threePage.evaluate(() => {
+    const cards = [...document.querySelectorAll('.hand .card')];
+    const angle = (el) => {
+      const matrix = getComputedStyle(el).transform;
+      if (!matrix || matrix === 'none') return 0;
+      const parts = matrix.match(/matrix\(([^)]+)\)/);
+      if (!parts) return 0;
+      const [a, b] = parts[1].split(',').map(Number);
+      return Math.atan2(b, a) * 180 / Math.PI;
+    };
+    return cards.map(angle);
+  });
+  check(fan[0] < -1 && fan[2] > 1, `三张手牌应左右对称成扇，实际 ${JSON.stringify(fan)}`);
+  await threePage.screenshot({ path: 'artifacts/ui-hand3.png' });
+
   const narrow = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   const narrowPage = await narrow.newPage();
   await narrowPage.goto(`${URL}?scene=hand10`, { waitUntil: 'networkidle' });
