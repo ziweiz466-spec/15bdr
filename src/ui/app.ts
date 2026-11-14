@@ -1660,6 +1660,7 @@ function renderBattle(): void {
   root.innerHTML = '';
   const app = el('div', 'battle-app combat-scene-layout');
   app.id = 'combat-scene';
+  app.dataset.animSpeed = animSpeed;
 
   // 顶部：敌人与进度
   const threats = e && state.phase === 'player' ? nextThreats(e, state.turn + 1) : [];
@@ -1735,6 +1736,7 @@ function renderBattle(): void {
 
   // 中央舞台
   const stage = el('section', 'stage band-stage-dock');
+  stage.id = 'stage-members-container';
   stage.addEventListener('dragover', (event) => {
     if (!dragUid) return;
     event.preventDefault();
@@ -1786,6 +1788,7 @@ function renderBattle(): void {
   // 底部：后台 + 手牌 + 牌堆
   const bottom = el('div', 'battle-bottom combat-bottom-bar');
   const backstage = el('aside', 'backstage-zone backstage-dock');
+  backstage.id = 'backstage-stack';
   const bsCount = el('div', 'zone-head');
   bsCount.innerHTML = `<span>后台</span><span>${state.backstage.length} / ${state.backstageCap} · 顶部可取回</span>`;
   const stack = el('div', 'backstage-stack');
@@ -1818,6 +1821,7 @@ function renderBattle(): void {
   const pending = pendingScore(state);
   handHead.innerHTML = `<span>手牌 ${state.hand.length} / ${state.handLimit}</span><span>${pending > 0 ? `待触发：下一张固定分 +${pending} · ` : ''}出牌 ${state.stats.cardsPlayed}${state.maxPlaysPerTurn === null ? '' : ` / ${state.maxPlaysPerTurn}`}</span>`;
   const hand = el('div', `hand hand-cards-dock${state.hand.length > 6 ? ' hand-dense' : ''}`);
+  hand.id = 'hand-cards-dock';
   const newDeal = state.turn !== dealTurn || state.enemyId !== dealCombatKey;
   dealTurn = state.turn;
   dealCombatKey = state.enemyId;
@@ -1939,6 +1943,8 @@ function renderBattle(): void {
 
   bottom.append(backstage, handZone, piles);
   app.append(top, relicBar, board, stage, bottom);
+  app.querySelector<HTMLElement>('.play-row .primary')?.setAttribute('id', 'btn-play-card');
+  app.querySelector<HTMLElement>('.play-row .secondary')?.setAttribute('id', 'btn-end-turn');
   root.append(app);
   animateBattleTransitions(state);
 }

@@ -28,9 +28,9 @@ export function createBattleTop(input: BattleTopInput): HTMLElement {
       ${input.threats.length ? `<p class="threat-line">下回合：${input.threats.join('；')}</p>` : ''}
     </div>
     <div class="progress-box">
-      <div class="turn-line">第 <strong>${input.turn}</strong> / ${input.turnLimit} 回合 · 第 ${input.layer + 1} / ${input.layerCount} 层</div>
-      <div class="score-line"><strong data-total>${input.totalScore}</strong><span> / ${input.targetScore}</span></div>
-      <div class="score-bar"><i style="width:${pct}%"></i></div>
+      <div class="turn-line">第 <strong id="cur-round">${input.turn}</strong> / ${input.turnLimit} 回合 · 第 ${input.layer + 1} / ${input.layerCount} 层</div>
+      <div class="score-line"><strong data-total>${input.totalScore}</strong><span id="target-score-text"> / ${input.targetScore}</span></div>
+      <div class="score-bar" id="score-bar"><i style="width:${pct}%"></i></div>
       <div class="early-hint">${input.earlyText}</div>
     </div>`;
   return top;
@@ -47,11 +47,11 @@ export function createScoreStrip(input: ScoreStripInput): HTMLElement {
   const strip = document.createElement('div');
   strip.className = 'score-strip';
   strip.innerHTML = `
-    <div class="score-block" data-pool><span>基础得分</span><strong>${input.pool}</strong></div>
-    <div class="score-block" data-mult><span>倍率</span><strong>×${input.baseMultiplier.toFixed(1)}</strong>${
+    <div class="score-block" data-pool><span>基础得分</span><strong id="board-base-score">${input.pool}</strong></div>
+    <div class="score-block" data-mult><span>倍率</span><strong id="board-mult-score">×${input.baseMultiplier.toFixed(1)}</strong>${
       input.multipliers.length ? `<em>额外 ×${independent.toFixed(2)}</em>` : ''
     }</div>
-    <div class="score-block turn" data-turn><span>本回合得分</span><strong>0</strong></div>
+    <div class="score-block turn" data-turn><span>本回合得分</span><strong id="board-round-score">0</strong></div>
   `;
   return strip;
 }
