@@ -14,6 +14,20 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 
 const cards = JSON.parse(readFileSync('src/content/cards.json', 'utf8'));
 
+// 条件卡自然触发率（有样本时优先于启发式概率）。
+const naturalP = new Map();
+try {
+  const table = readFileSync('docs/CONDITION_NATURAL.md', 'utf8');
+  for (const line of table.split('\n')) {
+    const match = line.match(/^\| (.+?) \| .+? \| (\d+) \| \d+ \| (\d+)% \|/);
+    if (!match) continue;
+    const total = Number(match[1]);
+    if (total >= 20) naturalP.set(match[0], Number(match[2]) / 100);
+  }
+} catch {
+  // 没有自然触发率表时退回启发式。
+}
+
 const SCORE = 1;
 const BASE_MULT = 50; // +0.1 基础倍率的价值
 const MULT_POOL = 40; // 独立倍率作用池
@@ -27,6 +41,7 @@ const DISCARD_BACKSTAGE_COST = 3;
 
 function conditionProbability(when, context) {
   if (!when) return 1;
+  if (context.naturalP !== undefined) return context.naturalP;
   const count = when.count ?? 1;
   switch (when.kind) {
     case 'all':
@@ -143,9 +158,10 @@ function costValue(cost) {
 const context = { cardsPlayed: 2.4, hand: 4, backstage: 2, colors: 2 };
 
 const rows = cards.map((card) => {
-  const effects = (card.effects ?? []).reduce((sum, effect) => sum + effectValue(effect, context), 0);
+  const cardContext = { ...context, naturalP: naturalP.get(card.name) };
+  const effects = (card.effects ?? []).reduce((sum, effect) => sum + effectValue(effect, cardContext), 0);
   const ceilingEffects = (card.effects ?? []).reduce(
-    (sum, effect) => sum + effectValue(effect, context, true),
+    (sum, effect) => sum + effectValue(effect, cardContext, true),
     0,
   );
   const equip = card.equip ? equipValue(card.equip, context) : 0;
