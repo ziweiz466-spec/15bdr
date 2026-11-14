@@ -14,7 +14,16 @@ import { levelForExp } from '../run/level';
 import type { MapNode } from '../run/map';
 import type { CardDef, Condition, Color } from '../data/types';
 
-export type AutoPolicy = 'greedy' | 'conservative' | 'planner';
+export type AutoPolicy = 'random' | 'greedy' | 'conservative' | 'planner';
+
+export interface AutoBattleRecord {
+  enemyId: string;
+  layer: number;
+  won: boolean;
+  score: number;
+  target: number;
+  turns: number;
+}
 
 export interface AutoDecision {
   turn: number;
@@ -47,6 +56,7 @@ export interface AutoRunReport {
   steps: number;
   conditionStats?: Record<string, { total: number; met: number }>;
   decisions?: AutoDecision[];
+  battleRecords?: AutoBattleRecord[];
   error?: string;
 }
 
@@ -267,6 +277,39 @@ function playBattle(state: RunState, policy: AutoPolicy): { cards: number; backs
       resolvePendingDiscard(combat);
       continue;
     }
+    if (policy === 'random') {
+      const playable = combat.hand.filter((card) => canPlay(combat, card.uid));
+      const roll = (combat.rng.s + combat.turn * 13 + combat.hand.length * 7) % 10;
+      if (playable.length === 0 || roll < 2) {
+        endTurn(combat);
+        if ((combat.phase as string) === 'won' || (combat.phase as string) === 'lost') break;
+        continue;
+      }
+      const chosen = playable[roll % playable.length]!;
+      const before = combat.stats.backstageEntered;
+      const result = playCard(combat, chosen.uid, entriesFor(combat, chosen.uid));
+      for (let guard = 0; guard < 8; guard++) {
+        if (combat.pendingRecover > 0 && combat.discard.length > 0) {
+          resolvePendingRecover(combat, combat.discard[0]!.uid);
+          continue;
+        }
+        if (combat.pendingMove > 0 && combat.hand.length > 0 && combat.backstage.length < combat.backstageCap) {
+          resolvePendingMove(combat, combat.hand[0]!.uid);
+          continue;
+        }
+        if (combat.pendingDiscard > 0) resolvePendingDiscard(combat);
+        break;
+      }
+      if (!result.ok) {
+        endTurn(combat);
+        if ((combat.phase as string) === 'won' || (combat.phase as string) === 'lost') break;
+        continue;
+      }
+      cards++;
+      backstage += Math.max(0, combat.stats.backstageEntered - before);
+      continue;
+    }
+
     if (policy === 'planner') {
       const plan = searchTurn(combat, 2);
       const chosen = plan.uid ? combat.hand.find((card) => card.uid === plan.uid) : null;
@@ -336,6 +379,9 @@ function playBattle(state: RunState, policy: AutoPolicy): { cards: number; backs
 function chooseNodeFor(state: RunState, policy: AutoPolicy): MapNode | null {
   const nodes = availableNodes(state);
   if (nodes.length === 0) return null;
+  if (policy === 'random') {
+    return nodes[(state.seed + state.layer * 17) % nodes.length] ?? null;
+  }
   if (policy === 'conservative') {
     const order = { rest: 0, event: 1, shop: 2, normal: 3, elite: 4, boss: 5 } as const;
     return [...nodes].sort((a, b) => order[a.kind] - order[b.kind])[0] ?? null;
@@ -492,6 +538,7 @@ export function runAutoAct1(options: AutoRunOptions): AutoRunReport {
     finalScore: 0,
     targetScore: 0,
     steps: 0,
+    battleRecords: [],
   };
   const maxSteps = options.maxSteps ?? 400;
 
@@ -518,6 +565,14 @@ export function runAutoAct1(options: AutoRunOptions): AutoRunReport {
           aggregate[cardId] = entry;
         }
         report.turns += combat.turn;
+        report.battleRecords?.push({
+          enemyId: combat.enemyId,
+          layer: state.layer,
+          won: combat.phase === 'won',
+          score: combat.totalScore,
+          target: combat.targetScore,
+          turns: combat.turn,
+        });
         settleBattle(state);
       } else if (state.phase === 'reward') {
         const error = handleReward(state, policy);

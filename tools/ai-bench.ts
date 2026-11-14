@@ -10,7 +10,7 @@ const start = Number(process.argv[2] ?? 5000);
 const count = Number(process.argv[3] ?? 40);
 const band = 'b5' as const;
 const team = fillDraftWithBand(band);
-const policies: AutoPolicy[] = ['greedy', 'planner'];
+const policies: AutoPolicy[] = ['random', 'greedy', 'planner'];
 
 for (const policy of policies) {
   let wins = 0;
