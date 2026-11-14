@@ -174,6 +174,8 @@ try {
   check((await page.locator('.pile-tab').count()) === 5, '卡组覆盖层应有五个标签（含消耗）');
   await page.locator('.pile-tab').filter({ hasText: '完整卡组' }).click();
   await delay(200);
+  check((await page.locator('.pile-instance').count()) > 0, '牌堆应以卡牌实例展示');
+  check((await page.locator('.pile-instance .card-score-chip').count()) > 0, '卡牌实例应显示当前分值');
   await page.screenshot({ path: 'artifacts/ui-piles.png' });
   await page.getByRole('button', { name: '关闭' }).click();
 

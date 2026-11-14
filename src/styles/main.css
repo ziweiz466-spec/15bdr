@@ -2388,7 +2388,7 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 .pile-instance:disabled { opacity: 1; cursor: default; }
 
 .reward-grid { display: flex; justify-content: center; align-items: flex-start; gap: 14px; flex-wrap: wrap; }
-.card.reward-card { width: 152px; height: 214px; cursor: pointer; }
+.card.reward-card { width: 150px; height: 196px; cursor: pointer; }
 .card.reward-card:hover { transform: translateY(-4px); }
 .card.reward-card.selected { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(233,187,98,.45); }
 .card.reward-card:disabled { opacity: .55; }
@@ -2397,7 +2397,7 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 .card.reward-card .card-desc-box { font-size: 10.5px; }
 
 .shop-item { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
-.card.shop-card { width: 132px; height: 182px; }
+.card.shop-card { width: 128px; height: 172px; }
 .card.shop-card:disabled { opacity: .5; }
 .shop-item .shop-buy { display: flex; justify-content: space-between; align-items: center; }
-.event-cards .card.remove-card { width: 128px; height: 176px; }
+.event-cards .card.remove-card { width: 124px; height: 168px; }
