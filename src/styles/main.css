@@ -2505,3 +2505,11 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 .hand:not(.hand-dense) .card.card-instance:hover { transform: translateY(-12px) scale(1.04) rotate(0deg); }
 .hand:not(.hand-dense) .card.card-instance.selected { transform: translateY(-14px) scale(1.05) rotate(0deg); }
 .stage-member-card.dragging { opacity: .45; }
+
+.stage-member-card.active { border-color: var(--gold); box-shadow: 0 0 0 1px rgba(233,187,98,.45), 0 10px 26px rgba(0,0,0,.4); }
+.stage-member-card.firing { animation: member-fire .36s ease; }
+@keyframes member-fire { 0% { transform: translateY(0) scale(1); } 35% { transform: translateY(-6px) scale(1.05); filter: brightness(1.25); } 100% { transform: none; } }
+.stage-member-card .char-settle-tip { position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); z-index: 6; width: max-content; max-width: 220px; padding: 6px 9px; border-radius: 8px; background: #111722; border: 1px solid rgba(233,187,98,.4); font-size: 10px; line-height: 1.5; pointer-events: none; }
+.stage-member-card .char-settle-tip span { display: block; color: var(--muted); margin-top: 2px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+
+.stage-member-card { position: relative; }

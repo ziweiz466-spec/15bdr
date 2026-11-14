@@ -2592,7 +2592,7 @@ function animateTurnSettlement(breakdown: ScoreBreakdown, beforeTotal: number, d
   document.body.append(skip);
   const clearActive = (): void => {
     document.querySelectorAll('.char-settle-tip').forEach((node) => node.remove());
-    document.querySelector('.char-card.active')?.classList.remove('active');
+    document.querySelectorAll('.stage-member-card.active').forEach((node) => node.classList.remove('active'));
     effectRows.forEach(({ row }) => row.classList.remove('source-active'));
   };
   const activateRows = (match: (item: { source: string; type: CombatEvent['type'] }) => boolean): void => {
@@ -2606,8 +2606,9 @@ function animateTurnSettlement(breakdown: ScoreBreakdown, beforeTotal: number, d
     }
     const entry = per[index]!;
     clearActive();
-    const cardNode = document.querySelector<HTMLElement>(`.char-card[data-char="${entry.characterId}"]`);
-    cardNode?.classList.add('active');
+    const cardNode = document.querySelector<HTMLElement>(`.stage-member-card[data-char="${entry.characterId}"]`);
+    cardNode?.classList.add('active', 'firing');
+    if (cardNode) window.setTimeout(() => cardNode.classList.remove('firing'), 360);
     activateRows((item) => item.source === character(entry.characterId).displayName);
     if (cardNode) {
       const ch = character(entry.characterId);
