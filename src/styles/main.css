@@ -2291,3 +2291,5 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 .kw { font-style: normal; font-size: 9px; padding: 1px 5px; border-radius: 4px; margin-left: 4px; vertical-align: middle; letter-spacing: 0.04em; }
 .kw-retain { color: #8fd0ff; border: 1px solid rgba(143,208,255,0.45); }
 .kw-equip { color: #e3b95f; border: 1px solid rgba(227,185,95,0.45); }
+
+.mini-card.flash { border-color: rgba(233,187,98,0.85); box-shadow: 0 0 0 1px rgba(233,187,98,0.45), 0 0 18px rgba(233,187,98,0.28); }

@@ -2077,6 +2077,7 @@ function playSelected(): void {
     if (multAfter !== multBefore) floatDelta(`×${multAfter.toFixed(2)}`, 'mult', true);
     openNextChoice(state);
     flashPassives(state, beforeLog);
+    flashEquips(state, beforeLog);
     battleBusy = false;
   }, delay);
 }
@@ -2206,6 +2207,22 @@ function flashPassives(state: CombatState, from: number): void {
   }
 }
 
+function flashEquips(state: CombatState, from: number): void {
+  const names = new Set<string>();
+  for (const line of state.log.slice(from)) {
+    const match = /装备生效：(.+?)「/.exec(line);
+    if (match?.[1]) names.add(match[1]);
+  }
+  if (names.size === 0) return;
+  for (const node of root.querySelectorAll<HTMLElement>('.mini-card')) {
+    const text = node.textContent ?? '';
+    if ([...names].some((name) => text.includes(name))) {
+      node.classList.add('flash');
+      window.setTimeout(() => node.classList.remove('flash'), 1100);
+    }
+  }
+}
+
 /** ---- 回合结束与结算动画 ---- */
 
 function handleEndTurn(): void {
@@ -2216,7 +2233,9 @@ function handleEndTurn(): void {
   selectedUid = null;
   targets = [];
   const beforeTotal = state.totalScore;
+  const beforeLog = state.log.length;
   endTurn(state);
+  flashEquips(state, beforeLog);
   persist();
   const breakdown = state.lastBreakdown;
   if (!breakdown) {
