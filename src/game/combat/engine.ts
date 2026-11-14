@@ -112,7 +112,7 @@ export function createCombat(config: CombatConfig): CombatState {
     turn: 1,
     phase: 'player',
     totalScore: 0,
-    targetScore: enemy.targetScore,
+    targetScore: Math.round(enemy.targetScore * (config.targetScale ?? 1)),
     turnLimit: enemy.turnLimit,
     drawPile: rng.shuffle(deck),
     hand: [],

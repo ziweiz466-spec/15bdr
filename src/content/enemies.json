@@ -4,7 +4,7 @@
     "name": "空旷练习室",
     "kind": "normal",
     "act": 1,
-    "targetScore": 265,
+    "targetScore": 290,
     "turnLimit": 6,
     "effects": [],
     "text": "无干扰，纯得分挑战。",
@@ -15,7 +15,7 @@
     "name": "失控的节拍器",
     "kind": "normal",
     "act": 1,
-    "targetScore": 285,
+    "targetScore": 345,
     "turnLimit": 6,
     "effects": [
       {
@@ -35,7 +35,7 @@
     "name": "沉重的舞台设备",
     "kind": "normal",
     "act": 1,
-    "targetScore": 325,
+    "targetScore": 345,
     "turnLimit": 6,
     "effects": [
       {
@@ -52,7 +52,7 @@
     "name": "嘈杂的观众席",
     "kind": "normal",
     "act": 1,
-    "targetScore": 305,
+    "targetScore": 350,
     "turnLimit": 6,
     "effects": [
       {
@@ -124,7 +124,7 @@
     "name": "冷淡的观众席",
     "kind": "normal",
     "act": 1,
-    "targetScore": 265,
+    "targetScore": 345,
     "turnLimit": 6,
     "effects": [
       {
@@ -143,7 +143,7 @@
     "name": "抢拍的鼓手",
     "kind": "normal",
     "act": 1,
-    "targetScore": 305,
+    "targetScore": 360,
     "turnLimit": 6,
     "effects": [
       {
@@ -159,7 +159,7 @@
     "name": "严苛的音乐指导",
     "kind": "elite",
     "act": 1,
-    "targetScore": 315,
+    "targetScore": 350,
     "turnLimit": 6,
     "effects": [
       {
@@ -175,7 +175,7 @@
     "name": "失衡的音响系统",
     "kind": "elite",
     "act": 1,
-    "targetScore": 335,
+    "targetScore": 370,
     "turnLimit": 6,
     "effects": [
       {
@@ -196,7 +196,7 @@
     "name": "混乱的现场演出",
     "kind": "elite",
     "act": 1,
-    "targetScore": 355,
+    "targetScore": 390,
     "turnLimit": 6,
     "effects": [
       {
