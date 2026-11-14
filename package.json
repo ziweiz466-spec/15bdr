@@ -15,12 +15,14 @@
     "ui:check": "node tools/ui-check.mjs",
     "check": "node tools/check.mjs",
     "card:value": "node tools/card-value.mjs",
-    "card:sim": "vite-node tools/card-sim.ts"
+    "card:sim": "vite-node tools/card-sim.ts",
+    "card:probe": "vite-node tools/card-probe.ts"
   },
   "devDependencies": {
     "playwright-core": "^1.65.0",
     "typescript": "^7.0.2",
     "vite": "^8.3.8",
+    "vite-node": "^6.0.0",
     "vitest": "^5.1.0"
   }
 }

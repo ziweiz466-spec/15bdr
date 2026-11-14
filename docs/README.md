@@ -42,3 +42,5 @@
 
 - 卡牌价值：docs/CARD_VALUE_MODEL.md、docs/CARD_VALUE_TABLE.md
 - 卡牌模拟：docs/CARD_SIM_TABLE.md（v1 场景模拟）
+
+- 条件卡探针：[CONDITION_CARDS.md](CONDITION_CARDS.md)（工具 `npm run card:probe`）
