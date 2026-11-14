@@ -343,7 +343,7 @@ try {
   await shopPage.locator('.shop-panel').waitFor();
   await delay(300);
   await shopPage.screenshot({ path: 'artifacts/ui-shop.png' });
-  const buy = shopPage.locator('.shop-item button:not([disabled])').first();
+  const buy = shopPage.locator('.shop-buy button:not([disabled])').first();
   await buy.click();
   await shopPage.locator('.shop-panel h2').waitFor();
   check((await shopPage.locator('.shop-panel').innerText()).includes('已购买'), '购买后应显示交易结果');

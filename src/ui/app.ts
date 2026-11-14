@@ -1490,10 +1490,13 @@ function renderShop(): void {
     for (const ref of state.deck) {
       const card = cardById.get(ref.cardId);
       if (!card) continue;
-      const button = el('button', 'event-card') as HTMLButtonElement;
-      button.type = 'button';
-      button.innerHTML = `<span class="shop-color c-${card.color}">${COLOR_LABEL[card.color] ?? card.color}</span>
-        <strong>${card.name}${ref.upgraded ? ' · 强化' : ''}</strong><span class="shop-text">${ref.upgraded ? upgradedText(card) : card.text}</span>`;
+      const view = deckCardView(state, ref);
+      const button = createCardInstanceEl(view, {
+        def: card,
+        currentScore: view.currentScore,
+        badges: view.badges,
+      });
+      button.classList.add('remove-card', 'event-card');
       button.addEventListener('click', () => {
         const result = removeCard(state, ref.uid);
         if (!result.ok) {
@@ -1551,12 +1554,22 @@ function renderShop(): void {
   for (const item of cards) {
     const cardDef = cardById.get(item.refId);
     const box = el('div', `shop-item${item.sold ? ' sold' : ''}`);
-    box.innerHTML = `<span class="shop-color c-${cardDef?.color ?? 'colorless'}">${cardDef ? COLOR_LABEL[cardDef.color] : '卡牌'}</span>
-      <strong>${cardDef?.name ?? item.refId}${cardDef ? keywordBadges(cardDef) : ''}</strong>
-      <span class="shop-text">${cardDef ? formatCardText(cardDef.text) : ''}</span>
-      <div class="shop-buy"><span class="shop-price">${item.price} 金币</span>
-      <button type="button" class="primary" ${item.sold || state.gold < item.price ? 'disabled' : ''}>${item.sold ? '已售出' : '购买'}</button></div>`;
-    box.querySelector<HTMLButtonElement>('button')?.addEventListener('click', () => {
+    if (cardDef) {
+      const view = deckCardView(state, { uid: `shop-${item.id}`, cardId: item.refId });
+      const node = createCardInstanceEl(view, {
+        def: cardDef,
+        currentScore: view.currentScore,
+        badges: view.badges,
+        disabled: item.sold || state.gold < item.price,
+      });
+      node.classList.add('shop-card');
+      box.append(node);
+    }
+    const buyRow = el('div', 'shop-buy');
+    buyRow.innerHTML = `<span class="shop-price">${item.price} 金币</span>
+      <button type="button" class="primary" ${item.sold || state.gold < item.price ? 'disabled' : ''}>${item.sold ? '已售出' : '购买'}</button>`;
+    box.append(buyRow);
+    buyRow.querySelector<HTMLButtonElement>('button')?.addEventListener('click', () => {
       const result = buyItem(state, item.id);
       if (!result.ok) {
         toast(result.error ?? '无法购买');

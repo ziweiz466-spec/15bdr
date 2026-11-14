@@ -2395,3 +2395,9 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 .card.reward-card .card-instance-head { height: 28px; }
 .card.reward-card .card-art-frame { height: 44px; }
 .card.reward-card .card-desc-box { font-size: 10.5px; }
+
+.shop-item { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+.card.shop-card { width: 132px; height: 182px; }
+.card.shop-card:disabled { opacity: .5; }
+.shop-item .shop-buy { display: flex; justify-content: space-between; align-items: center; }
+.event-cards .card.remove-card { width: 128px; height: 176px; }
