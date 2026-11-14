@@ -159,6 +159,7 @@ let run: RunState | null = null;
 let combat: CombatState | null = null;
 let selectedUid: string | null = null;
 let stageDragChar: string | null = null;
+let backstageRects = new Map<string, { rect: DOMRect; cardId: string }>();
 let dragGhostEl: HTMLElement | null = null;
 
 function startDragGhost(node: HTMLElement): void {
@@ -2070,6 +2071,7 @@ function animateBattleTransitions(state: CombatState): void {
         }
       }
     }
+    captureBackstageRects(state);
     return;
   }
 
@@ -2082,6 +2084,18 @@ function animateBattleTransitions(state: CombatState): void {
       target.classList.add('mini-arrive');
     }
   }
+  const discardTarget = document.querySelector<HTMLElement>('[data-pile="discard"]');
+  if (discardTarget && animSpeed !== 'turbo') {
+    for (const [uid, entry] of backstageRects) {
+      if (state.backstage.some((item) => item.uid === uid)) continue;
+      const proxy = el('div');
+      proxy.style.cssText = `position:fixed;left:${entry.rect.left}px;top:${entry.rect.top}px;width:${entry.rect.width}px;height:${entry.rect.height}px;opacity:0;pointer-events:none;`;
+      document.body.append(proxy);
+      flyGhost(proxy, discardTarget, card(entry.cardId), '离开后台');
+      proxy.remove();
+    }
+  }
+
   const newHand = state.hand.filter((item) => !seenHand.has(item.uid));
   for (const inst of newHand) {
     const target = document.querySelector<HTMLElement>(`.hand .card[data-uid="${inst.uid}"]`);
@@ -2093,6 +2107,15 @@ function animateBattleTransitions(state: CombatState): void {
   }
   seenHand = new Set(state.hand.map((item) => item.uid));
   seenBackstage = new Set(state.backstage.map((item) => item.uid));
+  captureBackstageRects(state);
+}
+
+function captureBackstageRects(state: CombatState): void {
+  backstageRects = new Map();
+  for (const inst of state.backstage) {
+    const node = document.querySelector<HTMLElement>(`.mini-card[data-uid="${inst.uid}"]`);
+    if (node) backstageRects.set(inst.uid, { rect: node.getBoundingClientRect(), cardId: inst.cardId });
+  }
 }
 
 function flyGhost(fromEl: HTMLElement, toEl: HTMLElement, def: CardDef, label: string): void {
