@@ -1471,7 +1471,8 @@
     "color": "yellow",
     "rarity": "uncommon",
     "cost": {
-      "kind": "none"
+      "kind": "discardBackstage",
+      "count": 1
     },
     "effects": [
       {
@@ -1483,7 +1484,7 @@
         "amount": 9
       }
     ],
-    "text": "本次演奏基础倍率 +0.3；本次演奏 +9 固定分。",
+    "text": "费用：弃置后台顶 1 张。本次演奏基础倍率 +0.3；本次演奏 +9 固定分。",
     "rewardPool": "rare"
   },
   {
@@ -1653,7 +1654,8 @@
     "color": "blue",
     "rarity": "rare",
     "cost": {
-      "kind": "none"
+      "kind": "discardBackstage",
+      "count": 1
     },
     "effects": [
       {
@@ -1669,7 +1671,7 @@
         "amount": 0.3
       }
     ],
-    "text": "抽取 2 张牌；将 1 张手牌加入后台顶；本次演奏基础倍率 +0.3。",
+    "text": "费用：弃置后台顶 1 张。抽取 2 张牌；将 1 张手牌加入后台顶；本次演奏基础倍率 +0.3。",
     "rewardPool": "legendary"
   },
   {
