@@ -42,7 +42,7 @@ describe('关键词：保留 / 装备', () => {
     putInHand(state, 'card-keyword-equip-headphone', 'equip-2');
     expect(playCard(state, 'equip-2').ok).toBe(true);
     endTurn(state);
-    expect(state.lastBreakdown?.baseMultiplier).toBeCloseTo(1.1, 5);
+    expect(state.lastBreakdown?.baseMultiplier).toBeCloseTo(1.05, 5);
   });
 
   it('装备在有牌离开后台时提供固定分', () => {

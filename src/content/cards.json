@@ -362,15 +362,15 @@
     "color": "red",
     "rarity": "uncommon",
     "rewardPool": "rare",
-    "text": "本次演奏 +18 固定分数；若本回合已打出至少 3 张牌，额外 +8。",
+    "text": "本次演奏 +16 固定分数；若本回合已打出至少 3 张牌，额外 +6。",
     "effects": [
       {
         "kind": "score",
-        "amount": 18
+        "amount": 16
       },
       {
         "kind": "score",
-        "amount": 8,
+        "amount": 6,
         "when": {
           "kind": "cardsPlayedAtLeast",
           "count": 3
@@ -567,14 +567,14 @@
     "effects": [
       {
         "kind": "score",
-        "amount": 6
+        "amount": 5
       },
       {
         "kind": "baseMult",
-        "amount": 0.15
+        "amount": 0.1
       }
     ],
-    "text": "本次演奏 +6 固定分；本次演奏基础倍率 +0.15。",
+    "text": "本次演奏 +5 固定分；本次演奏基础倍率 +0.1。",
     "rewardPool": "common"
   },
   {
@@ -605,14 +605,14 @@
     "effects": [
       {
         "kind": "score",
-        "amount": 6
+        "amount": 4
       },
       {
         "kind": "baseMult",
-        "amount": 0.15
+        "amount": 0.1
       }
     ],
-    "text": "本次演奏 +6 固定分；本次演奏基础倍率 +0.15。",
+    "text": "本次演奏 +4 固定分；本次演奏基础倍率 +0.1。",
     "rewardPool": "common"
   },
   {
@@ -857,10 +857,10 @@
       },
       {
         "kind": "baseMult",
-        "amount": 0.2
+        "amount": 0.15
       }
     ],
-    "text": "从后台顶将 1 张加入手牌；本次演奏基础倍率 +0.2。",
+    "text": "从后台顶将 1 张加入手牌；本次演奏基础倍率 +0.15。",
     "rewardPool": "common"
   },
   {
@@ -1763,11 +1763,11 @@
     "effects": [
       {
         "kind": "score",
-        "amount": 21
+        "amount": 18
       },
       {
         "kind": "score",
-        "amount": 12,
+        "amount": 10,
         "when": {
           "kind": "all",
           "of": [
@@ -1783,7 +1783,7 @@
         }
       }
     ],
-    "text": "本次演奏 +21 固定分；若本回合打出过红色卡牌，若本回合打出过黄色卡牌，本次演奏 +12 固定分。",
+    "text": "本次演奏 +18 固定分；若本回合打出过红色卡牌，若本回合打出过黄色卡牌，本次演奏 +10。",
     "rewardPool": "legendary"
   },
   {
@@ -2669,10 +2669,10 @@
       "effects": [
         {
           "kind": "baseMult",
-          "amount": 0.1
+          "amount": 0.05
         }
       ],
-      "text": "每次演奏结算时基础倍率 +0.1。"
+      "text": "每次演奏结算时基础倍率 +0.05。"
     },
     "rewardPool": "common"
   },
