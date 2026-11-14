@@ -2303,7 +2303,8 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 .intro-stats span { font-size: 11px; color: var(--muted); letter-spacing: .08em; }
 .intro-stats strong { font-size: 34px; color: var(--gold); font-variant-numeric: tabular-nums; }
 .intro-effects { margin: 16px auto 6px; padding: 0; list-style: none; max-width: 40em; color: #cfd8e6; font-size: 13px; line-height: 1.7; }
-.intro-effects li::before { content: '· '; color: var(--gold); }
+.intro-effects li { color: #cfd8e6; list-style: none; }
+.intro-effects li::marker { content: ""; }
 .intro-hint { margin: 10px 0 0; font-size: 11px; color: rgba(255,255,255,.35); }
 .card-ghost { position: fixed; z-index: 140; width: 92px; min-height: 60px; padding: 8px 10px; border-radius: 10px; background: linear-gradient(180deg, #233049, #161d2a); border: 2px solid var(--gold); box-shadow: 0 0 24px rgba(233,187,98,.45); pointer-events: none; font-size: 11px; display: flex; flex-direction: column; gap: 4px; }
 .card-ghost em { font-style: normal; font-size: 10px; color: var(--gold); }
