@@ -2315,3 +2315,66 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 @keyframes mini-arrive { 0% { transform: translateY(-4px); box-shadow: 0 0 0 2px rgba(233,187,98,.9); } 100% { box-shadow: 0 0 0 0 rgba(233,187,98,0); } }
 .card-arrive { animation: card-arrive .55s ease; }
 @keyframes card-arrive { 0% { transform: translateY(-18px) scale(.94); opacity: .4; } 100% { transform: none; opacity: 1; } }
+
+/* ===== 尖塔风卡牌实例（2026-11-15） ===== */
+.card.card-instance {
+  width: 118px;
+  height: 176px;
+  padding: 0;
+  border: 2px solid #555;
+  border-radius: 8px;
+  background: #202430;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  gap: 0;
+  flex: 0 0 auto;
+  text-align: left;
+}
+.card.card-instance[data-color="red"] { border-color: #c8574f; }
+.card.card-instance[data-color="yellow"] { border-color: #c9a24a; }
+.card.card-instance[data-color="blue"] { border-color: #5b8fc7; }
+.card.card-instance[data-rarity="rare"], .card.card-instance[data-rarity="legendary"] { box-shadow: 0 0 0 1px rgba(233,187,98,.35), 0 6px 18px rgba(0,0,0,.35); }
+.card-instance-head { height: 26px; display: flex; align-items: center; gap: 4px; padding: 0 7px; background: rgba(0,0,0,.22); }
+.card-instance-title { font-size: 11px; font-weight: 700; color: #f2f3f5; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rarity-gem { width: 6px; height: 6px; transform: rotate(45deg); background: #8a94a6; flex: 0 0 auto; }
+.card-instance[data-rarity="uncommon"] .rarity-gem { background: #64b5d9; }
+.card-instance[data-rarity="rare"] .rarity-gem { background: #e3b95f; box-shadow: 0 0 6px #e3b95f; }
+.card-instance[data-rarity="legendary"] .rarity-gem { background: #d886e8; box-shadow: 0 0 6px #d886e8; }
+.upgrade-mark { color: #79d68a; font-size: 10px; margin-left: 2px; }
+.card-art-frame { height: 44px; background: linear-gradient(180deg, #161b26, #11151d); display: grid; place-items: center; margin: 4px 6px 0; border-radius: 4px; }
+.card-art-placeholder { color: rgba(233,187,98,.5); font-size: 18px; }
+.card-desc-box { flex: 1; padding: 4px 7px 6px; font-size: 10px; line-height: 1.45; color: #c3cad6; display: flex; flex-direction: column; gap: 2px; overflow: hidden; }
+.card-cost-line { font-size: 9.5px; color: #e3b95f; }
+.card-desc-box p { margin: 0; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.card-num { color: #f0c96e; font-weight: 700; }
+.card-keyword { color: #6fc3dd; border-bottom: 1px dotted currentColor; cursor: help; }
+.card-score-chip { font-size: 10px; color: #e3b95f; white-space: nowrap; }
+.card-instance-badges { display: flex; gap: 3px; padding: 0 6px 5px; }
+.card-badge { font-size: 9px; border-radius: 999px; padding: 1px 5px; background: rgba(233,187,98,.14); color: #e3b95f; border: 1px solid rgba(233,187,98,.3); }
+.deal-in { animation: deal-in .5s cubic-bezier(.2,.7,.2,1) both; }
+.global-tooltip { position: fixed; z-index: 300; max-width: 280px; background: #111722; border: 1px solid #39445a; color: #e6edf7; font-size: 11px; line-height: 1.5; padding: 6px 8px; border-radius: 6px; opacity: 0; pointer-events: none; transition: opacity .12s ease; }
+.global-tooltip.visible { opacity: 1; }
+
+/* ===== 紧凑乐手卡 ===== */
+.stage { height: auto; min-height: 158px; align-items: stretch; padding: 2px 0 0; }
+.stage-member-card {
+  width: 122px; height: 150px; min-height: 0; max-height: none; padding: 5px; border-radius: 8px;
+  background: linear-gradient(180deg, #1c2433, #141a24);
+  border: 1px solid #2c3548; display: flex; flex-direction: column; gap: 3px;
+  transition: transform .2s ease, border-color .2s ease; align-self: center;
+}
+.stage-member-card:hover { transform: translateY(-3px); border-color: rgba(233,187,98,.35); }
+.member-header { display: flex; align-items: baseline; gap: 4px; font-size: 10px; color: #9aa6ba; }
+.member-name { color: #f1f3f6; font-weight: 700; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.member-tag { margin-left: auto; font-size: 9px; color: #e3b95f; }
+.member-level { font-size: 9px; color: #7c8798; }
+.member-viewport { flex: 1; background: #10151e; border-radius: 5px; padding: 4px; display: flex; flex-direction: column; align-items: center; gap: 2px; overflow: hidden; }
+.member-avatar { color: rgba(233,187,98,.55); font-size: 16px; }
+.member-passive { font-size: 8.5px; line-height: 1.35; color: #8e9aae; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.stage-member-card.passive-locked .member-passive { font-style: italic; opacity: .7; }
+.member-footer { display: flex; align-items: baseline; gap: 4px; }
+.member-score { color: #e3b95f; font-size: 16px; font-weight: 800; }
+.member-score-label { color: #7c8798; font-size: 9px; }
+.skill-pip { margin-left: auto; font-size: 8.5px; color: #7c8798; border: 1px solid #2c3548; border-radius: 999px; padding: 1px 5px; }
+.skill-pip.is-ready { color: #e3b95f; border-color: rgba(233,187,98,.4); }

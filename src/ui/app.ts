@@ -5,6 +5,8 @@
 import { content } from '../content';
 import { earlyWinBonus, endTurn, playBlockReason, playCard, previewScore, resolvePendingDiscard, resolvePendingMove, resolvePendingRecover } from '../game/combat/engine';
 import { combatCardView, deckCardView, fixedScoreOf, pendingScore } from '../game/cards/view';
+import { createCardInstanceEl } from './components/card-instance';
+import { createStageMemberEl } from './components/stage-member';
 import type { CombatEvent } from '../game/combat/types';
 import type { CardInstance, CombatState, ScoreBreakdown } from '../game/combat/types';
 import {
@@ -1723,23 +1725,26 @@ function renderBattle(): void {
     playSelected();
   });
   for (const c of chars) {
-    const cardNode = el('article', 'char-card');
-    cardNode.dataset.char = c.id;
     const level = state.levels[c.id] ?? 0;
     const affinity = (['red', 'yellow', 'blue'] as Color[]).reduce((best, color) =>
       c.attrs[color] > c.attrs[best] ? color : best,
     );
     const affinityLabel = { red: '表现力', yellow: '节奏感', blue: '协调性' }[affinity];
-    cardNode.innerHTML = `
-      <div class="char-letter">${c.letter}</div>
-      <h3>${c.displayName}</h3>
-      <span class="char-level">Lv${level}</span>
-      <div class="char-art" aria-hidden="true"><span>♪</span></div>
-      <p class="char-passive${level < 1 ? ' locked' : ''}" title="${c.passive.text}">${level < 1 ? 'Lv1 解锁：' : ''}${c.passive.text}</p>
-      <div class="char-score"><span>${baseOf(state, c)}</span><small>基础表演分</small></div>
-      <div class="char-affinity ${affinity}" title="能力偏向：${affinityLabel}">${affinityLabel}</div>
-    `;
-    stage.append(cardNode);
+    stage.append(
+      createStageMemberEl(
+        {
+          id: c.id,
+          name: c.displayName,
+          level,
+          baseScore: baseOf(state, c),
+          roleTag: affinityLabel,
+          passiveText: c.passive.text,
+          passiveLocked: level < 1,
+          ready: level >= 1,
+        },
+        chars.indexOf(c),
+      ),
+    );
   }
 
   // 底部：后台 + 手牌 + 牌堆
@@ -1780,38 +1785,40 @@ function renderBattle(): void {
   const newDeal = state.turn !== dealTurn || state.enemyId !== dealCombatKey;
   dealTurn = state.turn;
   dealCombatKey = state.enemyId;
+  const selectedInst = selectedUid
+    ? state.hand.find((item) => item.uid === selectedUid)
+    : undefined;
+  const selectedDef = selectedInst ? card(selectedInst.cardId) : null;
   for (const inst of state.hand) {
     const def = card(inst.cardId);
-    const cardButton = el('button', 'card') as HTMLButtonElement;
-    cardButton.type = 'button';
+    const upgraded = Boolean(inst.upgraded) || state.upgradedCardIds.includes(def.id);
+    const view = combatCardView(state, inst);
+    const selectedNeed = selectedDef ? targetDemand(selectedDef) : 0;
+    const cardButton = createCardInstanceEl(view, {
+      def,
+      currentScore: view.currentScore,
+      badges: view.badges,
+      selected: inst.uid === selectedUid,
+      targetable:
+        selectedDef !== null &&
+        targetDemand(selectedDef) > 0 &&
+        inst.uid !== selectedUid &&
+        !targets.includes(inst.uid),
+    });
+    cardButton.classList.add('card', `color-${def.color}`, `rarity-${def.rarity}`);
+    if (upgraded) cardButton.classList.add('upgraded');
     cardButton.dataset.uid = inst.uid;
     if (newDeal && animSpeed !== 'turbo') {
       cardButton.classList.add('deal-in');
       cardButton.style.animationDelay = `${state.hand.indexOf(inst) * 45}ms`;
     }
-    if (inst.uid === selectedUid) cardButton.classList.add('selected');
     if (targets.includes(inst.uid)) cardButton.classList.add('target');
-    const selectedInst = state.hand.find((item) => item.uid === selectedUid);
-    const selectedDef = selectedInst ? card(selectedInst.cardId) : null;
-    if (selectedDef && targetDemand(selectedDef) > 0 && inst.uid !== selectedUid && !targets.includes(inst.uid)) {
-      cardButton.classList.add('targetable');
+    if (selectedNeed > 0 && selectedUid === inst.uid) {
+      cardButton.insertAdjacentHTML(
+        'beforeend',
+        `<span class="target-count">${targets.filter((t) => t !== inst.uid).length} / ${selectedNeed}</span>`,
+      );
     }
-    cardButton.classList.add(`color-${def.color}`, `rarity-${def.rarity}`);
-    const upgraded = Boolean(inst.upgraded) || state.upgradedCardIds.includes(def.id);
-    if (upgraded) cardButton.classList.add('upgraded');
-    const view = combatCardView(state, inst);
-    const cardBonus = view.battleBonus;
-    const selectedNeed = selectedDef ? targetDemand(selectedDef) : 0;
-    cardButton.innerHTML = `
-      <span class="card-cost">${costLabel(def)}</span>
-      ${selectedNeed > 0 && selectedUid === inst.uid
-        ? `<span class="target-count">${targets.length} / ${selectedNeed}</span>`
-        : ''}
-      <span class="card-color">${COLOR_LABEL[def.color] ?? def.color}${upgraded ? ' · 强化' : ''}</span>
-      <span class="card-name">${def.name}</span>${keywordBadges(def)}
-      ${cardBonus > 0 ? `<span class="card-bonus">本场 +${cardBonus}</span>` : ''}
-      <span class="card-text">${formatCardText(view.text)}</span>
-    `;
     cardButton.draggable = true;
     cardButton.addEventListener('dragstart', (event) => {
       dragUid = inst.uid;
@@ -1831,10 +1838,6 @@ function renderBattle(): void {
   }
 
   const detail = el('div', 'card-detail');
-  const selectedInst = selectedUid
-    ? state.hand.find((item) => item.uid === selectedUid)
-    : undefined;
-  const selectedDef = selectedInst ? card(selectedInst.cardId) : null;
   if (selectedDef) {
     const need = targetDemand(selectedDef);
     const chosen = targets.filter((t) => t !== selectedUid).length;
