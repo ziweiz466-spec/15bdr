@@ -1753,8 +1753,9 @@ function renderBattle(): void {
     const isTop = index === shown.length - 1;
     mini.classList.toggle('top', isTop);
     mini.classList.toggle('inactive', !isTop);
-    mini.innerHTML = `<span class="mini-color ${def.color}"></span><span>${def.equip ? '◆ ' : ''}${def.name}</span>
-      <em class="mini-tag">${isTop ? '顶部' : '已失效'}</em>`;
+    mini.innerHTML = `<span class="mini-color ${def.color}"></span><span>${def.name}</span>
+      <em class="mini-tag">${def.equip ? '装备 · ' : ''}${isTop ? '顶部' : '已失效'}</em>`;
+    if (def.equip) mini.title = `装备：${def.equip.text}`;
     mini.addEventListener('click', () =>
       openPiles(state, 'backstage'),
     );
