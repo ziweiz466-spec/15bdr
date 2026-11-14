@@ -178,6 +178,8 @@ export type EnemyEffect =
       trigger: 'battleStart' | 'turnStart';
       /** 仅在后台未满时放入（否则落空）。 */
       onlyIfSpace?: boolean;
+      /** turnStart 时仅在指定回合生效。 */
+      turns?: number[];
     }
   | {
       kind: 'discardRandomHandCard';

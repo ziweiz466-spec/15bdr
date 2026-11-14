@@ -241,7 +241,7 @@ describe('后台与设备障碍', () => {
   it('设备障碍开局进入后台底部且不可直接打出', () => {
     const state = make(undefined, 'enemy-stage-gear');
     const obstacles = state.backstage.filter((c) => c.cardId === 'card-obstacle');
-    expect(obstacles).toHaveLength(2);
+    expect(obstacles).toHaveLength(1);
     const result = playCard(state, obstacles[0]?.uid ?? '');
     expect(result.ok).toBe(false);
   });

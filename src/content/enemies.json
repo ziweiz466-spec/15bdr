@@ -40,11 +40,11 @@
     "effects": [
       {
         "kind": "addObstacleToBackstage",
-        "count": 2,
+        "count": 1,
         "trigger": "battleStart"
       }
     ],
-    "text": "战斗开始时后台底部放入 2 张「设备障碍」。",
+    "text": "战斗开始时后台底部放入 1 张「设备障碍」。",
     "rewardGold": 20
   },
   {
@@ -96,11 +96,11 @@
     "effects": [
       {
         "kind": "addObstacleToBackstage",
-        "count": 3,
+        "count": 2,
         "trigger": "battleStart"
       }
     ],
-    "text": "战斗开始时后台底部放入 3 张「设备障碍」。",
+    "text": "战斗开始时后台底部放入 2 张「设备障碍」。",
     "rewardGold": 20
   },
   {
@@ -180,7 +180,7 @@
     "effects": [
       {
         "kind": "addObstacleToBackstage",
-        "count": 3,
+        "count": 2,
         "trigger": "battleStart"
       },
       {
@@ -188,7 +188,7 @@
         "amount": 2
       }
     ],
-    "text": "战斗开始时后台底部 3 张障碍；本场后台上限 -2。",
+    "text": "战斗开始时后台底部 2 张障碍；本场后台上限 -2。",
     "rewardGold": 35
   },
   {
@@ -250,17 +250,21 @@
     "effects": [
       {
         "kind": "addObstacleToBackstage",
-        "count": 4,
+        "count": 2,
         "trigger": "battleStart"
       },
       {
         "kind": "addObstacleToBackstage",
         "count": 1,
         "trigger": "turnStart",
-        "onlyIfSpace": true
+        "onlyIfSpace": true,
+        "turns": [
+          2,
+          4
+        ]
       }
     ],
-    "text": "战斗开始时后台底部 4 张障碍；每回合开始若后台未满，再放入 1 张。",
+    "text": "战斗开始时后台底部 2 张障碍；第 2、4 回合开始若后台未满，再放入 1 张。",
     "rewardGold": 60
   },
   {

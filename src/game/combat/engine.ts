@@ -851,7 +851,7 @@ function applyEnemyTurnStart(state: CombatState): void {
         }
         break;
       case 'addObstacleToBackstage':
-        if (effect.trigger === 'turnStart') {
+        if (effect.trigger === 'turnStart' && (!effect.turns || effect.turns.includes(state.turn))) {
           addObstacles(state, effect.count, effect.onlyIfSpace ?? false);
         }
         break;
