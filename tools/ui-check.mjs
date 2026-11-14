@@ -151,13 +151,19 @@ try {
     check((await page.locator('.stage-member-card').count()) === 5, '进场时舞台应有 5 张乐手卡');
     await delay(260);
     await page.screenshot({ path: 'artifacts/ui-intro.png' });
-    await delay(760);
+    await delay(1050);
     await page.screenshot({ path: 'artifacts/ui-intro-band.png' });
+    const bandDelays = await page.locator('.band-enter').evaluateAll((nodes) =>
+      [...new Set(nodes.map((node) => getComputedStyle(node).animationDelay))],
+    );
+    check(bandDelays.length >= 2, `乐手入场应错开，实际延时：${bandDelays.join(',')}`);
     await page.locator('.battle-intro').click({ timeout: 1200 }).catch(() => {});
     await delay(220);
   }
 
   check((await page.locator('.char-card').count()) === 5, '舞台应有 5 名角色');
+  const idleAnim = await page.locator('.member-avatar').first().evaluate((node) => getComputedStyle(node).animationName);
+  check(idleAnim === 'member-bob', `乐手待机应有节拍动画，实际：${idleAnim}`);
   check((await page.locator('.score-block').count()) === 3, '计分板应有基础分、倍率、本回合得分三块');
   check((await page.locator('.chip').count()) === 0, '计分板不应再重复五个角色的基础分');
 

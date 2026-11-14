@@ -2710,6 +2710,7 @@ function animateTurnSettlement(breakdown: ScoreBreakdown, beforeTotal: number, d
   const turnNode = strip?.querySelector<HTMLElement>('[data-turn] strong') ?? null;
   const turnBlock = strip?.querySelector<HTMLElement>('[data-turn]') ?? null;
   const totalNode = document.querySelector<HTMLElement>('[data-total]');
+  const barFill = document.querySelector<HTMLElement>('#score-bar i');
   const duration = animSpeed === 'turbo' ? 0 : animSpeed === 'fast' ? 220 : 380;
   const gap = duration === 0 ? 40 : 120;
   const multProduct = breakdown.baseMultiplier * breakdown.multipliers.reduce((product, value) => product * value, 1);
@@ -2847,6 +2848,9 @@ function animateTurnSettlement(breakdown: ScoreBreakdown, beforeTotal: number, d
         later(() => {
           if (totalNode) {
             animateNumberText(totalNode, beforeTotal, beforeTotal + breakdown.total, duration, (value) => String(Math.round(value)));
+            if (barFill) {
+              barFill.style.width = Math.min(100, ((beforeTotal + breakdown.total) / (combat?.targetScore || 1)) * 100) + '%';
+            }
             pulse(totalNode);
           }
           later(finish, duration + 320);
