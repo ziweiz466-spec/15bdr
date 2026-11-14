@@ -2632,6 +2632,7 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
   .score-block.turn strong { font-size: 32px; }
   .stage { height: 140px; min-height: 140px; }
   .stage-member-card { width: 126px; height: 124px; }
+  .stage-member-card .member-tag { display: none; }
   .hand { height: 196px; min-height: 196px; }
   .hand .card.card-instance { width: 104px; height: 148px; }
   .hand.hand-dense .card.card-instance { width: 84px; height: 136px; }
