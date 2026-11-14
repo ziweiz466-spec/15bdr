@@ -448,6 +448,18 @@ try {
 
   console.log('UI 交互验证通过：组队 → 路线图 → 战斗、后台费用支付、抽牌后弃牌、刷新续玩、结算；奖励三选一与经验分配；商店购买与移除；休整页三栏与特训。');
   console.log('截图：artifacts/ui-battle.png、ui-settlement.png、ui-reward.png、ui-map.png、ui-shop.png、ui-rest.png');
+
+  const wide = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
+  const widePage = await wide.newPage();
+  await widePage.goto(`${URL}?scene=hand10`, { waitUntil: 'networkidle' });
+  await widePage.locator('.battle-app').waitFor();
+  if (await widePage.locator('.battle-intro').count()) await widePage.locator('.battle-intro').click();
+  await delay(600);
+  const wideOverflow = await widePage.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  check(wideOverflow <= 2, `1920 layout overflow ${wideOverflow}px`);
+  await widePage.screenshot({ path: 'artifacts/ui-battle-1920.png' });
+  await wide.close();
+
 } catch (error) {
   failed = true;
   console.error(error instanceof Error ? error.message : error);

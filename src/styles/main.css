@@ -2447,3 +2447,7 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 
 .stage.card-landed { animation: stage-land .34s ease; }
 @keyframes stage-land { 0% { transform: translateY(4px); filter: brightness(1.12); } 100% { transform: none; filter: none; } }
+
+@media (min-width: 1700px) {
+  .battle-app { max-width: 1800px; }
+}
