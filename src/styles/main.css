@@ -2386,3 +2386,12 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 .pile-instance .card-desc-box { font-size: 9px; padding: 2px 5px 4px; }
 .pile-instance .card-desc-box p { -webkit-line-clamp: 3; }
 .pile-instance:disabled { opacity: 1; cursor: default; }
+
+.reward-grid { display: flex; justify-content: center; align-items: flex-start; gap: 14px; flex-wrap: wrap; }
+.card.reward-card { width: 152px; height: 214px; cursor: pointer; }
+.card.reward-card:hover { transform: translateY(-4px); }
+.card.reward-card.selected { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(233,187,98,.45); }
+.card.reward-card:disabled { opacity: .55; }
+.card.reward-card .card-instance-head { height: 28px; }
+.card.reward-card .card-art-frame { height: 44px; }
+.card.reward-card .card-desc-box { font-size: 10.5px; }

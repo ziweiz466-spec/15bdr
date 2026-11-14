@@ -2688,16 +2688,17 @@ function renderReward(): void {
   const grid = el('div', 'reward-grid');
   for (const cardId of run.rewardOptions) {
     const def = card(cardId);
-    const button = el('button', `reward-card${rewardChoice === cardId ? ' selected' : ''}`) as HTMLButtonElement;
-    button.type = 'button';
-    button.disabled = !ready;
+    const view = deckCardView(run, { uid: `reward-${cardId}`, cardId });
+    const button = createCardInstanceEl(view, {
+      def,
+      currentScore: view.currentScore,
+      badges: view.badges,
+      selected: rewardChoice === cardId,
+      disabled: !ready,
+    });
+    button.classList.add('reward-card');
+    if (rewardChoice === cardId) button.classList.add('selected');
     button.dataset.card = cardId;
-    button.innerHTML = `
-      <span class="reward-color ${def.color}">${COLOR_LABEL[def.color] ?? def.color}</span>
-      <span class="reward-name">${def.name}${keywordBadges(def)}</span>
-      <span class="reward-rarity">${RARITY_LABEL[def.rarity] ?? def.rarity}</span>
-      <span class="reward-text">${formatCardText(def.text)}</span>
-    `;
     button.addEventListener('click', () => {
       rewardChoice = rewardChoice === cardId ? undefined : cardId;
       renderReward();
