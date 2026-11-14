@@ -1,0 +1,33 @@
+# 战斗界面重构进度（2026-11-15）
+
+对照 `战斗主界面与卡牌系统完整重构任务书.md`。
+
+## 已完成
+
+- `src/ui/components/card-instance.ts`：手牌/奖励/商店/移除/牌堆统一卡牌实例
+- `src/ui/components/stage-member.ts`：紧凑乐手卡，保留 `.char-card` 兼容
+- `src/ui/combat-intro.ts`：开局进场状态机，点击/空格/回车/Esc 跳过，三档速度
+- `src/ui/views/combat-view.ts`：`createBattleTop`、`createScoreStrip`
+- 顶部敌人信息与进度合并为单行通栏
+- 计分条三段：基础得分 / 倍率 / 本回合得分
+- 中场悬浮决议区替代全屏遮罩，用于置入后台、回收、弃牌
+- 手牌超过 6 张自动进入密集布局，支持 10 张不溢出
+- 键盘：1–9 选牌、Enter 出牌、空格结束回合、Esc 关闭普通弹层
+
+## 部分完成
+
+- 五段式布局：顶部/计分/舞台/底部操作已分开，但高度尚未严格锁死 44/84/150/240
+- 卡牌实例：战斗内当前值/强化/成长已显示；奖励/商店/移除已接入，牌堆已接入
+- 出牌飞行、抽牌飞入、舞台被动高亮保留
+
+## 未完成
+
+- `play-resolution-zone` 尚未做成舞台内固定槽位，仍是悬浮面板
+- 舞台被动全文仅 title 悬停，未做自定义 tooltip
+- 卡牌拖动释放的合法/非法目标反馈仍较弱
+- 10 张手牌、密集布局缺少自动化断言
+- 顶部通栏尚未完全按任务书 44px 锁高
+
+## 验证
+
+每轮执行 `npm run check` 与 `npm run ui:check`；截图见 `artifacts/ui-battle.png`、`ui-intro.png`、`ui-move-choice.png`、`ui-piles.png`、`ui-reward.png`、`ui-shop.png`、`ui-remove.png`。

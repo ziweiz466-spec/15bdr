@@ -222,11 +222,19 @@ export function mountApp(container: HTMLElement): void {
     const target = event.target as HTMLElement | null;
     if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
     const overlay = document.querySelector('.overlay');
-    if (event.key === 'Escape' && overlay && !overlay.classList.contains('settlement-overlay')) {
+    if (event.key === 'Escape' && overlay) {
+      if (overlay.classList.contains('play-resolution')) return;
       overlay.remove();
       return;
     }
     if (!combat || combat.phase !== 'player' || overlay || event.repeat) return;
+    if (event.key === 'Enter') {
+      if (selectedUid) {
+        event.preventDefault();
+        playSelected();
+      }
+      return;
+    }
     if (event.key === ' ') {
       event.preventDefault();
       handleEndTurn();
