@@ -306,6 +306,7 @@ function moveToBackstage(state: CombatState, uid: string, position: 'top' | 'bot
   emitGameEvent(state, 'backstageEntered', { cardUid: card.uid, cardId: card.cardId });
   log(state, `「${getCard(card.cardId).name}」进入后台。`);
   dispatch(state, 'backstageEntered', { cardId: card.cardId });
+  if (position === 'bottom') dispatch(state, 'backstageBottom', { cardId: card.cardId });
   applyEnemyFirstCardToBackstage(state);
   return true;
 }
@@ -402,6 +403,8 @@ function checkCondition(state: CombatState, condition: Condition, local: LocalCo
     }
     case 'previousColor':
       return local.previousColor === condition.color;
+    case 'positionIs':
+      return combatCharacters(state).findIndex((char) => char.id === local.ownerId) === condition.pos;
     case 'not':
       return !checkCondition(state, condition.of, local);
     case 'all':
@@ -792,6 +795,31 @@ function applyEffects(
         state.morale *= 2;
         log(state, `气势翻倍至 ${state.morale}。`);
         break;
+      case 'growAdjacentScore': {
+        const chars = combatCharacters(state);
+        const index = chars.findIndex((char) => char.id === local.ownerId);
+        for (const pos of [index - 1, index + 1]) {
+          const target = chars[pos];
+          if (!target) continue;
+          state.heroBonus[target.id] = (state.heroBonus[target.id] ?? 0) + effect.amount;
+        }
+        break;
+      }
+      case 'autoPlayTopIfColor': {
+        const top = state.drawPile[0];
+        if (!top || getCard(top.cardId).color !== effect.color) break;
+        if (state.hand.length >= state.handLimit) break;
+        state.drawPile.shift();
+        state.hand.push(top);
+        const result = playCard(state, top.uid);
+        if (!result.ok) {
+          state.hand = state.hand.filter((item) => item.uid !== top.uid);
+          state.drawPile.unshift(top);
+        } else {
+          log(state, `牌库顶「${getCard(top.cardId).name}」被免费打出。`);
+        }
+        break;
+      }
       default:
         break;
     }
@@ -806,6 +834,7 @@ type TriggerEvent =
   | 'discard'
   | 'cardPlayed'
   | 'backstageEntered'
+  | 'backstageBottom'
   | 'backstageLeft'
   | 'multiplierGain';
 
@@ -823,6 +852,8 @@ function passiveMatches(
       return event === 'discard';
     case 'firstCardToBackstage':
       return event === 'backstageEntered';
+    case 'firstCardToBackstageBottom':
+      return event === 'backstageBottom';
     case 'firstBackstageLeave':
       return event === 'backstageLeft';
     case 'firstMultiplierGain':
@@ -899,20 +930,22 @@ function dispatch(state: CombatState, event: TriggerEvent, payload: TriggerPaylo
   applyRelicTrigger(state, event, payload);
   for (const char of combatCharacters(state)) {
     if ((state.levels[char.id] ?? 0) < 1) continue;
-    const passive = passiveOf(state, char);
-    if (!passiveMatches(passive, event, payload)) continue;
-    if (passive.oncePerTurn && state.onceFlags[passive.id]) continue;
-    if (passive.oncePerTurn) state.onceFlags[passive.id] = true;
-    const played = state.playingUid
-      ? state.discard.find((item) => item.uid === state.playingUid) ??
-        state.backstage.find((item) => item.uid === state.playingUid)
-      : undefined;
-    const local: LocalContext = { moved: false, released: false, ownerId: char.id, played };
-    const previousSource = state.sourceName;
-    state.sourceName = char.displayName;
-    applyEffects(state, passive.effects, local, 'passive', {});
-    state.sourceName = previousSource;
-    log(state, `被动触发：${char.displayName}「${passive.text}」`);
+    const passives = [passiveOf(state, char), ...(char.extraPassives ?? [])];
+    for (const passive of passives) {
+      if (!passive || !passiveMatches(passive, event, payload)) continue;
+      if (passive.oncePerTurn && state.onceFlags[passive.id]) continue;
+      if (passive.oncePerTurn) state.onceFlags[passive.id] = true;
+      const played = state.playingUid
+        ? state.discard.find((item) => item.uid === state.playingUid) ??
+          state.backstage.find((item) => item.uid === state.playingUid)
+        : undefined;
+      const local: LocalContext = { moved: false, released: false, ownerId: char.id, played };
+      const previousSource = state.sourceName;
+      state.sourceName = char.displayName;
+      applyEffects(state, passive.effects, local, 'passive', {});
+      state.sourceName = previousSource;
+      log(state, `被动触发：${char.displayName}「${passive.text}」`);
+    }
   }
 }
 

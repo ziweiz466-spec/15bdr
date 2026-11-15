@@ -560,16 +560,16 @@
       "blue": 3
     },
     "passive": {
-      "id": "passive-b5-a",
-      "trigger": "firstDiscard",
-      "oncePerTurn": true,
+      "id": "passive-b5-a-lv1",
+      "trigger": "turnStart",
       "effects": [
         {
-          "kind": "draw",
+          "kind": "generate",
+          "cardId": "card-v3-pebble",
           "count": 1
         }
       ],
-      "text": "歌词本：每回合首次弃置后，抽取 1 张牌。"
+      "text": "宝物箱：回合开始生成 1 张【鹅卵石】；每回合首次弃牌后再生成 1 张。"
     },
     "lv2Cards": [
       "lv2-b5-a-1",
@@ -619,6 +619,21 @@
     "starterCards": [
       "card-v3-tomori-diary",
       "card-v3-tomori-shout"
+    ],
+    "extraPassives": [
+      {
+        "id": "passive-b5-a-discard",
+        "trigger": "firstDiscard",
+        "oncePerTurn": true,
+        "effects": [
+          {
+            "kind": "generate",
+            "cardId": "card-v3-pebble",
+            "count": 1
+          }
+        ],
+        "text": "首次弃牌后生成 1 张【鹅卵石】。"
+      }
     ]
   },
   {
@@ -634,21 +649,27 @@
       "blue": 4
     },
     "passive": {
-      "id": "passive-b5-b",
-      "trigger": "firstColorSwitch",
-      "oncePerTurn": true,
+      "id": "passive-b5-b-lv1",
+      "trigger": "onScoreSettlement",
       "effects": [
         {
-          "kind": "nextCardScore",
-          "amount": 6,
-          "colors": [
-            "red",
-            "yellow",
-            "blue"
-          ]
+          "kind": "baseMult",
+          "amount": 0.15,
+          "when": {
+            "kind": "positionIs",
+            "pos": 2
+          }
+        },
+        {
+          "kind": "growAdjacentScore",
+          "amount": 2,
+          "when": {
+            "kind": "positionIs",
+            "pos": 2
+          }
         }
       ],
-      "text": "社交力：每回合首次切换出牌颜色后，下一张牌 +6 固定分。"
+      "text": "我要当C位：处于 3 号位时，左右相邻角色基础分 +2，本次演奏基础倍率 +0.15。"
     },
     "lv2Cards": [
       "lv2-b5-b-1",
@@ -723,17 +744,20 @@
       "blue": 2
     },
     "passive": {
-      "id": "passive-b5-c",
-      "trigger": "firstCardOfColorPlayed",
-      "color": "red",
+      "id": "passive-b5-c-lv1",
+      "trigger": "firstCardToBackstageBottom",
       "oncePerTurn": true,
       "effects": [
         {
-          "kind": "nextCardMult",
-          "factor": 1.2
+          "kind": "draw",
+          "count": 1
+        },
+        {
+          "kind": "growCharacterScore",
+          "amount": 2
         }
       ],
-      "text": "野猫：每回合首次打出红色卡后，下一张牌获得独立倍率 ×1.2。"
+      "text": "表面温柔：每回合首次埋入后台底部时，抽 1 张并使自己基础分 +2。"
     },
     "lv2Cards": [
       "lv2-b5-c-1",
@@ -800,16 +824,16 @@
       "blue": 4
     },
     "passive": {
-      "id": "passive-b5-d",
+      "id": "passive-b5-d-lv1",
       "trigger": "thirdCardPlayed",
       "oncePerTurn": true,
       "effects": [
         {
           "kind": "score",
-          "amount": 8
+          "amount": 12
         }
       ],
-      "text": "严格节拍：每回合打出第 3 张牌后，本次演奏 +8 固定分。"
+      "text": "严格节拍：每回合第 3 张牌额外 +12 固定分。"
     },
     "lv2Cards": [
       "lv2-b5-d-1",
@@ -874,16 +898,17 @@
       "blue": 5
     },
     "passive": {
-      "id": "passive-b5-e",
-      "trigger": "firstBackstageLeave",
+      "id": "passive-b5-e-lv1",
+      "trigger": "firstCardOfColorPlayed",
+      "color": "red",
       "oncePerTurn": true,
       "effects": [
         {
-          "kind": "baseMult",
-          "amount": 0.2
+          "kind": "autoPlayTopIfColor",
+          "color": "red"
         }
       ],
-      "text": "表面温柔：每回合首次有牌离开后台后，基础倍率 +0.2。"
+      "text": "神出鬼没：每回合首次打红后，若牌库顶为红，免费打出它。"
     },
     "lv2Cards": [
       "lv2-b5-e-1",

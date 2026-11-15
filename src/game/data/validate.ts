@@ -46,6 +46,8 @@ const EFFECT_KINDS = new Set([
   'buryTop',
   'scorePerCharacterBase',
   'growAllCopies',
+  'growAdjacentScore',
+  'autoPlayTopIfColor',
 ]);
 
 const PASSIVE_TRIGGERS = new Set([
@@ -54,6 +56,7 @@ const PASSIVE_TRIGGERS = new Set([
   'firstDiscard',
   'firstCardOfColorPlayed',
   'firstCardToBackstage',
+  'firstCardToBackstageBottom',
   'firstBackstageLeave',
   'firstColorSwitch',
   'firstMultiplierGain',
@@ -99,6 +102,11 @@ function checkCondition(condition: Condition, path: string, issues: ValidationIs
     case 'backstageHasAllColors':
       break;
     case 'previousColorDifferent':
+      break;
+    case 'positionIs':
+      if (!isInt(condition.pos) || condition.pos < 0 || condition.pos > 4) {
+        issues.push({ level: 'error', code: 'condition/pos', message: `${path} 的站位必须为 0–4` });
+      }
       break;
     case 'previousColor':
       if (!COLORS.has(condition.color)) {
@@ -270,6 +278,18 @@ function checkEffects(effects: unknown, path: string, issues: ValidationIssue[])
           code: 'effect/count',
           message: `${path}[${index}] morale 的 count 必须是非零整数`,
         });
+      }
+    } else if (item.kind === 'growAdjacentScore') {
+      if (!isInt(item.amount) || item.amount < 1) {
+        issues.push({
+          level: 'error',
+          code: 'effect/amount',
+          message: `${path}[${index}] growAdjacentScore 的 amount 必须是 ≥1 的整数`,
+        });
+      }
+    } else if (item.kind === 'autoPlayTopIfColor') {
+      if (!COLORS.has(item.color)) {
+        issues.push({ level: 'error', code: 'effect/color', message: `${path}[${index}] 颜色非法` });
       }
     } else {
       const count = (item as { count?: unknown }).count;
@@ -450,6 +470,12 @@ export function validateContent(bundle: ContentBundle): ValidationIssue[] {
       error('character/passive-color', `${character.id} 的被动颜色非法`);
     }
     checkEffects(character.passive?.effects, `passive:${character.id}`, issues);
+    for (const [index, passive] of (character.extraPassives ?? []).entries()) {
+      if (!PASSIVE_TRIGGERS.has(String(passive?.trigger))) {
+        error('character/extra-passive-trigger', `${character.id} 的额外被动触发时机非法`);
+      }
+      checkEffects(passive?.effects, `extraPassive:${character.id}:${index}`, issues);
+    }
 
     if (character.lv2Cards) {
       if (character.lv2Cards.length !== 3) {

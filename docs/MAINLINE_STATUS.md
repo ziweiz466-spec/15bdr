@@ -61,3 +61,9 @@
 - `allocateExp` 在角色首次达到 LV1 时把 2 张入队卡加入卡组，0→3 也只发一次。
 - 新增 `tests/v3-mygo.test.ts` 4 项；当前 254 项全绿。
 - 仍待做：五条 LV1 被动精确效果、每人普通/进阶/稀有专属、LV2 四选池、LV3 质变；当前入队卡少数条件按近似效果落地，需在 T3b 补齐。
+
+### T3b MyGO LV1 被动（2026-11-16）
+- 新增 `positionIs` 条件、`growAdjacentScore`、`autoPlayTopIfColor`、`firstCardToBackstageBottom` 触发与 `extraPassives` 支持。
+- 五人 LV1：灯回合开始/首次弃牌生成鹅卵石；爱音 3 号位邻座 +2 与倍率 +0.15；素世首次埋底抽 1 且自身 +2；立希第 3 张 +12；乐奈首次红牌后自动打出牌库顶红牌。
+- 新增 `tests/v3-mygo-passive.test.ts` 5 项；全部 260 项测试、`ui:check` 通过。
+- 已知近似：灯未判“手中无鹅卵石”；素世只认底部埋入；乐奈自动打出不额外计费/不检查目标；专属 40 张尚未导入。

@@ -33,10 +33,11 @@ export type Condition =
   | { kind: 'movedToBackstageThisPlay' }
   /** 本张牌本次结算中成功解放过后台（用于"成功解放才抽"类效果）。 */
   | { kind: 'releasedThisPlay' }
-  /** 上一张打出的牌与当前牌颜色不同。 */
   | { kind: 'previousColorDifferent' }
   /** 上一张打出的牌为指定颜色。 */
   | { kind: 'previousColor'; color: Color }
+  /** 当前结算角色位于指定站位（0 起始）。 */
+  | { kind: 'positionIs'; pos: number }
   | { kind: 'not'; of: Condition }
   | { kind: 'all'; of: Condition[] }
   | { kind: 'any'; of: Condition[] };
@@ -89,7 +90,11 @@ export type CardEffect =
   /** 获得 count 层气势（每层使红色牌固定分 +4）。 */
   | { kind: 'morale'; count: number; when?: Condition }
   /** 当前气势层数翻倍。 */
-  | { kind: 'doubleMorale'; when?: Condition };
+  | { kind: 'doubleMorale'; when?: Condition }
+  /** 左右相邻角色本场战斗基础分 +amount。 */
+  | { kind: 'growAdjacentScore'; amount: number; when?: Condition }
+  /** 若抽牌堆顶为指定颜色，自动免费打出它。 */
+  | { kind: 'autoPlayTopIfColor'; color: Color; when?: Condition };
 
 /** 打出费用。移入后台是"移动"，不是消耗。 */
 export type CardCost =
@@ -105,6 +110,7 @@ export type PassiveTrigger =
   | 'firstDiscard'
   | 'firstCardOfColorPlayed'
   | 'firstCardToBackstage'
+  | 'firstCardToBackstageBottom'
   | 'firstBackstageLeave'
   | 'firstColorSwitch'
   | 'firstMultiplierGain'
@@ -171,6 +177,8 @@ export type CharacterDef = {
   baseScore: number;
   attrs: Record<Color, number>;
   passive: PassiveDef;
+  /** 额外的触发式被动（例如灯的遗落弃牌生成）。 */
+  extraPassives?: PassiveDef[];
   /** LV2 三选一的专属卡。 */
   lv2Cards?: string[];
   /** LV1 解锁时加入卡组的 2 张入队卡。 */
