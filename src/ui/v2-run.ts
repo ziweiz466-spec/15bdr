@@ -76,7 +76,14 @@ export function mountV2Run(root: HTMLElement): void {
             `<p class="v2-run-side-row"><span>${member.name}</span><span>${member.color === 'red' ? '红' : member.color === 'yellow' ? '黄' : '蓝'} · ${member.price} 费</span></p>`,
         )
         .join('')}</section>
-      <section><h2>卡组</h2><p class="v2-run-side-row"><span>当前</span><span>${run.deck.length} 张</span></p><p class="v2-run-side-row"><span>初始</span><span>10 张</span></p></section>
+      <section><h2>卡组</h2><p class="v2-run-side-row"><span>当前</span><span>${run.deck.length} 张</span></p><p class="v2-run-side-row"><span>初始</span><span>10 张</span></p>
+      <details class="v2-run-deck"><summary>查看卡组</summary>${(() => {
+        const counts = new Map<string, number>();
+        for (const id of run.deck) counts.set(id, (counts.get(id) ?? 0) + 1);
+        return [...counts.entries()]
+          .map(([id, count]) => `<p class="v2-run-side-row"><span>${V2_ALL_CARDS[id]?.name ?? id}</span><span>×${count}</span></p>`)
+          .join('');
+      })()}</details></section>
       <section><h2>本幕 Boss</h2><p class="v2-run-side-row"><span>${boss?.name ?? '未知'}</span><span>目标 ${boss?.target ?? '—'}</span></p><p class="v2-run-side-note">${boss?.text ?? ''}</p></section>
     `;
     const main = document.createElement('div');
@@ -118,11 +125,46 @@ export function mountV2Run(root: HTMLElement): void {
       view.append(panel);
     }
 
-    if (run.phase === 'rest' || run.phase === 'event' || run.phase === 'shop') {
+    if (run.phase === 'rest') {
       const panel = document.createElement('section');
       panel.className = 'v2-run-panel';
       const title = document.createElement('h2');
-      title.textContent = run.phase === 'rest' ? '排练室' : run.phase === 'shop' ? '街角唱片行' : '巡演事件';
+      title.textContent = '排练室';
+      const note = document.createElement('p');
+      note.textContent = '选择一张牌从本局卡组移除；也可以直接离开。';
+      const list = document.createElement('div');
+      list.className = 'v2-reward-list';
+      run.deck.forEach((cardId, index) => {
+        const def = V2_ALL_CARDS[cardId];
+        if (!def) return;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = `v2-reward-card is-${def.color}`;
+        button.innerHTML = `<strong>${def.name}</strong><span>${def.text}</span>`;
+        button.onclick = () => {
+          run.deck.splice(index, 1);
+          run.finishNode();
+          renderRoute();
+        };
+        list.append(button);
+      });
+      const skip = document.createElement('button');
+      skip.type = 'button';
+      skip.className = 'v2-btn v2-btn-ghost';
+      skip.textContent = '直接离开';
+      skip.onclick = () => {
+        run.finishNode();
+        renderRoute();
+      };
+      panel.append(title, note, list, skip);
+      view.append(panel);
+    }
+
+    if (run.phase === 'event' || run.phase === 'shop') {
+      const panel = document.createElement('section');
+      panel.className = 'v2-run-panel';
+      const title = document.createElement('h2');
+      title.textContent = run.phase === 'shop' ? '街角唱片行' : '巡演事件';
       const note = document.createElement('p');
       note.textContent = '第一幕占位：内容与奖励将在 M3/M4 接入。';
       const next = document.createElement('button');
