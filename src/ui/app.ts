@@ -1017,10 +1017,11 @@ function renderMap(): void {
     ? `${NODE_LABEL[selected.kind]}${selected.enemyId ? ` · ${content.enemies.find((enemy) => enemy.id === selected.enemyId)?.name ?? ''}` : ''}`
     : '选择一个地点，然后点「前往该地点」。');
 
-  wrap.append(top, board, status, party);
+  wrap.append(top);
   if (state.phase === 'map' && state.expPool > 0) {
     wrap.append(buildExpPanel(state, state.characterIds));
   }
+  wrap.append(board, status, party);
   root.append(wrap);
 }
 
