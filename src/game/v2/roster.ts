@@ -6,6 +6,7 @@
  */
 
 export type V2Band = 'mygo' | 'gbc' | 'bocchi' | 'keion' | 'unlock';
+export type V2Color = 'red' | 'yellow' | 'blue';
 
 export interface V2RosterEntry {
   id: string;

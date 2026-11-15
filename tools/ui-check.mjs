@@ -667,6 +667,23 @@ try {
   await draftPage.screenshot({ path: 'artifacts/ui-v2-draft.png' });
   await draftCtx.close();
 
+  const v2Ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const v2Page = await v2Ctx.newPage();
+  await v2Page.goto(`${URL}?v2=combat&seed=1`, { waitUntil: 'networkidle' });
+  await v2Page.locator('.v2-combat').waitFor();
+  check((await v2Page.locator('.v2-member').count()) === 5, 'V2 战斗应有 5 名乐手');
+  check((await v2Page.locator('.v2-card').count()) === 5, 'V2 战斗起手应有 5 张牌');
+  await v2Page.screenshot({ path: 'artifacts/ui-v2-combat.png' });
+  await v2Page.locator('.v2-card').first().click();
+  if (await v2Page.locator('.v2-choice-overlay').count()) {
+    await v2Page.locator('.v2-choice-actions .v2-btn-ghost').click();
+  }
+  await v2Page.locator('.v2-end-round').click();
+  await v2Page.waitForFunction(() => document.querySelector('.v2-combat h1')?.textContent?.includes('第 2'));
+  check((await v2Page.locator('.v2-card').count()) === 5, 'V2 第二回合应补到 5 张手牌');
+  await v2Page.screenshot({ path: 'artifacts/ui-v2-combat-round2.png' });
+  await v2Ctx.close();
+
 } catch (error) {
   failed = true;
   console.error(error instanceof Error ? error.message : error);

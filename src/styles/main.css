@@ -2720,3 +2720,55 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 @media (max-width: 980px) {
   .v2-offer-grid, .v2-selected-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* ---- V2 战斗竖切片 ---- */
+.v2-combat { min-height: 100vh; padding: 28px max(20px, 4vw) 48px; background: radial-gradient(1000px 500px at 50% -10%, rgba(233,187,98,.08), transparent 70%), #0b0e13; color: #eef1f6; }
+.v2-combat-top { position: relative; max-width: 1280px; margin: 0 auto 18px; padding-right: 90px; }
+.v2-combat-top h1 { margin: 0 0 8px; font-size: clamp(28px, 3.4vw, 42px); }
+.v2-combat-top .v2-btn { position: absolute; right: 0; top: 6px; }
+.v2-combat-meta { margin: 0; color: #cfd6e2; font-size: 14px; }
+.v2-members { max-width: 1280px; margin: 0 auto 18px; display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 10px; }
+.v2-member { position: relative; display: flex; flex-direction: column; gap: 5px; padding: 12px; min-height: 108px; border: 1px solid #2a3342; border-radius: 10px; background: linear-gradient(180deg,#171e29,#10151d); }
+.v2-member-pos { font-size: 11px; color: #8f9cb0; }
+.v2-member strong { font-size: 17px; }
+.v2-member-score { font-size: 14px; color: #f0ca79; }
+.v2-member-seg { font-size: 12px; color: #aab6c8; }
+.v2-hand-wrap { max-width: 1280px; margin: 0 auto 14px; }
+.v2-hand-wrap h2 { margin: 0 0 10px; font-size: 15px; color: #dfe5ef; }
+.v2-hand { display: flex; flex-wrap: wrap; gap: 10px; min-height: 180px; }
+.v2-card { position: relative; width: 148px; min-height: 172px; display: flex; flex-direction: column; gap: 7px; padding: 12px; border: 1px solid #38465a; border-top-width: 3px; border-radius: 9px; background: linear-gradient(180deg,#1a222e,#121821); color: #e9eef7; text-align: left; cursor: pointer; font: inherit; }
+.v2-card.is-red { border-top-color: #d96b5f; }
+.v2-card.is-yellow { border-top-color: #e3b95f; }
+.v2-card.is-blue { border-top-color: #6aa7d8; }
+.v2-card:hover { transform: translateY(-6px); border-color: #e3b95f; }
+.v2-card strong { font-size: 15px; }
+.v2-card span { font-size: 12px; line-height: 1.5; color: #c3cedd; }
+.v2-card-tags { margin-top: auto; color: #8fa0b6 !important; }
+.v2-combat-footer { max-width: 1280px; margin: 0 auto; position: relative; padding-right: 140px; }
+.v2-piles { display: flex; gap: 14px; margin: 8px 0; color: #9eabbd; font-size: 12px; }
+.v2-backstage { display: flex; flex-wrap: wrap; gap: 6px; min-height: 30px; margin-bottom: 8px; }
+.v2-back-chip { padding: 3px 8px; border-radius: 6px; border: 1px solid #344154; background: #151c26; font-size: 12px; }
+.v2-back-chip.is-red { border-left: 3px solid #d96b5f; }
+.v2-back-chip.is-yellow { border-left: 3px solid #e3b95f; }
+.v2-back-chip.is-blue { border-left: 3px solid #6aa7d8; }
+.v2-back-empty { color: #6f7d91; font-size: 12px; }
+.v2-log { margin: 0; padding-left: 16px; max-height: 108px; overflow: auto; color: #93a1b4; font-size: 12px; line-height: 1.7; }
+.v2-end-round { position: absolute; right: 0; bottom: 0; min-width: 132px; }
+.v2-choice-overlay { position: fixed; inset: 0; background: rgba(4,7,11,.68); display: grid; place-items: center; z-index: 60; }
+.v2-choice-panel { width: min(560px, 92vw); padding: 20px; border: 1px solid #3a475a; border-radius: 12px; background: #151c26; }
+.v2-choice-panel h3 { margin: 0 0 6px; }
+.v2-choice-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+.v2-choice-card { padding: 8px 12px; border: 1px solid #37455a; border-left-width: 3px; border-radius: 7px; background: #1b2431; color: #e7edf6; cursor: pointer; font: inherit; }
+.v2-choice-card.is-red { border-left-color: #d96b5f; }
+.v2-choice-card.is-yellow { border-left-color: #e3b95f; }
+.v2-choice-card.is-blue { border-left-color: #6aa7d8; }
+.v2-choice-card.is-chosen { outline: 2px solid #e3b95f; background: #2a2416; }
+.v2-choice-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.v2-result { position: fixed; inset: 0; display: grid; place-items: center; align-content: center; gap: 12px; background: rgba(4,7,11,.82); z-index: 70; }
+.v2-result h2 { margin: 0; font-size: clamp(30px, 5vw, 54px); color: #f0cf88; }
+.v2-result p { margin: 0; font-size: 22px; color: #dfe5ef; }
+@media (max-width: 900px) {
+  .v2-members { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .v2-combat-footer { padding-right: 0; }
+  .v2-end-round { position: static; margin-top: 10px; }
+}
