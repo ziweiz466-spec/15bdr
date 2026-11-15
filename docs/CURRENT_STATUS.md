@@ -64,3 +64,11 @@
 - 卡池与价值：`CARD_POOL_V1.md`、`CARD_VALUE_MODEL.md`
 - 验收：`ACT1_ACCEPTANCE.md`、`M2_ACCEPTANCE.md`
 - 第二幕：`ACT2_SKELETON.md`
+
+## V2 迁移（2026-11-15）
+
+- 旧版已冻结：Git 标签 `m2-final`，构建副本 `backup/m2-2026-11-15/`（不进 Git）。
+- 规则冻结：`docs/V2_RULES.md`；迁移路线：`docs/V2_MIGRATION_PLAN.md`。
+- V2 选人（M1）已完成：27 人名单、15 元 5 轮 5 选 1、防死档、每轮保底 1 费、同种子可复现；界面入口 `?v2=draft`。
+- 新增测试 `tests/v2-draft.test.ts`（5 项），`ui:check` 增加选人流程与 `artifacts/ui-v2-draft*.png`。
+- 下一步：M2 战斗核心（MyGO 5 人、10 张初始卡、30 张通用池、6 回合、站位/气势/后台计数器），暂不改旧 M2 代码。
