@@ -16,7 +16,7 @@ import { startShop } from './shop';
 import { levelForExp } from './level';
 import type { RunConfig, RunPhase, RunState } from './types';
 
-const EXP_BY_KIND = { normal: 1, elite: 2, boss: 2 } as const;
+const EXP_BY_KIND = { normal: 0, elite: 1, boss: 2 } as const;
 
 const commonPool: CardDef[] = content.cards.filter((card) => card.rewardPool === 'common');
 const rarePool: CardDef[] = content.cards.filter((card) => card.rewardPool === 'rare');
@@ -74,7 +74,7 @@ export function createRun(config: RunConfig): RunState {
     layer: -1,
     nodeId: null,
     gold: 0,
-    expPool: 0,
+    expPool: 1,
     charExp: {},
     lv2Chosen: [],
     lv3Chosen: {},

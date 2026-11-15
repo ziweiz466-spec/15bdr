@@ -51,7 +51,7 @@ describe('第一幕 V3 事件', () => {
     expect(chooseEventOption(state, 'accept').ok).toBe(true);
     expect(state.gold).toBe(0);
     expect(state.event?.stage).toBe('allocate');
-    expect(state.expPool).toBe(1);
+    expect(state.expPool).toBe(2);
   });
 
   it('二手器材行：卖基础牌获得 30 金币并进入移除选择', () => {
