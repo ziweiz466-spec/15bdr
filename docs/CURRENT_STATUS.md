@@ -1,7 +1,8 @@
 # 当前状态 — CURRENT STATUS
 
-- 更新时间：2026-11-14 13:35（Asia/Shanghai）
-- 阶段：**第一幕内容与随机性已可玩、可自动验收；第二幕最小骨架待确认**
+- 更新时间：2026-11-16 00:10（Asia/Shanghai）
+- 阶段：**V2 独立线已归档，主线按顾问新规则增量迁移；P1 等待数值确认**
+- 迁移方案与旧版清单：`docs/MAINLINE_MIGRATION.md`
 - 基线：`docs/BASELINE_M1_5.md`；差距分析：`docs/MECHANICS_GAP_2026-11-14.md`
 - 任务书：`docs/TASK_BOOK_M2.md`（M2 结构收口已完成）
 - 预算：未达预警线；以 `docs/BUDGET.md` 为准

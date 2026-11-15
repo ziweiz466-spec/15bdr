@@ -3,7 +3,9 @@
 状态：TODO / READY / IN_PROGRESS / BLOCKED / REVIEW / DONE
 优先级：P0 最高。
 
-## V2 第一幕迁移（IN_PROGRESS）
+## V2 第一幕迁移（ARCHIVED）
+
+> V2 独立开发线已停止，代码打标签 `v2-line-archive`；后续按 `docs/MAINLINE_MIGRATION.md` 在旧主线增量重构。
 
 | ID | 任务 | 状态 |
 |---|---|---|

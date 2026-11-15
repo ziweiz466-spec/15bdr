@@ -401,8 +401,7 @@ function renderMenu(): void {
     <h1>15块组乐队</h1>
     <p class="menu-sub">用十五块钱组一支五人乐队，在六回合内演到目标分。</p>
     <div class="menu-actions">
-      <button type="button" class="primary" data-action="v2">开始演出（V2）</button>
-      <button type="button" class="secondary" data-action="start">旧版 · M2</button>
+      <button type="button" class="primary" data-action="start">开始游戏</button>
       <button type="button" class="secondary" data-action="continue" ${hasSave ? '' : 'disabled'}>继续游戏</button>
       <button type="button" class="secondary" data-action="settings">设置</button>
     </div>
