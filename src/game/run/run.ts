@@ -204,7 +204,15 @@ function rollRewardOptions(run: RunState, kind: 'normal' | 'elite'): string[] {
   if (kind === 'elite' && legendaryPool.length > 0 && rng.next() < 0.15) {
     source = legendaryPool;
   }
-  return rng.shuffle([...source]).slice(0, 3).map((card) => card.id);
+  const picked = rng.shuffle([...source]).slice(0, 2).map((card) => card.id);
+  const unlockedChars = run.lv2Chosen
+    .map((id) => content.characters.find((char) => char.id === id))
+    .filter((char): char is (typeof content.characters)[number] => Boolean(char));
+  const exclusive = unlockedChars.flatMap((char) => char.lv2Cards ?? []);
+  const thirdPool = exclusive.length > 0 ? exclusive : source.map((card) => card.id);
+  const third = rng.shuffle([...thirdPool]).find((id) => !picked.includes(id));
+  if (third) picked.push(third);
+  return picked;
 }
 
 /** 领取或跳过待领取遗物。 */

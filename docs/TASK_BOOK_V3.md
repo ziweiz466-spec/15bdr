@@ -66,7 +66,7 @@
 | T3 MyGO 5 人 | IN_PROGRESS | T3a 配表/入队卡完成，被动与 40 张专属待做 |
 | T4 12 敌人 | TODO | 可并行数据 |
 | T5 6 事件 | TODO | 依赖经济 |
-| T6 排练点/奖励 | TODO | |
+| T6 排练点/奖励 | IN_PROGRESS | 2+1 奖励第三槽已接，排练点产出待做 |
 | T7 选人/经济 | TODO | |
 | T8 UI | TODO | |
 
