@@ -538,13 +538,59 @@ function renderV3Setup(): void {
       run = createRun({ seed: Date.now() % 100000, bandId: 'b5', characterIds: order });
       run.gold = gold;
       persist();
-      renderMap();
+      renderV3Prelude();
     });
     actions.append(back, start);
     screen.append(actions);
     root.append(screen);
   };
   draw();
+}
+
+/** 开局 1 点排练点：先给玩家一次分配机会，也可保留。 */
+function renderV3Prelude(): void {
+  if (!run) return renderMenu();
+  root.innerHTML = '';
+  const screen = el('main', 'v3-prelude');
+  const head = el('header', 'v3-setup-head');
+  head.innerHTML = `<p class="eyebrow">开演前 · 排练</p>
+    <h1>先练哪一项？</h1>
+    <p class="menu-sub">开局有 1 点排练点。给任一成员可解锁其 LV1 被动与两张入队卡；也可以保留到战后。</p>
+    <div class="v3-budget"><span>剩余排练点 ${run.expPool}</span></div>`;
+  screen.append(head);
+
+  const list = el('div', 'v3-prelude-list');
+  for (const charId of run.characterIds) {
+    const char = content.characters.find((item) => item.id === charId);
+    if (!char) continue;
+    const exp = run.charExp[charId] ?? 0;
+    const level = levelForExp(exp);
+    const row = el('div', 'v3-prelude-row');
+    row.innerHTML = `<div><strong>${char.displayName}</strong><span>Lv.${level} · ${exp}/${expToNextLevel(level)}</span>
+      <p>${char.passive.text}</p></div>`;
+    const plus = el('button', 'primary', '训练 +1') as HTMLButtonElement;
+    plus.type = 'button';
+    plus.disabled = run.expPool <= 0;
+    plus.addEventListener('click', () => {
+      if (!run) return;
+      const result = allocateExp(run, charId, 1);
+      if (!result.ok) return toast(result.error ?? '无法分配');
+      persist();
+      renderV3Prelude();
+    });
+    row.append(plus);
+    list.append(row);
+  }
+  screen.append(list);
+
+  const go = el('button', 'primary', '进入路线图') as HTMLButtonElement;
+  go.type = 'button';
+  go.addEventListener('click', () => {
+    persist();
+    renderMap();
+  });
+  screen.append(go);
+  root.append(screen);
 }
 
 function renderSetup(): void {
@@ -1067,8 +1113,8 @@ function renderMapDetail(state: RunState, panel: HTMLElement): void {
     <dl class="map-detail-list">
       <div><dt>目标分</dt><dd>${enemy?.targetScore ?? '—'}</dd></div>
       <div><dt>回合上限</dt><dd>${enemy?.turnLimit ?? '—'}</dd></div>
-      <div><dt>经验</dt><dd>${node.kind === 'boss' ? 3 : node.kind === 'elite' ? 2 : 1}</dd></div>
-      <div><dt>金币</dt><dd>${node.kind === 'boss' ? 25 : node.kind === 'elite' ? 18 : 10} + 提前奖励</dd></div>
+      <div><dt>金币</dt><dd>${enemy?.rewardGold ?? 0} + 提前奖励</dd></div>
+      <div><dt>经验</dt><dd>${node.kind === 'boss' ? 2 : node.kind === 'elite' ? 1 : 0}</dd></div>
       <div><dt>遗物</dt><dd>${relicText}</dd></div>
     </dl>
     <button type="button" class="primary map-go">前往该地点</button>
@@ -1800,11 +1846,9 @@ function renderBattle(): void {
   const enemyKind = e?.kind ?? 'normal';
   const remaining = Math.max(0, state.turnLimit - state.turn);
   const earlyText =
-    enemyKind === 'boss'
-      ? 'Boss 无提前达成奖励'
-      : remaining > 0
-        ? `现在达成：额外 +${earlyWinBonus(remaining, enemyKind)} 金币`
-        : '最后一回合：无提前奖励';
+    remaining > 0
+      ? `现在达成：额外 +${earlyWinBonus(remaining, enemyKind)} 金币`
+      : '最后一回合：无提前奖励';
   const top = createBattleTop({
     kindLabel: e ? KIND_LABEL[e.kind] ?? e.kind : '普通',
     kind: enemyKind,

@@ -772,8 +772,19 @@ try {
   check((await v3Page.locator('.v3-candidate.is-picked').count()) === 5, 'V3 应能选满 5 人');
   await v3Page.screenshot({ path: 'artifacts/ui-v3-setup.png' });
   await v3Page.getByRole('button', { name: '开始演出' }).click();
+  await v3Page.locator('.v3-prelude').waitFor();
+  await v3Page.getByRole('button', { name: '训练 +1' }).first().click();
+  check((await v3Page.locator('.v3-budget').innerText()).includes('0'), '开局 1 点排练点应可分配');
+  await v3Page.screenshot({ path: 'artifacts/ui-v3-prelude.png' });
+  await v3Page.getByRole('button', { name: '进入路线图' }).click();
   await v3Page.locator('.map-screen').waitFor();
   check((await v3Page.locator('.map-stats .gold strong').innerText()) === '50', 'V3 余钱 2 元应折算 50 金币');
+  await v3Page.locator('.map-node').first().click();
+  await v3Page.locator('.map-go').click();
+  await v3Page.locator('.battle-app').waitFor();
+  check((await v3Page.locator('.turn-line').innerText()).includes('1 / 4'), 'V3 普通战应为 4 回合');
+  check((await v3Page.locator('.hand .card').count()) >= 5, 'V3 首战至少抽 5 张');
+  await v3Page.screenshot({ path: 'artifacts/ui-v3-battle.png' });
   await v3Ctx.close();
 
 } catch (error) {
