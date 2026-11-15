@@ -11,7 +11,7 @@ import {
 import type { CombatState } from '../src/game/combat/types';
 
 const BANDS = ['b1', 'b2', 'b3', 'b4'] as const;
-const ENEMIES = ['enemy-practice-room', 'enemy-metronome', 'enemy-stage-gear'];
+const ENEMIES = ['enemy-practice-room', 'enemy-dragon', 'enemy-quarry'];
 
 /** 简单策略：能打就打第一张，否则结束回合。 */
 function autoPlay(state: CombatState): void {
@@ -37,7 +37,7 @@ function autoPlay(state: CombatState): void {
 
 describe('基础分下限观测', () => {
   it('完全不出牌时，6 回合累计为基础分 × 6（对高分敌人也不够）', () => {
-    const state = createCombat({ seed: 1, bandId: 'b1', enemyId: 'boss-fans' });
+    const state = createCombat({ seed: 1, bandId: 'b1', enemyId: 'enemy-wendy' });
     while (state.phase === 'player') endTurn(state);
     expect(state.totalScore).toBe(240);
     expect(state.phase).toBe('lost');

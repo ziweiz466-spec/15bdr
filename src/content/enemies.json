@@ -6,293 +6,201 @@
     "act": 1,
     "targetScore": 290,
     "turnLimit": 4,
+    "rewardGold": 20,
     "effects": [],
-    "text": "无干扰，纯得分挑战。",
-    "rewardGold": 20
+    "text": "无干扰，纯得分挑战。"
   },
   {
-    "id": "enemy-metronome",
-    "name": "失控的节拍器",
-    "kind": "normal",
-    "act": 1,
-    "targetScore": 345,
-    "turnLimit": 4,
-    "effects": [
-      {
-        "kind": "addCurseToHand",
-        "cardId": "card-misbeat",
-        "turns": [
-          2,
-          4
-        ]
-      }
-    ],
-    "text": "第 2、4 回合开始时各将 1 张「错拍」加入手牌，时点在抽牌前。",
-    "rewardGold": 20
-  },
-  {
-    "id": "enemy-stage-gear",
-    "name": "沉重的舞台设备",
-    "kind": "normal",
-    "act": 1,
-    "targetScore": 345,
-    "turnLimit": 4,
-    "effects": [
-      {
-        "kind": "addObstacleToBackstage",
-        "count": 1,
-        "trigger": "battleStart"
-      }
-    ],
-    "text": "战斗开始时后台底部放入 1 张「设备障碍」。",
-    "rewardGold": 20
-  },
-  {
-    "id": "enemy-noisy-audience",
-    "name": "嘈杂的观众席",
+    "id": "enemy-capybara",
+    "name": "卡皮巴拉",
     "kind": "normal",
     "act": 1,
     "targetScore": 350,
     "turnLimit": 4,
-    "effects": [
-      {
-        "kind": "addCurseToHand",
-        "cardId": "card-misbeat",
-        "turns": [
-          3
-        ]
-      }
-    ],
-    "text": "第 3 回合开始时将 1 张「错拍」加入手牌。",
-    "rewardGold": 20
+    "rewardGold": 20,
+    "effects": [],
+    "mods": {
+      "baseMultCap": 1.8,
+      "flatPerCard": 2
+    },
+    "text": "基础倍率上限 ×1.8；每张牌额外 +2 固定分。"
   },
   {
-    "id": "enemy-program-change",
-    "name": "临时更换曲目",
-    "kind": "normal",
-    "act": 1,
-    "targetScore": 345,
-    "turnLimit": 4,
-    "effects": [
-      {
-        "kind": "discardRandomHandCard",
-        "trigger": "turnStart",
-        "turns": [
-          2,
-          4
-        ]
-      }
-    ],
-    "text": "第 2、4 回合开始时随机弃掉 1 张手牌。",
-    "rewardGold": 20
-  },
-  {
-    "id": "enemy-crowded-backstage",
-    "name": "拥挤的后台",
-    "kind": "normal",
-    "act": 1,
-    "targetScore": 390,
-    "turnLimit": 4,
-    "effects": [
-      {
-        "kind": "addObstacleToBackstage",
-        "count": 2,
-        "trigger": "battleStart"
-      }
-    ],
-    "text": "战斗开始时后台底部放入 2 张「设备障碍」。",
-    "rewardGold": 20
-  },
-  {
-    "id": "enemy-tense-rehearsal",
-    "name": "紧张的彩排",
-    "kind": "normal",
-    "act": 1,
-    "targetScore": 365,
-    "turnLimit": 4,
-    "effects": [
-      {
-        "kind": "addCurseOnFirstDraw",
-        "cardId": "card-misbeat"
-      }
-    ],
-    "text": "每回合第一次抽牌时额外将 1 张「错拍」加入手牌。",
-    "rewardGold": 20
-  },
-  {
-    "id": "enemy-cold-audience",
-    "name": "冷淡的观众席",
-    "kind": "normal",
-    "act": 1,
-    "targetScore": 345,
-    "turnLimit": 4,
-    "effects": [
-      {
-        "kind": "discardRandomHandCard",
-        "trigger": "turnStart",
-        "turns": [
-          3
-        ]
-      }
-    ],
-    "text": "第 3 回合开始时，随机弃掉 1 张手牌。",
-    "rewardGold": 20
-  },
-  {
-    "id": "enemy-late-drummer",
-    "name": "抢拍的鼓手",
+    "id": "enemy-dragon",
+    "name": "奶龙",
     "kind": "normal",
     "act": 1,
     "targetScore": 360,
     "turnLimit": 4,
-    "effects": [
-      {
-        "kind": "addCurseOnFirstDraw",
-        "cardId": "card-misbeat"
-      }
-    ],
-    "text": "本场第一次抽牌后，将 1 张「错拍」加入手牌。",
-    "rewardGold": 20
-  },
-  {
-    "id": "enemy-strict-coach",
-    "name": "严苛的音乐指导",
-    "kind": "elite",
-    "act": 1,
-    "targetScore": 350,
-    "turnLimit": 5,
-    "effects": [
-      {
-        "kind": "discardRandomHandCard",
-        "trigger": "afterFirstCardPlayed"
-      }
-    ],
-    "text": "每回合第一次打出卡牌后，随机弃掉 1 张手牌。",
-    "rewardGold": 35
-  },
-  {
-    "id": "enemy-bad-sound",
-    "name": "失衡的音响系统",
-    "kind": "elite",
-    "act": 1,
-    "targetScore": 370,
-    "turnLimit": 5,
-    "effects": [
-      {
-        "kind": "addObstacleToBackstage",
-        "count": 2,
-        "trigger": "battleStart"
-      },
-      {
-        "kind": "reduceBackstageCap",
-        "amount": 2
-      }
-    ],
-    "text": "战斗开始时后台底部 2 张障碍；本场后台上限 -2。",
-    "rewardGold": 35
-  },
-  {
-    "id": "enemy-chaos-live",
-    "name": "混乱的现场演出",
-    "kind": "elite",
-    "act": 1,
-    "targetScore": 390,
-    "turnLimit": 5,
+    "rewardGold": 20,
     "effects": [
       {
         "kind": "addCurseToHand",
         "cardId": "card-misbeat",
         "turns": [
           2,
+          3,
           4
         ]
-      },
-      {
-        "kind": "addCurseOnFirstCardToBackstage",
-        "cardId": "card-misbeat"
       }
     ],
-    "text": "第 2、4 回合开始时各将 1 张「错拍」加入手牌；每回合首次有卡牌进入后台时，额外将 1 张「错拍」加入手牌。",
-    "rewardGold": 35
+    "text": "从第 2 回合起，每回合开始塞入 1 张「错拍」。"
   },
   {
-    "id": "boss-conductor",
-    "name": "严厉的指挥家",
-    "kind": "boss",
+    "id": "enemy-quarry",
+    "name": "听泉赏宝",
+    "kind": "normal",
     "act": 1,
-    "targetScore": 390,
-    "turnLimit": 6,
+    "targetScore": 370,
+    "turnLimit": 4,
+    "rewardGold": 20,
     "effects": [
-      {
-        "kind": "addCurseToHand",
-        "cardId": "card-misbeat",
-        "turns": [
-          2,
-          4
-        ],
-        "count": 2
-      },
-      {
-        "kind": "addCurseOnFirstMultiplierGain",
-        "cardId": "card-misbeat"
-      }
-    ],
-    "text": "第 2、4 回合开始各将 2 张「错拍」加入手牌；每回合首次获得倍率提升时将 1 张「错拍」加入手牌。",
-    "rewardGold": 60
-  },
-  {
-    "id": "boss-machine",
-    "name": "失控的舞台机械",
-    "kind": "boss",
-    "act": 1,
-    "targetScore": 410,
-    "turnLimit": 6,
-    "effects": [
-      {
-        "kind": "addObstacleToBackstage",
-        "count": 2,
-        "trigger": "battleStart"
-      },
       {
         "kind": "addObstacleToBackstage",
         "count": 1,
-        "trigger": "turnStart",
-        "onlyIfSpace": true,
-        "turns": [
-          2,
-          4
-        ]
+        "trigger": "battleStart"
       }
     ],
-    "text": "战斗开始时后台底部 2 张障碍；第 2、4 回合开始若后台未满，再放入 1 张。",
-    "rewardGold": 60
+    "text": "战斗开始时后台底部放入 1 张「设备障碍」。"
   },
   {
-    "id": "boss-fans",
-    "name": "狂热的观众",
-    "kind": "boss",
+    "id": "enemy-dingzhen",
+    "name": "丁真",
+    "kind": "normal",
     "act": 1,
     "targetScore": 430,
-    "turnLimit": 6,
-    "effects": [
-      {
-        "kind": "addCurseToHand",
-        "cardId": "card-misbeat",
-        "turns": [
-          1,
-          2,
-          3,
-          4,
-          5,
-          6
-        ]
-      },
-      {
-        "kind": "addCurseOnFirstYellowCard",
-        "cardId": "card-misbeat"
+    "turnLimit": 4,
+    "rewardGold": 20,
+    "effects": [],
+    "mods": {
+      "lowPlayPenalty": {
+        "plays": 2,
+        "factor": 0.8
       }
-    ],
-    "text": "每回合开始将 1 张「错拍」加入手牌；每回合首次打出黄色卡牌后将 1 张「错拍」加入手牌。",
-    "rewardGold": 60
+    },
+    "text": "出牌不足 2 张时，本回合总分 ×0.8。"
+  },
+  {
+    "id": "enemy-manbo",
+    "name": "曼波",
+    "kind": "normal",
+    "act": 1,
+    "targetScore": 440,
+    "turnLimit": 4,
+    "rewardGold": 20,
+    "effects": [],
+    "mods": {
+      "sameColorZero": true
+    },
+    "text": "连续同色牌的基础分归零。"
+  },
+  {
+    "id": "enemy-thursday",
+    "name": "疯狂星期四",
+    "kind": "normal",
+    "act": 1,
+    "targetScore": 450,
+    "turnLimit": 4,
+    "rewardGold": 20,
+    "effects": [],
+    "mods": {
+      "firstPlayFlat": -10
+    },
+    "text": "每回合首张牌 -10 固定分。"
+  },
+  {
+    "id": "enemy-cat",
+    "name": "圆头耄耋",
+    "kind": "elite",
+    "act": 1,
+    "targetScore": 520,
+    "turnLimit": 5,
+    "rewardGold": 35,
+    "effects": [],
+    "mods": {
+      "lowPlayPenalty": {
+        "plays": 3,
+        "factor": 0.75
+      }
+    },
+    "text": "出牌不足 3 张时，本回合总分 ×0.75。"
+  },
+  {
+    "id": "enemy-tiger",
+    "name": "虎先锋",
+    "kind": "elite",
+    "act": 1,
+    "targetScore": 540,
+    "turnLimit": 5,
+    "rewardGold": 35,
+    "effects": [],
+    "mods": {
+      "sameColorZero": true,
+      "singleColorPenalty": 0.7
+    },
+    "text": "连续同色基础分归零；单色回合总分 ×0.7。"
+  },
+  {
+    "id": "enemy-usagi",
+    "name": "乌萨奇",
+    "kind": "elite",
+    "act": 1,
+    "targetScore": 560,
+    "turnLimit": 5,
+    "rewardGold": 35,
+    "effects": [],
+    "mods": {
+      "extraDraw": 1,
+      "thirdPlayDiscard": true
+    },
+    "text": "每回合额外抽 1 张；第 3 张牌后随机弃 1 并解放后台顶。"
+  },
+  {
+    "id": "enemy-wendy",
+    "name": "温迪",
+    "kind": "boss",
+    "act": 1,
+    "targetScore": 620,
+    "turnLimit": 6,
+    "rewardGold": 60,
+    "effects": [],
+    "mods": {
+      "firstPlayToBackstage": true,
+      "singleColorPenalty": 0.75
+    },
+    "text": "每回合首张牌被吹入后台；单色回合总分 ×0.75。"
+  },
+  {
+    "id": "enemy-teio",
+    "name": "东海帝王",
+    "kind": "boss",
+    "act": 1,
+    "targetScore": 640,
+    "turnLimit": 6,
+    "rewardGold": 60,
+    "effects": [],
+    "mods": {
+      "firstTwoHalf": true,
+      "lowPlayPenalty": {
+        "plays": 3,
+        "factor": 0.7
+      }
+    },
+    "text": "前两张牌固定分减半；出牌不足 3 张总分 ×0.7。"
+  },
+  {
+    "id": "enemy-floro",
+    "name": "弗洛洛",
+    "kind": "boss",
+    "act": 1,
+    "targetScore": 660,
+    "turnLimit": 6,
+    "rewardGold": 60,
+    "effects": [],
+    "mods": {
+      "firstPlayToBackstage": true,
+      "backstageTrioPenalty": 0.6
+    },
+    "text": "每回合首张牌投入后台；后台满 3 张且未集齐三色时总分 ×0.6。"
   }
 ]

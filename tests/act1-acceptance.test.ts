@@ -65,7 +65,7 @@ describe('第一幕内容与随机性验收', () => {
       }
     }
     expect(kinds).toEqual(new Set(['normal', 'elite', 'event', 'rest', 'shop', 'boss']));
-    expect(enemies.size).toBe(15);
+    expect(enemies.size).toBe(13);
     expect(events.size).toBe(9);
   });
 });

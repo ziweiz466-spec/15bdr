@@ -38,7 +38,7 @@ describe('提前达成目标的金币奖励', () => {
   });
 
   it('Boss 第 1 回合获胜同样享受提前奖励', () => {
-    const state = createCombat({ seed: 1, bandId: BAND, enemyId: 'boss-conductor' });
+    const state = createCombat({ seed: 1, bandId: BAND, enemyId: 'enemy-wendy' });
     state.scoreCard = 9999;
     endTurn(state);
     expect(state.phase).toBe('won');
@@ -47,7 +47,7 @@ describe('提前达成目标的金币奖励', () => {
   });
 
   it('失败时不发金币', () => {
-    const state = createCombat({ seed: 1, bandId: BAND, enemyId: 'enemy-tense-rehearsal' });
+    const state = createCombat({ seed: 1, bandId: BAND, enemyId: 'enemy-capybara' });
     for (let i = 0; i < 6; i++) endTurn(state);
     expect(state.phase).toBe('lost');
     expect(state.lastReward).toBeNull();

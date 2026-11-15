@@ -27,7 +27,7 @@ const LAYER_KINDS: NodeKind[][] = [
   ['normal', 'shop', 'event'],
   ['elite', 'normal'],
   ['normal', 'event'],
-  ['shop', 'normal'],
+  ['shop', 'shop'],
   ['elite', 'normal', 'event'],
   ['normal', 'shop', 'event'],
   ['rest'],

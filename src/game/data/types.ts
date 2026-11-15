@@ -233,6 +233,20 @@ export type EnemyEffect =
   | { kind: 'addCurseOnFirstCardToBackstage'; cardId: string }
   | { kind: 'addCurseOnFirstYellowCard'; cardId: string };
 
+export type EnemyMods = {
+  baseMultCap?: number;
+  flatPerCard?: number;
+  firstPlayFlat?: number;
+  extraDraw?: number;
+  lowPlayPenalty?: { plays: number; factor: number };
+  singleColorPenalty?: number;
+  thirdPlayDiscard?: boolean;
+  firstPlayToBackstage?: boolean;
+  sameColorZero?: boolean;
+  firstTwoHalf?: boolean;
+  backstageTrioPenalty?: number;
+};
+
 export type EnemyDef = {
   id: string;
   name: string;
@@ -240,9 +254,9 @@ export type EnemyDef = {
   act: 1 | 2 | 3;
   targetScore: number;
   turnLimit: number;
-  /** 击败基础金币；Boss 无提前奖励，只给这一份。 */
   rewardGold: number;
   effects: EnemyEffect[];
+  mods?: EnemyMods;
   text: string;
 };
 

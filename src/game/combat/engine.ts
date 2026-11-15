@@ -536,8 +536,13 @@ function addScore(state: CombatState, amount: number, source: ScoreSource): void
 
 function addBaseMultiplier(state: CombatState, amount: number): void {
   const before = state.baseMultiplier;
+  const cap = getEnemy(state.enemyId).mods?.baseMultCap;
   state.baseMultiplier += amount;
-  pushCombatEvent(state, 'baseMult', '基础倍率', before, amount, before + amount);
+  if (cap !== undefined && state.baseMultiplier > cap) {
+    state.baseMultiplier = cap;
+    log(state, `基础倍率被限制在 ×${cap.toFixed(1)}。`);
+  }
+  pushCombatEvent(state, 'baseMult', '基础倍率', before, amount, state.baseMultiplier);
   dispatch(state, 'multiplierGain', { amount });
   applyEnemyFirstMultiplierGain(state);
 }
@@ -1094,7 +1099,7 @@ function startTurn(state: CombatState): void {
   applyEquip(state, 'turnStart');
   const bonus = state.nextTurnDraw;
   state.nextTurnDraw = 0;
-  drawCards(state, state.drawPerTurn + bonus);
+  drawCards(state, state.drawPerTurn + bonus + (getEnemy(state.enemyId).mods?.extraDraw ?? 0));
 }
 
 export function endTurn(state: CombatState): void {
@@ -1181,7 +1186,24 @@ function settle(state: CombatState): void {
   const base = perCharacter.reduce((sum, item) => sum + item.baseScore, 0);
   const addPool = Math.max(0, base + state.scoreCard + state.scorePassive - state.scorePenalty);
   const product = state.multipliers.reduce((acc, value) => acc * value, 1);
-  const total = Math.floor(addPool * state.baseMultiplier * product);
+  const mods = getEnemy(state.enemyId).mods;
+  let enemyFactor = 1;
+  if (mods?.singleColorPenalty && state.stats.colors.length === 1) {
+    enemyFactor *= mods.singleColorPenalty;
+    log(state, '敌方干扰：单色演出，本回合得分下降。');
+  }
+  if (mods?.lowPlayPenalty && state.stats.cardsPlayed < mods.lowPlayPenalty.plays) {
+    enemyFactor *= mods.lowPlayPenalty.factor;
+    log(state, '敌方干扰：出牌不足，本回合得分下降。');
+  }
+  if (mods?.backstageTrioPenalty && state.backstage.length >= 3) {
+    const colors = new Set(state.backstage.map((item) => getCard(item.cardId).color));
+    if (!(colors.has('red') && colors.has('yellow') && colors.has('blue'))) {
+      enemyFactor *= mods.backstageTrioPenalty;
+      log(state, '谢幕未集齐三色，本回合得分下降。');
+    }
+  }
+  const total = Math.floor(addPool * state.baseMultiplier * product * enemyFactor);
 
   const breakdown: ScoreBreakdown = {
     base,
@@ -1454,6 +1476,12 @@ export function playCard(
   state.stats.lastColor = color;
   state.sourceName = def.name;
   log(state, `打出「${def.name}」。`);
+  const enemyMods = getEnemy(state.enemyId).mods;
+  if (enemyMods?.flatPerCard) addScore(state, enemyMods.flatPerCard, 'card');
+  if (enemyMods?.firstPlayFlat && state.stats.cardsPlayed === 1) {
+    addScore(state, enemyMods.firstPlayFlat, 'card');
+    log(state, `敌人干扰：首张牌 ${enemyMods.firstPlayFlat} 分。`);
+  }
 
   // 先处理“下一张”增益，再执行卡面效果。
   const scoreBefore = state.scoreCard;
@@ -1500,12 +1528,28 @@ function finishCardPlay(
     color: def.color,
     scoreDelta: state.scoreCard - scoreBefore,
   });
+  const mods = getEnemy(state.enemyId).mods;
+  if (mods?.firstTwoHalf && state.stats.cardsPlayed <= 2) {
+    const delta = state.scoreCard - scoreBefore;
+    if (delta > 0) {
+      state.scoreCard = scoreBefore + Math.floor(delta / 2);
+      log(state, '东海帝王的领跑：前两张牌固定分减半。');
+    }
+  }
+  if (mods?.sameColorZero && previousColor === def.color && state.stats.cardsPlayed > 1) {
+    state.scoreCard = Math.min(state.scoreCard, scoreBefore);
+    log(state, '同色连击被弹反，本张基础分归零。');
+  }
   emitGameEvent(state, 'cardPlayed', {
     cardUid: card.uid,
     cardId: def.id,
     data: { color: def.color },
   });
-  if (def.deployToBackstage && state.backstage.length < state.backstageCap) {
+  const forcedBackstage =
+    mods?.firstPlayToBackstage === true &&
+    state.stats.cardsPlayed === 1 &&
+    state.backstage.length < state.backstageCap;
+  if (forcedBackstage || (def.deployToBackstage && state.backstage.length < state.backstageCap)) {
     state.backstage.push(card);
     emitGameEvent(state, 'backstageEntered', { cardUid: card.uid, cardId: def.id });
     dispatch(state, 'backstageEntered', { cardId: def.id });
@@ -1523,6 +1567,11 @@ function finishCardPlay(
   });
   if (def.color === 'yellow') applyEnemyFirstYellowCard(state);
   applyEnemyAfterFirstCard(state);
+  if (mods?.thirdPlayDiscard && state.stats.cardsPlayed === 3) {
+    discardRandom(state);
+    releaseOne(state, 'discard');
+    log(state, '乌萨奇暴走：随机弃 1 张并解放后台顶。');
+  }
   state.effectCursor = null;
   state.playingUid = null;
 }

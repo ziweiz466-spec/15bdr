@@ -86,7 +86,7 @@ describe('校验器负向测试（检查工具自身必须能报错）', () => {
 
   it('敌人引用不存在的诅咒卡会被拒绝', () => {
     const bundle = cloneContent();
-    const enemy = bundle.enemies.find((item) => item.id === 'enemy-metronome')!;
+    const enemy = bundle.enemies.find((item) => item.id === 'enemy-dragon')!;
     const effect = enemy.effects[0]!;
     if (effect.kind === 'addCurseToHand') effect.cardId = 'card-missing';
     expect(errorCodes(bundle)).toContain('enemy/curse');
@@ -125,13 +125,13 @@ describe('类型覆盖', () => {
 });
 
 describe('第一幕内容规模', () => {
-  it('敌人 15 个：普通 9 / 精英 3 / Boss 3', () => {
+  it('敌人 13 个：普通 7 / 精英 3 / Boss 3', () => {
     const count = (kind: string) =>
       content.enemies.filter((enemy) => enemy.kind === kind).length;
-    expect(count('normal')).toBe(9);
+    expect(count('normal')).toBe(7);
     expect(count('elite')).toBe(3);
     expect(count('boss')).toBe(3);
-    expect(content.enemies).toHaveLength(15);
+    expect(content.enemies).toHaveLength(13);
   });
 
   it('敌人回合上限按普通 4 / 精英 5 / Boss 6', () => {
@@ -182,7 +182,7 @@ describe('校验器负向测试（第一幕新增规则）', () => {
 
   it('敌人引用不存在的诅咒卡会被拒绝', () => {
     const bundle = cloneContent();
-    const enemy = bundle.enemies.find((item) => item.id === 'enemy-metronome')!;
+    const enemy = bundle.enemies.find((item) => item.id === 'enemy-dragon')!;
     const effect = enemy.effects[0]!;
     if (effect.kind === 'addCurseToHand') effect.cardId = 'card-missing';
     expect(errorCodes(bundle)).toContain('enemy/curse');

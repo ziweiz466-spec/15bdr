@@ -239,7 +239,7 @@ describe('后台与设备障碍', () => {
   });
 
   it('设备障碍开局进入后台底部且不可直接打出', () => {
-    const state = make(undefined, 'enemy-stage-gear');
+    const state = make(undefined, 'enemy-quarry');
     const obstacles = state.backstage.filter((c) => c.cardId === 'card-obstacle');
     expect(obstacles).toHaveLength(1);
     const result = playCard(state, obstacles[0]?.uid ?? '');
@@ -249,7 +249,7 @@ describe('后台与设备障碍', () => {
 
 describe('敌人干扰', () => {
   it('节拍器在第 2 回合开始塞入错拍', () => {
-    const state = make(undefined, 'enemy-metronome');
+    const state = make(undefined, 'enemy-dragon');
     expect(state.hand.some((c) => c.cardId === 'card-misbeat')).toBe(false);
     endTurn(state);
     expect(state.turn).toBe(2);

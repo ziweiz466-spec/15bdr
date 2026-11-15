@@ -12,10 +12,10 @@ import type { CombatState } from '../src/game/combat/types';
 
 const ENEMIES = [
   'enemy-practice-room',
-  'enemy-metronome',
-  'enemy-stage-gear',
-  'enemy-strict-coach',
-  'boss-conductor',
+  'enemy-dragon',
+  'enemy-quarry',
+  'enemy-tiger',
+  'enemy-wendy',
 ];
 
 function assertInvariants(state: CombatState): void {
@@ -70,7 +70,7 @@ describe('战斗状态不变量', () => {
   });
 
   it('注入的错拍与障碍也保持 uid 唯一', () => {
-    for (const enemyId of ['enemy-metronome', 'enemy-stage-gear', 'enemy-practice-room']) {
+    for (const enemyId of ['enemy-dragon', 'enemy-quarry', 'enemy-practice-room']) {
       const state = createCombat({ seed: 99, bandId: 'b1', enemyId });
       while (state.phase === 'player') {
         endTurn(state);
