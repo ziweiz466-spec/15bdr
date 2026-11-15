@@ -408,12 +408,14 @@ function renderMenu(): void {
     <h1>15块组乐队</h1>
     <p class="menu-sub">用十五块钱组一支五人乐队，在六回合内演到目标分。</p>
     <div class="menu-actions">
-      <button type="button" class="primary" data-action="start">开始游戏</button>
+      <button type="button" class="secondary" data-action="v3">开始演出（V3）</button>
+      <button type="button" class="primary" data-action="start">旧版 M2</button>
       <button type="button" class="secondary" data-action="continue" ${hasSave ? '' : 'disabled'}>继续游戏</button>
       <button type="button" class="secondary" data-action="settings">设置</button>
     </div>
   `;
   wrap.querySelector<HTMLButtonElement>('[data-action="start"]')?.addEventListener('click', () => renderSetup());
+  wrap.querySelector<HTMLButtonElement>('[data-action="v3"]')?.addEventListener('click', () => renderV3Setup());
   wrap.querySelector<HTMLButtonElement>('[data-action="v2"]')?.addEventListener('click', () => {
     window.location.href = '?v2=run&seed=1';
   });
@@ -490,6 +492,60 @@ function renderSettings(fromRun: boolean): void {
 }
 
 /** ---- 开始界面 ---- */
+
+/** V3 首发选人：MyGO 固定池，按点击顺序确定站位；余钱按 1 元=25 金币折算。 */
+function renderV3Setup(): void {
+  let order: string[] = [];
+  const pool = content.characters.filter((char) => char.bandId === 'b5');
+  const draw = (): void => {
+    root.innerHTML = '';
+    const screen = el('main', 'v3-setup');
+    const spent = order.reduce((sum, id) => sum + (pool.find((char) => char.id === id)?.price ?? 0), 0);
+    const head = el('header', 'v3-setup-head');
+    head.innerHTML = `<p class="eyebrow">V3 · 组建乐队</p>
+      <h1>用十五块，选五个人</h1>
+      <p class="menu-sub">首发固定 MyGO 池；点击顺序即 1–5 号站位。余钱按 1 元 = 25 金币带入本局。</p>
+      <div class="v3-budget"><span>预算 15</span><span>已用 ${spent}</span><span>余钱 ${15 - spent} → ${(15 - spent) * 25} 金币</span><span>已选 ${order.length}/5</span></div>`;
+    screen.append(head);
+
+    const grid = el('div', 'v3-candidates');
+    for (const char of pool) {
+      const index = order.indexOf(char.id);
+      const button = el('button', `v3-candidate${index >= 0 ? ' is-picked' : ''}`) as HTMLButtonElement;
+      button.type = 'button';
+      button.innerHTML = `<span class="v3-candidate-head"><strong>${char.displayName}</strong><b>${char.price} 元</b></span>
+        <span class="v3-candidate-meta">基础 ${char.baseScore} · ${index >= 0 ? `${index + 1} 号位` : '未选'}</span>
+        <span class="v3-candidate-text">${char.passive.text}</span>`;
+      button.addEventListener('click', () => {
+        if (index >= 0) order = order.filter((id) => id !== char.id);
+        else if (order.length < 5) order = [...order, char.id];
+        draw();
+      });
+      grid.append(button);
+    }
+    screen.append(grid);
+
+    const actions = el('div', 'v3-setup-actions');
+    const back = el('button', 'secondary', '返回主菜单') as HTMLButtonElement;
+    back.type = 'button';
+    back.addEventListener('click', renderMenu);
+    const start = el('button', 'primary', order.length === 5 ? '开始演出' : `还需选择 ${5 - order.length} 人`) as HTMLButtonElement;
+    start.type = 'button';
+    start.disabled = order.length !== 5;
+    start.addEventListener('click', () => {
+      if (order.length !== 5) return;
+      const gold = (15 - spent) * 25;
+      run = createRun({ seed: Date.now() % 100000, bandId: 'b5', characterIds: order });
+      run.gold = gold;
+      persist();
+      renderMap();
+    });
+    actions.append(back, start);
+    screen.append(actions);
+    root.append(screen);
+  };
+  draw();
+}
 
 function renderSetup(): void {
   root.innerHTML = '';

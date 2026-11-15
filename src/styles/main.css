@@ -2830,3 +2830,18 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 .v2-reward-card.is-blue { border-top: 3px solid #6aa8e5; }
 
 .v2-reward-card.is-selected { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+
+.v3-setup { max-width: 1240px; margin: 0 auto; padding: 48px 28px 64px; display: flex; flex-direction: column; gap: 22px; }
+.v3-setup-head h1 { margin: 6px 0 10px; font-size: 40px; color: var(--gold); }
+.v3-budget { display: flex; flex-wrap: wrap; gap: 18px; color: var(--text-dim); font-size: 14px; }
+.v3-budget span { padding: 5px 10px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255,255,255,.03); }
+.v3-candidates { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+.v3-candidate { display: flex; flex-direction: column; gap: 8px; text-align: left; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: rgba(20,24,38,.9); color: var(--text); cursor: pointer; }
+.v3-candidate:hover { border-color: rgba(240,190,90,.5); }
+.v3-candidate.is-picked { border-color: var(--gold); background: rgba(70,52,20,.35); }
+.v3-candidate-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.v3-candidate-head strong { font-size: 18px; color: var(--text); }
+.v3-candidate-head b { color: var(--gold); font-size: 14px; }
+.v3-candidate-meta { color: var(--text-dim); font-size: 12px; }
+.v3-candidate-text { color: var(--text-dim); font-size: 13px; line-height: 1.55; }
+.v3-setup-actions { display: flex; gap: 12px; justify-content: flex-end; }

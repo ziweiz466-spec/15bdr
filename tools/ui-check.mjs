@@ -760,6 +760,22 @@ try {
   await entryPage.screenshot({ path: 'artifacts/ui-menu.png' });
   await entryCtx.close();
 
+  const v3Ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const v3Page = await v3Ctx.newPage();
+  await v3Page.goto(URL, { waitUntil: 'networkidle' });
+  await v3Page.locator('[data-action="v3"]').click();
+  await v3Page.locator('.v3-setup').waitFor();
+  check((await v3Page.locator('.v3-candidate').count()) === 5, 'V3 选人应显示 MyGO 5 人');
+  for (let i = 0; i < 5; i += 1) {
+    await v3Page.locator('.v3-candidate').nth(i).click();
+  }
+  check((await v3Page.locator('.v3-candidate.is-picked').count()) === 5, 'V3 应能选满 5 人');
+  await v3Page.screenshot({ path: 'artifacts/ui-v3-setup.png' });
+  await v3Page.getByRole('button', { name: '开始演出' }).click();
+  await v3Page.locator('.map-screen').waitFor();
+  check((await v3Page.locator('.map-stats .gold strong').innerText()) === '50', 'V3 余钱 2 元应折算 50 金币');
+  await v3Ctx.close();
+
 } catch (error) {
   failed = true;
   console.error(error instanceof Error ? error.message : error);
