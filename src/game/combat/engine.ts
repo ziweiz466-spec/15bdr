@@ -159,6 +159,7 @@ export function createCombat(config: CombatConfig): CombatState {
     lastBreakdown: null,
     gold: 0,
     morale: 0,
+    cardIdBonus: {},
     lastReward: null,
   };
 
@@ -658,6 +659,14 @@ function applyEffects(
         }
         break;
       }
+      case 'growAllCopies': {
+        const played = local.played;
+        if (played) {
+          state.cardIdBonus[played.cardId] = (state.cardIdBonus[played.cardId] ?? 0) + effect.amount;
+          log(state, `所有「${getCard(played.cardId).name}」固定分 +${effect.amount}（本场战斗）。`);
+        }
+        break;
+      }
       case 'growPlayedCardScore': {
         const played = local.played;
         if (played) {
@@ -704,6 +713,34 @@ function applyEffects(
       case 'scorePerMorale':
         addScore(state, state.morale * effect.amount, source);
         break;
+      case 'buryTop': {
+        const rng = rngFromState(state.rng);
+        let buried = 0;
+        while (buried < effect.count && state.backstage.length < state.backstageCap) {
+          if (state.drawPile.length === 0) reshuffleDiscard(state, rng);
+          const card = state.drawPile.shift();
+          if (!card) break;
+          state.backstage.unshift(card);
+          buried++;
+          emitGameEvent(state, 'backstageEntered', { cardUid: card.uid, cardId: card.cardId });
+          dispatch(state, 'backstageEntered', { cardId: card.cardId });
+        }
+        state.rng = rng.state();
+        if (buried > 0) log(state, `将抽牌堆顶 ${buried} 张埋入后台底部。`);
+        break;
+      }
+      case 'scorePerCharacterBase': {
+        const chars = combatCharacters(state);
+        const target = chars[effect.pos - 1];
+        if (target) {
+          addScore(
+            state,
+            ((target.baseScore ?? 0) + (state.heroBonus[target.id] ?? 0)) * effect.factor,
+            source,
+          );
+        }
+        break;
+      }
       case 'nextTurnDraw':
         state.nextTurnDraw += effect.count;
         break;
@@ -1370,6 +1407,8 @@ export function playCard(
   }
   const permanentBonus = state.cardBonus[uid] ?? 0;
   if (permanentBonus !== 0) addScore(state, permanentBonus, 'card');
+  const allCopiesBonus = state.cardIdBonus[def.id] ?? 0;
+  if (allCopiesBonus !== 0) addScore(state, allCopiesBonus, 'card');
   // 休整点强化：红 +3 固定分，蓝 +1 抽牌，黄 +0.1 基础倍率。
   if (card.upgraded || state.upgradedCardIds.includes(def.id)) {
     if (def.color === 'red') addScore(state, 3, 'card');

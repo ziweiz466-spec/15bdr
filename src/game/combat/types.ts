@@ -223,6 +223,8 @@ export interface CombatState {
   gold: number;
   /** 气势层数：每层使红色牌固定分 +4。 */
   morale: number;
+  /** 本场按卡牌 id 累计的固定分成长（所有同名牌生效）。 */
+  cardIdBonus: Record<string, number>;
   /** 胜利时的奖励明细；未胜利为 null。 */
   lastReward: BattleReward | null;
 }

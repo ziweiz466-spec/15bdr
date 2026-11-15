@@ -43,6 +43,9 @@ const EFFECT_KINDS = new Set([
   'doubleMorale',
   'scorePerRetained',
   'scorePerMorale',
+  'buryTop',
+  'scorePerCharacterBase',
+  'growAllCopies',
 ]);
 
 const PASSIVE_TRIGGERS = new Set([

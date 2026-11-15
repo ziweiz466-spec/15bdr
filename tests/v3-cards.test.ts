@@ -54,10 +54,14 @@ describe('V3 卡牌效果', () => {
       'card-v3-cutchord', 'card-v3-resonance', 'card-v3-warmup', 'card-v3-thick',
       'card-v3-goldmult', 'card-v3-deep', 'card-v3-cheer', 'card-v3-strike',
       'card-v3-groove', 'card-v3-tricolor', 'card-v3-heavy',
+      'card-v3-blindbox', 'card-v3-spotlight', 'card-v3-claw',
     ];
     for (const id of ids) {
       const state = make();
-      state.backstage = [{ uid: 'b0', cardId: 'card-basic-play' }];
+      state.backstage = [
+        { uid: 'b0', cardId: 'card-basic-play' },
+        { uid: 'b1', cardId: 'card-basic-play' },
+      ];
       give(state, [id, 'card-basic-play', 'card-basic-play', 'card-basic-play']);
       const result = playCard(state, 't0');
       expect(result.ok, `${id}: ${result.error ?? ''}`).toBe(true);

@@ -66,6 +66,12 @@ export type CardEffect =
   | { kind: 'scorePerRetained'; amount: number; cap: number; when?: Condition }
   /** 每层气势额外 +amount 固定分（在本牌基础气势加成之外）。 */
   | { kind: 'scorePerMorale'; amount: number; when?: Condition }
+  /** 将抽牌堆顶 count 张埋入后台底部。 */
+  | { kind: 'buryTop'; count: number; when?: Condition }
+  /** 本次演奏 + (指定站位角色基础分 × factor)。 */
+  | { kind: 'scorePerCharacterBase'; pos: number; factor: number; when?: Condition }
+  /** 本场战斗中所有同名牌的固定分永久 +amount。 */
+  | { kind: 'growAllCopies'; amount: number; when?: Condition }
   /** 永久提高本场战斗中刚打出的这张牌的固定分。 */
   | { kind: 'growPlayedCardScore'; amount: number; when?: Condition }
   /** 永久提高本场战斗中一张手牌的固定分（自动选最左侧合法牌）。 */

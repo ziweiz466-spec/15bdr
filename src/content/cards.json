@@ -3335,5 +3335,70 @@
     ],
     "text": "解放后台 1 张牌，本次演奏 +15 固定分。【气势】对本牌的效果生效 3 倍。",
     "rewardPool": "rare"
+  },
+  {
+    "id": "card-v3-blindbox",
+    "name": "盲盒垫场",
+    "color": "blue",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "buryTop",
+        "count": 2
+      }
+    ],
+    "text": "将抽牌堆顶部的 2 张牌埋入后台底部。",
+    "rewardPool": "common"
+  },
+  {
+    "id": "card-v3-spotlight",
+    "name": "C位聚光灯",
+    "color": "red",
+    "rarity": "rare",
+    "cost": {
+      "kind": "discardBackstage",
+      "count": 2
+    },
+    "effects": [
+      {
+        "kind": "score",
+        "amount": 20
+      },
+      {
+        "kind": "scorePerCharacterBase",
+        "pos": 3,
+        "factor": 2,
+        "count": 1
+      }
+    ],
+    "text": "保留。消耗。解放后台 2 张牌，本次演奏 +(20 + X) 固定分。（X = 3 号位角色基础分 × 2）",
+    "rewardPool": "legendary",
+    "retain": true,
+    "exhaust": true
+  },
+  {
+    "id": "card-v3-claw",
+    "name": "渐入佳境",
+    "color": "red",
+    "rarity": "uncommon",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "score",
+        "amount": 8
+      },
+      {
+        "kind": "growAllCopies",
+        "amount": 5,
+        "count": 1
+      }
+    ],
+    "text": "本次演奏 +8 固定分。本场战斗中所有【渐入佳境】固定分 +5。",
+    "rewardPool": "rare"
   }
 ]
