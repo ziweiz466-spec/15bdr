@@ -63,8 +63,8 @@
 | T0 基线（10 卡/4-5-6/10 层） | DONE | 056819e、84dbf85、d34739b |
 | T1 引擎效果 | DONE | exhaust/generate/气势/后台支援 |
 | T2 30 卡 | DONE | Stage1 30/30 |
-| T3 MyGO 5 人 | IN_PROGRESS | T3a 配表/入队卡完成，被动与 40 张专属待做 |
-| T4 12 敌人 | TODO | 可并行数据 |
+| T3 MyGO 5 人 | IN_PROGRESS | T3a/T3b/T3c 完成，LV3 质变待做 |
+| T4 12 敌人 | DONE | 练习室+12 敌人与 mods 接线完成 |
 | T5 6 事件 | TODO | 依赖经济 |
 | T6 排练点/奖励 | IN_PROGRESS | 2+1 奖励第三槽已接，排练点产出待做 |
 | T7 选人/经济 | TODO | |
