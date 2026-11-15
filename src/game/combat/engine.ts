@@ -669,7 +669,9 @@ function applyEffects(
               ? chars[0]
               : effect.target === 'pos5'
                 ? chars[4]
-                : chars.find((item) => item.id === local.ownerId);
+                : effect.target && /^pos[2-4]$/.test(effect.target)
+                  ? chars[Number(effect.target.slice(3)) - 1]
+                  : chars.find((item) => item.id === local.ownerId);
         if (target) {
           state.heroBonus[target.id] = (state.heroBonus[target.id] ?? 0) + effect.amount;
           log(state, `${target.displayName} 基础表演分 +${effect.amount}（本场战斗）。`);

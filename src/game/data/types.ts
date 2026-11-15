@@ -62,7 +62,7 @@ export type CardEffect =
   /** 本回合下一张打出的卡牌获得独立倍率 factor（如 1.2）。 */
   | { kind: 'nextCardMult'; factor: number; when?: Condition }
   /** 永久提高本场战斗某名角色的基础表演分（默认自己）。 */
-  | { kind: 'growCharacterScore'; amount: number; target?: 'self' | 'lowest' | 'pos1' | 'pos5'; when?: Condition }
+  | { kind: 'growCharacterScore'; amount: number; target?: 'self' | 'lowest' | 'pos1' | 'pos2' | 'pos3' | 'pos4' | 'pos5'; when?: Condition }
   /** 手牌中每有 1 张保留牌，本次演奏 +amount（最多 cap）。 */
   | { kind: 'scorePerRetained'; amount: number; cap: number; when?: Condition }
   /** 每层气势额外 +amount 固定分（在本牌基础气势加成之外）。 */
@@ -181,6 +181,8 @@ export type CharacterDef = {
   extraPassives?: PassiveDef[];
   /** LV2 三选一的专属卡。 */
   lv2Cards?: string[];
+  /** LV3 解锁后仅进入掉落池的 2 张稀有专属。 */
+  lv3Cards?: [string, string];
   /** LV1 解锁时加入卡组的 2 张入队卡。 */
   starterCards?: [string, string];
   /** LV3 二选一的被动升级。 */

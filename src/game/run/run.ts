@@ -79,6 +79,7 @@ export function createRun(config: RunConfig): RunState {
     lv2Chosen: [],
     lv3Chosen: {},
     pendingLevel: null,
+    lv2Offer: [],
     levelupFrom: null,
     levels: {},
     deck,
@@ -270,6 +271,8 @@ function queueLevelChoice(run: RunState, charId: string): void {
   const level = levelForExp(run.charExp[charId] ?? 0);
   if (level >= 2 && char?.lv2Cards?.length && !run.lv2Chosen.includes(charId)) {
     run.pendingLevel = { characterId: charId, level: 2 };
+    const rng = createRng((run.seed + run.uidSeq * 331 + 97) >>> 0);
+    run.lv2Offer = rng.shuffle([...char.lv2Cards]).slice(0, 3);
   } else if (level >= 3 && char?.lv3Options?.length && !run.lv3Chosen[charId]) {
     run.pendingLevel = { characterId: charId, level: 3 };
   }
@@ -284,8 +287,7 @@ function queueLevelChoice(run: RunState, charId: string): void {
 export function chooseLv2Card(run: RunState, cardId: string): { ok: boolean; error?: string } {
   const pending = run.pendingLevel;
   if (!pending || pending.level !== 2) return { ok: false, error: '当前没有待选的 LV2 奖励' };
-  const char = charactersByIds([pending.characterId])[0];
-  if (!char?.lv2Cards?.includes(cardId)) return { ok: false, error: '这张卡不属于该角色' };
+  if (!run.lv2Offer.includes(cardId)) return { ok: false, error: '这张卡不在本次三选一中' };
   if (run.lv2Chosen.includes(pending.characterId)) return { ok: false, error: '已经选过 LV2 卡' };
   run.deck.push({ uid: `r${run.uidSeq++}`, cardId });
   run.deckCardIds.push(cardId);
@@ -310,6 +312,7 @@ export function chooseLv3Option(run: RunState, optionId: string): { ok: boolean;
 function finishLevelChoice(run: RunState): void {
   const from = run.levelupFrom;
   run.pendingLevel = null;
+  run.lv2Offer = [];
   run.levelupFrom = null;
   run.phase = from ?? 'map';
   // 若经验已经越过下一档，继续排队下一次选择。

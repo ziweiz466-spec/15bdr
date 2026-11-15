@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { content } from '../src/content';
-import { allocateExp, createRun } from '../src/game/run/run';
+import { allocateExp, chooseLv2Card, createRun } from '../src/game/run/run';
 
 describe('V3 MyGO 入队底座', () => {
   const mygo = content.characters.filter((char) => char.bandId === 'b5');
@@ -41,5 +41,35 @@ describe('V3 MyGO 入队底座', () => {
     run.expPool = 3;
     allocateExp(run, 'b5-a', 3);
     expect(run.deck.filter((card) => card.cardId.startsWith('card-v3-tomori-'))).toHaveLength(2);
+  });
+
+  it('每人 8 张专属都存在且不重复', () => {
+    for (const char of mygo) {
+      const ids = [
+        ...(char.starterCards ?? []),
+        ...(char.lv2Cards ?? []),
+        ...(char.lv3Cards ?? []),
+      ];
+      expect(ids, char.id).toHaveLength(8);
+      expect(new Set(ids).size, char.id).toBe(8);
+      for (const id of ids) {
+        expect(content.cards.some((card) => card.id === id), `${char.id}:${id}`).toBe(true);
+      }
+    }
+  });
+
+  it('LV2 从四张池里抽三张，只能选其中一张', () => {
+    const run = createRun({ seed: 13, bandId: 'b5' });
+    run.expPool = 3;
+    allocateExp(run, 'b5-a', 3);
+    expect(run.pendingLevel?.characterId).toBe('b5-a');
+    expect(run.lv2Offer).toHaveLength(3);
+    const pool = mygo.find((char) => char.id === 'b5-a')?.lv2Cards ?? [];
+    expect(run.lv2Offer.every((id) => pool.includes(id))).toBe(true);
+    const outside = pool.find((id) => !run.lv2Offer.includes(id));
+    if (outside) expect(chooseLv2Card(run, outside).ok).toBe(false);
+    const chosen = run.lv2Offer[0]!;
+    expect(chooseLv2Card(run, chosen).ok).toBe(true);
+    expect(run.deck.some((card) => card.cardId === chosen)).toBe(true);
   });
 });

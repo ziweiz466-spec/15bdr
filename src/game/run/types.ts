@@ -72,6 +72,8 @@ export interface RunState {
   lv3Chosen: Record<string, string>;
   /** 升级时待选择；选择完成后清空。 */
   pendingLevel: { characterId: string; level: 2 | 3 } | null;
+  /** LV2 本次三选一候选（从 4 张池中抽 3）。 */
+  lv2Offer: string[];
   /** 升级选择结束后回到的界面。 */
   levelupFrom: 'reward' | 'rest' | 'event' | 'map' | null;
   /** 角色 id → 基础分加成（等级 - 1）。 */

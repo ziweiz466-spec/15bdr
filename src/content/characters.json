@@ -572,9 +572,10 @@
       "text": "宝物箱：回合开始生成 1 张【鹅卵石】；每回合首次弃牌后再生成 1 张。"
     },
     "lv2Cards": [
-      "lv2-b5-a-1",
-      "lv2-b5-a-2",
-      "lv2-b5-a-3"
+      "card-v3-tomori-bandage",
+      "card-v3-tomori-leaves",
+      "card-v3-tomori-box",
+      "card-v3-tomori-lyrics"
     ],
     "lv3Options": [
       {
@@ -634,6 +635,10 @@
         ],
         "text": "首次弃牌后生成 1 张【鹅卵石】。"
       }
+    ],
+    "lv3Cards": [
+      "card-v3-tomori-promise",
+      "card-v3-tomori-poem"
     ]
   },
   {
@@ -672,9 +677,10 @@
       "text": "我要当C位：处于 3 号位时，左右相邻角色基础分 +2，本次演奏基础倍率 +0.15。"
     },
     "lv2Cards": [
-      "lv2-b5-b-1",
-      "lv2-b5-b-2",
-      "lv2-b5-b-3"
+      "card-v3-anon-declaration",
+      "card-v3-anon-london",
+      "card-v3-anon-cheer",
+      "card-v3-anon-pink"
     ],
     "lv3Options": [
       {
@@ -729,6 +735,10 @@
     "starterCards": [
       "card-v3-anon-first",
       "card-v3-anon-card"
+    ],
+    "lv3Cards": [
+      "card-v3-anon-tokyo",
+      "card-v3-anon-spotlight"
     ]
   },
   {
@@ -760,9 +770,10 @@
       "text": "表面温柔：每回合首次埋入后台底部时，抽 1 张并使自己基础分 +2。"
     },
     "lv2Cards": [
-      "lv2-b5-c-1",
-      "lv2-b5-c-2",
-      "lv2-b5-c-3"
+      "card-v3-soyo-arrange",
+      "card-v3-soyo-kind",
+      "card-v3-soyo-warehouse",
+      "card-v3-soyo-harusame"
     ],
     "lv3Options": [
       {
@@ -809,6 +820,10 @@
     "starterCards": [
       "card-v3-soyo-tea",
       "card-v3-soyo-courtesy"
+    ],
+    "lv3Cards": [
+      "card-v3-soyo-mask",
+      "card-v3-soyo-crychic"
     ]
   },
   {
@@ -836,9 +851,10 @@
       "text": "严格节拍：每回合第 3 张牌额外 +12 固定分。"
     },
     "lv2Cards": [
-      "lv2-b5-d-1",
-      "lv2-b5-d-2",
-      "lv2-b5-d-3"
+      "card-v3-taki-what",
+      "card-v3-taki-night",
+      "card-v3-taki-sixteenth",
+      "card-v3-taki-song"
     ],
     "lv3Options": [
       {
@@ -883,6 +899,10 @@
     "starterCards": [
       "card-v3-taki-drum",
       "card-v3-taki-paper"
+    ],
+    "lv3Cards": [
+      "card-v3-taki-zero",
+      "card-v3-taki-composer"
     ]
   },
   {
@@ -911,9 +931,10 @@
       "text": "神出鬼没：每回合首次打红后，若牌库顶为红，免费打出它。"
     },
     "lv2Cards": [
-      "lv2-b5-e-1",
-      "lv2-b5-e-2",
-      "lv2-b5-e-3"
+      "card-v3-rana-impromptu",
+      "card-v3-rana-box",
+      "card-v3-rana-raid",
+      "card-v3-rana-parfait"
     ],
     "lv3Options": [
       {
@@ -958,6 +979,10 @@
     "starterCards": [
       "card-v3-rana-pluck",
       "card-v3-rana-search"
+    ],
+    "lv3Cards": [
+      "card-v3-rana-interesting",
+      "card-v3-rana-vanish"
     ]
   },
   {

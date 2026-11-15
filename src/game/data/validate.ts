@@ -248,7 +248,7 @@ function checkEffects(effects: unknown, path: string, issues: ValidationIssue[])
           message: `${path}[${index}] ${item.kind} 的 amount 必须是 ≥1 的整数`,
         });
       }
-      if (item.kind === 'growCharacterScore' && item.target && !['self', 'lowest', 'pos1', 'pos5'].includes(item.target)) {
+      if (item.kind === 'growCharacterScore' && item.target && !['self', 'lowest', 'pos1', 'pos2', 'pos3', 'pos4', 'pos5'].includes(item.target)) {
         issues.push({
           level: 'error',
           code: 'effect/target',
@@ -478,8 +478,8 @@ export function validateContent(bundle: ContentBundle): ValidationIssue[] {
     }
 
     if (character.lv2Cards) {
-      if (character.lv2Cards.length !== 3) {
-        error('character/lv2-count', `${character.id} 的 LV2 专属卡必须正好 3 张`);
+      if (character.lv2Cards.length !== 3 && character.lv2Cards.length !== 4) {
+        error('character/lv2-count', `${character.id} 的 LV2 专属卡必须为 3 或 4 张`);
       }
       const seen = new Set<string>();
       for (const cardId of character.lv2Cards) {

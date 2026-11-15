@@ -260,6 +260,7 @@ export function mountApp(container: HTMLElement): void {
     run = createRun({ seed: 6, bandId: 'b5', characterIds: fillDraftWithBand('b5') });
     run.phase = 'levelup';
     run.pendingLevel = { characterId: 'b5-a', level: 2 };
+    run.lv2Offer = (content.characters.find((char) => char.id === 'b5-a')?.lv2Cards ?? []).slice(0, 3);
     run.levelupFrom = 'map';
     renderLevelUp();
   }
@@ -1508,7 +1509,7 @@ function renderLevelUp(): void {
 
   if (pending.level === 2) {
     const grid = el('div', 'levelup-grid');
-    for (const cardId of char?.lv2Cards ?? []) {
+    for (const cardId of run.lv2Offer) {
       const def = card(cardId);
       const button = el('button', 'levelup-card') as HTMLButtonElement;
       button.type = 'button';

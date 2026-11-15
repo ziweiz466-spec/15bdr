@@ -3,6 +3,7 @@
  * 校验由 `validateContent` 负责，测试与 `npm run check` 会调用。
  */
 import cardsJson from './cards.json' with { type: 'json' };
+import mygoV3CardsJson from './mygo-v3-cards.json' with { type: 'json' };
 import charactersJson from './characters.json' with { type: 'json' };
 import bandsJson from './bands.json' with { type: 'json' };
 import fixedCardsJson from './fixed-cards.json' with { type: 'json' };
@@ -12,7 +13,7 @@ import eventsJson from './events.json' with { type: 'json' };
 import type { ContentBundle } from '../game/data/types';
 
 export const content: ContentBundle = {
-  cards: cardsJson as ContentBundle['cards'],
+  cards: [...cardsJson, ...mygoV3CardsJson] as ContentBundle['cards'],
   characters: charactersJson as ContentBundle['characters'],
   bands: bandsJson as ContentBundle['bands'],
   fixedCards: fixedCardsJson as ContentBundle['fixedCards'],

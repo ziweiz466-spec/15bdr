@@ -1,0 +1,757 @@
+[
+  {
+    "id": "card-v3-tomori-bandage",
+    "name": "创可贴",
+    "color": "yellow",
+    "rarity": "uncommon",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [],
+    "text": "投入后台顶。后台支援：每次结算基础倍率 +0.2。",
+    "deployToBackstage": true,
+    "equip": {
+      "trigger": "settle",
+      "effects": [
+        {
+          "kind": "baseMult",
+          "amount": 0.2
+        }
+      ],
+      "text": "每次结算基础倍率 +0.2。"
+    }
+  },
+  {
+    "id": "card-v3-tomori-leaves",
+    "name": "落叶与硬币",
+    "color": "blue",
+    "rarity": "uncommon",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "discard",
+        "count": 1
+      },
+      {
+        "kind": "score",
+        "amount": 6
+      },
+      {
+        "kind": "generate",
+        "cardId": "card-v3-pebble",
+        "count": 2
+      }
+    ],
+    "text": "弃置 1 张其他手牌，本次演奏 +6 固定分并生成 2 张【鹅卵石】。"
+  },
+  {
+    "id": "card-v3-tomori-box",
+    "name": "收集的宝物箱",
+    "color": "yellow",
+    "rarity": "uncommon",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "releaseBackstage",
+        "count": 1
+      }
+    ],
+    "text": "解放后台 1 张牌并投入后台顶。后台支援：每次结算时手牌每有 1 张【保留】牌 +4 固定分，最多 +16。",
+    "deployToBackstage": true,
+    "equip": {
+      "trigger": "settle",
+      "effects": [
+        {
+          "kind": "scorePerRetained",
+          "amount": 4,
+          "cap": 16,
+          "count": 1
+        }
+      ],
+      "text": "每次结算：手牌每有 1 张【保留】牌 +4 固定分，最多 +16。"
+    }
+  },
+  {
+    "id": "card-v3-tomori-lyrics",
+    "name": "歌词本",
+    "color": "red",
+    "rarity": "uncommon",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "releaseBackstage",
+        "count": 1
+      },
+      {
+        "kind": "score",
+        "amount": 12
+      },
+      {
+        "kind": "scorePerRetained",
+        "amount": 9,
+        "cap": 27,
+        "count": 1
+      }
+    ],
+    "text": "解放后台 1 张牌，本次演奏 +12 固定分；手牌每有 1 张【保留】牌再 +9，最多 +27。"
+  },
+  {
+    "id": "card-v3-tomori-promise",
+    "name": "“一辈子”的约定",
+    "color": "yellow",
+    "rarity": "rare",
+    "cost": {
+      "kind": "none"
+    },
+    "exhaust": true,
+    "effects": [
+      {
+        "kind": "discard",
+        "count": 2
+      },
+      {
+        "kind": "mult",
+        "amount": 1.6
+      }
+    ],
+    "text": "弃置 2 张手牌，本次演奏获得独立倍率 ×1.6。简化版：倒计时与后台计数暂未接入。"
+  },
+  {
+    "id": "card-v3-tomori-poem",
+    "name": "诗超绊",
+    "color": "red",
+    "rarity": "rare",
+    "cost": {
+      "kind": "none"
+    },
+    "retain": true,
+    "exhaust": true,
+    "effects": [
+      {
+        "kind": "releaseBackstage",
+        "count": 1
+      },
+      {
+        "kind": "discard",
+        "count": 2
+      },
+      {
+        "kind": "score",
+        "amount": 20
+      },
+      {
+        "kind": "mult",
+        "amount": 1.5
+      }
+    ],
+    "text": "保留。消耗。解放后台 1 张牌，本次演奏 +20 固定分并获得独立倍率 ×1.5。"
+  },
+  {
+    "id": "card-v3-anon-declaration",
+    "name": "C位宣言",
+    "color": "yellow",
+    "rarity": "uncommon",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "growCharacterScore",
+        "amount": 4,
+        "target": "pos3"
+      },
+      {
+        "kind": "baseMult",
+        "amount": 0.25,
+        "when": {
+          "kind": "positionIs",
+          "pos": 2
+        }
+      }
+    ],
+    "text": "使 3 号位角色本场战斗基础分 +4。若千早爱音处于 3 号位，本次演奏基础倍率 +0.25。"
+  },
+  {
+    "id": "card-v3-anon-london",
+    "name": "伦敦跑路经验",
+    "color": "blue",
+    "rarity": "uncommon",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "draw",
+        "count": 2
+      },
+      {
+        "kind": "discard",
+        "count": 1
+      }
+    ],
+    "text": "抽取 2 张牌，然后弃置 1 张手牌。"
+  },
+  {
+    "id": "card-v3-anon-cheer",
+    "name": "双侧应援",
+    "color": "yellow",
+    "rarity": "uncommon",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "releaseBackstage",
+        "count": 1
+      },
+      {
+        "kind": "growCharacterScore",
+        "amount": 4,
+        "target": "pos1"
+      },
+      {
+        "kind": "growCharacterScore",
+        "amount": 4,
+        "target": "pos5"
+      },
+      {
+        "kind": "baseMult",
+        "amount": 0.35,
+        "when": {
+          "kind": "positionIs",
+          "pos": 2
+        }
+      }
+    ],
+    "text": "解放后台 1 张牌，使 1 号位与 5 号位角色本场战斗基础分 +4；爱音在 3 号位时倍率 +0.35。"
+  },
+  {
+    "id": "card-v3-anon-pink",
+    "name": "粉毛出击",
+    "color": "red",
+    "rarity": "uncommon",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "discard",
+        "count": 1
+      },
+      {
+        "kind": "score",
+        "amount": 12
+      }
+    ],
+    "text": "弃置 1 张其他手牌，本次演奏 +12 固定分。"
+  },
+  {
+    "id": "card-v3-anon-tokyo",
+    "name": "Anon Tokyo",
+    "color": "yellow",
+    "rarity": "rare",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [],
+    "deployToBackstage": true,
+    "text": "投入后台顶。后台支援：每次结算使 3 号位角色本场战斗基础分 +3、基础倍率 +0.15。",
+    "equip": {
+      "trigger": "settle",
+      "effects": [
+        {
+          "kind": "growCharacterScore",
+          "amount": 3,
+          "target": "pos3"
+        },
+        {
+          "kind": "baseMult",
+          "amount": 0.15
+        }
+      ],
+      "text": "每次结算：3 号位角色基础分 +3，本次演奏基础倍率 +0.15。"
+    }
+  },
+  {
+    "id": "card-v3-anon-spotlight",
+    "name": "聚光灯独享",
+    "color": "yellow",
+    "rarity": "rare",
+    "cost": {
+      "kind": "discardBackstage",
+      "count": 2
+    },
+    "exhaust": true,
+    "effects": [
+      {
+        "kind": "mult",
+        "amount": 1.35
+      },
+      {
+        "kind": "growCharacterScore",
+        "amount": 12,
+        "target": "pos3"
+      }
+    ],
+    "text": "消耗。解放后台 2 张牌，本次演奏独立倍率 ×1.35，并使 3 号位角色基础分 +12。"
+  },
+  {
+    "id": "card-v3-soyo-arrange",
+    "name": "秘密布置",
+    "color": "blue",
+    "rarity": "uncommon",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "draw",
+        "count": 2
+      },
+      {
+        "kind": "moveToBackstage",
+        "count": 1,
+        "position": "bottom"
+      },
+      {
+        "kind": "growCharacterScore",
+        "amount": 3,
+        "target": "lowest",
+        "when": {
+          "kind": "backstageAtLeast",
+          "count": 2
+        }
+      }
+    ],
+    "text": "抽 2 张，选 1 张手牌埋入后台底部。若后台已有至少 2 张牌，使基础分最低的队友 +3。"
+  },
+  {
+    "id": "card-v3-soyo-kind",
+    "name": "表面和善",
+    "color": "blue",
+    "rarity": "uncommon",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "draw",
+        "count": 1
+      },
+      {
+        "kind": "growCharacterScore",
+        "amount": 3,
+        "target": "self"
+      }
+    ],
+    "text": "抽取 1 张牌，使长崎素世本场战斗基础分 +3。"
+  },
+  {
+    "id": "card-v3-soyo-warehouse",
+    "name": "深藏的仓库",
+    "color": "blue",
+    "rarity": "uncommon",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "releaseBackstage",
+        "count": 1
+      },
+      {
+        "kind": "recoverFromDiscard",
+        "count": 1
+      },
+      {
+        "kind": "draw",
+        "count": 1
+      }
+    ],
+    "text": "解放后台顶部 1 张牌，从弃牌堆取回 1 张加入后台顶并抽 1 张。简化版：暂不支持从底部取回。"
+  },
+  {
+    "id": "card-v3-soyo-harusame",
+    "name": "为什么要演奏春日影！",
+    "color": "red",
+    "rarity": "uncommon",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "releaseBackstage",
+        "count": 1
+      },
+      {
+        "kind": "score",
+        "amount": 18
+      },
+      {
+        "kind": "score",
+        "amount": 16,
+        "when": {
+          "kind": "releasedThisPlay"
+        }
+      }
+    ],
+    "text": "解放后台 1 张牌，本次演奏 +18 固定分；若本次成功解放，再 +16。"
+  },
+  {
+    "id": "card-v3-soyo-mask",
+    "name": "完美的假面",
+    "color": "blue",
+    "rarity": "rare",
+    "cost": {
+      "kind": "none"
+    },
+    "retain": true,
+    "exhaust": true,
+    "effects": [
+      {
+        "kind": "moveToBackstage",
+        "count": 2,
+        "position": "bottom"
+      },
+      {
+        "kind": "draw",
+        "count": 2
+      },
+      {
+        "kind": "growCharacterScore",
+        "amount": 6,
+        "target": "self"
+      }
+    ],
+    "text": "保留。消耗。将至多 2 张手牌埋入后台底部，抽 2 张，素世基础分 +6。"
+  },
+  {
+    "id": "card-v3-soyo-crychic",
+    "name": "CRYCHIC 的亡灵",
+    "color": "red",
+    "rarity": "rare",
+    "cost": {
+      "kind": "discardBackstage",
+      "count": 1
+    },
+    "exhaust": true,
+    "effects": [
+      {
+        "kind": "score",
+        "amount": 20
+      },
+      {
+        "kind": "scorePerCharacterBase",
+        "pos": 2,
+        "factor": 2,
+        "count": 1
+      }
+    ],
+    "text": "消耗。消耗后台 1 张牌，本次演奏 +20 固定分；素世在 3 号位时再按其基础分 ×2 加分。"
+  },
+  {
+    "id": "card-v3-taki-what",
+    "name": "“哈？！”",
+    "color": "red",
+    "rarity": "uncommon",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "discard",
+        "count": 1
+      },
+      {
+        "kind": "score",
+        "amount": 12
+      },
+      {
+        "kind": "draw",
+        "count": 1,
+        "when": {
+          "kind": "cardsPlayedAtLeast",
+          "count": 1
+        }
+      }
+    ],
+    "text": "弃置 1 张其他手牌，本次演奏 +12 固定分并抽 1 张。"
+  },
+  {
+    "id": "card-v3-taki-night",
+    "name": "彻夜编曲",
+    "color": "yellow",
+    "rarity": "uncommon",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [],
+    "deployToBackstage": true,
+    "text": "投入后台顶。后台支援：每回合首次结算时本次演奏基础倍率 +0.25。",
+    "equip": {
+      "trigger": "settle",
+      "effects": [
+        {
+          "kind": "baseMult",
+          "amount": 0.25
+        }
+      ],
+      "text": "每回合首次结算基础倍率 +0.25。",
+      "oncePerTurn": true
+    }
+  },
+  {
+    "id": "card-v3-taki-sixteenth",
+    "name": "十六分音符",
+    "color": "red",
+    "rarity": "uncommon",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "releaseBackstage",
+        "count": 1
+      },
+      {
+        "kind": "score",
+        "amount": 28
+      }
+    ],
+    "text": "解放后台 1 张牌，本次演奏 +28 固定分（简化：第 3/6 张的额外两段已合并）。"
+  },
+  {
+    "id": "card-v3-taki-song",
+    "name": "为你写的歌",
+    "color": "blue",
+    "rarity": "uncommon",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "releaseBackstage",
+        "count": 1
+      },
+      {
+        "kind": "score",
+        "amount": 10
+      },
+      {
+        "kind": "growCharacterScore",
+        "amount": 8,
+        "target": "lowest"
+      }
+    ],
+    "text": "解放后台 1 张牌，本次演奏 +10 固定分，使基础分最低的队友本场 +8。"
+  },
+  {
+    "id": "card-v3-taki-zero",
+    "name": "零误差鼓点",
+    "color": "red",
+    "rarity": "rare",
+    "cost": {
+      "kind": "discardBackstage",
+      "count": 2
+    },
+    "retain": true,
+    "exhaust": true,
+    "effects": [
+      {
+        "kind": "score",
+        "amount": 24
+      },
+      {
+        "kind": "scorePerCharacterBase",
+        "pos": 3,
+        "factor": 2,
+        "count": 1
+      },
+      {
+        "kind": "mult",
+        "amount": 1.5,
+        "when": {
+          "kind": "cardsPlayedAtLeast",
+          "count": 3
+        }
+      }
+    ],
+    "text": "保留。消耗。解放后台 2 张牌，本次演奏 +(24 + 立希基础分×2)，第 3 张起独立倍率 ×1.5。"
+  },
+  {
+    "id": "card-v3-taki-composer",
+    "name": "迷子集会作曲人",
+    "color": "yellow",
+    "rarity": "rare",
+    "cost": {
+      "kind": "discardBackstage",
+      "count": 2
+    },
+    "exhaust": true,
+    "effects": [
+      {
+        "kind": "growCharacterScore",
+        "amount": 5,
+        "target": "pos1"
+      },
+      {
+        "kind": "growCharacterScore",
+        "amount": 5,
+        "target": "pos5"
+      },
+      {
+        "kind": "score",
+        "amount": 14
+      },
+      {
+        "kind": "baseMult",
+        "amount": 0.2
+      }
+    ],
+    "text": "消耗。解放后台 2 张牌，使 1/5 号位角色 +5 基础分，本次演奏 +14 固定分、基础倍率 +0.2。"
+  },
+  {
+    "id": "card-v3-rana-impromptu",
+    "name": "随性即兴",
+    "color": "red",
+    "rarity": "uncommon",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "score",
+        "amount": 28
+      }
+    ],
+    "text": "本次演奏 +28 固定分（简化：从牌库顶自动打出的额外段已合并）。"
+  },
+  {
+    "id": "card-v3-rana-box",
+    "name": "钻进纸箱",
+    "color": "blue",
+    "rarity": "uncommon",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "draw",
+        "count": 1
+      },
+      {
+        "kind": "generate",
+        "cardId": "card-v3-parfait",
+        "count": 1
+      }
+    ],
+    "text": "抽取 1 张牌，并生成 1 张【抹茶芭菲】。简化：暂不支持把红牌放回抽牌堆顶。"
+  },
+  {
+    "id": "card-v3-rana-raid",
+    "name": "野猫突袭",
+    "color": "red",
+    "rarity": "uncommon",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "releaseBackstage",
+        "count": 1
+      },
+      {
+        "kind": "score",
+        "amount": 14
+      },
+      {
+        "kind": "autoPlayTopIfColor",
+        "color": "red"
+      },
+      {
+        "kind": "growCharacterScore",
+        "amount": 3,
+        "target": "self"
+      }
+    ],
+    "text": "解放后台 1 张牌，本次演奏 +14；若牌库顶为红牌则免费打出，并使乐奈基础分 +3。"
+  },
+  {
+    "id": "card-v3-rana-parfait",
+    "name": "抹茶芭菲狂热",
+    "color": "yellow",
+    "rarity": "uncommon",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "releaseBackstage",
+        "count": 1
+      },
+      {
+        "kind": "generate",
+        "cardId": "card-v3-parfait",
+        "count": 2
+      },
+      {
+        "kind": "growHandCardScore",
+        "amount": 4,
+        "color": "red"
+      }
+    ],
+    "text": "解放后台 1 张牌，生成 2 张【抹茶芭菲】，使手牌中 1 张红牌本战固定分 +4。"
+  },
+  {
+    "id": "card-v3-rana-interesting",
+    "name": "有趣的女人",
+    "color": "red",
+    "rarity": "rare",
+    "cost": {
+      "kind": "discardBackstage",
+      "count": 2
+    },
+    "retain": true,
+    "exhaust": true,
+    "effects": [
+      {
+        "kind": "autoPlayTopIfColor",
+        "color": "red"
+      },
+      {
+        "kind": "score",
+        "amount": 30
+      }
+    ],
+    "text": "保留。消耗。解放后台 2 张牌，免费打出牌库顶红牌；本次演奏 +30 固定分（简化：连打 3 张合并）。"
+  },
+  {
+    "id": "card-v3-rana-vanish",
+    "name": "猫猫神隐",
+    "color": "red",
+    "rarity": "rare",
+    "cost": {
+      "kind": "discardBackstage",
+      "count": 2
+    },
+    "retain": true,
+    "exhaust": true,
+    "effects": [
+      {
+        "kind": "score",
+        "amount": 26
+      },
+      {
+        "kind": "mult",
+        "amount": 1.4
+      }
+    ],
+    "text": "保留。消耗。解放后台 2 张牌，本次演奏 +26 固定分并获得独立倍率 ×1.4。"
+  }
+]
