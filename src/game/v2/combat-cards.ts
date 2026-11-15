@@ -5,16 +5,29 @@
 import type { V2Color } from './roster';
 
 export type V2Effect =
-  | { kind: 'flat'; amount: number }
+  | { kind: 'flat'; amount: number; moraleScale?: number }
   | { kind: 'mult'; amount: number }
+  | { kind: 'globalMult'; amount: number }
   | { kind: 'draw'; amount: number }
   | { kind: 'discardOther'; amount: number; bonusIfToken?: { cardId: string; amount: number } }
   | { kind: 'buryOther'; amount: number }
+  | { kind: 'buryTop'; amount: number }
+  | { kind: 'retrieveTop' }
+  | { kind: 'consumeBackstage'; amount: number }
   | { kind: 'generate'; cardId: string; amount: number }
-  | { kind: 'base'; target: 'self' | 'left'; amount: number }
-  | { kind: 'conditional'; when: 'first' | 'third' | 'pos3'; effect: V2Effect }
+  | { kind: 'base'; target: 'self' | 'left' | 'pos1' | 'pos3' | 'pos5'; amount: number }
+  | { kind: 'morale'; amount: number }
+  | { kind: 'doubleMorale' }
+  | { kind: 'conditional'; when: 'first' | 'third' | 'thirdPlus' | 'pos3' | 'prevDifferent' | 'prevYellow' | 'allThreeColors'; effect: V2Effect }
   | { kind: 'returnNextRed' }
+  | { kind: 'toBackstage' }
   | { kind: 'buffTop'; amount: number }
+  | { kind: 'buffHandColor'; color: V2Color; amount: number }
+  | { kind: 'buffAllCopies'; cardId: string; amount: number }
+  | { kind: 'flatPerRetained'; base: number; per: number }
+  | { kind: 'flatPerBackstage'; base: number; per: number }
+  | { kind: 'flatPerPos3Base'; base: number; factor: number }
+  | { kind: 'shuffleDiscardDraw'; draw: number }
   | { kind: 'lookTopDiscardNonRed'; count: number };
 
 export interface V2CardDef {
@@ -27,6 +40,8 @@ export interface V2CardDef {
   token?: boolean;
   retain?: boolean;
   exhaust?: boolean;
+  /** 打出前需要解放的后台牌数；不足则不能打出。 */
+  backstageCost?: number;
   effects: V2Effect[];
 }
 

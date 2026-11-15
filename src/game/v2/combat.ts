@@ -3,7 +3,8 @@
  * 仅依赖规则与数据，不依赖 DOM；随机来源统一走 core/rng。
  */
 import { createRng, type Rng } from '../../core/rng';
-import { V2_CARDS, V2_STARTER_DECK, type V2CardDef, type V2Effect } from './combat-cards';
+import { V2_STARTER_DECK, type V2CardDef, type V2Effect } from './combat-cards';
+import { V2_ALL_CARDS as V2_CARDS } from './cards';
 import { V2_ROSTER } from './roster';
 
 export const V2_ROUNDS = 6;
@@ -73,6 +74,12 @@ export class V2Combat {
   playsThisRound = 0;
   roundFlat = 0;
   roundMult = 1;
+  globalMult = 1;
+  morale = 0;
+  prevColor: string | null = null;
+  colorsThisRound = new Set<string>();
+  cardFlatBonus: Record<string, number> = {};
+  toBackstage = false;
   nextRedToTop = false;
   log: string[] = [];
 
@@ -155,9 +162,17 @@ export class V2Combat {
     return this.playsThisRound;
   }
 
-  private playCondition(when: 'first' | 'third' | 'pos3', owner?: string): boolean {
+  private playCondition(
+    when: 'first' | 'third' | 'thirdPlus' | 'pos3' | 'prevDifferent' | 'prevYellow' | 'allThreeColors',
+    owner: string | undefined,
+    cardColor: string,
+  ): boolean {
     if (when === 'first') return this.currentPlayIndex() === 0;
     if (when === 'third') return this.currentPlayIndex() === 2;
+    if (when === 'thirdPlus') return this.currentPlayIndex() >= 2;
+    if (when === 'prevDifferent') return this.prevColor !== null && this.prevColor !== cardColor;
+    if (when === 'prevYellow') return this.prevColor === 'yellow';
+    if (when === 'allThreeColors') return this.colorsThisRound.size >= 3;
     if (when === 'pos3') {
       const member = this.members.find((item) => item.id === owner);
       return member?.pos === 2;
@@ -165,13 +180,20 @@ export class V2Combat {
     return false;
   }
 
-  private applyEffect(effect: V2Effect, owner: string | undefined, choices: string[]): void {
+  private applyEffect(effect: V2Effect, owner: string | undefined, choices: string[], cardColor: string): void {
     switch (effect.kind) {
-      case 'flat':
-        this.roundFlat += effect.amount;
+      case 'flat': {
+        const moraleBonus = cardColor === 'red' ? this.morale * 2 * (effect.moraleScale ?? 1) : 0;
+        this.roundFlat += effect.amount + moraleBonus;
+        if (moraleBonus > 0) this.log.push(`气势加成 +${moraleBonus}。`);
         break;
+      }
       case 'mult':
         this.roundMult += effect.amount;
+        break;
+      case 'globalMult':
+        this.globalMult *= effect.amount;
+        this.log.push(`独立倍率 ×${effect.amount}。`);
         break;
       case 'draw':
         this.drawCards(effect.amount);
@@ -198,13 +220,27 @@ export class V2Combat {
           const index = this.hand.indexOf(uid);
           if (index < 0) continue;
           this.hand.splice(index, 1);
-          if (this.backstage.length >= V2_BACKSTAGE_LIMIT) {
-            this.discard.push(uid);
-            this.log.push('后台已满，埋入失败，牌进入弃牌堆。');
-          } else {
-            this.backstage.push(uid);
-            this.log.push(`${this.def(uid).name} 埋入后台底部。`);
-          }
+          this.bury(uid);
+        }
+        break;
+      }
+      case 'buryTop': {
+        const looked = this.draw.splice(0, effect.amount);
+        for (const uid of looked) this.bury(uid);
+        break;
+      }
+      case 'retrieveTop': {
+        const uid = this.backstage.shift();
+        if (uid) {
+          this.addToHand(uid);
+          this.log.push(`取回后台顶的${this.def(uid).name}。`);
+        }
+        break;
+      }
+      case 'consumeBackstage': {
+        for (let i = 0; i < effect.amount; i += 1) {
+          const uid = this.backstage.shift();
+          if (uid) this.exhaust.push(uid);
         }
         break;
       }
@@ -218,18 +254,34 @@ export class V2Combat {
       case 'base': {
         const member = this.members.find((item) => item.id === owner);
         if (!member) break;
-        const target = effect.target === 'self' ? member : this.members.find((item) => item.pos === member.pos - 1);
+        const target =
+          effect.target === 'self'
+            ? member
+            : effect.target === 'left'
+              ? this.members.find((item) => item.pos === member.pos - 1)
+              : this.members.find((item) => item.pos === (effect.target === 'pos1' ? 0 : effect.target === 'pos3' ? 2 : 4));
         if (!target) break;
         target.base += effect.amount;
         this.log.push(`${target.name} 本战基础分 +${effect.amount}。`);
         break;
       }
+      case 'morale':
+        this.morale += effect.amount;
+        this.log.push(`获得 ${effect.amount} 层气势。`);
+        break;
+      case 'doubleMorale':
+        this.morale *= 2;
+        this.log.push(`气势翻倍到 ${this.morale} 层。`);
+        break;
       case 'conditional':
-        if (this.playCondition(effect.when, owner)) this.applyEffect(effect.effect, owner, choices);
+        if (this.playCondition(effect.when, owner, cardColor)) this.applyEffect(effect.effect, owner, choices, cardColor);
         break;
       case 'returnNextRed':
         this.nextRedToTop = true;
         this.log.push('下一张红牌将放回抽牌堆顶。');
+        break;
+      case 'toBackstage':
+        this.toBackstage = true;
         break;
       case 'buffTop': {
         const top = this.draw[0];
@@ -237,6 +289,37 @@ export class V2Combat {
           this.buffs[top] = (this.buffs[top] ?? 0) + effect.amount;
           this.log.push(`${this.def(top).name} 本战固定分 +${effect.amount}。`);
         }
+        break;
+      }
+      case 'buffHandColor': {
+        const target = this.hand.find((uid) => this.def(uid).color === effect.color);
+        if (target) {
+          this.buffs[target] = (this.buffs[target] ?? 0) + effect.amount;
+          this.log.push(`${this.def(target).name} 本战固定分 +${effect.amount}。`);
+        }
+        break;
+      }
+      case 'buffAllCopies':
+        this.cardFlatBonus[effect.cardId] = (this.cardFlatBonus[effect.cardId] ?? 0) + effect.amount;
+        this.log.push(`所有【${V2_CARDS[effect.cardId]?.name ?? effect.cardId}】固定分 +${effect.amount}。`);
+        break;
+      case 'flatPerRetained': {
+        const retained = this.hand.filter((uid) => this.def(uid).retain).length;
+        this.roundFlat += effect.base + retained * effect.per;
+        break;
+      }
+      case 'flatPerBackstage':
+        this.roundFlat += effect.base + this.backstage.length * effect.per;
+        break;
+      case 'flatPerPos3Base': {
+        const center = this.members.find((member) => member.pos === 2);
+        this.roundFlat += effect.base + (center?.base ?? 0) * effect.factor;
+        break;
+      }
+      case 'shuffleDiscardDraw': {
+        this.draw = this.rng.shuffle([...this.draw, ...this.discard]);
+        this.discard = [];
+        this.drawCards(effect.draw);
         break;
       }
       case 'lookTopDiscardNonRed': {
@@ -255,6 +338,16 @@ export class V2Combat {
     }
   }
 
+  private bury(uid: string): void {
+    if (this.backstage.length >= V2_BACKSTAGE_LIMIT) {
+      this.discard.push(uid);
+      this.log.push('后台已满，埋入失败，牌进入弃牌堆。');
+    } else {
+      this.backstage.push(uid);
+      this.log.push(`${this.def(uid).name} 埋入后台底部。`);
+    }
+  }
+
   play(uid: string, choices: string[] = []): V2PlayResult {
     if (this.status !== 'playing') return { ok: false, error: '演出已结束' };
     const index = this.hand.indexOf(uid);
@@ -265,6 +358,15 @@ export class V2Combat {
     if (new Set(validChoices).size < needed) {
       return { ok: false, error: `需要选择 ${needed} 张其他手牌`, needsChoices: needed };
     }
+    const cost = def.backstageCost ?? 0;
+    if (this.backstage.length < cost) {
+      return { ok: false, error: `需要后台至少 ${cost} 张牌` };
+    }
+    if (cost > 0) {
+      const paid = this.backstage.splice(0, cost);
+      this.exhaust.push(...paid);
+      this.log.push(`解放后台 ${paid.map((id) => this.def(id).name).join('、')}。`);
+    }
 
     const returnTop = this.nextRedToTop && def.color === 'red';
     if (returnTop) this.nextRedToTop = false;
@@ -272,20 +374,31 @@ export class V2Combat {
     this.hand.splice(index, 1);
     this.log.push(`打出【${def.name}】。`);
 
-    const buff = this.buffs[uid] ?? 0;
+    const buff = (this.buffs[uid] ?? 0) + (this.cardFlatBonus[def.id] ?? 0);
     if (buff > 0) {
       this.roundFlat += buff;
       this.log.push(`战前增益 +${buff}。`);
       delete this.buffs[uid];
     }
 
+    this.toBackstage = false;
+    this.colorsThisRound.add(def.color);
     const queue = validChoices.slice();
-    for (const effect of def.effects) this.applyEffect(effect, def.owner, queue);
+    for (const effect of def.effects) this.applyEffect(effect, def.owner, queue, def.color);
+    this.prevColor = def.color;
     this.playsThisRound += 1;
 
     if (returnTop) {
       this.draw.unshift(uid);
       this.log.push('红牌回到抽牌堆顶。');
+    } else if (this.toBackstage) {
+      if (this.backstage.length >= V2_BACKSTAGE_LIMIT) {
+        this.discard.push(uid);
+        this.log.push('后台已满，牌进入弃牌堆。');
+      } else {
+        this.backstage.push(uid);
+        this.log.push(`${def.name} 投入后台顶。`);
+      }
     } else if (def.exhaust) {
       this.exhaust.push(uid);
       this.log.push(`${def.name} 消耗。`);
@@ -303,7 +416,7 @@ export class V2Combat {
 
   previewScore(): number {
     const memberScore = this.members.reduce((sum, member) => sum + Math.floor(member.base * member.mult), 0);
-    return Math.floor(Math.max(0, memberScore + this.roundFlat) * this.roundMult);
+    return Math.floor(Math.max(0, memberScore + this.roundFlat) * this.roundMult * this.globalMult);
   }
 
   endRound(): void {
@@ -330,6 +443,9 @@ export class V2Combat {
     this.playsThisRound = 0;
     this.roundFlat = 0;
     this.roundMult = 1;
+    this.globalMult = 1;
+    this.prevColor = null;
+    this.colorsThisRound = new Set();
     this.nextRedToTop = false;
     this.drawCards(Math.max(0, V2_HAND_SIZE - this.hand.length));
     this.log.push(`第 ${this.round} 回合开始。`);

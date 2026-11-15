@@ -78,4 +78,7 @@
 - 新增 `src/game/v2/combat.ts`：5 人固定站位、6 回合、10 张初始牌、抽/弃/消耗/后台 6 格、保留、目标分即时胜利、每回合结算公式、同种子复现。
 - 新增 `src/ui/v2-combat.ts` + 路由 `?v2=combat&seed=1`：可实际打牌、选择弃牌/埋牌、结束回合、查看日志与后台。
 - 测试 `tests/v2-combat.test.ts` 12 项；`npm run check`、`ui:check` 全绿；截图 `artifacts/ui-v2-combat*.png`。
-- 尚未完成：30 张通用卡池、LV1/LV2/LV3 被动与专属卡、气势、战斗奖励/路线接入、数值校准（当前临时目标 420）。
+- 新增 `src/game/v2/generic-cards.ts`：第一阶段 30 张通用卡（18 普通/9 罕见/3 稀有）+ 衍生【即兴音符】；`src/game/v2/cards.ts` 合并全部定义。
+- 引擎已支持气势、独立倍率、后台费、投入后台、取回/埋顶、保留/消耗、同名卡成长、按后台/保留/3 号位基础分加算；测试 `v2-generic.test.ts` 7 项、`v2-generic-deck.test.ts` 2 项（30 张全部可打出）。
+- 尚未完成：后台支援持续效果（扩音器/节奏大师）、LV1/LV2/LV3 被动与专属卡、战斗奖励/路线接入、数值校准（当前临时目标 420）。
+- 最新验证：`npm run check` 全绿（含构建），`ui:check` 通过。
