@@ -403,10 +403,14 @@ function renderMenu(): void {
     <div class="menu-actions">
       <button type="button" class="primary" data-action="start">开始游戏</button>
       <button type="button" class="secondary" data-action="continue" ${hasSave ? '' : 'disabled'}>继续游戏</button>
+      <button type="button" class="secondary" data-action="v2">V2 测试版</button>
       <button type="button" class="secondary" data-action="settings">设置</button>
     </div>
   `;
   wrap.querySelector<HTMLButtonElement>('[data-action="start"]')?.addEventListener('click', () => renderSetup());
+  wrap.querySelector<HTMLButtonElement>('[data-action="v2"]')?.addEventListener('click', () => {
+    window.location.href = '?v2=run&seed=1';
+  });
   wrap.querySelector<HTMLButtonElement>('[data-action="continue"]')?.addEventListener('click', () => {
     if (!hasSave) {
       toast('没有可继续的存档');

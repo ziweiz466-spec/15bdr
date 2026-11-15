@@ -94,6 +94,7 @@ try {
   check((await page.title()) === '15块组乐队', '页面标题应为《15块组乐队》');
   await page.locator('.menu-screen').waitFor();
   check(await page.locator('[data-action="continue"]').isDisabled(), '空存档时继续游戏应禁用');
+  check((await page.locator('[data-action="v2"]').count()) === 1, '主菜单应有 V2 测试版入口');
   await page.getByRole('button', { name: '开始游戏' }).click();
   await page.locator('.char-grid').waitFor();
   check((await page.locator('.char-pick').count()) === 33, '选人界面应有 33 名角色');
@@ -697,6 +698,16 @@ try {
   await runPage.locator('.v2-combat').waitFor();
   check((await runPage.locator('.v2-combat').count()) === 1, 'V2 路线点击节点应进入战斗');
   await runCtx.close();
+
+  const entryCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const entryPage = await entryCtx.newPage();
+  await entryPage.goto(URL, { waitUntil: 'networkidle' });
+  check((await entryPage.locator('[data-action="v2"]').count()) === 1, '主菜单应有 V2 入口');
+  await entryPage.locator('[data-action="v2"]').click();
+  await entryPage.locator('.v2-run').waitFor();
+  check(entryPage.url().includes('v2=run'), 'V2 入口应进入第一幕路线');
+  await entryPage.screenshot({ path: 'artifacts/ui-v2-entry.png' });
+  await entryCtx.close();
 
 } catch (error) {
   failed = true;
