@@ -728,6 +728,14 @@ try {
     await ctx.close();
   }
 
+  const lv3Ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const lv3Page = await lv3Ctx.newPage();
+  await lv3Page.goto(`${URL}?v2=run&seed=1&points=6&level=2`, { waitUntil: 'networkidle' });
+  await lv3Page.locator('[data-lv3="v2-tomori"]').click();
+  check((await lv3Page.locator('.v2-run-side-row em', { hasText: 'Lv.3' }).count()) >= 1, 'LV3 升级后应显示 Lv.3');
+  await lv3Page.screenshot({ path: 'artifacts/ui-v2-lv3.png' });
+  await lv3Ctx.close();
+
   const entryCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const entryPage = await entryCtx.newPage();
   await entryPage.goto(URL, { waitUntil: 'networkidle' });

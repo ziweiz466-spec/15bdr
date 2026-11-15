@@ -23,6 +23,10 @@ export function mountV2Run(root: HTMLElement): void {
   const run = new V2Run(createV2Route(seed), ['v2-tomori', 'v2-anon', 'v2-soyo', 'v2-taki', 'v2-rana']);
   const points = Number(params.get('points') ?? '0');
   if (Number.isFinite(points) && points > 0) run.earnedPoints = points;
+  const debugLevel = Number(params.get('level') ?? '0');
+  if (Number.isFinite(debugLevel) && debugLevel > 0) {
+    for (const id of run.team) run.levels[id] = debugLevel;
+  }
 
   const renderRoute = (): void => {
     root.innerHTML = '';
@@ -83,6 +87,10 @@ export function mountV2Run(root: HTMLElement): void {
               run.canOfferLv2(member.id)
                 ? `<button class="v2-run-unlock" data-lv2="${member.id}">解锁 LV2 · 三选一</button>`
                 : ''
+            }${
+              run.canUpgradeLv3(member.id)
+                ? `<button class="v2-run-unlock" data-lv3="${member.id}">解锁 LV3 · 被动升级</button>`
+                : ''
             }`,
         )
         .join('')}</section>
@@ -108,6 +116,12 @@ export function mountV2Run(root: HTMLElement): void {
       button.onclick = () => {
         const id = button.dataset.lv2;
         if (id && run.offerLv2(id)) renderRoute();
+      };
+    });
+    side.querySelectorAll<HTMLButtonElement>('[data-lv3]').forEach((button) => {
+      button.onclick = () => {
+        const id = button.dataset.lv3;
+        if (id && run.upgradeLv3(id)) renderRoute();
       };
     });
     const main = document.createElement('div');

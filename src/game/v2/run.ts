@@ -97,6 +97,16 @@ export class V2Run {
     return true;
   }
 
+  canUpgradeLv3(id: string): boolean {
+    return this.team.includes(id) && (this.levels[id] ?? 0) === 2 && this.earnedPoints >= 6;
+  }
+
+  upgradeLv3(id: string): boolean {
+    if (!this.canUpgradeLv3(id)) return false;
+    this.levels[id] = 3;
+    return true;
+  }
+
   /** 战斗结束/事件离开后推进到下一层；普通战胜利先进入选牌。 */
   finishNode(): boolean {
     if (this.phase === 'result') return false;

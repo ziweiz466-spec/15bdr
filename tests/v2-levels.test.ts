@@ -85,6 +85,23 @@ describe('V2 三选一与卡牌', () => {
     }
   });
 
+  it('累计 6 点且已 LV2 后可将角色升到 LV3', () => {
+    const run = new V2Run(createV2Route('11'), ['v2-tomori', 'v2-anon', 'v2-soyo', 'v2-taki', 'v2-rana']);
+    run.earnedPoints = 6;
+    run.levels['v2-tomori'] = 2;
+    expect(run.canUpgradeLv3('v2-tomori')).toBe(true);
+    expect(run.upgradeLv3('v2-tomori')).toBe(true);
+    expect(run.levels['v2-tomori']).toBe(3);
+    expect(run.upgradeLv3('v2-tomori')).toBe(false);
+  });
+
+  it('爱音 LV3 在 3 号位给相邻 +4 并触发独立倍率', () => {
+    const combat = new V2Combat(3, 9999, [], undefined, { 'v2-anon': 3 });
+    expect(combat.swapPositions('v2-anon', 1)).toBe(true);
+    combat.endRound();
+    expect(combat.log.join(' ')).toContain('独立倍率 ×1.2');
+  });
+
   it('C 位宣言给 3 号位 +4，并在爱音居中时 +0.25 倍率', () => {
     const combat = new V2Combat(2, 420, ['v2-anon-lv2-declare'], undefined, { 'v2-anon': 1 });
     expect(combat.swapPositions('v2-anon', 1)).toBe(true);
