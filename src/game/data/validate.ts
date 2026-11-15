@@ -39,6 +39,8 @@ const EFFECT_KINDS = new Set([
   'nextTurnDraw',
   'generate',
   'shuffleDiscardDraw',
+  'morale',
+  'doubleMorale',
 ]);
 
 const PASSIVE_TRIGGERS = new Set([

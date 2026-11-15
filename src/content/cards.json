@@ -2870,5 +2870,63 @@
     "text": "消耗。将弃牌堆洗入抽牌堆，并抽取 3 张牌。",
     "rewardPool": "legendary",
     "exhaust": true
+  },
+  {
+    "id": "card-v3-anthem",
+    "name": "热身起势",
+    "color": "red",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "morale",
+        "count": 2
+      }
+    ],
+    "text": "获得 2 层【气势】（每层使红色牌固定分 +4）。",
+    "rewardPool": "common"
+  },
+  {
+    "id": "card-v3-overload",
+    "name": "情绪过载",
+    "color": "red",
+    "rarity": "uncommon",
+    "cost": {
+      "kind": "discardBackstage",
+      "count": 1
+    },
+    "effects": [
+      {
+        "kind": "morale",
+        "count": 3
+      },
+      {
+        "kind": "draw",
+        "count": 1
+      }
+    ],
+    "text": "解放后台 1 张牌，获得 3 层【气势】并抽 1 张牌。",
+    "rewardPool": "rare"
+  },
+  {
+    "id": "card-v3-limitbreak",
+    "name": "共鸣增幅",
+    "color": "yellow",
+    "rarity": "rare",
+    "cost": {
+      "kind": "discardBackstage",
+      "count": 1
+    },
+    "effects": [
+      {
+        "kind": "doubleMorale",
+        "count": 1
+      }
+    ],
+    "text": "消耗。解放后台 1 张牌，使你当前的气势层数翻倍。",
+    "rewardPool": "legendary",
+    "exhaust": true
   }
 ]

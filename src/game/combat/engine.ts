@@ -158,6 +158,7 @@ export function createCombat(config: CombatConfig): CombatState {
   sourceName: '',
     lastBreakdown: null,
     gold: 0,
+    morale: 0,
     lastReward: null,
   };
 
@@ -707,6 +708,14 @@ function applyEffects(
         drawCards(state, effect.count);
         break;
       }
+      case 'morale':
+        state.morale += effect.count;
+        log(state, `获得 ${effect.count} 层气势（当前 ${state.morale}）。`);
+        break;
+      case 'doubleMorale':
+        state.morale *= 2;
+        log(state, `气势翻倍至 ${state.morale}。`);
+        break;
       default:
         break;
     }
@@ -1342,6 +1351,10 @@ export function playCard(
     else if (def.color === 'blue') drawCards(state, 1);
     else if (def.color === 'yellow') addBaseMultiplier(state, 0.1);
     log(state, `「${def.name}」强化生效。`);
+  }
+  if (def.color === 'red' && state.morale > 0) {
+    addScore(state, state.morale * 4, 'card');
+    log(state, `气势使「${def.name}」固定分 +${state.morale * 4}。`);
   }
   applyEffects(state, def.effects, local, 'card', options, 0, {
     card,

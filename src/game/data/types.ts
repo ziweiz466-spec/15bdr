@@ -71,7 +71,11 @@ export type CardEffect =
   /** 生成卡牌加入手牌；手牌满则进弃牌堆。 */
   | { kind: 'generate'; cardId: string; count: number; when?: Condition }
   /** 将弃牌堆洗入抽牌堆，再抽 count 张。 */
-  | { kind: 'shuffleDiscardDraw'; count: number; when?: Condition };
+  | { kind: 'shuffleDiscardDraw'; count: number; when?: Condition }
+  /** 获得 count 层气势（每层使红色牌固定分 +4）。 */
+  | { kind: 'morale'; count: number; when?: Condition }
+  /** 当前气势层数翻倍。 */
+  | { kind: 'doubleMorale'; when?: Condition };
 
 /** 打出费用。移入后台是"移动"，不是消耗。 */
 export type CardCost =

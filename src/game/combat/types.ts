@@ -221,6 +221,8 @@ export interface CombatState {
   lastBreakdown: ScoreBreakdown | null;
   /** 本场已累计金币。 */
   gold: number;
+  /** 气势层数：每层使红色牌固定分 +4。 */
+  morale: number;
   /** 胜利时的奖励明细；未胜利为 null。 */
   lastReward: BattleReward | null;
 }
