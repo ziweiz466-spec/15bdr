@@ -107,7 +107,7 @@ describe('单局路线图流程', () => {
     startFirst(run);
     forceWin(run);
     expect(run.phase).toBe('reward');
-    expect(run.gold).toBe(35);
+    expect(run.gold).toBe(50);
     expect(run.expPool).toBe(1);
     expect(run.rewardOptions).toHaveLength(3);
     expect(new Set(run.rewardOptions).size).toBe(3);

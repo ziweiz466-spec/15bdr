@@ -984,11 +984,9 @@ export function endTurn(state: CombatState): void {
   startTurn(state);
 }
 
-/** 提前达成目标的额外金币：按剩余回合数查表，Boss 恒为 0。 */
-export function earlyWinBonus(remainingTurns: number, kind: EnemyDef['kind']): number {
-  if (kind === 'boss') return 0;
-  const safe = Math.max(0, Math.min(5, Math.floor(remainingTurns)));
-  return safe * 3;
+/** 提前达成目标的额外金币：每剩余 1 回合 +10，Boss 同样适用。 */
+export function earlyWinBonus(remainingTurns: number, _kind: EnemyDef['kind']): number {
+  return Math.max(0, Math.floor(remainingTurns)) * 10;
 }
 
 const OBSTACLE_PENALTY = 4;

@@ -5,7 +5,7 @@
     "kind": "normal",
     "act": 1,
     "targetScore": 290,
-    "turnLimit": 6,
+    "turnLimit": 4,
     "effects": [],
     "text": "无干扰，纯得分挑战。",
     "rewardGold": 20
@@ -16,7 +16,7 @@
     "kind": "normal",
     "act": 1,
     "targetScore": 345,
-    "turnLimit": 6,
+    "turnLimit": 4,
     "effects": [
       {
         "kind": "addCurseToHand",
@@ -36,7 +36,7 @@
     "kind": "normal",
     "act": 1,
     "targetScore": 345,
-    "turnLimit": 6,
+    "turnLimit": 4,
     "effects": [
       {
         "kind": "addObstacleToBackstage",
@@ -53,7 +53,7 @@
     "kind": "normal",
     "act": 1,
     "targetScore": 350,
-    "turnLimit": 6,
+    "turnLimit": 4,
     "effects": [
       {
         "kind": "addCurseToHand",
@@ -72,7 +72,7 @@
     "kind": "normal",
     "act": 1,
     "targetScore": 345,
-    "turnLimit": 6,
+    "turnLimit": 4,
     "effects": [
       {
         "kind": "discardRandomHandCard",
@@ -92,7 +92,7 @@
     "kind": "normal",
     "act": 1,
     "targetScore": 390,
-    "turnLimit": 6,
+    "turnLimit": 4,
     "effects": [
       {
         "kind": "addObstacleToBackstage",
@@ -109,7 +109,7 @@
     "kind": "normal",
     "act": 1,
     "targetScore": 365,
-    "turnLimit": 6,
+    "turnLimit": 4,
     "effects": [
       {
         "kind": "addCurseOnFirstDraw",
@@ -125,7 +125,7 @@
     "kind": "normal",
     "act": 1,
     "targetScore": 345,
-    "turnLimit": 6,
+    "turnLimit": 4,
     "effects": [
       {
         "kind": "discardRandomHandCard",
@@ -144,7 +144,7 @@
     "kind": "normal",
     "act": 1,
     "targetScore": 360,
-    "turnLimit": 6,
+    "turnLimit": 4,
     "effects": [
       {
         "kind": "addCurseOnFirstDraw",
@@ -160,7 +160,7 @@
     "kind": "elite",
     "act": 1,
     "targetScore": 350,
-    "turnLimit": 6,
+    "turnLimit": 5,
     "effects": [
       {
         "kind": "discardRandomHandCard",
@@ -176,7 +176,7 @@
     "kind": "elite",
     "act": 1,
     "targetScore": 370,
-    "turnLimit": 6,
+    "turnLimit": 5,
     "effects": [
       {
         "kind": "addObstacleToBackstage",
@@ -197,7 +197,7 @@
     "kind": "elite",
     "act": 1,
     "targetScore": 390,
-    "turnLimit": 6,
+    "turnLimit": 5,
     "effects": [
       {
         "kind": "addCurseToHand",
