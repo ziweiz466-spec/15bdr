@@ -1,6 +1,7 @@
 /** V2 第一幕路线壳：10 层路线 → 战斗/事件/商店/休整。 */
 import { V2_ALL_CARDS } from '../game/v2/cards';
 import { V2_ACT1_ENEMIES } from '../game/v2/enemies';
+import { V2_ROSTER } from '../game/v2/roster';
 import { createV2Route, type V2RouteNode } from '../game/v2/route';
 import { V2Run } from '../game/v2/run';
 import type { V2CombatSnapshot } from '../game/v2/combat';
@@ -28,6 +29,14 @@ export function mountV2Run(root: HTMLElement): void {
     const header = document.createElement('header');
     header.className = 'v2-run-top';
     header.innerHTML = `<p class="v2-eyebrow">V2 第一幕 · 10 层</p><h1>第 ${run.layer + 1} / 10 层</h1><p class="v2-combat-meta">点击本层节点进入；分支会在下一层重新汇合。</p>`;
+    const exit = document.createElement('button');
+    exit.type = 'button';
+    exit.className = 'v2-btn v2-btn-ghost v2-run-exit';
+    exit.textContent = '返回主菜单';
+    exit.onclick = () => {
+      window.location.href = './';
+    };
+    header.append(exit);
     view.append(header);
 
     const map = document.createElement('section');
@@ -52,6 +61,28 @@ export function mountV2Run(root: HTMLElement): void {
       map.append(row);
     });
     view.append(map);
+
+    const side = document.createElement('aside');
+    side.className = 'v2-run-side';
+    const bossNode = run.route.layers[9]?.[0];
+    const boss = bossNode?.enemyId ? V2_ACT1_ENEMIES.find((item) => item.id === bossNode.enemyId) : undefined;
+    const members = run.team
+      .map((id) => V2_ROSTER.find((entry) => entry.id === id))
+      .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry));
+    side.innerHTML = `
+      <section><h2>当前乐队</h2>${members
+        .map(
+          (member) =>
+            `<p class="v2-run-side-row"><span>${member.name}</span><span>${member.color === 'red' ? '红' : member.color === 'yellow' ? '黄' : '蓝'} · ${member.price} 费</span></p>`,
+        )
+        .join('')}</section>
+      <section><h2>卡组</h2><p class="v2-run-side-row"><span>当前</span><span>${run.deck.length} 张</span></p><p class="v2-run-side-row"><span>初始</span><span>10 张</span></p></section>
+      <section><h2>本幕 Boss</h2><p class="v2-run-side-row"><span>${boss?.name ?? '未知'}</span><span>目标 ${boss?.target ?? '—'}</span></p><p class="v2-run-side-note">${boss?.text ?? ''}</p></section>
+    `;
+    const main = document.createElement('div');
+    main.className = 'v2-run-main';
+    main.append(map, side);
+    view.append(main);
 
     if (run.phase === 'reward') {
       const panel = document.createElement('section');

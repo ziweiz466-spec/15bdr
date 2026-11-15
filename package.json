@@ -20,7 +20,8 @@
     "card:natural": "vite-node tools/card-natural.ts",
     "ai:bench": "vite-node tools/ai-bench.ts",
     "ai:matrix": "vite-node tools/ai-matrix.ts",
-    "enemy:probe": "vite-node tools/enemy-probe.ts"
+    "enemy:probe": "vite-node tools/enemy-probe.ts",
+    "v2:bench": "vite-node tools/v2-run-bench.ts"
   },
   "devDependencies": {
     "playwright-core": "^1.65.0",

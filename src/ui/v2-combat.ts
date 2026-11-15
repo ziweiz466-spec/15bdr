@@ -113,7 +113,17 @@ function renderTop(snapshot: V2CombatSnapshot, resetLabel: string, onReset: () =
   reset.className = 'v2-btn v2-btn-ghost';
   reset.textContent = resetLabel;
   reset.onclick = onReset;
-  header.append(reset);
+  const exit = document.createElement('button');
+  exit.type = 'button';
+  exit.className = 'v2-btn v2-btn-ghost';
+  exit.textContent = '返回主菜单';
+  exit.onclick = () => {
+    window.location.href = './';
+  };
+  const actions = document.createElement('div');
+  actions.className = 'v2-combat-actions';
+  actions.append(exit, reset);
+  header.append(actions);
   return header;
 }
 
