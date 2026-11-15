@@ -46,7 +46,7 @@ describe('V2 第一幕路线与敌人池', () => {
     const first = run.route.layers[0]![0]!;
     expect(run.enter(first.id)).toBe(true);
     expect(run.phase).toBe('combat');
-    expect(run.combat?.target).toBe(300);
+    expect(run.combat?.target).toBe(380);
     run.combat!.total = run.combat!.target;
     run.combat!.endRound();
     expect(run.finishNode()).toBe(true);
