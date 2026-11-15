@@ -61,9 +61,9 @@
 | 任务 | 状态 | 备注 |
 |---|---|---|
 | T0 基线（10 卡/4-5-6/10 层） | DONE | 056819e、84dbf85、d34739b |
-| T1 引擎效果 | IN_PROGRESS | 先审 effect  schema |
-| T2 30 卡 | TODO | 依赖 T1 |
-| T3 MyGO 5 人 | TODO | 依赖 T2 衍生牌 |
+| T1 引擎效果 | DONE | exhaust/generate/气势/后台支援 |
+| T2 30 卡 | DONE | Stage1 30/30 |
+| T3 MyGO 5 人 | IN_PROGRESS | 下一块 |
 | T4 12 敌人 | TODO | 可并行数据 |
 | T5 6 事件 | TODO | 依赖经济 |
 | T6 排练点/奖励 | TODO | |

@@ -144,8 +144,8 @@ describe('第一幕内容规模', () => {
     const common = content.cards.filter((card) => card.rewardPool === 'common');
     const rare = content.cards.filter((card) => card.rewardPool === 'rare');
     const legendary = content.cards.filter((card) => card.rewardPool === 'legendary');
-    expect(common).toHaveLength(59);
-    expect(rare).toHaveLength(40);
+    expect(common).toHaveLength(60);
+    expect(rare).toHaveLength(42);
     expect(legendary).toHaveLength(15);
     expect(common.every((card) => card.rarity === 'common')).toBe(true);
     expect(rare.every((card) => card.rarity === 'uncommon')).toBe(true);

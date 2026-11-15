@@ -55,6 +55,7 @@ describe('V3 卡牌效果', () => {
       'card-v3-goldmult', 'card-v3-deep', 'card-v3-cheer', 'card-v3-strike',
       'card-v3-groove', 'card-v3-tricolor', 'card-v3-heavy',
       'card-v3-blindbox', 'card-v3-spotlight', 'card-v3-claw',
+      'card-v3-amp', 'card-v3-tidy', 'card-v3-tempo',
     ];
     for (const id of ids) {
       const state = make();
@@ -77,5 +78,35 @@ describe('V3 卡牌效果', () => {
     expect(state.exhaust.some((card) => card.cardId === 'card-v3-echo')).toBe(true);
     expect(state.discard).toHaveLength(0);
     expect(state.hand).toHaveLength(1);
+  });
+
+  it('节奏大师入后台 +3 气势，离开后台失去 3 层', () => {
+    const state = make();
+    state.backstage = [{ uid: 'b0', cardId: 'card-basic-play' }];
+    give(state, ['card-v3-tempo', 'card-v3-deep']);
+    expect(playCard(state, 't0').ok).toBe(true);
+    expect(state.morale).toBe(3);
+    expect(state.backstage.some((card) => card.cardId === 'card-v3-tempo')).toBe(true);
+    expect(playCard(state, 't1').ok).toBe(true);
+    expect(state.morale).toBe(0);
+  });
+
+  it('后台扩音器在首次解放后台牌时提供 +0.2 基础倍率', () => {
+    const state = make();
+    give(state, ['card-v3-amp', 'card-v3-deep']);
+    expect(playCard(state, 't0').ok).toBe(true);
+    state.backstage.push({ uid: 'b0', cardId: 'card-basic-play' });
+    const before = state.baseMultiplier;
+    expect(playCard(state, 't1').ok).toBe(true);
+    expect(state.baseMultiplier - before).toBeCloseTo(0.2);
+  });
+
+  it('后台整备取回顶部、抽牌并把选择的手牌埋到底部', () => {
+    const state = make();
+    state.backstage = [{ uid: 'b0', cardId: 'card-basic-play' }];
+    give(state, ['card-v3-tidy', 'card-v3-beat']);
+    expect(playCard(state, 't0', { moveUids: ['t1'] }).ok).toBe(true);
+    expect(state.backstage[0]?.uid).toBe('t1');
+    expect(state.hand.some((card) => card.uid === 'b0')).toBe(true);
   });
 });

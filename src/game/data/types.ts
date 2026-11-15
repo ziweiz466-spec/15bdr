@@ -48,7 +48,7 @@ export type CardEffect =
   | { kind: 'mult'; amount: number; when?: Condition }
   | { kind: 'draw'; count: number; when?: Condition }
   | { kind: 'discard'; count: number; when?: Condition }
-  | { kind: 'moveToBackstage'; count: number; when?: Condition }
+  | { kind: 'moveToBackstage'; count: number; position?: 'top' | 'bottom'; when?: Condition }
   | { kind: 'releaseBackstage'; count: number; when?: Condition }
   /** 从弃牌堆选择 count 张，置入后台（后台已满则溢出部分失败）。 */
   | { kind: 'recoverFromDiscard'; count: number; when?: Condition }
@@ -152,6 +152,10 @@ export type CardDef = {
     trigger: 'turnStart' | 'settle' | 'backstageLeft';
     effects: CardEffect[];
     text: string;
+    /** 每回合只触发一次（如后台扩音器）。 */
+    oncePerTurn?: boolean;
+    /** 仅当这张装备自身离开后台时触发（如节奏大师）。 */
+    selfOnly?: boolean;
   };
   /** 关键词：消耗，打出后进入消耗区，本场不再回到牌堆。 */
   exhaust?: boolean;

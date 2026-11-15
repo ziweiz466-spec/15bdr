@@ -294,13 +294,14 @@ function discardCard(state: CombatState, uid: string): boolean {
   return true;
 }
 
-function moveToBackstage(state: CombatState, uid: string): boolean {
+function moveToBackstage(state: CombatState, uid: string, position: 'top' | 'bottom' = 'top'): boolean {
   if (state.backstage.length >= state.backstageCap) return false;
   const index = state.hand.findIndex((card) => card.uid === uid);
   if (index < 0) return false;
   const [card] = state.hand.splice(index, 1);
   if (!card) return false;
-  state.backstage.push(card);
+  if (position === 'bottom') state.backstage.unshift(card);
+  else state.backstage.push(card);
   state.stats.backstageEntered += 1;
   emitGameEvent(state, 'backstageEntered', { cardUid: card.uid, cardId: card.cardId });
   log(state, `「${getCard(card.cardId).name}」进入后台。`);
@@ -327,7 +328,20 @@ function releaseOne(state: CombatState, to: 'hand' | 'discard' = 'hand'): CardIn
     state.discard.push(card);
   }
   dispatch(state, 'backstageLeft', { cardId: card.cardId });
-  applyEquip(state, 'backstageLeft');
+  // selfOnly 装备已离开后台，applyEquip 扫不到它，这里单独结算。
+  if (def.equip?.trigger === 'backstageLeft' && def.equip.selfOnly) {
+    const previous = state.sourceName;
+    state.sourceName = def.name;
+    for (const effect of def.equip.effects) {
+      if (effect.kind === 'score') addScore(state, effect.amount, 'equip');
+      else if (effect.kind === 'baseMult') addBaseMultiplier(state, effect.amount);
+      else if (effect.kind === 'mult') addMultiplier(state, effect.amount);
+      else if (effect.kind === 'morale') state.morale = Math.max(0, state.morale + effect.count);
+    }
+    state.sourceName = previous;
+    log(state, `装备离场：${def.name}「${def.equip.text}」`);
+  }
+  applyEquip(state, 'backstageLeft', card.uid);
   emitGameEvent(state, 'backstageLeft', {
     cardUid: card.uid,
     cardId: card.cardId,
@@ -585,7 +599,7 @@ function applyEffects(
         let done = 0;
         for (const uid of uids) {
           if (done >= effect.count) break;
-          if (moveToBackstage(state, uid)) {
+          if (moveToBackstage(state, uid, effect.position ?? 'top')) {
             done++;
             local.moved = true;
           }
@@ -771,8 +785,8 @@ function applyEffects(
         break;
       }
       case 'morale':
-        state.morale += effect.count;
-        log(state, `获得 ${effect.count} 层气势（当前 ${state.morale}）。`);
+        state.morale = Math.max(0, state.morale + effect.count);
+        log(state, `${effect.count >= 0 ? '获得' : '失去'} ${Math.abs(effect.count)} 层气势（当前 ${state.morale}）。`);
         break;
       case 'doubleMorale':
         state.morale *= 2;
@@ -846,12 +860,20 @@ function passiveOf(state: CombatState, char: CharacterDef): PassiveDef {
 }
 
 /** 装备：后台牌在指定时机持续提供效果。 */
-function applyEquip(state: CombatState, trigger: 'turnStart' | 'settle' | 'backstageLeft'): void {
+function applyEquip(
+  state: CombatState,
+  trigger: 'turnStart' | 'settle' | 'backstageLeft',
+  leavingUid?: string,
+): void {
   for (const inst of [...state.backstage]) {
     if (!state.backstage.some((item) => item.uid === inst.uid)) continue;
     const def = getCard(inst.cardId);
     const equip = def.equip;
     if (!equip || equip.trigger !== trigger) continue;
+    if (equip.selfOnly && inst.uid !== leavingUid) continue;
+    const flag = `equip:${inst.uid}`;
+    if (equip.oncePerTurn && state.onceFlags[flag]) continue;
+    if (equip.oncePerTurn) state.onceFlags[flag] = true;
     const previous = state.sourceName;
     state.sourceName = def.name;
     for (const effect of equip.effects) {

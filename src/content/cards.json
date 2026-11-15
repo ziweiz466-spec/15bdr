@@ -3400,5 +3400,84 @@
     ],
     "text": "本次演奏 +8 固定分。本场战斗中所有【渐入佳境】固定分 +5。",
     "rewardPool": "rare"
+  },
+  {
+    "id": "card-v3-amp",
+    "name": "后台扩音器",
+    "color": "yellow",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [],
+    "text": "投入后台顶。后台支援：每回合首次解放后台牌时，基础倍率 +0.2。",
+    "deployToBackstage": true,
+    "equip": {
+      "trigger": "backstageLeft",
+      "effects": [
+        {
+          "kind": "baseMult",
+          "amount": 0.2
+        }
+      ],
+      "text": "每回合首次有牌离开后台时，本次演奏基础倍率 +0.2。",
+      "oncePerTurn": true
+    },
+    "rewardPool": "common"
+  },
+  {
+    "id": "card-v3-tidy",
+    "name": "后台整备",
+    "color": "blue",
+    "rarity": "uncommon",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "releaseBackstage",
+        "count": 1
+      },
+      {
+        "kind": "draw",
+        "count": 1
+      },
+      {
+        "kind": "moveToBackstage",
+        "count": 1,
+        "position": "bottom"
+      }
+    ],
+    "text": "将后台顶部 1 张牌取回手牌并抽取 1 张牌。随后将 1 张手牌埋入后台底部。",
+    "rewardPool": "rare"
+  },
+  {
+    "id": "card-v3-tempo",
+    "name": "节奏大师",
+    "color": "yellow",
+    "rarity": "uncommon",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "morale",
+        "count": 3
+      }
+    ],
+    "text": "投入后台顶。后台支援：拥有 3 层【气势】（离开后台时失去）。",
+    "deployToBackstage": true,
+    "equip": {
+      "trigger": "backstageLeft",
+      "effects": [
+        {
+          "kind": "morale",
+          "count": -3
+        }
+      ],
+      "text": "离开后台时失去 3 层气势。",
+      "selfOnly": true
+    },
+    "rewardPool": "rare"
   }
 ]

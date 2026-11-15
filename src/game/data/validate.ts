@@ -263,6 +263,14 @@ function checkEffects(effects: unknown, path: string, issues: ValidationIssue[])
           message: `${path}[${index}] scorePerBackstage 的 amount/cap 必须是 ≥1 的整数`,
         });
       }
+    } else if (item.kind === 'morale') {
+      if (!isInt(item.count) || item.count === 0) {
+        issues.push({
+          level: 'error',
+          code: 'effect/count',
+          message: `${path}[${index}] morale 的 count 必须是非零整数`,
+        });
+      }
     } else {
       const count = (item as { count?: unknown }).count;
       if (!isInt(count) || count < 1) {
