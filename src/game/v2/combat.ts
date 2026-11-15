@@ -5,6 +5,7 @@
 import { createRng, type Rng } from '../../core/rng';
 import { V2_STARTER_DECK, type V2CardDef, type V2Effect } from './combat-cards';
 import { V2_ALL_CARDS as V2_CARDS } from './cards';
+import type { V2Enemy } from './enemies';
 import { V2_ROSTER } from './roster';
 
 export const V2_ROUNDS = 6;
@@ -46,6 +47,10 @@ export interface V2CombatSnapshot {
   playsThisRound: number;
   roundFlat: number;
   roundMult: number;
+  morale: number;
+  globalMult: number;
+  backstageLimit: number;
+  enemy?: { name: string; text: string };
   log: string[];
 }
 
@@ -83,7 +88,12 @@ export class V2Combat {
   nextRedToTop = false;
   log: string[] = [];
 
-  constructor(seed: number | string = 1, target = 420, deck: readonly string[] = V2_STARTER_DECK) {
+  constructor(
+    seed: number | string = 1,
+    target = 420,
+    deck: readonly string[] = V2_STARTER_DECK,
+    readonly enemy?: V2Enemy,
+  ) {
     this.rng = createRng(seed);
     this.target = target;
     this.members = MYGO_ORDER.map((id, pos) => {
@@ -93,7 +103,7 @@ export class V2Combat {
     });
     for (const cardId of deck) this.addToDeck(cardId);
     this.draw = this.rng.shuffle(this.draw);
-    this.drawCards(V2_HAND_SIZE);
+    this.drawCards(this.handSize());
     this.log.push('演出开始：6 回合内达到目标分。');
   }
 
@@ -338,8 +348,16 @@ export class V2Combat {
     }
   }
 
+  private limit(): number {
+    return this.enemy?.id === 'v2-e-tiger' ? 4 : V2_BACKSTAGE_LIMIT;
+  }
+
+  private handSize(): number {
+    return this.enemy?.id === 'v2-e-ding' ? V2_HAND_SIZE - 1 : V2_HAND_SIZE;
+  }
+
   private bury(uid: string): void {
-    if (this.backstage.length >= V2_BACKSTAGE_LIMIT) {
+    if (this.backstage.length >= this.limit()) {
       this.discard.push(uid);
       this.log.push('后台已满，埋入失败，牌进入弃牌堆。');
     } else {
@@ -392,7 +410,7 @@ export class V2Combat {
       this.draw.unshift(uid);
       this.log.push('红牌回到抽牌堆顶。');
     } else if (this.toBackstage) {
-      if (this.backstage.length >= V2_BACKSTAGE_LIMIT) {
+      if (this.backstage.length >= this.limit()) {
         this.discard.push(uid);
         this.log.push('后台已满，牌进入弃牌堆。');
       } else {
@@ -421,7 +439,19 @@ export class V2Combat {
 
   endRound(): void {
     if (this.status !== 'playing') return;
-    const score = this.previewScore();
+    let score = this.previewScore();
+    const enemy = this.enemy?.id;
+    if (enemy === 'v2-e-capybara' && this.round === 1) {
+      score = 0;
+      this.log.push('卡皮巴拉慢半拍：第 1 回合不计分。');
+    }
+    if (enemy === 'v2-e-milk' && this.playsThisRound === 0) score = Math.max(0, score - 10);
+    if (enemy === 'v2-e-thursday') score = Math.max(0, score - 10);
+    if (enemy === 'v2-e-usagi' && this.hand.length > 5) score = Math.max(0, score - 5);
+    if (enemy === 'v2-e-teio' && (this.round === 3 || this.round === 6)) {
+      score = Math.floor(score / 2);
+      this.log.push('东海帝王压制：本回合结算减半。');
+    }
     this.total += score;
     this.log.push(`第 ${this.round} 回合结算 +${score}，累计 ${this.total}。`);
     if (this.total >= this.target) {
@@ -431,6 +461,12 @@ export class V2Combat {
     if (this.round >= this.rounds) {
       this.status = 'lost';
       return;
+    }
+    if (enemy === 'v2-e-mambo' && this.round === 2 && this.hand.length > 0) {
+      const index = this.rng.int(this.hand.length);
+      const [lost] = this.hand.splice(index, 1);
+      if (lost) this.discard.push(lost);
+      this.log.push('曼波干扰：第 2 回合结束弃置 1 张手牌。');
     }
 
     const keep: string[] = [];
@@ -447,7 +483,7 @@ export class V2Combat {
     this.prevColor = null;
     this.colorsThisRound = new Set();
     this.nextRedToTop = false;
-    this.drawCards(Math.max(0, V2_HAND_SIZE - this.hand.length));
+    this.drawCards(Math.max(0, this.handSize() - this.hand.length));
     this.log.push(`第 ${this.round} 回合开始。`);
   }
 
@@ -468,6 +504,10 @@ export class V2Combat {
       playsThisRound: this.playsThisRound,
       roundFlat: this.roundFlat,
       roundMult: this.roundMult,
+      morale: this.morale,
+      globalMult: this.globalMult,
+      backstageLimit: this.limit(),
+      enemy: this.enemy ? { name: this.enemy.name, text: this.enemy.text } : undefined,
       log: this.log.slice(-12),
     };
   }

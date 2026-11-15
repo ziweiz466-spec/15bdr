@@ -42,7 +42,8 @@ export class V2Run {
     this.nodeId = nodeId;
     if (node.kind === 'warmup' || node.kind === 'battle' || node.kind === 'elite' || node.kind === 'boss') {
       this.phase = 'combat';
-      this.combat = new V2Combat(`run:${this.route.seed}:${node.id}`, targetOf(node), this.deck);
+      const enemy = node.enemyId ? V2_ACT1_ENEMIES.find((item) => item.id === node.enemyId) : undefined;
+      this.combat = new V2Combat(`run:${this.route.seed}:${node.id}`, targetOf(node), this.deck, enemy);
     } else if (node.kind === 'rest') {
       this.phase = 'rest';
     } else if (node.kind === 'shop') {

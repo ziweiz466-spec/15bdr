@@ -2,7 +2,7 @@
  * V2 战斗竖切片 UI：MyGO 10 张初始卡、6 回合。
  * 规则全部在 V2Combat，UI 只读快照并发送 play/endRound。
  */
-import { V2Combat, V2_BACKSTAGE_LIMIT, type V2CombatSnapshot } from '../game/v2/combat';
+import { V2Combat, type V2CombatSnapshot } from '../game/v2/combat';
 import type { V2CardDef } from '../game/v2/combat-cards';
 
 const COLOR_CLASS: Record<V2CardDef['color'], string> = {
@@ -95,18 +95,25 @@ function renderTop(snapshot: V2CombatSnapshot, resetLabel: string, onReset: () =
   header.className = 'v2-combat-top';
   const eyebrow = document.createElement('p');
   eyebrow.className = 'v2-eyebrow';
-  eyebrow.textContent = 'V2 战斗 · MyGO 竖切片';
+  eyebrow.textContent = snapshot.enemy ? `V2 战斗 · ${snapshot.enemy.name}` : 'V2 战斗 · MyGO 竖切片';
   const title = document.createElement('h1');
   title.textContent = snapshot.status === 'won' ? '演出成功' : snapshot.status === 'lost' ? '演出失败' : `第 ${snapshot.round} / ${snapshot.rounds} 回合`;
   const meta = document.createElement('p');
   meta.className = 'v2-combat-meta';
-  meta.textContent = `目标 ${snapshot.target} · 累计 ${snapshot.total} · 本回合 ${snapshot.preview} · 基础分 ${snapshot.roundFlat} · 基础倍率 ×${snapshot.roundMult.toFixed(2)}`;
+  meta.textContent = `目标 ${snapshot.target} · 累计 ${snapshot.total} · 本回合 ${snapshot.preview} · 基础分 ${snapshot.roundFlat} · 基础倍率 ×${snapshot.roundMult.toFixed(2)} · 气势 ${snapshot.morale}`;
+  header.append(eyebrow, title, meta);
+  if (snapshot.enemy) {
+    const enemyNote = document.createElement('p');
+    enemyNote.className = 'v2-combat-meta';
+    enemyNote.textContent = snapshot.enemy.text;
+    header.append(enemyNote);
+  }
   const reset = document.createElement('button');
   reset.type = 'button';
   reset.className = 'v2-btn v2-btn-ghost';
   reset.textContent = resetLabel;
   reset.onclick = onReset;
-  header.append(eyebrow, title, meta, reset);
+  header.append(reset);
   return header;
 }
 
@@ -173,7 +180,7 @@ function renderFooter(snapshot: V2CombatSnapshot, onEndRound: () => void): HTMLE
   footer.className = 'v2-combat-footer';
   const piles = document.createElement('div');
   piles.className = 'v2-piles';
-  piles.innerHTML = `<span>抽牌 ${snapshot.drawCount}</span><span>弃牌 ${snapshot.discardCount}</span><span>消耗 ${snapshot.exhaustCount}</span><span>后台 ${snapshot.backstage.length} / ${V2_BACKSTAGE_LIMIT}</span>`;
+  piles.innerHTML = `<span>抽牌 ${snapshot.drawCount}</span><span>弃牌 ${snapshot.discardCount}</span><span>消耗 ${snapshot.exhaustCount}</span><span>后台 ${snapshot.backstage.length} / ${snapshot.backstageLimit}</span>`;
   const backstage = document.createElement('div');
   backstage.className = 'v2-backstage';
   for (const card of snapshot.backstage) {
