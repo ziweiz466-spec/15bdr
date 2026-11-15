@@ -88,6 +88,9 @@ export class V2Combat {
   nextRedToTop = false;
   log: string[] = [];
   private soyoBuried = false;
+  private ampUid: string | null = null;
+  private ampUsed = false;
+  private tempoUid: string | null = null;
   private tomoriDiscardCount = 0;
   private ranaTriggers = 0;
   private anonSettled = false;
@@ -374,6 +377,7 @@ export class V2Combat {
       case 'retrieveTop': {
         const uid = this.backstage.shift();
         if (uid) {
+          this.leaveBackstage(uid);
           this.addToHand(uid);
           this.log.push(`取回后台顶的${this.def(uid).name}。`);
         }
@@ -382,7 +386,10 @@ export class V2Combat {
       case 'consumeBackstage': {
         for (let i = 0; i < effect.amount; i += 1) {
           const uid = this.backstage.shift();
-          if (uid) this.exhaust.push(uid);
+          if (uid) {
+            this.leaveBackstage(uid);
+            this.exhaust.push(uid);
+          }
         }
         break;
       }
@@ -535,7 +542,10 @@ export class V2Combat {
     }
     if (cost > 0) {
       const paid = this.backstage.splice(0, cost);
-      this.exhaust.push(...paid);
+      for (const uid of paid) {
+        this.leaveBackstage(uid);
+        this.exhaust.push(uid);
+      }
       this.log.push(`解放后台 ${paid.map((id) => this.def(id).name).join('、')}。`);
     }
 
@@ -570,6 +580,12 @@ export class V2Combat {
         this.log.push('后台已满，牌进入弃牌堆。');
       } else {
         this.backstage.push(uid);
+        if (def.id === 'v2-g-amp') this.ampUid = uid;
+        if (def.id === 'v2-g-tempo') {
+          this.tempoUid = uid;
+          this.morale += 3;
+          this.log.push('节奏大师：获得 3 层气势。');
+        }
         this.log.push(`${def.name} 投入后台顶。`);
       }
     } else if (def.exhaust) {
@@ -600,6 +616,21 @@ export class V2Combat {
   previewScore(): number {
     const memberScore = this.members.reduce((sum, member) => sum + Math.floor(member.base * member.mult), 0);
     return Math.floor(Math.max(0, memberScore + this.roundFlat) * this.roundMult * this.globalMult);
+  }
+
+  /** 后台支援离场结算：扩音器首次触发、节奏大师收回气势。 */
+  private leaveBackstage(uid: string): void {
+    if (this.ampUid && !this.ampUsed) {
+      this.ampUsed = true;
+      this.roundMult += 0.2;
+      this.log.push('后台扩音器：首次解放后台牌，本次演奏倍率 +0.2。');
+    }
+    if (uid === this.ampUid) this.ampUid = null;
+    if (uid === this.tempoUid) {
+      this.tempoUid = null;
+      this.morale = Math.max(0, this.morale - 3);
+      this.log.push('节奏大师离开后台：失去 3 层气势。');
+    }
   }
 
   endRound(): void {
@@ -653,6 +684,7 @@ export class V2Combat {
     this.tomoriDiscardCount = 0;
     this.soyoBuried = false;
     this.ranaTriggers = 0;
+    this.ampUsed = false;
     this.drawCards(Math.max(0, this.handSize() - this.hand.length));
     this.tomoriStart();
     this.log.push(`第 ${this.round} 回合开始。`);
