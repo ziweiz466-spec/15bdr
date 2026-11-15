@@ -2738,7 +2738,10 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 .v2-hand-wrap { max-width: 1280px; margin: 0 auto 14px; }
 .v2-hand-wrap h2 { margin: 0 0 10px; font-size: 15px; color: #dfe5ef; }
 .v2-hand { display: flex; flex-wrap: wrap; gap: 10px; min-height: 180px; }
-.v2-card { position: relative; width: 148px; min-height: 172px; display: flex; flex-direction: column; gap: 7px; padding: 12px; border: 1px solid #38465a; border-top-width: 3px; border-radius: 9px; background: linear-gradient(180deg,#1a222e,#121821); color: #e9eef7; text-align: left; cursor: pointer; font: inherit; }
+.v2-card { position: relative; width: 148px; min-height: 172px; display: flex; flex-direction: column; gap: 7px; padding: 12px; border: 1px solid #38465a; border-top-width: 3px; border-radius: 9px; background: linear-gradient(180deg,#1a222e,#121821); color: #e9eef7; text-align: left; cursor: pointer; font: inherit; transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease; }
+.v2-card:hover { transform: translateY(-8px); box-shadow: 0 12px 24px rgba(0, 0, 0, .45); }
+.v2-card:disabled { cursor: default; }
+.v2-card:disabled:hover { transform: none; box-shadow: none; }
 .v2-card.is-red { border-top-color: #d96b5f; }
 .v2-card.is-yellow { border-top-color: #e3b95f; }
 .v2-card.is-blue { border-top-color: #6aa7d8; }
