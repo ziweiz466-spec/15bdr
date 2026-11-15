@@ -37,6 +37,8 @@ const EFFECT_KINDS = new Set([
   'discardToDrawTop',
   'scorePerBackstage',
   'nextTurnDraw',
+  'generate',
+  'shuffleDiscardDraw',
 ]);
 
 const PASSIVE_TRIGGERS = new Set([

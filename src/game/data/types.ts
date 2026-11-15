@@ -67,13 +67,18 @@ export type CardEffect =
   /** 后台每有 1 张牌，本次演奏 +amount（最多 cap）。 */
   | { kind: 'scorePerBackstage'; amount: number; cap: number; when?: Condition }
   /** 下回合抽牌阶段额外抽 count 张。 */
-  | { kind: 'nextTurnDraw'; count: number; when?: Condition };
+  | { kind: 'nextTurnDraw'; count: number; when?: Condition }
+  /** 生成卡牌加入手牌；手牌满则进弃牌堆。 */
+  | { kind: 'generate'; cardId: string; count: number; when?: Condition }
+  /** 将弃牌堆洗入抽牌堆，再抽 count 张。 */
+  | { kind: 'shuffleDiscardDraw'; count: number; when?: Condition };
 
 /** 打出费用。移入后台是"移动"，不是消耗。 */
 export type CardCost =
   | { kind: 'none' }
   | { kind: 'moveHandToBackstage'; count: number }
-  | { kind: 'discardBackstage'; count: number };
+  | { kind: 'discardBackstage'; count: number }
+  | { kind: 'releaseBackstage'; count: number };
 
 /** 被动触发时机。执行器按枚举处理，数据只选择时机。 */
 export type PassiveTrigger =
@@ -130,6 +135,8 @@ export type CardDef = {
     effects: CardEffect[];
     text: string;
   };
+  /** 关键词：消耗，打出后进入消耗区，本场不再回到牌堆。 */
+  exhaust?: boolean;
 };
 
 export type CharacterDef = {

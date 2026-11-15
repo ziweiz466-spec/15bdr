@@ -681,6 +681,32 @@ function applyEffects(
       case 'nextTurnDraw':
         state.nextTurnDraw += effect.count;
         break;
+      case 'generate': {
+        for (let n = 0; n < effect.count; n++) {
+          const generated: CardInstance = {
+            uid: `copy-${state.copySeq++}`,
+            cardId: effect.cardId,
+            createdInBattle: true,
+          };
+          if (state.hand.length < state.handLimit) {
+            state.hand.push(generated);
+          } else {
+            state.discard.push(generated);
+          }
+        }
+        log(state, `生成 ${effect.count} 张「${getCard(effect.cardId).name}」。`);
+        break;
+      }
+      case 'shuffleDiscardDraw': {
+        if (state.discard.length > 0) {
+          const rng = rngFromState(state.rng);
+          state.drawPile = [...state.drawPile, ...rng.shuffle(state.discard)];
+          state.discard = [];
+          state.rng = rng.state();
+        }
+        drawCards(state, effect.count);
+        break;
+      }
       default:
         break;
     }
@@ -1349,6 +1375,9 @@ function finishCardPlay(
     state.backstage.push(card);
     emitGameEvent(state, 'backstageEntered', { cardUid: card.uid, cardId: def.id });
     dispatch(state, 'backstageEntered', { cardId: def.id });
+  } else if (def.exhaust) {
+    state.exhaust.push(card);
+    emitGameEvent(state, 'exhaust', { cardUid: card.uid, cardId: def.id });
   } else {
     state.discard.push(card);
   }

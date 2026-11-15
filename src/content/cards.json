@@ -2817,5 +2817,58 @@
     "rewardPool": "legendary",
     "text": "装备。打出后加入后台顶。装备：每次演奏 +12 固定分数。",
     "deployToBackstage": true
+  },
+  {
+    "id": "card-improv-note",
+    "name": "即兴音符",
+    "color": "blue",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "score",
+        "amount": 4
+      }
+    ],
+    "text": "衍生 · 本次演奏 +4 固定分数。",
+    "exhaust": true
+  },
+  {
+    "id": "card-v3-improv",
+    "name": "即兴小调",
+    "color": "blue",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "generate",
+        "cardId": "card-improv-note",
+        "count": 2
+      }
+    ],
+    "text": "生成 2 张【即兴音符】。",
+    "rewardPool": "common"
+  },
+  {
+    "id": "card-v3-echo",
+    "name": "无限回响",
+    "color": "blue",
+    "rarity": "rare",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "shuffleDiscardDraw",
+        "count": 3
+      }
+    ],
+    "text": "消耗。将弃牌堆洗入抽牌堆，并抽取 3 张牌。",
+    "rewardPool": "legendary",
+    "exhaust": true
   }
 ]
