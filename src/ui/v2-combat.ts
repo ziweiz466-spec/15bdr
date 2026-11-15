@@ -31,7 +31,7 @@ export function mountV2Combat(root: HTMLElement, options: V2CombatOptions = {}):
     view.className = 'v2-combat';
     view.append(
       renderTop(snapshot, options.onExit ? '返回路线' : '重开', reset),
-      renderMembers(snapshot),
+      renderMembers(snapshot, swap),
       renderHand(snapshot, chooseCard),
       renderFooter(snapshot, endRound),
     );
@@ -40,6 +40,10 @@ export function mountV2Combat(root: HTMLElement, options: V2CombatOptions = {}):
       view.append(renderResult(snapshot, options.onExit ? '返回路线' : '再演一场', reset));
     }
     root.append(view);
+  };
+
+  const swap = (id: string, direction: -1 | 1): void => {
+    if (combat.swapPositions(id, direction)) render();
   };
 
   const chooseCard = (uid: string): void => {
@@ -132,10 +136,15 @@ function renderTop(snapshot: V2CombatSnapshot, resetLabel: string, onReset: () =
   return header;
 }
 
-function renderMembers(snapshot: V2CombatSnapshot): HTMLElement {
+function renderMembers(
+  snapshot: V2CombatSnapshot,
+  onSwap: (id: string, direction: -1 | 1) => void,
+): HTMLElement {
   const row = document.createElement('section');
   row.className = 'v2-members';
-  snapshot.members.forEach((member) => {
+  [...snapshot.members]
+    .sort((a, b) => a.pos - b.pos)
+    .forEach((member) => {
     const card = document.createElement('article');
     card.className = 'v2-member';
     const pos = document.createElement('span');
@@ -149,7 +158,17 @@ function renderMembers(snapshot: V2CombatSnapshot): HTMLElement {
     const seg = document.createElement('span');
     seg.className = 'v2-member-seg';
     seg.textContent = `本段 ${Math.floor(member.base * member.mult)}`;
-    card.append(pos, name, score, seg);
+    const controls = document.createElement('span');
+    controls.className = 'v2-member-swap';
+    for (const direction of [-1, 1] as const) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = direction === -1 ? '←' : '→';
+      button.disabled = !snapshot.members.some((item) => item.pos === member.pos + direction);
+      button.onclick = () => onSwap(member.id, direction);
+      controls.append(button);
+    }
+    card.append(pos, name, score, seg, controls);
     row.append(card);
   });
   return row;

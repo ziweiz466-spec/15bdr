@@ -30,6 +30,19 @@ describe('MyGO LV1 被动', () => {
     }
   });
 
+  it('交换站位后爱音被动在 3 号位生效', () => {
+    const combat = new V2Combat(3, 420, undefined, undefined, { 'v2-anon': 1 });
+    expect(combat.swapPositions('v2-anon', 1)).toBe(true);
+    const anon = combat.members.find((member) => member.id === 'v2-anon')!;
+    expect(anon.pos).toBe(2);
+    const before = new Map(combat.members.map((member) => [member.id, member.base]));
+    combat.endRound();
+    for (const member of combat.members) {
+      const gain = Math.abs(member.pos - 2) === 1 ? 2 : 0;
+      expect(member.base).toBe((before.get(member.id) ?? 0) + gain);
+    }
+  });
+
   it('立希第 3 张牌额外 +12 固定分', () => {
     const plain = new V2Combat(11, 420);
     const withTaki = new V2Combat(11, 420, undefined, undefined, { 'v2-taki': 1 });

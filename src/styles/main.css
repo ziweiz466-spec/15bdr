@@ -2735,6 +2735,10 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 .v2-member strong { font-size: 17px; }
 .v2-member-score { font-size: 14px; color: #f0ca79; }
 .v2-member-seg { font-size: 12px; color: #aab6c8; }
+.v2-member-swap { display: flex; gap: 4px; margin-top: auto; padding-top: 4px; }
+.v2-member-swap button { width: 26px; height: 22px; border: 1px solid #2a3342; border-radius: 4px; background: rgba(255,255,255,.04); color: var(--text); font-size: 12px; cursor: pointer; }
+.v2-member-swap button:hover:not(:disabled) { border-color: var(--gold); color: var(--gold); }
+.v2-member-swap button:disabled { opacity: .3; cursor: default; }
 .v2-hand-wrap { max-width: 1280px; margin: 0 auto 14px; }
 .v2-hand-wrap h2 { margin: 0 0 10px; font-size: 15px; color: #dfe5ef; }
 .v2-hand { display: flex; flex-wrap: wrap; gap: 10px; min-height: 180px; }

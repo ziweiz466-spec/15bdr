@@ -113,8 +113,22 @@ export class V2Combat {
     this.log.push('演出开始：6 回合内达到目标分。');
   }
 
-  private memberLevel(id: string): number {
+  memberLevel(id: string): number {
     return this.members.find((member) => member.id === id)?.level ?? 0;
+  }
+
+  /** 交换相邻站位；只允许在演出进行中调整。 */
+  swapPositions(id: string, direction: -1 | 1): boolean {
+    if (this.status !== 'playing') return false;
+    const member = this.members.find((item) => item.id === id);
+    if (!member) return false;
+    const target = this.members.find((item) => item.pos === member.pos + direction);
+    if (!target) return false;
+    const from = member.pos;
+    member.pos = target.pos;
+    target.pos = from;
+    this.log.push(`${member.name} 与 ${target.name} 交换站位。`);
+    return true;
   }
 
   /** 高松灯 LV1：回合开始时若手中没有鹅卵石，生成 1 张。 */

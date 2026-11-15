@@ -697,6 +697,9 @@ try {
   await runPage.locator('.v2-run-layer.is-current .v2-run-node:not([disabled])').first().click();
   await runPage.locator('.v2-combat').waitFor();
   check((await runPage.locator('.v2-member').first().innerText()).includes('Lv.1'), '解锁后首战角色应显示 LV1');
+  const anonCard = runPage.locator('.v2-member').filter({ hasText: '千早爱音' });
+  await anonCard.locator('.v2-member-swap button').last().click();
+  check((await anonCard.innerText()).includes('3 号位'), '交换站位后爱音应到 3 号位');
   await runPage.screenshot({ path: 'artifacts/ui-v2-level1.png' });
   check((await runPage.locator('.v2-combat').count()) === 1, 'V2 路线点击节点应进入战斗');
   await runCtx.close();
