@@ -2727,6 +2727,8 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 .v2-combat-top h1 { margin: 0 0 8px; font-size: clamp(28px, 3.4vw, 42px); }
 .v2-combat-actions { position: absolute; right: 0; top: 6px; display: flex; gap: 8px; }
 .v2-combat-meta { margin: 0; color: #cfd6e2; font-size: 14px; }
+.v2-progress { height: 6px; margin-top: 10px; border-radius: 3px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+.v2-progress i { display: block; height: 100%; background: linear-gradient(90deg, #d7a44c, #f3d38a); transition: width .35s ease; }
 .v2-members { max-width: 1280px; margin: 0 auto 18px; display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 10px; }
 .v2-member { position: relative; display: flex; flex-direction: column; gap: 5px; padding: 12px; min-height: 108px; border: 1px solid #2a3342; border-radius: 10px; background: linear-gradient(180deg,#171e29,#10151d); }
 .v2-member-pos { font-size: 11px; color: #8f9cb0; }

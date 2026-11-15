@@ -147,11 +147,18 @@ export function mountV2Run(root: HTMLElement): void {
       const again = document.createElement('button');
       again.type = 'button';
       again.className = 'v2-btn v2-btn-primary';
-      again.textContent = '回到选人';
+      again.textContent = '再来一局';
       again.onclick = () => {
-        location.href = '?v2=draft';
+        location.href = `?v2=run&seed=${Math.floor(Math.random() * 100000)}`;
       };
-      panel.append(title, note, again);
+      const home = document.createElement('button');
+      home.type = 'button';
+      home.className = 'v2-btn v2-btn-ghost';
+      home.textContent = '返回主菜单';
+      home.onclick = () => {
+        location.href = './';
+      };
+      panel.append(title, note, again, home);
       view.append(panel);
     }
   };

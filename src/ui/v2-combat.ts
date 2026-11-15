@@ -101,7 +101,12 @@ function renderTop(snapshot: V2CombatSnapshot, resetLabel: string, onReset: () =
   const meta = document.createElement('p');
   meta.className = 'v2-combat-meta';
   meta.textContent = `目标 ${snapshot.target} · 累计 ${snapshot.total} · 本回合 ${snapshot.preview} · 基础分 ${snapshot.roundFlat} · 基础倍率 ×${snapshot.roundMult.toFixed(2)} · 气势 ${snapshot.morale}`;
-  header.append(eyebrow, title, meta);
+  const bar = document.createElement('div');
+  bar.className = 'v2-progress';
+  const fill = document.createElement('i');
+  fill.style.width = `${Math.min(100, Math.round((snapshot.total / snapshot.target) * 100))}%`;
+  bar.append(fill);
+  header.append(eyebrow, title, meta, bar);
   if (snapshot.enemy) {
     const enemyNote = document.createElement('p');
     enemyNote.className = 'v2-combat-meta';
