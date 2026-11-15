@@ -1,6 +1,6 @@
 /** V2 第一幕单局壳：选人结果 → 10 层路线 → 战斗/事件/商店/休整。 */
 import { createRng } from '../../core/rng';
-import { V2Combat } from './combat';
+import { V2Combat, V2_ROUNDS } from './combat';
 import { V2_STARTER_DECK } from './combat-cards';
 import { V2_LV2_CHOICES } from './lv2-others';
 import { V2_GENERIC_IDS } from './generic-cards';
@@ -30,6 +30,10 @@ export class V2Run {
   earnedPoints = 1;
   levels: Record<string, number> = {};
   pendingLv2: { memberId: string; options: string[] } | null = null;
+  gold = 0;
+  shopStock: string[] = [];
+  shopBought: string[] = [];
+  eventChoice: 'gold' | 'point' | null = null;
 
   constructor(route: V2Route, team: string[]) {
     this.route = route;
@@ -53,8 +57,11 @@ export class V2Run {
       this.phase = 'rest';
     } else if (node.kind === 'shop') {
       this.phase = 'shop';
+      this.shopStock = createRng(`shop:${this.route.seed}:${node.id}`).shuffle(V2_GENERIC_IDS).slice(0, 3);
+      this.shopBought = [];
     } else {
       this.phase = 'event';
+      this.eventChoice = null;
     }
     return true;
   }
@@ -107,6 +114,27 @@ export class V2Run {
     return true;
   }
 
+  /** 事件二选一：街头卖艺得金币，加练得排练点。 */
+  takeEvent(choice: 'gold' | 'point'): boolean {
+    if (this.phase !== 'event' || this.eventChoice) return false;
+    this.eventChoice = choice;
+    if (choice === 'gold') this.gold += 25;
+    else {
+      this.points += 1;
+      this.earnedPoints += 1;
+    }
+    return true;
+  }
+
+  buyCard(cardId: string): boolean {
+    if (this.phase !== 'shop' || this.shopBought.includes(cardId)) return false;
+    if (!this.shopStock.includes(cardId) || this.gold < 30) return false;
+    this.gold -= 30;
+    this.deck.push(cardId);
+    this.shopBought.push(cardId);
+    return true;
+  }
+
   /** 战斗结束/事件离开后推进到下一层；普通战胜利先进入选牌。 */
   finishNode(): boolean {
     if (this.phase === 'result') return false;
@@ -125,14 +153,12 @@ export class V2Run {
       if (kind === 'boss') this.points += 2;
       if (kind === 'elite') this.earnedPoints += 1;
       if (kind === 'boss') this.earnedPoints += 2;
+      if (kind === 'boss') this.gold += 30;
+      else if (this.combat) this.gold += 15 * Math.max(0, V2_ROUNDS - this.combat.round);
     }
     if (this.phase === 'rest') {
       this.points += 2;
       this.earnedPoints += 2;
-    }
-    if (this.phase === 'event') {
-      this.points += 1;
-      this.earnedPoints += 1;
     }
     const node = this.currentNode;
     if (node?.kind === 'boss') {

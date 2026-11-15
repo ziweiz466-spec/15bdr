@@ -2823,3 +2823,5 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 .v2-reward-card.is-red { border-top: 3px solid #e06f7a; }
 .v2-reward-card.is-yellow { border-top: 3px solid #e5c36a; }
 .v2-reward-card.is-blue { border-top: 3px solid #6aa8e5; }
+
+.v2-reward-card.is-selected { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }

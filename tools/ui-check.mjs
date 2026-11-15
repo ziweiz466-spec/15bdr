@@ -691,7 +691,7 @@ try {
   check((await runPage.locator('.v2-run-node.is-rest').count()) === 1, 'V2 路线应有且只有 1 个休整');
   check((await runPage.locator('.v2-run-unlock').count()) === 5, '每位 LV0 角色应可解锁 LV1');
   await runPage.locator('.v2-run-unlock').first().click();
-  check((await runPage.locator('.v2-run-points').innerText()) === '0', '解锁 LV1 应消耗 1 排练点');
+  check((await runPage.locator('section', { hasText: '排练点' }).locator('.v2-run-points').innerText()) === '0', '解锁 LV1 应消耗 1 排练点');
   check((await runPage.locator('.v2-run-unlock').count()) === 0, '排练点耗尽后不应再显示解锁按钮');
   await runPage.screenshot({ path: 'artifacts/ui-v2-run.png' });
   await runPage.locator('.v2-run-layer.is-current .v2-run-node:not([disabled])').first().click();
@@ -735,6 +735,24 @@ try {
   check((await lv3Page.locator('.v2-run-side-row em', { hasText: 'Lv.3' }).count()) >= 1, 'LV3 升级后应显示 Lv.3');
   await lv3Page.screenshot({ path: 'artifacts/ui-v2-lv3.png' });
   await lv3Ctx.close();
+
+  const v2ShopCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const v2ShopPage = await v2ShopCtx.newPage();
+  await v2ShopPage.goto(`${URL}?v2=run&seed=1&node=shop&gold=100`, { waitUntil: 'networkidle' });
+  check((await v2ShopPage.locator('.v2-run-panel .v2-reward-card').count()) === 3, '商店应上架 3 张卡');
+  await v2ShopPage.screenshot({ path: 'artifacts/ui-v2-shop.png' });
+  await v2ShopPage.locator('.v2-run-panel .v2-reward-card').first().click();
+  check((await v2ShopPage.locator('.v2-run-side-row', { hasText: '当前' }).innerText()).includes('11'), '购买后卡组应变为 11 张');
+  await v2ShopCtx.close();
+
+  const v2EventCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const v2EventPage = await v2EventCtx.newPage();
+  await v2EventPage.goto(`${URL}?v2=run&seed=1&node=event`, { waitUntil: 'networkidle' });
+  check((await v2EventPage.locator('.v2-run-panel .v2-reward-card').count()) === 2, '事件应有 2 个选择');
+  await v2EventPage.locator('.v2-run-panel .v2-reward-card').first().click();
+  check((await v2EventPage.locator('.v2-run-points').first().innerText()) === '25', '卖艺后应获得 25 金币');
+  await v2EventPage.screenshot({ path: 'artifacts/ui-v2-event.png' });
+  await v2EventCtx.close();
 
   const entryCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const entryPage = await entryCtx.newPage();

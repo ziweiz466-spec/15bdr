@@ -27,6 +27,16 @@ export function mountV2Run(root: HTMLElement): void {
   if (Number.isFinite(debugLevel) && debugLevel > 0) {
     for (const id of run.team) run.levels[id] = debugLevel;
   }
+  const debugNode = params.get('node');
+  const debugGold = Number(params.get('gold') ?? '0');
+  if (Number.isFinite(debugGold) && debugGold > 0) run.gold = debugGold;
+  if (debugNode === 'shop' || debugNode === 'event') {
+    const target = run.route.layers.flat().find((node) => node.kind === debugNode);
+    if (target) {
+      run.layer = target.layer;
+      run.enter(target.id);
+    }
+  }
 
   const renderRoute = (): void => {
     root.innerHTML = '';
@@ -94,7 +104,9 @@ export function mountV2Run(root: HTMLElement): void {
             }`,
         )
         .join('')}</section>
-      <section><h2>排练点 <span class="v2-run-points">${run.points}</span></h2>
+      <section><h2>金币 <span class="v2-run-points">${run.gold}</span></h2>
+<p class="v2-run-side-note">提前胜利按剩余回合折算，Boss 固定 30；商店每张卡 30。</p></section>
+<section><h2>排练点 <span class="v2-run-points">${run.points}</span></h2>
       <p class="v2-run-side-note">精英 +1、排练室 +2、Boss +2；LV1 消耗 1 点，LV2 需累计 3 点。</p></section>
       <section><h2>卡组</h2><p class="v2-run-side-row"><span>当前</span><span>${run.deck.length} 张</span></p><p class="v2-run-side-row"><span>初始</span><span>10 张</span></p>
       <details class="v2-run-deck"><summary>查看卡组</summary>${(() => {
@@ -225,23 +237,83 @@ export function mountV2Run(root: HTMLElement): void {
       view.append(panel);
     }
 
-    if (run.phase === 'event' || run.phase === 'shop') {
+    if (run.phase === 'event') {
       const panel = document.createElement('section');
       panel.className = 'v2-run-panel';
       const title = document.createElement('h2');
-      title.textContent = run.phase === 'shop' ? '街角唱片行' : '巡演事件';
+      title.textContent = '巡演途中';
       const note = document.createElement('p');
-      note.textContent = '第一幕占位：内容与奖励将在 M3/M4 接入。';
+      note.textContent = '街头卖艺换点路费，或者抓紧时间加练。只能选一样。';
+      const list = document.createElement('div');
+      list.className = 'v2-reward-list';
+      const choices: Array<['gold' | 'point', string, string]> = [
+        ['gold', '街头卖艺', '获得 25 金币，用于商店买卡。'],
+        ['point', '加练', '获得 1 点排练点。'],
+      ];
+      for (const [key, name, text] of choices) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'v2-reward-card';
+        button.disabled = Boolean(run.eventChoice);
+        if (run.eventChoice === key) button.classList.add('is-selected');
+        button.innerHTML = `<strong>${name}</strong><span>${text}</span>`;
+        button.onclick = () => {
+          run.takeEvent(key);
+          renderRoute();
+        };
+        list.append(button);
+      }
       const next = document.createElement('button');
       next.type = 'button';
       next.className = 'v2-btn v2-btn-primary';
       next.textContent = '继续前进';
+      next.disabled = !run.eventChoice;
       next.onclick = () => {
         run.finishNode();
         renderRoute();
       };
-      panel.append(title, note, next);
+      panel.append(title, note, list, next);
       view.append(panel);
+    }
+
+    if (run.phase === 'shop') {
+      const panel = document.createElement('section');
+      panel.className = 'v2-run-panel';
+      const title = document.createElement('h2');
+      title.textContent = '街角唱片行';
+      const note = document.createElement('p');
+      note.textContent = `金币 ${run.gold} · 每张卡 30 金币。`;
+      const list = document.createElement('div');
+      list.className = 'v2-reward-list';
+      for (const id of run.shopStock) {
+        const def = V2_ALL_CARDS[id];
+        if (!def) continue;
+        const bought = run.shopBought.includes(id);
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = `v2-reward-card is-${def.color}`;
+        button.disabled = bought || run.gold < 30;
+        button.innerHTML = `<strong>${def.name}${bought ? '（已购）' : ' · 30 金币'}</strong><span>${def.text}</span>`;
+        button.onclick = () => {
+          run.buyCard(id);
+          renderRoute();
+        };
+        list.append(button);
+      }
+      const next = document.createElement('button');
+      next.type = 'button';
+      next.className = 'v2-btn v2-btn-ghost';
+      next.textContent = '离开商店';
+      next.onclick = () => {
+        run.finishNode();
+        renderRoute();
+      };
+      panel.append(title, note, list, next);
+      view.append(panel);
+    }
+    // 阶段面板置于路线图之前，避免长地图把交互推到首屏之外。
+    for (const panel of [...view.children]) {
+      if (panel.classList.contains('v2-run-panel')) view.insertBefore(panel, main);
     }
     root.append(view);
     if (run.result) {
