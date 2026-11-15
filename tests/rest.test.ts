@@ -94,10 +94,10 @@ describe('卡牌强化在战斗中生效', () => {
     });
     const upgraded = state.hand.find((item) => item.uid === 'u1')!;
     expect(playCard(state, upgraded.uid).ok).toBe(true);
-    expect(state.scoreCard).toBe(8);
+    expect(state.scoreCard).toBe(11);
     const plain = state.hand.find((item) => item.cardId === 'card-basic-play')!;
     expect(playCard(state, plain.uid).ok).toBe(true);
-    expect(state.scoreCard).toBe(13);
+    expect(state.scoreCard).toBe(19);
   });
 
   it('红色卡强化：固定分 +3', () => {
@@ -105,7 +105,7 @@ describe('卡牌强化在战斗中生效', () => {
     const before = state.hand.length;
     const card = state.hand.find((item) => item.cardId === 'card-basic-play')!;
     expect(playCard(state, card.uid).ok).toBe(true);
-    expect(state.scoreCard).toBe(8);
+    expect(state.scoreCard).toBe(11);
     expect(state.hand.length).toBe(before - 1);
   });
 
@@ -116,7 +116,7 @@ describe('卡牌强化在战斗中生效', () => {
     resolvePendingMove(state, state.hand[0]!.uid);
     const card = state.hand.find((item) => item.cardId === 'card-basic-boost')!;
     expect(playCard(state, card.uid).ok).toBe(true);
-    expect(state.baseMultiplier).toBeCloseTo(1.31, 5);
+    expect(state.baseMultiplier).toBeCloseTo(1.45, 5);
   });
 
   it('蓝色卡强化：额外抽 1 张', () => {

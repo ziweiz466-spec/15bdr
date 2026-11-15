@@ -1,22 +1,6 @@
 [
-  {
-    "cardId": "card-basic-play",
-    "count": 2
-  },
-  {
-    "cardId": "card-basic-boost",
-    "count": 2
-  },
-  {
-    "cardId": "card-basic-schedule",
-    "count": 1
-  },
-  {
-    "cardId": "card-basic-release",
-    "count": 1
-  },
-  {
-    "cardId": "card-basic-invest",
-    "count": 1
-  }
+  { "cardId": "card-basic-play", "count": 3 },
+  { "cardId": "card-basic-boost", "count": 3 },
+  { "cardId": "card-basic-schedule", "count": 2 },
+  { "cardId": "card-basic-invest", "count": 2 }
 ]

@@ -59,22 +59,22 @@ describe('战斗初始化', () => {
       drawPerTurn: 3,
     });
     expect(state.hand).toHaveLength(4);
-    expect(state.drawPile).toHaveLength(8);
+    expect(state.drawPile).toHaveLength(6);
   });
 });
 
 describe('出牌与得分', () => {
-  it('Lv1 基础分每级 +1：红色基础卡 +5 后结算 50', () => {
+  it('红色基础卡 +8 后结算 53', () => {
     const state = make();
     const result = playCard(state, uidOf(state, 'card-basic-play'));
     expect(result.ok).toBe(true);
-    expect(state.scoreCard).toBe(5);
-    expect(state.playedThisTurn[0]?.scoreDelta).toBe(5);
+    expect(state.scoreCard).toBe(8);
+    expect(state.playedThisTurn[0]?.scoreDelta).toBe(8);
 
     endTurn(state);
     expect(state.lastBreakdown?.base).toBe(45);
-    expect(state.lastBreakdown?.addPool).toBe(50);
-    expect(state.totalScore).toBe(50);
+    expect(state.lastBreakdown?.addPool).toBe(53);
+    expect(state.totalScore).toBe(53);
     expect(state.turn).toBe(2);
     expect(state.phase).toBe('player');
   });
@@ -88,7 +88,7 @@ describe('出牌与得分', () => {
     endTurn(state);
     expect(state.heroBonus['b1-a']).toBe(1);
     expect(state.lastBreakdown?.base).toBe(46);
-    expect(state.lastBreakdown?.addPool).toBe(61);
+    expect(state.lastBreakdown?.addPool).toBe(70);
   });
 
   it('费用不足时不可打出', () => {
@@ -105,7 +105,7 @@ describe('出牌与得分', () => {
     state.backstage = [{ uid: 'bg', cardId: 'card-basic-play' }];
     const result = playCard(state, 't0');
     expect(result.ok).toBe(true);
-    expect(state.baseMultiplier).toBeCloseTo(1.21);
+    expect(state.baseMultiplier).toBeCloseTo(1.35);
     expect(state.discard.map((c) => c.cardId)).toContain('card-basic-play');
     expect(state.scoreCard).toBe(0);
   });
@@ -332,7 +332,7 @@ describe('成长被动（红色打磨）', () => {
     const first = playCard(state, 'x1');
     expect(first.ok).toBe(true);
     expect(state.cardBonus['x1']).toBe(2);
-    expect(state.scoreCard).toBe(5);
+    expect(state.scoreCard).toBe(8);
 
     endTurn(state);
     const index = state.discard.findIndex((card) => card.uid === 'x1');
@@ -342,6 +342,6 @@ describe('成长被动（红色打磨）', () => {
     state.hand.push(played);
     const second = playCard(state, 'x1');
     expect(second.ok).toBe(true);
-    expect(state.scoreCard).toBe(7);
+    expect(state.scoreCard).toBe(10);
   });
 });

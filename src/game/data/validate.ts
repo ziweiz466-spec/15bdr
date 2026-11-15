@@ -498,7 +498,7 @@ export function validateContent(bundle: ContentBundle): ValidationIssue[] {
     }
     fixedTotal += entry.count;
   }
-  if (fixedTotal !== 7) error('fixed/total', `固定初始卡总数必须是 7，当前 ${fixedTotal}`);
+  if (fixedTotal !== 10) error('fixed/total', `固定初始卡总数必须是 10，当前 ${fixedTotal}`);
 
   // ---- 初始卡组 ----
   for (const band of bundle.bands) {
@@ -513,8 +513,8 @@ export function validateContent(bundle: ContentBundle): ValidationIssue[] {
       continue;
     }
     const summary = summarizeDeck(deck, bundle.cards);
-    if (summary.total < 9 || summary.total > 16) {
-      error('deck/size', `${band.id} 初始卡组应为 9–16 张，当前 ${summary.total}`);
+    if (summary.total < 10 || summary.total > 12) {
+      error('deck/size', `${band.id} 初始卡组应为 10–12 张，当前 ${summary.total}`);
     }
     if (summary.byRarity.legendary > 0) {
       error('deck/legendary', `${band.id} 初始卡组包含传奇卡`);

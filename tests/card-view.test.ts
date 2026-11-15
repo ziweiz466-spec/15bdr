@@ -18,11 +18,11 @@ describe('卡牌展示模型', () => {
 
     const view = combatCardView(state, state.hand[0]!);
     const def = content.cards.find((card) => card.id === 'card-basic-play')!;
-    expect(fixedScoreOf(def)).toBe(5);
+    expect(fixedScoreOf(def)).toBe(8);
     expect(view.upgraded).toBe(true);
     expect(view.battleBonus).toBe(2);
     expect(view.pendingBonus).toBe(2);
-    expect(view.currentScore).toBe(12);
+    expect(view.currentScore).toBe(15);
     expect(view.badges).toEqual(['upgraded', 'battle-growth', 'pending-bonus']);
     expect(view.text).toContain('本场固定分 +2');
   });
@@ -39,8 +39,8 @@ describe('卡牌展示模型', () => {
     const second = deckCardView(run, run.deck[1]!);
     expect(first.upgraded).toBe(true);
     expect(second.upgraded).toBe(false);
-    expect(first.currentScore).toBe(8);
-    expect(second.currentScore).toBe(5);
+    expect(first.currentScore).toBe(11);
+    expect(second.currentScore).toBe(8);
     expect(first.text).toContain('强化');
     expect(second.text).not.toContain('强化');
     expect(first.uid).not.toBe(second.uid);

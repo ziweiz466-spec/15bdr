@@ -10,10 +10,10 @@
     "effects": [
       {
         "kind": "score",
-        "amount": 5
+        "amount": 8
       }
     ],
-    "text": "本次演奏 +5 固定分数。"
+    "text": "本次演奏 +8 固定分数。"
   },
   {
     "id": "card-basic-boost",
@@ -27,10 +27,10 @@
     "effects": [
       {
         "kind": "baseMult",
-        "amount": 0.21
+        "amount": 0.35
       }
     ],
-    "text": "本次演奏基础倍率 +0.21。"
+    "text": "解放后台 1 张；本次演奏基础倍率 +0.35。"
   },
   {
     "id": "card-basic-schedule",
@@ -48,13 +48,9 @@
       {
         "kind": "discard",
         "count": 1
-      },
-      {
-        "kind": "score",
-        "amount": 2
       }
     ],
-    "text": "抽取 2 张，然后弃置 1 张手牌；本次演奏 +2 固定分。"
+    "text": "抽取 2 张，然后弃置 1 张手牌。"
   },
   {
     "id": "card-misbeat",

@@ -291,8 +291,14 @@ export function mountApp(container: HTMLElement): void {
     if (!first) return;
     chooseNode(run, first.id);
     const state = currentCombat(run);
-    while (state && state.backstage.length < 6 && state.drawPile.length > 0) {
-      state.backstage.push(state.drawPile.pop()!);
+    let debugIndex = 0;
+    while (state && state.backstage.length < 6) {
+      const card = state.drawPile.pop() ?? state.hand.pop() ?? {
+        uid: `debug-backstage-${debugIndex}`,
+        cardId: 'card-basic-play',
+      };
+      debugIndex += 1;
+      state.backstage.push(card);
     }
     combat = state;
     renderBattle();

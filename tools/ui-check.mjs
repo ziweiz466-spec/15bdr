@@ -312,7 +312,7 @@ try {
   await page.locator('.log-panel').getByRole('button', { name: '关闭' }).click();
   await page.getByRole('button', { name: '查看卡组' }).click();
   await page.locator('.deck-panel').waitFor();
-  check((await page.locator('.deck-row').count()) === 12, '战斗内卡组应按单卡实例展示 12 张');
+  check((await page.locator('.deck-row').count()) === 10, '战斗内卡组应按单卡实例展示 10 张');
   await page.locator('.deck-panel').getByRole('button', { name: '关闭' }).click();
 
   // 选中一张牌后直接结束回合：验证旧选择不会在下一回合报错。

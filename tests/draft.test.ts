@@ -5,7 +5,6 @@ import {
   DRAFT_SIZE,
   draftCost,
   draftDeck,
-  draftCharacters,
   fillDraftWithBand,
   toggleDraftCharacter,
 } from '../src/game/draft/draft';
@@ -24,13 +23,12 @@ describe('跨队自选（draft）', () => {
     }
   });
 
-  it('可以跨队混编，卡组只包含所选角色', () => {
+  it('可以跨队混编，初始卡组为固定 10 张通用牌', () => {
     const selected = ['b1-a', 'b2-b', 'b3-c', 'b4-d', 'b1-e'];
     expect(draftCost(selected)).toBeLessThanOrEqual(DRAFT_BUDGET);
-    const chars = draftCharacters(selected);
     const deck = draftDeck(selected);
     const summary = summarizeDeck(deck, content.cards);
-    expect(summary.total).toBe(12);
+    expect(summary.total).toBe(10);
   });
 
   it('超过 5 人时拒绝', () => {
