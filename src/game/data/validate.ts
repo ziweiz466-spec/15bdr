@@ -466,6 +466,21 @@ export function validateContent(bundle: ContentBundle): ValidationIssue[] {
         }
       }
     }
+    if (character.starterCards) {
+      if (character.starterCards.length !== 2) {
+        error('character/starter-count', `${character.id} 的入队卡必须正好 2 张`);
+      }
+      const seen = new Set<string>();
+      for (const cardId of character.starterCards) {
+        if (seen.has(cardId)) error('character/starter-duplicate', `${character.id} 的入队卡重复：${cardId}`);
+        seen.add(cardId);
+        const card = cardById.get(cardId);
+        if (!card) error('character/starter-missing', `${character.id} 的入队卡不存在：${cardId}`);
+        else if (card.rewardPool) {
+          error('character/starter-reward', `${character.id} 的入队卡不应进入奖励池：${cardId}`);
+        }
+      }
+    }
     if (character.lv3Options) {
       if (character.lv3Options.length !== 2) {
         error('character/lv3-count', `${character.id} 的 LV3 选项必须正好 2 个`);

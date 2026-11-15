@@ -552,8 +552,8 @@
     "bandId": "b5",
     "letter": "A",
     "displayName": "高松灯",
-    "price": 4,
-    "baseScore": 10,
+    "price": 3,
+    "baseScore": 8,
     "attrs": {
       "red": 3,
       "yellow": 4,
@@ -615,6 +615,10 @@
           "text": "歌词本：每回合首次弃牌后，抽 1 张牌。（扩展：触发时额外抽 1 张）"
         }
       }
+    ],
+    "starterCards": [
+      "card-v3-tomori-diary",
+      "card-v3-tomori-shout"
     ]
   },
   {
@@ -622,8 +626,8 @@
     "bandId": "b5",
     "letter": "B",
     "displayName": "千早爱音",
-    "price": 3,
-    "baseScore": 8,
+    "price": 1,
+    "baseScore": 5,
     "attrs": {
       "red": 4,
       "yellow": 2,
@@ -700,15 +704,19 @@
           "text": "社交力：每回合首次切换出牌颜色后，下一张牌 +6 固定分。（扩展：触发时额外抽 1 张）"
         }
       }
+    ],
+    "starterCards": [
+      "card-v3-anon-first",
+      "card-v3-anon-card"
     ]
   },
   {
     "id": "b5-c",
     "bandId": "b5",
     "letter": "C",
-    "displayName": "要乐奈",
-    "price": 4,
-    "baseScore": 10,
+    "displayName": "长崎素世",
+    "price": 2,
+    "baseScore": 7,
     "attrs": {
       "red": 5,
       "yellow": 3,
@@ -773,6 +781,10 @@
           "text": "野猫：每回合首次打出红色卡后，下一张牌获得独立倍率 ×1.2。（扩展：触发时额外抽 1 张）"
         }
       }
+    ],
+    "starterCards": [
+      "card-v3-soyo-tea",
+      "card-v3-soyo-courtesy"
     ]
   },
   {
@@ -780,8 +792,8 @@
     "bandId": "b5",
     "letter": "D",
     "displayName": "椎名立希",
-    "price": 2,
-    "baseScore": 6,
+    "price": 3,
+    "baseScore": 9,
     "attrs": {
       "red": 4,
       "yellow": 2,
@@ -843,15 +855,19 @@
           "text": "严格节拍：每回合打出第 3 张牌后，本次演奏 +8 固定分。（扩展：触发时额外抽 1 张）"
         }
       }
+    ],
+    "starterCards": [
+      "card-v3-taki-drum",
+      "card-v3-taki-paper"
     ]
   },
   {
     "id": "b5-e",
     "bandId": "b5",
     "letter": "E",
-    "displayName": "长崎素世",
-    "price": 2,
-    "baseScore": 6,
+    "displayName": "要乐奈",
+    "price": 4,
+    "baseScore": 10,
     "attrs": {
       "red": 2,
       "yellow": 3,
@@ -913,6 +929,10 @@
           "text": "表面温柔：每回合首次有牌离开后台后，基础倍率 +0.2。（扩展：触发时额外抽 1 张）"
         }
       }
+    ],
+    "starterCards": [
+      "card-v3-rana-pluck",
+      "card-v3-rana-search"
     ]
   },
   {

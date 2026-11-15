@@ -251,6 +251,13 @@ export function allocateExp(
   const next = Math.min(6, current + amount);
   run.charExp[charId] = next;
   run.levels[charId] = levelForExp(next);
+  if (current < 1 && next >= 1) {
+    const char = charactersByIds([charId])[0];
+    for (const cardId of char?.starterCards ?? []) {
+      run.deck.push({ uid: `r${run.uidSeq++}`, cardId });
+      run.deckCardIds.push(cardId);
+    }
+  }
   run.expPool -= next - current;
   queueLevelChoice(run, charId);
   return { ok: true };

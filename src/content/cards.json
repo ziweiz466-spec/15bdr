@@ -3479,5 +3479,264 @@
       "selfOnly": true
     },
     "rewardPool": "rare"
+  },
+  {
+    "id": "card-v3-tomori-diary",
+    "name": "迷路日记",
+    "color": "blue",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "draw",
+        "count": 1
+      },
+      {
+        "kind": "generate",
+        "cardId": "card-v3-pebble",
+        "count": 1
+      }
+    ],
+    "text": "抽取 1 张牌，在手牌生成 1 张【鹅卵石】。"
+  },
+  {
+    "id": "card-v3-tomori-shout",
+    "name": "微弱的呐喊",
+    "color": "red",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "discard",
+        "count": 1
+      },
+      {
+        "kind": "score",
+        "amount": 8
+      }
+    ],
+    "text": "弃置 1 张其他手牌，本次演奏 +8 固定分。"
+  },
+  {
+    "id": "card-v3-rana-pluck",
+    "name": "野猫拨弦",
+    "color": "red",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "score",
+        "amount": 10
+      }
+    ],
+    "text": "本次演奏 +10 固定分。"
+  },
+  {
+    "id": "card-v3-rana-search",
+    "name": "寻找抹茶",
+    "color": "blue",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "draw",
+        "count": 1
+      },
+      {
+        "kind": "generate",
+        "cardId": "card-v3-parfait",
+        "count": 1
+      }
+    ],
+    "text": "抽取 1 张牌，在手牌生成 1 张【抹茶芭菲】。"
+  },
+  {
+    "id": "card-v3-anon-first",
+    "name": "第一手抢镜",
+    "color": "yellow",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "baseMult",
+        "amount": 0.15
+      },
+      {
+        "kind": "baseMult",
+        "amount": 0.1,
+        "when": {
+          "kind": "all",
+          "of": [
+            {
+              "kind": "cardsPlayedAtLeast",
+              "count": 1
+            },
+            {
+              "kind": "not",
+              "of": {
+                "kind": "cardsPlayedAtLeast",
+                "count": 2
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "text": "本次演奏基础倍率 +0.15。若这是本回合打出的第 1 张牌，改为 +0.25。"
+  },
+  {
+    "id": "card-v3-anon-card",
+    "name": "社交名片",
+    "color": "blue",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "draw",
+        "count": 1
+      }
+    ],
+    "text": "抽取 1 张牌。"
+  },
+  {
+    "id": "card-v3-soyo-tea",
+    "name": "贴心茶点",
+    "color": "blue",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "moveToBackstage",
+        "count": 1,
+        "position": "bottom"
+      },
+      {
+        "kind": "draw",
+        "count": 1
+      }
+    ],
+    "text": "将手牌中 1 张其他牌埋入后台底部，抽取 1 张牌。"
+  },
+  {
+    "id": "card-v3-soyo-courtesy",
+    "name": "优雅的礼仪",
+    "color": "yellow",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "baseMult",
+        "amount": 0.2
+      }
+    ],
+    "text": "本次演奏基础倍率 +0.2。"
+  },
+  {
+    "id": "card-v3-taki-drum",
+    "name": "强力重鼓",
+    "color": "red",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "score",
+        "amount": 8
+      },
+      {
+        "kind": "score",
+        "amount": 10,
+        "when": {
+          "kind": "all",
+          "of": [
+            {
+              "kind": "cardsPlayedAtLeast",
+              "count": 3
+            },
+            {
+              "kind": "not",
+              "of": {
+                "kind": "cardsPlayedAtLeast",
+                "count": 4
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "text": "本次演奏 +8 固定分。若这是本回合第 3 张牌，额外 +10 固定分。"
+  },
+  {
+    "id": "card-v3-taki-paper",
+    "name": "作曲稿纸",
+    "color": "blue",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "draw",
+        "count": 1
+      },
+      {
+        "kind": "growCharacterScore",
+        "amount": 3,
+        "target": "lowest"
+      }
+    ],
+    "text": "抽取 1 张牌。使你左侧相邻角色本场战斗基础分 +3。"
+  },
+  {
+    "id": "card-v3-pebble",
+    "name": "鹅卵石",
+    "color": "blue",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "score",
+        "amount": 3
+      }
+    ],
+    "text": "保留。消耗。本次演奏 +3 固定分。",
+    "retain": true,
+    "exhaust": true
+  },
+  {
+    "id": "card-v3-parfait",
+    "name": "抹茶芭菲",
+    "color": "yellow",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "baseMult",
+        "amount": 0.25
+      }
+    ],
+    "text": "消耗。本次演奏基础倍率 +0.25。",
+    "exhaust": true
   }
 ]

@@ -69,6 +69,23 @@ describe('V3 卡牌效果', () => {
     }
   });
 
+  it('MyGO 10 张入队卡均可打出', () => {
+    const ids = [
+      'card-v3-tomori-diary', 'card-v3-tomori-shout',
+      'card-v3-rana-pluck', 'card-v3-rana-search',
+      'card-v3-anon-first', 'card-v3-anon-card',
+      'card-v3-soyo-tea', 'card-v3-soyo-courtesy',
+      'card-v3-taki-drum', 'card-v3-taki-paper',
+    ];
+    for (const id of ids) {
+      const state = make();
+      state.backstage = [{ uid: 'b0', cardId: 'card-basic-play' }];
+      give(state, [id, 'card-basic-play', 'card-basic-play', 'card-basic-play']);
+      const result = playCard(state, 't0');
+      expect(result.ok, `${id}: ${result.error ?? ''}`).toBe(true);
+    }
+  });
+
   it('无限回响消耗自身并把弃牌堆洗回抽牌堆', () => {
     const state = make();
     give(state, ['card-v3-echo']);

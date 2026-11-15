@@ -173,6 +173,8 @@ export type CharacterDef = {
   passive: PassiveDef;
   /** LV2 三选一的专属卡。 */
   lv2Cards?: string[];
+  /** LV1 解锁时加入卡组的 2 张入队卡。 */
+  starterCards?: [string, string];
   /** LV3 二选一的被动升级。 */
   lv3Options?: Lv3Option[];
 }
