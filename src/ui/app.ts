@@ -1606,7 +1606,7 @@ function renderLevelUp(): void {
   const head = el('div', 'levelup-head');
   head.innerHTML = `<p class="eyebrow">乐队成长 · ${pending.level === 2 ? 'LV2' : 'LV3'}</p>
     <h1>${char?.displayName ?? pending.characterId} 的${pending.level === 2 ? '新曲' : '进阶'}</h1>
-    <p>${pending.level === 2 ? '从三张专属卡中选择一张，加入本局卡组。' : '从两个被动升级中选择一个，替换基础被动。'}</p>`;
+    <p>${pending.level === 2 ? '从三张专属卡中选择一张，加入本局卡组。' : ((char?.lv3Options?.length ?? 0) > 1 ? '从两个被动升级中选择一个，替换基础被动。' : '解锁这条质变，替换基础被动。')}</p>`;
   wrap.append(head);
 
   if (pending.level === 2) {
@@ -1629,7 +1629,8 @@ function renderLevelUp(): void {
     }
     wrap.append(grid);
   } else {
-    const grid = el('div', 'levelup-grid two');
+    const options = char?.lv3Options ?? [];
+    const grid = el('div', `levelup-grid${options.length > 1 ? ' two' : ''}`);
     for (const option of char?.lv3Options ?? []) {
       const button = el('button', 'levelup-card') as HTMLButtonElement;
       button.type = 'button';

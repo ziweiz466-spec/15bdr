@@ -579,41 +579,28 @@
     ],
     "lv3Options": [
       {
-        "id": "b5-a-lv3a",
-        "name": "强化",
-        "description": "提高基础被动的数值。",
+        "id": "b5-a-lv3",
+        "name": "宝物箱·质变",
+        "description": "鹅卵石成为稳定的得分来源。",
         "passive": {
-          "id": "passive-b5-a-lv3a",
-          "trigger": "firstDiscard",
-          "oncePerTurn": true,
+          "id": "passive-b5-a-lv3",
+          "trigger": "onScoreSettlement",
           "effects": [
             {
-              "kind": "draw",
-              "count": 1
-            }
-          ],
-          "text": "歌词本：每回合首次弃牌后，抽 1 张牌。（强化：效果数值提升）"
-        }
-      },
-      {
-        "id": "b5-a-lv3b",
-        "name": "扩展",
-        "description": "保留基础被动，并在触发时抽 1 张。",
-        "passive": {
-          "id": "passive-b5-a-lv3b",
-          "trigger": "firstDiscard",
-          "oncePerTurn": true,
-          "effects": [
-            {
-              "kind": "draw",
-              "count": 1
+              "kind": "scorePerRetained",
+              "amount": 6,
+              "cap": 18
             },
             {
-              "kind": "draw",
-              "count": 1
+              "kind": "baseMult",
+              "amount": 0.15,
+              "when": {
+                "kind": "cardsPlayedAtLeast",
+                "count": 3
+              }
             }
           ],
-          "text": "歌词本：每回合首次弃牌后，抽 1 张牌。（扩展：触发时额外抽 1 张）"
+          "text": "宝物箱·质变：结算时每张保留牌 +6 固定分（最多 +18）；本回合出牌至少 3 张时基础倍率 +0.15。"
         }
       }
     ],
@@ -684,51 +671,31 @@
     ],
     "lv3Options": [
       {
-        "id": "b5-b-lv3a",
-        "name": "强化",
-        "description": "提高基础被动的数值。",
+        "id": "b5-b-lv3",
+        "name": "C位·质变",
+        "description": "站上 3 号位时，全队向她靠拢。",
         "passive": {
-          "id": "passive-b5-b-lv3a",
-          "trigger": "firstColorSwitch",
-          "oncePerTurn": true,
+          "id": "passive-b5-b-lv3",
+          "trigger": "onScoreSettlement",
           "effects": [
             {
-              "kind": "nextCardScore",
-              "amount": 9,
-              "colors": [
-                "red",
-                "yellow",
-                "blue"
-              ]
-            }
-          ],
-          "text": "社交力：每回合首次切换出牌颜色后，下一张牌 +6 固定分。（强化：效果数值提升）"
-        }
-      },
-      {
-        "id": "b5-b-lv3b",
-        "name": "扩展",
-        "description": "保留基础被动，并在触发时抽 1 张。",
-        "passive": {
-          "id": "passive-b5-b-lv3b",
-          "trigger": "firstColorSwitch",
-          "oncePerTurn": true,
-          "effects": [
-            {
-              "kind": "nextCardScore",
-              "amount": 6,
-              "colors": [
-                "red",
-                "yellow",
-                "blue"
-              ]
+              "kind": "growAdjacentScore",
+              "amount": 4,
+              "when": {
+                "kind": "positionIs",
+                "pos": 2
+              }
             },
             {
-              "kind": "draw",
-              "count": 1
+              "kind": "mult",
+              "amount": 1.2,
+              "when": {
+                "kind": "positionIs",
+                "pos": 2
+              }
             }
           ],
-          "text": "社交力：每回合首次切换出牌颜色后，下一张牌 +6 固定分。（扩展：触发时额外抽 1 张）"
+          "text": "我要当C位·质变：处于 3 号位时，左右相邻角色本场基础分 +4，本次演奏独立倍率 ×1.2。"
         }
       }
     ],
@@ -777,43 +744,31 @@
     ],
     "lv3Options": [
       {
-        "id": "b5-c-lv3a",
-        "name": "强化",
-        "description": "提高基础被动的数值。",
+        "id": "b5-c-lv3",
+        "name": "表面温柔·质变",
+        "description": "后台越厚，她越从容。",
         "passive": {
-          "id": "passive-b5-c-lv3a",
-          "trigger": "firstCardOfColorPlayed",
-          "color": "red",
-          "oncePerTurn": true,
+          "id": "passive-b5-c-lv3",
+          "trigger": "onScoreSettlement",
           "effects": [
             {
-              "kind": "nextCardMult",
-              "factor": 1.2
-            }
-          ],
-          "text": "野猫：每回合首次打出红色卡后，下一张牌获得独立倍率 ×1.2。（强化：效果数值提升）"
-        }
-      },
-      {
-        "id": "b5-c-lv3b",
-        "name": "扩展",
-        "description": "保留基础被动，并在触发时抽 1 张。",
-        "passive": {
-          "id": "passive-b5-c-lv3b",
-          "trigger": "firstCardOfColorPlayed",
-          "color": "red",
-          "oncePerTurn": true,
-          "effects": [
-            {
-              "kind": "nextCardMult",
-              "factor": 1.2
+              "kind": "score",
+              "amount": 12,
+              "when": {
+                "kind": "backstageAtLeast",
+                "count": 3
+              }
             },
             {
-              "kind": "draw",
-              "count": 1
+              "kind": "mult",
+              "amount": 1.25,
+              "when": {
+                "kind": "backstageAtLeast",
+                "count": 3
+              }
             }
           ],
-          "text": "野猫：每回合首次打出红色卡后，下一张牌获得独立倍率 ×1.2。（扩展：触发时额外抽 1 张）"
+          "text": "表面温柔·质变：结算时若后台至少 3 张牌，本次演奏 +12 固定分并获得独立倍率 ×1.25。"
         }
       }
     ],
@@ -858,41 +813,31 @@
     ],
     "lv3Options": [
       {
-        "id": "b5-d-lv3a",
-        "name": "强化",
-        "description": "提高基础被动的数值。",
+        "id": "b5-d-lv3",
+        "name": "严格节拍·质变",
+        "description": "第三张牌就是她的爆点。",
         "passive": {
-          "id": "passive-b5-d-lv3a",
-          "trigger": "thirdCardPlayed",
-          "oncePerTurn": true,
+          "id": "passive-b5-d-lv3",
+          "trigger": "onScoreSettlement",
           "effects": [
             {
               "kind": "score",
-              "amount": 12
-            }
-          ],
-          "text": "严格节拍：每回合打出第 3 张牌后，本次演奏 +8 固定分。（强化：效果数值提升）"
-        }
-      },
-      {
-        "id": "b5-d-lv3b",
-        "name": "扩展",
-        "description": "保留基础被动，并在触发时抽 1 张。",
-        "passive": {
-          "id": "passive-b5-d-lv3b",
-          "trigger": "thirdCardPlayed",
-          "oncePerTurn": true,
-          "effects": [
-            {
-              "kind": "score",
-              "amount": 8
+              "amount": 20,
+              "when": {
+                "kind": "cardsPlayedAtLeast",
+                "count": 3
+              }
             },
             {
-              "kind": "draw",
-              "count": 1
+              "kind": "baseMult",
+              "amount": 0.2,
+              "when": {
+                "kind": "cardsPlayedAtLeast",
+                "count": 3
+              }
             }
           ],
-          "text": "严格节拍：每回合打出第 3 张牌后，本次演奏 +8 固定分。（扩展：触发时额外抽 1 张）"
+          "text": "严格节拍·质变：本回合至少打出 3 张牌时，本次演奏 +20 固定分且基础倍率 +0.2。"
         }
       }
     ],
@@ -938,41 +883,31 @@
     ],
     "lv3Options": [
       {
-        "id": "b5-e-lv3a",
-        "name": "强化",
-        "description": "提高基础被动的数值。",
+        "id": "b5-e-lv3",
+        "name": "神出鬼没·质变",
+        "description": "整场演出都可能被她突然接管。",
         "passive": {
-          "id": "passive-b5-e-lv3a",
-          "trigger": "firstBackstageLeave",
-          "oncePerTurn": true,
+          "id": "passive-b5-e-lv3",
+          "trigger": "onScoreSettlement",
           "effects": [
             {
-              "kind": "baseMult",
-              "amount": 0.3
-            }
-          ],
-          "text": "表面温柔：每回合首次有牌离开后台后，基础倍率 +0.2。（强化：效果数值提升）"
-        }
-      },
-      {
-        "id": "b5-e-lv3b",
-        "name": "扩展",
-        "description": "保留基础被动，并在触发时抽 1 张。",
-        "passive": {
-          "id": "passive-b5-e-lv3b",
-          "trigger": "firstBackstageLeave",
-          "oncePerTurn": true,
-          "effects": [
-            {
-              "kind": "baseMult",
-              "amount": 0.2
+              "kind": "score",
+              "amount": 15,
+              "when": {
+                "kind": "cardsPlayedAtLeast",
+                "count": 3
+              }
             },
             {
-              "kind": "draw",
-              "count": 1
+              "kind": "baseMult",
+              "amount": 0.2,
+              "when": {
+                "kind": "cardsPlayedAtLeast",
+                "count": 3
+              }
             }
           ],
-          "text": "表面温柔：每回合首次有牌离开后台后，基础倍率 +0.2。（扩展：触发时额外抽 1 张）"
+          "text": "神出鬼没·质变：本回合至少打出 3 张牌时，本次演奏 +15 固定分且基础倍率 +0.2。"
         }
       }
     ],

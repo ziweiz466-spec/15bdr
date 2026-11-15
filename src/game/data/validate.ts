@@ -287,6 +287,14 @@ function checkEffects(effects: unknown, path: string, issues: ValidationIssue[])
           message: `${path}[${index}] growAdjacentScore 的 amount 必须是 ≥1 的整数`,
         });
       }
+    } else if (item.kind === 'scorePerRetained') {
+      if (!isInt(item.amount) || item.amount < 1 || !isInt(item.cap) || item.cap < item.amount) {
+        issues.push({
+          level: 'error',
+          code: 'effect/amount',
+          message: `${path}[${index}] scorePerRetained 的 amount/cap 非法`,
+        });
+      }
     } else if (item.kind === 'autoPlayTopIfColor') {
       if (!COLORS.has(item.color)) {
         issues.push({ level: 'error', code: 'effect/color', message: `${path}[${index}] 颜色非法` });
@@ -508,8 +516,8 @@ export function validateContent(bundle: ContentBundle): ValidationIssue[] {
       }
     }
     if (character.lv3Options) {
-      if (character.lv3Options.length !== 2) {
-        error('character/lv3-count', `${character.id} 的 LV3 选项必须正好 2 个`);
+      if (character.lv3Options.length !== 2 && character.lv3Options.length !== 1) {
+        error('character/lv3-count', `${character.id} 的 LV3 选项必须为 1 或 2 个`);
       }
       const ids = new Set<string>();
       for (const option of character.lv3Options) {
