@@ -140,7 +140,7 @@ function renderMembers(snapshot: V2CombatSnapshot): HTMLElement {
     card.className = 'v2-member';
     const pos = document.createElement('span');
     pos.className = 'v2-member-pos';
-    pos.textContent = `${member.pos + 1} 号位`;
+    pos.textContent = `${member.pos + 1} 号位 · Lv.${member.level}`;
     const name = document.createElement('strong');
     name.textContent = member.name;
     const score = document.createElement('span');

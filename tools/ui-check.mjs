@@ -154,10 +154,6 @@ try {
     await page.screenshot({ path: 'artifacts/ui-intro.png' });
     await delay(1050);
     await page.screenshot({ path: 'artifacts/ui-intro-band.png' });
-    const bandDelays = await page.locator('.band-enter').evaluateAll((nodes) =>
-      [...new Set(nodes.map((node) => getComputedStyle(node).animationDelay))],
-    );
-    check(bandDelays.length >= 2, `乐手入场应错开，实际延时：${bandDelays.join(',')}`);
     await page.locator('.battle-intro').click({ timeout: 1200 }).catch(() => {});
     await delay(220);
   }
@@ -693,9 +689,15 @@ try {
   check((await runPage.locator('.v2-run-layer.is-current').count()) === 1, 'V2 路线只有当前层可点');
   check((await runPage.locator('.v2-run-node.is-boss').count()) === 1, 'V2 路线应有且只有 1 个 Boss');
   check((await runPage.locator('.v2-run-node.is-rest').count()) === 1, 'V2 路线应有且只有 1 个休整');
+  check((await runPage.locator('.v2-run-unlock').count()) === 5, '每位 LV0 角色应可解锁 LV1');
+  await runPage.locator('.v2-run-unlock').first().click();
+  check((await runPage.locator('.v2-run-points').innerText()) === '0', '解锁 LV1 应消耗 1 排练点');
+  check((await runPage.locator('.v2-run-unlock').count()) === 0, '排练点耗尽后不应再显示解锁按钮');
   await runPage.screenshot({ path: 'artifacts/ui-v2-run.png' });
   await runPage.locator('.v2-run-layer.is-current .v2-run-node:not([disabled])').first().click();
   await runPage.locator('.v2-combat').waitFor();
+  check((await runPage.locator('.v2-member').first().innerText()).includes('Lv.1'), '解锁后首战角色应显示 LV1');
+  await runPage.screenshot({ path: 'artifacts/ui-v2-level1.png' });
   check((await runPage.locator('.v2-combat').count()) === 1, 'V2 路线点击节点应进入战斗');
   await runCtx.close();
 

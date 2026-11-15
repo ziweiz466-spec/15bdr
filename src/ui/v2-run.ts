@@ -73,9 +73,15 @@ export function mountV2Run(root: HTMLElement): void {
       <section><h2>当前乐队</h2>${members
         .map(
           (member) =>
-            `<p class="v2-run-side-row"><span>${member.name}</span><span>${member.color === 'red' ? '红' : member.color === 'yellow' ? '黄' : '蓝'} · ${member.price} 费</span></p>`,
+            `<p class="v2-run-side-row"><span>${member.name} <em>Lv.${run.levels[member.id] ?? 0}</em></span><span>${member.color === 'red' ? '红' : member.color === 'yellow' ? '黄' : '蓝'} · ${member.price} 费</span></p>${
+              (run.levels[member.id] ?? 0) < 1 && run.points > 0
+                ? `<button class="v2-run-unlock" data-unlock="${member.id}">解锁 LV1 · 1 点</button>`
+                : ''
+            }`,
         )
         .join('')}</section>
+      <section><h2>排练点 <span class="v2-run-points">${run.points}</span></h2>
+      <p class="v2-run-side-note">精英 +1、排练室 +2、Boss +2；LV1 消耗 1 点，LV2 需累计 3 点。</p></section>
       <section><h2>卡组</h2><p class="v2-run-side-row"><span>当前</span><span>${run.deck.length} 张</span></p><p class="v2-run-side-row"><span>初始</span><span>10 张</span></p>
       <details class="v2-run-deck"><summary>查看卡组</summary>${(() => {
         const counts = new Map<string, number>();
@@ -86,6 +92,12 @@ export function mountV2Run(root: HTMLElement): void {
       })()}</details></section>
       <section><h2>本幕 Boss</h2><p class="v2-run-side-row"><span>${boss?.name ?? '未知'}</span><span>目标 ${boss?.target ?? '—'}</span></p><p class="v2-run-side-note">${boss?.text ?? ''}</p></section>
     `;
+    side.querySelectorAll<HTMLButtonElement>('[data-unlock]').forEach((button) => {
+      button.onclick = () => {
+        const id = button.dataset.unlock;
+        if (id && run.unlockLevel(id)) renderRoute();
+      };
+    });
     const main = document.createElement('div');
     main.className = 'v2-run-main';
     main.append(map, side);

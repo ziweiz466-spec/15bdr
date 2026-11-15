@@ -25,6 +25,8 @@ export class V2Run {
   result: 'won' | 'lost' | null = null;
   deck: string[] = [...V2_STARTER_DECK];
   rewardOptions: string[] = [];
+  points = 1;
+  levels: Record<string, number> = {};
 
   constructor(route: V2Route, team: string[]) {
     this.route = route;
@@ -43,7 +45,7 @@ export class V2Run {
     if (node.kind === 'warmup' || node.kind === 'battle' || node.kind === 'elite' || node.kind === 'boss') {
       this.phase = 'combat';
       const enemy = node.enemyId ? V2_ACT1_ENEMIES.find((item) => item.id === node.enemyId) : undefined;
-      this.combat = new V2Combat(`run:${this.route.seed}:${node.id}`, targetOf(node), this.deck, enemy);
+      this.combat = new V2Combat(`run:${this.route.seed}:${node.id}`, targetOf(node), this.deck, enemy, this.levels);
     } else if (node.kind === 'rest') {
       this.phase = 'rest';
     } else if (node.kind === 'shop') {
@@ -51,6 +53,14 @@ export class V2Run {
     } else {
       this.phase = 'event';
     }
+    return true;
+  }
+
+  /** 解锁角色 LV1：消耗 1 排练点。 */
+  unlockLevel(id: string): boolean {
+    if (this.points < 1 || !this.team.includes(id) || (this.levels[id] ?? 0) >= 1) return false;
+    this.points -= 1;
+    this.levels[id] = 1;
     return true;
   }
 
@@ -64,7 +74,12 @@ export class V2Run {
         return true;
       }
       if (this.combat?.status !== 'won') return false;
+      const kind = this.currentNode?.kind;
+      if (kind === 'elite') this.points += 1;
+      if (kind === 'boss') this.points += 2;
     }
+    if (this.phase === 'rest') this.points += 2;
+    if (this.phase === 'event') this.points += 1;
     const node = this.currentNode;
     if (node?.kind === 'boss') {
       this.result = 'won';

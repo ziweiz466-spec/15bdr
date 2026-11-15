@@ -87,24 +87,88 @@ export class V2Combat {
   toBackstage = false;
   nextRedToTop = false;
   log: string[] = [];
+  private tomoriDiscarded = false;
+  private soyoBuried = false;
+  private ranaTriggered = false;
+  private anonSettled = false;
 
   constructor(
     seed: number | string = 1,
     target = 420,
     deck: readonly string[] = V2_STARTER_DECK,
     readonly enemy?: V2Enemy,
+    levels: Partial<Record<string, number>> = {},
   ) {
     this.rng = createRng(seed);
     this.target = target;
     this.members = MYGO_ORDER.map((id, pos) => {
       const entry = V2_ROSTER.find((item) => item.id === id);
       if (!entry) throw new Error(`缺少角色 ${id}`);
-      return { id, name: entry.name, pos, base: memberBase(entry.price), mult: 1, level: 0 };
+      return { id, name: entry.name, pos, base: memberBase(entry.price), mult: 1, level: levels[id] ?? 0 };
     });
     for (const cardId of deck) this.addToDeck(cardId);
     this.draw = this.rng.shuffle(this.draw);
     this.drawCards(this.handSize());
+    this.tomoriStart();
     this.log.push('演出开始：6 回合内达到目标分。');
+  }
+
+  private memberLevel(id: string): number {
+    return this.members.find((member) => member.id === id)?.level ?? 0;
+  }
+
+  /** 高松灯 LV1：回合开始时若手中没有鹅卵石，生成 1 张。 */
+  private tomoriStart(): void {
+    if (this.memberLevel('v2-tomori') < 1) return;
+    if (this.hand.some((uid) => this.cards[uid] === 'v2-pebble')) return;
+    this.addToHand(this.makeToken('v2-pebble'));
+    this.log.push('灯的宝物箱：生成 1 张【鹅卵石】。');
+  }
+
+  /** 高松灯 LV1：每回合首次弃牌后再生成 1 张鹅卵石。 */
+  private tomoriAfterDiscard(): void {
+    if (this.memberLevel('v2-tomori') < 1 || this.tomoriDiscarded) return;
+    this.tomoriDiscarded = true;
+    this.addToHand(this.makeToken('v2-pebble'));
+    this.log.push('灯的宝物箱：弃牌后生成 1 张【鹅卵石】。');
+  }
+
+  /** 长崎素世 LV1：每回合首次埋入后台底部时，抽 1 张并令素世本战基础分 +2。 */
+  private soyoAfterBury(): void {
+    if (this.memberLevel('v2-soyo') < 1 || this.soyoBuried) return;
+    this.soyoBuried = true;
+    this.drawCards(1);
+    const soyo = this.members.find((member) => member.id === 'v2-soyo');
+    if (soyo) soyo.base += 2;
+    this.log.push('素世的表面温柔：抽 1 张，素世本战基础分 +2。');
+  }
+
+  /** 千早爱音 LV1：第一次结算时若在 3 号位，左右相邻基础分 +2，本次演奏倍率 +0.15。 */
+  private anonSettlement(): void {
+    if (this.memberLevel('v2-anon') < 1 || this.anonSettled) return;
+    const anon = this.members.find((member) => member.id === 'v2-anon');
+    if (anon?.pos !== 2) return;
+    this.anonSettled = true;
+    for (const member of this.members) {
+      if (Math.abs(member.pos - anon.pos) === 1) member.base += 2;
+    }
+    this.roundMult += 0.15;
+    this.log.push('爱音的 C 位：相邻角色本战基础分 +2，本次演奏倍率 +0.15。');
+  }
+
+  /** 要乐奈 LV1：每回合首次打出红牌后，若抽牌堆顶是红牌，免费打出。 */
+  private ranaFollowUp(): void {
+    if (this.memberLevel('v2-rana') < 1 || this.ranaTriggered) return;
+    this.ranaTriggered = true;
+    const top = this.draw[0];
+    if (!top) return;
+    const def = this.def(top);
+    if (def.color !== 'red' || def.backstageCost || this.requiredChoices(top) > 0) return;
+    if (this.hand.length >= V2_HAND_LIMIT) return;
+    this.draw.shift();
+    this.hand.push(top);
+    this.log.push('乐奈的神出鬼没：免费打出牌堆顶的红牌。');
+    this.play(top);
   }
 
   private addToDeck(cardId: string): void {
@@ -216,6 +280,7 @@ export class V2Combat {
           if (index < 0) continue;
           this.hand.splice(index, 1);
           this.discard.push(uid);
+          this.tomoriAfterDiscard();
           if (effect.bonusIfToken && this.cards[uid] === effect.bonusIfToken.cardId) {
             this.roundFlat += effect.bonusIfToken.amount;
             this.log.push(`弃置${this.def(uid).name}，额外 +${effect.bonusIfToken.amount}。`);
@@ -363,6 +428,7 @@ export class V2Combat {
     } else {
       this.backstage.push(uid);
       this.log.push(`${this.def(uid).name} 埋入后台底部。`);
+      this.soyoAfterBury();
     }
   }
 
@@ -424,6 +490,12 @@ export class V2Combat {
       this.discard.push(uid);
     }
 
+    if (this.memberLevel('v2-taki') >= 1 && this.playsThisRound === 3) {
+      this.roundFlat += 12;
+      this.log.push('立希的严格节拍：第 3 张牌额外 +12 固定分。');
+    }
+    if (def.color === 'red') this.ranaFollowUp();
+
     const preview = this.previewScore();
     if (this.total + preview >= this.target) {
       this.total += preview;
@@ -439,6 +511,7 @@ export class V2Combat {
 
   endRound(): void {
     if (this.status !== 'playing') return;
+    this.anonSettlement();
     let score = this.previewScore();
     const enemy = this.enemy?.id;
     if (enemy === 'v2-e-capybara' && this.round === 1) {
@@ -483,7 +556,11 @@ export class V2Combat {
     this.prevColor = null;
     this.colorsThisRound = new Set();
     this.nextRedToTop = false;
+    this.tomoriDiscarded = false;
+    this.soyoBuried = false;
+    this.ranaTriggered = false;
     this.drawCards(Math.max(0, this.handSize() - this.hand.length));
+    this.tomoriStart();
     this.log.push(`第 ${this.round} 回合开始。`);
   }
 

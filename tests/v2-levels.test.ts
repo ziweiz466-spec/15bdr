@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest';
+import { V2Combat } from '../src/game/v2/combat';
+import { createV2Route } from '../src/game/v2/route';
+import { V2Run } from '../src/game/v2/run';
+
+function playable(combat: V2Combat): string | undefined {
+  return combat
+    .snapshot()
+    .hand.find((card) => (card.def.backstageCost ?? 0) === 0 && combat.requiredChoices(card.uid) === 0)?.uid;
+}
+
+describe('MyGO LV1 被动', () => {
+  it('灯在回合开始生成鹅卵石', () => {
+    const combat = new V2Combat(7, 420, undefined, undefined, { 'v2-tomori': 1 });
+    const hand = combat.snapshot().hand.map((card) => card.def.id);
+    expect(hand.filter((id) => id === 'v2-pebble').length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('爱音在 3 号位首次结算时强化相邻角色', () => {
+    const combat = new V2Combat(3, 420, undefined, undefined, { 'v2-anon': 1 });
+    const anon = combat.members.find((member) => member.id === 'v2-anon')!;
+    const soyo = combat.members.find((member) => member.id === 'v2-soyo')!;
+    anon.pos = 2;
+    soyo.pos = 1;
+    const before = new Map(combat.members.map((member) => [member.id, member.base]));
+    combat.endRound();
+    for (const member of combat.members) {
+      const gain = Math.abs(member.pos - 2) === 1 ? 2 : 0;
+      expect(member.base).toBe((before.get(member.id) ?? 0) + gain);
+    }
+  });
+
+  it('立希第 3 张牌额外 +12 固定分', () => {
+    const plain = new V2Combat(11, 420);
+    const withTaki = new V2Combat(11, 420, undefined, undefined, { 'v2-taki': 1 });
+    for (let i = 0; i < 3; i += 1) {
+      const a = playable(plain);
+      const b = playable(withTaki);
+      expect(a).toBeDefined();
+      expect(b).toBeDefined();
+      expect(plain.play(a!)).toMatchObject({ ok: true });
+      expect(withTaki.play(b!)).toMatchObject({ ok: true });
+    }
+    expect(withTaki.snapshot().roundFlat - plain.snapshot().roundFlat).toBe(12);
+  });
+});
+
+describe('V2Run 排练点', () => {
+  it('花费 1 点解锁 LV1，并带入战斗', () => {
+    const run = new V2Run(createV2Route('5'), ['v2-tomori', 'v2-anon', 'v2-soyo', 'v2-taki', 'v2-rana']);
+    expect(run.points).toBe(1);
+    expect(run.unlockLevel('v2-tomori')).toBe(true);
+    expect(run.points).toBe(0);
+    expect(run.levels['v2-tomori']).toBe(1);
+    expect(run.unlockLevel('v2-anon')).toBe(false);
+    const first = run.route.layers[0]![0]!;
+    expect(run.enter(first.id)).toBe(true);
+    const tomori = run.combat?.snapshot().members.find((member) => member.id === 'v2-tomori');
+    expect(tomori?.level).toBe(1);
+  });
+});
