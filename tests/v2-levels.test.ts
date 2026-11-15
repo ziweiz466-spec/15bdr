@@ -58,6 +58,30 @@ describe('MyGO LV1 被动', () => {
   });
 });
 
+describe('V2 三选一与卡牌', () => {
+  it('累计 3 点后爱音可开启 LV2 三选一并加入卡组', () => {
+    const run = new V2Run(createV2Route('9'), ['v2-tomori', 'v2-anon', 'v2-soyo', 'v2-taki', 'v2-rana']);
+    run.earnedPoints = 3;
+    expect(run.canOfferLv2('v2-anon')).toBe(true);
+    expect(run.offerLv2('v2-anon')).toBe(true);
+    expect(run.pendingLv2?.options.length).toBe(3);
+    const before = run.deck.length;
+    expect(run.chooseLv2(run.pendingLv2!.options[0]!)).toBe(true);
+    expect(run.levels['v2-anon']).toBe(2);
+    expect(run.deck.length).toBe(before + 1);
+  });
+
+  it('C 位宣言给 3 号位 +4，并在爱音居中时 +0.25 倍率', () => {
+    const combat = new V2Combat(2, 420, ['v2-anon-lv2-declare'], undefined, { 'v2-anon': 1 });
+    expect(combat.swapPositions('v2-anon', 1)).toBe(true);
+    const anon = combat.members.find((member) => member.id === 'v2-anon')!;
+    const beforeBase = anon.base;
+    expect(combat.play(combat.hand[0]!)).toMatchObject({ ok: true });
+    expect(anon.base).toBe(beforeBase + 4);
+    expect(combat.roundMult).toBeCloseTo(1.25);
+  });
+});
+
 describe('V2Run 排练点', () => {
   it('花费 1 点解锁 LV1，并带入战斗', () => {
     const run = new V2Run(createV2Route('5'), ['v2-tomori', 'v2-anon', 'v2-soyo', 'v2-taki', 'v2-rana']);

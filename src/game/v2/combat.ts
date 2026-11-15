@@ -91,6 +91,7 @@ export class V2Combat {
   private soyoBuried = false;
   private ranaTriggered = false;
   private anonSettled = false;
+  private currentCardId = '';
 
   constructor(
     seed: number | string = 1,
@@ -253,11 +254,12 @@ export class V2Combat {
   }
 
   private playCondition(
-    when: 'first' | 'third' | 'thirdPlus' | 'pos3' | 'prevDifferent' | 'prevYellow' | 'allThreeColors',
+    when: 'first' | 'notFirst' | 'third' | 'thirdPlus' | 'pos3' | 'prevDifferent' | 'prevYellow' | 'allThreeColors',
     owner: string | undefined,
     cardColor: string,
   ): boolean {
     if (when === 'first') return this.currentPlayIndex() === 0;
+    if (when === 'notFirst') return this.currentPlayIndex() !== 0;
     if (when === 'third') return this.currentPlayIndex() === 2;
     if (when === 'thirdPlus') return this.currentPlayIndex() >= 2;
     if (when === 'prevDifferent') return this.prevColor !== null && this.prevColor !== cardColor;
@@ -350,7 +352,19 @@ export class V2Combat {
             ? member
             : effect.target === 'left'
               ? this.members.find((item) => item.pos === member.pos - 1)
-              : this.members.find((item) => item.pos === (effect.target === 'pos1' ? 0 : effect.target === 'pos3' ? 2 : 4));
+              : this.members.find(
+                  (item) =>
+                    item.pos ===
+                    (effect.target === 'pos1'
+                      ? 0
+                      : effect.target === 'pos2'
+                        ? 1
+                        : effect.target === 'pos3'
+                          ? 2
+                          : effect.target === 'pos4'
+                            ? 3
+                            : 4),
+                );
         if (!target) break;
         target.base += effect.amount;
         this.log.push(`${target.name} 本战基础分 +${effect.amount}。`);
@@ -393,6 +407,12 @@ export class V2Combat {
       case 'buffAllCopies':
         this.cardFlatBonus[effect.cardId] = (this.cardFlatBonus[effect.cardId] ?? 0) + effect.amount;
         this.log.push(`所有【${V2_CARDS[effect.cardId]?.name ?? effect.cardId}】固定分 +${effect.amount}。`);
+        break;
+      case 'buffSelf':
+        if (this.currentCardId) {
+          this.buffs[this.currentCardId] = (this.buffs[this.currentCardId] ?? 0) + effect.amount;
+          this.log.push(`此牌固定分 +${effect.amount}。`);
+        }
         break;
       case 'flatPerRetained': {
         const retained = this.hand.filter((uid) => this.def(uid).retain).length;
@@ -484,7 +504,9 @@ export class V2Combat {
     this.toBackstage = false;
     this.colorsThisRound.add(def.color);
     const queue = validChoices.slice();
+    this.currentCardId = def.id;
     for (const effect of def.effects) this.applyEffect(effect, def.owner, queue, def.color);
+    this.currentCardId = '';
     this.prevColor = def.color;
     this.playsThisRound += 1;
 

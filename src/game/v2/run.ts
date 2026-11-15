@@ -2,8 +2,9 @@
 import { createRng } from '../../core/rng';
 import { V2Combat } from './combat';
 import { V2_STARTER_DECK } from './combat-cards';
-import { V2_ACT1_ENEMIES } from './enemies';
+import { V2_ANON_LV2_CHOICES } from './lv2-anon';
 import { V2_GENERIC_IDS } from './generic-cards';
+import { V2_ACT1_ENEMIES } from './enemies';
 import { routeNode, type V2Route, type V2RouteNode } from './route';
 
 export type V2RunPhase = 'route' | 'combat' | 'event' | 'shop' | 'rest' | 'reward' | 'result';
@@ -26,7 +27,9 @@ export class V2Run {
   deck: string[] = [...V2_STARTER_DECK];
   rewardOptions: string[] = [];
   points = 1;
+  earnedPoints = 1;
   levels: Record<string, number> = {};
+  pendingLv2: { memberId: string; options: string[] } | null = null;
 
   constructor(route: V2Route, team: string[]) {
     this.route = route;
@@ -64,6 +67,36 @@ export class V2Run {
     return true;
   }
 
+  /** 该角色是否已有可用的 LV2 专属池。 */
+  private lv2Pool(id: string): string[] | null {
+    return id === 'v2-anon' ? V2_ANON_LV2_CHOICES : null;
+  }
+
+  canOfferLv2(id: string): boolean {
+    if (this.pendingLv2) return false;
+    if (!this.team.includes(id) || (this.levels[id] ?? 0) >= 2) return false;
+    if (this.earnedPoints < 3) return false;
+    return Boolean(this.lv2Pool(id));
+  }
+
+  /** 累计 3 点后开启 LV2 三选一。 */
+  offerLv2(id: string): boolean {
+    if (!this.canOfferLv2(id)) return false;
+    const pool = this.lv2Pool(id);
+    if (!pool) return false;
+    const options = createRng(`lv2:${this.route.seed}:${id}:${this.layer}`).shuffle(pool).slice(0, 3);
+    this.pendingLv2 = { memberId: id, options };
+    return true;
+  }
+
+  chooseLv2(cardId: string): boolean {
+    if (!this.pendingLv2 || !this.pendingLv2.options.includes(cardId)) return false;
+    this.levels[this.pendingLv2.memberId] = 2;
+    this.deck.push(cardId);
+    this.pendingLv2 = null;
+    return true;
+  }
+
   /** 战斗结束/事件离开后推进到下一层；普通战胜利先进入选牌。 */
   finishNode(): boolean {
     if (this.phase === 'result') return false;
@@ -80,9 +113,17 @@ export class V2Run {
       const kind = this.currentNode?.kind;
       if (kind === 'elite') this.points += 1;
       if (kind === 'boss') this.points += 2;
+      if (kind === 'elite') this.earnedPoints += 1;
+      if (kind === 'boss') this.earnedPoints += 2;
     }
-    if (this.phase === 'rest') this.points += 2;
-    if (this.phase === 'event') this.points += 1;
+    if (this.phase === 'rest') {
+      this.points += 2;
+      this.earnedPoints += 2;
+    }
+    if (this.phase === 'event') {
+      this.points += 1;
+      this.earnedPoints += 1;
+    }
     const node = this.currentNode;
     if (node?.kind === 'boss') {
       this.result = 'won';

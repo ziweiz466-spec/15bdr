@@ -704,6 +704,17 @@ try {
   check((await runPage.locator('.v2-combat').count()) === 1, 'V2 路线点击节点应进入战斗');
   await runCtx.close();
 
+  const lv2Ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const lv2Page = await lv2Ctx.newPage();
+  await lv2Page.goto(`${URL}?v2=run&seed=1&points=3`, { waitUntil: 'networkidle' });
+  await lv2Page.locator('[data-lv2="v2-anon"]').click();
+  await lv2Page.locator('.v2-run-panel').waitFor();
+  check((await lv2Page.locator('.v2-run-panel .v2-reward-card').count()) === 3, '爱音 LV2 应三选一');
+  await lv2Page.screenshot({ path: 'artifacts/ui-v2-lv2.png' });
+  await lv2Page.locator('.v2-run-panel .v2-reward-card').first().click();
+  check((await lv2Page.locator('.v2-run-side-row', { hasText: '千早爱音' }).innerText()).includes('Lv.2'), '选择后爱音应显示 Lv.2');
+  await lv2Ctx.close();
+
   const entryCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const entryPage = await entryCtx.newPage();
   await entryPage.goto(URL, { waitUntil: 'networkidle' });

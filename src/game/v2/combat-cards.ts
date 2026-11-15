@@ -15,15 +15,16 @@ export type V2Effect =
   | { kind: 'retrieveTop' }
   | { kind: 'consumeBackstage'; amount: number }
   | { kind: 'generate'; cardId: string; amount: number }
-  | { kind: 'base'; target: 'self' | 'left' | 'pos1' | 'pos3' | 'pos5'; amount: number }
+  | { kind: 'base'; target: 'self' | 'left' | 'pos1' | 'pos2' | 'pos3' | 'pos4' | 'pos5'; amount: number }
   | { kind: 'morale'; amount: number }
   | { kind: 'doubleMorale' }
-  | { kind: 'conditional'; when: 'first' | 'third' | 'thirdPlus' | 'pos3' | 'prevDifferent' | 'prevYellow' | 'allThreeColors'; effect: V2Effect }
+  | { kind: 'conditional'; when: 'first' | 'notFirst' | 'third' | 'thirdPlus' | 'pos3' | 'prevDifferent' | 'prevYellow' | 'allThreeColors'; effect: V2Effect }
   | { kind: 'returnNextRed' }
   | { kind: 'toBackstage' }
   | { kind: 'buffTop'; amount: number }
   | { kind: 'buffHandColor'; color: V2Color; amount: number }
   | { kind: 'buffAllCopies'; cardId: string; amount: number }
+  | { kind: 'buffSelf'; amount: number }
   | { kind: 'flatPerRetained'; base: number; per: number }
   | { kind: 'flatPerBackstage'; base: number; per: number }
   | { kind: 'flatPerPos3Base'; base: number; factor: number }

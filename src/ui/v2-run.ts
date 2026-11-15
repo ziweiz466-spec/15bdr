@@ -21,6 +21,8 @@ export function mountV2Run(root: HTMLElement): void {
   const params = new URLSearchParams(location.search);
   const seed = params.get('seed') ?? '1';
   const run = new V2Run(createV2Route(seed), ['v2-tomori', 'v2-anon', 'v2-soyo', 'v2-taki', 'v2-rana']);
+  const points = Number(params.get('points') ?? '0');
+  if (Number.isFinite(points) && points > 0) run.earnedPoints = points;
 
   const renderRoute = (): void => {
     root.innerHTML = '';
@@ -53,7 +55,7 @@ export function mountV2Run(root: HTMLElement): void {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = `v2-run-node is-${node.kind}`;
-        button.disabled = index !== run.layer || run.phase !== 'route';
+        button.disabled = index !== run.layer || run.phase !== 'route' || Boolean(run.pendingLv2);
         button.innerHTML = `<strong>${NODE_LABEL[node.kind]}</strong><span>${enemy?.name ?? (node.kind === 'rest' ? '排练室' : node.kind === 'shop' ? '街角唱片行' : '巡演途中')}</span>`;
         button.onclick = () => enter(node);
         row.append(button);
@@ -77,6 +79,10 @@ export function mountV2Run(root: HTMLElement): void {
               (run.levels[member.id] ?? 0) < 1 && run.points > 0
                 ? `<button class="v2-run-unlock" data-unlock="${member.id}">解锁 LV1 · 1 点</button>`
                 : ''
+            }${
+              run.canOfferLv2(member.id)
+                ? `<button class="v2-run-unlock" data-lv2="${member.id}">解锁 LV2 · 三选一</button>`
+                : ''
             }`,
         )
         .join('')}</section>
@@ -98,10 +104,43 @@ export function mountV2Run(root: HTMLElement): void {
         if (id && run.unlockLevel(id)) renderRoute();
       };
     });
+    side.querySelectorAll<HTMLButtonElement>('[data-lv2]').forEach((button) => {
+      button.onclick = () => {
+        const id = button.dataset.lv2;
+        if (id && run.offerLv2(id)) renderRoute();
+      };
+    });
     const main = document.createElement('div');
     main.className = 'v2-run-main';
     main.append(map, side);
     view.append(main);
+
+    if (run.pendingLv2) {
+      const member = V2_ROSTER.find((entry) => entry.id === run.pendingLv2?.memberId);
+      const panel = document.createElement('section');
+      panel.className = 'v2-run-panel';
+      const title = document.createElement('h2');
+      title.textContent = `${member?.name ?? '角色'} 的 LV2 专属卡`;
+      const note = document.createElement('p');
+      note.textContent = '从三张中选一张加入本局卡组；LV2 专属只在本局生效。';
+      const list = document.createElement('div');
+      list.className = 'v2-reward-list';
+      for (const id of run.pendingLv2.options) {
+        const def = V2_ALL_CARDS[id];
+        if (!def) continue;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = `v2-reward-card is-${def.color}`;
+        button.innerHTML = `<strong>${def.name}</strong><span>${def.text}</span>`;
+        button.onclick = () => {
+          run.chooseLv2(id);
+          renderRoute();
+        };
+        list.append(button);
+      }
+      panel.append(title, note, list);
+      view.insertBefore(panel, main);
+    }
 
     if (run.phase === 'reward') {
       const panel = document.createElement('section');
