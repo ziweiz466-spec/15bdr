@@ -48,6 +48,21 @@ describe('V2 战斗核心', () => {
     expect(combat.discard).toContain(pebble);
   });
 
+  it('优雅的礼仪给左侧相邻的千早爱音 +2 基础分', () => {
+    const combat = new V2Combat(1);
+    const uid = put(combat, 'v2-soyo-manner', 'x1');
+    combat.play(uid);
+    expect(combat.members[1]!.base).toBe(10);
+    expect(combat.members[0]!.base).toBe(10);
+  });
+
+  it('社交名片的 3 号位条件不满足时不加基础分', () => {
+    const combat = new V2Combat(1);
+    const uid = put(combat, 'v2-anon-card', 'x1');
+    combat.play(uid);
+    expect(combat.members.map((member) => member.base)).toEqual([10, 8, 9, 10, 11]);
+  });
+
   it('贴心茶点把牌埋到后台底部并抽 1', () => {
     const combat = new V2Combat(1);
     const tea = put(combat, 'v2-soyo-tea', 'x1');
