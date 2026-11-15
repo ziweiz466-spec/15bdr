@@ -509,14 +509,12 @@ try {
   const eventPage = await eventContext.newPage();
   await eventPage.goto(URL + '?scene=event');
   await eventPage.locator('.event-screen').waitFor();
-  await eventPage.getByRole('button', { name: '专业指导' }).click();
+  await eventPage.getByRole('button', { name: /接受挑战/ }).click();
   await eventPage.locator('.exp-panel').waitFor();
   await delay(200);
   await eventPage.locator('.exp-plus').nth(0).click();
   await delay(120);
-  await eventPage.locator('.exp-plus').nth(1).click();
-  await delay(120);
-  check((await eventPage.locator('.exp-head').innerText()).includes('0'), '两点经验应分配完');
+  check((await eventPage.locator('.exp-head').innerText()).includes('0'), '一点经验应分配完');
   await eventPage.screenshot({ path: 'artifacts/ui-event-exp.png' });
   await eventPage.getByRole('button', { name: '完成分配' }).click();
   await eventPage.locator('.event-result').waitFor();

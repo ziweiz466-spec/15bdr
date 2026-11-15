@@ -1,250 +1,125 @@
 [
   {
-    "id": "event-street-show",
-    "title": "街头临时演出",
-    "tag": "金币收益",
-    "text": "一处热闹的街头广场正在举办活动，主办方邀请你们临时登台演出。",
+    "id": "event-glitter-box",
+    "title": "路边捡到亮晶晶",
+    "tag": "意外之财",
+    "text": "练习室走廊的角落躺着一只落灰的旧盒子，锁扣已经松了。",
+    "options": [
+      {
+        "id": "open",
+        "label": "花 30 金币打开",
+        "text": "从盒中挑 1 张稀有通用卡加入卡组。",
+        "cost": 30,
+        "effects": [{ "kind": "addCard", "pool": "rare", "choices": 1 }]
+      },
+      {
+        "id": "leave",
+        "label": "直接离开",
+        "text": "把盒子交给失物招领，获得 15 金币谢礼。",
+        "effects": [{ "kind": "gold", "amount": 15 }]
+      }
+    ]
+  },
+  {
+    "id": "event-street-encore",
+    "title": "街头临时加演",
+    "tag": "排练点",
+    "text": "路边乐队临时缺人，观众已经开始起哄，主办方塞来 40 金币。",
     "options": [
       {
         "id": "accept",
-        "label": "接受邀请",
-        "text": "获得 40 金币。",
-        "effects": [
-          {
-            "kind": "gold",
-            "amount": 40
-          }
-        ]
+        "label": "接受挑战（40 金币）",
+        "text": "获得 1 点排练点。",
+        "cost": 40,
+        "effects": [{ "kind": "grantExp", "amount": 1 }]
       },
       {
         "id": "decline",
-        "label": "婉拒邀请",
-        "text": "无额外效果，离开事件。",
+        "label": "婉拒离开",
+        "text": "无事发生。",
         "effects": []
       }
     ]
   },
   {
-    "id": "event-instrument-shop",
-    "title": "乐器店打折",
-    "tag": "卡组调整",
-    "text": "一家乐器店正在清理库存，店主愿意给你们提供一次特别优惠。",
-    "options": [
-      {
-        "id": "buy",
-        "label": "购买乐谱",
-        "text": "花费 25 金币，从 3 张随机卡牌中选择 1 张加入卡组。",
-        "cost": 25,
-        "effects": [
-          {
-            "kind": "addCard",
-            "choices": 3,
-            "pool": "common"
-          }
-        ]
-      },
-      {
-        "id": "decline",
-        "label": "不购买",
-        "text": "无额外效果，离开事件。",
-        "effects": []
-      }
-    ]
-  },
-  {
-    "id": "event-training",
-    "title": "临时特训",
-    "tag": "角色成长",
-    "text": "距离下一场演出还有一些时间，队员们决定利用这段时间进行集中训练。",
-    "options": [
-      {
-        "id": "focus",
-        "label": "重点训练",
-        "text": "选择一名角色，获得 1 点经验。",
-        "effects": [
-          {
-            "kind": "grantExp",
-            "amount": 1
-          }
-        ]
-      },
-      {
-        "id": "group",
-        "label": "专业指导",
-        "text": "花费 20 金币，获得 2 点经验，并自行分配给角色。",
-        "cost": 20,
-        "effects": [
-          {
-            "kind": "grantExp",
-            "amount": 2
-          }
-        ]
-      }
-    ]
-  },
-  {
-    "id": "event-shady-offer",
-    "title": "可疑的演出邀约",
-    "tag": "风险收益",
-    "text": "一名陌生的演出经纪人主动找上你们，声称有一场报酬丰厚的临时演出。",
-    "options": [
-      {
-        "id": "accept",
-        "label": "接受邀约",
-        "text": "花费 15 金币，获得 60 金币。",
-        "cost": 15,
-        "effects": [
-          {
-            "kind": "gold",
-            "amount": 60
-          }
-        ]
-      },
-      {
-        "id": "decline",
-        "label": "拒绝邀约",
-        "text": "无额外效果，离开事件。",
-        "effects": []
-      }
-    ]
-  },
-  {
-    "id": "event-old-scores",
-    "title": "旧乐谱整理",
+    "id": "event-secondhand-gear",
+    "title": "二手器材行清仓",
     "tag": "卡组精简",
-    "text": "你们在整理旧物时，发现了一批已经很少使用的乐谱。",
-    "options": [
-      {
-        "id": "tidy",
-        "label": "整理乐谱",
-        "text": "选择移除卡组中的 1 张牌，不消耗金币。",
-        "effects": [
-          {
-            "kind": "removeCard"
-          }
-        ]
-      },
-      {
-        "id": "keep",
-        "label": "保留原样",
-        "text": "无额外效果，离开事件。",
-        "effects": []
-      }
-    ]
-  },
-  {
-    "id": "event-pedal-market",
-    "title": "二手效果器",
-    "tag": "卡组调整",
-    "text": "演出前，你在旧货市场看到一个成色不错的效果器。摊主说可以试，也可以直接卖你个“能用的”。",
+    "text": "老板正准备把积灰的二手杂牌货甩卖，也愿意回收旧器材。",
     "options": [
       {
         "id": "buy",
-        "label": "买下效果器",
-        "text": "花费 35 金币，从三张罕见卡中选择一张加入卡组。",
+        "label": "花 35 金币清一件",
+        "text": "从卡组移除 1 张牌。",
         "cost": 35,
-        "effects": [
-          {
-            "kind": "addCard",
-            "choices": 3,
-            "pool": "rare"
-          }
-        ]
+        "effects": [{ "kind": "removeCard" }]
       },
       {
-        "id": "browse",
-        "label": "只逛逛",
-        "text": "不花钱，离开。",
+        "id": "sell",
+        "label": "卖掉 1 张基础演奏",
+        "text": "获得 30 金币，并移除该牌。",
+        "effects": [{ "kind": "gold", "amount": 30 }, { "kind": "removeCard" }]
+      }
+    ]
+  },
+  {
+    "id": "event-vending-machine",
+    "title": "自动贩卖机的奇迹",
+    "tag": "补给",
+    "text": "投币后机器咔哒响个不停，似乎卡住了一罐限定饮料。",
+    "options": [
+      {
+        "id": "shake",
+        "label": "使劲拍两下（10 金币）",
+        "text": "获得 1 张普通通用卡。",
+        "cost": 10,
+        "effects": [{ "kind": "addCard", "pool": "common", "choices": 1 }]
+      },
+      {
+        "id": "drink",
+        "label": "只买一罐饮料",
+        "text": "获得 10 金币，继续赶路。",
+        "effects": [{ "kind": "gold", "amount": 10 }]
+      }
+    ]
+  },
+  {
+    "id": "event-anonymous-note",
+    "title": "排练室的匿名便签",
+    "tag": "前辈笔记",
+    "text": "谱架上贴着一张前辈留下的调音笔记，字迹已经有些模糊。",
+    "options": [
+      {
+        "id": "study",
+        "label": "带走学习",
+        "text": "获得 1 张普通或罕见通用卡。",
+        "effects": [{ "kind": "addCard", "pool": "common", "choices": 1 }]
+      },
+      {
+        "id": "leave",
+        "label": "留在原地",
+        "text": "无事发生。",
         "effects": []
       }
     ]
   },
   {
-    "id": "event-late-jam",
-    "title": "深夜合奏",
-    "tag": "角色成长",
-    "text": "排练室还亮着灯。有人提议再合一遍，也有人只想早点回去睡觉。",
+    "id": "event-rainy-livehouse",
+    "title": "天降大雨的 Livehouse",
+    "tag": "临时收入",
+    "text": "暴雨把路人全赶进了你们的地下室，今晚的观众比平时多了一倍。",
     "options": [
       {
-        "id": "jam",
-        "label": "再合一遍",
-        "text": "获得 1 点经验，自行分配。",
-        "effects": [
-          {
-            "kind": "grantExp",
-            "amount": 1
-          }
-        ]
+        "id": "encore",
+        "label": "加演一首燃曲",
+        "text": "获得 45 金币。",
+        "effects": [{ "kind": "gold", "amount": 45 }]
       },
       {
         "id": "rest",
-        "label": "回去休息",
-        "text": "获得 25 金币（省下的场地费）。",
-        "effects": [
-          {
-            "kind": "gold",
-            "amount": 25
-          }
-        ]
-      }
-    ]
-  },
-  {
-    "id": "event-studio-shift",
-    "title": "录音棚时薪",
-    "tag": "卡组调整",
-    "text": "录音棚老板问你们要不要帮忙收拾设备：要么拿钱，要么把一段没用的旧伴奏从编曲里删掉。",
-    "options": [
-      {
-        "id": "cash",
-        "label": "拿钱走人",
-        "text": "获得 30 金币。",
-        "effects": [
-          {
-            "kind": "gold",
-            "amount": 30
-          }
-        ]
-      },
-      {
-        "id": "clean",
-        "label": "整理编曲",
-        "text": "从卡组移除一张卡牌。",
-        "effects": [
-          {
-            "kind": "removeCard"
-          }
-        ]
-      }
-    ]
-  },
-  {
-    "id": "event-stand-in",
-    "title": "临时替补",
-    "tag": "角色成长",
-    "text": "隔壁乐队的主唱临时来不了，问你们有没有人愿意顶一场。",
-    "options": [
-      {
-        "id": "fill",
-        "label": "顶上",
-        "text": "获得 2 点经验，自行分配。",
-        "effects": [
-          {
-            "kind": "grantExp",
-            "amount": 2
-          }
-        ]
-      },
-      {
-        "id": "decline",
-        "label": "婉拒",
-        "text": "获得 20 金币（对方给的谢礼）。",
-        "effects": [
-          {
-            "kind": "gold",
-            "amount": 20
-          }
-        ]
+        "label": "安静避雨整备",
+        "text": "从卡组移除 1 张牌。",
+        "effects": [{ "kind": "removeCard" }]
       }
     ]
   }

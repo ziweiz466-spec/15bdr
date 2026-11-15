@@ -323,7 +323,7 @@ export function mountApp(container: HTMLElement): void {
     run.phase = 'event';
     run.layer = 3;
     run.event = {
-      defId: 'event-old-scores',
+      defId: 'event-secondhand-gear',
       stage: 'pickRemove',
       optionId: 'remove',
       cardChoices: [],
@@ -365,7 +365,7 @@ export function mountApp(container: HTMLElement): void {
 
   if (scene === 'event') {
     run = createRun({ seed: 6, bandId: 'b1' });
-    run.gold = 30;
+    run.gold = 60;
     run.phase = 'event';
     startEvent(run, {
       id: 'event',
@@ -373,7 +373,7 @@ export function mountApp(container: HTMLElement): void {
       column: 0,
       kind: 'event',
       enemyId: '',
-      eventId: 'event-training',
+      eventId: 'event-street-encore',
       next: [],
     });
     renderEvent();
