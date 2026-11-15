@@ -197,7 +197,10 @@ function rollRelic(run: RunState): string | null {
 
 function rollRewardOptions(run: RunState, kind: 'normal' | 'elite'): string[] {
   const rng = createRng((run.seed + (run.layer + 1) * 7919 + 17) >>> 0);
-  let source = kind === 'elite' ? rarePool : commonPool;
+  const unlocked = (run.unlockedRareCardIds ?? [])
+    .map((id) => content.cards.find((card) => card.id === id))
+    .filter((card): card is (typeof content.cards)[number] => Boolean(card));
+  let source = kind === 'elite' ? [...rarePool, ...unlocked] : commonPool;
   if (kind === 'elite' && legendaryPool.length > 0 && rng.next() < 0.15) {
     source = legendaryPool;
   }
@@ -305,6 +308,10 @@ export function chooseLv3Option(run: RunState, optionId: string): { ok: boolean;
     return { ok: false, error: '这个升级不属于该角色' };
   }
   run.lv3Chosen[pending.characterId] = optionId;
+  const rares = char.lv3Cards ?? [];
+  if (rares.length > 0) {
+    run.unlockedRareCardIds = [...new Set([...(run.unlockedRareCardIds ?? []), ...rares])];
+  }
   finishLevelChoice(run);
   return { ok: true };
 }

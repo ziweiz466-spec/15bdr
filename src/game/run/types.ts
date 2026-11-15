@@ -70,6 +70,8 @@ export interface RunState {
   lv2Chosen: string[];
   /** 角色 id → 已选 LV3 选项 id。 */
   lv3Chosen: Record<string, string>;
+  /** 已解锁、进入本局稀有奖励池的专属卡（LV3 后）。 */
+  unlockedRareCardIds?: string[];
   /** 升级时待选择；选择完成后清空。 */
   pendingLevel: { characterId: string; level: 2 | 3 } | null;
   /** LV2 本次三选一候选（从 4 张池中抽 3）。 */
