@@ -51,7 +51,7 @@ export function createCardInstanceEl(view: CardView, options: CardElementOptions
 
   const upgrade = view.upgraded ? '<span class="upgrade-mark">+1</span>' : '';
   const badges = (options.badges ?? [])
-    .map((badge) => `<span class="card-badge badge-${badge}">${badge === 'battle-growth' ? '成长' : badge === 'pending-bonus' ? '待触发' : '强化'}</span>`)
+    .map((badge) => `<span class="card-badge badge-${badge}">${badge === 'battle-growth' ? '成长' : badge === 'pending-bonus' ? '待触发' : badge === 'remove' ? '精简' : '强化'}</span>`)
     .join('');
   const score =
     options.currentScore !== null && options.currentScore !== undefined

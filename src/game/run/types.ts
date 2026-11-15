@@ -15,7 +15,7 @@ export type RestStage = 'choice' | 'pickCharacter' | 'pickCard' | 'result';
 /** 休整点进行中的临时状态；结束后清空。 */
 export interface RunRest {
   stage: RestStage;
-  action: 'train' | 'upgrade' | null;
+  action: 'train' | 'remove' | null;
   message: string;
 }
 

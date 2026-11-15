@@ -46,7 +46,7 @@ import {
   resolveRestCard,
   resolveRestCharacter,
   startRest,
-  upgradableCards,
+  removableCards,
 } from '../game/run/rest';
 import { beginRemove, buyItem, closeShop, continueShopping, removeCard, startShop } from '../game/run/shop';
 import { buildStartingDeck, summarizeDeck } from '../game/draft/deck';
@@ -962,7 +962,7 @@ function renderMapDetail(state: RunState, panel: HTMLElement): void {
       <h2>休整区域</h2>
       <p class="map-detail-text">队伍抵达休整区域，可以选择一种方式为下一场演出做准备。</p>
       <dl class="map-detail-list">
-        <div><dt>可选</dt><dd>成员特训 / 卡牌强化</dd></div>
+        <div><dt>可选</dt><dd>成员特训 / 卡牌精简</dd></div>
         <div><dt>消耗</dt><dd>免费</dd></div>
       </dl>
       <button type="button" class="primary map-go">前往该地点</button>
@@ -1252,16 +1252,16 @@ function renderRest(): void {
       persist();
       renderRest();
     });
-    const cards = upgradableCards(state);
+    const cards = removableCards(state);
     const upgrade = el('button', `event-option${cards.length ? '' : ' disabled'}`) as HTMLButtonElement;
     upgrade.type = 'button';
     upgrade.disabled = cards.length === 0;
-    upgrade.innerHTML = `<span class="event-option-label">卡牌强化</span>
+    upgrade.innerHTML = `<span class="event-option-label">卡牌精简</span>
       <span class="event-option-text">${
-        cards.length ? '选择一张牌强化；同一张牌只能强化一次。' : '没有可强化的卡牌。'
+        cards.length ? '从卡组移除一张牌；移除后本局不再出现。' : '没有可移除的卡牌。'
       }</span>`;
     upgrade.addEventListener('click', () => {
-      const result = chooseRestAction(state, 'upgrade');
+      const result = chooseRestAction(state, 'remove');
       if (!result.ok) return toast(result.error ?? '无法选择');
       persist();
       renderRest();
@@ -1303,21 +1303,21 @@ function renderRest(): void {
     }
     body.append(list);
   } else if (stage === 'pickCard') {
-    body.append(el('p', 'event-hint', '选择一张要强化的卡牌。强化只作用于这一张实例，持续到本局结束：'));
+    body.append(el('p', 'event-hint', '选择一张要移出卡组的牌。移除后本局不再出现：'));
     const list = el('div', 'event-cards');
-    for (const ref of upgradableCards(state)) {
+    for (const ref of removableCards(state)) {
       const card = cardById.get(ref.cardId);
       if (!card) continue;
       const view = deckCardView(state, ref);
       const button = createCardInstanceEl(view, {
         def: card,
         currentScore: view.currentScore,
-        badges: ['upgrade'],
+        badges: ['remove'],
       });
       button.classList.add('upgrade-card');
       const preview = document.createElement('span');
       preview.className = 'upgrade-preview';
-      preview.innerHTML = `<span>强化后</span><b>${upgradeGain(card.color)}</b>`;
+      preview.innerHTML = `<span>移除后</span><b>本局不再出现</b>`;
       button.append(preview);
       button.addEventListener('click', () => openUpgradeConfirm(state, ref.uid));
       list.append(button);
@@ -1340,7 +1340,7 @@ function renderRest(): void {
   panel.append(body);
   const side = el('section', 'reward-side');
   side.innerHTML = `<h3>休整说明</h3>
-    <p class="side-note">特训让一名角色获得 1 点经验；卡牌强化只作用于被选中的那一张，持续到本局结束。休整只能选择一次，完成后不可撤销。</p>`;
+    <p class="side-note">特训让一名角色获得 1 点经验；卡牌精简从本局卡组移除一张牌。休整只能选择一次，完成后不可撤销。</p>`;
   bodyRow.append(team, panel, side);
   screen.append(top, bodyRow);
   root.append(screen);
@@ -1361,21 +1361,21 @@ function openUpgradeConfirm(state: RunState, uid: string): void {
   if (!def) return;
   const overlay = el('div', 'overlay');
   const panel = el('div', 'upgrade-confirm');
-  panel.innerHTML = `<p class="eyebrow">卡牌强化</p>
+  panel.innerHTML = `<p class="eyebrow">卡牌精简</p>
     <h2>${def.name}</h2>
     <p class="upgrade-current">${def.text}</p>
-    <div class="upgrade-diff"><span>强化后</span><strong>${upgradeGain(def.color)}</strong></div>
-    <p class="upgrade-note">只强化这一张实例，永久生效到本局结束；同名牌的其他副本不受影响。</p>`;
+    <div class="upgrade-diff"><span>移除后</span><strong>本局不再出现</strong></div>
+    <p class="upgrade-note">只移除这一张实例，操作不可撤销。</p>`;
   const actions = el('div', 'upgrade-actions');
   const cancel = el('button', 'secondary', '取消') as HTMLButtonElement;
   cancel.type = 'button';
   cancel.addEventListener('click', () => overlay.remove());
-  const confirm = el('button', 'primary', '确认强化') as HTMLButtonElement;
+  const confirm = el('button', 'primary', '确认移除') as HTMLButtonElement;
   confirm.type = 'button';
   confirm.addEventListener('click', () => {
     const result = resolveRestCard(state, uid);
     if (!result.ok) {
-      toast(result.error ?? '无法强化');
+      toast(result.error ?? '无法移除');
       return;
     }
     overlay.remove();

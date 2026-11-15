@@ -483,7 +483,7 @@ try {
   const upPage = await upContext.newPage();
   await upPage.goto(URL + '?scene=rest');
   await upPage.locator('.rest-screen').waitFor();
-  await upPage.getByRole('button', { name: '卡牌强化' }).click();
+  await upPage.getByRole('button', { name: '卡牌精简' }).click();
   await upPage.locator('.upgrade-card').first().waitFor();
   await delay(200);
   await upPage.screenshot({ path: 'artifacts/ui-upgrade.png' });

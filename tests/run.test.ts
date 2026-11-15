@@ -30,7 +30,6 @@ import {
   closeRest,
   resolveRestCard,
   resolveRestCharacter,
-  upgradableCards,
 } from '../src/game/run/rest';
 
 /** 事件/休整必须走完才能继续路线；测试统一选第一个可完成的分支。 */

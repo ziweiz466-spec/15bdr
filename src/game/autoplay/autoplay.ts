@@ -489,8 +489,8 @@ function handleEvent(state: RunState): string | undefined {
 function handleRest(state: RunState): string | undefined {
   if (chooseRestAction(state, 'train').ok) {
     resolveRestCharacter(state, state.characterIds[0] ?? '');
-  } else if (chooseRestAction(state, 'upgrade').ok) {
-    const card = state.deck.find((entry) => !entry.upgraded);
+  } else if (chooseRestAction(state, 'remove').ok) {
+    const card = state.deck[state.deck.length - 1];
     if (card) resolveRestCard(state, card.uid);
   }
   closeRest(state);

@@ -1,7 +1,7 @@
 /**
  * 休整点：二选一，不消耗金币，选择后不可撤销。
  * - 成员特训：一名角色 +1 经验。
- * - 卡牌强化：一张牌获得强化（红 +3 分 / 蓝 +1 抽牌 / 黄 +0.1 基础倍率）。
+ * - 卡牌精简：从卡组移除一张牌。
  */
 import { content } from '../../content';
 import { levelForExp } from './level';
@@ -17,18 +17,18 @@ export function startRest(run: RunState, _node: MapNode): { ok: boolean; error?:
   return { ok: true };
 }
 
-export function upgradableCards(run: RunState): CardRef[] {
-  return run.deck.filter((ref) => !ref.upgraded);
+export function removableCards(run: RunState): CardRef[] {
+  return run.deck;
 }
 
 export function chooseRestAction(
   run: RunState,
-  action: 'train' | 'upgrade',
+  action: 'train' | 'remove',
 ): { ok: boolean; error?: string } {
   if (run.phase !== 'rest' || !run.rest) return { ok: false, error: '当前不在休整点' };
   if (run.rest.stage !== 'choice') return { ok: false, error: '当前不能选择行动' };
-  if (action === 'upgrade' && upgradableCards(run).length === 0) {
-    return { ok: false, error: '没有可强化的卡牌' };
+  if (action === 'remove' && removableCards(run).length === 0) {
+    return { ok: false, error: '没有可移除的卡牌' };
   }
   run.rest.action = action;
   run.rest.stage = action === 'train' ? 'pickCharacter' : 'pickCard';
@@ -58,14 +58,15 @@ export function resolveRestCard(
   uid: string,
 ): { ok: boolean; error?: string } {
   if (run.phase !== 'rest' || !run.rest || run.rest.stage !== 'pickCard') {
-    return { ok: false, error: '当前不能强化卡牌' };
+    return { ok: false, error: '当前不能精简卡牌' };
   }
-  const ref = run.deck.find((entry) => entry.uid === uid);
+  const index = run.deck.findIndex((entry) => entry.uid === uid);
+  if (index < 0) return { ok: false, error: '卡组中没有这张牌' };
+  const ref = run.deck[index];
   if (!ref) return { ok: false, error: '卡组中没有这张牌' };
-  if (ref.upgraded) return { ok: false, error: '这张牌已经强化过' };
-  ref.upgraded = true;
   const name = content.cards.find((card) => card.id === ref.cardId)?.name ?? ref.cardId;
-  finishRest(run, `「${name}」已强化。`);
+  run.deck.splice(index, 1);
+  finishRest(run, `「${name}」已移出卡组。`);
   return { ok: true };
 }
 
