@@ -406,10 +406,10 @@ function renderMenu(): void {
   wrap.innerHTML = `
     <p class="eyebrow">ROGUELIKE DECKBUILDER</p>
     <h1>15块组乐队</h1>
-    <p class="menu-sub">用十五块钱组一支五人乐队，在六回合内演到目标分。</p>
+    <p class="menu-sub">用十五块钱组一支五人乐队，在限定回合内演到目标分。</p>
     <div class="menu-actions">
-      <button type="button" class="secondary" data-action="v3">开始演出（V3）</button>
-      <button type="button" class="primary" data-action="start">旧版 M2</button>
+      <button type="button" class="primary" data-action="v3">开始演出（V3）</button>
+      <button type="button" class="secondary" data-action="start">旧版 M2</button>
       <button type="button" class="secondary" data-action="continue" ${hasSave ? '' : 'disabled'}>继续游戏</button>
       <button type="button" class="secondary" data-action="settings">设置</button>
     </div>
@@ -555,7 +555,7 @@ function renderSetup(): void {
   header.append(
     el('p', 'eyebrow', 'ROGUELIKE DECKBUILDER · 原型 M1'),
     el('h1', 'setup-title', '15块组乐队'),
-    el('p', 'setup-sub', '用十五块钱组一支五人乐队，在六回合内演到目标分。'),
+    el('p', 'setup-sub', '用十五块钱组一支五人乐队，在限定回合内演到目标分。'),
   );
 
   const controls = el('section', 'setup-controls');
