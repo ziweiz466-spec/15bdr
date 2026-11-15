@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { V2_ALL_CARDS } from '../src/game/v2/cards';
 import { V2Combat } from '../src/game/v2/combat';
 import { createV2Route } from '../src/game/v2/route';
 import { V2Run } from '../src/game/v2/run';
@@ -69,6 +70,19 @@ describe('V2 三选一与卡牌', () => {
     expect(run.chooseLv2(run.pendingLv2!.options[0]!)).toBe(true);
     expect(run.levels['v2-anon']).toBe(2);
     expect(run.deck.length).toBe(before + 1);
+  });
+
+  it('其余四人也各有 LV2 三选一池', () => {
+    for (const id of ['v2-tomori', 'v2-soyo', 'v2-taki', 'v2-rana']) {
+      const run = new V2Run(createV2Route('10'), ['v2-tomori', 'v2-anon', 'v2-soyo', 'v2-taki', 'v2-rana']);
+      run.earnedPoints = 3;
+      expect(run.canOfferLv2(id)).toBe(true);
+      expect(run.offerLv2(id)).toBe(true);
+      expect(run.pendingLv2?.options.length).toBe(3);
+      expect(run.chooseLv2(run.pendingLv2!.options[0]!)).toBe(true);
+      expect(run.levels[id]).toBe(2);
+      expect(V2_ALL_CARDS[run.deck[run.deck.length - 1]!]?.owner).toBe(id);
+    }
   });
 
   it('C 位宣言给 3 号位 +4，并在爱音居中时 +0.25 倍率', () => {

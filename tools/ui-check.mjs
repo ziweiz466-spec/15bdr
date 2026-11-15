@@ -715,6 +715,19 @@ try {
   check((await lv2Page.locator('.v2-run-side-row', { hasText: '千早爱音' }).innerText()).includes('Lv.2'), '选择后爱音应显示 Lv.2');
   await lv2Ctx.close();
 
+  for (const id of ['v2-tomori', 'v2-soyo', 'v2-taki', 'v2-rana']) {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const page = await ctx.newPage();
+    await page.goto(`${URL}?v2=run&seed=1&points=3`, { waitUntil: 'networkidle' });
+    await page.locator(`[data-lv2="${id}"]`).click();
+    await page.locator('.v2-run-panel').waitFor();
+    check((await page.locator('.v2-run-panel .v2-reward-card').count()) === 3, `${id} 应有 LV2 三选一`);
+    await page.screenshot({ path: `artifacts/ui-v2-lv2-${id}.png` });
+    await page.locator('.v2-run-panel .v2-reward-card').first().click();
+    check((await page.locator('.v2-run-side-row em', { hasText: 'Lv.2' }).count()) >= 1, `${id} 选择后应升级到 Lv.2`);
+    await ctx.close();
+  }
+
   const entryCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const entryPage = await entryCtx.newPage();
   await entryPage.goto(URL, { waitUntil: 'networkidle' });

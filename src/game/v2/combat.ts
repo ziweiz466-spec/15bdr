@@ -254,14 +254,26 @@ export class V2Combat {
   }
 
   private playCondition(
-    when: 'first' | 'notFirst' | 'third' | 'thirdPlus' | 'pos3' | 'prevDifferent' | 'prevYellow' | 'allThreeColors',
+    when:
+      | 'first'
+      | 'notFirst'
+      | 'even'
+      | 'third'
+      | 'thirdPlus'
+      | 'thirdOrSixth'
+      | 'pos3'
+      | 'prevDifferent'
+      | 'prevYellow'
+      | 'allThreeColors',
     owner: string | undefined,
     cardColor: string,
   ): boolean {
     if (when === 'first') return this.currentPlayIndex() === 0;
     if (when === 'notFirst') return this.currentPlayIndex() !== 0;
+    if (when === 'even') return this.currentPlayIndex() % 2 === 1;
     if (when === 'third') return this.currentPlayIndex() === 2;
     if (when === 'thirdPlus') return this.currentPlayIndex() >= 2;
+    if (when === 'thirdOrSixth') return this.currentPlayIndex() === 2 || this.currentPlayIndex() === 5;
     if (when === 'prevDifferent') return this.prevColor !== null && this.prevColor !== cardColor;
     if (when === 'prevYellow') return this.prevColor === 'yellow';
     if (when === 'allThreeColors') return this.colorsThisRound.size >= 3;
@@ -352,6 +364,8 @@ export class V2Combat {
             ? member
             : effect.target === 'left'
               ? this.members.find((item) => item.pos === member.pos - 1)
+              : effect.target === 'right'
+                ? this.members.find((item) => item.pos === member.pos + 1)
               : this.members.find(
                   (item) =>
                     item.pos ===

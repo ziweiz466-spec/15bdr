@@ -2,7 +2,7 @@
 import { createRng } from '../../core/rng';
 import { V2Combat } from './combat';
 import { V2_STARTER_DECK } from './combat-cards';
-import { V2_ANON_LV2_CHOICES } from './lv2-anon';
+import { V2_LV2_CHOICES } from './lv2-others';
 import { V2_GENERIC_IDS } from './generic-cards';
 import { V2_ACT1_ENEMIES } from './enemies';
 import { routeNode, type V2Route, type V2RouteNode } from './route';
@@ -69,7 +69,7 @@ export class V2Run {
 
   /** 该角色是否已有可用的 LV2 专属池。 */
   private lv2Pool(id: string): string[] | null {
-    return id === 'v2-anon' ? V2_ANON_LV2_CHOICES : null;
+    return V2_LV2_CHOICES[id] ?? null;
   }
 
   canOfferLv2(id: string): boolean {
