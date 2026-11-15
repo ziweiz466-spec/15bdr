@@ -555,7 +555,7 @@ function renderV3Prelude(): void {
   const head = el('header', 'v3-setup-head');
   head.innerHTML = `<p class="eyebrow">开演前 · 排练</p>
     <h1>先练哪一项？</h1>
-    <p class="menu-sub">开局有 1 点排练点。给任一成员可解锁其 LV1 被动与两张入队卡；也可以保留到战后。</p>
+    <p class="menu-sub">开局有 1 点排练点。给任一成员可解锁其 LV1 被动与两张入队卡；首战目标较高，建议先训练一人，也可以保留到战后。</p>
     <div class="v3-budget"><span>剩余排练点 ${run.expPool}</span></div>`;
   screen.append(head);
 
@@ -586,6 +586,10 @@ function renderV3Prelude(): void {
   const go = el('button', 'primary', '进入路线图') as HTMLButtonElement;
   go.type = 'button';
   go.addEventListener('click', () => {
+    if (run && run.expPool > 0) {
+      const ok = window.confirm('还有排练点未分配。首战目标较高，保留点数会明显更难，确定直接出发？');
+      if (!ok) return;
+    }
     persist();
     renderMap();
   });
