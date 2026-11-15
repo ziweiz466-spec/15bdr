@@ -24,6 +24,7 @@ import {
   resolveEventRemove,
   eventDef,
 } from '../src/game/run/events';
+import { closeShop } from '../src/game/run/shop';
 import {
   chooseRestAction,
   closeRest,
@@ -44,6 +45,9 @@ function settleSpecial(run: ReturnType<typeof createRun>): void {
     if (run.event?.stage === 'pickRemove') resolveEventRemove(run, run.deck[0]!.uid);
     closeEvent(run);
   }
+  if (run.phase === 'shop') {
+    closeShop(run);
+  }
   if (run.phase === 'rest') {
     chooseRestAction(run, 'train');
     resolveRestCharacter(run, run.characterIds[0]!);
@@ -55,7 +59,7 @@ function settleSpecial(run: ReturnType<typeof createRun>): void {
 function chooseBattle(run: ReturnType<typeof createRun>, kind?: string): void {
   for (let guard = 0; guard < 12; guard++) {
     const node = availableNodes(run).find((item) =>
-      kind ? item.kind === kind : item.kind !== 'event' && item.kind !== 'rest',
+      kind ? item.kind === kind : item.kind !== 'event' && item.kind !== 'rest' && item.kind !== 'shop',
     );
     if (node) {
       expect(chooseNode(run, node.id).ok).toBe(true);
@@ -89,8 +93,8 @@ describe('单局路线图流程', () => {
     expect(run.gold).toBe(0);
     expect(run.relics).toEqual([]);
     expect(availableNodes(run)).toHaveLength(1);
-    expect(run.map).toHaveLength(7);
-    expect(run.map[6]?.[0]?.kind).toBe('boss');
+    expect(run.map).toHaveLength(10);
+    expect(run.map[9]?.[0]?.kind).toBe('boss');
   });
 
   it('选择节点后进入战斗，敌人来自该节点', () => {

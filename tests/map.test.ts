@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { generateMap } from '../src/game/run/map';
 
-const LAYER_SIZES = [1, 2, 3, 2, 3, 2, 1];
+const LAYER_SIZES = [1, 2, 3, 2, 2, 2, 3, 3, 1, 1];
 
 describe('第一幕树状路线', () => {
-  it('七列，列节点数 1-2-3-2-3-2-1，共 14 个节点', () => {
+  it('十列，列节点数 1-2-3-2-2-2-3-3-1-1，共 20 个节点', () => {
     const map = generateMap(42);
-    expect(map).toHaveLength(7);
+    expect(map).toHaveLength(10);
     expect(map.map((layer) => layer.length)).toEqual(LAYER_SIZES);
-    expect(map.flat()).toHaveLength(14);
+    expect(map.flat()).toHaveLength(20);
   });
 
   it('起点是单个教学战，终点是单个首领', () => {
@@ -16,8 +16,8 @@ describe('第一幕树状路线', () => {
     expect(map[0]).toHaveLength(1);
     expect(map[0]![0]!.kind).toBe('normal');
     expect(map[0]![0]!.enemyId).toBe('enemy-practice-room');
-    expect(map[6]).toHaveLength(1);
-    expect(map[6]![0]!.kind).toBe('boss');
+    expect(map[9]).toHaveLength(1);
+    expect(map[9]![0]!.kind).toBe('boss');
   });
 
   it('所有 next 都指向存在的节点，且不是自环', () => {
@@ -46,8 +46,8 @@ describe('第一幕树状路线', () => {
     }
     expect(seen.size).toBe(map.flat().length);
 
-    const canReachBoss = new Set<string>([map[6]![0]!.id]);
-    for (let layer = 5; layer >= 0; layer--) {
+    const canReachBoss = new Set<string>([map[9]![0]!.id]);
+    for (let layer = 9; layer >= 0; layer--) {
       for (const node of map[layer]!) {
         if (node.next.some((id) => canReachBoss.has(id))) canReachBoss.add(node.id);
       }
@@ -86,7 +86,7 @@ describe('第一幕树状路线', () => {
         seen.add(id);
         for (const next of byId.get(id)?.next ?? []) queue.push(next);
       }
-      expect(seen.size, `seed ${seed}`).toBe(14);
+      expect(seen.size, `seed ${seed}`).toBe(20);
     }
   });
 

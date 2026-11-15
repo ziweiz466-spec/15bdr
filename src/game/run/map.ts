@@ -1,7 +1,6 @@
 /**
- * 第一幕路线图：横向 7 列、树状分叉与汇合。
- * 列节点数 1-2-3-2-3-2-1；边显式声明，节点类型与敌人按种子生成。
- * 起点固定为教学战；终点固定为首领。生成规则仍可在后续章节扩展。
+ * 第一幕路线图：横向 10 层、树状分叉与汇合。
+ * 第 1 层热身；第 9 层固定排练室；第 10 层 Boss；中段混入精英/事件/商店。
  */
 import { createRng } from '../../core/rng';
 import { content } from '../../content';
@@ -24,11 +23,14 @@ export interface MapNode {
 /** 每列节点类型池；列内顺序按种子打乱，数量保持固定。 */
 const LAYER_KINDS: NodeKind[][] = [
   ['normal'],
-  ['event', 'normal'],
-  ['normal', 'elite', 'normal'],
-  ['rest', 'normal'],
-  ['elite', 'shop', 'event'],
-  ['normal', 'elite'],
+  ['normal', 'event'],
+  ['normal', 'shop', 'event'],
+  ['elite', 'normal'],
+  ['normal', 'event'],
+  ['shop', 'normal'],
+  ['elite', 'normal', 'event'],
+  ['normal', 'shop', 'event'],
+  ['rest'],
   ['boss'],
 ];
 

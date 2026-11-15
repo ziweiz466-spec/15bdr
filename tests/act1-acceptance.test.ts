@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { generateMap, type MapNode } from '../src/game/run/map';
 import { content } from '../src/content';
 
-const LAYER_SIZES = [1, 2, 3, 2, 3, 2, 1];
+const LAYER_SIZES = [1, 2, 3, 2, 2, 2, 3, 3, 1, 1];
 
 function reachable(map: MapNode[]): Set<string> {
   const byId = new Map(map.map((node) => [node.id, node]));
@@ -26,7 +26,7 @@ describe('第一幕内容与随机性验收', () => {
     const events = new Set<string>();
     for (let seed = 0; seed < 200; seed++) {
       const map = generateMap(seed).flat();
-      expect(map).toHaveLength(14);
+      expect(map).toHaveLength(20);
       expect(map.map((node) => node.layer)).toEqual(
         LAYER_SIZES.flatMap((size, layer) => Array.from({ length: size }, () => layer)),
       );

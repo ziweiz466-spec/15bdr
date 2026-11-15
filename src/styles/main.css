@@ -1911,6 +1911,11 @@ p {
   position: absolute;
   left: 50%;
   transform: translate(-50%, -50%);
+  width: 94px;
+  min-width: 94px;
+  max-width: 94px;
+  height: 70px;
+  overflow: hidden;
   width: 112px;
   padding: 8px 6px;
   border-radius: 12px;

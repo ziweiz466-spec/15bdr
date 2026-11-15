@@ -758,6 +758,7 @@ function renderMap(): void {
   const board = el('section', 'map-board');
   const canvas = el('div', 'map-canvas');
   const columns = el('div', 'map-columns');
+  columns.style.gridTemplateColumns = `repeat(${state.map.length}, minmax(0, 1fr))`;
   const available = new Set(availableNodes(state).map((node) => node.id));
   if (mapSelectedId && !available.has(mapSelectedId)) mapSelectedId = null;
 
