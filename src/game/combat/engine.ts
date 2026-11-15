@@ -381,6 +381,12 @@ function checkCondition(state: CombatState, condition: Condition, local: LocalCo
       return local.moved;
     case 'releasedThisPlay':
       return local.released;
+    case 'previousColorDifferent': {
+      const current = local.played ? getCard(local.played.cardId).color : null;
+      return Boolean(current && local.previousColor && current !== local.previousColor);
+    }
+    case 'previousColor':
+      return local.previousColor === condition.color;
     case 'not':
       return !checkCondition(state, condition.of, local);
     case 'all':
@@ -397,6 +403,7 @@ interface LocalContext {
   released: boolean;
   ownerId?: string;
   played?: CardInstance;
+  previousColor?: Color | null;
 }
 
 function pauseEffects(
@@ -640,7 +647,11 @@ function applyEffects(
             ? chars.reduce((best, item) =>
                 (state.heroBonus[best.id] ?? 0) <= (state.heroBonus[item.id] ?? 0) ? best : item,
               )
-            : chars.find((item) => item.id === local.ownerId);
+            : effect.target === 'pos1'
+              ? chars[0]
+              : effect.target === 'pos5'
+                ? chars[4]
+                : chars.find((item) => item.id === local.ownerId);
         if (target) {
           state.heroBonus[target.id] = (state.heroBonus[target.id] ?? 0) + effect.amount;
           log(state, `${target.displayName} 基础表演分 +${effect.amount}（本场战斗）。`);
@@ -657,7 +668,10 @@ function applyEffects(
       }
       case 'growHandCardScore': {
         const target = state.hand.find(
-          (item) => item.uid !== local.played?.uid && item.uid !== state.playingUid,
+          (item) =>
+            item.uid !== local.played?.uid &&
+            item.uid !== state.playingUid &&
+            (!effect.color || getCard(item.cardId).color === effect.color),
         );
         if (target) {
           addCardModifier(state, target, effect.amount);
@@ -678,6 +692,17 @@ function applyEffects(
       }
       case 'scorePerBackstage':
         addScore(state, Math.min(state.backstage.length, effect.cap) * effect.amount, source);
+        break;
+      case 'scorePerRetained':
+        addScore(
+          state,
+          Math.min(state.hand.filter((card) => getCard(card.cardId).retain).length, effect.cap) *
+            effect.amount,
+          source,
+        );
+        break;
+      case 'scorePerMorale':
+        addScore(state, state.morale * effect.amount, source);
         break;
       case 'nextTurnDraw':
         state.nextTurnDraw += effect.count;
@@ -1295,7 +1320,7 @@ export function playCard(
 
   const previousColor = state.stats.lastColor;
   state.playingUid = uid;
-  const local: LocalContext = { moved: false, released: false, played: card };
+  const local: LocalContext = { moved: false, released: false, played: card, previousColor };
 
   // 支付费用。
   if (def.cost.kind === 'moveHandToBackstage') {
@@ -1416,6 +1441,7 @@ function continueEffects(state: CombatState): void {
     moved: cursor.moved,
     released: cursor.released,
     played: cursor.card,
+    previousColor: cursor.previousColor ?? null,
   };
   applyEffects(state, cursor.effects, local, cursor.source, cursor.options, cursor.index, {
     card: cursor.card,

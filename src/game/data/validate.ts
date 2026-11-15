@@ -41,6 +41,8 @@ const EFFECT_KINDS = new Set([
   'shuffleDiscardDraw',
   'morale',
   'doubleMorale',
+  'scorePerRetained',
+  'scorePerMorale',
 ]);
 
 const PASSIVE_TRIGGERS = new Set([
@@ -92,6 +94,13 @@ function checkCondition(condition: Condition, path: string, issues: ValidationIs
       }
       break;
     case 'backstageHasAllColors':
+      break;
+    case 'previousColorDifferent':
+      break;
+    case 'previousColor':
+      if (!COLORS.has(condition.color)) {
+        issues.push({ level: 'error', code: 'condition/color', message: `${path} 颜色非法` });
+      }
       break;
     case 'backstageTopColor':
       if (!COLORS.has(condition.color)) {
@@ -228,7 +237,7 @@ function checkEffects(effects: unknown, path: string, issues: ValidationIssue[])
           message: `${path}[${index}] ${item.kind} 的 amount 必须是 ≥1 的整数`,
         });
       }
-      if (item.kind === 'growCharacterScore' && item.target && !['self', 'lowest'].includes(item.target)) {
+      if (item.kind === 'growCharacterScore' && item.target && !['self', 'lowest', 'pos1', 'pos5'].includes(item.target)) {
         issues.push({
           level: 'error',
           code: 'effect/target',

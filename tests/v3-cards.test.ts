@@ -47,6 +47,23 @@ describe('V3 卡牌效果', () => {
     expect(state.exhaust.some((card) => card.cardId === 'card-v3-limitbreak')).toBe(true);
   });
 
+  it('Stage1 新增卡牌均可打出', () => {
+    const ids = [
+      'card-v3-beat', 'card-v3-chorus', 'card-v3-harmony', 'card-v3-emotion',
+      'card-v3-breathe', 'card-v3-select', 'card-v3-standby', 'card-v3-relay',
+      'card-v3-cutchord', 'card-v3-resonance', 'card-v3-warmup', 'card-v3-thick',
+      'card-v3-goldmult', 'card-v3-deep', 'card-v3-cheer', 'card-v3-strike',
+      'card-v3-groove', 'card-v3-tricolor', 'card-v3-heavy',
+    ];
+    for (const id of ids) {
+      const state = make();
+      state.backstage = [{ uid: 'b0', cardId: 'card-basic-play' }];
+      give(state, [id, 'card-basic-play', 'card-basic-play', 'card-basic-play']);
+      const result = playCard(state, 't0');
+      expect(result.ok, `${id}: ${result.error ?? ''}`).toBe(true);
+    }
+  });
+
   it('无限回响消耗自身并把弃牌堆洗回抽牌堆', () => {
     const state = make();
     give(state, ['card-v3-echo']);

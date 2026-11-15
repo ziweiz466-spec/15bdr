@@ -33,6 +33,10 @@ export type Condition =
   | { kind: 'movedToBackstageThisPlay' }
   /** 本张牌本次结算中成功解放过后台（用于"成功解放才抽"类效果）。 */
   | { kind: 'releasedThisPlay' }
+  /** 上一张打出的牌与当前牌颜色不同。 */
+  | { kind: 'previousColorDifferent' }
+  /** 上一张打出的牌为指定颜色。 */
+  | { kind: 'previousColor'; color: Color }
   | { kind: 'not'; of: Condition }
   | { kind: 'all'; of: Condition[] }
   | { kind: 'any'; of: Condition[] };
@@ -57,11 +61,15 @@ export type CardEffect =
   /** 本回合下一张打出的卡牌获得独立倍率 factor（如 1.2）。 */
   | { kind: 'nextCardMult'; factor: number; when?: Condition }
   /** 永久提高本场战斗某名角色的基础表演分（默认自己）。 */
-  | { kind: 'growCharacterScore'; amount: number; target?: 'self' | 'lowest'; when?: Condition }
+  | { kind: 'growCharacterScore'; amount: number; target?: 'self' | 'lowest' | 'pos1' | 'pos5'; when?: Condition }
+  /** 手牌中每有 1 张保留牌，本次演奏 +amount（最多 cap）。 */
+  | { kind: 'scorePerRetained'; amount: number; cap: number; when?: Condition }
+  /** 每层气势额外 +amount 固定分（在本牌基础气势加成之外）。 */
+  | { kind: 'scorePerMorale'; amount: number; when?: Condition }
   /** 永久提高本场战斗中刚打出的这张牌的固定分。 */
   | { kind: 'growPlayedCardScore'; amount: number; when?: Condition }
   /** 永久提高本场战斗中一张手牌的固定分（自动选最左侧合法牌）。 */
-  | { kind: 'growHandCardScore'; amount: number; when?: Condition }
+  | { kind: 'growHandCardScore'; amount: number; color?: Color; when?: Condition }
   /** 把弃牌堆顶 count 张放回抽牌堆顶。 */
   | { kind: 'discardToDrawTop'; count: number; when?: Condition }
   /** 后台每有 1 张牌，本次演奏 +amount（最多 cap）。 */

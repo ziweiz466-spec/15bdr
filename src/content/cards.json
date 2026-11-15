@@ -2928,5 +2928,412 @@
     "text": "消耗。解放后台 1 张牌，使你当前的气势层数翻倍。",
     "rewardPool": "legendary",
     "exhaust": true
+  },
+  {
+    "id": "card-v3-beat",
+    "name": "强力节拍",
+    "color": "red",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "score",
+        "amount": 12
+      }
+    ],
+    "text": "本次演奏 +12 固定分。",
+    "rewardPool": "common"
+  },
+  {
+    "id": "card-v3-chorus",
+    "name": "副歌重音",
+    "color": "red",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "discard",
+        "count": 1
+      },
+      {
+        "kind": "score",
+        "amount": 18
+      }
+    ],
+    "text": "弃置 1 张其他手牌，本次演奏 +18 固定分。",
+    "rewardPool": "common"
+  },
+  {
+    "id": "card-v3-harmony",
+    "name": "清澈和声",
+    "color": "yellow",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "baseMult",
+        "amount": 0.25
+      }
+    ],
+    "text": "本次演奏基础倍率 +0.25。",
+    "rewardPool": "common"
+  },
+  {
+    "id": "card-v3-emotion",
+    "name": "情绪推升",
+    "color": "yellow",
+    "rarity": "common",
+    "cost": {
+      "kind": "discardBackstage",
+      "count": 1
+    },
+    "effects": [
+      {
+        "kind": "baseMult",
+        "amount": 0.4
+      }
+    ],
+    "text": "解放后台 1 张牌，本次演奏基础倍率 +0.4。",
+    "rewardPool": "common"
+  },
+  {
+    "id": "card-v3-breathe",
+    "name": "快速换气",
+    "color": "blue",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "draw",
+        "count": 2
+      },
+      {
+        "kind": "discard",
+        "count": 1
+      }
+    ],
+    "text": "抽取 2 张牌，然后弃置 1 张手牌。",
+    "rewardPool": "common"
+  },
+  {
+    "id": "card-v3-select",
+    "name": "稳妥选曲",
+    "color": "blue",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "draw",
+        "count": 1
+      }
+    ],
+    "text": "保留。抽取 1 张牌。",
+    "rewardPool": "common",
+    "retain": true
+  },
+  {
+    "id": "card-v3-standby",
+    "name": "幕后待命",
+    "color": "blue",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "draw",
+        "count": 1
+      },
+      {
+        "kind": "moveToBackstage",
+        "count": 1
+      }
+    ],
+    "text": "抽取 1 张牌，将手牌中 1 张其他牌投入后台顶。",
+    "rewardPool": "common"
+  },
+  {
+    "id": "card-v3-relay",
+    "name": "顺手接棒",
+    "color": "red",
+    "rarity": "common",
+    "cost": {
+      "kind": "discardBackstage",
+      "count": 1
+    },
+    "effects": [
+      {
+        "kind": "score",
+        "amount": 14
+      },
+      {
+        "kind": "draw",
+        "count": 1
+      }
+    ],
+    "text": "解放后台 1 张牌，本次演奏 +14 固定分并抽取 1 张牌。",
+    "rewardPool": "common"
+  },
+  {
+    "id": "card-v3-cutchord",
+    "name": "异色切音",
+    "color": "red",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "score",
+        "amount": 8
+      },
+      {
+        "kind": "score",
+        "amount": 8,
+        "when": {
+          "kind": "previousColorDifferent"
+        }
+      }
+    ],
+    "text": "本次演奏 +8 固定分。若上一张牌颜色不同，额外 +8。",
+    "rewardPool": "common"
+  },
+  {
+    "id": "card-v3-resonance",
+    "name": "同色共鸣",
+    "color": "yellow",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "baseMult",
+        "amount": 0.15
+      },
+      {
+        "kind": "baseMult",
+        "amount": 0.2,
+        "when": {
+          "kind": "previousColor",
+          "color": "yellow"
+        }
+      }
+    ],
+    "text": "本次演奏基础倍率 +0.15。若上一张牌同为黄色，改为 +0.35。",
+    "rewardPool": "common"
+  },
+  {
+    "id": "card-v3-warmup",
+    "name": "顺位热身",
+    "color": "blue",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "draw",
+        "count": 1
+      },
+      {
+        "kind": "draw",
+        "count": 1,
+        "when": {
+          "kind": "cardsPlayedAtLeast",
+          "count": 3
+        }
+      }
+    ],
+    "text": "抽取 1 张牌。若这是本回合打出的第 3 张及以上牌，再抽 1 张。",
+    "rewardPool": "common"
+  },
+  {
+    "id": "card-v3-thick",
+    "name": "稳健厚音",
+    "color": "red",
+    "rarity": "uncommon",
+    "cost": {
+      "kind": "discardBackstage",
+      "count": 1
+    },
+    "effects": [
+      {
+        "kind": "score",
+        "amount": 14
+      },
+      {
+        "kind": "scorePerBackstage",
+        "amount": 5,
+        "cap": 6
+      }
+    ],
+    "text": "解放后台 1 张牌，本次演奏 +(14 + X) 固定分。（X = 剩余后台牌数 × 5）",
+    "rewardPool": "rare"
+  },
+  {
+    "id": "card-v3-goldmult",
+    "name": "黄金乘区",
+    "color": "yellow",
+    "rarity": "uncommon",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "discard",
+        "count": 2
+      },
+      {
+        "kind": "baseMult",
+        "amount": 0.6
+      }
+    ],
+    "text": "弃置 2 张手牌，本次演奏基础倍率 +0.6。",
+    "rewardPool": "rare"
+  },
+  {
+    "id": "card-v3-deep",
+    "name": "深度检索",
+    "color": "blue",
+    "rarity": "uncommon",
+    "cost": {
+      "kind": "discardBackstage",
+      "count": 1
+    },
+    "effects": [
+      {
+        "kind": "draw",
+        "count": 3
+      }
+    ],
+    "text": "解放后台 1 张牌，抽取 3 张牌。",
+    "rewardPool": "rare"
+  },
+  {
+    "id": "card-v3-cheer",
+    "name": "领衔鼓励",
+    "color": "yellow",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "growCharacterScore",
+        "amount": 3,
+        "target": "pos1"
+      },
+      {
+        "kind": "growCharacterScore",
+        "amount": 3,
+        "target": "pos5"
+      }
+    ],
+    "text": "使 1 号位与 5 号位角色本场战斗基础分 +3。",
+    "rewardPool": "common"
+  },
+  {
+    "id": "card-v3-strike",
+    "name": "精准强袭",
+    "color": "red",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "score",
+        "amount": 8
+      },
+      {
+        "kind": "scorePerRetained",
+        "amount": 4,
+        "cap": 5,
+        "count": 1
+      }
+    ],
+    "text": "本次演奏 +(8 + X) 固定分。（X = 手牌中【保留】牌数 × 4）",
+    "rewardPool": "common"
+  },
+  {
+    "id": "card-v3-groove",
+    "name": "默契磨合",
+    "color": "yellow",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "baseMult",
+        "amount": 0.15
+      },
+      {
+        "kind": "growHandCardScore",
+        "amount": 4,
+        "color": "red"
+      }
+    ],
+    "text": "本次演奏基础倍率 +0.15；使手牌中 1 张红色牌本场战斗固定分 +4。",
+    "rewardPool": "common"
+  },
+  {
+    "id": "card-v3-tricolor",
+    "name": "三原色交响",
+    "color": "yellow",
+    "rarity": "uncommon",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "baseMult",
+        "amount": 0.2
+      },
+      {
+        "kind": "mult",
+        "amount": 1.25,
+        "when": {
+          "kind": "colorsPlayedAtLeast",
+          "count": 3
+        }
+      }
+    ],
+    "text": "本次演奏基础倍率 +0.2。若本回合已打出红、蓝、黄三色牌，独立倍率 ×1.25。",
+    "rewardPool": "rare"
+  },
+  {
+    "id": "card-v3-heavy",
+    "name": "重击大拍",
+    "color": "red",
+    "rarity": "uncommon",
+    "cost": {
+      "kind": "discardBackstage",
+      "count": 1
+    },
+    "effects": [
+      {
+        "kind": "score",
+        "amount": 15
+      },
+      {
+        "kind": "scorePerMorale",
+        "amount": 8,
+        "count": 1
+      }
+    ],
+    "text": "解放后台 1 张牌，本次演奏 +15 固定分。【气势】对本牌的效果生效 3 倍。",
+    "rewardPool": "rare"
   }
 ]
