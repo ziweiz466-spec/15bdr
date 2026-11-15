@@ -684,6 +684,20 @@ try {
   await v2Page.screenshot({ path: 'artifacts/ui-v2-combat-round2.png' });
   await v2Ctx.close();
 
+  const runCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const runPage = await runCtx.newPage();
+  await runPage.goto(`${URL}?v2=run&seed=1`, { waitUntil: 'networkidle' });
+  await runPage.locator('.v2-run').waitFor();
+  check((await runPage.locator('.v2-run-layer').count()) === 10, 'V2 第一幕应有 10 层');
+  check((await runPage.locator('.v2-run-layer.is-current').count()) === 1, 'V2 路线只有当前层可点');
+  check((await runPage.locator('.v2-run-node.is-boss').count()) === 1, 'V2 路线应有且只有 1 个 Boss');
+  check((await runPage.locator('.v2-run-node.is-rest').count()) === 1, 'V2 路线应有且只有 1 个休整');
+  await runPage.screenshot({ path: 'artifacts/ui-v2-run.png' });
+  await runPage.locator('.v2-run-layer.is-current .v2-run-node:not([disabled])').first().click();
+  await runPage.locator('.v2-combat').waitFor();
+  check((await runPage.locator('.v2-combat').count()) === 1, 'V2 路线点击节点应进入战斗');
+  await runCtx.close();
+
 } catch (error) {
   failed = true;
   console.error(error instanceof Error ? error.message : error);

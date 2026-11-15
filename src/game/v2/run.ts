@@ -1,0 +1,86 @@
+/** V2 第一幕单局壳：选人结果 → 10 层路线 → 战斗/事件/商店/休整。 */
+import { V2Combat } from './combat';
+import { V2_ACT1_ENEMIES } from './enemies';
+import { routeNode, type V2Route, type V2RouteNode } from './route';
+
+export type V2RunPhase = 'route' | 'combat' | 'event' | 'shop' | 'rest' | 'result';
+
+export interface V2RunState {
+  phase: V2RunPhase;
+  layer: number;
+  nodeId: string | null;
+  result: 'won' | 'lost' | null;
+}
+
+export class V2Run {
+  readonly route: V2Route;
+  readonly team: string[];
+  phase: V2RunPhase = 'route';
+  layer = 0;
+  nodeId: string | null = null;
+  combat: V2Combat | null = null;
+  result: 'won' | 'lost' | null = null;
+
+  constructor(route: V2Route, team: string[]) {
+    this.route = route;
+    this.team = team;
+  }
+
+  get currentNode(): V2RouteNode | undefined {
+    return this.nodeId ? routeNode(this.route, this.nodeId) : undefined;
+  }
+
+  enter(nodeId: string): boolean {
+    if (this.phase !== 'route') return false;
+    const node = routeNode(this.route, nodeId);
+    if (!node || node.layer !== this.layer) return false;
+    this.nodeId = nodeId;
+    if (node.kind === 'warmup' || node.kind === 'battle' || node.kind === 'elite' || node.kind === 'boss') {
+      this.phase = 'combat';
+      this.combat = new V2Combat(`run:${this.route.seed}:${node.id}`, targetOf(node));
+    } else if (node.kind === 'rest') {
+      this.phase = 'rest';
+    } else if (node.kind === 'shop') {
+      this.phase = 'shop';
+    } else {
+      this.phase = 'event';
+    }
+    return true;
+  }
+
+  /** 战斗结束/事件离开后推进到下一层。 */
+  finishNode(): boolean {
+    if (this.phase === 'result') return false;
+    if (this.phase === 'combat') {
+      if (this.combat?.status === 'lost') {
+        this.result = 'lost';
+        this.phase = 'result';
+        return true;
+      }
+      if (this.combat?.status !== 'won') return false;
+    }
+    const node = this.currentNode;
+    if (node?.kind === 'boss') {
+      this.result = 'won';
+      this.phase = 'result';
+      return true;
+    }
+    this.layer = Math.min(this.route.layers.length - 1, this.layer + 1);
+    this.nodeId = null;
+    this.combat = null;
+    this.phase = 'route';
+    return true;
+  }
+
+  state(): V2RunState {
+    return { phase: this.phase, layer: this.layer, nodeId: this.nodeId, result: this.result };
+  }
+}
+
+function targetOf(node: V2RouteNode): number {
+  return node.enemyId ? enemyTarget(node.enemyId) : 320;
+}
+
+function enemyTarget(id: string): number {
+  return V2_ACT1_ENEMIES.find((enemy) => enemy.id === id)?.target ?? 320;
+}

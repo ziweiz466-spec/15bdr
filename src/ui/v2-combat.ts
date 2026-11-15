@@ -11,10 +11,17 @@ const COLOR_CLASS: Record<V2CardDef['color'], string> = {
   blue: 'is-blue',
 };
 
-export function mountV2Combat(root: HTMLElement): void {
+export interface V2CombatOptions {
+  seed?: string;
+  target?: number;
+  combat?: V2Combat;
+  onExit?: (status: V2CombatSnapshot['status']) => void;
+}
+
+export function mountV2Combat(root: HTMLElement, options: V2CombatOptions = {}): void {
   const params = new URLSearchParams(location.search);
-  const seed = params.get('seed') ?? '1';
-  let combat = new V2Combat(seed);
+  const seed = options.seed ?? params.get('seed') ?? '1';
+  let combat = options.combat ?? new V2Combat(seed, options.target ?? 420);
   let pending: { uid: string; needed: number; chosen: string[] } | null = null;
 
   const render = (): void => {
@@ -22,9 +29,16 @@ export function mountV2Combat(root: HTMLElement): void {
     root.innerHTML = '';
     const view = document.createElement('div');
     view.className = 'v2-combat';
-    view.append(renderTop(snapshot, reset), renderMembers(snapshot), renderHand(snapshot, chooseCard), renderFooter(snapshot, endRound));
+    view.append(
+      renderTop(snapshot, options.onExit ? '返回路线' : '重开', reset),
+      renderMembers(snapshot),
+      renderHand(snapshot, chooseCard),
+      renderFooter(snapshot, endRound),
+    );
     if (pending) view.append(renderChoice(combat.snapshot(), pending, confirmChoice, cancelChoice));
-    if (snapshot.status !== 'playing') view.append(renderResult(snapshot, reset));
+    if (snapshot.status !== 'playing') {
+      view.append(renderResult(snapshot, options.onExit ? '返回路线' : '再演一场', reset));
+    }
     root.append(view);
   };
 
@@ -57,6 +71,10 @@ export function mountV2Combat(root: HTMLElement): void {
   };
 
   const reset = (): void => {
+    if (options.onExit) {
+      options.onExit(combat.status);
+      return;
+    }
     combat = new V2Combat(seed);
     pending = null;
     render();
@@ -72,7 +90,7 @@ export function mountV2Combat(root: HTMLElement): void {
   render();
 }
 
-function renderTop(snapshot: V2CombatSnapshot, onReset: () => void): HTMLElement {
+function renderTop(snapshot: V2CombatSnapshot, resetLabel: string, onReset: () => void): HTMLElement {
   const header = document.createElement('header');
   header.className = 'v2-combat-top';
   const eyebrow = document.createElement('p');
@@ -86,7 +104,7 @@ function renderTop(snapshot: V2CombatSnapshot, onReset: () => void): HTMLElement
   const reset = document.createElement('button');
   reset.type = 'button';
   reset.className = 'v2-btn v2-btn-ghost';
-  reset.textContent = '重开';
+  reset.textContent = resetLabel;
   reset.onclick = onReset;
   header.append(eyebrow, title, meta, reset);
   return header;
@@ -238,7 +256,7 @@ function renderChoice(
   return overlay;
 }
 
-function renderResult(snapshot: V2CombatSnapshot, onReset: () => void): HTMLElement {
+function renderResult(snapshot: V2CombatSnapshot, buttonLabel: string, onReset: () => void): HTMLElement {
   const box = document.createElement('div');
   box.className = 'v2-result';
   const title = document.createElement('h2');
@@ -248,7 +266,7 @@ function renderResult(snapshot: V2CombatSnapshot, onReset: () => void): HTMLElem
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'v2-btn v2-btn-primary';
-  button.textContent = '再演一场';
+  button.textContent = buttonLabel;
   button.onclick = onReset;
   box.append(title, score, button);
   return box;

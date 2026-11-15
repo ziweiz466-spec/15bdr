@@ -1,0 +1,114 @@
+/** V2 第一幕路线壳：10 层路线 → 战斗/事件/商店/休整。 */
+import { V2_ACT1_ENEMIES } from '../game/v2/enemies';
+import { createV2Route, type V2RouteNode } from '../game/v2/route';
+import { V2Run } from '../game/v2/run';
+import type { V2CombatSnapshot } from '../game/v2/combat';
+import { mountV2Combat } from './v2-combat';
+
+const NODE_LABEL: Record<V2RouteNode['kind'], string> = {
+  warmup: '热身',
+  battle: '普通战',
+  elite: '精英战',
+  event: '事件',
+  shop: '商店',
+  rest: '休整',
+  boss: 'Boss',
+};
+
+export function mountV2Run(root: HTMLElement): void {
+  const params = new URLSearchParams(location.search);
+  const seed = params.get('seed') ?? '1';
+  const run = new V2Run(createV2Route(seed), ['v2-tomori', 'v2-anon', 'v2-soyo', 'v2-taki', 'v2-rana']);
+
+  const renderRoute = (): void => {
+    root.innerHTML = '';
+    const view = document.createElement('div');
+    view.className = 'v2-run';
+    const header = document.createElement('header');
+    header.className = 'v2-run-top';
+    header.innerHTML = `<p class="v2-eyebrow">V2 第一幕 · 10 层</p><h1>第 ${run.layer + 1} / 10 层</h1><p class="v2-combat-meta">点击本层节点进入；分支会在下一层重新汇合。</p>`;
+    view.append(header);
+
+    const map = document.createElement('section');
+    map.className = 'v2-run-map';
+    run.route.layers.forEach((layer, index) => {
+      const row = document.createElement('div');
+      row.className = `v2-run-layer${index === run.layer ? ' is-current' : ''}${index < run.layer ? ' is-past' : ''}`;
+      const label = document.createElement('span');
+      label.className = 'v2-run-layer-label';
+      label.textContent = `${index + 1} 层`;
+      row.append(label);
+      for (const node of layer) {
+        const enemy = node.enemyId ? V2_ACT1_ENEMIES.find((item) => item.id === node.enemyId) : undefined;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = `v2-run-node is-${node.kind}`;
+        button.disabled = index !== run.layer;
+        button.innerHTML = `<strong>${NODE_LABEL[node.kind]}</strong><span>${enemy?.name ?? (node.kind === 'rest' ? '排练室' : node.kind === 'shop' ? '街角唱片行' : '巡演途中')}</span>`;
+        button.onclick = () => enter(node);
+        row.append(button);
+      }
+      map.append(row);
+    });
+    view.append(map);
+
+    if (run.phase === 'rest' || run.phase === 'event' || run.phase === 'shop') {
+      const panel = document.createElement('section');
+      panel.className = 'v2-run-panel';
+      const title = document.createElement('h2');
+      title.textContent = run.phase === 'rest' ? '排练室' : run.phase === 'shop' ? '街角唱片行' : '巡演事件';
+      const note = document.createElement('p');
+      note.textContent = '第一幕占位：内容与奖励将在 M3/M4 接入。';
+      const next = document.createElement('button');
+      next.type = 'button';
+      next.className = 'v2-btn v2-btn-primary';
+      next.textContent = '继续前进';
+      next.onclick = () => {
+        run.finishNode();
+        renderRoute();
+      };
+      panel.append(title, note, next);
+      view.append(panel);
+    }
+    root.append(view);
+    if (run.result) {
+      const panel = document.createElement('section');
+      panel.className = 'v2-run-panel is-result';
+      const title = document.createElement('h2');
+      title.textContent = run.result === 'won' ? '第一幕演出成功' : '演出失败';
+      const note = document.createElement('p');
+      note.textContent = run.result === 'won' ? '第一幕 10 层已跑通。' : '队伍在本幕中途停下。';
+      const again = document.createElement('button');
+      again.type = 'button';
+      again.className = 'v2-btn v2-btn-primary';
+      again.textContent = '回到选人';
+      again.onclick = () => {
+        location.href = '?v2=draft';
+      };
+      panel.append(title, note, again);
+      view.append(panel);
+    }
+  };
+
+  const enter = (node: V2RouteNode): void => {
+    if (!run.enter(node.id)) return;
+    if (run.phase === 'combat' && run.combat) {
+      mountV2Combat(root, {
+        combat: run.combat,
+        onExit: (status: V2CombatSnapshot['status']) => {
+          if (status === 'won') {
+            run.finishNode();
+          } else {
+            run.result = 'lost';
+            run.phase = 'result';
+          }
+          renderRoute();
+        },
+      });
+    } else {
+      renderRoute();
+    }
+  };
+
+  renderRoute();
+}
