@@ -71,4 +71,14 @@ describe('V2Run 排练点', () => {
     const tomori = run.combat?.snapshot().members.find((member) => member.id === 'v2-tomori');
     expect(tomori?.level).toBe(1);
   });
+
+  it('战斗内交换站位会带进下一场', () => {
+    const run = new V2Run(createV2Route('8'), ['v2-tomori', 'v2-anon', 'v2-soyo', 'v2-taki', 'v2-rana']);
+    expect(run.enter(run.route.layers[0]![0]!.id)).toBe(true);
+    expect(run.combat?.swapPositions('v2-anon', 1)).toBe(true);
+    run.combat!.status = 'won';
+    expect(run.finishNode()).toBe(true);
+    expect(run.team.indexOf('v2-anon')).toBe(2);
+    expect(run.team.indexOf('v2-soyo')).toBe(1);
+  });
 });

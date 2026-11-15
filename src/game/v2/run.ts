@@ -17,7 +17,7 @@ export interface V2RunState {
 
 export class V2Run {
   readonly route: V2Route;
-  readonly team: string[];
+  team: string[];
   phase: V2RunPhase = 'route';
   layer = 0;
   nodeId: string | null = null;
@@ -45,7 +45,7 @@ export class V2Run {
     if (node.kind === 'warmup' || node.kind === 'battle' || node.kind === 'elite' || node.kind === 'boss') {
       this.phase = 'combat';
       const enemy = node.enemyId ? V2_ACT1_ENEMIES.find((item) => item.id === node.enemyId) : undefined;
-      this.combat = new V2Combat(`run:${this.route.seed}:${node.id}`, targetOf(node), this.deck, enemy, this.levels);
+      this.combat = new V2Combat(`run:${this.route.seed}:${node.id}`, targetOf(node), this.deck, enemy, this.levels, this.team);
     } else if (node.kind === 'rest') {
       this.phase = 'rest';
     } else if (node.kind === 'shop') {
@@ -67,6 +67,9 @@ export class V2Run {
   /** 战斗结束/事件离开后推进到下一层；普通战胜利先进入选牌。 */
   finishNode(): boolean {
     if (this.phase === 'result') return false;
+    if (this.combat) {
+      this.team = [...this.combat.members].sort((a, b) => a.pos - b.pos).map((member) => member.id);
+    }
     if (this.phase === 'combat') {
       if (this.combat?.status === 'lost') {
         this.result = 'lost';

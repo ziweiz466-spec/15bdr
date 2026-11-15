@@ -98,10 +98,12 @@ export class V2Combat {
     deck: readonly string[] = V2_STARTER_DECK,
     readonly enemy?: V2Enemy,
     levels: Partial<Record<string, number>> = {},
+    order: readonly string[] = MYGO_ORDER,
   ) {
     this.rng = createRng(seed);
     this.target = target;
-    this.members = MYGO_ORDER.map((id, pos) => {
+    const lineup = order.length === 5 ? order : MYGO_ORDER;
+    this.members = lineup.map((id, pos) => {
       const entry = V2_ROSTER.find((item) => item.id === id);
       if (!entry) throw new Error(`缺少角色 ${id}`);
       return { id, name: entry.name, pos, base: memberBase(entry.price), mult: 1, level: levels[id] ?? 0 };
