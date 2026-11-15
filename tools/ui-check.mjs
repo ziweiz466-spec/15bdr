@@ -638,6 +638,35 @@ try {
   }
   await wide.close();
 
+  const draftCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const draftPage = await draftCtx.newPage();
+  await draftPage.goto(`${URL}?v2=draft&seed=1`, { waitUntil: 'networkidle' });
+  await draftPage.locator('.v2-draft').waitFor();
+  check((await draftPage.locator('.v2-offer').count()) === 5, 'V2 选人每轮应有 5 名候选');
+  for (let round = 0; round < 5; round += 1) {
+    const before = await draftPage.locator('.v2-selected').count();
+    const pick = draftPage.locator('.v2-offer .v2-btn-primary:not([disabled])').first();
+    await pick.click();
+    await draftPage.waitForFunction(
+      (count) => document.querySelectorAll('.v2-selected').length === count + 1,
+      before,
+    );
+    if (round === 1) {
+      await draftPage.screenshot({ path: 'artifacts/ui-v2-draft-mid.png' });
+    }
+  }
+  const selected = await draftPage.locator('.v2-selected').count();
+  check(selected === 5, `V2 应选满 5 人，实际 ${selected}`);
+  check(await draftPage.locator('.v2-draft-done').count() === 1, 'V2 选满后应显示完成状态');
+  const spent = await draftPage.evaluate(() =>
+    [...document.querySelectorAll('.v2-selected')]
+      .map((node) => Number((node.querySelector('span')?.textContent ?? '').match(/\d+/)?.[0] ?? 0))
+      .reduce((sum, value) => sum + value, 0),
+  );
+  check(spent <= 15, `V2 选人总价应 ≤15，实际 ${spent}`);
+  await draftPage.screenshot({ path: 'artifacts/ui-v2-draft.png' });
+  await draftCtx.close();
+
 } catch (error) {
   failed = true;
   console.error(error instanceof Error ? error.message : error);
