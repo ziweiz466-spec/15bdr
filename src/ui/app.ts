@@ -3033,13 +3033,18 @@ function renderReward(): void {
 
   const ready = run.expPool === 0 && !run.pendingRelic;
   const grid = el('div', 'reward-grid');
-  for (const cardId of run.rewardOptions) {
+  for (const [index, cardId] of run.rewardOptions.entries()) {
     const def = card(cardId);
     const view = deckCardView(run, { uid: `reward-${cardId}`, cardId });
+    const exclusive =
+      index === 2 &&
+      run.characterIds.some((id) =>
+        content.characters.find((char) => char.id === id)?.lv2Cards?.includes(cardId),
+      );
     const button = createCardInstanceEl(view, {
       def,
       currentScore: view.currentScore,
-      badges: view.badges,
+      badges: exclusive ? [...view.badges, 'exclusive'] : view.badges,
       selected: rewardChoice === cardId,
       disabled: !ready,
     });
