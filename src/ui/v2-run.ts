@@ -1,4 +1,5 @@
 /** V2 第一幕路线壳：10 层路线 → 战斗/事件/商店/休整。 */
+import { V2_ALL_CARDS } from '../game/v2/cards';
 import { V2_ACT1_ENEMIES } from '../game/v2/enemies';
 import { createV2Route, type V2RouteNode } from '../game/v2/route';
 import { V2Run } from '../game/v2/run';
@@ -43,7 +44,7 @@ export function mountV2Run(root: HTMLElement): void {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = `v2-run-node is-${node.kind}`;
-        button.disabled = index !== run.layer;
+        button.disabled = index !== run.layer || run.phase !== 'route';
         button.innerHTML = `<strong>${NODE_LABEL[node.kind]}</strong><span>${enemy?.name ?? (node.kind === 'rest' ? '排练室' : node.kind === 'shop' ? '街角唱片行' : '巡演途中')}</span>`;
         button.onclick = () => enter(node);
         row.append(button);
@@ -51,6 +52,40 @@ export function mountV2Run(root: HTMLElement): void {
       map.append(row);
     });
     view.append(map);
+
+    if (run.phase === 'reward') {
+      const panel = document.createElement('section');
+      panel.className = 'v2-run-panel';
+      const title = document.createElement('h2');
+      title.textContent = '选择一张奖励卡';
+      const note = document.createElement('p');
+      note.textContent = '奖励牌加入本局卡组，下一场战斗洗入抽牌堆。';
+      const list = document.createElement('div');
+      list.className = 'v2-reward-list';
+      for (const id of run.rewardOptions) {
+        const def = V2_ALL_CARDS[id];
+        if (!def) continue;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = `v2-reward-card is-${def.color}`;
+        button.innerHTML = `<strong>${def.name}</strong><span>${def.text}</span>`;
+        button.onclick = () => {
+          run.chooseReward(id);
+          renderRoute();
+        };
+        list.append(button);
+      }
+      const skip = document.createElement('button');
+      skip.type = 'button';
+      skip.className = 'v2-btn v2-btn-ghost';
+      skip.textContent = '跳过（不加卡）';
+      skip.onclick = () => {
+        run.chooseReward(null);
+        renderRoute();
+      };
+      panel.append(title, note, list, skip);
+      view.append(panel);
+    }
 
     if (run.phase === 'rest' || run.phase === 'event' || run.phase === 'shop') {
       const panel = document.createElement('section');

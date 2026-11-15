@@ -83,7 +83,7 @@ export class V2Combat {
   nextRedToTop = false;
   log: string[] = [];
 
-  constructor(seed: number | string = 1, target = 420) {
+  constructor(seed: number | string = 1, target = 420, deck: readonly string[] = V2_STARTER_DECK) {
     this.rng = createRng(seed);
     this.target = target;
     this.members = MYGO_ORDER.map((id, pos) => {
@@ -91,7 +91,7 @@ export class V2Combat {
       if (!entry) throw new Error(`缺少角色 ${id}`);
       return { id, name: entry.name, pos, base: memberBase(entry.price), mult: 1, level: 0 };
     });
-    for (const cardId of V2_STARTER_DECK) this.addToDeck(cardId);
+    for (const cardId of deck) this.addToDeck(cardId);
     this.draw = this.rng.shuffle(this.draw);
     this.drawCards(V2_HAND_SIZE);
     this.log.push('演出开始：6 回合内达到目标分。');

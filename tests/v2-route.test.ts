@@ -41,7 +41,7 @@ describe('V2 第一幕路线与敌人池', () => {
     expect(V2_ACT1_ENEMIES.find((enemy) => enemy.name === '空旷练习室')?.kind).toBe('warmup');
   });
 
-  it('run 进入首战并用敌人目标分，获胜后推进一层', () => {
+  it('run 首战胜利进入奖励，选牌后增加卡组并推进一层', () => {
     const run = new V2Run(createV2Route('run-seed'), ['v2-tomori', 'v2-anon', 'v2-soyo', 'v2-taki', 'v2-rana']);
     const first = run.route.layers[0]![0]!;
     expect(run.enter(first.id)).toBe(true);
@@ -50,6 +50,12 @@ describe('V2 第一幕路线与敌人池', () => {
     run.combat!.total = run.combat!.target;
     run.combat!.endRound();
     expect(run.finishNode()).toBe(true);
+    expect(run.phase).toBe('reward');
+    expect(run.rewardOptions).toHaveLength(3);
+    expect(new Set(run.rewardOptions).size).toBe(3);
+    const deckBefore = run.deck.length;
+    expect(run.chooseReward(run.rewardOptions[0]!)).toBe(true);
+    expect(run.deck.length).toBe(deckBefore + 1);
     expect(run.layer).toBe(1);
     expect(run.phase).toBe('route');
   });

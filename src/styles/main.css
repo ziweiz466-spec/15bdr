@@ -2792,3 +2792,11 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 .v2-run-panel { margin-top: 20px; padding: 18px 20px; border: 1px solid var(--line); border-radius: 12px; background: rgba(20, 24, 38, .9); display: flex; flex-direction: column; gap: 10px; }
 .v2-run-panel h2 { margin: 0; color: var(--gold); font-size: 22px; }
 .v2-run-panel.is-result { border-color: rgba(240, 190, 90, .8); }
+
+.v2-reward-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.v2-reward-card { display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: rgba(20, 24, 38, .92); color: var(--text); cursor: pointer; }
+.v2-reward-card strong { color: var(--gold); font-size: 16px; }
+.v2-reward-card span { color: var(--text-dim); font-size: 13px; line-height: 1.5; }
+.v2-reward-card.is-red { border-top: 3px solid #e06f7a; }
+.v2-reward-card.is-yellow { border-top: 3px solid #e5c36a; }
+.v2-reward-card.is-blue { border-top: 3px solid #6aa8e5; }
