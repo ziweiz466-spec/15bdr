@@ -1,0 +1,302 @@
+[
+  {
+    "id": "card-v32-s2-31",
+    "name": "沉底暗牌",
+    "stage": 2,
+    "rarity": "common",
+    "color": "blue",
+    "text": "将至多 2 张其他手牌放入后台底；5 号位角色本战基础分 +4。",
+    "source": "V3.2",
+    "status": "reserved"
+  },
+  {
+    "id": "card-v32-s2-32",
+    "name": "精简整理",
+    "stage": 2,
+    "rarity": "common",
+    "color": "blue",
+    "text": "预见 3，抽 1。",
+    "source": "V3.2",
+    "status": "reserved"
+  },
+  {
+    "id": "card-v32-s2-33",
+    "name": "舍弃杂念",
+    "stage": 2,
+    "rarity": "common",
+    "color": "blue",
+    "text": "弃置 1 张其他手牌，抽 2；若弃红牌，+8 固定分。",
+    "source": "V3.2",
+    "status": "reserved"
+  },
+  {
+    "id": "card-v32-s2-34",
+    "name": "空手奇袭",
+    "stage": 2,
+    "rarity": "common",
+    "color": "red",
+    "text": "+12 固定分；若打出后手牌数为 0，额外 +18 固定分。",
+    "source": "V3.2",
+    "status": "reserved"
+  },
+  {
+    "id": "card-v32-s2-35",
+    "name": "精准留白",
+    "stage": 2,
+    "rarity": "common",
+    "color": "yellow",
+    "text": "弃置后台顶部 1 张；基础倍率 +(0.25 + X)。X = 其余手牌数 × 0.06。",
+    "source": "V3.2",
+    "status": "reserved"
+  },
+  {
+    "id": "card-v32-s2-36",
+    "name": "连环变奏",
+    "stage": 2,
+    "rarity": "common",
+    "color": "blue",
+    "text": "抽 1；若上张牌异色，再抽 1。",
+    "source": "V3.2",
+    "status": "reserved"
+  },
+  {
+    "id": "card-v32-s2-37",
+    "name": "后台蓄能器",
+    "stage": 2,
+    "rarity": "common",
+    "color": "yellow",
+    "text": "放入后台顶。后台支援：每次有牌离开后台时，3 号位本战基础分 +2。",
+    "source": "V3.2",
+    "status": "reserved"
+  },
+  {
+    "id": "card-v32-s2-38",
+    "name": "废牌焚烧",
+    "stage": 2,
+    "rarity": "uncommon",
+    "color": "yellow",
+    "text": "消耗至多 2 张其他手牌，每张抽 1 且基础倍率 +0.25。",
+    "source": "V3.2",
+    "status": "reserved"
+  },
+  {
+    "id": "card-v32-s2-39",
+    "name": "焚库祭献",
+    "stage": 2,
+    "rarity": "uncommon",
+    "color": "red",
+    "text": "消耗后台顶部 1 张；+24 固定分，抽 1。",
+    "source": "V3.2",
+    "status": "reserved"
+  },
+  {
+    "id": "card-v32-s2-40",
+    "name": "节拍倒数",
+    "stage": 2,
+    "rarity": "uncommon",
+    "color": "yellow",
+    "text": "弃置后台顶部 1 张，放入后台顶（状态·倒计时 3）。打红牌或弃牌 -1；归零时独立倍率 ×1.5。",
+    "source": "V3.2",
+    "status": "reserved"
+  },
+  {
+    "id": "card-v32-s2-41",
+    "name": "色彩接力",
+    "stage": 2,
+    "rarity": "uncommon",
+    "color": "red",
+    "text": "弃置后台顶部 1 张；+(14 + X) 固定分。X = 本回合换色次数 × 8。",
+    "source": "V3.2",
+    "status": "reserved"
+  },
+  {
+    "id": "card-v32-s2-42",
+    "name": "邻座应援",
+    "stage": 2,
+    "rarity": "uncommon",
+    "color": "yellow",
+    "text": "弃置后台随机 1 张；2、4 号位本战基础分 +6，3 号位本回合独立倍率 ×1.35。",
+    "source": "V3.2",
+    "status": "reserved"
+  },
+  {
+    "id": "card-v32-s2-43",
+    "name": "黄金仓库",
+    "stage": 2,
+    "rarity": "rare",
+    "color": "blue",
+    "text": "保留。消耗。取回后台自选至多 2 张，并使 1 名指定角色本战基础分 +8。",
+    "source": "V3.2",
+    "status": "reserved"
+  },
+  {
+    "id": "card-v32-s2-44",
+    "name": "终曲狂想",
+    "stage": 2,
+    "rarity": "rare",
+    "color": "red",
+    "text": "保留。消耗。弃置后台自选 2 张；+7 固定分，重复 X 次。X = 本回合已打牌数。",
+    "source": "V3.2",
+    "status": "reserved"
+  },
+  {
+    "id": "card-v32-s2-45",
+    "name": "镜像复制",
+    "stage": 2,
+    "rarity": "rare",
+    "color": "blue",
+    "text": "消耗。弃置后台顶部 1 张；复制手牌 1 张其他牌 2 份放入手牌。",
+    "source": "V3.2",
+    "status": "reserved"
+  },
+  {
+    "id": "card-v32-s3-46",
+    "name": "孤注一掷",
+    "stage": 3,
+    "rarity": "common",
+    "color": "red",
+    "text": "-8 固定分（可为负），独立倍率 ×1.25。",
+    "source": "V3.2",
+    "status": "reserved"
+  },
+  {
+    "id": "card-v32-s3-47",
+    "name": "过牌循环",
+    "stage": 3,
+    "rarity": "common",
+    "color": "blue",
+    "text": "弃置 1 张其他手牌，抽 1；若本牌在本回合被抽到过，再抽 1。",
+    "source": "V3.2",
+    "status": "reserved"
+  },
+  {
+    "id": "card-v32-s3-48",
+    "name": "仓库打磨",
+    "stage": 3,
+    "rarity": "common",
+    "color": "blue",
+    "text": "将 1 张红牌放入后台顶并使其本战 +8 固定分；无红牌则抽 2。",
+    "source": "V3.2",
+    "status": "reserved"
+  },
+  {
+    "id": "card-v32-s3-49",
+    "name": "纯色专注",
+    "stage": 3,
+    "rarity": "common",
+    "color": "red",
+    "text": "+10 固定分；若本回合此前只打出过同色牌（或尚未出牌），额外 +10。",
+    "source": "V3.2",
+    "status": "reserved"
+  },
+  {
+    "id": "card-v32-s3-50",
+    "name": "临时调和",
+    "stage": 3,
+    "rarity": "common",
+    "color": "yellow",
+    "text": "弃置后台顶部 1 张；手牌 1 张其他牌本回合获【全色】，基础倍率 +0.35。",
+    "source": "V3.2",
+    "status": "reserved"
+  },
+  {
+    "id": "card-v32-s3-51",
+    "name": "余烬重燃",
+    "stage": 3,
+    "rarity": "uncommon",
+    "color": "yellow",
+    "text": "弃置后台顶部 1 张；基础倍率 +(0.35 + X)。X = 消耗区牌数 × 0.07。",
+    "source": "V3.2",
+    "status": "reserved"
+  },
+  {
+    "id": "card-v32-s3-52",
+    "name": "绝处逢生",
+    "stage": 3,
+    "rarity": "uncommon",
+    "color": "blue",
+    "text": "弃置其余全部手牌，抽取等量加 1 张牌。",
+    "source": "V3.2",
+    "status": "reserved"
+  },
+  {
+    "id": "card-v32-s3-53",
+    "name": "以废养战",
+    "stage": 3,
+    "rarity": "uncommon",
+    "color": "blue",
+    "text": "放入后台顶。后台支援：每回合首次弃置手牌时，抽 1。",
+    "source": "V3.2",
+    "status": "reserved"
+  },
+  {
+    "id": "card-v32-s3-54",
+    "name": "三色终章",
+    "stage": 3,
+    "rarity": "uncommon",
+    "color": "yellow",
+    "text": "弃置后台顶部 1 张；基础倍率 +0.35（若集齐三色，抽 2）。",
+    "source": "V3.2",
+    "status": "reserved"
+  },
+  {
+    "id": "card-v32-s3-55",
+    "name": "后台炼金术",
+    "stage": 3,
+    "rarity": "uncommon",
+    "color": "yellow",
+    "text": "放入后台顶。后台支援：每回合首次弃置后台牌时，获得 2 层【气势】。",
+    "source": "V3.2",
+    "status": "reserved"
+  },
+  {
+    "id": "card-v32-s3-56",
+    "name": "暴风连击",
+    "stage": 3,
+    "rarity": "uncommon",
+    "color": "red",
+    "text": "弃置后台底部 1 张；+14 固定分，本战此牌固定分 +6。",
+    "source": "V3.2",
+    "status": "reserved"
+  },
+  {
+    "id": "card-v32-s3-57",
+    "name": "后台聚变",
+    "stage": 3,
+    "rarity": "uncommon",
+    "color": "yellow",
+    "text": "消耗。弃置后台全部非状态牌（至少 1 张），基础倍率 +0.35，重复 X 次。X = 本次弃置张数。",
+    "source": "V3.2",
+    "status": "reserved"
+  },
+  {
+    "id": "card-v32-s3-58",
+    "name": "灵魂献祭",
+    "stage": 3,
+    "rarity": "uncommon",
+    "color": "red",
+    "text": "保留。消耗。消耗后台全部非状态牌（至多 4 张），手牌全部红牌本战固定分 +X。X = 消耗张数 × 5。",
+    "source": "V3.2",
+    "status": "reserved"
+  },
+  {
+    "id": "card-v32-s3-59",
+    "name": "完美安可",
+    "stage": 3,
+    "rarity": "uncommon",
+    "color": "yellow",
+    "text": "消耗。弃置后台自选 2 张；本回合打出的下张牌效果触发两次。",
+    "source": "V3.2",
+    "status": "reserved"
+  },
+  {
+    "id": "card-v32-s3-60",
+    "name": "谢幕大合奏",
+    "stage": 3,
+    "rarity": "uncommon",
+    "color": "red",
+    "text": "保留。消耗。弃置后台自选 2 张；+18 固定分，重复 X 次。X = 1 + 剩余后台【支援】牌数。",
+    "source": "V3.2",
+    "status": "reserved"
+  }
+]
