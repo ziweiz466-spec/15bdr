@@ -140,13 +140,14 @@ describe('第一幕内容规模', () => {
     }
   });
 
-  it('奖励卡池为普通 59 + 罕见 40 + 稀有 15，且都带 rewardPool', () => {
+  it('第一幕奖励池只含 V3 普通 18 + 罕见 9 + 稀有 3', () => {
     const common = content.cards.filter((card) => card.rewardPool === 'common');
     const rare = content.cards.filter((card) => card.rewardPool === 'rare');
     const legendary = content.cards.filter((card) => card.rewardPool === 'legendary');
-    expect(common).toHaveLength(60);
-    expect(rare).toHaveLength(42);
-    expect(legendary).toHaveLength(15);
+    expect(common).toHaveLength(18);
+    expect(rare).toHaveLength(9);
+    expect(legendary).toHaveLength(3);
+    expect([...common, ...rare, ...legendary].every((card) => card.id.startsWith('card-v3-'))).toBe(true);
     expect(common.every((card) => card.rarity === 'common')).toBe(true);
     expect(rare.every((card) => card.rarity === 'uncommon')).toBe(true);
     expect(legendary.every((card) => card.rarity === 'rare')).toBe(true);
@@ -168,7 +169,7 @@ describe('第一幕内容规模', () => {
 describe('校验器负向测试（第一幕新增规则）', () => {
   it('奖励池与罕贵度不匹配会被拒绝', () => {
     const bundle = cloneContent();
-    const card = bundle.cards.find((item) => item.id === 'card-reward-heavy-accent')!;
+    const card = bundle.cards.find((item) => item.rewardPool === 'common' && item.id.startsWith('card-v3-'))!;
     card.rarity = 'uncommon';
     expect(errorCodes(bundle)).toContain('card/reward-pool');
   });

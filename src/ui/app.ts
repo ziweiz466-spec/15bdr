@@ -1650,7 +1650,6 @@ function openDeckModal(run: RunState): void {
     row.innerHTML = `
       <span class="reward-color ${view.color}">${COLOR_LABEL[view.color] ?? view.color}</span>
       <span class="deck-card-name">${view.name}${view.upgraded ? ' · 强化' : ''}</span>
-      ${view.currentScore !== null ? `<span class="card-score-chip">+${view.currentScore}</span>` : ''}
       <span class="deck-card-text">${formatCardText(view.text)}</span>
     `;
     list.append(row);
@@ -3238,11 +3237,11 @@ function animateTurnSettlement(breakdown: ScoreBreakdown, beforeTotal: number, d
       animateNumberText(poolNode, poolValue, breakdown.addPool, duration, (value) => String(Math.round(value)));
       pulse(poolNode);
     }
-    if (multNode) multNode.textContent = '×1.0';
+    const multStart = Number((multNode?.textContent ?? '×1').replace('×', '')) || 1;
     later(() => {
       activateRows((item) => item.type !== 'score');
       if (multNode) {
-        animateNumberText(multNode, 1, multProduct, duration, (value) => '×' + value.toFixed(2));
+        animateNumberText(multNode, multStart, multProduct, duration, (value) => '×' + value.toFixed(2));
         pulse(multNode);
       }
       later(() => {

@@ -3,6 +3,7 @@
  */
 import { createRng } from '../../core/rng';
 import { content } from '../../content';
+import { isV32PoolCard } from '../data/pool';
 import type { CardDef, RelicDef } from '../data/types';
 import type { RunShop, RunState, ShopItem } from './types';
 
@@ -35,7 +36,7 @@ export function shopRelicPrice(relic: RelicDef): number {
 /** 生成货架；同一 seed + 层数可复现。 */
 export function generateShop(seed: number, layer: number, ownedRelics: string[]): ShopItem[] {
   const rng = createRng((seed ^ (layer * 7919 + 104729)) >>> 0);
-  const cards = content.cards.filter((card) => card.rewardPool);
+  const cards = content.cards.filter((card) => isV32PoolCard(card));
   const relics = content.relics.filter((relic) => !ownedRelics.includes(relic.id));
   const pickedCards = rng.shuffle([...cards]).slice(0, SHOP_CARD_COUNT);
   const pickedRelics = rng.shuffle([...relics]).slice(0, SHOP_RELIC_COUNT);

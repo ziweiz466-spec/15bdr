@@ -9,13 +9,13 @@ const KEYWORD_TIPS: Record<string, string> = {
   铺垫: '把牌加入后台顶。',
 };
 
-function costText(def: CardDef, upgraded: boolean): string {
+function costText(def: CardDef): string {
   const pos = def.cost.kind === 'discardBackstage' || def.cost.kind === 'exhaustBackstage' ? def.cost.position ?? 'top' : 'top';
   const label = pos === 'bottom' ? '底' : pos === 'random' ? '随机' : pos === 'choose' ? '自选' : '顶';
-  if (def.cost.kind === 'moveHandToBackstage') return `费用：放入后台顶 ${def.cost.count} 张`;
-  if (def.cost.kind === 'discardBackstage') return `费用：弃置后台${label} ${def.cost.count} 张`;
-  if (def.cost.kind === 'exhaustBackstage') return `费用：消耗后台${label} ${def.cost.count} 张`;
-  if (def.cost.kind === 'releaseBackstage') return `费用：取回后台顶 ${def.cost.count} 张`;
+  if (def.cost.kind === 'moveHandToBackstage') return `放入后台顶 ${def.cost.count} 张。`;
+  if (def.cost.kind === 'discardBackstage') return `弃置后台${label} ${def.cost.count} 张。`;
+  if (def.cost.kind === 'exhaustBackstage') return `消耗后台${label} ${def.cost.count} 张。`;
+  if (def.cost.kind === 'releaseBackstage') return `取回后台顶 ${def.cost.count} 张。`;
   return '';
 }
 
@@ -57,23 +57,16 @@ export function createCardInstanceEl(view: CardView, options: CardElementOptions
   const badges = (options.badges ?? [])
     .map((badge) => `<span class="card-badge badge-${badge}">${badge === 'battle-growth' ? '成长' : badge === 'pending-bonus' ? '待触发' : badge === 'remove' ? '精简' : badge === 'exclusive' ? '专属' : '强化'}</span>`)
     .join('');
-  const score =
-    options.currentScore !== null && options.currentScore !== undefined
-      ? `<span class="card-score-chip${view.battleBonus > 0 ? ' grown' : ''}">+${options.currentScore}</span>`
-      : '';
-
-  const cost = costText(options.def, view.upgraded);
+  const score = '';
   el.title = view.text;
   el.innerHTML = `
     <header class="card-instance-head">
       <span class="rarity-gem"></span>
       <span class="card-instance-title">${view.name}${upgrade}</span>
-      ${score}
     </header>
     <div class="card-art-frame"><span class="card-art-placeholder">♪</span></div>
     <div class="card-desc-box">
-      ${cost ? `<div class="card-cost-line">${cost}</div>` : ''}
-      <p>${highlightKeywords(view.text)}</p>
+      <p>${highlightKeywords(costText(options.def) + view.text)}</p>
       ${view.battleBonus > 0 ? `<div class="card-growth-line">本场永久成长 +${view.battleBonus}</div>` : ''}
     ${view.growthSources.length ? `<div class="card-growth-source" title="${view.growthSources.join('；')}">来自：${view.growthSources.join('、')}</div>` : ''}
     </div>

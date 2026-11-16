@@ -126,8 +126,8 @@ try {
   await page.locator('.deck-panel').waitFor();
   check((await page.locator('.deck-row').count()) > 0, '卡组弹层应列出卡牌');
   check(
-    (await page.locator('.deck-row .card-score-chip').count()) > 0,
-    '卡组每张实例应显示当前固定分',
+    (await page.locator('.deck-row .card-score-chip').count()) === 0,
+    '卡组卡面不应再显示 +N 角标',
   );
   await delay(260);
   await page.screenshot({ path: 'artifacts/ui-deck.png', fullPage: false });
@@ -189,7 +189,7 @@ try {
   await page.locator('.pile-tab').filter({ hasText: '完整卡组' }).click();
   await delay(200);
   check((await page.locator('.pile-instance').count()) > 0, '牌堆应以卡牌实例展示');
-  check((await page.locator('.pile-instance .card-score-chip').count()) > 0, '卡牌实例应显示当前分值');
+  check((await page.locator('.pile-instance .card-score-chip').count()) === 0, '卡牌实例不应再显示 +N 角标');
   await page.screenshot({ path: 'artifacts/ui-piles.png' });
   await page.getByRole('button', { name: '关闭' }).click();
 
@@ -230,7 +230,7 @@ try {
   );
 
   const boostNow = page.locator('.hand .card').filter({ hasText: '基础强化' }).first();
-  check((await boostNow.locator('.card-cost-line').innerText()).includes('弃置后台'), '基础强化应显示弃后台费用');
+  check((await boostNow.innerText()).includes('弃置后台'), '基础强化正文应包含弃后台费用');
   await boostNow.click();
   await delay(180);
   await page.screenshot({ path: 'artifacts/ui-target.png' });

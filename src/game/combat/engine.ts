@@ -305,13 +305,14 @@ function moveToBackstage(state: CombatState, uid: string, position: 'top' | 'bot
   if (index < 0) return false;
   const [card] = state.hand.splice(index, 1);
   if (!card) return false;
+  const wasEmpty = state.backstage.length === 0;
   if (position === 'bottom') state.backstage.unshift(card);
   else state.backstage.push(card);
   state.stats.backstageEntered += 1;
   emitGameEvent(state, 'backstageEntered', { cardUid: card.uid, cardId: card.cardId });
   log(state, `「${getCard(card.cardId).name}」进入后台。`);
   dispatch(state, 'backstageEntered', { cardId: card.cardId });
-  if (position === 'bottom') dispatch(state, 'backstageBottom', { cardId: card.cardId });
+  if (position === 'bottom' || wasEmpty) dispatch(state, 'backstageBottom', { cardId: card.cardId });
   applyEnemyFirstCardToBackstage(state);
   return true;
 }

@@ -14,13 +14,14 @@ import { startEvent } from './events';
 import { startRest } from './rest';
 import { startShop } from './shop';
 import { levelForExp } from './level';
+import { isV32PoolCard } from '../data/pool';
 import type { RunConfig, RunPhase, RunState } from './types';
 
 const EXP_BY_KIND = { normal: 0, elite: 1, boss: 2 } as const;
 
-const commonPool: CardDef[] = content.cards.filter((card) => card.rewardPool === 'common');
-const rarePool: CardDef[] = content.cards.filter((card) => card.rewardPool === 'rare');
-const legendaryPool: CardDef[] = content.cards.filter((card) => card.rewardPool === 'legendary');
+const commonPool: CardDef[] = content.cards.filter((card) => card.rewardPool === 'common' && isV32PoolCard(card));
+const rarePool: CardDef[] = content.cards.filter((card) => card.rewardPool === 'rare' && isV32PoolCard(card));
+const legendaryPool: CardDef[] = content.cards.filter((card) => card.rewardPool === 'legendary' && isV32PoolCard(card));
 
 function charactersByIds(ids: string[]) {
   return ids.map((id) => {
