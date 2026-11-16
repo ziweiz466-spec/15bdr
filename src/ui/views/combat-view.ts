@@ -49,7 +49,7 @@ export function createScoreStrip(input: ScoreStripInput): HTMLElement {
   strip.className = 'score-strip';
   strip.innerHTML = `
     <div class="score-block" data-pool><span>基础得分</span><strong id="board-base-score">${input.pool}</strong></div>
-    <div class="score-block" data-mult><span>倍率</span><strong id="board-mult-score">×${input.baseMultiplier.toFixed(1)}</strong>${
+    <div class="score-block" data-mult><span>倍率</span><strong id="board-mult-score">×${input.baseMultiplier.toFixed(2).replace(/0$/, '')}</strong>${
       input.multipliers.length ? `<em>额外 ×${independent.toFixed(2)}</em>` : ''
     }</div>
     <div class="score-block turn" data-turn><span>本回合得分</span><strong id="board-round-score">0</strong></div>
