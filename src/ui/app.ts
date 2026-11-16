@@ -2810,7 +2810,12 @@ function flashPassives(state: CombatState, from: number): void {
     const c = charById.get(id);
     if (c && names.has(c.displayName)) {
       node.classList.add('flash');
-      window.setTimeout(() => node.classList.remove('flash'), 1300);
+      const pop = el('span', 'passive-pop', '被动');
+      node.append(pop);
+      window.setTimeout(() => {
+        node.classList.remove('flash');
+        pop.remove();
+      }, 1300);
     }
   }
 }
