@@ -699,10 +699,16 @@
     "effects": [
       {
         "kind": "score",
-        "amount": 28
+        "amount": 12
+      },
+      {
+        "kind": "bonusIfFromTop",
+        "amount": 16,
+        "draw": 1,
+        "count": 1
       }
     ],
-    "text": "本次演奏 +28 固定分（简化：从牌库顶自动打出的额外段已合并）。"
+    "text": "+12 固定分；若从抽牌堆顶直接打出，额外 +16 并抽 1。"
   },
   {
     "id": "card-v3-rana-box",

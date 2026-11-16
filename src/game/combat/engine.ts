@@ -497,6 +497,7 @@ interface LocalContext {
   played?: CardInstance;
   previousColor?: Color | null;
   lastDiscardedCardId?: string;
+  fromTop?: boolean;
 }
 
 function pauseEffects(
@@ -854,6 +855,12 @@ function applyEffects(
         }
         break;
       }
+      case 'bonusIfFromTop':
+        if (local.fromTop) {
+          addScore(state, effect.amount, source);
+          if (effect.draw) drawCards(state, effect.draw);
+        }
+        break;
       case 'scoreIfDiscarded':
         if (local.lastDiscardedCardId === effect.cardId) addScore(state, effect.amount, source);
         break;
@@ -952,7 +959,7 @@ function applyEffects(
         if (state.hand.length >= state.handLimit) break;
         state.drawPile.shift();
         state.hand.push(top);
-        const result = playCard(state, top.uid);
+        const result = playCard(state, top.uid, { fromTop: true });
         if (!result.ok) {
           state.hand = state.hand.filter((item) => item.uid !== top.uid);
           state.drawPile.unshift(top);
@@ -1589,7 +1596,7 @@ export function playCard(
 
   const previousColor = state.stats.lastColor;
   state.playingUid = uid;
-  const local: LocalContext = { moved: false, released: false, played: card, previousColor };
+  const local: LocalContext = { moved: false, released: false, played: card, previousColor, fromTop: options.fromTop };
 
   // 支付费用。
   if (def.cost.kind === 'moveHandToBackstage') {

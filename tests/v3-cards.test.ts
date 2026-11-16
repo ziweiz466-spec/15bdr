@@ -197,4 +197,13 @@ describe('V3 卡牌效果', () => {
     expect(state.cardBonus['t1']).toBeGreaterThanOrEqual(8);
   });
 
+  it('随性即兴从牌堆顶打出时 +28 并抽 1', () => {
+    const state = make();
+    give(state, ['card-v3-rana-impromptu']);
+    state.drawPile = [{ uid: 'd1', cardId: 'card-basic-play' }];
+    expect(playCard(state, 't0', { fromTop: true }).ok).toBe(true);
+    expect(state.scoreCard).toBe(28);
+    expect(state.hand.some((card) => card.uid === 'd1')).toBe(true);
+  });
+
 });

@@ -260,6 +260,8 @@ export interface CombatConfig {
 }
 
 export interface PlayOptions {
+  /** 是否由牌库顶效果直接打出。 */
+  fromTop?: boolean;
   /** 费用支付：需要从手牌置入后台的 uid。 */
   costUids?: string[];
   /** 费用支付：后台自选费用的 uid。 */
