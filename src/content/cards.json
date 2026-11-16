@@ -3699,7 +3699,8 @@
       {
         "kind": "growCharacterScore",
         "amount": 3,
-        "target": "lowest"
+        "target": "leftOfOwner",
+        "anchorId": "b5-d"
       }
     ],
     "text": "抽取 1 张牌。使你左侧相邻角色本场战斗基础分 +3。"

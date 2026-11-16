@@ -248,7 +248,7 @@ function checkEffects(effects: unknown, path: string, issues: ValidationIssue[])
           message: `${path}[${index}] ${item.kind} 的 amount 必须是 ≥1 的整数`,
         });
       }
-      if (item.kind === 'growCharacterScore' && item.target && !['self', 'lowest', 'pos1', 'pos2', 'pos3', 'pos4', 'pos5'].includes(item.target)) {
+      if (item.kind === 'growCharacterScore' && item.target && !['self', 'lowest', 'pos1', 'pos2', 'pos3', 'pos4', 'pos5', 'leftOfOwner', 'rightOfOwner'].includes(item.target)) {
         issues.push({
           level: 'error',
           code: 'effect/target',

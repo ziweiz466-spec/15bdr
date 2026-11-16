@@ -563,6 +563,15 @@ try {
   check((firstBox?.x ?? 0) < (secondBox?.x ?? 0), '三张手牌应按顺序排列');
   await threePage.screenshot({ path: 'artifacts/ui-hand3.png' });
 
+  const glowPage = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await glowPage.goto(`${URL}?scene=glow`, { waitUntil: 'networkidle' });
+  await glowPage.locator('.battle-app').waitFor();
+  if (await glowPage.locator('.battle-intro').count()) await glowPage.locator('.battle-intro').click();
+  await delay(800);
+  check((await glowPage.locator('.hand .card.condition-glow').count()) === 1, 'V3 条件满足时应有 1 张手牌流光');
+  await glowPage.screenshot({ path: 'artifacts/ui-v3-glow.png' });
+  await glowPage.close();
+
   const narrow = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   const narrowPage = await narrow.newPage();
   await narrowPage.goto(`${URL}?scene=hand10`, { waitUntil: 'networkidle' });

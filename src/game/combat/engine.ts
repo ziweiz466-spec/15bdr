@@ -507,7 +507,10 @@ function consumeChoice(state: CombatState, kind: PendingChoice['kind'], amount: 
     i -= 1;
   }
   if (kind === 'discard') state.pendingDiscard = Math.max(0, state.pendingDiscard - amount);
-  else if (kind === 'move') state.pendingMove = Math.max(0, state.pendingMove - amount);
+  else if (kind === 'move') {
+    state.pendingMove = Math.max(0, state.pendingMove - amount);
+    if (state.pendingMove === 0) state.pendingMovePosition = undefined;
+  }
   else state.pendingRecover = Math.max(0, state.pendingRecover - amount);
 }
 
@@ -649,6 +652,7 @@ function applyEffects(
         }
         if (done < effect.count) {
           if (state.backstage.length < state.backstageCap && state.hand.length > 0) {
+            state.pendingMovePosition = effect.position ?? 'top';
             enqueueChoice(state, 'move', Math.min(effect.count - done, state.hand.length));
             pauseEffects(state, effects, i + 1, source, options, local, finish);
             return;
@@ -700,18 +704,29 @@ function applyEffects(
         break;
       case 'growCharacterScore': {
         const chars = combatCharacters(state);
+        const anchorIndex = chars.findIndex(
+          (item) => item.id === (effect.anchorId ?? local.ownerId),
+        );
         const target =
           effect.target === 'lowest'
             ? chars.reduce((best, item) =>
                 (state.heroBonus[best.id] ?? 0) <= (state.heroBonus[item.id] ?? 0) ? best : item,
               )
-            : effect.target === 'pos1'
-              ? chars[0]
-              : effect.target === 'pos5'
-                ? chars[4]
-                : effect.target && /^pos[2-4]$/.test(effect.target)
-                  ? chars[Number(effect.target.slice(3)) - 1]
-                  : chars.find((item) => item.id === local.ownerId);
+            : effect.target === 'leftOfOwner'
+              ? anchorIndex > 0
+                ? chars[anchorIndex - 1]
+                : undefined
+              : effect.target === 'rightOfOwner'
+                ? anchorIndex >= 0 && anchorIndex < chars.length - 1
+                  ? chars[anchorIndex + 1]
+                  : undefined
+                : effect.target === 'pos1'
+                  ? chars[0]
+                  : effect.target === 'pos5'
+                    ? chars[4]
+                    : effect.target && /^pos[2-4]$/.test(effect.target)
+                      ? chars[Number(effect.target.slice(3)) - 1]
+                      : chars.find((item) => item.id === local.ownerId);
         if (target) {
           state.heroBonus[target.id] = (state.heroBonus[target.id] ?? 0) + effect.amount;
           log(state, `${target.displayName} 基础表演分 +${effect.amount}（本场战斗）。`);
@@ -1161,6 +1176,7 @@ export function endTurn(state: CombatState): void {
   }
   if (state.pendingMove > 0 && (state.hand.length === 0 || state.backstage.length >= state.backstageCap)) {
     state.pendingMove = 0;
+    state.pendingMovePosition = undefined;
     state.pendingQueue = state.pendingQueue.filter((entry) => entry.kind !== 'move');
     log(state, '后台已满或手牌为空，置入效果落空。');
   }
@@ -1467,7 +1483,7 @@ export function resolvePendingMove(state: CombatState, uid: string): boolean {
     continueEffects(state);
     return false;
   }
-  if (!moveToBackstage(state, uid)) return false;
+  if (!moveToBackstage(state, uid, state.pendingMovePosition ?? 'top')) return false;
   const def = getCard(state.backstage[state.backstage.length - 1]!.cardId);
   consumeChoice(state, 'move', 1);
   log(state, `把「${def.name}」置入后台。`);
@@ -1666,6 +1682,30 @@ function continueEffects(state: CombatState): void {
 }
 
 /** 只读：按当前状态估算本次演奏得分（不触发被动、不写状态）。 */
+/** 判断这张牌若现在打出，是否有条件效果会被触发（用于卡面流光）。 */
+export function cardConditionGlow(state: CombatState, def: CardDef, ownerId?: string): boolean {
+  const hasConditional = def.effects.some((effect) => Boolean(effect.when));
+  if (!hasConditional) return false;
+  const saved = state.stats;
+  const stats = structuredClone(saved);
+  stats.cardsPlayed += 1;
+  if (def.color !== 'colorless') {
+    stats.colorCount[def.color] = (stats.colorCount[def.color] ?? 0) + 1;
+    if (!stats.colors.includes(def.color)) stats.colors.push(def.color);
+  }
+  state.stats = stats;
+  const local = {
+    moved: false,
+    released: false,
+    ownerId,
+    played: { uid: 'preview', cardId: def.id } as CardInstance,
+    previousColor: saved.lastColor ?? null,
+  };
+  const hit = def.effects.some((effect) => effect.when && checkCondition(state, effect.when, local));
+  state.stats = saved;
+  return hit;
+}
+
 export function previewScore(state: CombatState): {
   total: number;
   base: number;

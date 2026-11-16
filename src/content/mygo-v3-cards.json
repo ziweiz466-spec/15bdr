@@ -332,11 +332,12 @@
       {
         "kind": "growCharacterScore",
         "amount": 3,
-        "target": "lowest",
+        "target": "rightOfOwner",
         "when": {
           "kind": "backstageAtLeast",
           "count": 2
-        }
+        },
+        "anchorId": "b5-c"
       }
     ],
     "text": "抽 2 张，选 1 张手牌埋入后台底部。若后台已有至少 2 张牌，使基础分最低的队友 +3。"
@@ -556,7 +557,8 @@
       {
         "kind": "growCharacterScore",
         "amount": 8,
-        "target": "lowest"
+        "target": "leftOfOwner",
+        "anchorId": "b5-d"
       }
     ],
     "text": "解放后台 1 张牌，本次演奏 +10 固定分，使基础分最低的队友本场 +8。"

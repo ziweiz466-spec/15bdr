@@ -171,6 +171,8 @@ export interface CombatState {
   pendingRecover: number;
   /** 待置入后台的手牌数。 */
   pendingMove: number;
+  /** 当前待置入后台的位置（由来源效果决定）。 */
+  pendingMovePosition?: 'top' | 'bottom';
   /** 多请求队列：按效果发生顺序依次要求玩家选择。 */
   pendingQueue: PendingChoice[];
   /** 卡面效果顺序执行的暂停点。 */

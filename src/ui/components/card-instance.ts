@@ -55,7 +55,7 @@ export function createCardInstanceEl(view: CardView, options: CardElementOptions
     .join('');
   const score =
     options.currentScore !== null && options.currentScore !== undefined
-      ? `<span class="card-score-chip">+${options.currentScore}</span>`
+      ? `<span class="card-score-chip${view.battleBonus > 0 ? ' grown' : ''}">+${options.currentScore}</span>`
       : '';
 
   const cost = costText(options.def, view.upgraded);
@@ -70,6 +70,7 @@ export function createCardInstanceEl(view: CardView, options: CardElementOptions
     <div class="card-desc-box">
       ${cost ? `<div class="card-cost-line">${cost}</div>` : ''}
       <p>${highlightKeywords(view.text)}</p>
+      ${view.battleBonus > 0 ? `<div class="card-growth-line">本场永久成长 +${view.battleBonus}</div>` : ''}
     </div>
     ${badges ? `<footer class="card-instance-badges">${badges}</footer>` : ''}
   `;

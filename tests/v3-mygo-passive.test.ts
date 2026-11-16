@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createCombat, endTurn, playCard } from '../src/game/combat/engine';
+import { createCombat, endTurn, playCard, resolvePendingMove } from '../src/game/combat/engine';
 
 const SEED = 20261116;
 const LEVELS = { 'b5-a': 1, 'b5-b': 1, 'b5-c': 1, 'b5-d': 1, 'b5-e': 1 };
@@ -59,5 +59,29 @@ describe('V3 MyGO LV1 被动', () => {
     expect(state.heroBonus['b5-c']).toBe(2);
     expect(state.heroBonus['b5-d']).toBe(2);
     expect(state.lastBreakdown?.baseMultiplier).toBeCloseTo(1.15, 5);
+  });
+
+  it('长崎素世：待选置入后台底部也应触发被动', () => {
+    const state = make();
+    give(state, ['card-v3-soyo-tea', 'card-basic-play', 'card-basic-play']);
+    expect(playCard(state, 't0').ok).toBe(true);
+    expect(state.pendingMove).toBe(1);
+    expect(state.pendingMovePosition).toBe('bottom');
+    resolvePendingMove(state, 't1');
+    expect(state.heroBonus['b5-c']).toBe(2);
+    expect(state.log.some((line) => line.includes('表面温柔'))).toBe(true);
+  });
+
+  it('作曲稿纸按立希当前左邻结算，1 号位无目标', () => {
+    const state = make();
+    state.characterIds = ['b5-d', 'b5-a', 'b5-b', 'b5-c', 'b5-e'];
+    give(state, ['card-v3-taki-paper']);
+    expect(playCard(state, 't0').ok).toBe(true);
+    expect(state.heroBonus['b5-d'] ?? 0).toBe(0);
+
+    state.characterIds = ['b5-a', 'b5-d', 'b5-b', 'b5-c', 'b5-e'];
+    give(state, ['card-v3-taki-paper']);
+    expect(playCard(state, 't0').ok).toBe(true);
+    expect(state.heroBonus['b5-a']).toBe(3);
   });
 });

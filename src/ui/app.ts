@@ -3,7 +3,7 @@
  * 布局参考 docs/UI_DESIGN.md。
  */
 import { content } from '../content';
-import { earlyWinBonus, endTurn, playBlockReason, playCard, previewPlayDelta, previewScore, resolvePendingDiscard, resolvePendingMove, resolvePendingRecover } from '../game/combat/engine';
+import { cardConditionGlow, earlyWinBonus, endTurn, playBlockReason, playCard, previewScore, resolvePendingDiscard, resolvePendingMove, resolvePendingRecover } from '../game/combat/engine';
 import { combatCardView, deckCardView, fixedScoreOf, pendingScore } from '../game/cards/view';
 import { createCardInstanceEl } from './components/card-instance';
 import { createStageMemberEl } from './components/stage-member';
@@ -274,6 +274,25 @@ export function mountApp(container: HTMLElement): void {
     const state = currentCombat(run);
     while (state && state.hand.length < 10 && state.drawPile.length > 0) {
       state.hand.push(state.drawPile.pop()!);
+    }
+    combat = state;
+    renderBattle();
+  }
+  if (scene === 'glow') {
+    run = createRun({ seed: 6, bandId: 'b5', characterIds: fillDraftWithBand('b5') });
+    const first = availableNodes(run)[0];
+    if (!first) return;
+    chooseNode(run, first.id);
+    const state = currentCombat(run);
+    if (state) {
+      state.hand = [
+        { uid: 'g0', cardId: 'card-v3-taki-drum' },
+        { uid: 'g1', cardId: 'card-v3-anon-first' },
+        { uid: 'g2', cardId: 'card-v3-taki-paper' },
+        { uid: 'g3', cardId: 'card-basic-play' },
+        { uid: 'g4', cardId: 'card-basic-schedule' },
+      ];
+      state.stats.cardsPlayed = 2;
     }
     combat = state;
     renderBattle();
@@ -1022,6 +1041,18 @@ function renderMap(): void {
     : '选择一个地点，然后点「前往该地点」。');
 
   wrap.append(top);
+  if (state.phase === 'map' && state.expPool > 0) {
+    const alert = el(
+      'button',
+      'point-alert',
+      `还有 ${state.expPool} 点排练点未分配 · 点击分配`,
+    ) as HTMLButtonElement;
+    alert.type = 'button';
+    alert.addEventListener('click', () => {
+      wrap.querySelector('.exp-panel')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+    wrap.append(alert);
+  }
   if (state.phase === 'map' && state.expPool > 0) {
     wrap.append(buildExpPanel(state, state.characterIds));
   }
@@ -1929,6 +1960,7 @@ function renderBattle(): void {
     multipliers: state.multipliers,
   });
   board.append(hint);
+  animatePlayScore(hint, pool, state);
 
   const sourceRow = el('div', 'score-sources');
   const played = new Map<string, number>();
@@ -2098,6 +2130,7 @@ function renderBattle(): void {
         inst.uid !== selectedUid &&
         !targets.includes(inst.uid),
     });
+    if (cardConditionGlow(state, def)) cardButton.classList.add('condition-glow');
     cardButton.classList.add('card', `color-${def.color}`, `rarity-${def.rarity}`);
     if (upgraded) cardButton.classList.add('upgraded');
     cardButton.dataset.uid = inst.uid;
@@ -2153,11 +2186,7 @@ function renderBattle(): void {
           : ` · 还需选择 ${need - chosen} 张手牌作为费用/目标（${chosen} / ${need}）`
         : '';
     const blocked = playBlockReason(state, selectedUid ?? '');
-    const delta = blocked ? null : previewPlayDelta(state, selectedUid ?? '');
     detail.textContent = `${selectedDef.name}：${selectedDef.text}${extra}${blocked ? ` · 无法打出：${blocked}` : ''}`;
-    if (delta && delta !== 0) {
-      detail.append(el('span', 'preview-green', ` · 预计本次 +${delta} 分`));
-    }
   } else {
     detail.textContent = '点击手牌查看效果；费用会自动用最低分的手牌垫付，点击其他手牌可替换。快捷键：1–9 选牌，空格结束回合。';
   }
@@ -2902,6 +2931,37 @@ function afterCombat(): void {
     combat = run.combat;
     renderBattle();
   }
+}
+
+let lastPlayPool = 0;
+let lastPlayMult = 1;
+
+/** 出牌阶段计分板随每次结算平滑滚动。 */
+function animatePlayScore(strip: HTMLElement, pool: number, state: CombatState): void {
+  const mult = state.baseMultiplier * state.multipliers.reduce((product, value) => product * value, 1);
+  const poolNode = strip.querySelector<HTMLElement>('#board-base-score');
+  const multNode = strip.querySelector<HTMLElement>('#board-mult-score');
+  if (state.phase !== 'player' || pool < lastPlayPool || pool === 0) {
+    lastPlayPool = pool;
+    lastPlayMult = mult;
+    return;
+  }
+  if (poolNode && pool > lastPlayPool) {
+    poolNode.textContent = String(lastPlayPool);
+    animateNumberText(poolNode, lastPlayPool, pool, animSpeed === 'turbo' ? 0 : 260, (value) => String(Math.round(value)));
+    poolNode.classList.remove('score-pulse');
+    void poolNode.offsetWidth;
+    poolNode.classList.add('score-pulse');
+  }
+  if (multNode && mult !== lastPlayMult) {
+    multNode.textContent = `×${lastPlayMult.toFixed(2)}`;
+    animateNumberText(multNode, lastPlayMult, mult, animSpeed === 'turbo' ? 0 : 260, (value) => `×${value.toFixed(2)}`);
+    multNode.classList.remove('score-pulse');
+    void multNode.offsetWidth;
+    multNode.classList.add('score-pulse');
+  }
+  lastPlayPool = pool;
+  lastPlayMult = mult;
 }
 
 function animateNumberText(node: HTMLElement, from: number, to: number, ms: number, format: (value: number) => string): void {
