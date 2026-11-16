@@ -2047,6 +2047,10 @@ function renderBattle(): void {
     mini.innerHTML = `<span class="mini-color ${def.color}"></span><span>${def.name}</span>
       <em class="mini-tag">${def.equip ? '装备' : ''}${isTop ? ' · 顶部' : ''}</em>`;
     if (def.equip) mini.title = `装备：${def.equip.text}`;
+    const countdown = inst.countdown ?? def.countdown;
+    if (countdown !== undefined) {
+      mini.insertAdjacentHTML('beforeend', `<em class="mini-countdown">${countdown}</em>`);
+    }
     mini.addEventListener('click', () =>
       openPiles(state, 'backstage'),
     );

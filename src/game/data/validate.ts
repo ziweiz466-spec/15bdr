@@ -411,7 +411,7 @@ export function validateContent(bundle: ContentBundle): ValidationIssue[] {
       }
       checkEffects(card.equip.effects, `card:${card.id}:equip`, issues);
     }
-    if (card.deployToBackstage && !card.equip && !card.text.includes('装备')) {
+    if (card.deployToBackstage && !card.equip && !card.statusCard && !card.text.includes('装备')) {
       error('card/deploy', `${card.id} 进入后台的牌需说明装备效果`);
     }
     if (card.rewardPool !== undefined) {

@@ -28,6 +28,8 @@ export interface CardInstance {
   flags?: string[];
   /** 是否为本场战斗内生成的复制品。 */
   createdInBattle?: boolean;
+  /** 状态牌在后台的剩余倒计时。 */
+  countdown?: number;
 }
 
 interface PendingMeta {

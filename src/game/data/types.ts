@@ -85,6 +85,8 @@ export type CardEffect =
   | { kind: 'nextTurnDraw'; count: number; when?: Condition }
   /** 生成卡牌加入手牌；手牌满则进弃牌堆。 */
   | { kind: 'generate'; cardId: string; count: number; when?: Condition }
+  /** 生成卡牌直接置入后台顶；后台满则落空。 */
+  | { kind: 'generateToBackstage'; cardId: string; count: number; when?: Condition }
   /** 将弃牌堆洗入抽牌堆，再抽 count 张。 */
   | { kind: 'shuffleDiscardDraw'; count: number; when?: Condition }
   /** 获得 count 层气势（每层使红色牌固定分 +4）。 */
@@ -165,6 +167,12 @@ export type CardDef = {
   };
   /** 关键词：消耗，打出后进入消耗区，本场不再回到牌堆。 */
   exhaust?: boolean;
+  /** 状态牌：驻留后台，倒计时归零后消耗并触发 countdownEffects。 */
+  statusCard?: boolean;
+  /** 状态牌初始倒计时；回合末或有牌离开后台时 -1。 */
+  countdown?: number;
+  /** 倒计时归零时结算。 */
+  countdownEffects?: CardEffect[];
 };
 
 export type CharacterDef = {

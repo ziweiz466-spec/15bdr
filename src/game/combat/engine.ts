@@ -315,9 +315,40 @@ function moveToBackstage(state: CombatState, uid: string, position: 'top' | 'bot
 }
 
 /** 解放后台顶部（数组末尾）一张。 */
+function tickCountdowns(state: CombatState, reason: 'turnEnd' | 'leave'): void {
+  for (const card of [...state.backstage]) {
+    if (!state.backstage.some((item) => item.uid === card.uid)) continue;
+    const def = getCard(card.cardId);
+    if (def.countdown === undefined) continue;
+    const left = (card.countdown ?? def.countdown) - 1;
+    card.countdown = left;
+    if (left > 0) {
+      log(state, `「${def.name}」倒计时 ${left}。`);
+      continue;
+    }
+    const index = state.backstage.findIndex((item) => item.uid === card.uid);
+    if (index >= 0) state.backstage.splice(index, 1);
+    state.exhaust.push(card);
+    log(state, `「${def.name}」倒计时归零，消耗。${reason === 'turnEnd' ? '（回合末）' : ''}`);
+    for (const effect of def.countdownEffects ?? []) {
+      if (effect.kind === 'mult') addMultiplier(state, effect.amount);
+      else if (effect.kind === 'baseMult') addBaseMultiplier(state, effect.amount);
+      else if (effect.kind === 'score') addScore(state, effect.amount, 'card');
+      else if (effect.kind === 'generateToBackstage') {
+        for (let i = 0; i < effect.count && state.backstage.length < state.backstageCap; i += 1) {
+          state.backstage.push({ uid: `copy-${state.copySeq++}`, cardId: effect.cardId, createdInBattle: true });
+        }
+      }
+    }
+    emitGameEvent(state, 'exhaust', { cardUid: card.uid, cardId: def.id });
+  }
+}
+
 function releaseOne(state: CombatState, to: 'hand' | 'discard' = 'hand'): CardInstance | null {
-  const card = state.backstage.pop();
-  if (!card) return null;
+  let index = state.backstage.length - 1;
+  while (index >= 0 && getCard(state.backstage[index]!.cardId).statusCard) index -= 1;
+  if (index < 0) return null;
+  const card = state.backstage.splice(index, 1)[0]!;
   state.stats.backstageLeft += 1;
   const def = getCard(card.cardId);
   if (card.cardId === 'card-obstacle') {
@@ -351,6 +382,7 @@ function releaseOne(state: CombatState, to: 'hand' | 'discard' = 'hand'): CardIn
     cardId: card.cardId,
     data: { to: card.cardId === 'card-obstacle' ? 'discard' : to },
   });
+  if (!def.statusCard) tickCountdowns(state, 'leave');
   return card;
 }
 
@@ -787,6 +819,17 @@ function applyEffects(
         log(state, `生成 ${effect.count} 张「${getCard(effect.cardId).name}」。`);
         break;
       }
+      case 'generateToBackstage': {
+        for (let n = 0; n < effect.count && state.backstage.length < state.backstageCap; n += 1) {
+          state.backstage.push({
+            uid: `copy-${state.copySeq++}`,
+            cardId: effect.cardId,
+            createdInBattle: true,
+          });
+        }
+        log(state, `生成 ${effect.count} 张「${getCard(effect.cardId).name}」置入后台。`);
+        break;
+      }
       case 'shuffleDiscardDraw': {
         if (state.discard.length > 0) {
           const rng = rngFromState(state.rng);
@@ -1125,6 +1168,7 @@ export function endTurn(state: CombatState): void {
   continueEffects(state);
   if (state.effectCursor) return;
   emitGameEvent(state, 'turnEnd');
+  tickCountdowns(state, 'turnEnd');
   settle(state);
   if (state.totalScore >= state.targetScore) return;
 
@@ -1311,14 +1355,16 @@ export function playBlockReason(state: CombatState, uid: string): string | null 
     return null;
   }
   if (def.cost.kind === 'discardBackstage') {
-    return state.backstage.length >= def.cost.count
+    const usable = state.backstage.filter((card) => !getCard(card.cardId).statusCard).length;
+    return usable >= def.cost.count
       ? null
-      : `需要弃置后台 ${def.cost.count} 张牌（当前后台 ${state.backstage.length} 张）`;
+      : `需要弃置后台 ${def.cost.count} 张牌（当前可弃置 ${usable} 张）`;
   }
   if (def.cost.kind === 'releaseBackstage') {
-    return state.backstage.length >= def.cost.count
+    const usable = state.backstage.filter((card) => !getCard(card.cardId).statusCard).length;
+    return usable >= def.cost.count
       ? null
-      : `需要解放后台 ${def.cost.count} 张牌（当前后台 ${state.backstage.length} 张）`;
+      : `需要解放后台 ${def.cost.count} 张牌（当前可解放 ${usable} 张）`;
   }
   return null;
 }
@@ -1472,7 +1518,8 @@ export function playCard(
   }
 
   if (def.cost.kind === 'discardBackstage') {
-    if (state.backstage.length < def.cost.count) {
+    const usable = state.backstage.filter((card) => !getCard(card.cardId).statusCard).length;
+    if (usable < def.cost.count) {
       state.playingUid = null;
       return { ok: false, error: '后台没有可弃置的卡牌作为费用' };
     }
@@ -1568,6 +1615,7 @@ function finishCardPlay(
     state.stats.cardsPlayed === 1 &&
     state.backstage.length < state.backstageCap;
   if (forcedBackstage || (def.deployToBackstage && state.backstage.length < state.backstageCap)) {
+    card.countdown = def.countdown ?? card.countdown;
     state.backstage.push(card);
     emitGameEvent(state, 'backstageEntered', { cardUid: card.uid, cardId: def.id });
     dispatch(state, 'backstageEntered', { cardId: def.id });

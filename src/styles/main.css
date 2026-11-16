@@ -2136,6 +2136,7 @@ p {
 .mini-card.top { border-color: rgba(233,187,98,0.7); }
 .mini-card.inactive { opacity: 0.5; }
 .mini-tag { margin-left: auto; font-style: normal; font-size: 9px; color: var(--muted); }
+.mini-countdown { position: absolute; right: 3px; top: 2px; font-style: normal; font-size: 9px; color: #0d1118; background: var(--gold); border-radius: 999px; min-width: 15px; height: 15px; display: grid; place-items: center; font-weight: 700; }
 .mini-card.top .mini-tag { color: var(--gold); }
 .played-float { position: fixed; left: 50%; bottom: 32%; transform: translateX(-50%); z-index: 90; pointer-events: none; background: linear-gradient(180deg, #222c3d, #171e2a); border: 1px solid var(--line); border-left: 4px solid var(--gold); border-radius: 10px; padding: 10px 16px; display: flex; align-items: baseline; gap: 10px; animation: played-rise 0.9s ease forwards; box-shadow: 0 12px 30px rgba(0,0,0,0.45); }
 .played-float strong { font-size: 15px; }

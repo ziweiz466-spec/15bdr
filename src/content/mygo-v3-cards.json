@@ -114,13 +114,23 @@
       {
         "kind": "discard",
         "count": 2
-      },
+      }
+    ],
+    "text": "弃置 2 张手牌，投入后台顶（倒计时 3）。回合末或有牌离开后台时倒计时 -1；归零消耗此牌，独立倍率 ×1.6 并投入 2 张【创可贴】。",
+    "deployToBackstage": true,
+    "statusCard": true,
+    "countdown": 3,
+    "countdownEffects": [
       {
         "kind": "mult",
         "amount": 1.6
+      },
+      {
+        "kind": "generateToBackstage",
+        "cardId": "card-v3-tomori-bandage",
+        "count": 2
       }
-    ],
-    "text": "弃置 2 张手牌，本次演奏获得独立倍率 ×1.6。简化版：倒计时与后台计数暂未接入。"
+    ]
   },
   {
     "id": "card-v3-tomori-poem",
