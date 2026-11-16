@@ -1328,6 +1328,15 @@ function startTurn(state: CombatState): void {
   const penalty = state.enemyFlags.floroPenalty ? enemyMods?.nextTurnDrawPenalty ?? 1 : 0;
   state.enemyFlags.floroPenalty = false;
   drawCards(state, Math.max(1, state.drawPerTurn + bonus + (enemyMods?.extraDraw ?? 0) - penalty));
+  if (state.enemyId === 'enemy-quarry' && state.hand.length >= 2) {
+    for (const card of state.hand) delete card.appraisal;
+    const real = (state.turn * 3) % state.hand.length;
+    let fake = (state.turn * 7 + 1) % state.hand.length;
+    if (fake === real) fake = (fake + 1) % state.hand.length;
+    state.hand[real]!.appraisal = 'real';
+    state.hand[fake]!.appraisal = 'fake';
+    log(state, `鉴宝：手牌「${getCard(state.hand[real]!.cardId).name}」开门真品，「${getCard(state.hand[fake]!.cardId).name}」一眼假。`);
+  }
 }
 
 export function endTurn(state: CombatState): void {
@@ -1763,12 +1772,19 @@ export function playCard(
     addScore(state, state.morale * 2, 'card');
     log(state, `气势使「${def.name}」固定分 +${state.morale * 2}。`);
   }
-  applyEffects(state, def.effects, local, 'card', options, 0, {
+  const effects = card.appraisal === 'fake'
+    ? def.effects.map((effect, index) => (index === 0 && effect.kind === 'score' ? { ...effect, amount: 0 } : effect))
+    : def.effects;
+  applyEffects(state, effects, local, 'card', options, 0, {
     card,
     scoreBefore,
     previousColor,
   });
   if (state.effectCursor) return { ok: true };
+  if (card.appraisal === 'real') {
+    addScore(state, 6, 'card');
+    log(state, `「${def.name}」鉴定为开门真品，额外 +6 固定分。`);
+  }
   finishCardPlay(state, def, card, scoreBefore, previousColor);
   return { ok: true };
 }

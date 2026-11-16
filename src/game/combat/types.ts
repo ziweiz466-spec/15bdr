@@ -32,6 +32,8 @@ export interface CardInstance {
   createdInBattle?: boolean;
   /** 状态牌在后台的剩余倒计时。 */
   countdown?: number;
+  /** 听泉鉴定：真品额外 +6，一眼假基础分归零。 */
+  appraisal?: 'real' | 'fake';
   layers?: number;
 }
 

@@ -90,6 +90,17 @@ describe('V3 第一幕敌人词条', () => {
     }
   });
 
+  it('听泉真品 +6、假货基础分归零', () => {
+    const state = make('enemy-quarry');
+    give(state, ['card-basic-play', 'card-basic-play']);
+    state.hand[0]!.appraisal = 'real';
+    state.hand[1]!.appraisal = 'fake';
+    playCard(state, 'e0');
+    expect(state.scoreCard).toBe(14);
+    playCard(state, 'e1');
+    expect(state.scoreCard).toBe(14);
+  });
+
   it('听泉开局后台底部有设备障碍', () => {
     const state = make('enemy-quarry');
     expect(state.backstage.some((card) => card.cardId === 'card-obstacle')).toBe(true);

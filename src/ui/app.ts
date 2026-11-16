@@ -2337,6 +2337,9 @@ function renderBattle(): void {
       dragUid = null;
     });
     cardButton.addEventListener('click', () => onHandClick(inst.uid));
+    if (inst.appraisal) {
+      cardButton.insertAdjacentHTML('beforeend', `<span class="appraisal-tag is-${inst.appraisal}">${inst.appraisal === 'real' ? '开门真品' : '一眼假'}</span>`);
+    }
     hand.append(cardButton);
   }
   const handCards = hand.querySelectorAll<HTMLElement>('.card.card-instance');
