@@ -336,6 +336,26 @@ export function mountApp(container: HTMLElement): void {
     combat = state;
     renderBattle();
   }
+  if (scene === 'foresee') {
+    run = createRun({ seed: 6, bandId: 'b5', characterIds: fillDraftWithBand('b5') });
+    const first = availableNodes(run)[0];
+    if (!first) return;
+    chooseNode(run, first.id);
+    const state = currentCombat(run);
+    if (state) {
+      state.hand = [
+        { uid: 'f0', cardId: 'card-v3-rana-search' },
+        { uid: 'f1', cardId: 'card-basic-play' },
+      ];
+      state.drawPile = [
+        { uid: 'f2', cardId: 'card-basic-play' },
+        { uid: 'f3', cardId: 'card-basic-schedule' },
+        { uid: 'f4', cardId: 'card-basic-play' },
+      ];
+    }
+    combat = state;
+    renderBattle();
+  }
   if (scene === 'hand3') {
     run = createRun({ seed: 1, bandId: 'b1' });
     const first = availableNodes(run)[0];
@@ -2040,7 +2060,9 @@ function renderBattle(): void {
   const freshLogs = state.log.slice(seenLogs);
   combatLogSeen.set(state, state.log.length);
   const showcaseLog = freshLogs.find((line) => /自动打出|强制|弃置|埋入|归零|触发/.test(line) && /【[^】]+】/.test(line));
-  if (showcaseLog) showActionShowcase(showcaseLog);
+  const foreseeLog = freshLogs.find((line) => line.includes('预见 '));
+  if (foreseeLog) showForesee(foreseeLog);
+  else if (showcaseLog) showActionShowcase(showcaseLog);
   const enemyLog = freshLogs.find((line) =>
     /敌方干扰|敌人干扰|谢幕|弹射|归零|减半|封锁|连续同色|单色演出|出牌不足|首张牌/.test(line),
   );
@@ -3810,6 +3832,19 @@ function showActionShowcase(line: string): void {
     <div class="action-showcase-card">${name}</div>`;
   document.body.append(box);
   showcaseTimer = window.setTimeout(() => box.remove(), 780);
+}
+
+function showForesee(line: string): void {
+  const head = line.split('；')[0] ?? line;
+  const names = [...head.matchAll(/「([^」]+)」/g)].map((match) => match[1]);
+  if (names.length === 0) return;
+  document.querySelector('.foresee-show')?.remove();
+  const box = el('div', 'foresee-show');
+  box.innerHTML = `<div class="foresee-title">预见</div><div class="foresee-cards">${names
+    .map((name) => `<span>${name}</span>`)
+    .join('')}</div><p>${line}</p>`;
+  document.body.append(box);
+  window.setTimeout(() => box.remove(), 1600);
 }
 
 function toast(message: string): void {

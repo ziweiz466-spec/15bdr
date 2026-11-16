@@ -2937,3 +2937,9 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 
 
 .card-live-score { color: #6de08a !important; font-weight: 800; text-shadow: 0 0 10px rgba(109,224,138,.35); }
+
+.foresee-show { position: fixed; left: 50%; top: 42%; transform: translate(-50%, -50%); z-index: 120; background: rgba(15,21,31,.96); border: 1px solid rgba(153,184,232,.5); border-radius: 14px; padding: 18px 24px; min-width: 360px; text-align: center; box-shadow: 0 18px 50px rgba(0,0,0,.6); }
+.foresee-title { color: var(--gold); letter-spacing: 4px; font-size: 12px; }
+.foresee-cards { display: flex; gap: 10px; justify-content: center; margin: 12px 0; }
+.foresee-cards span { border: 1px solid var(--line); background: #1b2331; border-radius: 8px; padding: 10px 14px; color: #e9eef8; }
+.foresee-show p { margin: 0; color: var(--muted); font-size: 12px; }

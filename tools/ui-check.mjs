@@ -802,6 +802,19 @@ try {
   await moralePage.screenshot({ path: 'artifacts/ui-v3-morale.png' });
   await moraleCtx.close();
 
+  const foreseeCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const foreseePage = await foreseeCtx.newPage();
+  await foreseePage.goto(URL + '?scene=foresee', { waitUntil: 'networkidle' });
+  await foreseePage.locator('.battle-app').waitFor();
+  if (await foreseePage.locator('.battle-intro').count()) await foreseePage.locator('.battle-intro').click().catch(() => {});
+  await delay(360);
+  await foreseePage.locator('.hand .card').filter({ hasText: '寻找抹茶' }).click();
+  await foreseePage.getByRole('button', { name: '打出卡牌' }).click();
+  await foreseePage.locator('.foresee-show').waitFor();
+  check((await foreseePage.locator('.foresee-cards span').count()) >= 2, '预见应展示实际牌面');
+  await foreseePage.screenshot({ path: 'artifacts/ui-v3-foresee.png' });
+  await foreseeCtx.close();
+
   const entryCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const entryPage = await entryCtx.newPage();
   await entryPage.goto(URL, { waitUntil: 'networkidle' });

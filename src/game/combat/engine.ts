@@ -872,7 +872,11 @@ function applyEffects(
         const discarded = peek.filter((card) => getCard(card.cardId).color !== 'red');
         state.drawPile.unshift(...kept);
         for (const card of discarded) state.discard.push(card);
-        log(state, `预见 ${peek.length} 张：弃置 ${discarded.length} 张非红牌。`);
+        const nameOf = (cardId: string) => `「${getCard(cardId).name}」`;
+        log(
+          state,
+          `预见 ${peek.length} 张：${peek.map((card) => nameOf(card.cardId)).join('')}；保留 ${kept.map((card) => nameOf(card.cardId)).join('')}；弃置 ${discarded.map((card) => nameOf(card.cardId)).join('')}。`,
+        );
         break;
       }
       case 'recoverBackstageBottom': {
