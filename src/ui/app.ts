@@ -167,6 +167,7 @@ let resolution: { kind: ResolutionKind; chosen: string | null; layer: HTMLElemen
 let undoSnapshot: CombatState | null = null;
 let battleBusy = false;
 let targets: string[] = [];
+let backstageCostUids: string[] | null = null;
 let seed = 6;
 let bandId: BandId = 'b1';
 let draftSelected: string[] = [];
@@ -293,6 +294,27 @@ export function mountApp(container: HTMLElement): void {
         { uid: 'g4', cardId: 'card-basic-schedule' },
       ];
       state.stats.cardsPlayed = 2;
+    }
+    combat = state;
+    renderBattle();
+  }
+  if (scene === 'backstage-cost') {
+    run = createRun({ seed: 6, bandId: 'b5', characterIds: fillDraftWithBand('b5') });
+    const first = availableNodes(run)[0];
+    if (!first) return;
+    chooseNode(run, first.id);
+    const state = currentCombat(run);
+    if (state) {
+      state.backstage = [
+        { uid: 'bg0', cardId: 'card-basic-play' },
+        { uid: 'bg1', cardId: 'card-basic-play' },
+        { uid: 'bg2', cardId: 'card-basic-play' },
+      ];
+      state.hand = [
+        { uid: 'c0', cardId: 'card-v3-tomori-poem' },
+        { uid: 'c1', cardId: 'card-basic-play' },
+        { uid: 'c2', cardId: 'card-basic-play' },
+      ];
     }
     combat = state;
     renderBattle();
@@ -2575,6 +2597,36 @@ function cancelResolution(state: CombatState): boolean {
   return true;
 }
 
+function openBackstageCostChooser(state: CombatState, need: number): void {
+  const valid = state.backstage.filter((inst) => !card(inst.cardId).statusCard);
+  const layer = el('div', 'resolution-layer discard-layer');
+  layer.innerHTML = '<div class="resolution-backdrop"></div><div class="discard-window"><p class="discard-window-title">选择后台费用</p><p class="discard-window-hint">选择 ' + need + ' 张后台牌，点击确定后打出。</p><div class="discard-pick"></div><div class="resolution-actions"><button type="button" class="secondary" data-cost="cancel">取消</button><button type="button" class="primary" data-cost="confirm" disabled>确定</button></div></div>';
+  const grid = layer.querySelector<HTMLElement>('.discard-pick');
+  const confirm = layer.querySelector<HTMLButtonElement>('[data-cost="confirm"]');
+  const chosen: string[] = [];
+  for (const inst of valid) {
+    const view = combatCardView(state, inst);
+    const node = createCardInstanceEl(view, { def: card(inst.cardId), currentScore: view.currentScore });
+    node.classList.add('discard-choice');
+    node.addEventListener('click', () => {
+      const at = chosen.indexOf(inst.uid);
+      if (at >= 0) chosen.splice(at, 1);
+      else if (chosen.length < need) chosen.push(inst.uid);
+      node.classList.toggle('selected', at < 0);
+      if (confirm) confirm.disabled = chosen.length !== need;
+    });
+    grid?.append(node);
+  }
+  layer.querySelector('[data-cost="cancel"]')?.addEventListener('click', () => layer.remove());
+  layer.querySelector('[data-cost="confirm"]')?.addEventListener('click', () => {
+    if (chosen.length !== need) return;
+    backstageCostUids = [...chosen];
+    layer.remove();
+    playSelected();
+  });
+  root.append(layer);
+}
+
 function playSelected(): void {
   const state = combat;
   if (!state || !selectedUid || battleBusy) return;
@@ -2597,14 +2649,25 @@ function playSelected(): void {
     toast(`需要先选择 ${required} 张其他手牌作为费用`);
     return;
   }
+  if (
+    def &&
+    (def.cost.kind === 'discardBackstage' || def.cost.kind === 'exhaustBackstage') &&
+    def.cost.position === 'choose' &&
+    !backstageCostUids
+  ) {
+    openBackstageCostChooser(state, def.cost.count);
+    return;
+  }
   const poolBefore = state.scoreCard + state.scorePassive - state.scorePenalty;
   const multBefore = state.baseMultiplier * state.multipliers.reduce((product, value) => product * value, 1);
   const costUids = targets.slice(0, need);
   undoSnapshot = def && canUndoPlay(def) ? structuredClone(state) : null;
   const result = playCard(state, uid, {
     costUids,
+    backstageCostUids: backstageCostUids ?? undefined,
     deferDiscard: effectDiscards > 0,
   });
+  backstageCostUids = null;
   if (!result.ok) {
     undoSnapshot = null;
     toast(result.error ?? '无法打出');

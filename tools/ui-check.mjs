@@ -766,6 +766,27 @@ try {
   await v2EventPage.screenshot({ path: 'artifacts/ui-v2-event.png' });
   await v2EventCtx.close();
 
+  const costCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const costPage = await costCtx.newPage();
+  await costPage.goto(`${URL}?scene=backstage-cost`, { waitUntil: 'networkidle' });
+  await costPage.locator('.battle-app').waitFor();
+  if (await costPage.locator('.battle-intro').count()) {
+    await costPage.locator('.battle-intro').click({ timeout: 1200 }).catch(() => {});
+  }
+  await delay(800);
+  await costPage.locator('.hand .card').first().click();
+  await delay(120);
+  await costPage.getByRole('button', { name: /打出卡牌/ }).click();
+  await costPage.locator('.discard-window').waitFor();
+  check((await costPage.locator('.discard-window').innerText()).includes('后台费用'), '后台自选费用应弹窗');
+  await costPage.screenshot({ path: 'artifacts/ui-v3-cost.png' });
+  await costPage.locator('.discard-pick .card').first().click();
+  check(await costPage.locator('[data-cost="confirm"]').isEnabled(), '选中后台牌后确定应可用');
+  await costPage.locator('[data-cost="cancel"]').click();
+  check((await costPage.locator('.discard-window').count()) === 0, '取消后费用窗应关闭');
+  check((await costPage.locator('.hand .card').count()) === 3, '取消后手牌应保持');
+  await costCtx.close();
+
   const entryCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const entryPage = await entryCtx.newPage();
   await entryPage.goto(URL, { waitUntil: 'networkidle' });

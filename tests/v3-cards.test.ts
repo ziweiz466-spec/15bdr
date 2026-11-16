@@ -126,4 +126,23 @@ describe('V3 卡牌效果', () => {
     expect(state.backstage[0]?.uid).toBe('t1');
     expect(state.hand.some((card) => card.uid === 'b0')).toBe(true);
   });
+
+  it('后台自选费用只移除指定牌', () => {
+    const state = make();
+    state.hand = [
+      { uid: 'poem', cardId: 'card-v3-tomori-poem' },
+      { uid: 'h1', cardId: 'card-basic-play' },
+      { uid: 'h2', cardId: 'card-basic-play' },
+      { uid: 'h3', cardId: 'card-basic-play' },
+    ];
+    state.backstage = [
+      { uid: 'bg1', cardId: 'card-basic-play' },
+      { uid: 'bg2', cardId: 'card-basic-play' },
+      { uid: 'bg3', cardId: 'card-basic-play' },
+    ];
+    expect(playCard(state, 'poem', { backstageCostUids: ['bg2'] }).ok).toBe(true);
+    expect(state.discard.some((card) => card.uid === 'bg2')).toBe(true);
+    expect(state.backstage.some((card) => card.uid === 'bg1')).toBe(true);
+    expect(state.hand.some((card) => card.uid === 'bg3')).toBe(true);
+  });
 });

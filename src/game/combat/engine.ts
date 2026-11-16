@@ -349,17 +349,20 @@ function releaseOne(
   state: CombatState,
   to: 'hand' | 'discard' | 'exhaust' = 'hand',
   position: BackstagePick = 'top',
+  targetUid?: string,
 ): CardInstance | null {
   const valid = state.backstage
     .map((card, index) => ({ card, index }))
     .filter((entry) => !getCard(entry.card.cardId).statusCard);
   if (valid.length === 0) return null;
-  const picked =
-    position === 'bottom'
+  const picked = targetUid
+    ? valid.find((entry) => entry.card.uid === targetUid)
+    : position === 'bottom'
       ? valid[0]!
       : position === 'random'
         ? valid[(state.stats.backstageLeft * 7 + state.turn * 11 + valid.length) % valid.length]!
         : valid[valid.length - 1]!;
+  if (!picked) return null;
   const index = picked.index;
   const card = state.backstage.splice(index, 1)[0]!;
   state.stats.backstageLeft += 1;
@@ -1561,8 +1564,9 @@ export function playCard(
       return { ok: false, error: '后台没有可作为费用的卡牌' };
     }
     const destination = def.cost.kind === 'exhaustBackstage' ? 'exhaust' : 'discard';
+    const picks = def.cost.position === 'choose' ? options.backstageCostUids ?? [] : [];
     for (let i = 0; i < def.cost.count; i++) {
-      releaseOne(state, destination, def.cost.position ?? 'top');
+      releaseOne(state, destination, def.cost.position ?? 'top', picks[i]);
     }
     local.moved = true;
   }
