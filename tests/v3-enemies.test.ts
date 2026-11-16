@@ -40,6 +40,21 @@ describe('V3 第一幕敌人词条', () => {
     expect(state.scoreCard).toBe(first);
   });
 
+  it('卡皮巴拉每张牌 +2 固定分', () => {
+    const state = make('enemy-capybara');
+    give(state, ['card-basic-play']);
+    playCard(state, 'e0');
+    expect(state.scoreCard).toBe(10);
+  });
+
+  it('东海帝王前两张牌得分减半', () => {
+    const state = make('enemy-teio');
+    give(state, ['card-basic-play', 'card-basic-play']);
+    playCard(state, 'e0');
+    playCard(state, 'e1');
+    expect(state.scoreCard).toBe(8);
+  });
+
   it('听泉开局后台底部有设备障碍', () => {
     const state = make('enemy-quarry');
     expect(state.backstage.some((card) => card.cardId === 'card-obstacle')).toBe(true);
