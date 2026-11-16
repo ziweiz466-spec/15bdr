@@ -818,6 +818,12 @@
     "exhaust": true,
     "effects": [
       {
+        "kind": "scorePerDrawColor",
+        "color": "red",
+        "amount": 5,
+        "count": 1
+      },
+      {
         "kind": "score",
         "amount": 26
       },
@@ -826,6 +832,6 @@
         "amount": 1.4
       }
     ],
-    "text": "保留。消耗。解放后台 2 张牌，本次演奏 +26 固定分并获得独立倍率 ×1.4。"
+    "text": "保留。消耗。弃置后台自选 2 张；+(26 + 抽牌堆红牌数×5) 固定分，独立倍率 ×1.4。"
   }
 ]

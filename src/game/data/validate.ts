@@ -52,6 +52,7 @@ const EFFECT_KINDS = new Set([
   'doubleMorale',
   'scorePerRetained',
   'scorePerMorale',
+  'scorePerDrawColor',
   'buryTop',
   'scorePerCharacterBase',
   'growAllCopies',

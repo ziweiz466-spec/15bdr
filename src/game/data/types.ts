@@ -77,6 +77,7 @@ export type CardEffect =
   | { kind: 'scorePerRetained'; amount: number; cap: number; when?: Condition }
   /** 每层气势额外 +amount 固定分（在本牌基础气势加成之外）。 */
   | { kind: 'scorePerMorale'; amount: number; when?: Condition }
+  | { kind: 'scorePerDrawColor'; color: Color; amount: number; cap?: number; when?: Condition }
   /** 将抽牌堆顶 count 张埋入后台底部。 */
   | { kind: 'buryTop'; count: number; when?: Condition }
   /** 本次演奏 + (指定站位角色基础分 × factor)。 */

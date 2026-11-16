@@ -895,6 +895,7 @@ function applyEffects(
           if (!top) break;
           if (state.hand.length >= state.handLimit) break;
           state.drawPile.shift();
+          if (getCard(top.cardId).color === 'red') addCardModifier(state, top, 10, 'card', '来自：有趣的女人');
           state.hand.push(top);
           const result = playCard(state, top.uid, { fromTop: true });
           if (!result.ok) {
@@ -919,6 +920,12 @@ function applyEffects(
       case 'scoreIfDiscarded':
         if (local.lastDiscardedCardId === effect.cardId) addScore(state, effect.amount, source);
         break;
+      case 'scorePerDrawColor': {
+        const count = state.drawPile.filter((card) => getCard(card.cardId).color === effect.color).length;
+        const bonus = Math.min(effect.cap ?? Number.POSITIVE_INFINITY, count * effect.amount);
+        addScore(state, bonus, source);
+        break;
+      }
       case 'scorePerMorale':
         addScore(state, state.morale * effect.amount, source);
         break;

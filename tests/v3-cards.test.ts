@@ -251,4 +251,19 @@ describe('V3 卡牌效果', () => {
     expect(state.scoreCard - before).toBe(8);
   });
 
+  it('猫猫神隐按抽牌堆红牌数加分', () => {
+    const state = make();
+    state.backstage = [
+      { uid: 'b1', cardId: 'card-basic-play' },
+      { uid: 'b2', cardId: 'card-basic-play' },
+    ];
+    give(state, ['card-v3-rana-vanish']);
+    state.drawPile = [
+      { uid: 'd1', cardId: 'card-basic-play' },
+      { uid: 'd2', cardId: 'card-basic-play' },
+    ];
+    expect(playCard(state, 't0').ok).toBe(true);
+    expect(state.scoreCard).toBeGreaterThanOrEqual(36);
+  });
+
 });
