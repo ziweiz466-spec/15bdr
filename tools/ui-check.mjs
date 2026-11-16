@@ -857,6 +857,18 @@ try {
   }
   await v3Page.waitForFunction(() => document.querySelector('.turn-line')?.textContent?.includes('2 / 6'));
   check(true, 'V3 首战可进入第 2 回合');
+  await v3Page.screenshot({ path: 'artifacts/ui-v3-round2.png' });
+  await v3Page.reload();
+  await v3Page.locator('.battle-app, .menu-screen').first().waitFor();
+  if (await v3Page.locator('.menu-screen').count()) {
+    await v3Page.locator('[data-action="continue"]').click();
+  }
+  await v3Page.locator('.battle-app').waitFor();
+  await delay(320);
+  check((await v3Page.locator('.turn-line').innerText()).includes('2 / 6'), 'V3 刷新后应恢复到第 2 回合');
+  const resumeLefts = await v3Page.locator('.hand .card').evaluateAll((nodes) => nodes.map((node) => Math.round(node.getBoundingClientRect().left)));
+  check(new Set(resumeLefts).size >= 2, 'V3 刷新后手牌应恢复扇形布局');
+  await v3Page.screenshot({ path: 'artifacts/ui-v3-resume.png' });
   await v3Ctx.close();
 
   const v3LevelCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });

@@ -2327,7 +2327,7 @@ function animateBattleTransitions(state: CombatState): void {
     seenCombat = state;
     seenHand = new Set(state.hand.map((item) => item.uid));
     seenBackstage = new Set(state.backstage.map((item) => item.uid));
-    if (!introShown.has(state)) {
+    if (state.turn === 1 && !introShown.has(state)) {
       introShown.add(state);
       showBattleIntro(state);
     }
