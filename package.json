@@ -21,7 +21,8 @@
     "ai:bench": "vite-node tools/ai-bench.ts",
     "ai:matrix": "vite-node tools/ai-matrix.ts",
     "enemy:probe": "vite-node tools/enemy-probe.ts",
-    "v2:bench": "vite-node tools/v2-run-bench.ts"
+    "v2:bench": "vite-node tools/v2-run-bench.ts",
+    "v3:bench": "vite-node tools/v3-run-bench.ts"
   },
   "devDependencies": {
     "playwright-core": "^1.65.0",
