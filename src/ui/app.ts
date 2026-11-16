@@ -1125,6 +1125,24 @@ function renderMap(): void {
       toast(`调试：加入 ${cardDef.name}`);
       renderMap();
     });
+    const enemySelect = el('select', 'debug-select') as HTMLSelectElement;
+    for (const item of content.enemies) {
+      const option = document.createElement('option');
+      option.value = item.id;
+      option.textContent = item.name;
+      enemySelect.append(option);
+    }
+    const enemyBtn = el('button', 'debug-btn', '打所选敌人') as HTMLButtonElement;
+    enemyBtn.type = 'button';
+    enemyBtn.addEventListener('click', () => {
+      const next = availableNodes(state)[0];
+      if (!next) return;
+      next.enemyId = enemySelect.value;
+      next.kind = 'normal';
+      const res = chooseNode(state, next.id);
+      if (!res.ok) return toast(res.error ?? '无法开始');
+      renderBattle();
+    });
     const boss = el('button', 'debug-btn', '跳到最后层') as HTMLButtonElement;
     boss.type = 'button';
     boss.addEventListener('click', () => {
@@ -1134,7 +1152,7 @@ function renderMap(): void {
       toast('调试：已跳到第 10 层');
       renderMap();
     });
-    tools.append(add, cardSelect, cardBtn, boss);
+    tools.append(add, cardSelect, cardBtn, enemySelect, enemyBtn, boss);
     wrap.append(tools);
   }
   wrap.append(board, status, party);

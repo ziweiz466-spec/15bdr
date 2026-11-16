@@ -883,7 +883,7 @@ try {
   await debugPage.locator('.v3-prelude').waitFor();
   await debugPage.getByRole('button', { name: '进入路线图' }).click();
   await debugPage.locator('.map-screen').waitFor();
-  check((await debugPage.locator('.debug-tools .debug-btn').count()) === 3, 'V3 调试模式应显示 3 个调试按钮');
+  check((await debugPage.locator('.debug-tools .debug-btn').count()) === 4, 'V3 调试模式应显示 4 个调试按钮');
   await debugPage.locator('.debug-tools .debug-btn').first().click();
   await delay(120);
   check((await debugPage.locator('.point-alert').count()) >= 1, '调试 +3 排练点后应出现分配提示');
