@@ -69,6 +69,8 @@ export interface AutoRunOptions {
   maxSteps?: number;
   /** 场景模拟用：把起始卡组一张基础演奏替换成指定卡。 */
   injectCardId?: string;
+  /** 自动把开局 1 点排练点给 1 号位角色。 */
+  autoTrain?: boolean;
 }
 
 /** 简单估值：越能直接转化为本回合得分越优先。 */
@@ -523,6 +525,8 @@ export function runAutoAct1(options: AutoRunOptions): AutoRunReport {
       state.deckCardIds = state.deck.map((card) => card.cardId);
     }
   }
+  const trainer = state.characterIds[0];
+  if (options.autoTrain && trainer) allocateExp(state, trainer, 1);
   const report: AutoRunReport = {
     seed: options.seed,
     policy,
