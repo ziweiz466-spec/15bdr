@@ -1748,6 +1748,7 @@ export function playCard(
     for (let i = 0; i < def.cost.count; i++) {
       releaseOne(state, destination, def.cost.position ?? 'top', picks[i]);
     }
+    local.released = true;
     local.moved = true;
   }
 

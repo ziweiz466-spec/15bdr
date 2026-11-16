@@ -293,4 +293,16 @@ describe('V3 卡牌效果', () => {
     expect(state.hand.some((card) => card.cardId === 'card-v3-pebble')).toBe(false);
   });
 
+  it('春日影只弃后台底并触发解放加分', () => {
+    const state = make();
+    state.backstage = [
+      { uid: 'bottom', cardId: 'card-basic-play' },
+      { uid: 'top', cardId: 'card-basic-play' },
+    ];
+    give(state, ['card-v3-soyo-harusame']);
+    expect(playCard(state, 't0').ok).toBe(true);
+    expect(state.scoreCard).toBe(36);
+    expect(state.backstage.map((card) => card.uid)).toEqual(['top']);
+  });
+
 });
