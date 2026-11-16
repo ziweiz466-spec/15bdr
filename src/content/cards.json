@@ -3525,9 +3525,15 @@
       {
         "kind": "score",
         "amount": 8
+      },
+      {
+        "kind": "scoreIfDiscarded",
+        "cardId": "card-v3-pebble",
+        "amount": 6,
+        "count": 1
       }
     ],
-    "text": "弃置 1 张其他手牌，本次演奏 +8 固定分。"
+    "text": "弃置 1 张其他手牌，+8 固定分（若弃【鹅卵石】额外 +6）。"
   },
   {
     "id": "card-v3-rana-pluck",

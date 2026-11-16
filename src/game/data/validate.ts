@@ -24,6 +24,7 @@ const EFFECT_KINDS = new Set([
   'mult',
   'draw',
   'drawIfNoHandColor',
+  'scoreIfDiscarded',
   'discard',
   'moveToBackstage',
   'releaseBackstage',

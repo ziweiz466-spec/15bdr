@@ -414,7 +414,7 @@ function handleLevelUp(state: RunState): void {
   const char = content.characters.find((item) => item.id === pending.characterId);
   if (!char) throw new Error('升级角色不存在');
   if (pending.level === 2) {
-    const cardId = char.lv2Cards?.[0];
+    const cardId = state.lv2Offer?.[0] ?? char.lv2Cards?.[0];
     if (!cardId) throw new Error('角色缺少 LV2 专属卡');
     if (!chooseLv2Card(state, cardId).ok) throw new Error('选择 LV2 卡失败');
     return;

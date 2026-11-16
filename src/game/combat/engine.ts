@@ -494,6 +494,7 @@ interface LocalContext {
   ownerId?: string;
   played?: CardInstance;
   previousColor?: Color | null;
+  lastDiscardedCardId?: string;
 }
 
 function pauseEffects(
@@ -675,12 +676,20 @@ function applyEffects(
         let done = 0;
         for (const uid of uids) {
           if (done >= effect.count) break;
-          if (discardCard(state, uid)) done++;
+          const target = state.hand.find((item) => item.uid === uid);
+          if (target && discardCard(state, uid)) {
+            local.lastDiscardedCardId = target.cardId;
+            done++;
+          }
         }
         while (done < effect.count && state.hand.length > 0) {
           const first = state.hand[0];
           if (!first) break;
-          if (discardCard(state, first.uid)) done++;
+          const cardId = first.cardId;
+          if (discardCard(state, first.uid)) {
+            local.lastDiscardedCardId = cardId;
+            done++;
+          }
         }
         break;
       }
@@ -827,6 +836,9 @@ function applyEffects(
             effect.amount,
           source,
         );
+        break;
+      case 'scoreIfDiscarded':
+        if (local.lastDiscardedCardId === effect.cardId) addScore(state, effect.amount, source);
         break;
       case 'scorePerMorale':
         addScore(state, state.morale * effect.amount, source);

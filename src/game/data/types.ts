@@ -50,6 +50,7 @@ export type CardEffect =
   | { kind: 'draw'; count: number; when?: Condition }
   | { kind: 'drawIfNoHandColor'; count: number; color: Color; when?: Condition }
   | { kind: 'discard'; count: number; when?: Condition }
+  | { kind: 'scoreIfDiscarded'; cardId: string; amount: number; when?: Condition }
   | { kind: 'moveToBackstage'; count: number; position?: 'top' | 'bottom'; when?: Condition }
   | { kind: 'releaseBackstage'; count: number; when?: Condition }
   /** 从弃牌堆选择 count 张，置入后台（后台已满则溢出部分失败）。 */
