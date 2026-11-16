@@ -163,4 +163,14 @@ describe('V3 卡牌效果', () => {
     expect(moraleCards).toHaveLength(1);
     expect(moraleCards[0]?.layers).toBe(6);
   });
+
+  it('重击大拍读出 3 倍气势', () => {
+    const state = createCombat({ seed: SEED, bandId: 'b1', enemyId: 'enemy-practice-room' });
+    state.morale = 3;
+    state.backstage = [{ uid: 'cost', cardId: 'card-basic-play' }];
+    give(state, ['card-v3-heavy']);
+    const before = state.scoreCard;
+    expect(playCard(state, 't0').ok).toBe(true);
+    expect(state.scoreCard - before).toBe(16 + 3 * 6);
+  });
 });
