@@ -1625,6 +1625,11 @@ export function playCard(
     else if (def.color === 'yellow') addBaseMultiplier(state, 0.1);
     log(state, `「${def.name}」强化生效。`);
   }
+  const tempoCount = state.backstage.filter((item) => item.cardId === 'card-v3-tempo').length;
+  if (def.color === 'red' && tempoCount > 0) {
+    addScore(state, tempoCount * 6, 'card');
+    log(state, `节奏大师使「${def.name}」固定分 +${tempoCount * 6}。`);
+  }
   if (def.color === 'red' && state.morale > 0) {
     addScore(state, state.morale * 2, 'card');
     log(state, `气势使「${def.name}」固定分 +${state.morale * 2}。`);

@@ -29,18 +29,22 @@ describe('V3 卡牌效果', () => {
 
   it('气势使红色牌每层 +2 固定分', () => {
     const state = make();
+    state.backstage = [{ uid: 'm1', cardId: 'card-basic-play' }];
     give(state, ['card-v3-anthem', 'card-basic-play']);
     expect(playCard(state, 't0').ok).toBe(true);
-    expect(state.morale).toBe(2);
+    expect(state.morale).toBe(3);
     const before = state.scoreCard;
     expect(playCard(state, 't1').ok).toBe(true);
-    expect(state.scoreCard - before).toBe(12);
+    expect(state.scoreCard - before).toBe(14);
   });
 
   it('共鸣增幅消耗自身并让气势翻倍', () => {
     const state = make();
     state.morale = 2;
-    state.backstage = [{ uid: 'b0', cardId: 'card-basic-play' }];
+    state.backstage = [
+      { uid: 'b0', cardId: 'card-basic-play' },
+      { uid: 'b1', cardId: 'card-basic-play' },
+    ];
     give(state, ['card-v3-limitbreak']);
     expect(playCard(state, 't0').ok).toBe(true);
     expect(state.morale).toBe(4);
@@ -88,24 +92,23 @@ describe('V3 卡牌效果', () => {
 
   it('无限回响消耗自身并把弃牌堆洗回抽牌堆', () => {
     const state = make();
+    state.backstage = [{ uid: 'b0', cardId: 'card-basic-play' }];
     give(state, ['card-v3-echo']);
     state.discard = [{ uid: 'd0', cardId: 'card-basic-play' }];
     state.drawPile = [];
     expect(playCard(state, 't0').ok).toBe(true);
     expect(state.exhaust.some((card) => card.cardId === 'card-v3-echo')).toBe(true);
     expect(state.discard).toHaveLength(0);
-    expect(state.hand).toHaveLength(1);
+    expect(state.hand).toHaveLength(2);
   });
 
-  it('节奏大师入后台 +3 气势，离开后台失去 3 层', () => {
+  it('节奏大师在后台使红牌 +6', () => {
     const state = make();
-    state.backstage = [{ uid: 'b0', cardId: 'card-basic-play' }];
-    give(state, ['card-v3-tempo', 'card-v3-deep']);
+    give(state, ['card-v3-tempo', 'card-basic-play']);
     expect(playCard(state, 't0').ok).toBe(true);
-    expect(state.morale).toBe(3);
-    expect(state.backstage.some((card) => card.cardId === 'card-v3-tempo')).toBe(true);
+    const before = state.scoreCard;
     expect(playCard(state, 't1').ok).toBe(true);
-    expect(state.morale).toBe(0);
+    expect(state.scoreCard - before).toBe(16);
   });
 
   it('后台扩音器在首次解放后台牌时提供 +0.2 基础倍率', () => {
@@ -115,7 +118,7 @@ describe('V3 卡牌效果', () => {
     state.backstage.push({ uid: 'b0', cardId: 'card-basic-play' });
     const before = state.baseMultiplier;
     expect(playCard(state, 't1').ok).toBe(true);
-    expect(state.baseMultiplier - before).toBeCloseTo(0.2);
+    expect(state.baseMultiplier - before).toBeCloseTo(0.25);
   });
 
   it('后台整备取回顶部、抽牌并把选择的手牌埋到底部', () => {
@@ -148,12 +151,16 @@ describe('V3 卡牌效果', () => {
 
   it('气势合并为唯一后台状态卡', () => {
     const state = make();
-    state.backstage = [];
+    state.backstage = [
+      { uid: 'm3', cardId: 'card-basic-play' },
+      { uid: 'm4', cardId: 'card-basic-play' },
+      { uid: 'm5', cardId: 'card-basic-play' },
+    ];
     give(state, ['card-v3-anthem', 'card-v3-anthem']);
     expect(playCard(state, 't0').ok).toBe(true);
     expect(playCard(state, 't1').ok).toBe(true);
     const moraleCards = state.backstage.filter((card) => card.cardId === 'card-status-morale');
     expect(moraleCards).toHaveLength(1);
-    expect(moraleCards[0]?.layers).toBe(4);
+    expect(moraleCards[0]?.layers).toBe(6);
   });
 });

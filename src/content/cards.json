@@ -2859,7 +2859,8 @@
     "color": "blue",
     "rarity": "rare",
     "cost": {
-      "kind": "none"
+      "kind": "discardBackstage",
+      "count": 1
     },
     "effects": [
       {
@@ -2867,7 +2868,7 @@
         "count": 3
       }
     ],
-    "text": "消耗。将弃牌堆洗入抽牌堆，并抽取 3 张牌。",
+    "text": "消耗。弃置后台顶部 1 张；弃牌堆洗入抽牌堆，抽 3。",
     "rewardPool": "legendary",
     "exhaust": true
   },
@@ -2877,15 +2878,16 @@
     "color": "red",
     "rarity": "common",
     "cost": {
-      "kind": "none"
+      "kind": "discardBackstage",
+      "count": 1
     },
     "effects": [
       {
         "kind": "morale",
-        "count": 2
+        "count": 3
       }
     ],
-    "text": "获得 2 层【气势】（每层使红色牌固定分 +4）。",
+    "text": "弃置后台顶部 1 张；获得 3 层【气势】。",
     "rewardPool": "common"
   },
   {
@@ -2907,7 +2909,7 @@
         "count": 1
       }
     ],
-    "text": "解放后台 1 张牌，获得 3 层【气势】并抽 1 张牌。",
+    "text": "弃置后台顶部 1 张；获得 3 层【气势】，抽 1。",
     "rewardPool": "rare"
   },
   {
@@ -2917,7 +2919,8 @@
     "rarity": "rare",
     "cost": {
       "kind": "discardBackstage",
-      "count": 1
+      "count": 2,
+      "position": "choose"
     },
     "effects": [
       {
@@ -2925,7 +2928,7 @@
         "count": 1
       }
     ],
-    "text": "消耗。解放后台 1 张牌，使你当前的气势层数翻倍。",
+    "text": "消耗。弃置后台自选 2 张；使【气势】状态卡当前层数翻倍。",
     "rewardPool": "legendary",
     "exhaust": true
   },
@@ -2940,10 +2943,10 @@
     "effects": [
       {
         "kind": "score",
-        "amount": 12
+        "amount": 14
       }
     ],
-    "text": "本次演奏 +12 固定分。",
+    "text": "+14 固定分。",
     "rewardPool": "common"
   },
   {
@@ -2961,32 +2964,15 @@
       },
       {
         "kind": "score",
-        "amount": 18
+        "amount": 20
       }
     ],
-    "text": "弃置 1 张其他手牌，本次演奏 +18 固定分。",
+    "text": "弃置 1 张其他手牌，+20 固定分。",
     "rewardPool": "common"
   },
   {
     "id": "card-v3-harmony",
     "name": "清澈和声",
-    "color": "yellow",
-    "rarity": "common",
-    "cost": {
-      "kind": "none"
-    },
-    "effects": [
-      {
-        "kind": "baseMult",
-        "amount": 0.25
-      }
-    ],
-    "text": "本次演奏基础倍率 +0.25。",
-    "rewardPool": "common"
-  },
-  {
-    "id": "card-v3-emotion",
-    "name": "情绪推升",
     "color": "yellow",
     "rarity": "common",
     "cost": {
@@ -2996,10 +2982,33 @@
     "effects": [
       {
         "kind": "baseMult",
-        "amount": 0.4
+        "amount": 0.45
       }
     ],
-    "text": "解放后台 1 张牌，本次演奏基础倍率 +0.4。",
+    "text": "弃置后台顶部 1 张；基础倍率 +0.45。",
+    "rewardPool": "common"
+  },
+  {
+    "id": "card-v3-emotion",
+    "name": "节奏共鸣",
+    "color": "yellow",
+    "rarity": "common",
+    "cost": {
+      "kind": "discardBackstage",
+      "count": 1,
+      "position": "random"
+    },
+    "effects": [
+      {
+        "kind": "baseMult",
+        "amount": 0.45
+      },
+      {
+        "kind": "draw",
+        "count": 1
+      }
+    ],
+    "text": "弃置后台随机 1 张；基础倍率 +0.45，抽 1。",
     "rewardPool": "common"
   },
   {
@@ -3020,7 +3029,7 @@
         "count": 1
       }
     ],
-    "text": "抽取 2 张牌，然后弃置 1 张手牌。",
+    "text": "抽 2，弃置 1 张手牌。",
     "rewardPool": "common"
   },
   {
@@ -3037,7 +3046,7 @@
         "count": 1
       }
     ],
-    "text": "保留。抽取 1 张牌。",
+    "text": "保留。抽 1。",
     "rewardPool": "common",
     "retain": true
   },
@@ -3059,7 +3068,7 @@
         "count": 1
       }
     ],
-    "text": "抽取 1 张牌，将手牌中 1 张其他牌投入后台顶。",
+    "text": "抽 1，将 1 张其他手牌放入后台顶。",
     "rewardPool": "common"
   },
   {
@@ -3074,14 +3083,14 @@
     "effects": [
       {
         "kind": "score",
-        "amount": 14
+        "amount": 15
       },
       {
         "kind": "draw",
         "count": 1
       }
     ],
-    "text": "解放后台 1 张牌，本次演奏 +14 固定分并抽取 1 张牌。",
+    "text": "弃置后台顶部 1 张；+15 固定分，抽 1。",
     "rewardPool": "common"
   },
   {
@@ -3095,7 +3104,7 @@
     "effects": [
       {
         "kind": "score",
-        "amount": 8
+        "amount": 10
       },
       {
         "kind": "score",
@@ -3105,7 +3114,7 @@
         }
       }
     ],
-    "text": "本次演奏 +8 固定分。若上一张牌颜色不同，额外 +8。",
+    "text": "+10 固定分；若上张牌异色，额外 +8。",
     "rewardPool": "common"
   },
   {
@@ -3114,12 +3123,13 @@
     "color": "yellow",
     "rarity": "common",
     "cost": {
-      "kind": "none"
+      "kind": "discardBackstage",
+      "count": 1
     },
     "effects": [
       {
         "kind": "baseMult",
-        "amount": 0.15
+        "amount": 0.35
       },
       {
         "kind": "baseMult",
@@ -3130,12 +3140,12 @@
         }
       }
     ],
-    "text": "本次演奏基础倍率 +0.15。若上一张牌同为黄色，改为 +0.35。",
+    "text": "弃置后台顶部 1 张；基础倍率 +0.35（若上张同为黄牌，改为 +0.55）。",
     "rewardPool": "common"
   },
   {
     "id": "card-v3-warmup",
-    "name": "顺位热身",
+    "name": "后台备音",
     "color": "blue",
     "rarity": "common",
     "cost": {
@@ -3147,15 +3157,19 @@
         "count": 1
       },
       {
+        "kind": "moveToBackstage",
+        "count": 1
+      },
+      {
         "kind": "draw",
         "count": 1,
         "when": {
           "kind": "cardsPlayedAtLeast",
-          "count": 3
+          "count": 2
         }
       }
     ],
-    "text": "抽取 1 张牌。若这是本回合打出的第 3 张及以上牌，再抽 1 张。",
+    "text": "抽 1，将 1 张其他手牌放入后台顶；若为本回合第 3 张及以上牌，再抽 1。",
     "rewardPool": "common"
   },
   {
@@ -3170,15 +3184,15 @@
     "effects": [
       {
         "kind": "score",
-        "amount": 14
+        "amount": 16
       },
       {
         "kind": "scorePerBackstage",
         "amount": 5,
-        "cap": 6
+        "cap": 99
       }
     ],
-    "text": "解放后台 1 张牌，本次演奏 +(14 + X) 固定分。（X = 剩余后台牌数 × 5）",
+    "text": "弃置后台顶部 1 张；+(16 + X) 固定分。（X = 剩余后台牌数 × 5）",
     "rewardPool": "rare"
   },
   {
@@ -3187,19 +3201,21 @@
     "color": "yellow",
     "rarity": "uncommon",
     "cost": {
-      "kind": "none"
+      "kind": "discardBackstage",
+      "count": 1,
+      "position": "random"
     },
     "effects": [
       {
         "kind": "discard",
-        "count": 2
+        "count": 1
       },
       {
         "kind": "baseMult",
-        "amount": 0.6
+        "amount": 0.75
       }
     ],
-    "text": "弃置 2 张手牌，本次演奏基础倍率 +0.6。",
+    "text": "弃置后台随机 1 张并弃置 1 张手牌；基础倍率 +0.75。",
     "rewardPool": "rare"
   },
   {
@@ -3217,7 +3233,7 @@
         "count": 3
       }
     ],
-    "text": "解放后台 1 张牌，抽取 3 张牌。",
+    "text": "弃置后台顶部 1 张；抽 3。",
     "rewardPool": "rare"
   },
   {
@@ -3226,21 +3242,22 @@
     "color": "yellow",
     "rarity": "common",
     "cost": {
-      "kind": "none"
+      "kind": "discardBackstage",
+      "count": 1
     },
     "effects": [
       {
         "kind": "growCharacterScore",
-        "amount": 3,
+        "amount": 4,
         "target": "pos1"
       },
       {
         "kind": "growCharacterScore",
-        "amount": 3,
+        "amount": 4,
         "target": "pos5"
       }
     ],
-    "text": "使 1 号位与 5 号位角色本场战斗基础分 +3。",
+    "text": "弃置后台顶部 1 张；1 号与 5 号位角色本战基础分 +4。",
     "rewardPool": "common"
   },
   {
@@ -3254,16 +3271,15 @@
     "effects": [
       {
         "kind": "score",
-        "amount": 8
+        "amount": 10
       },
       {
         "kind": "scorePerRetained",
-        "amount": 4,
-        "cap": 5,
-        "count": 1
+        "amount": 5,
+        "cap": 99
       }
     ],
-    "text": "本次演奏 +(8 + X) 固定分。（X = 手牌中【保留】牌数 × 4）",
+    "text": "+(10 + X) 固定分。（X = 手牌【保留】数 × 5）",
     "rewardPool": "common"
   },
   {
@@ -3272,20 +3288,21 @@
     "color": "yellow",
     "rarity": "common",
     "cost": {
-      "kind": "none"
+      "kind": "discardBackstage",
+      "count": 1
     },
     "effects": [
       {
         "kind": "baseMult",
-        "amount": 0.15
+        "amount": 0.3
       },
       {
         "kind": "growHandCardScore",
-        "amount": 4,
+        "amount": 6,
         "color": "red"
       }
     ],
-    "text": "本次演奏基础倍率 +0.15；使手牌中 1 张红色牌本场战斗固定分 +4。",
+    "text": "弃置后台顶部 1 张；基础倍率 +0.3，手牌 1 张红牌本战 +6 固定分。",
     "rewardPool": "common"
   },
   {
@@ -3294,23 +3311,24 @@
     "color": "yellow",
     "rarity": "uncommon",
     "cost": {
-      "kind": "none"
+      "kind": "discardBackstage",
+      "count": 1
     },
     "effects": [
       {
         "kind": "baseMult",
-        "amount": 0.2
+        "amount": 0.3
       },
       {
         "kind": "mult",
-        "amount": 1.25,
+        "amount": 1.3,
         "when": {
           "kind": "colorsPlayedAtLeast",
           "count": 3
         }
       }
     ],
-    "text": "本次演奏基础倍率 +0.2。若本回合已打出红、蓝、黄三色牌，独立倍率 ×1.25。",
+    "text": "弃置后台顶部 1 张；基础倍率 +0.3（若本回合已集齐三色，独立倍率 ×1.3）。",
     "rewardPool": "rare"
   },
   {
@@ -3325,15 +3343,15 @@
     "effects": [
       {
         "kind": "score",
-        "amount": 15
+        "amount": 16
       },
       {
         "kind": "scorePerMorale",
-        "amount": 8,
+        "amount": 4,
         "count": 1
       }
     ],
-    "text": "解放后台 1 张牌，本次演奏 +15 固定分。【气势】对本牌的效果生效 3 倍。",
+    "text": "弃置后台顶部 1 张；+16 固定分。【气势】对本牌效果生效 3 倍。",
     "rewardPool": "rare"
   },
   {
@@ -3350,7 +3368,7 @@
         "count": 2
       }
     ],
-    "text": "将抽牌堆顶部的 2 张牌埋入后台底部。",
+    "text": "将抽牌堆顶 2 张牌放入后台底。",
     "rewardPool": "common"
   },
   {
@@ -3360,12 +3378,13 @@
     "rarity": "rare",
     "cost": {
       "kind": "discardBackstage",
-      "count": 2
+      "count": 2,
+      "position": "choose"
     },
     "effects": [
       {
         "kind": "score",
-        "amount": 20
+        "amount": 22
       },
       {
         "kind": "scorePerCharacterBase",
@@ -3374,7 +3393,7 @@
         "count": 1
       }
     ],
-    "text": "保留。消耗。解放后台 2 张牌，本次演奏 +(20 + X) 固定分。（X = 3 号位角色基础分 × 2）",
+    "text": "保留。消耗。弃置后台自选 2 张；+(22 + X) 固定分。（X = 3 号位基础分 × 2）",
     "rewardPool": "legendary",
     "retain": true,
     "exhaust": true
@@ -3398,7 +3417,7 @@
         "count": 1
       }
     ],
-    "text": "本次演奏 +8 固定分。本场战斗中所有【渐入佳境】固定分 +5。",
+    "text": "+8 固定分；本战中所有【渐入佳境】固定分 +5。",
     "rewardPool": "rare"
   },
   {
@@ -3410,17 +3429,17 @@
       "kind": "none"
     },
     "effects": [],
-    "text": "投入后台顶。后台支援：每回合首次解放后台牌时，基础倍率 +0.2。",
+    "text": "放入后台顶。后台支援：每回合首次弃置后台牌时，基础倍率 +0.25。",
     "deployToBackstage": true,
     "equip": {
       "trigger": "backstageLeft",
       "effects": [
         {
           "kind": "baseMult",
-          "amount": 0.2
+          "amount": 0.25
         }
       ],
-      "text": "每回合首次有牌离开后台时，本次演奏基础倍率 +0.2。",
+      "text": "每回合首次弃置后台牌时，本次演奏基础倍率 +0.25。",
       "oncePerTurn": true
     },
     "rewardPool": "common"
@@ -3448,7 +3467,7 @@
         "position": "bottom"
       }
     ],
-    "text": "将后台顶部 1 张牌取回手牌并抽取 1 张牌。随后将 1 张手牌埋入后台底部。",
+    "text": "取回后台顶部 1 张，抽 1；随后将 1 张手牌放入后台底。",
     "rewardPool": "rare"
   },
   {
@@ -3459,26 +3478,15 @@
     "cost": {
       "kind": "none"
     },
-    "effects": [
-      {
-        "kind": "morale",
-        "count": 3
-      }
-    ],
-    "text": "投入后台顶。后台支援：拥有 3 层【气势】（离开后台时失去）。",
+    "effects": [],
+    "text": "放入后台顶。后台支援：你打出的所有红牌固定分 +6。",
     "deployToBackstage": true,
+    "rewardPool": "rare",
     "equip": {
       "trigger": "backstageLeft",
-      "effects": [
-        {
-          "kind": "morale",
-          "count": -3
-        }
-      ],
-      "text": "离开后台时失去 3 层气势。",
-      "selfOnly": true
-    },
-    "rewardPool": "rare"
+      "effects": [],
+      "text": "后台支援：打出的红牌固定分 +6。"
+    }
   },
   {
     "id": "card-v3-tomori-diary",
