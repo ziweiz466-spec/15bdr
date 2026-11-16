@@ -2792,7 +2792,8 @@
     "rarity": "common",
     "cost": {
       "kind": "discardBackstage",
-      "count": 1
+      "count": 1,
+      "position": "top"
     },
     "effects": [
       {
