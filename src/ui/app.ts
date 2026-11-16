@@ -577,6 +577,8 @@ function renderV3Prelude(): void {
       if (!run) return;
       const result = allocateExp(run, charId, 1);
       if (!result.ok) return toast(result.error ?? '无法分配');
+      const levelAfter = levelForExp(run.charExp[charId] ?? 0);
+      if (levelAfter > level) toast(`${char.displayName} 升到 Lv.${levelAfter}`);
       persist();
       renderV3Prelude();
     });
@@ -2994,8 +2996,7 @@ function animateTurnSettlement(breakdown: ScoreBreakdown, beforeTotal: number, d
     window.setTimeout(() => panel.remove(), 2400);
   }
   const per = breakdown.perCharacter;
-  let poolValue = 0;
-  if (poolNode) poolNode.textContent = '0';
+  let poolValue = Number((poolNode?.textContent ?? '0').replace(/[^\d-]/g, '')) || 0;
   const step = animSpeed === 'turbo' ? 0 : animSpeed === 'fast' ? 110 : 220;
   let finished = false;
   const timers: number[] = [];
