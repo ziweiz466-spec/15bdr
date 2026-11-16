@@ -1642,11 +1642,15 @@ function renderLevelUp(): void {
         <span class="levelup-text">${formatCardText(def.text)}</span>
         <span class="levelup-take">选择这张</span>`;
       button.addEventListener('click', () => {
-        const result = chooseLv2Card(run!, cardId);
-        if (!result.ok) return toast(result.error ?? '无法选择');
-        toast(`新卡加入卡组：${def.name}`);
-        persist();
-        afterLevelChoice();
+        button.classList.add('picked');
+        button.disabled = true;
+        window.setTimeout(() => {
+          const result = chooseLv2Card(run!, cardId);
+          if (!result.ok) return toast(result.error ?? '无法选择');
+          toast(`新卡加入卡组：${def.name}`);
+          persist();
+          afterLevelChoice();
+        }, 180);
       });
       grid.append(button);
     }
@@ -1661,11 +1665,15 @@ function renderLevelUp(): void {
         <span class="levelup-text">${option.description}<br />${formatCardText(option.passive.text)}</span>
         <span class="levelup-take">选择这个升级</span>`;
       button.addEventListener('click', () => {
-        const result = chooseLv3Option(run!, option.id);
-        if (!result.ok) return toast(result.error ?? '无法选择');
-        toast(`被动升级：${option.name}`);
-        persist();
-        afterLevelChoice();
+        button.classList.add('picked');
+        button.disabled = true;
+        window.setTimeout(() => {
+          const result = chooseLv3Option(run!, option.id);
+          if (!result.ok) return toast(result.error ?? '无法选择');
+          toast(`被动升级：${option.name}`);
+          persist();
+          afterLevelChoice();
+        }, 180);
       });
       grid.append(button);
     }

@@ -2281,6 +2281,8 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 .levelup-grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .levelup-card { display: flex; flex-direction: column; gap: 10px; text-align: left; min-height: 200px; padding: 18px; border-radius: 14px; border: 1px solid var(--line); background: linear-gradient(180deg, #1b2433, #151a24); color: var(--text); cursor: pointer; }
 .levelup-card:hover { border-color: rgba(233,187,98,0.55); transform: translateY(-3px); }
+.levelup-card.picked { animation: levelup-pick .18s ease forwards; pointer-events: none; }
+@keyframes levelup-pick { to { transform: translateY(-16px) scale(.96); opacity: 0; } }
 .levelup-card strong { font-size: 18px; }
 .levelup-text { font-size: 12px; line-height: 1.7; color: var(--muted); flex: 1; }
 .levelup-take { align-self: flex-start; font-size: 12px; color: var(--gold); border: 1px solid rgba(233,187,98,0.5); border-radius: 999px; padding: 3px 10px; }
