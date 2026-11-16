@@ -1159,10 +1159,15 @@ function renderMap(): void {
       if (!next) return;
       next.enemyId = enemySelect.value;
       next.kind = 'normal';
-      const res = chooseNode(state, next.id);
-      if (!res.ok) return toast(res.error ?? '无法开始');
-      if (state.phase === 'battle') renderBattle();
-      else renderMap();
+      try {
+        const res = chooseNode(state, next.id);
+        if (!res.ok) return toast(res.error ?? '无法开始');
+        if (state.phase === 'battle') renderBattle();
+        else renderMap();
+      } catch (error) {
+        console.error(error);
+        toast(String(error));
+      }
     });
     const boss = el('button', 'debug-btn', '跳到最后层') as HTMLButtonElement;
     boss.type = 'button';
