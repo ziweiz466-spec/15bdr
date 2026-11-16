@@ -714,8 +714,10 @@
     },
     "effects": [
       {
-        "kind": "draw",
-        "count": 1
+        "kind": "moveHandCardToDrawTop",
+        "count": 1,
+        "color": "red",
+        "score": 8
       },
       {
         "kind": "generate",
@@ -723,7 +725,7 @@
         "count": 1
       }
     ],
-    "text": "抽取 1 张牌，并生成 1 张【抹茶芭菲】。简化：暂不支持把红牌放回抽牌堆顶。"
+    "text": "将手牌 1 张红牌放回抽牌堆顶并使其本战 +8 固定分，生成 1 张【抹茶芭菲】。"
   },
   {
     "id": "card-v3-rana-raid",
@@ -731,16 +733,14 @@
     "color": "red",
     "rarity": "uncommon",
     "cost": {
-      "kind": "none"
+      "kind": "discardBackstage",
+      "count": 1,
+      "position": "random"
     },
     "effects": [
       {
-        "kind": "releaseBackstage",
-        "count": 1
-      },
-      {
         "kind": "score",
-        "amount": 14
+        "amount": 16
       },
       {
         "kind": "autoPlayTopIfColor",
@@ -752,7 +752,7 @@
         "target": "self"
       }
     ],
-    "text": "解放后台 1 张牌，本次演奏 +14；若牌库顶为红牌则免费打出，并使乐奈基础分 +3。"
+    "text": "弃置后台随机 1 张；+16 固定分，直接打出抽牌堆顶 1 张牌并使乐奈本战基础分 +3。"
   },
   {
     "id": "card-v3-rana-parfait",
@@ -760,13 +760,10 @@
     "color": "yellow",
     "rarity": "uncommon",
     "cost": {
-      "kind": "none"
+      "kind": "discardBackstage",
+      "count": 1
     },
     "effects": [
-      {
-        "kind": "releaseBackstage",
-        "count": 1
-      },
       {
         "kind": "generate",
         "cardId": "card-v3-parfait",
@@ -778,7 +775,7 @@
         "color": "red"
       }
     ],
-    "text": "解放后台 1 张牌，生成 2 张【抹茶芭菲】，使手牌中 1 张红牌本战固定分 +5。"
+    "text": "弃置后台顶部 1 张；生成 2 张【抹茶芭菲】，使手牌中 1 张红牌本战固定分 +5。"
   },
   {
     "id": "card-v3-rana-interesting",

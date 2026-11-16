@@ -189,4 +189,12 @@ describe('V3 卡牌效果', () => {
     expect(state.cardBonus['t0']).toBeGreaterThanOrEqual(5);
   });
 
+  it('钻进纸箱把红牌放回牌堆顶并本战 +8', () => {
+    const state = make();
+    give(state, ['card-v3-rana-box', 'card-basic-play']);
+    expect(playCard(state, 't0').ok).toBe(true);
+    expect(state.drawPile[0]?.uid).toBe('t1');
+    expect(state.cardBonus['t1']).toBeGreaterThanOrEqual(8);
+  });
+
 });

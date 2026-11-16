@@ -839,6 +839,21 @@ function applyEffects(
           source,
         );
         break;
+      case 'moveHandCardToDrawTop': {
+        const candidates = state.hand.filter(
+          (card) => !effect.color || getCard(card.cardId).color === effect.color,
+        );
+        let movedCount = 0;
+        for (const card of candidates) {
+          if (movedCount >= effect.count) break;
+          state.hand = state.hand.filter((item) => item.uid !== card.uid);
+          if (effect.score) addCardModifier(state, card, effect.score, 'card', `来自：${getCard(local.played?.cardId ?? card.cardId).name}`);
+          state.drawPile.unshift(card);
+          movedCount++;
+          log(state, `「${getCard(card.cardId).name}」放回抽牌堆顶。`);
+        }
+        break;
+      }
       case 'scoreIfDiscarded':
         if (local.lastDiscardedCardId === effect.cardId) addScore(state, effect.amount, source);
         break;
