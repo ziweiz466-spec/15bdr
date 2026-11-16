@@ -877,6 +877,10 @@ function applyEffects(
         }
         break;
       }
+      case 'armComposerBuff':
+        state.composerBuff = { score: effect.score, baseMult: effect.baseMult };
+        log(state, '迷子集会：本回合偶数位牌获得额外加成。');
+        break;
       case 'moveBackstageTopToBottom': {
         for (let n = 0; n < effect.count; n += 1) {
           let index = -1;
@@ -1307,6 +1311,7 @@ function startTurn(state: CombatState): void {
 
 export function endTurn(state: CombatState): void {
   if (state.phase !== 'player') return;
+  state.composerBuff = undefined;
   if (state.pendingMove > 0 && state.hand.length > 0 && state.backstage.length < state.backstageCap) {
     return;
   }
@@ -1759,6 +1764,10 @@ function finishCardPlay(
     scoreDelta: state.scoreCard - scoreBefore,
   });
   const mods = getEnemy(state.enemyId).mods;
+  if (state.composerBuff && state.stats.cardsPlayed % 2 === 0) {
+    addScore(state, state.composerBuff.score, 'card');
+    addBaseMultiplier(state, state.composerBuff.baseMult);
+  }
   if (mods?.firstTwoHalf && state.stats.cardsPlayed <= 2) {
     const delta = state.scoreCard - scoreBefore;
     if (delta > 0) {

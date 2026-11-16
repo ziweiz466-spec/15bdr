@@ -266,4 +266,19 @@ describe('V3 卡牌效果', () => {
     expect(state.scoreCard).toBeGreaterThanOrEqual(36);
   });
 
+  it('迷子集会作曲人让本回合偶数位牌 +14/+0.2', () => {
+    const state = make();
+    state.backstage = [
+      { uid: 'b1', cardId: 'card-basic-play' },
+      { uid: 'b2', cardId: 'card-basic-play' },
+    ];
+    give(state, ['card-v3-taki-composer', 'card-basic-play', 'card-basic-play']);
+    expect(playCard(state, 't0').ok).toBe(true);
+    const scoreBefore = state.scoreCard;
+    const multBefore = state.baseMultiplier;
+    expect(playCard(state, 't1').ok).toBe(true);
+    expect(state.scoreCard - scoreBefore).toBeGreaterThanOrEqual(14);
+    expect(state.baseMultiplier - multBefore).toBeCloseTo(0.2);
+  });
+
 });

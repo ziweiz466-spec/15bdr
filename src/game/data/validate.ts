@@ -32,6 +32,7 @@ const EFFECT_KINDS = new Set([
   'autoPlayTopTimes',
   'recoverBackstageBottom',
   'moveBackstageTopToBottom',
+  'armComposerBuff',
   'discard',
   'moveToBackstage',
   'releaseBackstage',

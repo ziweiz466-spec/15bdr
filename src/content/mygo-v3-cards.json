@@ -697,18 +697,31 @@
       {
         "kind": "growCharacterScore",
         "amount": 5,
+        "target": "pos2"
+      },
+      {
+        "kind": "growCharacterScore",
+        "amount": 5,
+        "target": "pos3"
+      },
+      {
+        "kind": "growCharacterScore",
+        "amount": 5,
+        "target": "pos4"
+      },
+      {
+        "kind": "growCharacterScore",
+        "amount": 5,
         "target": "pos5"
       },
       {
-        "kind": "score",
-        "amount": 14
-      },
-      {
-        "kind": "baseMult",
-        "amount": 0.2
+        "kind": "armComposerBuff",
+        "score": 14,
+        "baseMult": 0.2,
+        "count": 1
       }
     ],
-    "text": "消耗。解放后台 2 张牌，使 1/5 号位角色 +5 基础分，本次演奏 +14 固定分、基础倍率 +0.2。",
+    "text": "消耗。解放后台 2 张牌，全队本战基础分 +5；本回合每打出偶数位牌额外 +14 固定分且基础倍率 +0.2。",
     "ownerId": "b5-d"
   },
   {

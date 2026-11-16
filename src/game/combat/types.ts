@@ -147,6 +147,7 @@ export interface CombatState {
   /** 下一张红牌结算后回到抽牌堆顶（野猫拨弦）。 */
   nextRedToTop?: boolean;
   nextRedToTopSourceUid?: string;
+  composerBuff?: { score: number; baseMult: number };
   seed: number;
   rng: RngState;
   bandId: BandId;

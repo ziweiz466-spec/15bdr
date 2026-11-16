@@ -59,6 +59,7 @@ export type CardEffect =
   | { kind: 'autoPlayTopTimes'; count: number; when?: Condition }
   | { kind: 'recoverBackstageBottom'; count: number; bonusIfRed?: number; when?: Condition }
   | { kind: 'moveBackstageTopToBottom'; count: number; when?: Condition }
+  | { kind: 'armComposerBuff'; score: number; baseMult: number; count?: number; when?: Condition }
   | { kind: 'moveToBackstage'; count: number; position?: 'top' | 'bottom'; when?: Condition }
   | { kind: 'releaseBackstage'; count: number; when?: Condition }
   /** 从弃牌堆选择 count 张，置入后台（后台已满则溢出部分失败）。 */
@@ -72,7 +73,7 @@ export type CardEffect =
   /** 本回合下一张打出的卡牌获得独立倍率 factor（如 1.2）。 */
   | { kind: 'nextCardMult'; factor: number; when?: Condition }
   /** 永久提高本场战斗某名角色的基础表演分（默认自己）。 */
-  | { kind: 'growCharacterScore'; amount: number; target?: 'self' | 'leftOfOwner' | 'rightOfOwner' | 'lowest' | 'pos1' | 'pos2' | 'pos3' | 'pos4' | 'pos5'; anchorId?: string; when?: Condition }
+  | { kind: 'growCharacterScore'; amount: number; target?: 'self' | 'all' | 'leftOfOwner' | 'rightOfOwner' | 'lowest' | 'pos1' | 'pos2' | 'pos3' | 'pos4' | 'pos5'; anchorId?: string; when?: Condition }
   /** 手牌中每有 1 张保留牌，本次演奏 +amount（最多 cap）。 */
   | { kind: 'scorePerRetained'; amount: number; cap: number; when?: Condition }
   /** 每层气势额外 +amount 固定分（在本牌基础气势加成之外）。 */
