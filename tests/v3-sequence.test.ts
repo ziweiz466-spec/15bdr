@@ -59,6 +59,7 @@ describe('V3 卡牌行为顺序', () => {
       { uid: 'c1', cardId: 'card-basic-play' },
     ];
     state.drawPile = [{ uid: 'd0', cardId: 'card-basic-play' }];
+    state.stats.cardsPlayed = 1;
     const before = state.scoreCard;
     expect(playCard(state, 'c0', { deferDiscard: true }).ok).toBe(true);
     expect(state.pendingDiscard).toBe(1);

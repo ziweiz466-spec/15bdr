@@ -439,6 +439,8 @@ function checkCondition(state: CombatState, condition: Condition, local: LocalCo
   switch (condition.kind) {
     case 'cardsPlayedAtLeast':
       return state.stats.cardsPlayed >= condition.count;
+    case 'cardsPlayedParity':
+      return state.stats.cardsPlayed % 2 === (condition.parity === 'even' ? 0 : 1);
     case 'colorPlayed':
       return state.stats.colorCount[condition.color] > 0;
     case 'colorPlayedAtLeast':

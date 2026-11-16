@@ -14,6 +14,7 @@ export type BandId = 'b1' | 'b2' | 'b3' | 'b4' | 'b5' | 'b6' | 'b7';
 /** 战斗内条件。所有条件只读当前回合的战斗状态。 */
 export type Condition =
   | { kind: 'cardsPlayedAtLeast'; count: number }
+  | { kind: 'cardsPlayedParity'; parity: 'even' | 'odd' }
   | { kind: 'colorPlayed'; color: Color }
   /** 本回合某颜色的出牌张数达到 count。 */
   | { kind: 'colorPlayedAtLeast'; color: Color; count: number }

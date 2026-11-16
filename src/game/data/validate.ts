@@ -101,6 +101,11 @@ function checkCondition(condition: Condition, path: string, issues: ValidationIs
         });
       }
       break;
+    case 'cardsPlayedParity':
+      if (condition.parity !== 'even' && condition.parity !== 'odd') {
+        issues.push({ level: 'error', code: 'condition/parity', message: `${path} 的奇偶必须为 even/odd` });
+      }
+      break;
     case 'backstageHasAllColors':
       break;
     case 'previousColorDifferent':

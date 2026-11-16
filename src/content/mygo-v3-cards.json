@@ -496,12 +496,12 @@
         "kind": "draw",
         "count": 1,
         "when": {
-          "kind": "cardsPlayedAtLeast",
-          "count": 1
+          "kind": "cardsPlayedParity",
+          "parity": "even"
         }
       }
     ],
-    "text": "弃置 1 张其他手牌，本次演奏 +12 固定分并抽 1 张。"
+    "text": "弃置 1 张其他手牌，+12 固定分；若这是本回合第偶数张牌，抽 1。"
   },
   {
     "id": "card-v3-taki-night",
@@ -541,10 +541,39 @@
       },
       {
         "kind": "score",
-        "amount": 28
+        "amount": 16
+      },
+      {
+        "kind": "score",
+        "amount": 32,
+        "when": {
+          "kind": "any",
+          "of": [
+            {
+              "kind": "all",
+              "of": [
+                {
+                  "kind": "cardsPlayedAtLeast",
+                  "count": 3
+                },
+                {
+                  "kind": "not",
+                  "of": {
+                    "kind": "cardsPlayedAtLeast",
+                    "count": 4
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "cardsPlayedAtLeast",
+              "count": 6
+            }
+          ]
+        }
       }
     ],
-    "text": "解放后台 1 张牌，本次演奏 +28 固定分（简化：第 3/6 张的额外两段已合并）。"
+    "text": "弃置后台随机 1 张；+16 固定分（若为第 3 或 6 张牌，再触发 2 次）。"
   },
   {
     "id": "card-v3-taki-song",
@@ -599,12 +628,33 @@
         "kind": "mult",
         "amount": 1.5,
         "when": {
-          "kind": "cardsPlayedAtLeast",
-          "count": 3
+          "kind": "any",
+          "of": [
+            {
+              "kind": "all",
+              "of": [
+                {
+                  "kind": "cardsPlayedAtLeast",
+                  "count": 3
+                },
+                {
+                  "kind": "not",
+                  "of": {
+                    "kind": "cardsPlayedAtLeast",
+                    "count": 4
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "cardsPlayedAtLeast",
+              "count": 6
+            }
+          ]
         }
       }
     ],
-    "text": "保留。消耗。解放后台 2 张牌，本次演奏 +(24 + 立希基础分×2)，第 3 张起独立倍率 ×1.5。"
+    "text": "保留。消耗。弃置后台自选 2 张；+(24 + 立希基础分×2)，第 3 或 6 张时独立倍率 ×1.5。"
   },
   {
     "id": "card-v3-taki-composer",
