@@ -714,11 +714,11 @@
       },
       {
         "kind": "growHandCardScore",
-        "amount": 4,
+        "amount": 5,
         "color": "red"
       }
     ],
-    "text": "解放后台 1 张牌，生成 2 张【抹茶芭菲】，使手牌中 1 张红牌本战固定分 +4。"
+    "text": "解放后台 1 张牌，生成 2 张【抹茶芭菲】，使手牌中 1 张红牌本战固定分 +5。"
   },
   {
     "id": "card-v3-rana-interesting",

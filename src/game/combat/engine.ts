@@ -621,6 +621,11 @@ function applyEffects(
       case 'draw':
         drawCards(state, effect.count);
         break;
+      case 'drawIfNoHandColor': {
+        const hasColor = state.hand.some((item) => getCard(item.cardId).color === effect.color);
+        if (!hasColor) drawCards(state, effect.count);
+        break;
+      }
       case 'discard': {
         if (options.deferDiscard) {
           enqueueChoice(state, 'discard', effect.count);

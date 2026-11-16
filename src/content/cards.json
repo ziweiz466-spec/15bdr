@@ -3735,9 +3735,19 @@
       {
         "kind": "baseMult",
         "amount": 0.25
+      },
+      {
+        "kind": "growHandCardScore",
+        "amount": 6,
+        "color": "red"
+      },
+      {
+        "kind": "drawIfNoHandColor",
+        "count": 1,
+        "color": "red"
       }
     ],
-    "text": "消耗。本次演奏基础倍率 +0.25。",
+    "text": "消耗。本次演奏基础倍率 +0.25，使手牌中 1 张红牌本战固定分 +6（无红牌则抽 1 张）。",
     "exhaust": true
   }
 ]

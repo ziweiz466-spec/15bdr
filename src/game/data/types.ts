@@ -48,6 +48,7 @@ export type CardEffect =
   | { kind: 'baseMult'; amount: number; when?: Condition }
   | { kind: 'mult'; amount: number; when?: Condition }
   | { kind: 'draw'; count: number; when?: Condition }
+  | { kind: 'drawIfNoHandColor'; count: number; color: Color; when?: Condition }
   | { kind: 'discard'; count: number; when?: Condition }
   | { kind: 'moveToBackstage'; count: number; position?: 'top' | 'bottom'; when?: Condition }
   | { kind: 'releaseBackstage'; count: number; when?: Condition }
