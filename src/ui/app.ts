@@ -1170,12 +1170,17 @@ function renderMap(): void {
     enemyBtn.addEventListener('click', () => {
       const next = availableNodes(state)[0];
       if (!next) return;
-      next.enemyId = enemySelect.value;
-      next.kind = 'normal';
+      const targetNode = state.map.flat().find((node) => node.id === next.id);
+      if (!targetNode) return;
+      targetNode.enemyId = enemySelect.value;
+      targetNode.kind = 'normal';
       try {
         const res = chooseNode(state, next.id);
         if (!res.ok) return toast(res.error ?? '无法开始');
-        if (state.phase === 'battle') renderBattle();
+        if (state.phase === 'battle') {
+          combat = state.combat;
+          renderBattle();
+        }
         else renderMap();
       } catch (error) {
         console.error(error);

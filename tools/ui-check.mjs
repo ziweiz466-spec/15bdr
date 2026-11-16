@@ -838,6 +838,21 @@ try {
   await boostPage.screenshot({ path: 'artifacts/ui-v3-boost.png' });
   await boostCtx.close();
 
+  const debugCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const debugPage = await debugCtx.newPage();
+  debugPage.on('dialog', (dialog) => dialog.accept());
+  await debugPage.goto(URL + '?debug=1', { waitUntil: 'networkidle' });
+  await debugPage.locator('[data-action="v3"]').click();
+  for (let i = 0; i < 5; i += 1) await debugPage.locator('.v3-candidate').nth(i).click();
+  await debugPage.getByRole('button', { name: '开始演出' }).click();
+  await debugPage.getByRole('button', { name: '进入路线图' }).click();
+  await debugPage.locator('.debug-tools').waitFor();
+  await debugPage.locator('.debug-select').nth(1).selectOption('enemy-wendy');
+  await debugPage.getByRole('button', { name: '打所选敌人' }).click();
+  await debugPage.locator('.battle-app').waitFor();
+  check((await debugPage.locator('.enemy-box').innerText()).includes('温迪'), '调试打所选敌人应进入对应战斗');
+  await debugCtx.close();
+
 } catch (error) {
   failed = true;
   console.error(error instanceof Error ? error.message : error);
