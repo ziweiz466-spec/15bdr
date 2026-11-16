@@ -285,6 +285,18 @@ function drawCards(state: CombatState, count: number): number {
   return drawn;
 }
 
+function triggerCatCounter(state: CombatState, reason: string): void {
+  if (state.enemyId !== 'enemy-cat' || state.hand.length === 0) return;
+  const uses = state.catCounter ?? 0;
+  if (uses >= 2) return;
+  state.catCounter = uses + 1;
+  const index = (state.turn + uses) % state.hand.length;
+  const [card] = state.hand.splice(index, 1);
+  if (!card) return;
+  state.discard.push(card);
+  log(state, `敌方干扰：耄耋哈气反击，因${reason}随机弃置「${getCard(card.cardId).name}」。`);
+}
+
 function discardCard(state: CombatState, uid: string): boolean {
   const index = state.hand.findIndex((card) => card.uid === uid);
   if (index < 0) return false;
@@ -400,6 +412,7 @@ function releaseOne(
     state.discard.push(card);
   }
   dispatch(state, 'backstageLeft', { cardId: card.cardId });
+  triggerCatCounter(state, '后台牌离开');
   // selfOnly 装备已离开后台，applyEquip 扫不到它，这里单独结算。
   if (def.equip?.trigger === 'backstageLeft' && def.equip.selfOnly) {
     const previous = state.sourceName;
@@ -1327,7 +1340,14 @@ function startTurn(state: CombatState): void {
   const enemyMods = getEnemy(state.enemyId).mods;
   const penalty = state.enemyFlags.floroPenalty ? enemyMods?.nextTurnDrawPenalty ?? 1 : 0;
   state.enemyFlags.floroPenalty = false;
+  state.catCounter = 0;
   drawCards(state, Math.max(1, state.drawPerTurn + bonus + (enemyMods?.extraDraw ?? 0) - penalty));
+  if (state.enemyId === 'enemy-dingzhen' && state.hand.length > 0) {
+    for (const card of state.hand) delete card.locked;
+    const locked = state.hand[state.turn % state.hand.length]!;
+    locked.locked = true;
+    log(state, `雪豹闭嘴：手牌「${getCard(locked.cardId).name}」被封锁，本回合不可打出。`);
+  }
   if (state.enemyId === 'enemy-quarry' && state.hand.length >= 2) {
     for (const card of state.hand) delete card.appraisal;
     const real = (state.turn * 3) % state.hand.length;
@@ -1436,6 +1456,10 @@ function settle(state: CombatState): void {
     enemyFactor *= mods.lowPlayPenalty.factor;
     log(state, '敌方干扰：出牌不足，本回合得分下降。');
   }
+  if (mods?.lowPlayPenalty && state.enemyId === 'enemy-dingzhen' && state.hand.some((card) => card.locked)) {
+    enemyFactor *= 0.8;
+    log(state, '雪豹闭嘴：封锁牌仍在手牌，本回合总分 ×0.8。');
+  }
   if (mods?.backstageTrioPenalty && state.backstage.length >= 3) {
     const colors = new Set(state.backstage.map((item) => getCard(item.cardId).color));
     if (!(colors.has('red') && colors.has('yellow') && colors.has('blue'))) {
@@ -1529,6 +1553,7 @@ export function playBlockReason(state: CombatState, uid: string): string | null 
   }
   const card = state.hand.find((item) => item.uid === uid);
   if (!card) return '这张牌不在手牌里';
+  if (card.locked) return '这张牌被雪豹封锁，本回合不可打出';
   const def = getCard(card.cardId);
   if (def.deployToBackstage && state.backstage.length >= state.backstageCap) {
     return '后台已满，无法装备';

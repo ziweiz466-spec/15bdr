@@ -34,6 +34,8 @@ export interface CardInstance {
   countdown?: number;
   /** 听泉鉴定：真品额外 +6，一眼假基础分归零。 */
   appraisal?: 'real' | 'fake';
+  /** 丁真封锁：本回合不可打出。 */
+  locked?: boolean;
   layers?: number;
 }
 
@@ -198,6 +200,7 @@ export interface CombatState {
   lastDiscardedCardId?: string;
   /** 敌人一次性效果已触发标记。 */
   enemyFlags: Record<string, boolean>;
+  catCounter?: number;
   heroFlags: Record<string, boolean>;
   /** 本场战斗内由被动永久提高的基础表演分。 */
   heroBonus: Record<string, number>;

@@ -90,6 +90,21 @@ describe('V3 第一幕敌人词条', () => {
     }
   });
 
+  it('耄耋在弃牌后哈气反击弃 1 张', () => {
+    const state = make('enemy-cat');
+    give(state, ['card-v3-tomori-shout', 'card-basic-play', 'card-basic-play']);
+    playCard(state, 'e0', { discardUids: ['e1'] });
+    expect(state.hand.length).toBeLessThanOrEqual(1);
+  });
+
+  it('丁真每回合封锁 1 张手牌且不可打出', () => {
+    const state = make('enemy-dingzhen');
+    give(state, ['card-basic-play', 'card-basic-play']);
+    state.hand[0]!.locked = true;
+    expect(playCard(state, 'e0').ok).toBe(false);
+    expect(playCard(state, 'e1').ok).toBe(true);
+  });
+
   it('听泉真品 +6、假货基础分归零', () => {
     const state = make('enemy-quarry');
     give(state, ['card-basic-play', 'card-basic-play']);

@@ -273,6 +273,7 @@ export type EnemyMods = {
   sameColorZero?: boolean;
   firstTwoHalf?: boolean;
   backstageTrioPenalty?: number;
+  catCounter?: boolean;
   nextTurnDrawPenalty?: number;
 };
 

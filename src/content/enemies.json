@@ -121,7 +121,8 @@
       "lowPlayPenalty": {
         "plays": 3,
         "factor": 0.75
-      }
+      },
+      "catCounter": true
     },
     "text": "出牌不足 3 张时，本回合总分 ×0.75。"
   },

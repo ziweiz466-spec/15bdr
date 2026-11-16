@@ -2337,6 +2337,9 @@ function renderBattle(): void {
       dragUid = null;
     });
     cardButton.addEventListener('click', () => onHandClick(inst.uid));
+    if (inst.locked) {
+      cardButton.insertAdjacentHTML('beforeend', `<span class="appraisal-tag is-fake">雪豹封锁</span>`);
+    }
     if (inst.appraisal) {
       cardButton.insertAdjacentHTML('beforeend', `<span class="appraisal-tag is-${inst.appraisal}">${inst.appraisal === 'real' ? '开门真品' : '一眼假'}</span>`);
     }
