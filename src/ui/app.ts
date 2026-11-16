@@ -164,6 +164,7 @@ let stageDragChar: string | null = null;
 let backstageRects = new Map<string, { rect: DOMRect; cardId: string }>();
 type ResolutionKind = 'move' | 'discard';
 let resolution: { kind: ResolutionKind; chosen: string | null; layer: HTMLElement } | null = null;
+let undoSnapshot: CombatState | null = null;
 let battleBusy = false;
 let targets: string[] = [];
 let seed = 6;
@@ -2499,6 +2500,31 @@ function showPlayedCard(def: CardDef, scoreDelta: number): void {
   window.setTimeout(() => node.remove(), animSpeed === 'turbo' ? 350 : 900);
 }
 
+function canUndoPlay(def: CardDef): boolean {
+  const choiceIndex = def.effects.findIndex(
+    (effect) => effect.kind === 'discard' || effect.kind === 'moveToBackstage' || effect.kind === 'recoverFromDiscard',
+  );
+  if (choiceIndex < 0) return false;
+  const infoIndex = def.effects.findIndex(
+    (effect) =>
+      effect.kind === 'draw' ||
+      effect.kind === 'generate' ||
+      effect.kind === 'shuffleDiscardDraw' ||
+      effect.kind === 'discardThenDrawSame',
+  );
+  return infoIndex < 0 || choiceIndex < infoIndex;
+}
+
+function cancelResolution(state: CombatState): boolean {
+  if (!undoSnapshot) return false;
+  Object.assign(state, undoSnapshot);
+  undoSnapshot = null;
+  closeResolution();
+  persist();
+  renderBattle();
+  return true;
+}
+
 function playSelected(): void {
   const state = combat;
   if (!state || !selectedUid || battleBusy) return;
@@ -2524,11 +2550,13 @@ function playSelected(): void {
   const poolBefore = state.scoreCard + state.scorePassive - state.scorePenalty;
   const multBefore = state.baseMultiplier * state.multipliers.reduce((product, value) => product * value, 1);
   const costUids = targets.slice(0, need);
+  undoSnapshot = def && canUndoPlay(def) ? structuredClone(state) : null;
   const result = playCard(state, uid, {
     costUids,
     deferDiscard: effectDiscards > 0,
   });
   if (!result.ok) {
+    undoSnapshot = null;
     toast(result.error ?? '无法打出');
     return;
   }
@@ -2548,6 +2576,9 @@ function playSelected(): void {
     if (poolAfter !== poolBefore) floatDelta(`${poolAfter > poolBefore ? '+' : ''}${poolAfter - poolBefore} 分`, 'pool', poolAfter > poolBefore);
     if (multAfter !== multBefore) floatDelta(`×${multAfter.toFixed(2)}`, 'mult', true);
     openNextChoice(state);
+    if (state.pendingQueue.length === 0 && state.pendingDiscard === 0 && state.pendingMove === 0 && state.pendingRecover === 0) {
+      undoSnapshot = null;
+    }
     flashPassives(state, beforeLog);
     flashEquips(state, beforeLog);
     flashNotices(state, beforeLog);
@@ -2609,12 +2640,14 @@ function openDiscardWindow(state: CombatState, hint: string): void {
     grid?.append(node);
   }
   layer.querySelector('[data-discard="cancel"]')?.addEventListener('click', () => {
+    if (cancelResolution(state)) return;
     chosen.uid = null;
     grid?.querySelectorAll('.card').forEach((item) => item.classList.remove('selected'));
     if (confirm) confirm.disabled = true;
   });
   layer.querySelector('[data-discard="confirm"]')?.addEventListener('click', () => {
     if (!chosen.uid) return;
+    undoSnapshot = null;
     resolvePendingDiscard(state, [chosen.uid]);
     persist();
     resolution = null;
@@ -2653,6 +2686,7 @@ function beginResolution(state: CombatState, kind: ResolutionKind, hint: string)
       </div>
     </div>`;
   layer.querySelector('[data-resolve="cancel"]')?.addEventListener('click', () => {
+    if (cancelResolution(state)) return;
     if (!resolution) return;
     resolution.chosen = null;
     document.querySelectorAll('.hand .card').forEach((node) => node.classList.remove('selected'));
@@ -2662,6 +2696,7 @@ function beginResolution(state: CombatState, kind: ResolutionKind, hint: string)
   layer.querySelector('[data-resolve="confirm"]')?.addEventListener('click', () => {
     const uid = resolution?.chosen;
     if (!uid) return;
+    undoSnapshot = null;
     if (kind === 'move') resolvePendingMove(state, uid);
     else resolvePendingDiscard(state, [uid]);
     persist();
@@ -2739,12 +2774,14 @@ function openRecoverChooser(state: CombatState): void {
     strip.append(button);
   }
   layer.querySelector('[data-resolve="cancel"]')?.addEventListener('click', () => {
+    if (cancelResolution(state)) return;
     chosen.uid = null;
     strip.querySelectorAll('.card').forEach((node) => node.classList.remove('selected'));
     confirm.disabled = true;
   });
   layer.querySelector('[data-resolve="confirm"]')?.addEventListener('click', () => {
     if (!chosen.uid) return;
+    undoSnapshot = null;
     resolvePendingRecover(state, chosen.uid);
     persist();
     layer.remove();

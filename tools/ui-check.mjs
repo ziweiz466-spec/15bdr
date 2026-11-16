@@ -789,6 +789,19 @@ try {
   check((await v3Page.locator('.turn-line').innerText()).includes('1 / 6'), 'V3 普通战应为 6 回合');
   check((await v3Page.locator('.hand .card').count()) >= 5, 'V3 首战至少抽 5 张');
   await v3Page.screenshot({ path: 'artifacts/ui-v3-battle.png' });
+  const targetCard = v3Page.locator('.hand .card', { hasText: '基础铺垫' }).first();
+  if (await targetCard.count()) {
+    const handBefore = await v3Page.locator('.hand .card').count();
+    await targetCard.click();
+    await v3Page.getByRole('button', { name: /打出卡牌/ }).click();
+    await v3Page.locator('.resolution-layer').waitFor();
+    await v3Page.getByRole('button', { name: '取消' }).click();
+    await v3Page.waitForFunction(
+      (count) => document.querySelectorAll('.hand .card').length === count,
+      handBefore,
+    );
+    check((await v3Page.locator('.resolution-layer').count()) === 0, '取消目标选择应关闭弹窗并退回手牌');
+  }
   await v3Page.getByRole('button', { name: /结束回合/ }).click();
   if (await v3Page.locator('.choice-overlay, .v2-choice-overlay').count()) {
     await v3Page.locator('.choice-actions .ghost, .v2-choice-actions .v2-btn-ghost').first().click();
