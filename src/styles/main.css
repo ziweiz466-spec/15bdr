@@ -2928,3 +2928,7 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 .action-showcase-tag { padding: 6px 14px; border-radius: 999px; background: rgba(20,22,28,.92); border: 1px solid #ffd479; color: #ffd479; font-size: 12px; box-shadow: 0 0 24px rgba(255,212,121,.25); }
 .action-showcase-card { width: 126px; height: 168px; border-radius: 10px; border: 2px solid #ffd479; background: linear-gradient(160deg, #2b2519, #14151a); display: grid; place-items: center; color: #ffe6ad; font-size: 15px; font-weight: 700; box-shadow: 0 18px 42px rgba(0,0,0,.55); }
 @keyframes action-showcase { 0% { opacity: 0; transform: translate(-50%, -46%) scale(.9); } 18%,72% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -56%) scale(.96); } }
+
+.debug-tools { display: flex; gap: 8px; margin-top: 12px; padding: 8px 10px; border: 1px dashed #6a707c; border-radius: 8px; background: rgba(20,22,28,.6); }
+.debug-btn { padding: 6px 10px; border-radius: 6px; border: 1px solid #8b9099; background: #22252d; color: #d9dde5; font-size: 12px; cursor: pointer; }
+.debug-btn:hover { border-color: #ffd479; color: #ffd479; }

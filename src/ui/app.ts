@@ -1100,6 +1100,41 @@ function renderMap(): void {
   if (state.phase === 'map' && state.expPool > 0) {
     wrap.append(buildExpPanel(state, state.characterIds));
   }
+  if (new URLSearchParams(window.location.search).has('debug')) {
+    const tools = el('div', 'debug-tools');
+    const add = el('button', 'debug-btn', '+3 排练点') as HTMLButtonElement;
+    add.type = 'button';
+    add.addEventListener('click', () => {
+      state.expPool += 3;
+      toast('调试：+3 排练点');
+      renderMap();
+    });
+    const cardBtn = el('button', 'debug-btn', '加一张 V3 卡') as HTMLButtonElement;
+    cardBtn.type = 'button';
+    cardBtn.addEventListener('click', () => {
+      const cardDef = content.cards.find(
+        (item) => item.id.startsWith('card-v3-') && item.rewardPool && !state.deck.some((ref) => ref.cardId === item.id),
+      );
+      if (!cardDef) {
+        toast('调试：没有可加的 V3 卡');
+        return;
+      }
+      state.deck.push({ uid: `debug-${cardDef.id}-${Date.now()}`, cardId: cardDef.id, upgraded: false });
+      toast(`调试：加入 ${cardDef.name}`);
+      renderMap();
+    });
+    const boss = el('button', 'debug-btn', '跳到最后层') as HTMLButtonElement;
+    boss.type = 'button';
+    boss.addEventListener('click', () => {
+      state.layer = state.map.length - 1;
+      state.phase = 'map';
+      mapSelectedId = null;
+      toast('调试：已跳到第 10 层');
+      renderMap();
+    });
+    tools.append(add, cardBtn, boss);
+    wrap.append(tools);
+  }
   wrap.append(board, status, party);
   root.append(wrap);
 }
