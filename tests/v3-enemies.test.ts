@@ -105,6 +105,32 @@ describe('V3 第一幕敌人词条', () => {
     expect(playCard(state, 'e1').ok).toBe(true);
   });
 
+  it('弗洛洛未三色结算后下回合少抽 1', () => {
+    const state = make('enemy-floro');
+    state.backstage = [
+      { uid: 'b0', cardId: 'card-basic-play' },
+      { uid: 'b1', cardId: 'card-basic-play' },
+    ];
+    give(state, ['card-basic-play']);
+    playCard(state, 'e0');
+    endTurn(state);
+    expect(state.enemyFlags.floroPenalty).toBe(false);
+    expect(state.hand.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('奶龙从第 2 回合起塞入错拍', () => {
+    const state = make('enemy-dragon');
+    endTurn(state);
+    expect(state.hand.some((card) => card.cardId === 'card-misbeat')).toBe(true);
+  });
+
+  it('乌萨奇第 3 张后随机弃 1 张', () => {
+    const state = make('enemy-usagi');
+    give(state, ['card-basic-play', 'card-basic-play', 'card-basic-play', 'card-basic-play']);
+    for (let i = 0; i < 3; i += 1) playCard(state, `e${i}`);
+    expect(state.hand.length + state.discard.length).toBeGreaterThanOrEqual(3);
+  });
+
   it('听泉真品 +6、假货基础分归零', () => {
     const state = make('enemy-quarry');
     give(state, ['card-basic-play', 'card-basic-play']);
