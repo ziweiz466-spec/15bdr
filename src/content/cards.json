@@ -3564,7 +3564,9 @@
     "color": "yellow",
     "rarity": "common",
     "cost": {
-      "kind": "none"
+      "kind": "discardBackstage",
+      "count": 1,
+      "position": "top"
     },
     "effects": [
       {
@@ -3637,7 +3639,9 @@
     "color": "yellow",
     "rarity": "common",
     "cost": {
-      "kind": "none"
+      "kind": "discardBackstage",
+      "count": 1,
+      "position": "top"
     },
     "effects": [
       {

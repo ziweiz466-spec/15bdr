@@ -168,7 +168,9 @@
     "color": "yellow",
     "rarity": "uncommon",
     "cost": {
-      "kind": "none"
+      "kind": "discardBackstage",
+      "count": 1,
+      "position": "top"
     },
     "effects": [
       {
@@ -213,7 +215,9 @@
     "color": "yellow",
     "rarity": "uncommon",
     "cost": {
-      "kind": "none"
+      "kind": "discardBackstage",
+      "count": 1,
+      "position": "random"
     },
     "effects": [
       {
@@ -393,7 +397,9 @@
     "color": "red",
     "rarity": "uncommon",
     "cost": {
-      "kind": "none"
+      "kind": "discardBackstage",
+      "count": 1,
+      "position": "bottom"
     },
     "effects": [
       {

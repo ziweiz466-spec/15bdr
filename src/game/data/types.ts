@@ -100,11 +100,14 @@ export type CardEffect =
   | { kind: 'autoPlayTopIfColor'; color: Color; when?: Condition };
 
 /** 打出费用。移入后台是"移动"，不是消耗。 */
+export type BackstagePick = 'top' | 'bottom' | 'random' | 'choose';
+
 export type CardCost =
   | { kind: 'none' }
   | { kind: 'moveHandToBackstage'; count: number }
-  | { kind: 'discardBackstage'; count: number }
-  | { kind: 'releaseBackstage'; count: number };
+  | { kind: 'discardBackstage'; count: number; position?: BackstagePick }
+  | { kind: 'releaseBackstage'; count: number }
+  | { kind: 'exhaustBackstage'; count: number; position?: BackstagePick };
 
 /** 被动触发时机。执行器按枚举处理，数据只选择时机。 */
 export type PassiveTrigger =

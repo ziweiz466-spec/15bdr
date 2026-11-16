@@ -1450,7 +1450,8 @@ function renderRest(): void {
         const result = resolveRestCharacter(state, charId);
         if (!result.ok) return toast(result.error ?? '无法选择');
         persist();
-        renderRest();
+        if (run?.phase === 'levelup') renderLevelUp();
+        else renderRest();
       });
       list.append(button);
     }

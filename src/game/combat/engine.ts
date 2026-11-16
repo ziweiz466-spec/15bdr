@@ -7,6 +7,7 @@
 import { createRng, rngFromState, type Rng } from '../../core/rng';
 import { content } from '../../content';
 import type {
+  BackstagePick,
   BandId,
   CardColor,
   CardDef,
@@ -344,10 +345,22 @@ function tickCountdowns(state: CombatState, reason: 'turnEnd' | 'leave'): void {
   }
 }
 
-function releaseOne(state: CombatState, to: 'hand' | 'discard' = 'hand'): CardInstance | null {
-  let index = state.backstage.length - 1;
-  while (index >= 0 && getCard(state.backstage[index]!.cardId).statusCard) index -= 1;
-  if (index < 0) return null;
+function releaseOne(
+  state: CombatState,
+  to: 'hand' | 'discard' | 'exhaust' = 'hand',
+  position: BackstagePick = 'top',
+): CardInstance | null {
+  const valid = state.backstage
+    .map((card, index) => ({ card, index }))
+    .filter((entry) => !getCard(entry.card.cardId).statusCard);
+  if (valid.length === 0) return null;
+  const picked =
+    position === 'bottom'
+      ? valid[0]!
+      : position === 'random'
+        ? valid[(state.stats.backstageLeft * 7 + state.turn * 11 + valid.length) % valid.length]!
+        : valid[valid.length - 1]!;
+  const index = picked.index;
   const card = state.backstage.splice(index, 1)[0]!;
   state.stats.backstageLeft += 1;
   const def = getCard(card.cardId);
@@ -358,6 +371,9 @@ function releaseOne(state: CombatState, to: 'hand' | 'discard' = 'hand'): CardIn
   } else if (to === 'hand') {
     log(state, `从后台顶将「${def.name}」加入手牌。`);
     state.hand.push(card);
+  } else if (to === 'exhaust') {
+    log(state, `将「${def.name}」移入消耗区。`);
+    state.exhaust.push(card);
   } else {
     log(state, `将「${def.name}」置入弃牌堆。`);
     state.discard.push(card);
@@ -1375,11 +1391,11 @@ export function playBlockReason(state: CombatState, uid: string): string | null 
     }
     return null;
   }
-  if (def.cost.kind === 'discardBackstage') {
+  if (def.cost.kind === 'discardBackstage' || def.cost.kind === 'exhaustBackstage') {
     const usable = state.backstage.filter((card) => !getCard(card.cardId).statusCard).length;
     return usable >= def.cost.count
       ? null
-      : `需要弃置后台 ${def.cost.count} 张牌（当前可弃置 ${usable} 张）`;
+      : `需要从后台移出 ${def.cost.count} 张牌（当前可移出 ${usable} 张）`;
   }
   if (def.cost.kind === 'releaseBackstage') {
     const usable = state.backstage.filter((card) => !getCard(card.cardId).statusCard).length;
@@ -1538,14 +1554,15 @@ export function playCard(
     }
   }
 
-  if (def.cost.kind === 'discardBackstage') {
+  if (def.cost.kind === 'discardBackstage' || def.cost.kind === 'exhaustBackstage') {
     const usable = state.backstage.filter((card) => !getCard(card.cardId).statusCard).length;
     if (usable < def.cost.count) {
       state.playingUid = null;
-      return { ok: false, error: '后台没有可弃置的卡牌作为费用' };
+      return { ok: false, error: '后台没有可作为费用的卡牌' };
     }
+    const destination = def.cost.kind === 'exhaustBackstage' ? 'exhaust' : 'discard';
     for (let i = 0; i < def.cost.count; i++) {
-      releaseOne(state, 'discard');
+      releaseOne(state, destination, def.cost.position ?? 'top');
     }
     local.moved = true;
   }

@@ -10,8 +10,12 @@ const KEYWORD_TIPS: Record<string, string> = {
 };
 
 function costText(def: CardDef, upgraded: boolean): string {
-  if (def.cost.kind === 'moveHandToBackstage') return `费用：置入后台 ${def.cost.count} 张`;
-  if (def.cost.kind === 'discardBackstage') return `费用：弃置后台 ${def.cost.count} 张`;
+  const pos = def.cost.kind === 'discardBackstage' || def.cost.kind === 'exhaustBackstage' ? def.cost.position ?? 'top' : 'top';
+  const label = pos === 'bottom' ? '底' : pos === 'random' ? '随机' : pos === 'choose' ? '自选' : '顶';
+  if (def.cost.kind === 'moveHandToBackstage') return `费用：放入后台顶 ${def.cost.count} 张`;
+  if (def.cost.kind === 'discardBackstage') return `费用：弃置后台${label} ${def.cost.count} 张`;
+  if (def.cost.kind === 'exhaustBackstage') return `费用：消耗后台${label} ${def.cost.count} 张`;
+  if (def.cost.kind === 'releaseBackstage') return `费用：取回后台顶 ${def.cost.count} 张`;
   return '';
 }
 

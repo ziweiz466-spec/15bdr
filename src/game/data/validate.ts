@@ -394,13 +394,19 @@ export function validateContent(bundle: ContentBundle): ValidationIssue[] {
     if (!CARD_COLORS.has(card.color)) error('card/color', `${card.id} 颜色非法`);
     if (!RARITIES.has(card.rarity)) error('card/rarity', `${card.id} 罕贵度非法`);
     if (!card.text) error('card/text', `${card.id} 缺少说明文本`);
-    if (!card.cost || !['none', 'moveHandToBackstage', 'discardBackstage'].includes(card.cost.kind)) {
+    if (!card.cost || !['none', 'moveHandToBackstage', 'discardBackstage', 'releaseBackstage', 'exhaustBackstage'].includes(card.cost.kind)) {
       error('card/cost', `${card.id} 费用类型非法`);
     } else if (
-      (card.cost.kind === 'moveHandToBackstage' || card.cost.kind === 'discardBackstage') &&
-      (!isInt(card.cost.count) || card.cost.count < 1)
+      ['moveHandToBackstage', 'discardBackstage', 'releaseBackstage', 'exhaustBackstage'].includes(card.cost.kind) &&
+      (!('count' in card.cost) || !isInt(card.cost.count) || card.cost.count < 1)
     ) {
       error('card/cost', `${card.id} 费用数量必须是 ≥1 的整数`);
+    } else if (
+      (card.cost.kind === 'discardBackstage' || card.cost.kind === 'exhaustBackstage') &&
+      card.cost.position !== undefined &&
+      !['top', 'bottom', 'random', 'choose'].includes(card.cost.position)
+    ) {
+      error('card/cost', `${card.id} 后台位置非法`);
     }
     checkEffects(card.effects, `card:${card.id}`, issues);
     if (card.equip) {

@@ -4,7 +4,7 @@
  * - 卡牌精简：从卡组移除一张牌。
  */
 import { content } from '../../content';
-import { levelForExp } from './level';
+import { grantTraining } from './run';
 import type { MapNode } from './map';
 import type { RunState } from './types';
 import type { CardRef } from '../data/types';
@@ -49,14 +49,11 @@ export function resolveRestCharacter(
   if (run.phase !== 'rest' || !run.rest || run.rest.stage !== 'pickCharacter') {
     return { ok: false, error: '当前不能选择角色' };
   }
-  if (!run.characterIds.includes(charId)) return { ok: false, error: '角色不在当前乐队' };
-  const current = run.charExp[charId] ?? 0;
-  if (current >= MAX_LEVEL_EXP) return { ok: false, error: '该角色已满级' };
-  const next = Math.min(MAX_LEVEL_EXP, current + 1);
-  run.charExp[charId] = next;
-  run.levels[charId] = levelForExp(next);
+  const result = grantTraining(run, charId);
+  if (!result.ok) return result;
+  if ((run.phase as string) === 'levelup') return { ok: true };
   const name = content.characters.find((char) => char.id === charId)?.displayName ?? charId;
-  finishRest(run, `${name} 获得 1 点经验。`);
+  finishRest(run, `${name} 获得 1 点排练点。`);
   return { ok: true };
 }
 

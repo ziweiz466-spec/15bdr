@@ -275,6 +275,27 @@ export function allocateExp(
   return { ok: true };
 }
 
+/** 休整特训：不经过经验池，直接给一名角色 1 点排练点，并走统一升级队列。 */
+export function grantTraining(run: RunState, charId: string): { ok: boolean; error?: string } {
+  if (!charactersByIds(run.characterIds).some((char) => char.id === charId)) {
+    return { ok: false, error: '角色不在当前乐队' };
+  }
+  const current = run.charExp[charId] ?? 0;
+  if (current >= 6) return { ok: false, error: '该角色已满级' };
+  const next = Math.min(6, current + 1);
+  run.charExp[charId] = next;
+  run.levels[charId] = levelForExp(next);
+  if (current < 1 && next >= 1) {
+    const char = charactersByIds([charId])[0];
+    for (const cardId of char?.starterCards ?? []) {
+      run.deck.push({ uid: `r${run.uidSeq++}`, cardId });
+      run.deckCardIds.push(cardId);
+    }
+  }
+  queueLevelChoice(run, charId);
+  return { ok: true };
+}
+
 /** 经验达到 2/3 级门槛时，排队一次升级选择。 */
 function queueLevelChoice(run: RunState, charId: string): void {
   if (run.pendingLevel) return;
