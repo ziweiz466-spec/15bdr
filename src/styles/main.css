@@ -2381,6 +2381,7 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 .member-score-label { color: #7c8798; font-size: 9px; }
 .skill-pip { margin-left: auto; font-size: 8.5px; color: #7c8798; border: 1px solid #2c3548; border-radius: 999px; padding: 1px 5px; }
 .skill-pip.is-ready { color: #e3b95f; border-color: rgba(233,187,98,.4); }
+.preview-green { color: #7fd8a1; font-weight: 700; }
 .passive-pop {
   position: absolute; left: 50%; top: 6px; transform: translateX(-50%);
   padding: 2px 7px; border-radius: 999px; background: rgba(233,187,98,.92); color: #1a1206;

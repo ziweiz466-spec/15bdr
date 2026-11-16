@@ -1633,6 +1633,28 @@ export function previewScore(state: CombatState): {
   return { total: Math.floor(addPool * state.baseMultiplier * product), base, addPool };
 }
 
+/** 只读预览：按当前状态模拟打出该牌，返回本次演奏总分的预计变化。 */
+export function previewPlayDelta(state: CombatState, uid: string): number | null {
+  const clone = structuredClone(state);
+  const before = previewScore(clone).total;
+  if (!playCard(clone, uid).ok) return null;
+  for (let guard = 0; guard < 4; guard += 1) {
+    let acted = false;
+    if (clone.pendingDiscard > 0 && clone.hand.length > 0) {
+      resolvePendingDiscard(clone, [clone.hand[0]!.uid]);
+      acted = true;
+    } else if (clone.pendingMove > 0 && clone.hand.length > 0) {
+      resolvePendingMove(clone, clone.hand[0]!.uid);
+      acted = true;
+    } else if (clone.pendingRecover > 0 && clone.discard.length > 0) {
+      resolvePendingRecover(clone, clone.discard[0]!.uid);
+      acted = true;
+    }
+    if (!acted) break;
+  }
+  return previewScore(clone).total - before;
+}
+
 /** ---- 只读视图 ---- */
 
 export function getCombatView(state: CombatState): CombatView {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createCombat, playCard, resolvePendingDiscard } from '../src/game/combat/engine';
+import { createCombat, playCard, previewPlayDelta, resolvePendingDiscard } from '../src/game/combat/engine';
 
 function make() {
   return createCombat({
@@ -11,6 +11,12 @@ function make() {
 }
 
 describe('V3 卡牌行为顺序', () => {
+  it('打出前可预览本次得分变化', () => {
+    const state = make();
+    state.hand = [{ uid: 'p0', cardId: 'card-basic-play' }];
+    expect(previewPlayDelta(state, 'p0')).toBe(8);
+  });
+
   it('先弃后抽：清嗓弃掉旧牌，再从牌堆抽新牌', () => {
     const state = make();
     state.hand = [
