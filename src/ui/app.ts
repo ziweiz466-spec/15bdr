@@ -361,6 +361,11 @@ export function mountApp(container: HTMLElement): void {
       debugIndex += 1;
       state.backstage.push(card);
     }
+    const dotDemo = state.backstage[0];
+    if (dotDemo) {
+      dotDemo.cardId = 'card-v3-amp';
+      state.onceFlags[`equip:${dotDemo.uid}`] = true;
+    }
     combat = state;
     renderBattle();
   }
@@ -2124,7 +2129,10 @@ function renderBattle(): void {
     mini.style.zIndex = String(index + 1);
     const isTop = index === 0;
     mini.classList.toggle('top', isTop);
-    mini.innerHTML = `<span class="mini-color ${def.color}"></span><span>${def.name}</span>
+    const onceDot = def.equip
+      ? `<em class="mini-dot${state.onceFlags[`equip:${inst.uid}`] ? ' is-used' : ''}">●</em>`
+      : '';
+    mini.innerHTML = `<span class="mini-color ${def.color}"></span><span>${def.name}</span>${onceDot}
       <em class="mini-tag">${def.equip ? '装备' : ''}${isTop ? ' · 顶部' : ''}</em>`;
     if (def.equip) mini.title = `装备：${def.equip.text}`;
     const countdown = inst.countdown ?? def.countdown;
@@ -2133,6 +2141,13 @@ function renderBattle(): void {
     }
     if (inst.layers !== undefined) {
       mini.insertAdjacentHTML('beforeend', `<em class="mini-countdown">×${inst.layers}</em>`);
+    }
+    if (def.equip?.oncePerTurn) {
+      const used = Boolean(state.onceFlags[`equip:${inst.uid}`]);
+      mini.insertAdjacentHTML(
+        'beforeend',
+        `<em class="mini-dot${used ? ' is-used' : ''}" title="${used ? '本回合已触发' : '本回合可用'}">●</em>`,
+      );
     }
     mini.addEventListener('click', () =>
       openPiles(state, 'backstage'),
