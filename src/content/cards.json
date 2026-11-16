@@ -3753,5 +3753,18 @@
     ],
     "text": "消耗。本次演奏基础倍率 +0.25，使手牌中 1 张红牌本战固定分 +6（无红牌则抽 1 张）。",
     "exhaust": true
+  },
+  {
+    "id": "card-status-morale",
+    "name": "气势",
+    "color": "red",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "statusCard": true,
+    "statusMorale": true,
+    "text": "状态：后台唯一。你打出的红色牌固定分 + 层数×2。",
+    "effects": []
   }
 ]

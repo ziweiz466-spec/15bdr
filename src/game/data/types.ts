@@ -173,8 +173,10 @@ export type CardDef = {
   exhaust?: boolean;
   /** 状态牌：驻留后台，倒计时归零后消耗并触发 countdownEffects。 */
   statusCard?: boolean;
+  statusMorale?: boolean;
   /** 状态牌初始倒计时；回合末或有牌离开后台时 -1。 */
   countdown?: number;
+  layers?: number;
   /** 倒计时归零时结算。 */
   countdownEffects?: CardEffect[];
 };

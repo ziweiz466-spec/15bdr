@@ -319,6 +319,23 @@ export function mountApp(container: HTMLElement): void {
     combat = state;
     renderBattle();
   }
+  if (scene === 'morale') {
+    run = createRun({ seed: 6, bandId: 'b5', characterIds: fillDraftWithBand('b5') });
+    const first = availableNodes(run)[0];
+    if (!first) return;
+    chooseNode(run, first.id);
+    const state = currentCombat(run);
+    if (state) {
+      state.morale = 3;
+      state.backstage = [{ uid: 'morale-demo', cardId: 'card-status-morale', layers: 3 }];
+      state.hand = [
+        { uid: 'm0', cardId: 'card-basic-play' },
+        { uid: 'm1', cardId: 'card-v3-taki-drum' },
+      ];
+    }
+    combat = state;
+    renderBattle();
+  }
   if (scene === 'hand3') {
     run = createRun({ seed: 1, bandId: 'b1' });
     const first = availableNodes(run)[0];
@@ -2114,6 +2131,9 @@ function renderBattle(): void {
     if (countdown !== undefined) {
       mini.insertAdjacentHTML('beforeend', `<em class="mini-countdown">${countdown}</em>`);
     }
+    if (inst.layers !== undefined) {
+      mini.insertAdjacentHTML('beforeend', `<em class="mini-countdown">×${inst.layers}</em>`);
+    }
     mini.addEventListener('click', () =>
       openPiles(state, 'backstage'),
     );
@@ -2154,6 +2174,9 @@ function renderBattle(): void {
         !targets.includes(inst.uid),
     });
     if (cardConditionGlow(state, def)) cardButton.classList.add('condition-glow');
+    if (def.color === 'red' && state.morale > 0) {
+      cardButton.insertAdjacentHTML('beforeend', `<span class="morale-preview">气势 +${state.morale * 2}</span>`);
+    }
     cardButton.classList.add('card', `color-${def.color}`, `rarity-${def.rarity}`);
     if (upgraded) cardButton.classList.add('upgraded');
     cardButton.dataset.uid = inst.uid;

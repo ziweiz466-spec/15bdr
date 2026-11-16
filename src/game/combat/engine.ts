@@ -345,6 +345,23 @@ function tickCountdowns(state: CombatState, reason: 'turnEnd' | 'leave'): void {
   }
 }
 
+function changeMorale(state: CombatState, delta: number): void {
+  const next = Math.max(0, state.morale + delta);
+  state.morale = next;
+  const index = state.backstage.findIndex((card) => getCard(card.cardId).statusMorale);
+  if (next <= 0) {
+    if (index >= 0) state.backstage.splice(index, 1);
+    return;
+  }
+  if (index >= 0) {
+    state.backstage[index]!.layers = next;
+    return;
+  }
+  if (state.backstage.length < state.backstageCap) {
+    state.backstage.push({ uid: `morale-${state.copySeq++}`, cardId: 'card-status-morale', layers: next });
+  }
+}
+
 function releaseOne(
   state: CombatState,
   to: 'hand' | 'discard' | 'exhaust' = 'hand',
@@ -390,7 +407,7 @@ function releaseOne(
       if (effect.kind === 'score') addScore(state, effect.amount, 'equip');
       else if (effect.kind === 'baseMult') addBaseMultiplier(state, effect.amount);
       else if (effect.kind === 'mult') addMultiplier(state, effect.amount);
-      else if (effect.kind === 'morale') state.morale = Math.max(0, state.morale + effect.count);
+      else if (effect.kind === 'morale') changeMorale(state, effect.count);
     }
     state.sourceName = previous;
     log(state, `装备离场：${def.name}「${def.equip.text}」`);
@@ -880,11 +897,11 @@ function applyEffects(
         break;
       }
       case 'morale':
-        state.morale = Math.max(0, state.morale + effect.count);
+        changeMorale(state, effect.count);
         log(state, `${effect.count >= 0 ? '获得' : '失去'} ${Math.abs(effect.count)} 层气势（当前 ${state.morale}）。`);
         break;
       case 'doubleMorale':
-        state.morale *= 2;
+        changeMorale(state, state.morale);
         log(state, `气势翻倍至 ${state.morale}。`);
         break;
       case 'growAdjacentScore': {
@@ -1609,8 +1626,8 @@ export function playCard(
     log(state, `「${def.name}」强化生效。`);
   }
   if (def.color === 'red' && state.morale > 0) {
-    addScore(state, state.morale * 4, 'card');
-    log(state, `气势使「${def.name}」固定分 +${state.morale * 4}。`);
+    addScore(state, state.morale * 2, 'card');
+    log(state, `气势使「${def.name}」固定分 +${state.morale * 2}。`);
   }
   applyEffects(state, def.effects, local, 'card', options, 0, {
     card,

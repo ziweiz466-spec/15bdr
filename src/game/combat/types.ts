@@ -30,6 +30,7 @@ export interface CardInstance {
   createdInBattle?: boolean;
   /** 状态牌在后台的剩余倒计时。 */
   countdown?: number;
+  layers?: number;
 }
 
 interface PendingMeta {

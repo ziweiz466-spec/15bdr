@@ -27,14 +27,14 @@ describe('V3 卡牌效果', () => {
     expect(state.exhaust.some((card) => card.cardId === 'card-improv-note')).toBe(true);
   });
 
-  it('气势使红色牌每层 +4 固定分', () => {
+  it('气势使红色牌每层 +2 固定分', () => {
     const state = make();
     give(state, ['card-v3-anthem', 'card-basic-play']);
     expect(playCard(state, 't0').ok).toBe(true);
     expect(state.morale).toBe(2);
     const before = state.scoreCard;
     expect(playCard(state, 't1').ok).toBe(true);
-    expect(state.scoreCard - before).toBe(16);
+    expect(state.scoreCard - before).toBe(12);
   });
 
   it('共鸣增幅消耗自身并让气势翻倍', () => {
@@ -144,5 +144,16 @@ describe('V3 卡牌效果', () => {
     expect(state.discard.some((card) => card.uid === 'bg2')).toBe(true);
     expect(state.backstage.some((card) => card.uid === 'bg1')).toBe(true);
     expect(state.hand.some((card) => card.uid === 'bg3')).toBe(true);
+  });
+
+  it('气势合并为唯一后台状态卡', () => {
+    const state = make();
+    state.backstage = [];
+    give(state, ['card-v3-anthem', 'card-v3-anthem']);
+    expect(playCard(state, 't0').ok).toBe(true);
+    expect(playCard(state, 't1').ok).toBe(true);
+    const moraleCards = state.backstage.filter((card) => card.cardId === 'card-status-morale');
+    expect(moraleCards).toHaveLength(1);
+    expect(moraleCards[0]?.layers).toBe(4);
   });
 });

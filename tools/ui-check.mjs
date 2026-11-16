@@ -787,6 +787,19 @@ try {
   check((await costPage.locator('.hand .card').count()) === 3, '取消后手牌应保持');
   await costCtx.close();
 
+  const moraleCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const moralePage = await moraleCtx.newPage();
+  await moralePage.goto(`${URL}?scene=morale`, { waitUntil: 'networkidle' });
+  await moralePage.locator('.battle-app').waitFor();
+  if (await moralePage.locator('.battle-intro').count()) {
+    await moralePage.locator('.battle-intro').click({ timeout: 1200 }).catch(() => {});
+  }
+  await delay(700);
+  check((await moralePage.locator('#backstage-stack').innerText()).includes('×3'), '气势状态卡应显示层数');
+  check((await moralePage.locator('.morale-preview').count()) === 2, '红牌应显示气势绿字预览');
+  await moralePage.screenshot({ path: 'artifacts/ui-v3-morale.png' });
+  await moraleCtx.close();
+
   const entryCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const entryPage = await entryCtx.newPage();
   await entryPage.goto(URL, { waitUntil: 'networkidle' });
