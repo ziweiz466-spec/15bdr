@@ -57,7 +57,14 @@ export function createCardInstanceEl(view: CardView, options: CardElementOptions
   const badges = (options.badges ?? [])
     .map((badge) => `<span class="card-badge badge-${badge}">${badge === 'battle-growth' ? '成长' : badge === 'pending-bonus' ? '待触发' : badge === 'remove' ? '精简' : badge === 'exclusive' ? '专属' : '强化'}</span>`)
     .join('');
-  const score = '';
+  const baseScore = options.def.effects.find((effect) => effect.kind === 'score')?.amount ?? 0;
+  let bodyText = highlightKeywords(costText(options.def) + view.text);
+  if (options.currentScore !== null && options.currentScore !== undefined && options.currentScore > baseScore) {
+    bodyText = bodyText.replace(
+      `<span class="card-num">+${baseScore}</span>`,
+      `<span class="card-num card-live-score">+${options.currentScore}</span>`,
+    );
+  }
   el.title = view.text;
   el.innerHTML = `
     <header class="card-instance-head">
@@ -66,7 +73,7 @@ export function createCardInstanceEl(view: CardView, options: CardElementOptions
     </header>
     <div class="card-art-frame"><span class="card-art-placeholder">♪</span></div>
     <div class="card-desc-box">
-      <p>${highlightKeywords(costText(options.def) + view.text)}</p>
+      <p>${bodyText}</p>
       ${view.battleBonus > 0 ? `<div class="card-growth-line">本场永久成长 +${view.battleBonus}</div>` : ''}
     ${view.growthSources.length ? `<div class="card-growth-source" title="${view.growthSources.join('；')}">来自：${view.growthSources.join('、')}</div>` : ''}
     </div>

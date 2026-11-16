@@ -89,9 +89,13 @@ export function combatCardView(state: CombatState, inst: CardInstance): CardView
   const pendingBonus = pendingScore(state);
   const base = fixedScoreOf(def);
   const hasScore = def.effects.some((effect) => effect.kind === 'score');
-  const currentScore = hasScore
+  let currentScore = hasScore
     ? base + (upgraded ? upgradeBonus(def.color) : 0) + battleBonus + pendingBonus
     : null;
+  if (currentScore !== null && def.color === 'red') {
+    const tempo = state.backstage.filter((card) => card.cardId === 'card-v3-tempo').length;
+    currentScore += state.morale * 2 + tempo * 6;
+  }
   const badges: CardBadge[] = [];
   if (upgraded) badges.push('upgraded');
   if (battleBonus > 0) badges.push('battle-growth');

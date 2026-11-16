@@ -1141,7 +1141,8 @@ function renderMap(): void {
       next.kind = 'normal';
       const res = chooseNode(state, next.id);
       if (!res.ok) return toast(res.error ?? '无法开始');
-      renderBattle();
+      if (state.phase === 'battle') renderBattle();
+      else renderMap();
     });
     const boss = el('button', 'debug-btn', '跳到最后层') as HTMLButtonElement;
     boss.type = 'button';
@@ -2269,9 +2270,6 @@ function renderBattle(): void {
         !targets.includes(inst.uid),
     });
     if (cardConditionGlow(state, def)) cardButton.classList.add('condition-glow');
-    if (def.color === 'red' && state.morale > 0) {
-      cardButton.insertAdjacentHTML('beforeend', `<span class="morale-preview">气势 +${state.morale * 2}</span>`);
-    }
     cardButton.classList.add('card', `color-${def.color}`, `rarity-${def.rarity}`);
     if (upgraded) cardButton.classList.add('upgraded');
     cardButton.dataset.uid = inst.uid;

@@ -370,9 +370,7 @@ function releaseOne(
   position: BackstagePick = 'top',
   targetUid?: string,
 ): CardInstance | null {
-  const valid = state.backstage
-    .map((card, index) => ({ card, index }))
-    .filter((entry) => !getCard(entry.card.cardId).statusCard);
+  const valid = state.backstage.map((card, index) => ({ card, index }));
   if (valid.length === 0) return null;
   const picked = targetUid
     ? valid.find((entry) => entry.card.uid === targetUid)
@@ -386,6 +384,7 @@ function releaseOne(
   const card = state.backstage.splice(index, 1)[0]!;
   state.stats.backstageLeft += 1;
   const def = getCard(card.cardId);
+  if (def.statusMorale) state.morale = 0;
   if (card.cardId === 'card-obstacle') {
     state.scorePenalty += 10;
     state.discard.push(card);
@@ -692,6 +691,7 @@ function applyEffects(
           const target = state.hand.find((item) => item.uid === uid);
           if (target && discardCard(state, uid)) {
             local.lastDiscardedCardId = target.cardId;
+            state.lastDiscardedCardId = target.cardId;
             done++;
           }
         }
@@ -701,6 +701,7 @@ function applyEffects(
           const cardId = first.cardId;
           if (discardCard(state, first.uid)) {
             local.lastDiscardedCardId = cardId;
+            state.lastDiscardedCardId = cardId;
             done++;
           }
         }
@@ -876,7 +877,7 @@ function applyEffects(
       }
       case 'recoverBackstageBottom': {
         for (let n = 0; n < effect.count; n += 1) {
-          const index = state.backstage.findIndex((card) => !getCard(card.cardId).statusCard);
+          const index = state.backstage.length - 1;
           if (index < 0) break;
           const [card] = state.backstage.splice(index, 1);
           if (!card) break;
@@ -895,7 +896,8 @@ function applyEffects(
         for (let n = 0; n < effect.count; n += 1) {
           let index = -1;
           for (let i = state.backstage.length - 1; i >= 0; i -= 1) {
-            if (!getCard(state.backstage[i]!.cardId).statusCard) { index = i; break; }
+            index = i;
+          break;
           }
           if (index < 0) break;
           const [card] = state.backstage.splice(index, 1);
@@ -932,7 +934,9 @@ function applyEffects(
         }
         break;
       case 'scoreIfDiscarded':
-        if (local.lastDiscardedCardId === effect.cardId) addScore(state, effect.amount, source);
+        if ((local.lastDiscardedCardId ?? state.lastDiscardedCardId) === effect.cardId) {
+          addScore(state, effect.amount, source);
+        }
         break;
       case 'scorePerDrawColor': {
         const count = state.drawPile.filter((card) => getCard(card.cardId).color === effect.color).length;
@@ -1532,13 +1536,13 @@ export function playBlockReason(state: CombatState, uid: string): string | null 
     return null;
   }
   if (def.cost.kind === 'discardBackstage' || def.cost.kind === 'exhaustBackstage') {
-    const usable = state.backstage.filter((card) => !getCard(card.cardId).statusCard).length;
+    const usable = state.backstage.length;
     return usable >= def.cost.count
       ? null
       : `需要从后台移出 ${def.cost.count} 张牌（当前可移出 ${usable} 张）`;
   }
   if (def.cost.kind === 'releaseBackstage') {
-    const usable = state.backstage.filter((card) => !getCard(card.cardId).statusCard).length;
+    const usable = state.backstage.length;
     return usable >= def.cost.count
       ? null
       : `需要解放后台 ${def.cost.count} 张牌（当前可解放 ${usable} 张）`;
@@ -1668,6 +1672,7 @@ export function playCard(
   }
   const index = state.hand.findIndex((item) => item.uid === uid);
   if (index < 0) return { ok: false, error: '手牌中没有这张牌' };
+  state.lastDiscardedCardId = undefined;
   const card = state.hand[index];
   if (!card) return { ok: false, error: '手牌中没有这张牌' };
   const def = getCard(card.cardId);
@@ -1695,7 +1700,7 @@ export function playCard(
   }
 
   if (def.cost.kind === 'discardBackstage' || def.cost.kind === 'exhaustBackstage') {
-    const usable = state.backstage.filter((card) => !getCard(card.cardId).statusCard).length;
+    const usable = state.backstage.length;
     if (usable < def.cost.count) {
       state.playingUid = null;
       return { ok: false, error: '后台没有可作为费用的卡牌' };

@@ -193,6 +193,7 @@ export interface CombatState {
   multipliers: number[];
   /** 每回合限一次被动的已触发标记。 */
   onceFlags: Record<string, boolean>;
+  lastDiscardedCardId?: string;
   /** 敌人一次性效果已触发标记。 */
   enemyFlags: Record<string, boolean>;
   heroFlags: Record<string, boolean>;

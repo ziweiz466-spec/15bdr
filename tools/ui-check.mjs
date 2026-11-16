@@ -798,7 +798,7 @@ try {
   }
   await delay(700);
   check((await moralePage.locator('#backstage-stack').innerText()).includes('×3'), '气势状态卡应显示层数');
-  check((await moralePage.locator('.morale-preview').count()) === 2, '红牌应显示气势绿字预览');
+  check((await moralePage.locator('.card-live-score').count()) >= 1, '红牌基础分应显示绿色加成');
   await moralePage.screenshot({ path: 'artifacts/ui-v3-morale.png' });
   await moraleCtx.close();
 

@@ -2934,3 +2934,6 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 .debug-btn:hover { border-color: #ffd479; color: #ffd479; }
 
 .debug-select { max-width: 180px; padding: 6px 8px; border-radius: 6px; background: #22252d; color: #d9dde5; border: 1px solid #8b9099; font-size: 12px; }
+
+
+.card-live-score { color: #6de08a !important; font-weight: 800; text-shadow: 0 0 10px rgba(109,224,138,.35); }
