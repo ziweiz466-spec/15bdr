@@ -30,6 +30,8 @@ const EFFECT_KINDS = new Set([
   'setNextRedToTop',
   'foreseeDiscardNonRed',
   'autoPlayTopTimes',
+  'recoverBackstageBottom',
+  'moveBackstageTopToBottom',
   'discard',
   'moveToBackstage',
   'releaseBackstage',
@@ -424,7 +426,7 @@ export function validateContent(bundle: ContentBundle): ValidationIssue[] {
       if (!card.deployToBackstage) {
         error('card/equip', `${card.id} 装备牌必须打出后进入后台`);
       }
-      if (!['turnStart', 'settle', 'backstageLeft', 'discard'].includes(card.equip.trigger)) {
+      if (!['turnStart', 'settle', 'backstageLeft', 'discard', 'thirdCard'].includes(card.equip.trigger)) {
         error('card/equip', `${card.id} 装备触发时机非法`);
       }
       checkEffects(card.equip.effects, `card:${card.id}:equip`, issues);

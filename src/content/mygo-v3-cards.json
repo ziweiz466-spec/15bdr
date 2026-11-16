@@ -362,16 +362,21 @@
     },
     "effects": [
       {
+        "kind": "moveBackstageTopToBottom",
+        "count": 1
+      },
+      {
         "kind": "draw",
         "count": 1
       },
       {
         "kind": "growCharacterScore",
         "amount": 3,
-        "target": "self"
+        "target": "self",
+        "count": 1
       }
     ],
-    "text": "抽取 1 张牌，使长崎素世本场战斗基础分 +3。"
+    "text": "将后台顶部 1 张移至后台底，抽 1；素世本战基础分 +3。"
   },
   {
     "id": "card-v3-soyo-warehouse",
@@ -379,23 +384,17 @@
     "color": "blue",
     "rarity": "uncommon",
     "cost": {
-      "kind": "none"
+      "kind": "discardBackstage",
+      "count": 1
     },
     "effects": [
       {
-        "kind": "releaseBackstage",
-        "count": 1
-      },
-      {
-        "kind": "recoverFromDiscard",
-        "count": 1
-      },
-      {
-        "kind": "draw",
-        "count": 1
+        "kind": "recoverBackstageBottom",
+        "count": 1,
+        "bonusIfRed": 8
       }
     ],
-    "text": "解放后台顶部 1 张牌，从弃牌堆取回 1 张加入后台顶并抽 1 张。简化版：暂不支持从底部取回。"
+    "text": "弃置后台顶部 1 张，取回后台底部 1 张牌；若为红牌，本战 +8 固定分。"
   },
   {
     "id": "card-v3-soyo-harusame",
@@ -513,16 +512,16 @@
     },
     "effects": [],
     "deployToBackstage": true,
-    "text": "投入后台顶。后台支援：每回合首次结算时本次演奏基础倍率 +0.25。",
+    "text": "放入后台顶。后台支援：每回合第 3 张牌使本次演奏基础倍率 +0.3。",
     "equip": {
-      "trigger": "settle",
+      "trigger": "thirdCard",
       "effects": [
         {
           "kind": "baseMult",
-          "amount": 0.25
+          "amount": 0.3
         }
       ],
-      "text": "每回合首次结算基础倍率 +0.25。",
+      "text": "每回合第 3 张牌使本次演奏基础倍率 +0.3。",
       "oncePerTurn": true
     }
   },

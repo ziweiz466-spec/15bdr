@@ -864,6 +864,31 @@ function applyEffects(
         log(state, `预见 ${peek.length} 张：弃置 ${discarded.length} 张非红牌。`);
         break;
       }
+      case 'recoverBackstageBottom': {
+        for (let n = 0; n < effect.count; n += 1) {
+          const index = state.backstage.findIndex((card) => !getCard(card.cardId).statusCard);
+          if (index < 0) break;
+          const [card] = state.backstage.splice(index, 1);
+          if (!card) break;
+          state.hand.push(card);
+          if (card && effect.bonusIfRed && getCard(card.cardId).color === 'red') {
+            addScore(state, effect.bonusIfRed, source);
+          }
+        }
+        break;
+      }
+      case 'moveBackstageTopToBottom': {
+        for (let n = 0; n < effect.count; n += 1) {
+          let index = -1;
+          for (let i = state.backstage.length - 1; i >= 0; i -= 1) {
+            if (!getCard(state.backstage[i]!.cardId).statusCard) { index = i; break; }
+          }
+          if (index < 0) break;
+          const [card] = state.backstage.splice(index, 1);
+          if (card) state.backstage.unshift(card);
+        }
+        break;
+      }
       case 'autoPlayTopTimes': {
         for (let n = 0; n < effect.count; n += 1) {
           const top = state.drawPile[0];
@@ -1071,7 +1096,7 @@ function passiveOf(state: CombatState, char: CharacterDef): PassiveDef {
 /** 装备：后台牌在指定时机持续提供效果。 */
 function applyEquip(
   state: CombatState,
-  trigger: 'turnStart' | 'settle' | 'backstageLeft' | 'discard',
+  trigger: 'turnStart' | 'settle' | 'backstageLeft' | 'discard' | 'thirdCard',
   leavingUid?: string,
 ): void {
   for (const inst of [...state.backstage]) {
@@ -1773,6 +1798,7 @@ function finishCardPlay(
     previousColor: previousColor ?? undefined,
     count: state.stats.cardsPlayed,
   });
+  if (state.stats.cardsPlayed === 3) applyEquip(state, 'thirdCard');
   if (def.color === 'yellow') applyEnemyFirstYellowCard(state);
   applyEnemyAfterFirstCard(state);
   if (mods?.thirdPlayDiscard && state.stats.cardsPlayed === 3) {

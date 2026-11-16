@@ -227,4 +227,28 @@ describe('V3 卡牌效果', () => {
     expect(state.hand.some((card) => card.cardId === 'card-v3-parfait')).toBe(true);
   });
 
+  it('彻夜编曲在第 3 张牌触发 +0.3 倍率', () => {
+    const state = make();
+    state.backstage = [{ uid: 'night', cardId: 'card-v3-taki-night' }];
+    give(state, ['card-basic-play', 'card-basic-play', 'card-basic-play']);
+    const before = state.baseMultiplier;
+    expect(playCard(state, 't0').ok).toBe(true);
+    expect(playCard(state, 't1').ok).toBe(true);
+    expect(playCard(state, 't2').ok).toBe(true);
+    expect(state.baseMultiplier - before).toBeCloseTo(0.3);
+  });
+
+  it('深藏的仓库取回后台底部红牌并 +8', () => {
+    const state = make();
+    state.backstage = [
+      { uid: 'red', cardId: 'card-basic-play' },
+      { uid: 'yellow', cardId: 'card-v3-taki-night' },
+    ];
+    give(state, ['card-v3-soyo-warehouse']);
+    const before = state.scoreCard;
+    expect(playCard(state, 't0').ok).toBe(true);
+    expect(state.hand.some((card) => card.uid === 'red')).toBe(true);
+    expect(state.scoreCard - before).toBe(8);
+  });
+
 });

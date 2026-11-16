@@ -57,6 +57,8 @@ export type CardEffect =
   | { kind: 'setNextRedToTop'; when?: Condition }
   | { kind: 'foreseeDiscardNonRed'; count: number; when?: Condition }
   | { kind: 'autoPlayTopTimes'; count: number; when?: Condition }
+  | { kind: 'recoverBackstageBottom'; count: number; bonusIfRed?: number; when?: Condition }
+  | { kind: 'moveBackstageTopToBottom'; count: number; when?: Condition }
   | { kind: 'moveToBackstage'; count: number; position?: 'top' | 'bottom'; when?: Condition }
   | { kind: 'releaseBackstage'; count: number; when?: Condition }
   /** 从弃牌堆选择 count 张，置入后台（后台已满则溢出部分失败）。 */
@@ -168,7 +170,7 @@ export type CardDef = {
   deployToBackstage?: boolean;
   /** 关键词：装备，在后台时持续提供效果。 */
   equip?: {
-    trigger: 'turnStart' | 'settle' | 'backstageLeft' | 'discard';
+    trigger: 'turnStart' | 'settle' | 'backstageLeft' | 'discard' | 'thirdCard';
     effects: CardEffect[];
     text: string;
     /** 每回合只触发一次（如后台扩音器）。 */
