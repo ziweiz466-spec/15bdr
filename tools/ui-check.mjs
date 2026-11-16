@@ -809,6 +809,7 @@ try {
   await entryPage.screenshot({ path: 'artifacts/ui-menu.png' });
   await entryCtx.close();
 
+
   const v3Ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const v3Page = await v3Ctx.newPage();
   await v3Page.goto(URL, { waitUntil: 'networkidle' });

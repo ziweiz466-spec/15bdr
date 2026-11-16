@@ -1983,6 +1983,8 @@ function renderBattle(): void {
   const seenLogs = combatLogSeen.get(state) ?? 0;
   const freshLogs = state.log.slice(seenLogs);
   combatLogSeen.set(state, state.log.length);
+  const showcaseLog = freshLogs.find((line) => /自动打出|强制|弃置|埋入|归零|触发/.test(line) && /【[^】]+】/.test(line));
+  if (showcaseLog) showActionShowcase(showcaseLog);
   const enemyLog = freshLogs.find((line) =>
     /敌方干扰|敌人干扰|谢幕|弹射|归零|减半|封锁|连续同色|单色演出|出牌不足|首张牌/.test(line),
   );
@@ -3737,6 +3739,20 @@ function openLog(state: CombatState): void {
   });
   document.body.append(overlay);
   body.scrollTop = body.scrollHeight;
+}
+
+let showcaseTimer = 0;
+function showActionShowcase(line: string): void {
+  const match = line.match(/【([^】]+)】/);
+  if (!match) return;
+  const name = match[1];
+  document.querySelector('.action-showcase')?.remove();
+  window.clearTimeout(showcaseTimer);
+  const box = el('div', 'action-showcase');
+  box.innerHTML = `<div class="action-showcase-tag">${line.length > 34 ? line.slice(0, 34) + '…' : line}</div>
+    <div class="action-showcase-card">${name}</div>`;
+  document.body.append(box);
+  showcaseTimer = window.setTimeout(() => box.remove(), 780);
 }
 
 function toast(message: string): void {
