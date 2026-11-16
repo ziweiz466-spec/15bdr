@@ -75,6 +75,7 @@ export function createCardInstanceEl(view: CardView, options: CardElementOptions
       ${cost ? `<div class="card-cost-line">${cost}</div>` : ''}
       <p>${highlightKeywords(view.text)}</p>
       ${view.battleBonus > 0 ? `<div class="card-growth-line">本场永久成长 +${view.battleBonus}</div>` : ''}
+    ${view.growthSources.length ? `<div class="card-growth-source" title="${view.growthSources.join('；')}">来自：${view.growthSources.join('、')}</div>` : ''}
     </div>
     ${badges ? `<footer class="card-instance-badges">${badges}</footer>` : ''}
   `;

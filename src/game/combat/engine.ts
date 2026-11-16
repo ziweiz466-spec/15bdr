@@ -581,6 +581,7 @@ function addCardModifier(
   card: CardInstance,
   amount: number,
   source: CardModifier['source'] = 'card',
+  label?: string,
 ): void {
   state.cardBonus[card.uid] = (state.cardBonus[card.uid] ?? 0) + amount;
   card.modifiers ??= [];
@@ -591,6 +592,7 @@ function addCardModifier(
     value: amount,
     duration: 'battle',
     stackRule: 'stack',
+    label: label ?? state.sourceName,
   });
 }
 
@@ -798,7 +800,7 @@ function applyEffects(
             (!effect.color || getCard(item.cardId).color === effect.color),
         );
         if (target) {
-          addCardModifier(state, target, effect.amount);
+          addCardModifier(state, target, effect.amount, 'card', state.sourceName);
           log(state, `「${getCard(target.cardId).name}」固定分 +${effect.amount}（本场战斗）。`);
         }
         break;

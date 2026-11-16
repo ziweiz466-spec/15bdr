@@ -2912,3 +2912,5 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
   font-weight: 700;
   pointer-events: none;
 }
+
+.card-growth-source { margin-top: 3px; color: #8ecb9a; font-size: 10px; line-height: 1.35; opacity: .85; white-space: normal; }

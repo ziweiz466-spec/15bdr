@@ -26,6 +26,7 @@ export interface CardView {
   /** 按当前状态计算的固定分；非固定分卡为 null。 */
   currentScore: number | null;
   badges: CardBadge[];
+  growthSources: string[];
   text: string;
 }
 
@@ -72,6 +73,7 @@ export function deckCardView(run: RunState, ref: CardRef): CardView {
     pendingBonus: 0,
     currentScore: hasScore ? base + (upgraded ? upgradeBonus(def.color) : 0) : null,
     badges: upgraded ? ['upgraded'] : [],
+    growthSources: [],
     text: upgraded ? upgradedTextOf(def) : def.text,
   };
 }
@@ -97,6 +99,13 @@ export function combatCardView(state: CombatState, inst: CardInstance): CardView
   const notes: string[] = [];
   if (battleBonus > 0) notes.push(`本场固定分 +${battleBonus}`);
   if (pendingBonus > 0 && hasScore) notes.push(`待触发增益 +${pendingBonus}（下一张牌）`);
+  const growthSources = [
+    ...new Set(
+      (inst.modifiers ?? [])
+        .filter((modifier) => modifier.property === 'score' && modifier.label)
+        .map((modifier) => `${modifier.label} +${modifier.value}`),
+    ),
+  ];
   return {
     uid: inst.uid,
     cardId: inst.cardId,
@@ -108,6 +117,7 @@ export function combatCardView(state: CombatState, inst: CardInstance): CardView
     pendingBonus: hasScore ? pendingBonus : 0,
     currentScore,
     badges,
+    growthSources,
     text: `${upgraded ? upgradedTextOf(def) : def.text}${notes.length ? `（${notes.join('；')}）` : ''}`,
   };
 }

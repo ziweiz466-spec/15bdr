@@ -15,6 +15,8 @@ export interface CardModifier {
   /** battle=本场战斗，turn=本回合。 */
   duration: 'battle' | 'turn';
   stackRule: 'stack' | 'max';
+  /** 可读来源名，用于永久成长提示。 */
+  label?: string;
 }
 
 export interface CardInstance {
