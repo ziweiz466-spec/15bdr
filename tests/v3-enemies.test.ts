@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createCombat, playCard } from '../src/game/combat/engine';
+import { createCombat, endTurn, playCard } from '../src/game/combat/engine';
 
 const SEED = 20261117;
 
@@ -53,6 +53,21 @@ describe('V3 第一幕敌人词条', () => {
     playCard(state, 'e0');
     playCard(state, 'e1');
     expect(state.scoreCard).toBe(8);
+  });
+
+  it('奶龙第 2 回合起塞入错拍', () => {
+    const state = make('enemy-dragon');
+    endTurn(state);
+    expect(state.hand.some((card) => card.cardId === 'card-misbeat')).toBe(true);
+  });
+
+  it('虎先锋连续同色第二张基础分归零', () => {
+    const state = make('enemy-tiger');
+    give(state, ['card-basic-play', 'card-basic-play']);
+    playCard(state, 'e0');
+    const first = state.scoreCard;
+    playCard(state, 'e1');
+    expect(state.scoreCard).toBe(first);
   });
 
   it('听泉开局后台底部有设备障碍', () => {
