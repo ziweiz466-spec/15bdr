@@ -1658,7 +1658,7 @@ export function playCard(
 
   const previousColor = state.stats.lastColor;
   state.playingUid = uid;
-  const local: LocalContext = { moved: false, released: false, played: card, previousColor, fromTop: options.fromTop };
+  const local: LocalContext = { moved: false, released: false, played: card, previousColor, fromTop: options.fromTop, ownerId: def.ownerId };
 
   // 支付费用。
   if (def.cost.kind === 'moveHandToBackstage') {

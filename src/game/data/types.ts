@@ -157,6 +157,8 @@ export interface CardRef {
 export type CardDef = {
   id: string;
   name: string;
+  /** 角色专属牌的所有者；用于站位/邻座条件。 */
+  ownerId?: string;
   color: CardColor;
   rarity: Rarity;
   cost: CardCost;
