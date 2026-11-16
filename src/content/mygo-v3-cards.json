@@ -409,12 +409,8 @@
     },
     "effects": [
       {
-        "kind": "releaseBackstage",
-        "count": 1
-      },
-      {
         "kind": "score",
-        "amount": 18
+        "amount": 20
       },
       {
         "kind": "score",
@@ -424,7 +420,7 @@
         }
       }
     ],
-    "text": "解放后台 1 张牌，本次演奏 +18 固定分；若本次成功解放，再 +16。"
+    "text": "弃置后台底部 1 张；+20 固定分（若本次成功解放，额外 +16）。"
   },
   {
     "id": "card-v3-soyo-mask",
@@ -460,8 +456,9 @@
     "color": "red",
     "rarity": "rare",
     "cost": {
-      "kind": "discardBackstage",
-      "count": 1
+      "kind": "exhaustBackstage",
+      "count": 1,
+      "position": "bottom"
     },
     "exhaust": true,
     "effects": [
@@ -476,7 +473,7 @@
         "count": 1
       }
     ],
-    "text": "消耗。消耗后台 1 张牌，本次演奏 +20 固定分；素世在 3 号位时再按其基础分 ×2 加分。"
+    "text": "消耗。消耗后台底部 1 张，+(20 + X) 固定分。（X = 素世基础分 × 2）"
   },
   {
     "id": "card-v3-taki-what",

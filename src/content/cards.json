@@ -3660,10 +3660,16 @@
     "effects": [
       {
         "kind": "baseMult",
-        "amount": 0.2
+        "amount": 0.35
+      },
+      {
+        "kind": "growCharacterScore",
+        "amount": 3,
+        "target": "leftOfOwner",
+        "anchorId": "b5-c"
       }
     ],
-    "text": "本次演奏基础倍率 +0.2。"
+    "text": "弃置后台顶部 1 张；基础倍率 +0.35，素世左侧邻座本战基础分 +3。"
   },
   {
     "id": "card-v3-taki-drum",
