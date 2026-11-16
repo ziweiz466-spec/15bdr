@@ -1316,7 +1316,10 @@ function startTurn(state: CombatState): void {
   applyEquip(state, 'turnStart');
   const bonus = state.nextTurnDraw;
   state.nextTurnDraw = 0;
-  drawCards(state, state.drawPerTurn + bonus + (getEnemy(state.enemyId).mods?.extraDraw ?? 0));
+  const enemyMods = getEnemy(state.enemyId).mods;
+  const penalty = state.enemyFlags.floroPenalty ? enemyMods?.nextTurnDrawPenalty ?? 1 : 0;
+  state.enemyFlags.floroPenalty = false;
+  drawCards(state, Math.max(1, state.drawPerTurn + bonus + (enemyMods?.extraDraw ?? 0) - penalty));
 }
 
 export function endTurn(state: CombatState): void {
@@ -1420,7 +1423,8 @@ function settle(state: CombatState): void {
     const colors = new Set(state.backstage.map((item) => getCard(item.cardId).color));
     if (!(colors.has('red') && colors.has('yellow') && colors.has('blue'))) {
       enemyFactor *= mods.backstageTrioPenalty;
-      log(state, '谢幕未集齐三色，本回合得分下降。');
+      state.enemyFlags.floroPenalty = true;
+      log(state, '谢幕未集齐三色，本回合得分下降，下回合少抽 1 张。');
     }
   }
   const total = Math.floor(addPool * state.baseMultiplier * product * enemyFactor);

@@ -199,7 +199,8 @@
     "effects": [],
     "mods": {
       "firstPlayToBackstage": true,
-      "backstageTrioPenalty": 0.6
+      "backstageTrioPenalty": 0.6,
+      "nextTurnDrawPenalty": 1
     },
     "text": "每回合首张牌投入后台；后台满 3 张且未集齐三色时总分 ×0.6。"
   }

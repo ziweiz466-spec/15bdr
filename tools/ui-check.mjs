@@ -872,6 +872,24 @@ try {
   await v3Page.screenshot({ path: 'artifacts/ui-v3-resume.png' });
   await v3Ctx.close();
 
+  const debugCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const debugPage = await debugCtx.newPage();
+  debugPage.on('dialog', (dialog) => dialog.accept());
+  await debugPage.goto(URL + '?debug=1', { waitUntil: 'networkidle' });
+  await debugPage.locator('[data-action=\"v3\"]').click();
+  await debugPage.locator('.v3-setup').waitFor();
+  for (let i = 0; i < 5; i += 1) await debugPage.locator('.v3-candidate').nth(i).click();
+  await debugPage.getByRole('button', { name: '开始演出' }).click();
+  await debugPage.locator('.v3-prelude').waitFor();
+  await debugPage.getByRole('button', { name: '进入路线图' }).click();
+  await debugPage.locator('.map-screen').waitFor();
+  check((await debugPage.locator('.debug-tools .debug-btn').count()) === 3, 'V3 调试模式应显示 3 个调试按钮');
+  await debugPage.locator('.debug-tools .debug-btn').first().click();
+  await delay(120);
+  check((await debugPage.locator('.point-alert').count()) >= 1, '调试 +3 排练点后应出现分配提示');
+  await debugPage.screenshot({ path: 'artifacts/ui-v3-debug.png' });
+  await debugCtx.close();
+
   const v3LevelCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const v3LevelPage = await v3LevelCtx.newPage();
   await v3LevelPage.goto(`${URL}?scene=levelup`, { waitUntil: 'networkidle' });
