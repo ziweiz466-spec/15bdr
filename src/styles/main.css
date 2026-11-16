@@ -2932,3 +2932,5 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 .debug-tools { display: flex; gap: 8px; margin-top: 12px; padding: 8px 10px; border: 1px dashed #6a707c; border-radius: 8px; background: rgba(20,22,28,.6); }
 .debug-btn { padding: 6px 10px; border-radius: 6px; border: 1px solid #8b9099; background: #22252d; color: #d9dde5; font-size: 12px; cursor: pointer; }
 .debug-btn:hover { border-color: #ffd479; color: #ffd479; }
+
+.debug-select { max-width: 180px; padding: 6px 8px; border-radius: 6px; background: #22252d; color: #d9dde5; border: 1px solid #8b9099; font-size: 12px; }

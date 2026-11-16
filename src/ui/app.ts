@@ -1109,16 +1109,18 @@ function renderMap(): void {
       toast('调试：+3 排练点');
       renderMap();
     });
-    const cardBtn = el('button', 'debug-btn', '加一张 V3 卡') as HTMLButtonElement;
+    const cardSelect = el('select', 'debug-select') as HTMLSelectElement;
+    for (const item of content.cards.filter((entry) => entry.id.startsWith('card-v3-'))) {
+      const option = document.createElement('option');
+      option.value = item.id;
+      option.textContent = item.name;
+      cardSelect.append(option);
+    }
+    const cardBtn = el('button', 'debug-btn', '加入所选卡') as HTMLButtonElement;
     cardBtn.type = 'button';
     cardBtn.addEventListener('click', () => {
-      const cardDef = content.cards.find(
-        (item) => item.id.startsWith('card-v3-') && item.rewardPool && !state.deck.some((ref) => ref.cardId === item.id),
-      );
-      if (!cardDef) {
-        toast('调试：没有可加的 V3 卡');
-        return;
-      }
+      const cardDef = content.cards.find((item) => item.id === cardSelect.value);
+      if (!cardDef) return;
       state.deck.push({ uid: `debug-${cardDef.id}-${Date.now()}`, cardId: cardDef.id, upgraded: false });
       toast(`调试：加入 ${cardDef.name}`);
       renderMap();
@@ -1132,7 +1134,7 @@ function renderMap(): void {
       toast('调试：已跳到第 10 层');
       renderMap();
     });
-    tools.append(add, cardBtn, boss);
+    tools.append(add, cardSelect, cardBtn, boss);
     wrap.append(tools);
   }
   wrap.append(board, status, party);
