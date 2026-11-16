@@ -3565,8 +3565,8 @@
     },
     "effects": [
       {
-        "kind": "draw",
-        "count": 1
+        "kind": "foreseeDiscardNonRed",
+        "count": 2
       },
       {
         "kind": "generate",
@@ -3574,7 +3574,7 @@
         "count": 1
       }
     ],
-    "text": "抽取 1 张牌，在手牌生成 1 张【抹茶芭菲】。"
+    "text": "预见 2 张，弃置其中的非红牌；生成 1 张【抹茶芭菲】。"
   },
   {
     "id": "card-v3-anon-first",

@@ -855,6 +855,31 @@ function applyEffects(
         }
         break;
       }
+      case 'foreseeDiscardNonRed': {
+        const peek = state.drawPile.splice(0, effect.count);
+        const kept = peek.filter((card) => getCard(card.cardId).color === 'red');
+        const discarded = peek.filter((card) => getCard(card.cardId).color !== 'red');
+        state.drawPile.unshift(...kept);
+        for (const card of discarded) state.discard.push(card);
+        log(state, `预见 ${peek.length} 张：弃置 ${discarded.length} 张非红牌。`);
+        break;
+      }
+      case 'autoPlayTopTimes': {
+        for (let n = 0; n < effect.count; n += 1) {
+          const top = state.drawPile[0];
+          if (!top) break;
+          if (state.hand.length >= state.handLimit) break;
+          state.drawPile.shift();
+          state.hand.push(top);
+          const result = playCard(state, top.uid, { fromTop: true });
+          if (!result.ok) {
+            state.hand = state.hand.filter((item) => item.uid !== top.uid);
+            state.drawPile.unshift(top);
+            break;
+          }
+        }
+        break;
+      }
       case 'setNextRedToTop':
         state.nextRedToTop = true;
         state.nextRedToTopSourceUid = local.played?.uid;

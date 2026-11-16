@@ -214,4 +214,17 @@ describe('V3 卡牌效果', () => {
     expect(state.drawPile[0]?.uid).toBe('t1');
   });
 
+  it('寻找抹茶预见 2 张并弃掉非红牌', () => {
+    const state = make();
+    give(state, ['card-v3-rana-search']);
+    state.drawPile = [
+      { uid: 'd1', cardId: 'card-basic-play' },
+      { uid: 'd2', cardId: 'card-basic-schedule' },
+    ];
+    expect(playCard(state, 't0').ok).toBe(true);
+    expect(state.drawPile[0]?.uid).toBe('d1');
+    expect(state.discard.some((card) => card.uid === 'd2')).toBe(true);
+    expect(state.hand.some((card) => card.cardId === 'card-v3-parfait')).toBe(true);
+  });
+
 });

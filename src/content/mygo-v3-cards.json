@@ -796,15 +796,15 @@
     "exhaust": true,
     "effects": [
       {
-        "kind": "autoPlayTopIfColor",
-        "color": "red"
+        "kind": "autoPlayTopTimes",
+        "count": 3
       },
       {
         "kind": "score",
         "amount": 30
       }
     ],
-    "text": "保留。消耗。解放后台 2 张牌，免费打出牌库顶红牌；本次演奏 +30 固定分（简化：连打 3 张合并）。"
+    "text": "保留。消耗。弃置后台自选 2 张；依次直接打出抽牌堆顶 3 张牌；本次演奏 +30 固定分。"
   },
   {
     "id": "card-v3-rana-vanish",

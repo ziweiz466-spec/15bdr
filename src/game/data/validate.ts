@@ -28,6 +28,8 @@ const EFFECT_KINDS = new Set([
   'moveHandCardToDrawTop',
   'bonusIfFromTop',
   'setNextRedToTop',
+  'foreseeDiscardNonRed',
+  'autoPlayTopTimes',
   'discard',
   'moveToBackstage',
   'releaseBackstage',
