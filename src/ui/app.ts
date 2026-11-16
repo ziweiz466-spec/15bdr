@@ -2062,6 +2062,12 @@ function renderBattle(): void {
       c.attrs[color] > c.attrs[best] ? color : best,
     );
     const affinityLabel = { red: '表现力', yellow: '节奏感', blue: '协调性' }[affinity];
+    const passiveDots =
+      level >= 1
+        ? [c.passive, ...(c.extraPassives ?? [])]
+            .filter((passive) => passive.oncePerTurn)
+            .map((passive) => Boolean(state.onceFlags[passive.id]))
+        : [];
     stage.append(
       createStageMemberEl(
         {
@@ -2073,6 +2079,7 @@ function renderBattle(): void {
           passiveText: c.passive.text,
           passiveLocked: level < 1,
           ready: level >= 1,
+          passiveDots,
         },
         chars.indexOf(c),
       ),

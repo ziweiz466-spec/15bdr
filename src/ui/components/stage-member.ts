@@ -7,6 +7,7 @@ export interface StageMemberView {
   passiveText: string;
   passiveLocked: boolean;
   ready: boolean;
+  passiveDots?: boolean[];
 }
 
 import { hideTooltip, showTooltip } from './card-instance';
@@ -33,6 +34,7 @@ export function createStageMemberEl(member: StageMemberView, index: number): HTM
     <div class="member-footer">
       <span class="member-score">${member.baseScore}</span>
       <span class="member-score-label">基础分</span>
+      ${(member.passiveDots ?? []).map((used) => `<span class="passive-dot ${used ? 'is-used' : ''}">${used ? '○' : '●'}</span>`).join('')}
       <span class="skill-pip ${member.ready ? 'is-ready' : ''}">被动</span>
     </div>
   `;

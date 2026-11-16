@@ -2917,3 +2917,6 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 
 .mini-dot { color:#ffd479; font-size:11px; line-height:1; margin-left:5px; }
 .mini-dot.is-used { color:#8b9099; }
+
+.passive-dot { color: #ffd479; font-size: 10px; margin-left: 3px; }
+.passive-dot.is-used { color: #6a707c; }
