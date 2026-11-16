@@ -3843,18 +3843,35 @@ function openLog(state: CombatState): void {
   body.scrollTop = body.scrollHeight;
 }
 
-let showcaseTimer = 0;
-function showActionShowcase(line: string): void {
+const showcaseQueue: string[] = [];
+let showcaseBusy = false;
+
+function drainShowcase(): void {
+  if (showcaseBusy) return;
+  const line = showcaseQueue.shift();
+  if (!line) return;
   const match = line.match(/【([^】]+)】/);
-  if (!match) return;
+  if (!match) {
+    drainShowcase();
+    return;
+  }
+  showcaseBusy = true;
   const name = match[1];
   document.querySelector('.action-showcase')?.remove();
-  window.clearTimeout(showcaseTimer);
   const box = el('div', 'action-showcase');
   box.innerHTML = `<div class="action-showcase-tag">${line.length > 34 ? line.slice(0, 34) + '…' : line}</div>
     <div class="action-showcase-card">${name}</div>`;
   document.body.append(box);
-  showcaseTimer = window.setTimeout(() => box.remove(), 780);
+  window.setTimeout(() => {
+    box.remove();
+    showcaseBusy = false;
+    window.setTimeout(drainShowcase, 320);
+  }, 780);
+}
+
+function showActionShowcase(line: string): void {
+  showcaseQueue.push(line);
+  drainShowcase();
 }
 
 function showForesee(line: string): void {

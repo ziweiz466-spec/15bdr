@@ -80,6 +80,16 @@ describe('V3 第一幕敌人词条', () => {
     expect(state.scoreCard).toBe(first);
   });
 
+  it('温迪与弗洛洛首张牌被吹入后台', () => {
+    for (const enemy of ['enemy-wendy', 'enemy-floro']) {
+      const state = make(enemy);
+      give(state, ['card-basic-play']);
+      playCard(state, 'e0');
+      expect(state.backstage.length).toBe(1);
+      expect(state.scoreCard).toBe(8);
+    }
+  });
+
   it('听泉开局后台底部有设备障碍', () => {
     const state = make('enemy-quarry');
     expect(state.backstage.some((card) => card.cardId === 'card-obstacle')).toBe(true);
