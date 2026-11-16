@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { createCombat, playCard } from '../src/game/combat/engine';
 import { content } from '../src/content';
 
+function getCardName(cardId: string): string {
+  return content.cards.find((card) => card.id === cardId)?.name ?? cardId;
+}
+
 const SEED = 20261117;
 
 function make() {
@@ -29,7 +33,10 @@ describe('V3.2 卡牌逐张冒烟', () => {
       { uid: 'target', cardId },
       ...Array.from({ length: 9 }, (_, index) => ({ uid: `h${index}`, cardId: 'card-basic-play' })),
     ];
-    expect(() => playCard(state, 'target', { backstageCostUids: ['b0', 'b1', 'b2'] })).not.toThrow();
+    const result = playCard(state, 'target', { backstageCostUids: ['b0', 'b1', 'b2'] });
+    expect(result.ok, result.error).toBe(true);
+    expect(state.hand.some((card) => card.uid === 'target')).toBe(false);
+    expect(state.log.some((line) => line.includes(getCardName(cardId)))).toBe(true);
   });
 
   it('微弱的呐喊弃掉鹅卵石额外 +6 分', () => {
