@@ -262,9 +262,13 @@
       {
         "kind": "score",
         "amount": 12
+      },
+      {
+        "kind": "growPlayedCardScore",
+        "amount": 5
       }
     ],
-    "text": "弃置 1 张其他手牌，本次演奏 +12 固定分。"
+    "text": "弃置 1 张其他手牌，本次演奏 +12 固定分；本战此牌固定分 +5。"
   },
   {
     "id": "card-v3-anon-tokyo",

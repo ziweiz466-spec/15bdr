@@ -182,4 +182,11 @@ describe('V3 卡牌效果', () => {
     expect(state.baseMultiplier - before).toBeCloseTo(0.25);
   });
 
+  it('粉毛出击弃牌后本战固定分 +5', () => {
+    const state = make();
+    give(state, ['card-v3-anon-pink', 'card-basic-play']);
+    expect(playCard(state, 't0', { discardUids: ['t1'] }).ok).toBe(true);
+    expect(state.cardBonus['t0']).toBeGreaterThanOrEqual(5);
+  });
+
 });
