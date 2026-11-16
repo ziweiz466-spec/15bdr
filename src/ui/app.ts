@@ -2044,10 +2044,14 @@ function renderBattle(): void {
     /敌方干扰|敌人干扰|谢幕|弹射|归零|减半|封锁|连续同色|单色演出|出牌不足|首张牌/.test(line),
   );
   if (enemyLog) {
-    const box = top.querySelector<HTMLElement>('.enemy-box');
-    box?.classList.add('enemy-alert');
-    window.setTimeout(() => box?.classList.remove('enemy-alert'), 900);
-    toast(enemyLog);
+    const flash = () => {
+      const box = top.querySelector<HTMLElement>('.enemy-box');
+      box?.classList.add('enemy-alert');
+      window.setTimeout(() => box?.classList.remove('enemy-alert'), 900);
+      toast(enemyLog);
+    };
+    if (showcaseLog) window.setTimeout(flash, 300);
+    else flash();
   }
 
   // 遗物栏
