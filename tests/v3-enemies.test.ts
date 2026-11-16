@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createCombat, endTurn, playCard } from '../src/game/combat/engine';
+import { content } from '../src/content';
 
 const SEED = 20261117;
 
@@ -12,6 +13,15 @@ function give(state: ReturnType<typeof make>, cardIds: string[]): void {
 }
 
 describe('V3 第一幕敌人词条', () => {
+  it('13 名敌人均加载了干扰规则', () => {
+    expect(content.enemies).toHaveLength(13);
+    for (const enemy of content.enemies) {
+      if (enemy.id === 'enemy-practice-room') continue;
+      const hasRules = Boolean(enemy.mods) || (enemy.effects?.length ?? 0) > 0;
+      expect(hasRules, enemy.name).toBe(true);
+    }
+  });
+
   it('乌萨奇额外抽 1，起手 6 张', () => {
     const state = make('enemy-usagi');
     expect(state.hand.length).toBe(6);
