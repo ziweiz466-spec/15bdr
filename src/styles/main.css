@@ -2920,3 +2920,6 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 
 .passive-dot { color: #ffd479; font-size: 10px; margin-left: 3px; }
 .passive-dot.is-used { color: #6a707c; }
+
+.enemy-box.enemy-alert { animation: enemy-alert 0.9s ease; border-color: #d9534f; box-shadow: 0 0 24px rgba(217,83,79,.45); }
+@keyframes enemy-alert { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-4px); } 40% { transform: translateX(4px); } 60% { transform: translateX(-2px); } 80% { transform: translateX(2px); } }

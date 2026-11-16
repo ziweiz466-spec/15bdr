@@ -1980,6 +1980,19 @@ function renderBattle(): void {
     earlyText,
   });
 
+  const seenLogs = combatLogSeen.get(state) ?? 0;
+  const freshLogs = state.log.slice(seenLogs);
+  combatLogSeen.set(state, state.log.length);
+  const enemyLog = freshLogs.find((line) =>
+    /敌方干扰|敌人干扰|谢幕|弹射|归零|减半|封锁|连续同色|单色演出|出牌不足|首张牌/.test(line),
+  );
+  if (enemyLog) {
+    const box = top.querySelector<HTMLElement>('.enemy-box');
+    box?.classList.add('enemy-alert');
+    window.setTimeout(() => box?.classList.remove('enemy-alert'), 900);
+    toast(enemyLog);
+  }
+
   // 遗物栏
   const relicBar = el('div', 'relic-bar');
   if (state.relics.length === 0) {
@@ -2323,6 +2336,7 @@ function renderBattle(): void {
 
 /** 战斗入场与卡牌移动的视觉反馈；不改变任何游戏状态。 */
 const introShown = new WeakSet<CombatState>();
+const combatLogSeen = new WeakMap<CombatState, number>();
 let seenCombat: CombatState | null = null;
 let seenHand = new Set<string>();
 let seenBackstage = new Set<string>();
