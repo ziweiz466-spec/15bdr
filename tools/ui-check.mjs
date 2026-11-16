@@ -826,6 +826,18 @@ try {
   check(true, 'LV2 选择后应返回路线图');
   await v3LevelCtx.close();
 
+  const boostCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const boostPage = await boostCtx.newPage();
+  await boostPage.goto(URL + '?scene=boost', { waitUntil: 'networkidle' });
+  await boostPage.locator('.battle-app').waitFor();
+  if (await boostPage.locator('.battle-intro').count()) await boostPage.locator('.battle-intro').click().catch(() => {});
+  await delay(360);
+  await boostPage.locator('.hand .card').filter({ hasText: '基础强化' }).click();
+  await boostPage.getByRole('button', { name: '打出卡牌' }).click();
+  await boostPage.waitForFunction(() => document.querySelector('#board-mult-score')?.textContent?.includes('1.35'));
+  await boostPage.screenshot({ path: 'artifacts/ui-v3-boost.png' });
+  await boostCtx.close();
+
 } catch (error) {
   failed = true;
   console.error(error instanceof Error ? error.message : error);

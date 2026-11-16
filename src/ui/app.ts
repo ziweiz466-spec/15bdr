@@ -336,6 +336,19 @@ export function mountApp(container: HTMLElement): void {
     combat = state;
     renderBattle();
   }
+  if (scene === 'boost') {
+    run = createRun({ seed: 6, bandId: 'b5', characterIds: fillDraftWithBand('b5') });
+    const first = availableNodes(run)[0];
+    if (!first) return;
+    chooseNode(run, first.id);
+    const state = currentCombat(run);
+    if (state) {
+      state.hand = [{ uid: 'boost', cardId: 'card-basic-boost' }, { uid: 'b1', cardId: 'card-basic-play' }];
+      state.backstage = [{ uid: 'b0', cardId: 'card-basic-play' }];
+    }
+    combat = state;
+    renderBattle();
+  }
   if (scene === 'foresee') {
     run = createRun({ seed: 6, bandId: 'b5', characterIds: fillDraftWithBand('b5') });
     const first = availableNodes(run)[0];
