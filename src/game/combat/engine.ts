@@ -669,6 +669,15 @@ function applyEffects(
         if (!hasColor) drawCards(state, effect.count);
         break;
       }
+      case 'discardAllOf': {
+        const targets = state.hand.filter((card) => card.cardId === effect.cardId);
+        for (const card of [...targets]) discardCard(state, card.uid);
+        const count = targets.length;
+        addScore(state, effect.baseScore + count * effect.scorePer, 'card');
+        if (count > 0) addBaseMultiplier(state, count * effect.multPer);
+        log(state, `诗超绊弃置 ${count} 张【${getCard(effect.cardId).name}】，额外 +${count * effect.scorePer} 分。`);
+        break;
+      }
       case 'discard': {
         if (options.deferDiscard) {
           enqueueChoice(state, 'discard', effect.count);

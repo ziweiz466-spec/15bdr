@@ -34,6 +34,7 @@ const EFFECT_KINDS = new Set([
   'moveBackstageTopToBottom',
   'armComposerBuff',
   'discard',
+  'discardAllOf',
   'moveToBackstage',
   'releaseBackstage',
   'recoverFromDiscard',
@@ -314,6 +315,10 @@ function checkEffects(effects: unknown, path: string, issues: ValidationIssue[])
     } else if (item.kind === 'autoPlayTopIfColor') {
       if (!COLORS.has(item.color)) {
         issues.push({ level: 'error', code: 'effect/color', message: `${path}[${index}] 颜色非法` });
+      }
+    } else if (item.kind === 'discardAllOf') {
+      if (typeof item.cardId !== 'string' || !isInt(item.baseScore) || !isInt(item.scorePer) || typeof item.multPer !== 'number') {
+        issues.push({ level: 'error', code: 'effect/discardAllOf', message: `${path}[${index}] discardAllOf 参数非法` });
       }
     } else {
       const count = (item as { count?: unknown }).count;

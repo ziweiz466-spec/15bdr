@@ -281,4 +281,16 @@ describe('V3 卡牌效果', () => {
     expect(state.baseMultiplier - multBefore).toBeCloseTo(0.2);
   });
 
+  it('诗超绊解放后台并弃光鹅卵石，按数量加分与倍率', () => {
+    const state = make();
+    state.backstage = [{ uid: 'bg', cardId: 'card-basic-play' }];
+    give(state, ['card-v3-tomori-poem', 'card-v3-pebble', 'card-v3-pebble']);
+    const scoreBefore = state.scoreCard;
+    const multBefore = state.baseMultiplier;
+    expect(playCard(state, 't0', { backstageCostUids: ['bg'] }).ok).toBe(true);
+    expect(state.scoreCard - scoreBefore).toBeGreaterThanOrEqual(60);
+    expect(state.baseMultiplier - multBefore).toBeCloseTo(0.6);
+    expect(state.hand.some((card) => card.cardId === 'card-v3-pebble')).toBe(false);
+  });
+
 });

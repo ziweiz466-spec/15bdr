@@ -154,19 +154,14 @@
         "count": 1
       },
       {
-        "kind": "discard",
-        "count": 2
-      },
-      {
-        "kind": "score",
-        "amount": 20
-      },
-      {
-        "kind": "mult",
-        "amount": 1.5
+        "kind": "discardAllOf",
+        "cardId": "card-v3-pebble",
+        "baseScore": 20,
+        "scorePer": 20,
+        "multPer": 0.3
       }
     ],
-    "text": "保留。消耗。解放后台 1 张牌，本次演奏 +20 固定分并获得独立倍率 ×1.5。",
+    "text": "保留。消耗。解放后台 1 张牌并弃置全部【鹅卵石】，本次演奏 +(20 + 所弃数量×20) 固定分，每弃 1 张基础倍率 +0.3。",
     "ownerId": "b5-a"
   },
   {

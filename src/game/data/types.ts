@@ -51,6 +51,7 @@ export type CardEffect =
   | { kind: 'draw'; count: number; when?: Condition }
   | { kind: 'drawIfNoHandColor'; count: number; color: Color; when?: Condition }
   | { kind: 'discard'; count: number; when?: Condition }
+  | { kind: 'discardAllOf'; cardId: string; baseScore: number; scorePer: number; multPer: number; when?: Condition }
   | { kind: 'moveHandCardToDrawTop'; count: number; color?: Color; score?: number; when?: Condition }
   | { kind: 'scoreIfDiscarded'; cardId: string; amount: number; when?: Condition }
   | { kind: 'bonusIfFromTop'; amount: number; draw?: number; when?: Condition }
