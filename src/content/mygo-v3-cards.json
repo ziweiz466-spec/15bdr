@@ -8,17 +8,18 @@
       "kind": "none"
     },
     "effects": [],
-    "text": "投入后台顶。后台支援：每次结算基础倍率 +0.2。",
+    "text": "投入后台顶。后台支援：每回合首次弃牌后，基础倍率 +0.25。",
     "deployToBackstage": true,
     "equip": {
-      "trigger": "settle",
+      "trigger": "discard",
       "effects": [
         {
           "kind": "baseMult",
-          "amount": 0.2
+          "amount": 0.25
         }
       ],
-      "text": "每次结算基础倍率 +0.2。"
+      "text": "每回合首次弃牌后，基础倍率 +0.25。",
+      "oncePerTurn": true
     }
   },
   {
@@ -81,25 +82,23 @@
     "color": "red",
     "rarity": "uncommon",
     "cost": {
-      "kind": "none"
+      "kind": "discardBackstage",
+      "count": 1,
+      "position": "random"
     },
     "effects": [
       {
-        "kind": "releaseBackstage",
-        "count": 1
-      },
-      {
         "kind": "score",
-        "amount": 12
+        "amount": 15
       },
       {
         "kind": "scorePerRetained",
         "amount": 9,
-        "cap": 27,
+        "cap": 99,
         "count": 1
       }
     ],
-    "text": "解放后台 1 张牌，本次演奏 +12 固定分；手牌每有 1 张【保留】牌再 +9，最多 +27。"
+    "text": "弃置后台随机 1 张；+(15 + X) 固定分。（X = 手牌【保留】数 × 9）"
   },
   {
     "id": "card-v3-tomori-promise",

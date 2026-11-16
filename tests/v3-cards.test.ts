@@ -173,4 +173,13 @@ describe('V3 卡牌效果', () => {
     expect(playCard(state, 't0').ok).toBe(true);
     expect(state.scoreCard - before).toBe(16 + 3 * 6);
   });
+  it('创可贴每回合首次弃牌提供 +0.25 基础倍率', () => {
+    const state = make();
+    state.backstage = [{ uid: 'band', cardId: 'card-v3-tomori-bandage' }];
+    give(state, ['card-v3-tomori-shout', 'card-basic-play']);
+    const before = state.baseMultiplier;
+    expect(playCard(state, 't0', { discardUids: ['t1'] }).ok).toBe(true);
+    expect(state.baseMultiplier - before).toBeCloseTo(0.25);
+  });
+
 });

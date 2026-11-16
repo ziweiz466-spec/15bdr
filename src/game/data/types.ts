@@ -161,7 +161,7 @@ export type CardDef = {
   deployToBackstage?: boolean;
   /** 关键词：装备，在后台时持续提供效果。 */
   equip?: {
-    trigger: 'turnStart' | 'settle' | 'backstageLeft';
+    trigger: 'turnStart' | 'settle' | 'backstageLeft' | 'discard';
     effects: CardEffect[];
     text: string;
     /** 每回合只触发一次（如后台扩音器）。 */

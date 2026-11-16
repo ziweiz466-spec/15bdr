@@ -295,6 +295,7 @@ function discardCard(state: CombatState, uid: string): boolean {
   emitGameEvent(state, 'discard', { cardUid: card.uid, cardId: card.cardId });
   log(state, `弃掉「${getCard(card.cardId).name}」。`);
   dispatch(state, 'discard', {});
+  applyEquip(state, 'discard');
   return true;
 }
 
@@ -1004,7 +1005,7 @@ function passiveOf(state: CombatState, char: CharacterDef): PassiveDef {
 /** 装备：后台牌在指定时机持续提供效果。 */
 function applyEquip(
   state: CombatState,
-  trigger: 'turnStart' | 'settle' | 'backstageLeft',
+  trigger: 'turnStart' | 'settle' | 'backstageLeft' | 'discard',
   leavingUid?: string,
 ): void {
   for (const inst of [...state.backstage]) {
