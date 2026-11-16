@@ -27,6 +27,7 @@ const EFFECT_KINDS = new Set([
   'scoreIfDiscarded',
   'moveHandCardToDrawTop',
   'bonusIfFromTop',
+  'setNextRedToTop',
   'discard',
   'moveToBackstage',
   'releaseBackstage',

@@ -206,4 +206,12 @@ describe('V3 卡牌效果', () => {
     expect(state.hand.some((card) => card.uid === 'd1')).toBe(true);
   });
 
+  it('野猫拨弦让下一张红牌回到牌堆顶', () => {
+    const state = make();
+    give(state, ['card-v3-rana-pluck', 'card-basic-play']);
+    expect(playCard(state, 't0').ok).toBe(true);
+    expect(playCard(state, 't1').ok).toBe(true);
+    expect(state.drawPile[0]?.uid).toBe('t1');
+  });
+
 });

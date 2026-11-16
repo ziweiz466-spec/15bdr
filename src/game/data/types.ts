@@ -54,6 +54,7 @@ export type CardEffect =
   | { kind: 'moveHandCardToDrawTop'; count: number; color?: Color; score?: number; when?: Condition }
   | { kind: 'scoreIfDiscarded'; cardId: string; amount: number; when?: Condition }
   | { kind: 'bonusIfFromTop'; amount: number; draw?: number; when?: Condition }
+  | { kind: 'setNextRedToTop'; when?: Condition }
   | { kind: 'moveToBackstage'; count: number; position?: 'top' | 'bottom'; when?: Condition }
   | { kind: 'releaseBackstage'; count: number; when?: Condition }
   /** 从弃牌堆选择 count 张，置入后台（后台已满则溢出部分失败）。 */

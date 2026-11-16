@@ -855,6 +855,11 @@ function applyEffects(
         }
         break;
       }
+      case 'setNextRedToTop':
+        state.nextRedToTop = true;
+        state.nextRedToTopSourceUid = local.played?.uid;
+        log(state, '本回合下一张红牌结算后回到抽牌堆顶。');
+        break;
       case 'bonusIfFromTop':
         if (local.fromTop) {
           addScore(state, effect.amount, source);
@@ -1727,6 +1732,15 @@ function finishCardPlay(
     emitGameEvent(state, 'exhaust', { cardUid: card.uid, cardId: def.id });
   } else {
     state.discard.push(card);
+  }
+  if (state.nextRedToTop && def.color === 'red' && card.uid !== state.nextRedToTopSourceUid) {
+    state.discard = state.discard.filter((item) => item.uid !== card.uid);
+    state.exhaust = state.exhaust.filter((item) => item.uid !== card.uid);
+    state.backstage = state.backstage.filter((item) => item.uid !== card.uid);
+    state.drawPile.unshift(card);
+    state.nextRedToTop = false;
+    state.nextRedToTopSourceUid = undefined;
+    log(state, `「${def.name}」结算后回到抽牌堆顶。`);
   }
 
   dispatch(state, 'cardPlayed', {

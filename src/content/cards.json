@@ -3547,9 +3547,13 @@
       {
         "kind": "score",
         "amount": 10
+      },
+      {
+        "kind": "setNextRedToTop",
+        "count": 1
       }
     ],
-    "text": "本次演奏 +10 固定分。"
+    "text": "+10 固定分；本回合打出的下一张红牌结算后回到抽牌堆顶。"
   },
   {
     "id": "card-v3-rana-search",
