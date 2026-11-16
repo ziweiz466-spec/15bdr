@@ -407,6 +407,7 @@ try {
   await backPage.goto(URL + '?scene=backstage', { waitUntil: 'networkidle' });
   await backPage.locator('.battle-app').waitFor();
   check((await backPage.locator('.mini-dot').count()) >= 1, '后台支援卡应显示圆点');
+  check((await backPage.locator('.mini-dot.is-used').count()) >= 1, '演示用已触发圆点应显示为已用');
   if (await backPage.locator('.battle-intro').count()) {
     await backPage.locator('.battle-intro').click({ timeout: 1200 }).catch(() => {});
   }
