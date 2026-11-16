@@ -47,7 +47,7 @@ describe('战斗初始化', () => {
     expect(state.turn).toBe(1);
     expect(state.hand).toHaveLength(5);
     expect(state.targetScore).toBe(290);
-    expect(state.turnLimit).toBe(4);
+    expect(state.turnLimit).toBe(6);
   });
 
   it('第三队 A 的抽牌被动在手牌不足 5 张时额外抽 1 张', () => {

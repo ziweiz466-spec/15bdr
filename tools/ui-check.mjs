@@ -782,14 +782,14 @@ try {
   await v3Page.locator('.map-node').first().click();
   await v3Page.locator('.map-go').click();
   await v3Page.locator('.battle-app').waitFor();
-  check((await v3Page.locator('.turn-line').innerText()).includes('1 / 4'), 'V3 普通战应为 4 回合');
+  check((await v3Page.locator('.turn-line').innerText()).includes('1 / 6'), 'V3 普通战应为 6 回合');
   check((await v3Page.locator('.hand .card').count()) >= 5, 'V3 首战至少抽 5 张');
   await v3Page.screenshot({ path: 'artifacts/ui-v3-battle.png' });
   await v3Page.getByRole('button', { name: /结束回合/ }).click();
   if (await v3Page.locator('.choice-overlay, .v2-choice-overlay').count()) {
     await v3Page.locator('.choice-actions .ghost, .v2-choice-actions .v2-btn-ghost').first().click();
   }
-  await v3Page.waitForFunction(() => document.querySelector('.turn-line')?.textContent?.includes('2 / 4'));
+  await v3Page.waitForFunction(() => document.querySelector('.turn-line')?.textContent?.includes('2 / 6'));
   check(true, 'V3 首战可进入第 2 回合');
   await v3Ctx.close();
 

@@ -5,7 +5,7 @@
     "kind": "normal",
     "act": 1,
     "targetScore": 290,
-    "turnLimit": 4,
+    "turnLimit": 6,
     "rewardGold": 20,
     "effects": [],
     "text": "无干扰，纯得分挑战。"
@@ -16,7 +16,7 @@
     "kind": "normal",
     "act": 1,
     "targetScore": 350,
-    "turnLimit": 4,
+    "turnLimit": 6,
     "rewardGold": 20,
     "effects": [],
     "mods": {
@@ -31,7 +31,7 @@
     "kind": "normal",
     "act": 1,
     "targetScore": 360,
-    "turnLimit": 4,
+    "turnLimit": 6,
     "rewardGold": 20,
     "effects": [
       {
@@ -52,7 +52,7 @@
     "kind": "normal",
     "act": 1,
     "targetScore": 370,
-    "turnLimit": 4,
+    "turnLimit": 6,
     "rewardGold": 20,
     "effects": [
       {
@@ -69,7 +69,7 @@
     "kind": "normal",
     "act": 1,
     "targetScore": 430,
-    "turnLimit": 4,
+    "turnLimit": 6,
     "rewardGold": 20,
     "effects": [],
     "mods": {
@@ -86,7 +86,7 @@
     "kind": "normal",
     "act": 1,
     "targetScore": 440,
-    "turnLimit": 4,
+    "turnLimit": 6,
     "rewardGold": 20,
     "effects": [],
     "mods": {
@@ -100,7 +100,7 @@
     "kind": "normal",
     "act": 1,
     "targetScore": 450,
-    "turnLimit": 4,
+    "turnLimit": 6,
     "rewardGold": 20,
     "effects": [],
     "mods": {
@@ -114,7 +114,7 @@
     "kind": "elite",
     "act": 1,
     "targetScore": 520,
-    "turnLimit": 5,
+    "turnLimit": 6,
     "rewardGold": 35,
     "effects": [],
     "mods": {
@@ -131,7 +131,7 @@
     "kind": "elite",
     "act": 1,
     "targetScore": 540,
-    "turnLimit": 5,
+    "turnLimit": 6,
     "rewardGold": 35,
     "effects": [],
     "mods": {
@@ -146,7 +146,7 @@
     "kind": "elite",
     "act": 1,
     "targetScore": 560,
-    "turnLimit": 5,
+    "turnLimit": 6,
     "rewardGold": 35,
     "effects": [],
     "mods": {

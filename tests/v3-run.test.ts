@@ -8,14 +8,14 @@ function v3Run(seed = 3) {
 }
 
 describe('V3 第一幕流程', () => {
-  it('开局固定 10 张卡、五人站位与首战 4 回合', () => {
+  it('开局固定 10 张卡、五人站位与首战 6 回合', () => {
     const run = v3Run();
     expect(run.deck).toHaveLength(10);
     expect(run.characterIds).toEqual(ORDER);
     const node = availableNodes(run)[0]!;
     expect(chooseNode(run, node.id).ok).toBe(true);
     const combat = currentCombat(run);
-    expect(combat.turnLimit).toBe(4);
+    expect(combat.turnLimit).toBe(6);
     expect(combat.targetScore).toBe(290);
     expect(combat.characterIds).toEqual(ORDER);
   });

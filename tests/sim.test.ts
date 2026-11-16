@@ -43,11 +43,11 @@ describe('基础分下限观测', () => {
     expect(state.phase).toBe('lost');
   });
 
-  it('第一场普通敌人 4 回合不出牌必败', () => {
+  it('第一场普通敌人 6 回合不出牌必败', () => {
     const state = createCombat({ seed: 1, bandId: 'b1', enemyId: 'enemy-practice-room' });
     while (state.phase === 'player') endTurn(state);
     expect(state.phase).toBe('lost');
-    expect(state.totalScore).toBe(160);
+    expect(state.totalScore).toBe(240);
   });
 });
 

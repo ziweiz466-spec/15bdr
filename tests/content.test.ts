@@ -136,7 +136,7 @@ describe('第一幕内容规模', () => {
 
   it('敌人回合上限按普通 4 / 精英 5 / Boss 6', () => {
     for (const enemy of content.enemies) {
-      expect(enemy.turnLimit).toBe(enemy.kind === 'boss' ? 6 : enemy.kind === 'elite' ? 5 : 4);
+      expect(enemy.turnLimit).toBe(6);
     }
   });
 
