@@ -814,6 +814,17 @@ try {
   check(true, 'V3 首战可进入第 2 回合');
   await v3Ctx.close();
 
+  const v3LevelCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const v3LevelPage = await v3LevelCtx.newPage();
+  await v3LevelPage.goto(`${URL}?scene=levelup`, { waitUntil: 'networkidle' });
+  await v3LevelPage.locator('.levelup-screen').waitFor();
+  check((await v3LevelPage.locator('.levelup-card').count()) === 3, 'LV2 三选一应显示 3 张专属卡');
+  await v3LevelPage.screenshot({ path: 'artifacts/ui-v3-lv2.png' });
+  await v3LevelPage.locator('.levelup-card').first().click();
+  await v3LevelPage.locator('.map-screen').waitFor();
+  check(true, 'LV2 选择后应返回路线图');
+  await v3LevelCtx.close();
+
 } catch (error) {
   failed = true;
   console.error(error instanceof Error ? error.message : error);
