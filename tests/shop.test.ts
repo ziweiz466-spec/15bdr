@@ -3,6 +3,7 @@ import { createRun } from '../src/game/run/run';
 import {
   beginRemove,
   buyItem,
+  cancelRemove,
   closeShop,
   continueShopping,
   generateShop,
@@ -83,6 +84,16 @@ describe('商店', () => {
     const result = beginRemove(state);
     expect(result.ok).toBe(false);
     expect(result.error).toContain('金币');
+  });
+
+  it('选牌移除阶段可以返回货架且不扣钱', () => {
+    const state = run();
+    const deck = state.deck.length;
+    expect(beginRemove(state).ok).toBe(true);
+    cancelRemove(state);
+    expect(state.shop?.stage).toBe('browse');
+    expect(state.deck).toHaveLength(deck);
+    expect(state.gold).toBe(200);
   });
 
   it('离开商店回到地图', () => {

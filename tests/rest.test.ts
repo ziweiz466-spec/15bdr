@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createRun } from '../src/game/run/run';
 import {
+  cancelRestPick,
   chooseRestAction,
   closeRest,
   removableCards,
@@ -60,5 +61,16 @@ describe('休整点', () => {
     chooseRestAction(state, 'train');
     const again = chooseRestAction(state, 'remove');
     expect(again.ok).toBe(false);
+  });
+
+  it('选牌阶段可以取消并回到行动选择', () => {
+    const state = run();
+    startRest(state, REST_NODE);
+    expect(chooseRestAction(state, 'remove').ok).toBe(true);
+    expect(state.rest?.stage).toBe('pickCard');
+    cancelRestPick(state);
+    expect(state.rest?.stage).toBe('choice');
+    expect(state.rest?.action).toBeNull();
+    expect(state.deck.length).toBe(10);
   });
 });

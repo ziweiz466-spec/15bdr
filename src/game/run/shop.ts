@@ -7,17 +7,17 @@ import type { CardDef, RelicDef } from '../data/types';
 import type { RunShop, RunState, ShopItem } from './types';
 
 const CARD_PRICE: Record<CardDef['rarity'], number> = {
-  common: 25,
-  uncommon: 30,
-  rare: 40,
-  legendary: 60,
+  common: 50,
+  uncommon: 80,
+  rare: 140,
+  legendary: 200,
 };
 
 const RELIC_PRICE: Record<RelicDef['rarity'], number> = {
-  common: 60,
-  uncommon: 70,
-  rare: 80,
-  legendary: 100,
+  common: 160,
+  uncommon: 160,
+  rare: 160,
+  legendary: 160,
 };
 
 export const SHOP_REMOVE_PRICE = 50;
@@ -103,6 +103,12 @@ export function beginRemove(run: RunState): { ok: boolean; error?: string } {
   if (run.deckCardIds.length <= 1) return { ok: false, error: '卡组只剩一张，无法移除' };
   shop.stage = 'pickRemove';
   return { ok: true };
+}
+
+export function cancelRemove(run: RunState): void {
+  const shop = run.shop;
+  if (!shop || shop.stage !== 'pickRemove') return;
+  shop.stage = 'browse';
 }
 
 export function removeCard(run: RunState, uid: string): { ok: boolean; error?: string } {

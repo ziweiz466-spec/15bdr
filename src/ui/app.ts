@@ -41,6 +41,7 @@ import {
   startEvent,
 } from '../game/run/events';
 import {
+  cancelRestPick,
   chooseRestAction,
   closeRest,
   resolveRestCard,
@@ -48,7 +49,7 @@ import {
   startRest,
   removableCards,
 } from '../game/run/rest';
-import { beginRemove, buyItem, closeShop, continueShopping, removeCard, startShop } from '../game/run/shop';
+import { beginRemove, buyItem, cancelRemove, closeShop, continueShopping, removeCard, startShop } from '../game/run/shop';
 import { buildStartingDeck, summarizeDeck } from '../game/draft/deck';
 import { clearRun, loadRun, saveRun, type RunStorage } from '../game/run/save';
 import {
@@ -1306,6 +1307,17 @@ const UPGRADE_TEXT: Record<CardColor, string> = {
   colorless: '',
 };
 
+function appendRestBack(body: HTMLElement, state: RunState): void {
+  const back = el('button', 'secondary', '返回选择') as HTMLButtonElement;
+  back.type = 'button';
+  back.addEventListener('click', () => {
+    cancelRestPick(state);
+    persist();
+    renderRest();
+  });
+  body.append(back);
+}
+
 function renderRest(): void {
   if (!run) {
     renderSetup();
@@ -1409,6 +1421,7 @@ function renderRest(): void {
       list.append(button);
     }
     body.append(list);
+    appendRestBack(body, state);
   } else if (stage === 'pickCard') {
     body.append(el('p', 'event-hint', '选择一张要移出卡组的牌。移除后本局不再出现：'));
     const list = el('div', 'event-cards');
@@ -1430,6 +1443,7 @@ function renderRest(): void {
       list.append(button);
     }
     body.append(list);
+    appendRestBack(body, state);
   } else {
     const result = el('div', 'event-result');
     result.innerHTML = `<strong>${state.rest.message}</strong>`;
@@ -1714,6 +1728,14 @@ function renderShop(): void {
       list.append(button);
     }
     panel.append(list);
+    const back = el('button', 'secondary', '返回货架') as HTMLButtonElement;
+    back.type = 'button';
+    back.addEventListener('click', () => {
+      cancelRemove(state);
+      persist();
+      renderShop();
+    });
+    panel.append(back);
     screen.append(panel);
     root.append(screen);
     return;
@@ -2152,7 +2174,12 @@ function renderBattle(): void {
   discardButton.innerHTML = `<span class="pile-count">${state.discard.length}</span><span>弃牌堆</span>`;
   discardButton.dataset.pile = 'discard';
   discardButton.addEventListener('click', () => openPiles(state, 'discard'));
-  piles.append(drawButton, discardButton);
+  const exhaustButton = el('button', 'pile') as HTMLButtonElement;
+  exhaustButton.type = 'button';
+  exhaustButton.innerHTML = `<span class="pile-count">${state.exhaust.length}</span><span>消耗堆</span>`;
+  exhaustButton.dataset.pile = 'exhaust';
+  exhaustButton.addEventListener('click', () => openPiles(state, 'exhaust'));
+  piles.append(drawButton, discardButton, exhaustButton);
   const seedNote = el('p', 'seed-note', `种子 ${state.seed}`);
   const logButton = el('button', 'secondary small log-btn', '战斗记录') as HTMLButtonElement;
   logButton.type = 'button';
@@ -2523,6 +2550,7 @@ function playSelected(): void {
     openNextChoice(state);
     flashPassives(state, beforeLog);
     flashEquips(state, beforeLog);
+    flashNotices(state, beforeLog);
     battleBusy = false;
   }, delay);
 }
@@ -2531,6 +2559,13 @@ function playSelected(): void {
 function openNextChoice(state: CombatState): void {
   const next = state.pendingQueue[0];
   const kind = next?.kind ?? (state.pendingRecover > 0 ? 'recover' : state.pendingDiscard > 0 ? 'discard' : null);
+  if (kind === 'discard' && state.hand.length === 0) {
+    resolvePendingDiscard(state);
+    persist();
+    renderBattle();
+    openNextChoice(state);
+    return;
+  }
   if (kind === 'recover') openRecoverChooser(state);
   else if (kind === 'discard') openDiscardChooser(state);
   else if (kind === 'move') openMoveChooser(state);
@@ -2743,6 +2778,11 @@ function flashPassives(state: CombatState, from: number): void {
   }
 }
 
+function flashNotices(state: CombatState, from: number): void {
+  const line = state.log.slice(from).find((entry) => /手牌已满|后台已满/.test(entry));
+  if (line) toast(line);
+}
+
 function flashEquips(state: CombatState, from: number): void {
   const names = new Set<string>();
   for (const line of state.log.slice(from)) {
@@ -2772,6 +2812,7 @@ function handleEndTurn(): void {
   const beforeLog = state.log.length;
   endTurn(state);
   flashEquips(state, beforeLog);
+  flashNotices(state, beforeLog);
   persist();
   const breakdown = state.lastBreakdown;
   if (!breakdown) {

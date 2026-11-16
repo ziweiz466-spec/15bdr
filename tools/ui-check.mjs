@@ -449,6 +449,10 @@ try {
   await shopPage.screenshot({ path: 'artifacts/ui-remove.png' });
   check((await shopPage.locator('.event-card').count()) >= 10, '移除界面应逐张列出实例');
   check(!(await shopPage.locator('.event-cards').innerText()).includes('×'), '移除界面不应按卡名聚合');
+  await shopPage.getByRole('button', { name: '返回货架' }).click();
+  check((await shopPage.locator('.shop-panel h2').innerText()).includes('本次巡演补给'), '返回货架应回到商店浏览页');
+  await shopPage.getByRole('button', { name: '移除卡牌' }).click();
+  await shopPage.locator('.event-cards').waitFor();
   await shopPage.locator('.event-card').first().click();
   await shopPage.locator('.shop-panel h2').waitFor();
   await shopPage.getByRole('button', { name: '离开商店' }).last().click();

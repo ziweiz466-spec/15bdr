@@ -6,6 +6,7 @@ import {
   exhaustCard,
   getCombatView,
   playCard,
+  resolvePendingDiscard,
   resolvePendingMove,
   resolvePendingRecover,
 } from '../src/game/combat/engine';
@@ -343,5 +344,15 @@ describe('成长被动（红色打磨）', () => {
     const second = playCard(state, 'x1');
     expect(second.ok).toBe(true);
     expect(state.scoreCard).toBe(10);
+  });
+
+  it('手牌为空时待弃牌请求自动落空，不会卡死', () => {
+    const state = make();
+    state.hand = [];
+    state.pendingDiscard = 1;
+    state.pendingQueue = [{ kind: 'discard', count: 1 }];
+    expect(resolvePendingDiscard(state)).toBe(0);
+    expect(state.pendingDiscard).toBe(0);
+    expect(state.pendingQueue).toHaveLength(0);
   });
 });

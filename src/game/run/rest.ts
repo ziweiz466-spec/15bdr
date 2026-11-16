@@ -35,6 +35,13 @@ export function chooseRestAction(
   return { ok: true };
 }
 
+export function cancelRestPick(run: RunState): void {
+  if (run.phase !== 'rest' || !run.rest) return;
+  if (run.rest.stage !== 'pickCharacter' && run.rest.stage !== 'pickCard') return;
+  run.rest.stage = 'choice';
+  run.rest.action = null;
+}
+
 export function resolveRestCharacter(
   run: RunState,
   charId: string,

@@ -273,6 +273,9 @@ function drawCards(state: CombatState, count: number): number {
     drawn++;
   }
   state.rng = rng.state();
+  if (drawn < count && state.hand.length >= state.handLimit) {
+    log(state, `手牌已满（${state.handLimit}/${state.handLimit}），多出的抽牌留在牌堆。`);
+  }
   if (drawn > 0) {
     state.stats.drawn += drawn;
     dispatch(state, 'draw', { count: drawn });
@@ -1299,14 +1302,23 @@ export function playBlockReason(state: CombatState, uid: string): string | null 
   if (def.color === 'colorless') return '诅咒牌不能打出';
   if (def.cost.kind === 'moveHandToBackstage') {
     const others = state.hand.filter((item) => item.uid !== uid).length;
-    return others >= def.cost.count
-      ? null
-      : `需要 ${def.cost.count} 张其他手牌作为费用（当前 ${others} 张）`;
+    if (others < def.cost.count) {
+      return `需要 ${def.cost.count} 张其他手牌作为费用（当前 ${others} 张）`;
+    }
+    if (state.backstage.length + def.cost.count > state.backstageCap) {
+      return '后台空位不足，无法支付置入费用';
+    }
+    return null;
   }
   if (def.cost.kind === 'discardBackstage') {
     return state.backstage.length >= def.cost.count
       ? null
       : `需要弃置后台 ${def.cost.count} 张牌（当前后台 ${state.backstage.length} 张）`;
+  }
+  if (def.cost.kind === 'releaseBackstage') {
+    return state.backstage.length >= def.cost.count
+      ? null
+      : `需要解放后台 ${def.cost.count} 张牌（当前后台 ${state.backstage.length} 张）`;
   }
   return null;
 }
@@ -1315,6 +1327,12 @@ export function playBlockReason(state: CombatState, uid: string): string | null 
 export function resolvePendingDiscard(state: CombatState, uids: readonly string[] = []): number {
   let done = 0;
   const limit = state.pendingDiscard;
+  if (limit > 0 && state.hand.length === 0) {
+    consumeChoice(state, 'discard', limit);
+    log(state, '手牌为空，弃牌效果落空。');
+    continueEffects(state);
+    return 0;
+  }
   for (const uid of uids) {
     if (done >= limit) break;
     if (discardCard(state, uid)) done++;
