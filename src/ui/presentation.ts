@@ -69,7 +69,7 @@ async function playEnemy(event: Extract<PresentationEvent, { kind: 'ENEMY_TRIGGE
   banner.className = 'enemy-banner';
   banner.innerHTML = `<strong>【${event.enemyName} · ${event.ruleTitle}】</strong><span>${event.detailText}</span>`;
   document.body.append(banner);
-  await delay(640);
+  await delay(1150);
   banner.remove();
 }
 

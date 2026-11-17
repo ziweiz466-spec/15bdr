@@ -136,6 +136,7 @@ export function createCombat(config: CombatConfig): CombatState {
     baseMultiplier: 1,
     multipliers: [],
     onceFlags: {},
+    triggerCounts: {},
     enemyFlags: {},
     heroFlags: {},
     heroBonus: {},
@@ -1071,18 +1072,38 @@ function applyEffects(
         break;
       }
       case 'autoPlayTopIfColor': {
-        const top = state.drawPile[0];
-        if (!top || getCard(top.cardId).color !== effect.color) break;
-        if (state.hand.length >= state.handLimit) break;
-        state.drawPile.shift();
-        state.hand.push(top);
-        present(state, { kind: 'CARD_AUTO_PLAY', cardId: top.cardId, sourceLabel: '牌库顶免费打出' });
-        const result = playCard(state, top.uid, { fromTop: true });
-        if (!result.ok) {
-          state.hand = state.hand.filter((item) => item.uid !== top.uid);
-          state.drawPile.unshift(top);
+        if (state.drawPile.length === 0 && state.discard.length > 0) {
+          const rng = rngFromState(state.rng);
+          reshuffleDiscard(state, rng);
+          state.rng = rng.state();
+        }
+        const top = state.drawPile.shift();
+        if (!top) {
+          log(state, '牌库与弃牌堆均为空，翻开牌库顶落空。');
+          break;
+        }
+        const topDef = getCard(top.cardId);
+        if (topDef.color === effect.color && state.hand.length < state.handLimit) {
+          state.hand.push(top);
+          if (effect.score) addCardModifier(state, top, effect.score, 'card', '来自：野猫本色');
+          present(state, { kind: 'CARD_AUTO_PLAY', cardId: top.cardId, sourceLabel: '牌库顶免费打出' });
+          const result = playCard(state, top.uid, { fromTop: true });
+          if (!result.ok) {
+            state.hand = state.hand.filter((item) => item.uid !== top.uid);
+            state.drawPile.unshift(top);
+          } else {
+            if ((state.levels['b5-e'] ?? 0) >= 3) state.ranaTopPlayed = true;
+            log(state, `牌库顶「${topDef.name}」被免费打出。`);
+          }
         } else {
-          log(state, `牌库顶「${getCard(top.cardId).name}」被免费打出。`);
+          state.discard.push(top);
+          state.stats.discarded += 1;
+          present(state, { kind: 'CARD_FORCE_MOVE', cardId: top.cardId, direction: 'TO_DISCARD', sourceLabel: '牌库顶非红，弃置' });
+          emitGameEvent(state, 'discard', { cardUid: top.uid, cardId: top.cardId });
+          dispatch(state, 'discard', {});
+          applyEquip(state, 'discard');
+          triggerCatCounter(state, '牌库顶弃置');
+          log(state, `牌库顶「${topDef.name}」不是红牌，弃置。`);
         }
         break;
       }
@@ -1199,8 +1220,15 @@ function dispatch(state: CombatState, event: TriggerEvent, payload: TriggerPaylo
     const passives = [passiveOf(state, char), ...(char.extraPassives ?? [])];
     for (const passive of passives) {
       if (!passive || !passiveMatches(passive, event, payload)) continue;
-      if (passive.oncePerTurn && state.onceFlags[passive.id]) continue;
-      if (passive.oncePerTurn) state.onceFlags[passive.id] = true;
+      if (passive.maxPerTurn) {
+        const used = state.triggerCounts?.[passive.id] ?? 0;
+        if (used >= passive.maxPerTurn) continue;
+        if (!state.triggerCounts) state.triggerCounts = {};
+        state.triggerCounts[passive.id] = used + 1;
+      } else {
+        if (passive.oncePerTurn && state.onceFlags[passive.id]) continue;
+        if (passive.oncePerTurn) state.onceFlags[passive.id] = true;
+      }
       present(state, {
         kind: 'PASSIVE_TRIGGER',
         targetType: 'ROLE',
@@ -1349,6 +1377,8 @@ function startTurn(state: CombatState): void {
   state.playedThisTurn = [];
   state.pending = [];
   state.onceFlags = {};
+  state.triggerCounts = {};
+  state.ranaTopPlayed = false;
   state.scoreCard = 0;
   state.scorePassive = 0;
   state.scorePenalty = 0;
@@ -1473,7 +1503,11 @@ function settle(state: CombatState): void {
   }));
   const base = perCharacter.reduce((sum, item) => sum + item.baseScore, 0);
   const addPool = Math.max(0, base + state.scoreCard + state.scorePassive - state.scorePenalty);
-  const product = state.multipliers.reduce((acc, value) => acc * value, 1);
+  let product = state.multipliers.reduce((acc, value) => acc * value, 1);
+  if (state.ranaTopPlayed && (state.levels['b5-e'] ?? 0) >= 3) {
+    product *= 1.5;
+    log(state, '野猫本色：本回合从牌库顶打出过牌，独立倍率 ×1.5。');
+  }
   const mods = getEnemy(state.enemyId).mods;
   let enemyFactor = 1;
   if (mods?.singleColorPenalty && state.stats.colors.length === 1) {

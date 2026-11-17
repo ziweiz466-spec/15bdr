@@ -873,7 +873,7 @@
           "color": "red"
         }
       ],
-      "text": "神出鬼没：每回合首次打红后，若牌库顶为红，免费打出它。"
+      "text": "神出鬼没：每回合首次打出红牌后，翻开牌库顶 1 张：若为红色则免费打出，否则弃置它。"
     },
     "lv2Cards": [
       "card-v3-rana-impromptu",
@@ -884,30 +884,21 @@
     "lv3Options": [
       {
         "id": "b5-e-lv3",
-        "name": "神出鬼没·质变",
-        "description": "整场演出都可能被她突然接管。",
+        "name": "野猫本色",
+        "description": "她会在你最需要的时候接管舞台。",
         "passive": {
           "id": "passive-b5-e-lv3",
-          "trigger": "onScoreSettlement",
+          "trigger": "firstCardOfColorPlayed",
+          "color": "red",
+          "maxPerTurn": 2,
           "effects": [
             {
-              "kind": "score",
-              "amount": 15,
-              "when": {
-                "kind": "cardsPlayedAtLeast",
-                "count": 3
-              }
-            },
-            {
-              "kind": "baseMult",
-              "amount": 0.2,
-              "when": {
-                "kind": "cardsPlayedAtLeast",
-                "count": 3
-              }
+              "kind": "autoPlayTopIfColor",
+              "color": "red",
+              "score": 10
             }
           ],
-          "text": "神出鬼没·质变：本回合至少打出 3 张牌时，本次演奏 +15 固定分且基础倍率 +0.2。"
+          "text": "野猫本色：每回合前 2 次打出红牌后，翻开牌库顶 1 张：若为红色则额外 +10 固定分并免费打出，否则弃置它。本回合从牌库顶打出过牌时，顺位结算独立倍率 ×1.5。"
         }
       }
     ],

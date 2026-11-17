@@ -201,6 +201,8 @@ export interface CombatState {
   /** 敌人一次性效果已触发标记。 */
   enemyFlags: Record<string, boolean>;
   catCounter?: number;
+  triggerCounts?: Record<string, number>;
+  ranaTopPlayed?: boolean;
   /** 待播放的演出事件（纯表现层，不参与规则）。 */
   presentation?: PresentationEvent[];
   heroFlags: Record<string, boolean>;

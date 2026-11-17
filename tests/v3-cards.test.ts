@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createCombat, playCard } from '../src/game/combat/engine';
+import { createCombat, endTurn, playCard } from '../src/game/combat/engine';
+import { content } from '../src/content';
 
 const SEED = 20261116;
 
@@ -305,4 +306,52 @@ describe('V3 卡牌效果', () => {
     expect(state.backstage.map((card) => card.uid)).toEqual(['top']);
   });
 
+});
+
+
+describe('Rana V3.2 边界', () => {
+  it('牌库顶非红：弃置且只结算原牌', () => {
+    const state = createCombat({ seed: 7, bandId: 'b5', characterIds: ['b5-a','b5-b','b5-c','b5-d','b5-e'], enemyId: 'enemy-practice-room', levels: { 'b5-e': 1 } });
+    state.hand = [{ uid: 'r1', cardId: 'card-basic-play' }];
+    state.drawPile = [{ uid: 'r2', cardId: 'card-basic-schedule' }];
+    state.discard = [];
+    playCard(state, 'r1');
+    expect(state.scoreCard).toBe(8);
+    expect(state.discard.some((card) => card.uid === 'r2')).toBe(true);
+  });
+
+  it('牌库空时先把弃牌堆洗回再翻顶', () => {
+    const state = createCombat({ seed: 8, bandId: 'b5', characterIds: ['b5-a','b5-b','b5-c','b5-d','b5-e'], enemyId: 'enemy-practice-room', levels: { 'b5-e': 1 } });
+    state.hand = [{ uid: 's1', cardId: 'card-basic-play' }];
+    state.drawPile = [];
+    state.discard = [{ uid: 's2', cardId: 'card-basic-schedule' }, { uid: 's3', cardId: 'card-basic-schedule' }];
+    playCard(state, 's1');
+    expect(state.log.some((line) => line.includes('弃牌堆洗回抽牌堆'))).toBe(true);
+  });
+});
+
+
+describe('Rana 与耄耋回归', () => {
+  it('基础演奏 + 乐奈免费打出只结算两张牌', () => {
+    const state = createCombat({ seed: 1, bandId: 'b5', characterIds: ['b5-a','b5-b','b5-c','b5-d','b5-e'], enemyId: 'enemy-cat', levels: { 'b5-e': 1 } });
+    state.hand = [{ uid: 'k1', cardId: 'card-basic-play' }];
+    state.drawPile = [{ uid: 'k2', cardId: 'card-basic-play' }];
+    playCard(state, 'k1');
+    expect(state.scoreCard).toBe(16);
+  });
+});
+
+
+describe('Rana LV3', () => {
+  it('前两次红牌翻顶免费打出并 +10，结算独立 ×1.5', () => {
+    const lv3 = content.characters.find((char) => char.id === 'b5-e')?.lv3Options?.[0]?.passive;
+    const state = createCombat({ seed: 3, bandId: 'b5', characterIds: ['b5-a','b5-b','b5-c','b5-d','b5-e'], enemyId: 'enemy-practice-room', levels: { 'b5-e': 3 }, passiveOverrides: { 'b5-e': lv3! } });
+    state.hand = [{ uid: 'l1', cardId: 'card-basic-play' }];
+    state.drawPile = [{ uid: 'l2', cardId: 'card-basic-play' }];
+    playCard(state, 'l1');
+    expect(state.scoreCard).toBeGreaterThan(16);
+    expect(state.ranaTopPlayed).toBe(true);
+    endTurn(state);
+    expect(state.log.some((line) => line.includes('独立倍率 ×1.5'))).toBe(true);
+  });
 });

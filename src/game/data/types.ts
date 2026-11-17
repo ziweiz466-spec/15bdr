@@ -109,7 +109,7 @@ export type CardEffect =
   /** 左右相邻角色本场战斗基础分 +amount。 */
   | { kind: 'growAdjacentScore'; amount: number; when?: Condition }
   /** 若抽牌堆顶为指定颜色，自动免费打出它。 */
-  | { kind: 'autoPlayTopIfColor'; color: Color; when?: Condition };
+  | { kind: 'autoPlayTopIfColor'; color: Color; score?: number; when?: Condition };
 
 /** 打出费用。移入后台是"移动"，不是消耗。 */
 export type BackstagePick = 'top' | 'bottom' | 'random' | 'choose';
@@ -143,6 +143,8 @@ export type PassiveDef = {
   color?: Color;
   /** 每回合限一次。 */
   oncePerTurn?: boolean;
+  /** 每回合最多触发次数（优先于 oncePerTurn）。 */
+  maxPerTurn?: number;
   /** 被动效果；复杂条件用 when 表达。 */
   effects: CardEffect[];
   /** 面向玩家的中文说明。 */
