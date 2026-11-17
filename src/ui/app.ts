@@ -1083,18 +1083,20 @@ function renderMap(): void {
         nodeEl.setAttribute('aria-disabled', 'true');
       }
       nodeEl.style.top = `${tops[index] ?? 48}%`;
-      const known = selectable || layerIndex <= state.layer;
       const enemyName = content.enemies.find((enemy) => enemy.id === node.enemyId)?.name ?? '';
-      const title = known ? enemyName || NODE_LABEL[node.kind] : '未探索路线';
-      const hint = known ? NODE_HINT[node.kind] : '继续推进以揭示这条巡演路线。';
+      const bossName = node.kind === 'boss' ? enemyName || '最终舞台' : '';
+      const known = selectable || layerIndex <= state.layer || node.kind === 'boss';
+      const title = node.kind === 'boss' ? bossName : known ? enemyName || NODE_LABEL[node.kind] : '未探索路线';
+      const hint = node.kind === 'boss' ? '本幕终极舞台' : known ? NODE_HINT[node.kind] : '继续推进以揭示这条巡演路线。';
       nodeEl.setAttribute('aria-label', `${title} · ${hint}`);
       nodeEl.innerHTML = `
         <span class="node-icon">${NODE_ICON[node.kind]}</span>
         <span class="node-tooltip">
           <b>${title}</b>
-          <em>${known ? (enemyName || NODE_LABEL[node.kind]) : '未知节点'}</em>
+          <em>${node.kind === 'boss' ? 'Boss' : known ? (enemyName || NODE_LABEL[node.kind]) : '未知节点'}</em>
           <span>${hint}</span>
         </span>
+        ${node.kind === 'boss' ? `<span class="node-boss-name">${bossName}</span>` : ''}
       `;
       column.append(nodeEl);
     });

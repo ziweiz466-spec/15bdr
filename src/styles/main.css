@@ -3345,8 +3345,16 @@ body.burst-screen .battle-app { animation: burst-shake .06s linear 2; }
 .map-node.done { opacity: .9; }
 .map-node.passed { opacity: .32; }
 .map-node.locked { opacity: .24; cursor: not-allowed; filter: grayscale(.45); }
-.map-node.boss.locked { opacity: .58; filter: none; }
-.map-node.locked .node-tooltip { display: none; }
+.map-node.boss.locked { opacity: .8; filter: none; }
+.map-node.locked:not(.boss) .node-tooltip { display: none; }
+.map-node.boss .node-boss-name {
+  position: absolute; left: 50%; top: calc(100% + 7px);
+  transform: translateX(-50%);
+  color: #e7c880; font-size: 11px; letter-spacing: .08em;
+  white-space: nowrap; pointer-events: none;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, .8);
+}
+.map-node.boss:hover .node-boss-name { opacity: 0; }
 
 .node-tooltip {
   position: absolute; left: 50%; top: calc(100% + 11px);

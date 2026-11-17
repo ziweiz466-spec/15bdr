@@ -132,6 +132,16 @@ try {
     '可选节点悬停应显示类型提示',
   );
   await page.screenshot({ path: 'artifacts/ui-map-tooltip.png' });
+  const bossNode = page.locator('.map-node.boss');
+  const bossName = await bossNode.locator('.node-boss-name').innerText();
+  check(bossName.trim().length > 0, '地图应直接显示 Boss 名字');
+  await bossNode.hover({ force: true });
+  await delay(220);
+  check(
+    (await bossNode.locator('.node-tooltip').innerText()).includes(bossName.trim()),
+    'Boss 悬停应显示名字',
+  );
+  await page.screenshot({ path: 'artifacts/ui-map-boss.png' });
   await page.getByRole('button', { name: '查看卡组' }).click();
   await page.locator('.deck-panel').waitFor();
   check((await page.locator('.deck-row').count()) > 0, '卡组弹层应列出卡牌');
