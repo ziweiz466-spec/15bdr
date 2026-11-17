@@ -56,7 +56,7 @@
   },
   {
     "id": "b6",
-    "name": "结束乐队",
+    "name": "孤独摇滚",
     "characterIds": [
       "b6-a",
       "b6-b",
@@ -66,12 +66,24 @@
   },
   {
     "id": "b7",
-    "name": "刺刺",
+    "name": "TOGENASHI TOGEARI",
     "characterIds": [
       "b7-a",
       "b7-b",
       "b7-c",
-      "b7-d"
+      "b7-d",
+      "b7-e"
+    ]
+  },
+  {
+    "id": "b8",
+    "name": "放课后茶会",
+    "characterIds": [
+      "b8-a",
+      "b8-b",
+      "b8-c",
+      "b8-d",
+      "b8-e"
     ]
   }
 ]

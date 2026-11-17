@@ -1,0 +1,1070 @@
+[
+  {
+    "id": "card-b7-a-1",
+    "name": "写给过去的旋律",
+    "color": "red",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "score",
+        "amount": 10
+      },
+      {
+        "kind": "growPlayedCardScore",
+        "amount": 4
+      },
+      {
+        "kind": "growCharacterScore",
+        "amount": 2,
+        "target": "self"
+      }
+    ],
+    "text": "+10 固定分；本战此牌固定分 +4，桃香本战基础分 +2。",
+    "ownerId": "b7-a"
+  },
+  {
+    "id": "card-b7-a-2",
+    "name": "罐装啤酒",
+    "color": "blue",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "draw",
+        "count": 1
+      },
+      {
+        "kind": "growHandColorScore",
+        "amount": 6,
+        "color": "red"
+      },
+      {
+        "kind": "moveToBackstage",
+        "count": 1,
+        "position": "top"
+      }
+    ],
+    "text": "抽 1，将手牌 1 张红牌放入后台顶并使其本战固定分 +6。",
+    "ownerId": "b7-a"
+  },
+  {
+    "id": "card-b7-a-3",
+    "name": "重拾吉他",
+    "color": "blue",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "recoverBackstageBottom",
+        "count": 1,
+        "bonusIfRed": 10
+      },
+      {
+        "kind": "draw",
+        "count": 1
+      }
+    ],
+    "text": "取回后台顶 1 张，抽 1；若取回的是红牌，+10 固定分。",
+    "ownerId": "b7-a"
+  },
+  {
+    "id": "card-b7-a-4",
+    "name": "现场即兴 Solo",
+    "color": "red",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "score",
+        "amount": 14
+      },
+      {
+        "kind": "scorePerCharacterBase",
+        "factor": 1,
+        "target": "self"
+      }
+    ],
+    "text": "+(14 + X) 固定分。（X = 河原木桃香当前基础分）",
+    "ownerId": "b7-a"
+  },
+  {
+    "id": "card-b7-a-5",
+    "name": "街头路演曲",
+    "color": "red",
+    "rarity": "uncommon",
+    "cost": {
+      "kind": "releaseBackstage",
+      "count": 1
+    },
+    "effects": [
+      {
+        "kind": "score",
+        "amount": 16
+      },
+      {
+        "kind": "growHandColorScore",
+        "amount": 5,
+        "color": "red"
+      },
+      {
+        "kind": "moveToBackstage",
+        "count": 1,
+        "position": "top"
+      }
+    ],
+    "text": "弃置后台顶 1 张；+16 固定分。手牌全部红牌本战 +5 固定分，并将 1 张放入后台顶。",
+    "ownerId": "b7-a"
+  },
+  {
+    "id": "card-b7-a-6",
+    "name": "被遗忘的 Demo",
+    "color": "red",
+    "rarity": "uncommon",
+    "cost": {
+      "kind": "releaseBackstage",
+      "count": 1
+    },
+    "effects": [
+      {
+        "kind": "score",
+        "amount": 16
+      },
+      {
+        "kind": "growPlayedCardScore",
+        "amount": 10
+      }
+    ],
+    "text": "保留。弃置后台顶 1 张；+16 固定分，本战此牌固定分 +10。",
+    "retain": true,
+    "ownerId": "b7-a"
+  },
+  {
+    "id": "card-b7-a-7",
+    "name": "真正的空之箱",
+    "color": "red",
+    "rarity": "rare",
+    "cost": {
+      "kind": "discardBackstage",
+      "count": 1,
+      "position": "top"
+    },
+    "effects": [
+      {
+        "kind": "recoverBackstageBottom",
+        "count": 1
+      },
+      {
+        "kind": "mult",
+        "amount": 1.5
+      }
+    ],
+    "text": "保留。消耗。弃置后台顶 1 张，取回后台另 1 张顶部牌并使其本战固定分翻倍，独立倍率 ×1.5。",
+    "retain": true,
+    "exhaust": true,
+    "ownerId": "b7-a"
+  },
+  {
+    "id": "card-b7-a-8",
+    "name": "钻石星尘的背影",
+    "color": "red",
+    "rarity": "rare",
+    "cost": {
+      "kind": "discardBackstage",
+      "count": 2,
+      "position": "choose"
+    },
+    "effects": [
+      {
+        "kind": "score",
+        "amount": 40
+      },
+      {
+        "kind": "scorePerCharacterBase",
+        "factor": 4,
+        "target": "self"
+      }
+    ],
+    "text": "消耗。弃置后台自选 2 张；+(20 + X) 固定分，重复 2 次。（X = 桃香当前基础分）",
+    "exhaust": true,
+    "ownerId": "b7-a"
+  },
+  {
+    "id": "card-b7-b-1",
+    "name": "绝不退让",
+    "color": "yellow",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "releaseBackstage",
+        "count": 1
+      },
+      {
+        "kind": "baseMult",
+        "amount": 0.35
+      },
+      {
+        "kind": "baseMult",
+        "amount": 0.1,
+        "when": {
+          "kind": "exhaustedAtLeast",
+          "count": 2
+        }
+      }
+    ],
+    "text": "弃置后台顶 1 张；基础倍率 +(0.35 + X)。（X = 消耗区牌数 × 0.05）",
+    "ownerId": "b7-b"
+  },
+  {
+    "id": "card-b7-b-2",
+    "name": "空之箱",
+    "color": "blue",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "draw",
+        "count": 1
+      },
+      {
+        "kind": "draw",
+        "count": 1,
+        "when": {
+          "kind": "backstageEmpty"
+        }
+      },
+      {
+        "kind": "baseMult",
+        "amount": 0.2,
+        "when": {
+          "kind": "backstageEmpty"
+        }
+      }
+    ],
+    "text": "抽 1。若后台为空，再抽 1 且基础倍率 +0.2。",
+    "ownerId": "b7-b"
+  },
+  {
+    "id": "card-b7-b-3",
+    "name": "台灯战神",
+    "color": "red",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "discard",
+        "count": 1,
+        "when": {
+          "kind": "backstageEmpty"
+        }
+      },
+      {
+        "kind": "releaseBackstage",
+        "count": 1
+      },
+      {
+        "kind": "score",
+        "amount": 12
+      },
+      {
+        "kind": "baseMult",
+        "amount": 0.3
+      }
+    ],
+    "text": "弃置后台顶 1 张（空后台则弃 1 张手牌）；+12 固定分，基础倍率 +0.3。",
+    "ownerId": "b7-b"
+  },
+  {
+    "id": "card-b7-b-4",
+    "name": "断绝退路",
+    "color": "blue",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "exhaustRandomHand",
+        "count": 2
+      },
+      {
+        "kind": "draw",
+        "count": 2
+      },
+      {
+        "kind": "growCharacterScore",
+        "amount": 6,
+        "target": "self"
+      }
+    ],
+    "text": "消耗手牌至多 2 张其他牌，每消耗 1 张抽 1 且仁菜本战基础分 +3。",
+    "ownerId": "b7-b"
+  },
+  {
+    "id": "card-b7-b-5",
+    "name": "熙熙攘攘，我们的城市",
+    "color": "yellow",
+    "rarity": "uncommon",
+    "cost": {
+      "kind": "releaseBackstage",
+      "count": 1
+    },
+    "effects": [
+      {
+        "kind": "exhaustBackstageAll",
+        "max": 6
+      },
+      {
+        "kind": "baseMult",
+        "amount": 0.25
+      },
+      {
+        "kind": "baseMult",
+        "amount": 0.4,
+        "when": {
+          "kind": "backstageLeftAtLeast",
+          "count": 2
+        }
+      },
+      {
+        "kind": "draw",
+        "count": 2,
+        "when": {
+          "kind": "backstageLeftAtLeast",
+          "count": 2
+        }
+      }
+    ],
+    "text": "弃置后台全部非状态牌；基础倍率 +(0.25 + X)。（X = 弃置张数 × 0.2；若 ≥ 2 张抽 2）",
+    "ownerId": "b7-b"
+  },
+  {
+    "id": "card-b7-b-6",
+    "name": "无名的一切",
+    "color": "yellow",
+    "rarity": "uncommon",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "discard",
+        "count": 1
+      },
+      {
+        "kind": "baseMult",
+        "amount": 0.4
+      },
+      {
+        "kind": "baseMult",
+        "amount": 0.3,
+        "when": {
+          "kind": "exhaustedAtLeast",
+          "count": 3
+        }
+      }
+    ],
+    "text": "弃置 1 张手牌；基础倍率 +(0.4 + X)。（X = 消耗区牌数 × 0.1）",
+    "ownerId": "b7-b"
+  },
+  {
+    "id": "card-b7-b-7",
+    "name": "“错的是世界！”",
+    "color": "yellow",
+    "rarity": "rare",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "exhaustBackstageAll",
+        "max": 6
+      },
+      {
+        "kind": "baseMult",
+        "amount": 0.3
+      },
+      {
+        "kind": "baseMult",
+        "amount": 0.5,
+        "when": {
+          "kind": "backstageLeftAtLeast",
+          "count": 2
+        }
+      },
+      {
+        "kind": "mult",
+        "amount": 1.45
+      }
+    ],
+    "text": "消耗。弃置后台全部非状态牌；基础倍率 +(0.3 + X) 且独立倍率 ×1.45（原本为空后台则改为 ×1.65）。（X = 弃置张数 × 0.25）",
+    "exhaust": true,
+    "ownerId": "b7-b"
+  },
+  {
+    "id": "card-b7-b-8",
+    "name": "命运之华",
+    "color": "yellow",
+    "rarity": "rare",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "exhaustRandomHand",
+        "count": 5
+      },
+      {
+        "kind": "baseMult",
+        "amount": 0.3
+      },
+      {
+        "kind": "baseMult",
+        "amount": 0.9,
+        "when": {
+          "kind": "exhaustedAtLeast",
+          "count": 3
+        }
+      },
+      {
+        "kind": "mult",
+        "amount": 1.35
+      }
+    ],
+    "text": "保留。消耗。消耗其余全部手牌；基础倍率 +(0.3 + X) 且独立倍率 ×1.35（≥ 3 张改为 ×1.6）。（X = 消耗张数 × 0.3）",
+    "retain": true,
+    "exhaust": true,
+    "ownerId": "b7-b"
+  },
+  {
+    "id": "card-b7-c-1",
+    "name": "完美假笑",
+    "color": "blue",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "copyHandCard",
+        "count": 1,
+        "exhaustCopy": true
+      }
+    ],
+    "text": "选择手牌 1 张其他非稀有牌，生成 1 张带【消耗】的【复制】放入手牌。",
+    "ownerId": "b7-c"
+  },
+  {
+    "id": "card-b7-c-2",
+    "name": "节奏圆场",
+    "color": "yellow",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "releaseBackstage",
+        "count": 1
+      },
+      {
+        "kind": "baseMult",
+        "amount": 0.35
+      },
+      {
+        "kind": "draw",
+        "count": 1,
+        "when": {
+          "kind": "handAtLeast",
+          "count": 2
+        }
+      }
+    ],
+    "text": "弃置后台顶 1 张；基础倍率 +0.35。若手牌有至少 2 张同名牌，抽 1。",
+    "ownerId": "b7-c"
+  },
+  {
+    "id": "card-b7-c-3",
+    "name": "虚晃一枪",
+    "color": "blue",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "draw",
+        "count": 2
+      },
+      {
+        "kind": "moveToBackstage",
+        "count": 1,
+        "position": "top"
+      },
+      {
+        "kind": "draw",
+        "count": 1,
+        "when": {
+          "kind": "copiedThisTurn"
+        }
+      }
+    ],
+    "text": "抽 2，将手牌 1 张牌放入后台顶；若本牌是复制品，再抽 1。",
+    "ownerId": "b7-c"
+  },
+  {
+    "id": "card-b7-c-4",
+    "name": "台词排练",
+    "color": "yellow",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "releaseBackstage",
+        "count": 1
+      },
+      {
+        "kind": "grantAllColor",
+        "count": 1
+      },
+      {
+        "kind": "baseMult",
+        "amount": 0.4
+      }
+    ],
+    "text": "弃置后台顶 1 张；使手牌 1 张其他牌本回合获【全色】，基础倍率 +0.4。",
+    "ownerId": "b7-c"
+  },
+  {
+    "id": "card-b7-c-5",
+    "name": "剧团台柱",
+    "color": "blue",
+    "rarity": "uncommon",
+    "cost": {
+      "kind": "releaseBackstage",
+      "count": 1
+    },
+    "effects": [
+      {
+        "kind": "copyHandCard",
+        "count": 1,
+        "exhaustCopy": true
+      },
+      {
+        "kind": "draw",
+        "count": 1
+      }
+    ],
+    "text": "弃置后台顶 1 张；选择手牌 1 张生成带【消耗】的复制品放入手牌，抽 1。",
+    "ownerId": "b7-c"
+  },
+  {
+    "id": "card-b7-c-6",
+    "name": "双面演技",
+    "color": "blue",
+    "rarity": "uncommon",
+    "cost": {
+      "kind": "releaseBackstage",
+      "count": 1
+    },
+    "effects": [
+      {
+        "kind": "moveToBackstage",
+        "count": 1,
+        "position": "top"
+      },
+      {
+        "kind": "copyHandCard",
+        "count": 1,
+        "exhaustCopy": true
+      }
+    ],
+    "text": "弃置后台顶 1 张；将手牌 1 张放入后台顶，将其带【消耗】的复制品放入手牌。",
+    "ownerId": "b7-c"
+  },
+  {
+    "id": "card-b7-c-7",
+    "name": "绝对入戏",
+    "color": "blue",
+    "rarity": "rare",
+    "cost": {
+      "kind": "discardBackstage",
+      "count": 2,
+      "position": "choose"
+    },
+    "effects": [
+      {
+        "kind": "copyHandCard",
+        "count": 2
+      },
+      {
+        "kind": "baseMult",
+        "amount": 0.4
+      }
+    ],
+    "text": "保留。消耗。弃置后台自选 2 张；复制手牌 1 张牌 2 份放入手牌，基础倍率 +0.4。",
+    "retain": true,
+    "exhaust": true,
+    "ownerId": "b7-c"
+  },
+  {
+    "id": "card-b7-c-8",
+    "name": "不再撒谎",
+    "color": "yellow",
+    "rarity": "rare",
+    "cost": {
+      "kind": "discardBackstage",
+      "count": 1,
+      "position": "choose"
+    },
+    "effects": [
+      {
+        "kind": "baseMult",
+        "amount": 0.35
+      },
+      {
+        "kind": "baseMult",
+        "amount": 0.3,
+        "when": {
+          "kind": "exhaustedAtLeast",
+          "count": 2
+        }
+      },
+      {
+        "kind": "mult",
+        "amount": 1.25
+      }
+    ],
+    "text": "消耗。弃置后台自选 1 张；基础倍率 +(0.35 + X) 且独立倍率 ×1.25。（X = 本回合打出【消耗】牌数 × 0.15）",
+    "exhaust": true,
+    "ownerId": "b7-c"
+  },
+  {
+    "id": "card-b7-d-1",
+    "name": "开罐畅饮",
+    "color": "yellow",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "baseMult",
+        "amount": 0.4
+      }
+    ],
+    "text": "在手牌生成 1 张【罐装金汤力】，基础倍率 +0.15。",
+    "ownerId": "b7-d"
+  },
+  {
+    "id": "card-b7-d-2",
+    "name": "沉稳低音",
+    "color": "blue",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "draw",
+        "count": 1
+      },
+      {
+        "kind": "growCharacterScore",
+        "amount": 3,
+        "target": "self",
+        "when": {
+          "kind": "exhaustedAtLeast",
+          "count": 1
+        }
+      }
+    ],
+    "text": "抽 1。若本回合已有牌被弃置或消耗，使 1 名角色本战基础分 +3。",
+    "ownerId": "b7-d"
+  },
+  {
+    "id": "card-b7-d-3",
+    "name": "大姐姐的微笑",
+    "color": "yellow",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "releaseBackstage",
+        "count": 1
+      },
+      {
+        "kind": "baseMult",
+        "amount": 0.3
+      },
+      {
+        "kind": "baseMult",
+        "amount": 0.2,
+        "when": {
+          "kind": "backstageLeftAtLeast",
+          "count": 2
+        }
+      }
+    ],
+    "text": "弃置后台顶 1 张；基础倍率 +(0.3 + X)。（X = 本回合已弃置牌数 × 0.1）",
+    "ownerId": "b7-d"
+  },
+  {
+    "id": "card-b7-d-4",
+    "name": "夜摊小酌",
+    "color": "yellow",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [],
+    "deployToBackstage": true,
+    "equip": {
+      "trigger": "settle",
+      "effects": [
+        {
+          "kind": "baseMult",
+          "amount": 0.35,
+          "when": {
+            "kind": "exhaustedAtLeast",
+            "count": 2
+          }
+        }
+      ],
+      "text": "回合结束时若本回合弃置或消耗 ≥ 2 张牌，基础倍率 +0.35。"
+    },
+    "text": "放入后台顶。后台支援：回合结束时若本回合弃置或消耗 ≥ 2 张牌，基础倍率 +0.35。",
+    "ownerId": "b7-d"
+  },
+  {
+    "id": "card-b7-d-5",
+    "name": "醉意渐浓",
+    "color": "yellow",
+    "rarity": "uncommon",
+    "cost": {
+      "kind": "releaseBackstage",
+      "count": 1
+    },
+    "effects": [
+      {
+        "kind": "baseMult",
+        "amount": 0.5
+      },
+      {
+        "kind": "draw",
+        "count": 1
+      }
+    ],
+    "text": "弃置后台顶 1 张；生成 2 张【罐装金汤力】并抽 1。",
+    "ownerId": "b7-d"
+  },
+  {
+    "id": "card-b7-d-6",
+    "name": "红姜组老搭档",
+    "color": "blue",
+    "rarity": "uncommon",
+    "cost": {
+      "kind": "releaseBackstage",
+      "count": 1
+    },
+    "effects": [
+      {
+        "kind": "draw",
+        "count": 2
+      },
+      {
+        "kind": "growBaseScore",
+        "amount": 2,
+        "target": "all"
+      },
+      {
+        "kind": "baseMult",
+        "amount": 0.25
+      }
+    ],
+    "text": "弃置后台顶 1 张；抽 2，全队本战基础分 +2 且基础倍率 +0.25。",
+    "ownerId": "b7-d"
+  },
+  {
+    "id": "card-b7-d-7",
+    "name": "微醺即巅峰",
+    "color": "yellow",
+    "rarity": "rare",
+    "cost": {
+      "kind": "discardBackstage",
+      "count": 2,
+      "position": "choose"
+    },
+    "effects": [
+      {
+        "kind": "baseMult",
+        "amount": 0.5
+      },
+      {
+        "kind": "baseMult",
+        "amount": 0.4,
+        "when": {
+          "kind": "exhaustedAtLeast",
+          "count": 4
+        }
+      },
+      {
+        "kind": "mult",
+        "amount": 1.25
+      }
+    ],
+    "text": "保留。消耗。弃置后台自选 2 张；基础倍率 +(0.5 + X) 且独立倍率 ×1.25。（X = 本回合弃置与消耗总牌数 × 0.1）",
+    "retain": true,
+    "exhaust": true,
+    "ownerId": "b7-d"
+  },
+  {
+    "id": "card-b7-d-8",
+    "name": "微笑着压场",
+    "color": "yellow",
+    "rarity": "rare",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [],
+    "deployToBackstage": true,
+    "equip": {
+      "trigger": "discard",
+      "effects": [
+        {
+          "kind": "baseMult",
+          "amount": 0.15
+        },
+        {
+          "kind": "growBaseScore",
+          "amount": 1,
+          "target": "all"
+        }
+      ],
+      "text": "每当弃置手牌或弃置后台牌时，基础倍率 +0.15 且全队本战基础分 +1。"
+    },
+    "text": "放入后台顶。后台支援：每当弃置手牌或弃置后台牌时，基础倍率 +0.15 且全队本战基础分 +1。",
+    "ownerId": "b7-d"
+  },
+  {
+    "id": "card-b7-e-1",
+    "name": "严苛试音",
+    "color": "blue",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "foreseeDiscardNonRed",
+        "count": 3
+      },
+      {
+        "kind": "draw",
+        "count": 1
+      }
+    ],
+    "text": "预见 3，抽 1。",
+    "ownerId": "b7-e"
+  },
+  {
+    "id": "card-b7-e-2",
+    "name": "毒舌纠正",
+    "color": "red",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "score",
+        "amount": 8
+      },
+      {
+        "kind": "growCharacterScore",
+        "amount": 4,
+        "target": "rightOfOwner",
+        "when": {
+          "kind": "drewAtLeast",
+          "count": 1
+        }
+      }
+    ],
+    "text": "+8 固定分；若本回合已从抽牌堆弃置过牌，右侧邻座本战基础分 +4。",
+    "ownerId": "b7-e"
+  },
+  {
+    "id": "card-b7-e-3",
+    "name": "禁止走音！",
+    "color": "blue",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "foreseeDiscardNonRed",
+        "count": 4
+      },
+      {
+        "kind": "baseMult",
+        "amount": 0.3
+      }
+    ],
+    "text": "预见 4；若至少弃置 2 张，基础倍率 +0.3。",
+    "ownerId": "b7-e"
+  },
+  {
+    "id": "card-b7-e-4",
+    "name": "精确五线格",
+    "color": "blue",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "draw",
+        "count": 2
+      },
+      {
+        "kind": "moveToBackstage",
+        "count": 1,
+        "position": "top"
+      },
+      {
+        "kind": "draw",
+        "count": 1,
+        "when": {
+          "kind": "handAtLeast",
+          "count": 3
+        }
+      }
+    ],
+    "text": "抽 2，将至多 1 张手牌放入后台顶；若当前手牌包含三色，再抽 1。",
+    "ownerId": "b7-e"
+  },
+  {
+    "id": "card-b7-e-5",
+    "name": "全神贯注的指法",
+    "color": "blue",
+    "rarity": "uncommon",
+    "cost": {
+      "kind": "releaseBackstage",
+      "count": 1
+    },
+    "effects": [
+      {
+        "kind": "foreseeDiscardNonRed",
+        "count": 5
+      },
+      {
+        "kind": "draw",
+        "count": 2
+      }
+    ],
+    "text": "弃置后台顶 1 张；预见 5，抽 2。",
+    "ownerId": "b7-e"
+  },
+  {
+    "id": "card-b7-e-6",
+    "name": "“你们全都弹错了！”",
+    "color": "yellow",
+    "rarity": "uncommon",
+    "cost": {
+      "kind": "releaseBackstage",
+      "count": 1
+    },
+    "effects": [
+      {
+        "kind": "baseMult",
+        "amount": 0.35
+      },
+      {
+        "kind": "baseMult",
+        "amount": 0.24,
+        "when": {
+          "kind": "backstageLeftAtLeast",
+          "count": 3
+        }
+      }
+    ],
+    "text": "弃置后台顶 1 张；基础倍率 +(0.35 + X)。（X = 本回合总弃置牌数 × 0.08）",
+    "ownerId": "b7-e"
+  },
+  {
+    "id": "card-b7-e-7",
+    "name": "完美主义者的剧本",
+    "color": "blue",
+    "rarity": "rare",
+    "cost": {
+      "kind": "discardBackstage",
+      "count": 2,
+      "position": "choose"
+    },
+    "effects": [
+      {
+        "kind": "foreseeDiscardNonRed",
+        "count": 6
+      },
+      {
+        "kind": "draw",
+        "count": 2
+      },
+      {
+        "kind": "mult",
+        "amount": 1.25
+      }
+    ],
+    "text": "保留。消耗。弃置后台自选 2 张；预见 6，将其中的至多 2 张抽入手牌，独立倍率 ×1.25。",
+    "retain": true,
+    "exhaust": true,
+    "ownerId": "b7-e"
+  },
+  {
+    "id": "card-b7-e-8",
+    "name": "红姜组的默契",
+    "color": "yellow",
+    "rarity": "rare",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [],
+    "deployToBackstage": true,
+    "equip": {
+      "trigger": "discard",
+      "effects": [
+        {
+          "kind": "score",
+          "amount": 6
+        },
+        {
+          "kind": "baseMult",
+          "amount": 0.1
+        }
+      ],
+      "text": "每当弃置抽牌堆顶牌时，+6 固定分且基础倍率 +0.1。"
+    },
+    "text": "放入后台顶。后台支援：每当弃置抽牌堆顶牌时，+6 固定分且基础倍率 +0.1。",
+    "ownerId": "b7-e"
+  }
+]

@@ -1,0 +1,915 @@
+[
+  {
+    "id": "card-b8-a-1",
+    "name": "红茶与小饼干",
+    "color": "yellow",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "baseMult",
+        "amount": 0.5
+      }
+    ],
+    "text": "弃置后台顶 1 张；基础倍率 +0.5。",
+    "ownerId": "b8-a"
+  },
+  {
+    "id": "card-b8-a-2",
+    "name": "摸鱼调音",
+    "color": "blue",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "draw",
+        "count": 1
+      },
+      {
+        "kind": "grantAllColor",
+        "count": 1
+      }
+    ],
+    "text": "抽 1。选择 1 张手牌获得【全色】（本回合）。",
+    "ownerId": "b8-a"
+  },
+  {
+    "id": "card-b8-a-3",
+    "name": "草莓蛋糕",
+    "color": "yellow",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [],
+    "text": "放入后台顶。后台支援：回合结束时若手牌仍有牌，基础倍率 +0.3。",
+    "ownerId": "b8-a",
+    "deployToBackstage": true,
+    "equip": {
+      "trigger": "settle",
+      "effects": [
+        {
+          "kind": "baseMult",
+          "amount": 0.3
+        }
+      ],
+      "text": "回合结束时若手牌仍有牌，基础倍率 +0.3。"
+    }
+  },
+  {
+    "id": "card-b8-a-4",
+    "name": "“吉太也会加油的！”",
+    "color": "red",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "score",
+        "amount": 8
+      },
+      {
+        "kind": "score",
+        "amount": 6
+      }
+    ],
+    "text": "+8 固定分；若此牌为【全色】，额外 +6（当前按全色近似）。",
+    "ownerId": "b8-a"
+  },
+  {
+    "id": "card-b8-a-5",
+    "name": "部室下午茶",
+    "color": "blue",
+    "rarity": "uncommon",
+    "cost": {
+      "kind": "releaseBackstage",
+      "count": 1
+    },
+    "effects": [
+      {
+        "kind": "draw",
+        "count": 2
+      },
+      {
+        "kind": "grantAllColor",
+        "count": 1
+      }
+    ],
+    "text": "弃置后台顶 1 张；抽 2，使 1 张手牌获得【全色】。",
+    "ownerId": "b8-a"
+  },
+  {
+    "id": "card-b8-a-6",
+    "name": "轻飘飘时间",
+    "color": "yellow",
+    "rarity": "uncommon",
+    "cost": {
+      "kind": "releaseBackstage",
+      "count": 1
+    },
+    "effects": [
+      {
+        "kind": "baseMult",
+        "amount": 0.4
+      }
+    ],
+    "text": "弃置后台顶 1 张；基础倍率 +0.4。",
+    "ownerId": "b8-a"
+  },
+  {
+    "id": "card-b8-a-7",
+    "name": "忘掉乐谱也可以",
+    "color": "yellow",
+    "rarity": "rare",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [],
+    "text": "放入后台顶。后台支援：回合结束时基础倍率 +0.15。",
+    "ownerId": "b8-a",
+    "deployToBackstage": true,
+    "equip": {
+      "trigger": "settle",
+      "effects": [
+        {
+          "kind": "baseMult",
+          "amount": 0.15
+        }
+      ],
+      "text": "回合结束时基础倍率 +0.15。",
+      "oncePerTurn": true,
+      "color": "yellow"
+    }
+  },
+  {
+    "id": "card-b8-a-8",
+    "name": "U&I",
+    "color": "yellow",
+    "rarity": "rare",
+    "cost": {
+      "kind": "discardBackstage",
+      "count": 2,
+      "position": "choose"
+    },
+    "effects": [
+      {
+        "kind": "score",
+        "amount": 20
+      },
+      {
+        "kind": "mult",
+        "amount": 1.3
+      }
+    ],
+    "text": "保留。消耗。弃置后台自选 2 张；全手牌本回合获【全色】，独立倍率 ×1.3。",
+    "ownerId": "b8-a",
+    "retain": true,
+    "exhaust": true
+  },
+  {
+    "id": "card-b8-b-1",
+    "name": "莽撞开场鼓",
+    "color": "red",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "score",
+        "amount": 16
+      }
+    ],
+    "text": "+8 固定分；若为本回合第 1 张牌，额外 +8（近似合并）。",
+    "ownerId": "b8-b"
+  },
+  {
+    "id": "card-b8-b-2",
+    "name": "部长发号施令",
+    "color": "red",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "score",
+        "amount": 6
+      },
+      {
+        "kind": "draw",
+        "count": 1
+      }
+    ],
+    "text": "+6 固定分；若在 1 号位，抽 1。",
+    "ownerId": "b8-b"
+  },
+  {
+    "id": "card-b8-b-3",
+    "name": "忘带谱子",
+    "color": "red",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "discard",
+        "count": 1
+      }
+    ],
+    "text": "弃 1 张手牌，本回合基础倍率 +0.18。",
+    "ownerId": "b8-b"
+  },
+  {
+    "id": "card-b8-b-4",
+    "name": "前奏暴走",
+    "color": "red",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "score",
+        "amount": 16
+      }
+    ],
+    "text": "+8 固定分；若为前两张牌，额外 +8（近似合并）。",
+    "ownerId": "b8-b"
+  },
+  {
+    "id": "card-b8-b-5",
+    "name": "轻音部部长！",
+    "color": "red",
+    "rarity": "uncommon",
+    "cost": {
+      "kind": "releaseBackstage",
+      "count": 1
+    },
+    "effects": [
+      {
+        "kind": "score",
+        "amount": 14
+      },
+      {
+        "kind": "scorePerCharacterBase",
+        "target": "leftOfOwner",
+        "factor": 1
+      }
+    ],
+    "text": "弃置后台顶 1 张；+(14 + X) 固定分（X=左侧基础分）。",
+    "ownerId": "b8-b"
+  },
+  {
+    "id": "card-b8-b-6",
+    "name": "噪音制造机",
+    "color": "red",
+    "rarity": "uncommon",
+    "cost": {
+      "kind": "releaseBackstage",
+      "count": 1
+    },
+    "effects": [
+      {
+        "kind": "score",
+        "amount": 6
+      },
+      {
+        "kind": "scorePerNonRedPlayed",
+        "amount": 2,
+        "cap": 8
+      }
+    ],
+    "text": "弃置后台顶 1 张；+6 固定分，重复 X 次（近似）。",
+    "ownerId": "b8-b"
+  },
+  {
+    "id": "card-b8-b-7",
+    "name": "先声夺人",
+    "color": "yellow",
+    "rarity": "rare",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [],
+    "text": "放入后台顶。后台支援：回合结束额外 +10 固定分。",
+    "ownerId": "b8-b",
+    "deployToBackstage": true,
+    "equip": {
+      "trigger": "settle",
+      "color": "red",
+      "effects": [
+        {
+          "kind": "score",
+          "amount": 10
+        }
+      ],
+      "text": "回合结束额外 +10 固定分。",
+      "oncePerTurn": true
+    }
+  },
+  {
+    "id": "card-b8-b-8",
+    "name": "头顶大包",
+    "color": "red",
+    "rarity": "rare",
+    "cost": {
+      "kind": "discardBackstage",
+      "count": 1
+    },
+    "effects": [
+      {
+        "kind": "score",
+        "amount": 30
+      },
+      {
+        "kind": "growBaseScore",
+        "amount": 8,
+        "target": "self"
+      },
+      {
+        "kind": "mult",
+        "amount": 1.25
+      }
+    ],
+    "text": "消耗。随机弃 1 张手牌并弃后台顶 1 张；+30 固定分，律 +8 基础分且独立 ×1.25。",
+    "ownerId": "b8-b",
+    "exhaust": true
+  },
+  {
+    "id": "card-b8-c-1",
+    "name": "精致茶具",
+    "color": "blue",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "generate",
+        "cardId": "card-b8-c-tea",
+        "count": 1
+      },
+      {
+        "kind": "draw",
+        "count": 1
+      }
+    ],
+    "text": "生成 1 张【豪华茶点】，将抽牌堆顶 1 张放入后台底（近似抽 1）。",
+    "ownerId": "b8-c"
+  },
+  {
+    "id": "card-b8-c-2",
+    "name": "大小姐的礼遇",
+    "color": "yellow",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "baseMult",
+        "amount": 0.35
+      },
+      {
+        "kind": "growBaseScore",
+        "amount": 3,
+        "target": "self"
+      }
+    ],
+    "text": "弃置后台顶 1 张；基础倍率 +0.35，使 1 名角色基础分 +3。",
+    "ownerId": "b8-c"
+  },
+  {
+    "id": "card-b8-c-3",
+    "name": "单手搬音箱",
+    "color": "blue",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "draw",
+        "count": 1
+      }
+    ],
+    "text": "将抽牌堆顶 2 张放入后台顶，抽 1（近似抽 1）。",
+    "ownerId": "b8-c"
+  },
+  {
+    "id": "card-b8-c-4",
+    "name": "百万元点心塔",
+    "color": "blue",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "generate",
+        "cardId": "card-b8-c-tea",
+        "count": 2
+      },
+      {
+        "kind": "growBaseScore",
+        "amount": 2,
+        "target": "all"
+      }
+    ],
+    "text": "生成 2 张【豪华茶点】；后台 ≥2 时全队基础分 +2。",
+    "ownerId": "b8-c"
+  },
+  {
+    "id": "card-b8-c-5",
+    "name": "私房琴房出租",
+    "color": "yellow",
+    "rarity": "uncommon",
+    "cost": {
+      "kind": "releaseBackstage",
+      "count": 1
+    },
+    "effects": [],
+    "text": "弃置后台顶 1 张，放入后台顶。后台支援：回合初将抽牌堆顶 1 张放入后台底，全队基础分 +1。",
+    "ownerId": "b8-c",
+    "deployToBackstage": true,
+    "equip": {
+      "trigger": "turnStart",
+      "effects": [
+        {
+          "kind": "growBaseScore",
+          "amount": 1,
+          "target": "all"
+        }
+      ],
+      "text": "回合初全队基础分 +1。"
+    }
+  },
+  {
+    "id": "card-b8-c-6",
+    "name": "乐器行赞助",
+    "color": "blue",
+    "rarity": "uncommon",
+    "cost": {
+      "kind": "releaseBackstage",
+      "count": 1
+    },
+    "effects": [
+      {
+        "kind": "draw",
+        "count": 2
+      },
+      {
+        "kind": "growBaseScore",
+        "amount": 8,
+        "target": "self"
+      }
+    ],
+    "text": "弃置后台顶 1 张；抽 2，指定角色基础分 +8。",
+    "ownerId": "b8-c"
+  },
+  {
+    "id": "card-b8-c-7",
+    "name": "海外别墅合宿",
+    "color": "blue",
+    "rarity": "rare",
+    "cost": {
+      "kind": "discardBackstage",
+      "count": 2,
+      "position": "choose"
+    },
+    "effects": [
+      {
+        "kind": "generate",
+        "cardId": "card-b8-c-tea",
+        "count": 3
+      },
+      {
+        "kind": "draw",
+        "count": 3
+      }
+    ],
+    "text": "保留。消耗。弃置后台自选 2 张；生成 3 张【豪华茶点】并抽 3。",
+    "ownerId": "b8-c",
+    "retain": true,
+    "exhaust": true
+  },
+  {
+    "id": "card-b8-c-8",
+    "name": "偷吃那颗草莓！",
+    "color": "yellow",
+    "rarity": "rare",
+    "cost": {
+      "kind": "discardBackstage",
+      "count": 2,
+      "position": "choose"
+    },
+    "effects": [
+      {
+        "kind": "growBaseScore",
+        "amount": 5,
+        "target": "all"
+      },
+      {
+        "kind": "scorePerCharacterBase",
+        "target": "self",
+        "factor": 1
+      },
+      {
+        "kind": "baseMult",
+        "amount": 0.5
+      }
+    ],
+    "text": "消耗。弃后台自选 2 张；全队基础分 +5，+X 固定分且基础倍率 +0.5。",
+    "ownerId": "b8-c",
+    "exhaust": true
+  },
+  {
+    "id": "card-b8-d-1",
+    "name": "爬格子练习",
+    "color": "red",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "score",
+        "amount": 8
+      },
+      {
+        "kind": "growPlayedCardScore",
+        "amount": 4
+      }
+    ],
+    "text": "+8 固定分；本战所有【爬格子练习】固定分 +4。",
+    "ownerId": "b8-d"
+  },
+  {
+    "id": "card-b8-d-2",
+    "name": "猫耳发箍",
+    "color": "blue",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "draw",
+        "count": 1
+      },
+      {
+        "kind": "growHandColorScore",
+        "color": "red",
+        "amount": 5
+      }
+    ],
+    "text": "抽 1，使手牌 1 张红牌本战固定分 +5。",
+    "ownerId": "b8-d"
+  },
+  {
+    "id": "card-b8-d-3",
+    "name": "“快点去练习！”",
+    "color": "red",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "score",
+        "amount": 10
+      },
+      {
+        "kind": "score",
+        "amount": 6,
+        "when": {
+          "kind": "previousColorDifferent"
+        }
+      }
+    ],
+    "text": "+10 固定分；若上张非红，额外 +6。",
+    "ownerId": "b8-d"
+  },
+  {
+    "id": "card-b8-d-4",
+    "name": "节拍器特训",
+    "color": "blue",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "draw",
+        "count": 1
+      },
+      {
+        "kind": "copyHandCard",
+        "count": 1
+      }
+    ],
+    "text": "抽 1。若手牌有【爬格子练习】，复制 1 张（近似复制任意牌）。",
+    "ownerId": "b8-d"
+  },
+  {
+    "id": "card-b8-d-5",
+    "name": "速弹音阶",
+    "color": "red",
+    "rarity": "uncommon",
+    "cost": {
+      "kind": "releaseBackstage",
+      "count": 1
+    },
+    "effects": [
+      {
+        "kind": "score",
+        "amount": 12
+      },
+      {
+        "kind": "growHandColorScore",
+        "color": "red",
+        "amount": 5
+      }
+    ],
+    "text": "弃置后台顶 1 张；+12 固定分，手牌所有红牌本战 +5。",
+    "ownerId": "b8-d"
+  },
+  {
+    "id": "card-b8-d-6",
+    "name": "部室加班练习",
+    "color": "yellow",
+    "rarity": "uncommon",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [],
+    "text": "放入后台顶。后台支援：回合结束时手牌所有红牌本战固定分 +3。",
+    "ownerId": "b8-d",
+    "deployToBackstage": true,
+    "equip": {
+      "trigger": "settle",
+      "effects": [
+        {
+          "kind": "growHandColorScore",
+          "color": "red",
+          "amount": 3
+        }
+      ],
+      "text": "回合结束手牌红牌 +3 固定分。"
+    }
+  },
+  {
+    "id": "card-b8-d-7",
+    "name": "梓喵喵喵拳",
+    "color": "red",
+    "rarity": "rare",
+    "cost": {
+      "kind": "discardBackstage",
+      "count": 2,
+      "position": "choose"
+    },
+    "effects": [
+      {
+        "kind": "growHandColorScore",
+        "color": "red",
+        "amount": 8
+      }
+    ],
+    "text": "保留。消耗。弃后台自选 2 张；手牌全部红牌本战 +8。",
+    "ownerId": "b8-d",
+    "retain": true,
+    "exhaust": true
+  },
+  {
+    "id": "card-b8-d-8",
+    "name": "相遇天使",
+    "color": "red",
+    "rarity": "rare",
+    "cost": {
+      "kind": "discardBackstage",
+      "count": 2,
+      "position": "choose"
+    },
+    "effects": [
+      {
+        "kind": "score",
+        "amount": 20
+      },
+      {
+        "kind": "mult",
+        "amount": 1.35
+      }
+    ],
+    "text": "消耗。弃后台自选 2 张；+(20 + X) 固定分且独立 ×1.35。",
+    "ownerId": "b8-d",
+    "exhaust": true
+  },
+  {
+    "id": "card-b8-e-1",
+    "name": "羞怯的歌词本",
+    "color": "yellow",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "baseMult",
+        "amount": 0.3
+      },
+      {
+        "kind": "moveToBackstage",
+        "count": 1
+      }
+    ],
+    "text": "将 1 张手牌放入后台顶；基础倍率 +(0.2 + 0.05×后台) 近似 +0.3。",
+    "ownerId": "b8-e"
+  },
+  {
+    "id": "card-b8-e-2",
+    "name": "低音贝斯线",
+    "color": "blue",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "draw",
+        "count": 1
+      },
+      {
+        "kind": "moveToBackstage",
+        "count": 1,
+        "position": "bottom"
+      }
+    ],
+    "text": "抽 1，将抽牌堆顶 1 张放入后台底（近似手牌放底）。",
+    "ownerId": "b8-e"
+  },
+  {
+    "id": "card-b8-e-3",
+    "name": "不敢上台",
+    "color": "blue",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "draw",
+        "count": 2
+      },
+      {
+        "kind": "moveNonRedToBackstageBottom",
+        "count": 2
+      }
+    ],
+    "text": "抽 2，将至多 2 张手牌放入后台底。",
+    "ownerId": "b8-e"
+  },
+  {
+    "id": "card-b8-e-4",
+    "name": "Don't say \"lazy\"",
+    "color": "yellow",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "baseMult",
+        "amount": 0.35
+      }
+    ],
+    "text": "弃置后台顶 1 张；基础倍率 +0.35。",
+    "ownerId": "b8-e"
+  },
+  {
+    "id": "card-b8-e-5",
+    "name": "伊丽莎白贝斯",
+    "color": "yellow",
+    "rarity": "uncommon",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [],
+    "text": "放入后台顶。后台支援：回合结束澪 +3 基础分、基础倍率 +0.1。",
+    "ownerId": "b8-e",
+    "deployToBackstage": true,
+    "equip": {
+      "trigger": "settle",
+      "effects": [
+        {
+          "kind": "score",
+          "amount": 3
+        },
+        {
+          "kind": "baseMult",
+          "amount": 0.1
+        }
+      ],
+      "text": "回合结束澪 +3 基础分、基础倍率 +0.1。",
+      "oncePerTurn": true
+    }
+  },
+  {
+    "id": "card-b8-e-6",
+    "name": "蓝白碗",
+    "color": "red",
+    "rarity": "uncommon",
+    "cost": {
+      "kind": "releaseBackstage",
+      "count": 1
+    },
+    "effects": [
+      {
+        "kind": "score",
+        "amount": 18
+      }
+    ],
+    "text": "弃置后台顶 1 张；+18 固定分。若打出后后台为空，独立 ×1.5（近似无）。",
+    "ownerId": "b8-e"
+  },
+  {
+    "id": "card-b8-e-7",
+    "name": "NO, Thank You!",
+    "color": "yellow",
+    "rarity": "rare",
+    "cost": {
+      "kind": "discardBackstage",
+      "count": 2,
+      "position": "choose"
+    },
+    "effects": [
+      {
+        "kind": "moveToBackstage",
+        "count": 2
+      },
+      {
+        "kind": "baseMult",
+        "amount": 0.6
+      },
+      {
+        "kind": "mult",
+        "amount": 1.35,
+        "when": {
+          "kind": "backstageFull"
+        }
+      }
+    ],
+    "text": "保留。消耗。将至多 2 张手牌放入后台顶；若后台满 6 张，倍率 +1.0 且独立 ×1.55（近似）。",
+    "ownerId": "b8-e",
+    "retain": true,
+    "exhaust": true
+  },
+  {
+    "id": "card-b8-e-8",
+    "name": "天使的歌声",
+    "color": "yellow",
+    "rarity": "rare",
+    "cost": {
+      "kind": "discardBackstage",
+      "count": 2,
+      "position": "choose"
+    },
+    "effects": [
+      {
+        "kind": "baseMult",
+        "amount": 0.6
+      }
+    ],
+    "text": "消耗。弃后台自选 2 张；基础倍率 +0.3，重复 X 次（近似 +0.6）。",
+    "ownerId": "b8-e",
+    "exhaust": true
+  },
+  {
+    "id": "card-b8-c-tea",
+    "name": "豪华茶点",
+    "color": "blue",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [
+      {
+        "kind": "draw",
+        "count": 1
+      },
+      {
+        "kind": "growBaseScore",
+        "amount": 2,
+        "target": "self"
+      }
+    ],
+    "text": "消耗。抽 1，使 1 名指定角色本战基础分 +2。",
+    "exhaust": true
+  }
+]

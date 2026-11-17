@@ -199,10 +199,11 @@ describe('乐队完整可组', () => {
     b5: { total: 10, colors: [3, 3, 4] },
     b6: { total: 10, colors: [3, 3, 4] },
     b7: { total: 10, colors: [3, 3, 4] },
+    b8: { total: 10, colors: [3, 3, 4] },
   };
 
-  it('七支乐队都存在，4–5 人且总价不超过 15', () => {
-    expect(content.bands).toHaveLength(7);
+  it('八支乐队都存在，4–5 人且总价不超过 15', () => {
+    expect(content.bands).toHaveLength(8);
     for (const band of content.bands) {
       const members = band.characterIds.map(
         (id) => content.characters.find((character) => character.id === id)!,

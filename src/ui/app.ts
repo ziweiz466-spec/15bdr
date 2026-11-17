@@ -2,6 +2,7 @@
  * 战斗界面原型（M1）。仅通过引擎公开接口读取状态、发送命令。
  * 布局参考 docs/UI_DESIGN.md。
  */
+import { createRng } from '../core/rng';
 import { content } from '../content';
 import { cardConditionGlow, characterConditionGlow, earlyWinBonus, endTurn, playBlockReason, playCard, previewScore, resolvePendingDiscard, resolvePendingMove, resolvePendingRecover } from '../game/combat/engine';
 import { combatCardView, deckCardView, fixedScoreOf, pendingScore } from '../game/cards/view';
@@ -646,57 +647,106 @@ function renderSettings(fromRun: boolean): void {
 
 /** ---- 开始界面 ---- */
 
-/** V3 首发选人：MyGO 固定池，按点击顺序确定站位；余钱按 1 元=25 金币折算。 */
+/** V3 五轮盲选：每轮展示 5 名暗牌，点击一人即锁定并进入下一轮。 */
 function renderV3Setup(): void {
   let order: string[] = [];
-  const pool = content.characters.filter((char) => char.bandId === 'b5');
+  let round = 0;
+  let draftSeed = Date.now() % 1000000;
+  const all = content.characters.filter((char) => ['b5', 'b6', 'b7', 'b8'].includes(char.bandId));
+  let offers: typeof all = [];
+  const spent = (): number =>
+    order.reduce((sum, id) => sum + (all.find((char) => char.id === id)?.price ?? 0), 0);
+
+  const generate = (): void => {
+    const picked = new Set(order);
+    const slotsLeft = 5 - order.length;
+    const budget = 15 - spent();
+    const limit = budget - (slotsLeft - 1);
+    const pool = all.filter((char) => !picked.has(char.id) && char.price <= limit);
+    const rng = createRng(draftSeed + round * 131);
+    const shuffled = [...pool];
+    for (let i = shuffled.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(rng.next() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j]!, shuffled[i]!];
+    }
+    offers = shuffled.slice(0, 5);
+  };
+
   const draw = (): void => {
     root.innerHTML = '';
     const screen = el('main', 'v3-setup');
-    const spent = order.reduce((sum, id) => sum + (pool.find((char) => char.id === id)?.price ?? 0), 0);
+    const budget = 15 - spent();
     const head = el('header', 'v3-setup-head');
-    head.innerHTML = `<p class="eyebrow">V3 · 组建乐队</p>
-      <h1>用十五块，选五个人</h1>
-      <p class="menu-sub">首发固定 MyGO 池；点击顺序即 1–5 号站位。余钱按 1 元 = 25 金币带入本局。</p>
-      <div class="v3-budget"><span>预算 15</span><span>已用 ${spent}</span><span>余钱 ${15 - spent} → ${(15 - spent) * 25} 金币</span><span>已选 ${order.length}/5</span></div>`;
+    head.innerHTML = `<p class="eyebrow">V3 · 五轮盲选</p>
+      <h1>${order.length >= 5 ? '五轮完成' : `第 ${order.length + 1} / 5 轮`}</h1>
+      <p class="menu-sub">每轮 5 张暗牌，只公开价格与属性。点击一张即锁定为本轮成员；五人按点击顺序站 1–5 号位。余钱按 1 元 = 25 金币带入本局。</p>
+      <div class="v3-budget"><span>预算 15</span><span>已用 ${spent()}</span><span>余钱 ${budget} → ${budget * 25} 金币</span><span>已选 ${order.length}/5</span></div>`;
     screen.append(head);
 
-    const grid = el('div', 'v3-candidates');
-    for (const char of pool) {
-      const index = order.indexOf(char.id);
-      const button = el('button', `v3-candidate${index >= 0 ? ' is-picked' : ''}`) as HTMLButtonElement;
-      button.type = 'button';
-      button.innerHTML = `<span class="v3-candidate-head"><strong>${char.displayName}</strong><b>${char.price} 元</b></span>
-        <span class="v3-candidate-meta">基础 ${char.baseScore} · ${index >= 0 ? `${index + 1} 号位` : '未选'}</span>
-        <span class="v3-candidate-text">${char.passive.text}</span>`;
-      button.addEventListener('click', () => {
-        if (index >= 0) order = order.filter((id) => id !== char.id);
-        else if (order.length < 5) order = [...order, char.id];
-        draw();
-      });
-      grid.append(button);
+    if (order.length < 5) {
+      const grid = el('div', 'v3-candidates');
+      for (const char of offers) {
+        const button = el('button', 'v3-candidate') as HTMLButtonElement;
+        button.type = 'button';
+        button.innerHTML = `<span class="v3-candidate-head"><strong>未知乐手</strong><b>${char.price} 元</b></span>
+          <span class="v3-candidate-meta">基础分 ??? · 红 ${char.attrs.red} / 黄 ${char.attrs.yellow} / 蓝 ${char.attrs.blue}</span>
+          <span class="v3-candidate-text">点击翻开并加入阵容</span>`;
+        button.addEventListener('click', () => {
+          if (order.length >= 5) return;
+          order = [...order, char.id];
+          round += 1;
+          if (order.length < 5) generate();
+          draw();
+        });
+        grid.append(button);
+      }
+      screen.append(grid);
+    } else {
+      screen.append(el('p', 'v3-draft-done', '五轮盲选完成。'));
     }
-    screen.append(grid);
+
+    const selectedRow = el('div', 'v3-selected-row');
+    for (let i = 0; i < 5; i += 1) {
+      const char = all.find((item) => item.id === order[i]);
+      const slot = el('div', `v3-selected${char ? ' is-filled' : ''}`);
+      slot.innerHTML = char
+        ? `<span class="v3-selected-slot">${i + 1} 号位</span><strong>${char.displayName}</strong><span>${char.price} 元 · 基础 ${char.baseScore}</span><p>${char.passive.text}</p>`
+        : `<span class="v3-selected-slot">${i + 1} 号位</span><span>空位</span>`;
+      selectedRow.append(slot);
+    }
+    screen.append(selectedRow);
 
     const actions = el('div', 'v3-setup-actions');
     const back = el('button', 'secondary', '返回主菜单') as HTMLButtonElement;
     back.type = 'button';
     back.addEventListener('click', renderMenu);
+    const reset = el('button', 'secondary', '重新盲选') as HTMLButtonElement;
+    reset.type = 'button';
+    reset.addEventListener('click', () => {
+      order = [];
+      round = 0;
+      draftSeed = Date.now() % 1000000;
+      generate();
+      draw();
+    });
     const start = el('button', 'primary', order.length === 5 ? '开始演出' : `还需选择 ${5 - order.length} 人`) as HTMLButtonElement;
     start.type = 'button';
     start.disabled = order.length !== 5;
     start.addEventListener('click', () => {
       if (order.length !== 5) return;
-      const gold = (15 - spent) * 25;
-      run = createRun({ seed: Date.now() % 100000, bandId: 'b5', characterIds: order });
+      const gold = (15 - spent()) * 25;
+      const leader = all.find((char) => char.id === order[0]);
+      run = createRun({ seed: draftSeed, bandId: leader?.bandId ?? 'b5', characterIds: order });
       run.gold = gold;
       persist();
       renderV3Prelude();
     });
-    actions.append(back, start);
+    actions.append(back, reset, start);
     screen.append(actions);
     root.append(screen);
   };
+
+  generate();
   draw();
 }
 
