@@ -345,6 +345,21 @@ export function mountApp(container: HTMLElement): void {
     demoPresentation(scene === 'presentation-enemy' ? 'enemy' : scene === 'presentation-passive' ? 'passive' : 'card');
     return;
   }
+  if (scene === 'boss-factor') {
+    run = createRun({ seed: 6, bandId: 'b5', characterIds: fillDraftWithBand('b5') });
+    const first = availableNodes(run)[0];
+    if (!first) return;
+    const target = run.map.flat().find((node) => node.id === first.id);
+    if (target) target.enemyId = 'enemy-cat';
+    chooseNode(run, first.id);
+    const state = currentCombat(run);
+    if (state) {
+      state.hand = Array.from({ length: 6 }, (_, index) => ({ uid: `bf${index}`, cardId: 'card-basic-play' }));
+      combat = state;
+      renderBattle();
+      return;
+    }
+  }
   if (scene === 'boost') {
     run = createRun({ seed: 6, bandId: 'b5', characterIds: fillDraftWithBand('b5') });
     const first = availableNodes(run)[0];
@@ -2129,6 +2144,7 @@ function renderBattle(): void {
     pool,
     baseMultiplier: state.baseMultiplier,
     multipliers: state.multipliers,
+    bossMultFactor: state.bossMultFactor ?? 1,
   });
   board.append(hint);
   animatePlayScore(hint, pool, state);
@@ -3179,7 +3195,7 @@ let lastPlayMult = 1;
 
 /** 出牌阶段计分板随每次结算平滑滚动。 */
 function animatePlayScore(strip: HTMLElement, pool: number, state: CombatState): void {
-  const mult = state.baseMultiplier * state.multipliers.reduce((product, value) => product * value, 1);
+  const mult = state.baseMultiplier * state.multipliers.reduce((product, value) => product * value, 1) * (state.bossMultFactor ?? 1);
   const poolNode = strip.querySelector<HTMLElement>('#board-base-score');
   const multNode = strip.querySelector<HTMLElement>('#board-mult-score');
   if (state.phase !== 'player' || pool < lastPlayPool || pool === 0) {

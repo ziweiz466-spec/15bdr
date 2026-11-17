@@ -866,6 +866,27 @@ try {
 
   await presentCtx.close();
 
+  const bossCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const bossPage = await bossCtx.newPage();
+  await bossPage.goto(URL + '?scene=boss-factor', { waitUntil: 'networkidle' });
+  await bossPage.locator('.battle-app').waitFor();
+  if (await bossPage.locator('.battle-intro').count()) await bossPage.locator('.battle-intro').click().catch(() => {});
+  await delay(360);
+  check((await bossPage.locator('#board-mult-score').innerText()).includes('0.75'), '耄耋开局倍率应实时显示 0.75');
+  await bossPage.screenshot({ path: 'artifacts/ui-v3-boss-factor-start.png' });
+  let previousBase = 0;
+  for (let i = 0; i < 3; i += 1) {
+    await bossPage.locator('.hand .card').first().click();
+    await bossPage.getByRole('button', { name: '打出卡牌' }).click();
+    await delay(420);
+    const base = Number((await bossPage.locator('#board-base-score').innerText()).replace(/[^0-9.-]/g, ''));
+    check(base >= previousBase, '耄耋出牌过程基本分不应下跌');
+    previousBase = base;
+  }
+  check((await bossPage.locator('#board-mult-score').innerText()).includes('1'), '打满 3 张后倍率应恢复');
+  await bossPage.screenshot({ path: 'artifacts/ui-v3-boss-factor.png' });
+  await bossCtx.close();
+
 } catch (error) {
   failed = true;
   console.error(error instanceof Error ? error.message : error);

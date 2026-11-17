@@ -79,6 +79,8 @@ export interface ScoreBreakdown {
   addPool: number;
   baseMultiplier: number;
   multipliers: number[];
+  /** 敌方实时惩罚因子，默认 1；与 baseMult/indep 相乘。 */
+  bossMultFactor: number;
   total: number;
   perCharacter: { characterId: string; baseScore: number }[];
 }
@@ -195,6 +197,7 @@ export interface CombatState {
   scorePenalty: number;
   baseMultiplier: number;
   multipliers: number[];
+  bossMultFactor: number;
   /** 每回合限一次被动的已触发标记。 */
   onceFlags: Record<string, boolean>;
   lastDiscardedCardId?: string;

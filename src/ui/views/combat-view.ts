@@ -41,17 +41,18 @@ export interface ScoreStripInput {
   pool: number;
   baseMultiplier: number;
   multipliers: number[];
+  bossMultFactor: number;
 }
 
 export function createScoreStrip(input: ScoreStripInput): HTMLElement {
   const independent = input.multipliers.reduce((product, value) => product * value, 1);
   const strip = document.createElement('div');
   strip.className = 'score-strip';
+  const extra = input.multipliers.length ? `<em>额外 ×${independent.toFixed(2)}</em>` : '';
+  const boss = input.bossMultFactor < 1 ? `<em class="boss-penalty">敌方 ×${input.bossMultFactor}</em>` : '';
   strip.innerHTML = `
     <div class="score-block" data-pool><span>基础得分</span><strong id="board-base-score">${input.pool}</strong></div>
-    <div class="score-block" data-mult><span>倍率</span><strong id="board-mult-score">×${input.baseMultiplier.toFixed(2).replace(/0$/, '')}</strong>${
-      input.multipliers.length ? `<em>额外 ×${independent.toFixed(2)}</em>` : ''
-    }</div>
+    <div class="score-block" data-mult><span>倍率</span><strong id="board-mult-score">×${(input.baseMultiplier * input.bossMultFactor).toFixed(2).replace(/0$/, '')}</strong>${extra}${boss}</div>
     <div class="score-block turn" data-turn><span>本回合得分</span><strong id="board-round-score">0</strong></div>
   `;
   return strip;

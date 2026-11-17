@@ -135,6 +135,7 @@ export function createCombat(config: CombatConfig): CombatState {
     scorePenalty: 0,
     baseMultiplier: 1,
     multipliers: [],
+    bossMultFactor: 1,
     onceFlags: {},
     triggerCounts: {},
     enemyFlags: {},
@@ -649,6 +650,19 @@ function addScore(state: CombatState, amount: number, source: ScoreSource): void
     amount,
     before + amount,
   );
+}
+
+function updateBossFactor(state: CombatState): void {
+  const mods = getEnemy(state.enemyId).mods;
+  let factor = 1;
+  if (mods?.lowPlayPenalty && state.stats.cardsPlayed < mods.lowPlayPenalty.plays) factor *= mods.lowPlayPenalty.factor;
+  if (mods?.singleColorPenalty && state.stats.cardsPlayed > 0 && state.stats.colors.length === 1) factor *= mods.singleColorPenalty;
+  if (mods?.backstageTrioPenalty && state.backstage.length >= 3) {
+    const colors = new Set(state.backstage.map((item) => getCard(item.cardId).color));
+    if (!(colors.has("red") && colors.has("yellow") && colors.has("blue"))) factor *= mods.backstageTrioPenalty;
+  }
+  if (state.enemyId === "enemy-dingzhen" && state.hand.some((card) => card.locked)) factor *= 0.8;
+  state.bossMultFactor = factor;
 }
 
 function addBaseMultiplier(state: CombatState, amount: number): void {
@@ -1412,12 +1426,15 @@ function startTurn(state: CombatState): void {
   state.scorePenalty = 0;
   state.baseMultiplier = 1;
   state.multipliers = [];
+  state.bossMultFactor = 1;
   state.events = [];
   state.sourceName = '';
 
   log(state, `—— 第 ${state.turn} 回合 ——`);
   emitGameEvent(state, 'turnStart');
   applyEnemyTurnStart(state);
+  if (state.enemyId === 'enemy-thursday') state.scoreCard = -10;
+  updateBossFactor(state);
   dispatch(state, 'turnStart', {});
   applyEquip(state, 'turnStart');
   const bonus = state.nextTurnDraw;
@@ -1537,27 +1554,10 @@ function settle(state: CombatState): void {
     log(state, '野猫本色：本回合从牌库顶打出过牌，独立倍率 ×1.5。');
   }
   const mods = getEnemy(state.enemyId).mods;
-  let enemyFactor = 1;
-  if (mods?.singleColorPenalty && state.stats.colors.length === 1) {
-    enemyFactor *= mods.singleColorPenalty;
-    log(state, '敌方干扰：单色演出，本回合得分下降。');
-  }
-  if (mods?.lowPlayPenalty && state.stats.cardsPlayed < mods.lowPlayPenalty.plays) {
-    enemyFactor *= mods.lowPlayPenalty.factor;
-    log(state, '敌方干扰：出牌不足，本回合得分下降。');
-  }
-  if (mods?.lowPlayPenalty && state.enemyId === 'enemy-dingzhen' && state.hand.some((card) => card.locked)) {
-    enemyFactor *= 0.8;
-    log(state, '雪豹闭嘴：封锁牌仍在手牌，本回合总分 ×0.8。');
-  }
-  if (mods?.backstageTrioPenalty && state.backstage.length >= 3) {
-    const colors = new Set(state.backstage.map((item) => getCard(item.cardId).color));
-    if (!(colors.has('red') && colors.has('yellow') && colors.has('blue'))) {
-      enemyFactor *= mods.backstageTrioPenalty;
-      state.enemyFlags.floroPenalty = true;
-      log(state, '谢幕未集齐三色，本回合得分下降，下回合少抽 1 张。');
-    }
-  }
+  updateBossFactor(state);
+  const enemyFactor = state.bossMultFactor;
+  if (enemyFactor < 1) log(state, "敌方干扰：实时倍率 ×" + enemyFactor + " 生效。");
+
   const total = Math.floor(addPool * state.baseMultiplier * product * enemyFactor);
 
   const breakdown: ScoreBreakdown = {
@@ -1568,6 +1568,7 @@ function settle(state: CombatState): void {
     addPool,
     baseMultiplier: state.baseMultiplier,
     multipliers: [...state.multipliers],
+    bossMultFactor: state.bossMultFactor,
     total,
     perCharacter,
   };
@@ -1849,6 +1850,7 @@ export function playCard(
   local.played = card;
   recordConditionPlay(state, def, local);
   state.stats.cardsPlayed += 1;
+  updateBossFactor(state);
   const color = def.color as Color;
   state.stats.colorCount[color] += 1;
   if (!state.stats.colors.includes(color)) state.stats.colors.push(color);
@@ -1857,7 +1859,7 @@ export function playCard(
   log(state, `打出「${def.name}」。`);
   const enemyMods = getEnemy(state.enemyId).mods;
   if (enemyMods?.flatPerCard) addScore(state, enemyMods.flatPerCard, 'card');
-  if (enemyMods?.firstPlayFlat && state.stats.cardsPlayed === 1) {
+  if (enemyMods?.firstPlayFlat && state.stats.cardsPlayed === 1 && state.enemyId !== 'enemy-thursday') {
     addScore(state, enemyMods.firstPlayFlat, 'card');
     log(state, `敌人干扰：首张牌 ${enemyMods.firstPlayFlat} 分。`);
   }
@@ -1903,6 +1905,7 @@ export function playCard(
     log(state, `「${def.name}」鉴定为开门真品，额外 +6 固定分。`);
   }
   finishCardPlay(state, def, card, scoreBefore, previousColor);
+  updateBossFactor(state);
   presentScore(state);
   return { ok: true };
 }
@@ -2047,7 +2050,7 @@ export function previewScore(state: CombatState): {
   );
   const addPool = Math.max(0, base + state.scoreCard + state.scorePassive - state.scorePenalty);
   const product = state.multipliers.reduce((acc, value) => acc * value, 1);
-  return { total: Math.floor(addPool * state.baseMultiplier * product), base, addPool };
+  return { total: Math.floor(addPool * state.baseMultiplier * product * (state.bossMultFactor ?? 1)), base, addPool };
 }
 
 /** 只读预览：按当前状态模拟打出该牌，返回本次演奏总分的预计变化。 */
