@@ -555,13 +555,17 @@ export function validateContent(bundle: ContentBundle): ValidationIssue[] {
           error('character/lv3-id', `${character.id} 的 LV3 选项 id 缺失或重复`);
         }
         ids.add(option.id);
-        if (!option.name || !option.description || !option.passive?.text) {
-          error('character/lv3-text', `${character.id} 的 LV3 选项缺少名称/说明`);
+        const passives = option.passives?.length ? option.passives : option.passive ? [option.passive] : [];
+        if (!option.name || !option.description || passives.length === 0 || passives.some((passive) => !passive.text)) {
+          error('character/lv3-text', `${character.id} 的 LV3 选项缺少名称/说明/被动文本`);
         }
-        if (!PASSIVE_TRIGGERS.has(String(option.passive?.trigger))) {
-          error('character/lv3-trigger', `${character.id} 的 LV3 触发时机非法`);
+        for (const passive of passives) {
+          if (!passive.id) error('character/lv3-passive-id', `${character.id} 的 LV3 被动缺少 id`);
+          if (!PASSIVE_TRIGGERS.has(String(passive.trigger))) {
+            error('character/lv3-trigger', `${character.id} 的 LV3 触发时机非法`);
+          }
+          checkEffects(passive.effects, `lv3:${character.id}`, issues);
         }
-        checkEffects(option.passive?.effects, `lv3:${character.id}`, issues);
       }
     }
   }

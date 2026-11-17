@@ -344,7 +344,7 @@ describe('Rana 与耄耋回归', () => {
 
 describe('Rana LV3', () => {
   it('前两次红牌翻顶免费打出并 +10，结算独立 ×1.5', () => {
-    const lv3 = content.characters.find((char) => char.id === 'b5-e')?.lv3Options?.[0]?.passive;
+    const lv3 = content.characters.find((char) => char.id === 'b5-e')?.lv3Options?.[0]?.passives;
     const state = createCombat({ seed: 3, bandId: 'b5', characterIds: ['b5-a','b5-b','b5-c','b5-d','b5-e'], enemyId: 'enemy-practice-room', levels: { 'b5-e': 3 }, passiveOverrides: { 'b5-e': lv3! } });
     state.hand = [{ uid: 'l1', cardId: 'card-basic-play' }];
     state.drawPile = [{ uid: 'l2', cardId: 'card-basic-play' }];

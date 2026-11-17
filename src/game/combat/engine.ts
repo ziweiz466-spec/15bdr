@@ -151,7 +151,12 @@ export function createCombat(config: CombatConfig): CombatState {
     handLimit: config.handLimit ?? PLAYER_HAND_LIMIT,
     maxPlaysPerTurn: config.maxPlaysPerTurn === undefined ? null : config.maxPlaysPerTurn,
     levels: config.levels ?? {},
-    passiveOverrides: config.passiveOverrides ?? {},
+    passiveOverrides: Object.fromEntries(
+      Object.entries(config.passiveOverrides ?? {}).map(([id, passive]) => [
+        id,
+        Array.isArray(passive) ? passive : [passive],
+      ]),
+    ),
     relics: config.relics ?? [],
     log: [],
   events: [],
@@ -1310,8 +1315,8 @@ function describePassive(before: PassiveSnapshot, after: PassiveSnapshot): strin
   return parts.slice(0, 2).join(' · ') || '被动触发';
 }
 
-function passiveOf(state: CombatState, char: CharacterDef): PassiveDef {
-  return state.passiveOverrides[char.id] ?? char.passive;
+function passiveOf(state: CombatState, char: CharacterDef): PassiveDef[] {
+  return state.passiveOverrides[char.id] ?? [char.passive, ...(char.extraPassives ?? [])];
 }
 
 /** 装备：后台牌在指定时机持续提供效果。 */
@@ -1354,7 +1359,7 @@ function dispatch(state: CombatState, event: TriggerEvent, payload: TriggerPaylo
   applyRelicTrigger(state, event, payload);
   for (const char of combatCharacters(state)) {
     if ((state.levels[char.id] ?? 0) < 1) continue;
-    const passives = [passiveOf(state, char), ...(char.extraPassives ?? [])];
+    const passives = passiveOf(state, char);
     for (const passive of passives) {
       if (!passive || !passiveMatches(passive, event, payload)) continue;
       if (state.ranaResolving && passive.id.startsWith('passive-b5-e')) continue;
@@ -1688,15 +1693,17 @@ function settle(state: CombatState): void {
     perCharacter.push({ characterId: char.id, baseScore: seatBase });
 
     if ((state.levels[char.id] ?? 0) < 1) continue;
-    const passive = passiveOf(state, char);
-    if (passive.trigger !== 'onScoreSettlement') continue;
-    const local: LocalContext = { moved: false, released: false, ownerId: char.id };
-    const applicable = passive.effects.filter(
-      (effect) => !effect.when || checkCondition(state, effect.when, local),
-    );
-    if (applicable.length === 0) continue;
-    applyEffects(state, applicable, local, 'passive', {});
-    log(state, `被动结算：${char.displayName}「${passive.text}」`);
+    const passives = passiveOf(state, char);
+    for (const passive of passives) {
+      if (passive.trigger !== 'onScoreSettlement') continue;
+      const local: LocalContext = { moved: false, released: false, ownerId: char.id };
+      const applicable = passive.effects.filter(
+        (effect) => !effect.when || checkCondition(state, effect.when, local),
+      );
+      if (applicable.length === 0) continue;
+      applyEffects(state, applicable, local, 'passive', {});
+      log(state, `被动结算：${char.displayName}「${passive.text}」`);
+    }
   }
 
   state.lastEvents = state.events.slice();

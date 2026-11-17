@@ -233,8 +233,8 @@ export interface CombatState {
   /** null 表示不限出牌数。 */
   maxPlaysPerTurn: number | null;
   levels: Record<string, number>;
-  /** 角色 id → LV3 替换后的被动。 */
-  passiveOverrides: Record<string, PassiveDef>;
+  /** 角色 id → LV3 完整被动列表（覆盖 LV1 基础被动与 extraPassives）。 */
+  passiveOverrides: Record<string, PassiveDef[]>;
   relics: string[];
   log: string[];
   /** 本次演奏的结构化数值事件，回合开始时清空。 */
@@ -273,8 +273,8 @@ export interface CombatConfig {
   levels?: Record<string, number>;
   /** 目标分缩放（按地图层数），默认 1。 */
   targetScale?: number;
-  /** LV3 被动覆盖：角色 id → 替换被动。 */
-  passiveOverrides?: Record<string, PassiveDef>;
+  /** LV3 被动覆盖：角色 id → 完整被动列表（或单条旧格式）。 */
+  passiveOverrides?: Record<string, PassiveDef | PassiveDef[]>;
   relics?: string[];
   upgradedCardIds?: string[];
   drawPerTurn?: number;

@@ -226,7 +226,10 @@ export interface Lv3Option {
   id: string;
   name: string;
   description: string;
-  passive: PassiveDef;
+  /** 单条旧格式；新数据优先使用 passives。 */
+  passive?: PassiveDef;
+  /** LV3 完整被动列表：保留/升级原 LV1，并追加顺位结算。 */
+  passives?: PassiveDef[];
 };
 
 export type BandDef = {

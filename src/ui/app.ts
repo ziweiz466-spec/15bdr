@@ -69,6 +69,7 @@ import type {
   CardColor,
   CardDef,
   CharacterDef,
+  PassiveDef,
   Color,
   EnemyDef,
 } from '../game/data/types';
@@ -1889,8 +1890,9 @@ function renderLevelUp(): void {
     for (const option of char?.lv3Options ?? []) {
       const button = el('button', 'levelup-card') as HTMLButtonElement;
       button.type = 'button';
+      const optionPassives = option.passives?.length ? option.passives : option.passive ? [option.passive] : [];
       button.innerHTML = `<strong>${option.name}</strong>
-        <span class="levelup-text">${option.description}<br />${formatCardText(option.passive.text)}</span>
+        <span class="levelup-text">${option.description}<br />${optionPassives.map((passive) => formatCardText(passive.text)).join('<br />')}</span>
         <span class="levelup-take">选择这个升级</span>`;
       button.addEventListener('click', () => {
         button.classList.add('picked');
@@ -2250,11 +2252,16 @@ function renderBattle(): void {
       c.attrs[color] > c.attrs[best] ? color : best,
     );
     const affinityLabel = { red: '表现力', yellow: '节奏感', blue: '协调性' }[affinity];
+    const effective = effectivePassives(state, c);
     const passiveDots =
       level >= 1
-        ? [c.passive, ...(c.extraPassives ?? [])]
-            .filter((passive) => passive.oncePerTurn)
-            .map((passive) => Boolean(state.onceFlags[passive.id]))
+        ? effective
+            .filter((passive) => passive.oncePerTurn || passive.maxPerTurn)
+            .map((passive) =>
+              passive.maxPerTurn
+                ? (state.triggerCounts?.[passive.id] ?? 0) >= passive.maxPerTurn
+                : Boolean(state.onceFlags[passive.id]),
+            )
         : [];
     const member = createStageMemberEl(
       {
@@ -2263,7 +2270,7 @@ function renderBattle(): void {
         level,
         baseScore: baseOf(state, c),
         roleTag: affinityLabel,
-        passiveText: c.passive.text,
+        passiveText: passiveTextOf(state, c),
         passiveLocked: level < 1,
         ready: level >= 1,
         passiveDots,
@@ -2730,6 +2737,16 @@ function showBattleIntro(state: CombatState): void {
 
 function baseOf(state: CombatState, c: CharacterDef): number {
   return c.baseScore + (state.levels[c.id] ?? 0) + (state.heroBonus[c.id] ?? 0);
+}
+
+function effectivePassives(state: CombatState, c: CharacterDef): PassiveDef[] {
+  return state.passiveOverrides[c.id] ?? [c.passive, ...(c.extraPassives ?? [])];
+}
+
+function passiveTextOf(state: CombatState, c: CharacterDef): string {
+  return effectivePassives(state, c)
+    .map((passive) => passive.text)
+    .join('；');
 }
 
 function moveCost(def: CardDef): number {
@@ -3571,7 +3588,7 @@ function animateTurnSettlement(breakdown: ScoreBreakdown, beforeTotal: number, d
       const passiveFired = (combat?.lastEvents ?? []).some((event) => event.source === ch.displayName);
       const tip = el('span', 'char-settle-tip');
       tip.innerHTML = `<b>+${entry.baseScore} 基础分${passiveFired ? ' · 被动触发' : ''}</b>${
-        passiveFired ? `<span>${ch.passive.text}</span>` : ''
+        passiveFired ? `<span>${combat ? passiveTextOf(combat, ch) : ch.passive.text}</span>` : ''
       }`;
       cardNode.append(tip);
       if (entry.characterId === 'b5-b') {

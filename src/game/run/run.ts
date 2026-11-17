@@ -42,10 +42,10 @@ function combatSeed(run: RunState): number {
 }
 
 function entryCombat(run: RunState, node: MapNode): CombatState {
-  const passiveOverrides: Record<string, NonNullable<ReturnType<typeof resolveLv3Passive>>> = {};
+  const passiveOverrides: Record<string, ReturnType<typeof resolveLv3Passives>> = {};
   for (const charId of run.characterIds) {
-    const passive = resolveLv3Passive(run, charId);
-    if (passive) passiveOverrides[charId] = passive;
+    const passives = resolveLv3Passives(run, charId);
+    if (passives.length > 0) passiveOverrides[charId] = passives;
   }
   return createCombat({
     seed: combatSeed(run),
@@ -358,14 +358,22 @@ function finishLevelChoice(run: RunState): void {
   }
 }
 
+/** LV3 选择后返回完整被动列表（旧单条 passive 兼容）。 */
+export function resolveLv3Passives(run: RunState, characterId: string): import('../data/types').PassiveDef[] {
+  const optionId = run.lv3Chosen[characterId];
+  if (!optionId) return [];
+  const option = charactersByIds([characterId])[0]?.lv3Options?.find((item) => item.id === optionId);
+  if (!option) return [];
+  if (option.passives?.length) return option.passives;
+  return option.passive ? [option.passive] : [];
+}
+
+/** 兼容旧调用：返回第一条被动。 */
 export function resolveLv3Passive(
   run: RunState,
   characterId: string,
 ): import('../data/types').PassiveDef | undefined {
-  const optionId = run.lv3Chosen[characterId];
-  if (!optionId) return undefined;
-  return charactersByIds([characterId])[0]?.lv3Options?.find((option) => option.id === optionId)
-    ?.passive;
+  return resolveLv3Passives(run, characterId)[0];
 }
 
 /** 便捷封装：出牌并同步战斗结果。 */

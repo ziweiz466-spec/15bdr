@@ -581,27 +581,55 @@
       {
         "id": "b5-a-lv3",
         "name": "宝物箱·质变",
-        "description": "鹅卵石成为稳定的得分来源。",
-        "passive": {
-          "id": "passive-b5-a-lv3",
-          "trigger": "onScoreSettlement",
-          "effects": [
-            {
-              "kind": "scorePerRetained",
-              "amount": 6,
-              "cap": 18
-            },
-            {
-              "kind": "baseMult",
-              "amount": 0.15,
-              "when": {
-                "kind": "cardsPlayedAtLeast",
-                "count": 3
+        "description": "鹅卵石成为稳定的得分来源，且前两次弃牌都能生石。",
+        "passives": [
+          {
+            "id": "passive-b5-a-lv1",
+            "trigger": "turnStart",
+            "effects": [
+              {
+                "kind": "generate",
+                "cardId": "card-v3-pebble",
+                "count": 1
               }
-            }
-          ],
-          "text": "宝物箱·质变：结算时每张保留牌 +6 固定分（最多 +18）；本回合出牌至少 3 张时基础倍率 +0.15。"
-        }
+            ],
+            "text": "宝物箱：回合开始生成 1 张【鹅卵石】。"
+          },
+          {
+            "id": "passive-b5-a-discard",
+            "trigger": "firstDiscard",
+            "oncePerTurn": false,
+            "effects": [
+              {
+                "kind": "generate",
+                "cardId": "card-v3-pebble",
+                "count": 1
+              }
+            ],
+            "text": "每回合前 2 次弃牌后，各生成 1 张【鹅卵石】。",
+            "maxPerTurn": 2
+          },
+          {
+            "id": "passive-b5-a-lv3",
+            "trigger": "onScoreSettlement",
+            "effects": [
+              {
+                "kind": "scorePerRetained",
+                "amount": 6,
+                "cap": 18
+              },
+              {
+                "kind": "baseMult",
+                "amount": 0.15,
+                "when": {
+                  "kind": "cardsPlayedAtLeast",
+                  "count": 3
+                }
+              }
+            ],
+            "text": "宝物箱·质变：结算时每张保留牌 +6 固定分（最多 +18）；本回合出牌至少 3 张时基础倍率 +0.15。"
+          }
+        ]
       }
     ],
     "starterCards": [
@@ -674,29 +702,31 @@
         "id": "b5-b-lv3",
         "name": "C位·质变",
         "description": "站上 3 号位时，全队向她靠拢。",
-        "passive": {
-          "id": "passive-b5-b-lv3",
-          "trigger": "onScoreSettlement",
-          "effects": [
-            {
-              "kind": "growAdjacentScore",
-              "amount": 4,
-              "when": {
-                "kind": "positionIs",
-                "pos": 2
+        "passives": [
+          {
+            "id": "passive-b5-b-lv3",
+            "trigger": "onScoreSettlement",
+            "effects": [
+              {
+                "kind": "growAdjacentScore",
+                "amount": 4,
+                "when": {
+                  "kind": "positionIs",
+                  "pos": 2
+                }
+              },
+              {
+                "kind": "mult",
+                "amount": 1.2,
+                "when": {
+                  "kind": "positionIs",
+                  "pos": 2
+                }
               }
-            },
-            {
-              "kind": "mult",
-              "amount": 1.2,
-              "when": {
-                "kind": "positionIs",
-                "pos": 2
-              }
-            }
-          ],
-          "text": "我要当C位·质变：处于 3 号位时，左右相邻角色本场基础分 +4，本次演奏独立倍率 ×1.2。"
-        }
+            ],
+            "text": "我要当C位·质变：处于 3 号位时，左右相邻角色本场基础分 +4，本次演奏独立倍率 ×1.2。"
+          }
+        ]
       }
     ],
     "starterCards": [
@@ -746,30 +776,48 @@
       {
         "id": "b5-c-lv3",
         "name": "表面温柔·质变",
-        "description": "后台越厚，她越从容。",
-        "passive": {
-          "id": "passive-b5-c-lv3",
-          "trigger": "onScoreSettlement",
-          "effects": [
-            {
-              "kind": "score",
-              "amount": 12,
-              "when": {
-                "kind": "backstageAtLeast",
-                "count": 3
+        "description": "保留埋底抽牌，并在后台厚实后引爆顺位结算。",
+        "passives": [
+          {
+            "id": "passive-b5-c-lv1",
+            "trigger": "firstCardToBackstageBottom",
+            "oncePerTurn": true,
+            "effects": [
+              {
+                "kind": "draw",
+                "count": 1
+              },
+              {
+                "kind": "growCharacterScore",
+                "amount": 2
               }
-            },
-            {
-              "kind": "mult",
-              "amount": 1.25,
-              "when": {
-                "kind": "backstageAtLeast",
-                "count": 3
+            ],
+            "text": "表面温柔：每回合首次埋入后台底部时，抽 1 张并使自己基础分 +2。"
+          },
+          {
+            "id": "passive-b5-c-lv3",
+            "trigger": "onScoreSettlement",
+            "effects": [
+              {
+                "kind": "score",
+                "amount": 12,
+                "when": {
+                  "kind": "backstageAtLeast",
+                  "count": 3
+                }
+              },
+              {
+                "kind": "mult",
+                "amount": 1.25,
+                "when": {
+                  "kind": "backstageAtLeast",
+                  "count": 3
+                }
               }
-            }
-          ],
-          "text": "表面温柔·质变：结算时若后台至少 3 张牌，本次演奏 +12 固定分并获得独立倍率 ×1.25。"
-        }
+            ],
+            "text": "表面温柔·质变：结算时若后台至少 3 张牌，本次演奏 +12 固定分并获得独立倍率 ×1.25。"
+          }
+        ]
       }
     ],
     "starterCards": [
@@ -815,30 +863,44 @@
       {
         "id": "b5-d-lv3",
         "name": "严格节拍·质变",
-        "description": "第三张牌就是她的爆点。",
-        "passive": {
-          "id": "passive-b5-d-lv3",
-          "trigger": "onScoreSettlement",
-          "effects": [
-            {
-              "kind": "score",
-              "amount": 20,
-              "when": {
-                "kind": "cardsPlayedAtLeast",
-                "count": 3
+        "description": "第 3 张牌仍是爆点，并在顺位结算再收一次。",
+        "passives": [
+          {
+            "id": "passive-b5-d-lv1",
+            "trigger": "thirdCardPlayed",
+            "oncePerTurn": true,
+            "effects": [
+              {
+                "kind": "score",
+                "amount": 20
               }
-            },
-            {
-              "kind": "baseMult",
-              "amount": 0.2,
-              "when": {
-                "kind": "cardsPlayedAtLeast",
-                "count": 3
+            ],
+            "text": "严格节拍：每回合第 3 张牌额外 +20 固定分。"
+          },
+          {
+            "id": "passive-b5-d-lv3",
+            "trigger": "onScoreSettlement",
+            "effects": [
+              {
+                "kind": "score",
+                "amount": 20,
+                "when": {
+                  "kind": "cardsPlayedAtLeast",
+                  "count": 3
+                }
+              },
+              {
+                "kind": "baseMult",
+                "amount": 0.2,
+                "when": {
+                  "kind": "cardsPlayedAtLeast",
+                  "count": 3
+                }
               }
-            }
-          ],
-          "text": "严格节拍·质变：本回合至少打出 3 张牌时，本次演奏 +20 固定分且基础倍率 +0.2。"
-        }
+            ],
+            "text": "严格节拍·质变：本回合至少打出 3 张牌时，本次演奏 +20 固定分且基础倍率 +0.2。"
+          }
+        ]
       }
     ],
     "starterCards": [
@@ -885,21 +947,24 @@
       {
         "id": "b5-e-lv3",
         "name": "野猫本色",
-        "description": "她会在你最需要的时候接管舞台。",
-        "passive": {
-          "id": "passive-b5-e-lv3",
-          "trigger": "firstCardOfColorPlayed",
-          "color": "red",
-          "maxPerTurn": 2,
-          "effects": [
-            {
-              "kind": "autoPlayTopIfColor",
-              "color": "red",
-              "score": 10
-            }
-          ],
-          "text": "野猫本色：每回合前 2 次打出红牌后，翻开牌库顶 1 张：若为红色则额外 +10 固定分并免费打出，否则弃置它。本回合从牌库顶打出过牌时，顺位结算独立倍率 ×1.5。"
-        }
+        "description": "前两次红牌都能翻顶突袭；本回合从牌库顶打出过牌时，顺位结算独立倍率 ×1.5。",
+        "passives": [
+          {
+            "id": "passive-b5-e-lv1",
+            "trigger": "firstCardOfColorPlayed",
+            "color": "red",
+            "oncePerTurn": false,
+            "effects": [
+              {
+                "kind": "autoPlayTopIfColor",
+                "color": "red",
+                "score": 10
+              }
+            ],
+            "text": "野猫本色：每回合前 2 次打出红牌后，翻开牌库顶 1 张：若为红色则额外 +10 固定分并免费打出，否则弃置它。",
+            "maxPerTurn": 2
+          }
+        ]
       }
     ],
     "starterCards": [
