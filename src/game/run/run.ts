@@ -74,6 +74,7 @@ export function createRun(config: RunConfig): RunState {
     phase: 'map',
     layer: -1,
     nodeId: null,
+    visitedPath: [],
     gold: 0,
     expPool: 1,
     charExp: {},
@@ -128,6 +129,8 @@ export function chooseNode(run: RunState, nodeId: string): { ok: boolean; error?
   if (!node) return { ok: false, error: '该节点不可达' };
   run.layer = node.layer;
   run.nodeId = node.id;
+  if (!run.visitedPath) run.visitedPath = [];
+  if (!run.visitedPath.includes(node.id)) run.visitedPath.push(node.id);
   run.combat = null;
   run.rewardOptions = [];
   run.lastRelic = null;

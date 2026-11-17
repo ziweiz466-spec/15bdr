@@ -61,6 +61,8 @@ export interface RunState {
   layer: number;
   /** 当前节点 id。 */
   nodeId: string | null;
+  /** 已走过的节点 id（用于路线图金色轨迹）。旧存档可能没有。 */
+  visitedPath?: string[];
   gold: number;
   /** 尚未分配的经验池。 */
   expPool: number;

@@ -982,12 +982,21 @@ const NODE_LABEL: Record<MapNode['kind'], string> = {
 const MAP_TOPS: Record<number, number[]> = { 1: [48], 2: [28, 70], 3: [20, 48, 76] };
 
 const NODE_ICON: Record<MapNode['kind'], string> = {
-  normal: '战',
-  elite: '精',
-  boss: '王',
-  event: '◇',
-  rest: '✚',
-  shop: '¥',
+  normal: '♪',
+  elite: '☠',
+  boss: '✦',
+  event: '?',
+  rest: '⚒',
+  shop: '◈',
+};
+
+const NODE_HINT: Record<MapNode['kind'], string> = {
+  normal: '低风险演出练习，完成后获得金币与选牌。',
+  elite: '高风险对邦，掉落排练点与稀有遗物。',
+  boss: '本幕终极舞台，通关后进入下一幕。',
+  event: '未知奇遇，可能改变卡组或资源。',
+  rest: '排练室或休息区，恢复与整备。',
+  shop: '乐器行，购买卡牌、遗物或删牌服务。',
 };
 
 let mapSelectedId: string | null = null;
@@ -998,12 +1007,16 @@ function renderMap(): void {
     return;
   }
   root.innerHTML = '';
+  window.scrollTo(0, 0);
   const state = run;
   const wrap = el('main', 'map-screen');
 
   const top = el('header', 'map-top');
   top.innerHTML = `
-    <div class="map-title"><span class="eyebrow">第一章 · 城市街区</span><h1>巡演路线</h1></div>
+    <div class="map-title">
+      <span class="eyebrow">ACT I: TOKYO UNDERGROUND</span>
+      <h1>第一幕 <em>关卡进度</em></h1>
+    </div>
     <div class="map-stats">
       <span>推进 <strong>${Math.max(0, state.layer + 1)} / ${state.map.length}</strong></span>
       <span class="gold">金币 <strong>${state.gold}</strong></span>
@@ -1022,6 +1035,7 @@ function renderMap(): void {
   const columns = el('div', 'map-columns');
   columns.style.gridTemplateColumns = `repeat(${state.map.length}, minmax(0, 1fr))`;
   const available = new Set(availableNodes(state).map((node) => node.id));
+  const visited = new Set(state.visitedPath ?? []);
   if (mapSelectedId && !available.has(mapSelectedId)) mapSelectedId = null;
 
   const choose = (nodeId: string) => {
@@ -1052,7 +1066,8 @@ function renderMap(): void {
       const nodeEl = el(selectable ? 'button' : 'div', 'map-node') as HTMLElement;
       nodeEl.dataset.node = node.id;
       nodeEl.classList.add(node.kind);
-      if (layerIndex < state.layer) nodeEl.classList.add('done');
+      if (visited.has(node.id) && layerIndex < state.layer) nodeEl.classList.add('done');
+      if (!visited.has(node.id) && layerIndex < state.layer) nodeEl.classList.add('passed');
       if (layerIndex === state.layer && node.id === state.nodeId) nodeEl.classList.add('current');
       if (selectable) {
         nodeEl.classList.add('selectable');
@@ -1065,16 +1080,21 @@ function renderMap(): void {
         });
       } else {
         nodeEl.classList.add('locked');
+        nodeEl.setAttribute('aria-disabled', 'true');
       }
       nodeEl.style.top = `${tops[index] ?? 48}%`;
       const known = selectable || layerIndex <= state.layer;
       const enemyName = content.enemies.find((enemy) => enemy.id === node.enemyId)?.name ?? '';
-      const hint = known ? (enemyName || NODE_LABEL[node.kind]) : '继续前进以揭示';
-      nodeEl.title = hint;
+      const title = known ? enemyName || NODE_LABEL[node.kind] : '未探索路线';
+      const hint = known ? NODE_HINT[node.kind] : '继续推进以揭示这条巡演路线。';
+      nodeEl.setAttribute('aria-label', `${title} · ${hint}`);
       nodeEl.innerHTML = `
-        <span class="node-icon">${known ? NODE_ICON[node.kind] : '?'}</span>
-        <span class="node-kind">${known ? NODE_LABEL[node.kind] : '未探索'}</span>
-        <span class="node-enemy">${known ? enemyName : ''}</span>
+        <span class="node-icon">${NODE_ICON[node.kind]}</span>
+        <span class="node-tooltip">
+          <b>${title}</b>
+          <em>${known ? (enemyName || NODE_LABEL[node.kind]) : '未知节点'}</em>
+          <span>${hint}</span>
+        </span>
       `;
       column.append(nodeEl);
     });
@@ -1083,9 +1103,9 @@ function renderMap(): void {
 
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('class', 'map-lines');
-  svg.setAttribute('viewBox', '0 0 1000 100');
+  svg.setAttribute('viewBox', '0 0 100 100');
   svg.setAttribute('preserveAspectRatio', 'none');
-  const columnWidth = 920 / state.map.length;
+  const xOf = (layer: number) => 4 + ((layer + 0.5) / state.map.length) * 92;
   const yOf = (layerLength: number, index: number) => (MAP_TOPS[layerLength] ?? [48])[index] ?? 48;
   for (const layer of state.map) {
     for (const node of layer) {
@@ -1094,13 +1114,18 @@ function renderMap(): void {
         if (!target) continue;
         const nextLayer = state.map[target.layer];
         if (!nextLayer) continue;
-        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-        line.setAttribute('x1', String(40 + (node.layer + 0.5) * columnWidth));
-        line.setAttribute('y1', String(yOf(layer.length, node.column)));
-        line.setAttribute('x2', String(40 + (target.layer + 0.5) * columnWidth));
-        line.setAttribute('y2', String(yOf(nextLayer.length, target.column)));
-        line.setAttribute('class', 'map-line');
-        svg.append(line);
+        const x1 = xOf(node.layer);
+        const y1 = yOf(layer.length, node.column);
+        const x2 = xOf(target.layer);
+        const y2 = yOf(nextLayer.length, target.column);
+        const mx = (x1 + x2) / 2;
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`);
+        const legacyWalked = !(state.visitedPath?.length) && node.layer < state.layer && target.layer <= state.layer;
+        const walked = (visited.has(node.id) && visited.has(target.id)) || legacyWalked;
+        const live = node.id === state.nodeId && available.has(target.id);
+        path.setAttribute('class', `map-edge ${walked ? 'is-walked' : live ? 'is-live' : 'is-locked'}`);
+        svg.append(path);
       }
     }
   }

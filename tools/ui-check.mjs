@@ -120,8 +120,18 @@ try {
 
   await page.getByRole('button', { name: '开始第一幕' }).click();
   await page.locator('.map-screen').waitFor();
-  await delay(200);
+  const mapExp = page.locator('.map-screen .exp-plus:not([disabled])').first();
+  if (await mapExp.count()) await mapExp.click();
+  await delay(260);
   await page.screenshot({ path: 'artifacts/ui-map.png' });
+  const mapHover = page.locator('.map-node.selectable').first();
+  await mapHover.hover({ force: true });
+  await delay(220);
+  check(
+    (await mapHover.locator('.node-tooltip').innerText()).includes('低风险演出练习'),
+    '可选节点悬停应显示类型提示',
+  );
+  await page.screenshot({ path: 'artifacts/ui-map-tooltip.png' });
   await page.getByRole('button', { name: '查看卡组' }).click();
   await page.locator('.deck-panel').waitFor();
   check((await page.locator('.deck-row').count()) > 0, '卡组弹层应列出卡牌');
@@ -140,7 +150,7 @@ try {
     check((await page.locator('.party-chip').nth(2).innerText()).includes('第一队 A'), '拖拽后角色顺序应变化');
   }
 
-  await page.locator('.map-node.selectable').first().click();
+  await page.locator('.map-node.selectable').first().click({ force: true });
   await page.locator('.map-go').waitFor();
   check(await page.locator('.map-go').isEnabled(), '选中节点后前往按钮应可用');
   await delay(250);
@@ -363,7 +373,7 @@ try {
   await lossPage.getByRole('button', { name: '整队：第一队' }).click();
   await lossPage.getByRole('button', { name: '开始第一幕' }).click();
   await lossPage.locator('.map-screen').waitFor();
-  await lossPage.locator('.map-node.selectable').first().click();
+  await lossPage.locator('.map-node.selectable').first().click({ force: true });
   await lossPage.locator('.map-go').click();
   await lossPage.locator('.battle-app').waitFor();
   for (let turn = 0; turn < 10; turn++) {

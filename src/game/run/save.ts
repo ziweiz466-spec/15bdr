@@ -86,6 +86,9 @@ export function deserializeRun(raw: string): { run: RunState; savedAt: number } 
   if (!saved.rest) saved.rest = null;
   if (!saved.shop) saved.shop = null;
   if (!Array.isArray(saved.lv2Chosen)) saved.lv2Chosen = [];
+  if (!Array.isArray(saved.visitedPath)) {
+    saved.visitedPath = saved.layer >= 0 && saved.nodeId ? [saved.nodeId] : [];
+  }
   if (!saved.lv3Chosen || typeof saved.lv3Chosen !== 'object') saved.lv3Chosen = {};
   if (saved.pendingLevel === undefined) saved.pendingLevel = null;
   if (saved.levelupFrom === undefined) saved.levelupFrom = null;

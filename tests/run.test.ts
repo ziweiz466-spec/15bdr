@@ -102,6 +102,14 @@ describe('单局路线图流程', () => {
     expect(run.relics.length).toBeGreaterThanOrEqual(1);
   });
 
+  it('记录已走路线，供地图绘制金色轨迹', () => {
+    const run = createRun({ seed: 7, bandId: 'b1' });
+    expect(run.visitedPath).toEqual([]);
+    const node = availableNodes(run)[0]!;
+    expect(chooseNode(run, node.id).ok).toBe(true);
+    expect(run.visitedPath).toEqual([node.id]);
+  });
+
   it('同种子的路线图与奖励候选可复现', () => {
     const a = createRun({ seed: 42, bandId: 'b2' });
     const b = createRun({ seed: 42, bandId: 'b2' });
