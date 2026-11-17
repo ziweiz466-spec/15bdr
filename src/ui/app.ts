@@ -350,7 +350,7 @@ export function mountApp(container: HTMLElement): void {
     const first = availableNodes(run)[0];
     if (!first) return;
     const target = run.map.flat().find((node) => node.id === first.id);
-    if (target) target.enemyId = 'enemy-cat';
+    if (target) target.enemyId = new URLSearchParams(location.search).get('enemy') ?? 'enemy-cat';
     chooseNode(run, first.id);
     const state = currentCombat(run);
     if (state) {

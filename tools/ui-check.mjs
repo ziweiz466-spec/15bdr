@@ -887,6 +887,22 @@ try {
   await bossPage.screenshot({ path: 'artifacts/ui-v3-boss-factor.png' });
   await bossCtx.close();
 
+  const teioCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const teioPage = await teioCtx.newPage();
+  await teioPage.goto(URL + '?scene=boss-factor&enemy=enemy-teio', { waitUntil: 'networkidle' });
+  await teioPage.locator('.battle-app').waitFor();
+  if (await teioPage.locator('.battle-intro').count()) await teioPage.locator('.battle-intro').click().catch(() => {});
+  await delay(360);
+  check((await teioPage.locator('#board-mult-score').innerText()).includes('0.7'), '东海帝王开局倍率应实时显示 0.7');
+  for (let i = 0; i < 3; i += 1) {
+    await teioPage.locator('.hand .card').first().click();
+    await teioPage.getByRole('button', { name: '打出卡牌' }).click();
+    await delay(420);
+  }
+  check((await teioPage.locator('#board-mult-score').innerText()).includes('1'), '东海帝王打满 3 张后倍率应恢复');
+  await teioPage.screenshot({ path: 'artifacts/ui-v3-teio.png' });
+  await teioCtx.close();
+
 } catch (error) {
   failed = true;
   console.error(error instanceof Error ? error.message : error);
