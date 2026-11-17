@@ -297,3 +297,11 @@
 - 73 张 V3 卡全部可打出；重点卡效果有定向断言。
 - 听泉/丁真/耄耋已按设计文档实装；其余敌人按 mods 简化演出。
 - check/ui 全绿。
+
+
+## V3.3 演出层重构（2026-11-17）
+- 新增 `PresentationEvent` 队列与 `src/ui/presentation.ts`：CARD_AUTO_PLAY / CARD_FORCE_MOVE / ENEMY_TRIGGER / PASSIVE_TRIGGER / SCORE_DELTA。
+- 中央固定 ShowcaseOverlay：弹入 0.15s、悬停 0.5s、方向性飞出 0.2s；敌人横幅与顶部震闪；角色/后台触发脉冲 + 飘字。
+- 播放期间锁出牌/结束回合；动画速度 normal/fast/instant，无头测试自动 instant。
+- 已接乐奈自动打出、温迪强制后台、虎先锋同色归零、耄耋强制弃牌、被动触发、计分快照。
+- 剩余：旧 CSS 仍有少量未引用类；真人试玩需逐场景确认演出节奏与遮挡。
