@@ -834,7 +834,7 @@ try {
   await delay(360);
   await boostPage.locator('.hand .card').filter({ hasText: '基础强化' }).click();
   await boostPage.getByRole('button', { name: '打出卡牌' }).click();
-  await boostPage.waitForFunction(() => document.querySelector('#board-mult-score')?.textContent?.includes('1.35'));
+  await boostPage.waitForFunction(() => document.querySelector('#board-mult-score')?.textContent?.includes('1.25'));
   await boostPage.screenshot({ path: 'artifacts/ui-v3-boost.png' });
   await boostCtx.close();
 

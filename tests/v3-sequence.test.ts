@@ -34,7 +34,7 @@ describe('V3 卡牌行为顺序', () => {
     expect(state.pendingDiscard).toBe(0);
   });
 
-  it('先抽后弃：伦敦跑路经验先把手牌补到 4 张，再要求弃 1', () => {
+  it('伦敦跑路经验第 1 张不弃牌，先抽 2', () => {
     const state = make();
     state.hand = [
       { uid: 'c0', cardId: 'card-v3-anon-london' },
@@ -46,9 +46,7 @@ describe('V3 卡牌行为顺序', () => {
     ];
     expect(playCard(state, 'c0', { deferDiscard: true }).ok).toBe(true);
     expect(state.hand).toHaveLength(3);
-    expect(state.pendingDiscard).toBe(1);
-    resolvePendingDiscard(state, ['c1']);
-    expect(state.hand).toHaveLength(2);
+    expect(state.pendingDiscard).toBe(0);
     expect(state.hand.some((card) => card.uid === 'd1')).toBe(true);
   });
 

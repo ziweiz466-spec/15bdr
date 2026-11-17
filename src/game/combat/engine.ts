@@ -505,6 +505,8 @@ function checkCondition(state: CombatState, condition: Condition, local: LocalCo
       return local.moved;
     case 'releasedThisPlay':
       return local.released;
+    case 'notFirst':
+      return state.stats.cardsPlayed > 1;
     case 'previousColorDifferent': {
       const current = local.played ? getCard(local.played.cardId).color : null;
       return Boolean(current && local.previousColor && current !== local.previousColor);
@@ -863,6 +865,15 @@ function applyEffects(
         }
         break;
       }
+      case 'growHandColorScore': {
+        for (const item of state.hand) {
+          if (item.uid === local.played?.uid || item.uid === state.playingUid) continue;
+          if (getCard(item.cardId).color !== effect.color) continue;
+          addCardModifier(state, item, effect.amount, 'card', state.sourceName);
+        }
+        log(state, '手牌全部' + (effect.color === 'red' ? '红' : effect.color === 'yellow' ? '黄' : '蓝') + '牌本战 +' + effect.amount + '。');
+        break;
+      }
       case 'discardToDrawTop': {
         let moved = 0;
         while (moved < effect.count && state.discard.length > 0) {
@@ -1004,7 +1015,15 @@ function applyEffects(
       }
       case 'scorePerCharacterBase': {
         const chars = combatCharacters(state);
-        const target = chars[effect.pos - 1];
+        const ownerIndex = chars.findIndex((char) => char.id === local.ownerId);
+        const target =
+          effect.target === 'self'
+            ? chars[ownerIndex]
+            : effect.target === 'leftOfOwner'
+              ? chars[ownerIndex - 1]
+              : effect.target === 'rightOfOwner'
+                ? chars[ownerIndex + 1]
+                : chars[(effect.pos ?? 1) - 1];
         if (target) {
           addScore(
             state,
@@ -1084,7 +1103,7 @@ function applyEffects(
           break;
         }
         const topDef = getCard(top.cardId);
-        if (topDef.color === effect.color && state.hand.length < state.handLimit) {
+        if ((!effect.color || topDef.color === effect.color) && state.hand.length < state.handLimit) {
           state.hand.push(top);
           if (effect.score) addCardModifier(state, top, effect.score, 'card', '来自：野猫本色');
           present(state, { kind: 'CARD_AUTO_PLAY', cardId: top.cardId, sourceLabel: '牌库顶免费打出' });

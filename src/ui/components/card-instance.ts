@@ -58,7 +58,7 @@ export function createCardInstanceEl(view: CardView, options: CardElementOptions
     .map((badge) => `<span class="card-badge badge-${badge}">${badge === 'battle-growth' ? '成长' : badge === 'pending-bonus' ? '待触发' : badge === 'remove' ? '精简' : badge === 'exclusive' ? '专属' : '强化'}</span>`)
     .join('');
   const baseScore = options.def.effects.find((effect) => effect.kind === 'score')?.amount ?? 0;
-  let bodyText = highlightKeywords(costText(options.def) + view.text);
+  let bodyText = highlightKeywords(view.text);
   if (options.currentScore !== null && options.currentScore !== undefined && options.currentScore > baseScore) {
     bodyText = bodyText.replace(
       `<span class="card-num">+${baseScore}</span>`,

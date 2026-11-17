@@ -15,6 +15,7 @@ export type BandId = 'b1' | 'b2' | 'b3' | 'b4' | 'b5' | 'b6' | 'b7';
 export type Condition =
   | { kind: 'cardsPlayedAtLeast'; count: number }
   | { kind: 'cardsPlayedParity'; parity: 'even' | 'odd' }
+  | { kind: 'notFirst' }
   | { kind: 'colorPlayed'; color: Color }
   /** 本回合某颜色的出牌张数达到 count。 */
   | { kind: 'colorPlayedAtLeast'; color: Color; count: number }
@@ -83,13 +84,15 @@ export type CardEffect =
   /** 将抽牌堆顶 count 张埋入后台底部。 */
   | { kind: 'buryTop'; count: number; when?: Condition }
   /** 本次演奏 + (指定站位角色基础分 × factor)。 */
-  | { kind: 'scorePerCharacterBase'; pos: number; factor: number; when?: Condition }
+  | { kind: 'scorePerCharacterBase'; pos?: number; target?: 'self' | 'leftOfOwner' | 'rightOfOwner'; factor: number; when?: Condition }
   /** 本场战斗中所有同名牌的固定分永久 +amount。 */
   | { kind: 'growAllCopies'; amount: number; when?: Condition }
   /** 永久提高本场战斗中刚打出的这张牌的固定分。 */
   | { kind: 'growPlayedCardScore'; amount: number; when?: Condition }
   /** 永久提高本场战斗中一张手牌的固定分（自动选最左侧合法牌）。 */
   | { kind: 'growHandCardScore'; amount: number; color?: Color; when?: Condition }
+  /** 手牌中所有指定颜色的牌本战 +amount。 */
+  | { kind: 'growHandColorScore'; amount: number; color: Color; when?: Condition }
   /** 把弃牌堆顶 count 张放回抽牌堆顶。 */
   | { kind: 'discardToDrawTop'; count: number; when?: Condition }
   /** 后台每有 1 张牌，本次演奏 +amount（最多 cap）。 */
@@ -109,7 +112,7 @@ export type CardEffect =
   /** 左右相邻角色本场战斗基础分 +amount。 */
   | { kind: 'growAdjacentScore'; amount: number; when?: Condition }
   /** 若抽牌堆顶为指定颜色，自动免费打出它。 */
-  | { kind: 'autoPlayTopIfColor'; color: Color; score?: number; when?: Condition };
+  | { kind: 'autoPlayTopIfColor'; color?: Color; score?: number; when?: Condition };
 
 /** 打出费用。移入后台是"移动"，不是消耗。 */
 export type BackstagePick = 'top' | 'bottom' | 'random' | 'choose';

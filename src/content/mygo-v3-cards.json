@@ -8,7 +8,7 @@
       "kind": "none"
     },
     "effects": [],
-    "text": "投入后台顶。后台支援：每回合首次弃牌后，基础倍率 +0.25。",
+    "text": "放入后台顶。后台支援：每回合首次弃牌后，基础倍率 +0.25。",
     "deployToBackstage": true,
     "equip": {
       "trigger": "discard",
@@ -46,7 +46,7 @@
         "count": 2
       }
     ],
-    "text": "弃置 1 张其他手牌，本次演奏 +6 固定分并生成 2 张【鹅卵石】。",
+    "text": "弃置 1 张其他手牌，+6 固定分并生成 2 张【鹅卵石】。",
     "ownerId": "b5-a"
   },
   {
@@ -55,15 +55,12 @@
     "color": "yellow",
     "rarity": "uncommon",
     "cost": {
-      "kind": "none"
+      "kind": "discardBackstage",
+      "count": 1,
+      "position": "top"
     },
-    "effects": [
-      {
-        "kind": "releaseBackstage",
-        "count": 1
-      }
-    ],
-    "text": "解放后台 1 张牌并投入后台顶。后台支援：每次结算时手牌每有 1 张【保留】牌 +4 固定分，最多 +16。",
+    "effects": [],
+    "text": "弃置后台顶 1 张并放入后台顶。后台支援：每次结算手牌每有 1 张【保留】牌 +4 固定分，最多 +16。",
     "deployToBackstage": true,
     "equip": {
       "trigger": "settle",
@@ -119,7 +116,7 @@
         "count": 2
       }
     ],
-    "text": "弃置 2 张手牌，投入后台顶（倒计时 3）。回合末或有牌离开后台时倒计时 -1；归零消耗此牌，独立倍率 ×1.6 并投入 2 张【创可贴】。",
+    "text": "弃置 2 张手牌，放入后台顶（状态·倒计时 3）。回合末或有牌离后台时 -1；归零消耗，独立倍率 ×1.6 并生成 2 张【创可贴】放入后台。",
     "deployToBackstage": true,
     "statusCard": true,
     "countdown": 3,
@@ -150,10 +147,6 @@
     "exhaust": true,
     "effects": [
       {
-        "kind": "releaseBackstage",
-        "count": 1
-      },
-      {
         "kind": "discardAllOf",
         "cardId": "card-v3-pebble",
         "baseScore": 20,
@@ -161,7 +154,7 @@
         "multPer": 0.3
       }
     ],
-    "text": "保留。消耗。解放后台 1 张牌并弃置全部【鹅卵石】，本次演奏 +(20 + 所弃数量×20) 固定分，每弃 1 张基础倍率 +0.3。",
+    "text": "保留。消耗。弃置后台自选 1 张并弃全部【鹅卵石】，+(20 + 所弃数量×20) 固定分且每弃 1 张基础倍率 +0.3。",
     "ownerId": "b5-a"
   },
   {
@@ -177,19 +170,23 @@
     "effects": [
       {
         "kind": "growCharacterScore",
-        "amount": 4,
+        "amount": 5,
         "target": "pos3"
       },
       {
         "kind": "baseMult",
-        "amount": 0.25,
+        "amount": 0.35
+      },
+      {
+        "kind": "baseMult",
+        "amount": 0.2,
         "when": {
           "kind": "positionIs",
           "pos": 2
         }
       }
     ],
-    "text": "使 3 号位角色本场战斗基础分 +4。若千早爱音处于 3 号位，本次演奏基础倍率 +0.25。",
+    "text": "弃置后台顶 1 张；基础倍率 +0.35，3 号位角色本战基础分 +5（爱音在 3 号位改为基础倍率 +0.55）。",
     "ownerId": "b5-b"
   },
   {
@@ -207,10 +204,13 @@
       },
       {
         "kind": "discard",
-        "count": 1
+        "count": 1,
+        "when": {
+          "kind": "notFirst"
+        }
       }
     ],
-    "text": "抽取 2 张牌，然后弃置 1 张手牌。",
+    "text": "抽 2，弃置 1 张手牌（若为本回合第 1 张牌则不弃）。",
     "ownerId": "b5-b"
   },
   {
@@ -225,29 +225,29 @@
     },
     "effects": [
       {
-        "kind": "releaseBackstage",
-        "count": 1
-      },
-      {
-        "kind": "growCharacterScore",
-        "amount": 4,
-        "target": "pos1"
-      },
-      {
-        "kind": "growCharacterScore",
-        "amount": 4,
-        "target": "pos5"
+        "kind": "baseMult",
+        "amount": 0.45
       },
       {
         "kind": "baseMult",
-        "amount": 0.35,
+        "amount": 0.25,
         "when": {
           "kind": "positionIs",
           "pos": 2
         }
+      },
+      {
+        "kind": "growCharacterScore",
+        "amount": 5,
+        "target": "pos2"
+      },
+      {
+        "kind": "growCharacterScore",
+        "amount": 5,
+        "target": "pos4"
       }
     ],
-    "text": "解放后台 1 张牌，使 1 号位与 5 号位角色本场战斗基础分 +4；爱音在 3 号位时倍率 +0.35。",
+    "text": "弃置后台随机 1 张；基础倍率 +0.45，2、4 号位角色本战基础分 +5（爱音在 3 号位改为基础倍率 +0.7）。",
     "ownerId": "b5-b"
   },
   {
@@ -269,10 +269,14 @@
       },
       {
         "kind": "growPlayedCardScore",
-        "amount": 5
+        "amount": 5,
+        "when": {
+          "kind": "cardsPlayedAtLeast",
+          "count": 1
+        }
       }
     ],
-    "text": "弃置 1 张其他手牌，本次演奏 +12 固定分；本战此牌固定分 +5。",
+    "text": "弃置 1 张其他手牌，+12 固定分；若为本回合第 1 张牌，本战此牌 +5 固定分。",
     "ownerId": "b5-b"
   },
   {
@@ -285,7 +289,7 @@
     },
     "effects": [],
     "deployToBackstage": true,
-    "text": "投入后台顶。后台支援：每次结算使 3 号位角色本场战斗基础分 +3、基础倍率 +0.15。",
+    "text": "放入后台顶。后台支援：每次结算使 3 号位角色本战基础分 +3、基础倍率 +0.15。",
     "equip": {
       "trigger": "settle",
       "effects": [
@@ -325,7 +329,7 @@
         "target": "pos3"
       }
     ],
-    "text": "消耗。解放后台 2 张牌，本次演奏独立倍率 ×1.35，并使 3 号位角色基础分 +12。",
+    "text": "消耗。弃置后台自选 2 张；若爱音处于 3 号位，独立倍率 ×1.35 并使她本战基础分 +12。",
     "ownerId": "b5-b"
   },
   {
@@ -357,7 +361,7 @@
         "anchorId": "b5-c"
       }
     ],
-    "text": "抽 2 张，选 1 张手牌埋入后台底部。若后台已有至少 2 张牌，使基础分最低的队友 +3。",
+    "text": "抽 2，将 1 张手牌放入后台底。若后台 ≥ 2 张，素世右侧邻座本战基础分 +3。",
     "ownerId": "b5-c"
   },
   {
@@ -403,7 +407,7 @@
         "bonusIfRed": 8
       }
     ],
-    "text": "弃置后台顶部 1 张，取回后台底部 1 张牌；若为红牌，本战 +8 固定分。",
+    "text": "弃置后台顶 1 张，取回后台底 1 张；若为红牌，本战 +8 固定分。",
     "ownerId": "b5-c"
   },
   {
@@ -429,7 +433,7 @@
         }
       }
     ],
-    "text": "弃置后台底部 1 张；+20 固定分（若本次成功解放，额外 +16）。",
+    "text": "弃置后台底 1 张；+20 固定分（若本回合此前已有牌离后台，额外 +16）。",
     "ownerId": "b5-c"
   },
   {
@@ -458,7 +462,7 @@
         "target": "self"
       }
     ],
-    "text": "保留。消耗。将至多 2 张手牌埋入后台底部，抽 2 张，素世基础分 +6。",
+    "text": "保留。消耗。将至多 2 张手牌放入后台底，每张抽 1 且素世本战基础分 +6。",
     "ownerId": "b5-c"
   },
   {
@@ -479,12 +483,12 @@
       },
       {
         "kind": "scorePerCharacterBase",
-        "pos": 2,
         "factor": 2,
-        "count": 1
+        "count": 1,
+        "target": "self"
       }
     ],
-    "text": "消耗。消耗后台底部 1 张，+(20 + X) 固定分。（X = 素世基础分 × 2）",
+    "text": "消耗。消耗后台底 1 张；+(20 + X) 固定分。（X = 素世基础分 × 2）",
     "ownerId": "b5-c"
   },
   {
@@ -513,7 +517,7 @@
         }
       }
     ],
-    "text": "弃置 1 张其他手牌，+12 固定分；若这是本回合第偶数张牌，抽 1。",
+    "text": "弃置 1 张其他手牌，+12 固定分；若为本回合第偶数张牌，抽 1。",
     "ownerId": "b5-d"
   },
   {
@@ -526,7 +530,7 @@
     },
     "effects": [],
     "deployToBackstage": true,
-    "text": "放入后台顶。后台支援：每回合第 3 张牌使本次演奏基础倍率 +0.3。",
+    "text": "放入后台顶。后台支援：每回合第 3 张牌使基础倍率 +0.3。",
     "equip": {
       "trigger": "thirdCard",
       "effects": [
@@ -546,13 +550,11 @@
     "color": "red",
     "rarity": "uncommon",
     "cost": {
-      "kind": "none"
+      "kind": "discardBackstage",
+      "count": 1,
+      "position": "random"
     },
     "effects": [
-      {
-        "kind": "releaseBackstage",
-        "count": 1
-      },
       {
         "kind": "score",
         "amount": 16
@@ -596,13 +598,11 @@
     "color": "blue",
     "rarity": "uncommon",
     "cost": {
-      "kind": "none"
+      "kind": "discardBackstage",
+      "count": 1,
+      "position": "top"
     },
     "effects": [
-      {
-        "kind": "releaseBackstage",
-        "count": 1
-      },
       {
         "kind": "score",
         "amount": 10
@@ -614,7 +614,7 @@
         "anchorId": "b5-d"
       }
     ],
-    "text": "解放后台 1 张牌，本次演奏 +10 固定分，使基础分最低的队友本场 +8。",
+    "text": "弃置后台顶 1 张；+10 固定分，使立希左侧邻座本战基础分 +8。",
     "ownerId": "b5-d"
   },
   {
@@ -636,9 +636,9 @@
       },
       {
         "kind": "scorePerCharacterBase",
-        "pos": 3,
         "factor": 2,
-        "count": 1
+        "count": 1,
+        "target": "self"
       },
       {
         "kind": "mult",
@@ -670,7 +670,7 @@
         }
       }
     ],
-    "text": "保留。消耗。弃置后台自选 2 张；+(24 + 立希基础分×2)，第 3 或 6 张时独立倍率 ×1.5。",
+    "text": "保留。消耗。弃置后台自选 2 张；+(24 + X) 固定分，第 3 或 6 张时独立倍率 ×1.5。（X = 立希基础分 × 2）",
     "ownerId": "b5-d"
   },
   {
@@ -716,7 +716,7 @@
         "count": 1
       }
     ],
-    "text": "消耗。解放后台 2 张牌，全队本战基础分 +5；本回合每打出偶数位牌额外 +14 固定分且基础倍率 +0.2。",
+    "text": "消耗。弃置后台顶 2 张；全队本战基础分 +5，本回合每打出偶数位牌 +14 固定分且基础倍率 +0.2。",
     "ownerId": "b5-d"
   },
   {
@@ -782,8 +782,7 @@
         "amount": 16
       },
       {
-        "kind": "autoPlayTopIfColor",
-        "color": "red"
+        "kind": "autoPlayTopIfColor"
       },
       {
         "kind": "growCharacterScore",
@@ -801,7 +800,8 @@
     "rarity": "uncommon",
     "cost": {
       "kind": "discardBackstage",
-      "count": 1
+      "count": 1,
+      "position": "top"
     },
     "effects": [
       {
@@ -810,12 +810,12 @@
         "count": 2
       },
       {
-        "kind": "growHandCardScore",
+        "kind": "growHandColorScore",
         "amount": 5,
         "color": "red"
       }
     ],
-    "text": "弃置后台顶部 1 张；生成 2 张【抹茶芭菲】，使手牌中 1 张红牌本战固定分 +5。",
+    "text": "弃置后台顶 1 张；生成 2 张【抹茶芭菲】，手牌全部红牌本战 +5 固定分。",
     "ownerId": "b5-e"
   },
   {
@@ -825,7 +825,8 @@
     "rarity": "rare",
     "cost": {
       "kind": "discardBackstage",
-      "count": 2
+      "count": 2,
+      "position": "choose"
     },
     "retain": true,
     "exhaust": true,
@@ -839,7 +840,7 @@
         "amount": 30
       }
     ],
-    "text": "保留。消耗。弃置后台自选 2 张；依次直接打出抽牌堆顶 3 张牌；本次演奏 +30 固定分。",
+    "text": "保留。消耗。弃置后台自选 2 张；依次直接打出抽牌堆顶 3 张牌，+30 固定分。",
     "ownerId": "b5-e"
   },
   {
@@ -849,7 +850,8 @@
     "rarity": "rare",
     "cost": {
       "kind": "discardBackstage",
-      "count": 2
+      "count": 2,
+      "position": "choose"
     },
     "retain": true,
     "exhaust": true,
@@ -869,7 +871,7 @@
         "amount": 1.4
       }
     ],
-    "text": "保留。消耗。弃置后台自选 2 张；+(26 + 抽牌堆红牌数×5) 固定分，独立倍率 ×1.4。",
+    "text": "保留。消耗。弃置后台自选 2 张；+(26 + X) 固定分，独立倍率 ×1.4。（X = 抽牌堆红牌数 × 5）",
     "ownerId": "b5-e"
   }
 ]

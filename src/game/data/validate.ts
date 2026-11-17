@@ -45,6 +45,7 @@ const EFFECT_KINDS = new Set([
   'growCharacterScore',
   'growPlayedCardScore',
   'growHandCardScore',
+  'growHandColorScore',
   'discardToDrawTop',
   'scorePerBackstage',
   'nextTurnDraw',
@@ -117,6 +118,8 @@ function checkCondition(condition: Condition, path: string, issues: ValidationIs
       }
       break;
     case 'backstageHasAllColors':
+      break;
+    case 'notFirst':
       break;
     case 'previousColorDifferent':
       break;
@@ -256,7 +259,7 @@ function checkEffects(effects: unknown, path: string, issues: ValidationIssue[])
     } else if (
       item.kind === 'growCharacterScore' ||
       item.kind === 'growPlayedCardScore' ||
-      item.kind === 'growHandCardScore'
+      item.kind === 'growHandCardScore' || item.kind === 'growHandColorScore'
     ) {
       if (!isInt(item.amount) || item.amount < 1) {
         issues.push({
@@ -313,7 +316,7 @@ function checkEffects(effects: unknown, path: string, issues: ValidationIssue[])
         });
       }
     } else if (item.kind === 'autoPlayTopIfColor') {
-      if (!COLORS.has(item.color)) {
+      if (item.color !== undefined && !COLORS.has(item.color)) {
         issues.push({ level: 'error', code: 'effect/color', message: `${path}[${index}] 颜色非法` });
       }
     } else if (item.kind === 'discardAllOf') {

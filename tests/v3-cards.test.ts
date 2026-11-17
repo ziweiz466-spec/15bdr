@@ -147,7 +147,7 @@ describe('V3 卡牌效果', () => {
     expect(playCard(state, 'poem', { backstageCostUids: ['bg2'] }).ok).toBe(true);
     expect(state.discard.some((card) => card.uid === 'bg2')).toBe(true);
     expect(state.backstage.some((card) => card.uid === 'bg1')).toBe(true);
-    expect(state.hand.some((card) => card.uid === 'bg3')).toBe(true);
+    expect(state.backstage.some((card) => card.uid === 'bg3')).toBe(true);
   });
 
   it('气势合并为唯一后台状态卡', () => {
