@@ -2893,6 +2893,10 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
   animation: condition-sheen 1.9s linear infinite;
   mix-blend-mode: screen;
 }
+.stage-member-card.condition-glow {
+  border-color: rgba(255, 226, 150, .72);
+  box-shadow: 0 0 0 1px rgba(255, 226, 150, .35), 0 0 18px rgba(255, 214, 120, .22);
+}
 @keyframes condition-sheen {
   from { background-position: 180% 0; }
   to { background-position: -80% 0; }

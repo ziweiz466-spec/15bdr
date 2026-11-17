@@ -2219,6 +2219,37 @@ export function cardConditionGlow(state: CombatState, def: CardDef, ownerId?: st
   return hit;
 }
 
+export function characterConditionGlow(state: CombatState, charId: string, index: number): boolean {
+  if (state.phase !== 'player') return false;
+  if ((state.levels[charId] ?? 0) < 1) return false;
+  const c = getCharacter(charId);
+  const remaining = (passiveId: string): number => {
+    const passive = passiveOf(state, c).find((item) => item.id === passiveId);
+    if (!passive) return 0;
+    if (passive.maxPerTurn) return Math.max(0, passive.maxPerTurn - (state.triggerCounts?.[passive.id] ?? 0));
+    if (passive.oncePerTurn) return state.onceFlags[passive.id] ? 0 : 1;
+    return Number.POSITIVE_INFINITY;
+  };
+  if (charId === 'b5-a') {
+    return remaining('passive-b5-a-discard') > 0
+      && state.hand.some((item) => item.cardId === 'card-v3-pebble');
+  }
+  if (charId === 'b5-b') return index === 2;
+  if (charId === 'b5-c') {
+    return (state.levels[charId] ?? 0) >= 3 && normalBackstage(state).length >= 3;
+  }
+  if (charId === 'b5-d') {
+    return state.stats.cardsPlayed === 2 && remaining('passive-b5-d-lv1') > 0;
+  }
+  if (charId === 'b5-e') {
+    return remaining('passive-b5-e-lv1') > 0
+      && state.hand.some((item) => getCard(item.cardId).color === 'red');
+  }
+  return false;
+}
+
+
+
 export function previewScore(state: CombatState): {
   total: number;
   base: number;

@@ -3,7 +3,7 @@
  * 布局参考 docs/UI_DESIGN.md。
  */
 import { content } from '../content';
-import { cardConditionGlow, earlyWinBonus, endTurn, playBlockReason, playCard, previewScore, resolvePendingDiscard, resolvePendingMove, resolvePendingRecover } from '../game/combat/engine';
+import { cardConditionGlow, characterConditionGlow, earlyWinBonus, endTurn, playBlockReason, playCard, previewScore, resolvePendingDiscard, resolvePendingMove, resolvePendingRecover } from '../game/combat/engine';
 import { combatCardView, deckCardView, fixedScoreOf, pendingScore } from '../game/cards/view';
 import { createCardInstanceEl } from './components/card-instance';
 import { createStageMemberEl } from './components/stage-member';
@@ -2097,21 +2097,6 @@ function renderShop(): void {
   root.append(screen);
 }
 
-function roleConditionActive(state: CombatState, charId: string, index: number): boolean {
-  if ((state.levels[charId] ?? 0) < 1) return false;
-  if (charId === 'b5-a') return state.hand.some((item) => item.cardId === 'card-v3-pebble');
-  if (charId === 'b5-b') return index === 2;
-  if (charId === 'b5-c') {
-    return state.backstage.filter((item) => {
-      const def = card(item.cardId);
-      return !def.statusCard && !def.statusMorale;
-    }).length >= 3;
-  }
-  if (charId === 'b5-d') return state.stats.cardsPlayed >= 2;
-  if (charId === 'b5-e') return !state.ranaTopPlayed;
-  return false;
-}
-
 function renderBattle(): void {
   document.querySelectorAll('.drag-ghost').forEach((node) => node.remove());
   const state = combat;
@@ -2277,7 +2262,7 @@ function renderBattle(): void {
       },
       chars.indexOf(c),
     );
-    if (roleConditionActive(state, c.id, chars.indexOf(c))) member.classList.add('condition-glow');
+    if (characterConditionGlow(state, c.id, chars.indexOf(c))) member.classList.add('condition-glow');
     stage.append(member);
   }
 
@@ -3591,9 +3576,10 @@ function animateTurnSettlement(breakdown: ScoreBreakdown, beforeTotal: number, d
         passiveFired ? `<span>${combat ? passiveTextOf(combat, ch) : ch.passive.text}</span>` : ''
       }`;
       cardNode.append(tip);
-      if (entry.characterId === 'b5-b') {
-        flashNeighbor(index - 1, 2);
-        flashNeighbor(index + 1, 2);
+      if (entry.characterId === 'b5-b' && index === 2 && (combat?.levels['b5-b'] ?? 0) >= 1) {
+        const bonus = (combat?.levels['b5-b'] ?? 0) >= 3 ? 4 : 2;
+        flashNeighbor(index - 1, bonus);
+        flashNeighbor(index + 1, bonus);
       }
     }
     later(() => runCharacters(index + 1), step);
