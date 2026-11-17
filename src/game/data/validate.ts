@@ -61,6 +61,22 @@ const EFFECT_KINDS = new Set([
   'growAllCopies',
   'growAdjacentScore',
   'autoPlayTopIfColor',
+  'enterSolo',
+  'exitSolo',
+  'lowerBaseScore',
+  'growBaseScore',
+  'stealBaseScore',
+  'exhaustBackstageAll',
+  'discardHandAllScore',
+  'moveNonRedToBackstageBottom',
+  'scorePerColorPlayed',
+  'scorePerExhausted',
+  'scorePerNonRedPlayed',
+  'scorePerAdjacentBase',
+  'redCardFlatBonus',
+  'grantAllColor',
+  'copyHandCard',
+  'drawUntil',
 ]);
 
 const PASSIVE_TRIGGERS = new Set([
@@ -76,6 +92,11 @@ const PASSIVE_TRIGGERS = new Set([
   'firstCardNotOfColorPlayed',
   'thirdCardPlayed',
   'onScoreSettlement',
+  'onBaseScoreLowered',
+  'onCardExhausted',
+  'onHandAtMost',
+  'onConsecutiveRed',
+  'onColorSwitch',
 ]);
 
 function isInt(value: unknown): value is number {
@@ -157,6 +178,32 @@ function checkCondition(condition: Condition, path: string, issues: ValidationIs
       break;
     case 'movedToBackstageThisPlay':
     case 'releasedThisPlay':
+      break;
+    case 'solo':
+    case 'highestBaseScore':
+    case 'backstageEmpty':
+    case 'backstageFull':
+    case 'baseLoweredThisTurn':
+    case 'copiedThisTurn':
+      break;
+    case 'exhaustedAtLeast':
+    case 'handRedAtLeast':
+      if (!isInt(condition.count) || condition.count < 1) {
+        issues.push({ level: 'error', code: 'condition/count', message: `${path} 的 count 必须是 ≥1 的整数` });
+      }
+      break;
+    case 'targetBaseAtLeast':
+      if (!isInt(condition.amount) || condition.amount < 0) {
+        issues.push({ level: 'error', code: 'condition/amount', message: `${path} 的 amount 必须是 ≥0 的整数` });
+      }
+      break;
+    case 'othersBaseAtLeast':
+      if (!isInt(condition.count) || condition.count < 1) {
+        issues.push({ level: 'error', code: 'condition/count', message: `${path} 的 count 必须是 ≥1 的整数` });
+      }
+      if (!isInt(condition.amount) || condition.amount < 0) {
+        issues.push({ level: 'error', code: 'condition/amount', message: `${path} 的 amount 必须是 ≥0 的整数` });
+      }
       break;
     case 'not':
       checkCondition(condition.of, `${path}.of`, issues);

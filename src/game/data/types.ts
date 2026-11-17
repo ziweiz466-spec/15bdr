@@ -9,13 +9,23 @@ export type Color = 'red' | 'yellow' | 'blue';
 /** 卡牌颜色；无色牌不进入正常构筑的颜色统计。 */
 export type CardColor = Color | 'colorless';
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'legendary';
-export type BandId = 'b1' | 'b2' | 'b3' | 'b4' | 'b5' | 'b6' | 'b7';
+export type BandId = 'b1' | 'b2' | 'b3' | 'b4' | 'b5' | 'b6' | 'b7' | 'b8';
 
 /** 战斗内条件。所有条件只读当前回合的战斗状态。 */
 export type Condition =
   | { kind: 'cardsPlayedAtLeast'; count: number }
   | { kind: 'cardsPlayedParity'; parity: 'even' | 'odd' }
   | { kind: 'notFirst' }
+  | { kind: 'solo' }
+  | { kind: 'highestBaseScore' }
+  | { kind: 'backstageEmpty' }
+  | { kind: 'backstageFull' }
+  | { kind: 'exhaustedAtLeast'; count: number }
+  | { kind: 'handRedAtLeast'; count: number }
+  | { kind: 'baseLoweredThisTurn' }
+  | { kind: 'copiedThisTurn' }
+  | { kind: 'targetBaseAtLeast'; target: 'leftOfOwner' | 'rightOfOwner'; amount: number }
+  | { kind: 'othersBaseAtLeast'; amount: number; count: number }
   | { kind: 'colorPlayed'; color: Color }
   /** 本回合某颜色的出牌张数达到 count。 */
   | { kind: 'colorPlayedAtLeast'; color: Color; count: number }
@@ -112,7 +122,23 @@ export type CardEffect =
   /** 左右相邻角色本场战斗基础分 +amount。 */
   | { kind: 'growAdjacentScore'; amount: number; when?: Condition }
   /** 若抽牌堆顶为指定颜色，自动免费打出它。 */
-  | { kind: 'autoPlayTopIfColor'; color?: Color; score?: number; when?: Condition };
+  | { kind: 'autoPlayTopIfColor'; color?: Color; score?: number; when?: Condition }
+  | { kind: 'enterSolo'; when?: Condition }
+  | { kind: 'exitSolo'; when?: Condition }
+  | { kind: 'lowerBaseScore'; amount: number; target?: 'self' | 'leftOfOwner' | 'rightOfOwner' | 'allOthers'; when?: Condition }
+  | { kind: 'growBaseScore'; amount: number; target?: 'self' | 'leftOfOwner' | 'rightOfOwner' | 'all' | 'allOthers'; when?: Condition }
+  | { kind: 'stealBaseScore'; target: 'allOthers'; when?: Condition }
+  | { kind: 'exhaustBackstageAll'; max: number; scorePer?: number; drawPer?: number; moralePer?: number; when?: Condition }
+  | { kind: 'discardHandAllScore'; base?: number; scorePer?: number; moralePer?: number; when?: Condition }
+  | { kind: 'moveNonRedToBackstageBottom'; count: number; when?: Condition }
+  | { kind: 'scorePerColorPlayed'; amount: number; cap?: number; when?: Condition }
+  | { kind: 'scorePerExhausted'; amount: number; cap?: number; when?: Condition }
+  | { kind: 'scorePerNonRedPlayed'; amount: number; cap?: number; when?: Condition }
+  | { kind: 'scorePerAdjacentBase'; factor: number; when?: Condition }
+  | { kind: 'redCardFlatBonus'; amount: number; when?: Condition }
+  | { kind: 'grantAllColor'; count?: number; when?: Condition }
+  | { kind: 'copyHandCard'; count?: number; exhaustCopy?: boolean; when?: Condition }
+  | { kind: 'drawUntil'; count: number; when?: Condition };
 
 /** 打出费用。移入后台是"移动"，不是消耗。 */
 export type BackstagePick = 'top' | 'bottom' | 'random' | 'choose';
@@ -137,6 +163,11 @@ export type PassiveTrigger =
   | 'firstMultiplierGain'
   | 'firstCardNotOfColorPlayed'
   | 'thirdCardPlayed'
+  | 'onBaseScoreLowered'
+  | 'onCardExhausted'
+  | 'onHandAtMost'
+  | 'onConsecutiveRed'
+  | 'onColorSwitch'
   | 'onScoreSettlement';
 
 export type PassiveDef = {
@@ -172,6 +203,8 @@ export type CardDef = {
   effects: CardEffect[];
   /** 面向玩家的中文说明。 */
   text: string;
+  /** 额外打出条件；不满足时不可打出。 */
+  requires?: Condition;
   /** 战斗奖励池；初始卡不填。 */
   rewardPool?: 'common' | 'rare' | 'legendary';
   /** 关键词：保留，回合结束不自动弃置。 */

@@ -168,6 +168,16 @@ export function createCombat(config: CombatConfig): CombatState {
     lastBreakdown: null,
     gold: 0,
     morale: 0,
+    solo: false,
+    soloTurn: 0,
+    consecutiveRed: 0,
+    allColorUids: [],
+    copiedThisTurn: 0,
+    retrievedThisTurn: 0,
+    baseLoweredThisTurn: 0,
+    exhaustedThisTurn: 0,
+    colorChangedThisTurn: 0,
+    redCardFlatBonus: 0,
     cardIdBonus: {},
     lastReward: null,
   };
@@ -559,6 +569,39 @@ function checkCondition(state: CombatState, condition: Condition, local: LocalCo
       return local.released;
     case 'notFirst':
       return state.stats.cardsPlayed > 1;
+    case 'solo':
+      return Boolean(state.solo);
+    case 'highestBaseScore': {
+      const chars = combatCharacters(state);
+      const owner = chars.find((char) => char.id === local.ownerId);
+      if (!owner) return false;
+      const score = (char: typeof owner) => char.baseScore + (state.heroBonus[char.id] ?? 0);
+      return chars.every((char) => char.id === owner.id || score(char) <= score(owner));
+    }
+    case 'backstageEmpty':
+      return normalBackstage(state).length === 0;
+    case 'backstageFull':
+      return state.backstage.length >= state.backstageCap;
+    case 'exhaustedAtLeast':
+      return state.exhaust.length >= condition.count;
+    case 'handRedAtLeast':
+      return state.hand.filter((card) => getCard(card.cardId).color === 'red').length >= condition.count;
+    case 'baseLoweredThisTurn':
+      return (state.baseLoweredThisTurn ?? 0) > 0;
+    case 'copiedThisTurn':
+      return (state.copiedThisTurn ?? 0) > 0;
+    case 'targetBaseAtLeast': {
+      const chars = combatCharacters(state);
+      const index = chars.findIndex((char) => char.id === local.ownerId);
+      const target = chars[index + (condition.target === 'leftOfOwner' ? -1 : 1)];
+      return Boolean(target && target.baseScore + (state.heroBonus[target.id] ?? 0) >= condition.amount);
+    }
+    case 'othersBaseAtLeast': {
+      const chars = combatCharacters(state);
+      return chars.filter(
+        (char) => char.id !== local.ownerId && char.baseScore + (state.heroBonus[char.id] ?? 0) >= condition.amount,
+      ).length >= condition.count;
+    }
     case 'previousColorDifferent': {
       const current = local.played ? getCard(local.played.cardId).color : null;
       return Boolean(current && local.previousColor && current !== local.previousColor);
@@ -1205,6 +1248,167 @@ function applyEffects(
         }
         break;
       }
+      case 'enterSolo':
+        state.solo = true;
+        state.soloTurn = state.turn;
+        log(state, '进入独奏态。');
+        break;
+      case 'exitSolo':
+        state.solo = false;
+        log(state, '退出独奏态。');
+        break;
+      case 'lowerBaseScore': {
+        const chars = combatCharacters(state);
+        const index = chars.findIndex((char) => char.id === local.ownerId);
+        const targets =
+          effect.target === 'allOthers'
+            ? chars.filter((char) => char.id !== local.ownerId)
+            : effect.target === 'leftOfOwner'
+              ? [chars[index - 1]].filter((char): char is CharacterDef => Boolean(char))
+              : effect.target === 'rightOfOwner'
+                ? [chars[index + 1]].filter((char): char is CharacterDef => Boolean(char))
+                : [chars[index]].filter((char): char is CharacterDef => Boolean(char));
+        for (const char of targets) {
+          const current = char.baseScore + (state.heroBonus[char.id] ?? 0);
+          const loss = Math.min(effect.amount, Math.max(0, current));
+          state.heroBonus[char.id] = (state.heroBonus[char.id] ?? 0) - loss;
+          if (loss > 0) state.baseLoweredThisTurn = (state.baseLoweredThisTurn ?? 0) + 1;
+        }
+        if (targets.length > 0) dispatch(state, 'baseLowered', {});
+        break;
+      }
+      case 'growBaseScore': {
+        const chars = combatCharacters(state);
+        const index = chars.findIndex((char) => char.id === local.ownerId);
+        const targets =
+          effect.target === 'all'
+            ? chars
+            : effect.target === 'allOthers'
+              ? chars.filter((char) => char.id !== local.ownerId)
+              : effect.target === 'leftOfOwner'
+                ? [chars[index - 1]].filter((char): char is CharacterDef => Boolean(char))
+                : effect.target === 'rightOfOwner'
+                  ? [chars[index + 1]].filter((char): char is CharacterDef => Boolean(char))
+                  : [chars[index]].filter((char): char is CharacterDef => Boolean(char));
+        for (const char of targets) {
+          state.heroBonus[char.id] = (state.heroBonus[char.id] ?? 0) + effect.amount;
+        }
+        break;
+      }
+      case 'stealBaseScore': {
+        const chars = combatCharacters(state);
+        const owner = chars.find((char) => char.id === local.ownerId);
+        if (owner) {
+          let stolen = 0;
+          for (const char of chars) {
+            if (char.id === owner.id) continue;
+            const current = char.baseScore + (state.heroBonus[char.id] ?? 0);
+            const loss = Math.floor(current / 2);
+            state.heroBonus[char.id] = (state.heroBonus[char.id] ?? 0) - loss;
+            stolen += loss;
+          }
+          state.heroBonus[owner.id] = (state.heroBonus[owner.id] ?? 0) + stolen;
+          if (stolen > 0) {
+            state.baseLoweredThisTurn = (state.baseLoweredThisTurn ?? 0) + 1;
+            dispatch(state, 'baseLowered', {});
+          }
+        }
+        break;
+      }
+      case 'exhaustBackstageAll': {
+        const pool = normalBackstage(state).slice(-effect.max);
+        let count = 0;
+        for (const card of [...pool]) {
+          if (exhaustCard(state, card.uid)) count++;
+        }
+        if (effect.scorePer) addScore(state, count * effect.scorePer, 'card');
+        if (effect.drawPer && count > 0) drawCards(state, count * effect.drawPer);
+        if (effect.moralePer && count > 0) changeMorale(state, count * effect.moralePer);
+        break;
+      }
+      case 'discardHandAllScore': {
+        const cards = [...state.hand];
+        let count = 0;
+        for (const card of cards) if (discardCard(state, card.uid)) count++;
+        addScore(state, (effect.base ?? 0) + count * (effect.scorePer ?? 0), 'card');
+        if (effect.moralePer) changeMorale(state, count * effect.moralePer);
+        break;
+      }
+      case 'moveNonRedToBackstageBottom': {
+        let done = 0;
+        for (const card of [...state.hand]) {
+          if (done >= effect.count || state.backstage.length >= state.backstageCap) break;
+          if (getCard(card.cardId).color === 'red') continue;
+          if (moveToBackstage(state, card.uid, 'bottom')) done++;
+        }
+        break;
+      }
+      case 'scorePerColorPlayed': {
+        const count = Math.min(effect.cap ?? 99, state.stats.colors.length);
+        addScore(state, count * effect.amount, 'card');
+        break;
+      }
+      case 'scorePerExhausted': {
+        const count = Math.min(effect.cap ?? 99, state.exhaust.length);
+        addScore(state, count * effect.amount, 'card');
+        break;
+      }
+      case 'scorePerNonRedPlayed': {
+        const count = Math.min(
+          effect.cap ?? 99,
+          state.playedThisTurn.filter((item) => item.color !== 'red').length,
+        );
+        addScore(state, count * effect.amount, 'card');
+        break;
+      }
+      case 'scorePerAdjacentBase': {
+        const chars = combatCharacters(state);
+        const index = chars.findIndex((char) => char.id === local.ownerId);
+        const total = [chars[index - 1], chars[index + 1]]
+          .filter((char): char is NonNullable<typeof char> => Boolean(char))
+          .reduce((sum, char) => sum + char.baseScore + (state.heroBonus[char.id] ?? 0), 0);
+        addScore(state, Math.round(total * effect.factor), 'card');
+        break;
+      }
+      case 'redCardFlatBonus':
+        state.redCardFlatBonus = (state.redCardFlatBonus ?? 0) + effect.amount;
+        break;
+      case 'grantAllColor': {
+        const count = effect.count ?? 1;
+        let done = 0;
+        for (const card of state.hand) {
+          if (done >= count) break;
+          if (state.allColorUids?.includes(card.uid)) continue;
+          state.allColorUids = [...(state.allColorUids ?? []), card.uid];
+          done++;
+        }
+        break;
+      }
+      case 'copyHandCard': {
+        const count = effect.count ?? 1;
+        const sourceCard = state.hand.find((card) => card.uid !== state.playingUid);
+        if (!sourceCard) break;
+        for (let i = 0; i < count; i++) {
+          const copy: CardInstance = {
+            uid: `copy-${state.copySeq++}`,
+            cardId: sourceCard.cardId,
+            createdInBattle: true,
+            flags: effect.exhaustCopy === false ? [] : ['exhaust'],
+          };
+          if (state.hand.length < state.handLimit) state.hand.push(copy);
+          else state.discard.push(copy);
+        }
+        state.copiedThisTurn = (state.copiedThisTurn ?? 0) + count;
+        dispatch(state, 'copy', {});
+        break;
+      }
+      case 'drawUntil':
+        while (state.hand.length < effect.count) {
+          const before = state.hand.length;
+          drawCards(state, 1);
+          if (state.hand.length === before) break;
+        }
+        break;
       default:
         break;
     }
@@ -1221,7 +1425,13 @@ type TriggerEvent =
   | 'backstageEntered'
   | 'backstageBottom'
   | 'backstageLeft'
-  | 'multiplierGain';
+  | 'multiplierGain'
+  | 'baseLowered'
+  | 'exhausted'
+  | 'copy'
+  | 'handAtMost'
+  | 'consecutiveRed'
+  | 'colorSwitch';
 
 function passiveMatches(
   passive: PassiveDef,
@@ -1258,6 +1468,16 @@ function passiveMatches(
       return event === 'cardPlayed' && payload.count === 3;
     case 'onScoreSettlement':
       return false;
+    case 'onBaseScoreLowered':
+      return event === 'baseLowered';
+    case 'onCardExhausted':
+      return event === 'exhausted';
+    case 'onHandAtMost':
+      return event === 'handAtMost';
+    case 'onConsecutiveRed':
+      return event === 'consecutiveRed';
+    case 'onColorSwitch':
+      return event === 'colorSwitch';
     default:
       return false;
   }
@@ -1544,6 +1764,15 @@ function startTurn(state: CombatState): void {
   state.bossMultFactor = 1;
   state.events = [];
   state.sourceName = '';
+  state.solo = false;
+  state.soloTurn = state.turn;
+  state.consecutiveRed = 0;
+  state.allColorUids = [];
+  state.copiedThisTurn = 0;
+  state.retrievedThisTurn = 0;
+  state.baseLoweredThisTurn = 0;
+  state.exhaustedThisTurn = 0;
+  state.colorChangedThisTurn = 0;
   const enemyMods = getEnemy(state.enemyId).mods;
   state.handLimit = enemyMods?.handLimit ?? 10;
 
@@ -1837,6 +2066,16 @@ export function playBlockReason(state: CombatState, uid: string): string | null 
       ? null
       : `需要解放后台 ${def.cost.count} 张牌（当前可解放 ${usable} 张）`;
   }
+  if (def.requires) {
+    const local: LocalContext = {
+      moved: false,
+      released: false,
+      played: card,
+      previousColor: state.stats.lastColor,
+      ownerId: def.ownerId,
+    };
+    if (!checkCondition(state, def.requires, local)) return '未满足这张牌的打出条件';
+  }
   return null;
 }
 
@@ -1872,6 +2111,8 @@ export function exhaustCard(state: CombatState, uid: string): boolean {
     const [card] = zone.splice(index, 1);
     if (!card) return false;
     state.exhaust.push(card);
+    state.exhaustedThisTurn = (state.exhaustedThisTurn ?? 0) + 1;
+    dispatch(state, 'exhausted', { cardId: card.cardId });
     emitGameEvent(state, 'exhaust', { cardUid: card.uid, cardId: card.cardId });
     log(state, `「${getCard(card.cardId).name}」被消耗。`);
     return true;
@@ -1968,10 +2209,23 @@ export function playCard(
   if (!card) return { ok: false, error: '手牌中没有这张牌' };
   const def = getCard(card.cardId);
   if (def.color === 'colorless') return { ok: false, error: '这张牌无法打出' };
+  const previousColor = state.stats.lastColor;
+  if (def.requires) {
+    const conditionLocal: LocalContext = {
+      moved: false,
+      released: false,
+      played: card,
+      previousColor,
+      fromTop: options.fromTop,
+      ownerId: def.ownerId,
+    };
+    if (!checkCondition(state, def.requires, conditionLocal)) {
+      return { ok: false, error: '未满足这张牌的打出条件' };
+    }
+  }
 
   if (!canPlay(state, uid)) return { ok: false, error: '费用不足（没有可置入后台的其他手牌）' };
 
-  const previousColor = state.stats.lastColor;
   state.playingUid = uid;
   const local: LocalContext = { moved: false, released: false, played: card, previousColor, fromTop: options.fromTop, ownerId: def.ownerId };
 
@@ -2013,8 +2267,30 @@ export function playCard(
   state.stats.cardsPlayed += 1;
   updateBossFactor(state);
   const color = def.color as Color;
-  state.stats.colorCount[color] += 1;
-  if (!state.stats.colors.includes(color)) state.stats.colors.push(color);
+  const allColor = state.allColorUids?.includes(uid) ?? false;
+  const colorsThisCard: Color[] = allColor ? ['red', 'blue', 'yellow'] : [color];
+  for (const playedColor of colorsThisCard) {
+    state.stats.colorCount[playedColor] += 1;
+    if (!state.stats.colors.includes(playedColor)) state.stats.colors.push(playedColor);
+  }
+  if (color !== 'red' && state.solo) {
+    state.solo = false;
+    log(state, '退出【独奏态】。');
+  }
+  if (color === 'red') {
+    state.consecutiveRed = (state.consecutiveRed ?? 0) + 1;
+    if (state.consecutiveRed === 2) dispatch(state, 'consecutiveRed', { count: 2 });
+  } else {
+    state.consecutiveRed = 0;
+  }
+  if (color === 'red' && (state.redCardFlatBonus ?? 0) > 0) {
+    addScore(state, state.redCardFlatBonus ?? 0, 'card');
+    log(state, `红牌固定分加成 +${state.redCardFlatBonus ?? 0}。`);
+  }
+  if (previousColor && previousColor !== color) {
+    state.colorChangedThisTurn = (state.colorChangedThisTurn ?? 0) + 1;
+    dispatch(state, 'colorSwitch', { previousColor, color });
+  }
   state.stats.lastColor = color;
   state.sourceName = def.name;
   log(state, `打出「${def.name}」。`);
@@ -2119,6 +2395,7 @@ function finishCardPlay(
     present(state, { kind: 'ENEMY_TRIGGER', enemyName: enemyById.get(state.enemyId)?.name ?? '敌人', ruleTitle: '铜头铁臂', detailText: '连续同色，本张固定分归零！' });
     log(state, '同色连击被弹反，本张基础分归零。');
   }
+  if (state.hand.length <= 2) dispatch(state, 'handAtMost', { count: state.hand.length });
   emitGameEvent(state, 'cardPlayed', {
     cardUid: card.uid,
     cardId: def.id,

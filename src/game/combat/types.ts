@@ -254,6 +254,21 @@ export interface CombatState {
   gold: number;
   /** 气势层数：每层使红色牌固定分 +4。 */
   morale: number;
+  /** 是否处于独奏态（后藤一里）。 */
+  solo?: boolean;
+  soloTurn?: number;
+  /** 本回合连续打出的红牌张数。 */
+  consecutiveRed?: number;
+  /** 本回合获得【全色】的手牌 uid。 */
+  allColorUids?: string[];
+  /** 本回合计数。 */
+  copiedThisTurn?: number;
+  retrievedThisTurn?: number;
+  baseLoweredThisTurn?: number;
+  exhaustedThisTurn?: number;
+  colorChangedThisTurn?: number;
+  /** 本场所有红牌固定分加成。 */
+  redCardFlatBonus?: number;
   /** 本场按卡牌 id 累计的固定分成长（所有同名牌生效）。 */
   cardIdBonus: Record<string, number>;
   /** 胜利时的奖励明细；未胜利为 null。 */
