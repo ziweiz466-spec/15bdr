@@ -50,7 +50,10 @@ describe('敌方实时惩罚因子', () => {
     playCard(state, 'b0');
     playCard(state, 'b1');
     playCard(state, 'b2');
+    expect(state.lastBreakdown).toBeNull();
+    expect(state.scoreCard).toBe(24);
     endTurn(state);
+    expect(state.lastBreakdown?.cardPool).toBe(24);
     expect(state.lastBreakdown?.total).toBe(64);
   });
 

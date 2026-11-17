@@ -77,6 +77,8 @@ export interface ScoreBreakdown {
   passiveScore: number;
   penalty: number;
   addPool: number;
+  /** 出牌阶段面板值（不含角色基础分）。 */
+  cardPool: number;
   baseMultiplier: number;
   multipliers: number[];
   /** 敌方实时惩罚因子，默认 1；与 baseMult/indep 相乘。 */

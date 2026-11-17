@@ -1566,6 +1566,7 @@ function settle(state: CombatState): void {
     passiveScore: state.scorePassive,
     penalty: state.scorePenalty,
     addPool,
+    cardPool: Math.max(0, state.scoreCard + state.scorePassive - state.scorePenalty),
     baseMultiplier: state.baseMultiplier,
     multipliers: [...state.multipliers],
     bossMultFactor: state.bossMultFactor,

@@ -884,7 +884,12 @@ try {
     previousBase = base;
   }
   check((await bossPage.locator('#board-mult-score').innerText()).includes('1'), '打满 3 张后倍率应恢复');
+  check((await bossPage.locator('#board-base-score').innerText()).trim() === '24', '出牌阶段基础分只含卡牌与被动');
   await bossPage.screenshot({ path: 'artifacts/ui-v3-boss-factor.png' });
+  await bossPage.getByRole('button', { name: /结束回合/ }).click();
+  await delay(2600);
+  check((await bossPage.locator('#board-base-score').innerText()).trim() === '63', '结算终值应等于逻辑 addPool');
+  check((await bossPage.locator('#board-round-score').innerText()).trim() === '63', '本回合得分应等于逻辑 total');
   await bossCtx.close();
 
   const teioCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });

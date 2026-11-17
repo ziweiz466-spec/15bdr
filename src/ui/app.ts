@@ -3327,7 +3327,8 @@ function animateTurnSettlement(breakdown: ScoreBreakdown, beforeTotal: number, d
     window.setTimeout(() => panel.remove(), 2400);
   }
   const per = breakdown.perCharacter;
-  let poolValue = Number((poolNode?.textContent ?? '0').replace(/[^\d-]/g, '')) || 0;
+  let poolValue = breakdown.cardPool ?? Math.max(0, breakdown.addPool - breakdown.base);
+  if (poolNode) poolNode.textContent = String(poolValue);
   const step = animSpeed === 'turbo' ? 0 : animSpeed === 'fast' ? 110 : 220;
   let finished = false;
   const timers: number[] = [];
