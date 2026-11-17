@@ -74,6 +74,11 @@ describe('V3 MyGO LV1 被动', () => {
     const second = state.lastBreakdown!.perCharacter;
     expect(second.find((entry) => entry.characterId === 'b5-c')!.baseScore).toBe(10);
     expect(second.find((entry) => entry.characterId === 'b5-d')!.baseScore).toBe(14);
+
+    endTurn(state);
+    const third = state.lastBreakdown!.perCharacter;
+    expect(third.find((entry) => entry.characterId === 'b5-c')!.baseScore).toBe(12);
+    expect(third.find((entry) => entry.characterId === 'b5-d')!.baseScore).toBe(16);
   });
 
   it('长崎素世：待选置入后台底部也应触发被动', () => {
