@@ -890,6 +890,7 @@ try {
   await delay(2600);
   check((await bossPage.locator('#board-base-score').innerText()).trim() === '63', '结算终值应等于逻辑 addPool');
   check((await bossPage.locator('#board-round-score').innerText()).trim() === '63', '本回合得分应等于逻辑 total');
+  await bossPage.screenshot({ path: 'artifacts/ui-v3-boss-settled.png' });
   await bossCtx.close();
 
   const teioCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
