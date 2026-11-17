@@ -291,6 +291,12 @@ try {
     turn2Opacity.length > 0 && turn2Opacity.every((value) => value === 1),
     `第 2 回合手牌应全部可见，实际 ${turn2Opacity.join(',')}`,
   );
+  const audioToggle = page.locator('.audio-toggle');
+  check((await audioToggle.count()) === 1, '右上角应有音效开关');
+  const mutedBefore = await audioToggle.getAttribute('aria-pressed');
+  await audioToggle.click();
+  const mutedAfter = await audioToggle.getAttribute('aria-pressed');
+  check(mutedBefore !== mutedAfter, `音效开关应可切换，实际 ${mutedBefore} -> ${mutedAfter}`);
   await page.screenshot({ path: 'artifacts/ui-battle.png', fullPage: true });
 
   const hoverFirst = page.locator('.hand .card').first();
@@ -412,12 +418,30 @@ try {
     await backPage.locator('.battle-intro').click({ timeout: 1200 }).catch(() => {});
   }
   await delay(1400);
-  const offsets = await backPage.locator('.backstage-stack .mini-card').evaluateAll((nodes) =>
-    nodes.map((node) => parseFloat(getComputedStyle(node).bottom)),
+  const offsets = await backPage.locator('.backstage-normal-zone .mini-card').evaluateAll((nodes) =>
+    nodes.map((node) => Math.round(node.getBoundingClientRect().top)),
   );
-  check(offsets.length === 6, '后台应有 6 张抽屉卡');
-  check(new Set(offsets).size === 6, '后台抽屉卡应逐张错开');
+  check(offsets.length === 6, '后台应有 6 张普通牌');
+  check(new Set(offsets).size === 6, '后台普通牌应逐张错开');
+  check((await backPage.locator('.backstage-status-zone').count()) === 0, '无状态牌时不显示状态区');
   await backPage.screenshot({ path: 'artifacts/ui-backstage.png' });
+
+  const statusContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const statusPage = await statusContext.newPage();
+  await statusPage.goto(URL + '?scene=backstage-status', { waitUntil: 'networkidle' });
+  await statusPage.locator('.battle-app').waitFor();
+  if (await statusPage.locator('.battle-intro').count()) {
+    await statusPage.locator('.battle-intro').click({ timeout: 1200 }).catch(() => {});
+  }
+  await delay(700);
+  check((await statusPage.locator('.backstage-status-zone .mini-card').count()) === 1, '状态卡应进入状态子区');
+  check((await statusPage.locator('.backstage-normal-zone .mini-card').count()) === 5, '普通牌应进入普通子区');
+  check((await statusPage.locator('.backstage-status-zone .mini-card.is-status').count()) === 1, '状态卡材质应独立');
+  const statusTop = await statusPage.locator('.backstage-status-zone .mini-card').evaluate((node) => node.getBoundingClientRect().top);
+  const normalTop = await statusPage.locator('.backstage-normal-zone .mini-card').first().evaluate((node) => node.getBoundingClientRect().top);
+  check(statusTop < normalTop, '状态子区应位于普通牌栈上方');
+  await statusPage.screenshot({ path: 'artifacts/ui-backstage-status.png' });
+  await statusContext.close();
 
   const recoverContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const recoverPage = await recoverContext.newPage();
@@ -863,6 +887,12 @@ try {
   await presentPage.locator('.enemy-banner').waitFor();
   await delay(160);
   await presentPage.screenshot({ path: 'artifacts/ui-presentation-enemy.png' });
+  await presentPage.goto(URL + '?scene=presentation-passive&anim=normal', { waitUntil: 'networkidle' });
+  const passiveFloat = presentPage.locator('.trigger-float').first();
+  await passiveFloat.waitFor();
+  const passiveText = (await passiveFloat.textContent()) ?? '';
+  check(/\d/.test(passiveText) && !passiveText.includes('被动触发'), `被动飘字应带真实数值，实际“${passiveText}”`);
+  await presentPage.screenshot({ path: 'artifacts/ui-presentation-passive.png' });
 
   await presentCtx.close();
 

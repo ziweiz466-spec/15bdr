@@ -1,20 +1,23 @@
 import { content } from '../content';
+import { playEnemySound } from './audio';
 import type { CardColor } from '../game/data/types';
 import type { CombatState, PresentationEvent } from '../game/combat/types';
 
-type Speed = 'normal' | 'fast' | 'instant';
+type Speed = 'normal' | 'fast' | 'turbo' | 'instant';
 
 function speed(): Speed {
   const param = new URLSearchParams(location.search).get('anim');
   if (param === 'normal' || param === 'fast' || param === 'instant') return param;
-  const stored = localStorage.getItem('d15-animation-speed');
-  if (stored === 'normal' || stored === 'fast' || stored === 'instant') return stored;
+  const stored = localStorage.getItem('fifteen-yuan-band.anim');
+  if (stored === 'fast' || stored === 'turbo') return stored;
   return navigator.webdriver ? 'instant' : 'normal';
 }
 
 function scale(): number {
   const value = speed();
-  return value === 'instant' ? 0 : value === 'fast' ? 0.5 : 1;
+  if (value === 'instant') return 0;
+  if (value === 'turbo') return 0.25;
+  return value === 'fast' ? 0.55 : 1;
 }
 
 const delay = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms * scale()));
@@ -53,11 +56,11 @@ async function playCardMove(event: Extract<PresentationEvent, { kind: 'CARD_AUTO
   const node = stage();
   const direction = event.kind === 'CARD_AUTO_PLAY' ? 'TO_DISCARD' : event.direction;
   node.innerHTML = `<div class="showcase-pill">${event.sourceLabel}</div><div class="showcase-body is-in ${direction}">${cardMarkup(event.cardId)}</div>`;
-  await delay(150);
+  await delay(120);
   node.querySelector('.showcase-body')?.classList.add('is-hold');
-  await delay(500);
+  await delay(360);
   node.querySelector('.showcase-body')?.classList.add('is-out');
-  await delay(220);
+  await delay(180);
   node.innerHTML = '';
 }
 
@@ -65,11 +68,12 @@ async function playEnemy(event: Extract<PresentationEvent, { kind: 'ENEMY_TRIGGE
   const box = document.querySelector('.enemy-box');
   box?.classList.add('enemy-alert-shake');
   window.setTimeout(() => box?.classList.remove('enemy-alert-shake'), 360 * scale());
+  playEnemySound();
   const banner = document.createElement('div');
   banner.className = 'enemy-banner';
   banner.innerHTML = `<strong>【${event.enemyName} · ${event.ruleTitle}】</strong><span>${event.detailText}</span>`;
   document.body.append(banner);
-  await delay(1150);
+  await delay(800);
   banner.remove();
 }
 
@@ -86,7 +90,7 @@ async function playPassive(event: Extract<PresentationEvent, { kind: 'PASSIVE_TR
   float.style.top = `${rect ? rect.top : window.innerHeight / 2}px`;
   float.textContent = event.floatText;
   document.body.append(float);
-  await delay(320);
+  await delay(620);
   target?.classList.remove('trigger-pulse');
   float.remove();
 }

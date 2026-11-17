@@ -162,7 +162,7 @@ describe('V3 卡牌效果', () => {
     expect(playCard(state, 't1').ok).toBe(true);
     const moraleCards = state.backstage.filter((card) => card.cardId === 'card-status-morale');
     expect(moraleCards).toHaveLength(1);
-    expect(moraleCards[0]?.layers).toBe(3);
+    expect(moraleCards[0]?.layers).toBe(6);
   });
 
   it('重击大拍读出 3 倍气势', () => {

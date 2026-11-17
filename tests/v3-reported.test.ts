@@ -10,17 +10,42 @@ describe('V3.2 实机反馈卡牌回归', () => {
     state.hand = [{ uid: 't', cardId: 'card-v3-anthem' }];
     state.backstage = [{ uid: 'b', cardId: 'card-basic-play' }, { uid: 'a', cardId: 'card-basic-play' }];
     expect(playCard(state, 't').ok).toBe(true);
-    expect(state.backstage[0]?.uid).toBe('b');
+    expect(state.backstage.filter((card) => card.cardId === 'card-basic-play')[0]?.uid).toBe('b');
     expect(state.morale).toBe(3);
   });
 
-  it('气势状态牌可以被后台费用弃置', () => {
+  it('气势状态牌不可作为常规后台费用', () => {
     const state = make();
     state.hand = [{ uid: 'u', cardId: 'card-basic-boost' }];
     state.backstage = [{ uid: 'm', cardId: 'card-status-morale', layers: 3 }];
     state.morale = 3;
+    expect(playCard(state, 'u').ok).toBe(false);
+    expect(state.morale).toBe(3);
+    expect(state.backstage[0]?.uid).toBe('m');
+  });
+
+  it('状态牌不参与普通牌顶部顺序', () => {
+    const state = make();
+    state.hand = [{ uid: 'u', cardId: 'card-basic-boost' }];
+    state.backstage = [
+      { uid: 'n', cardId: 'card-basic-play' },
+      { uid: 'm', cardId: 'card-status-morale', layers: 3 },
+    ];
+    state.morale = 3;
     expect(playCard(state, 'u').ok).toBe(true);
-    expect(state.morale).toBe(0);
+    expect(state.backstage.map((card) => card.uid)).toEqual(['m']);
+  });
+
+  it('后台费用只消耗非状态牌', () => {
+    const state = make();
+    state.hand = [{ uid: 'u', cardId: 'card-basic-boost' }];
+    state.backstage = [
+      { uid: 'm', cardId: 'card-status-morale', layers: 3 },
+      { uid: 'p', cardId: 'card-basic-play' },
+    ];
+    state.morale = 3;
+    expect(playCard(state, 'u').ok).toBe(true);
+    expect(state.backstage.map((card) => card.uid)).toEqual(['m']);
   });
 
   it('微弱的呐喊弃鹅卵石额外 +6', () => {

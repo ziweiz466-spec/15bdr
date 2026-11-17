@@ -339,9 +339,8 @@ function moveToBackstage(state: CombatState, uid: string, position: 'top' | 'bot
   if (index < 0) return false;
   const [card] = state.hand.splice(index, 1);
   if (!card) return false;
-  const wasEmpty = state.backstage.length === 0;
-  if (position === 'bottom') state.backstage.unshift(card);
-  else state.backstage.push(card);
+  const wasEmpty = normalBackstage(state).length === 0;
+  insertNormal(state, card, position);
   state.stats.backstageEntered += 1;
   emitGameEvent(state, 'backstageEntered', { cardUid: card.uid, cardId: card.cardId });
   present(state, { kind: 'CARD_FORCE_MOVE', cardId: card.cardId, direction: 'TO_BACKSTAGE', sourceLabel: '进入后台' });
@@ -395,7 +394,40 @@ function changeMorale(state: CombatState, delta: number): void {
     return;
   }
   if (state.backstage.length < state.backstageCap) {
-    state.backstage.push({ uid: `morale-${state.copySeq++}`, cardId: 'card-status-morale', layers: next });
+    state.backstage.unshift({ uid: `morale-${state.copySeq++}`, cardId: 'card-status-morale', layers: next });
+  }
+}
+
+function isStatusCard(card: CardInstance): boolean {
+  const def = getCard(card.cardId);
+  return Boolean(def.statusCard || def.statusMorale);
+}
+
+/** 常规后台费用只能使用非状态牌。 */
+function backstageCostPool(state: CombatState): CardInstance[] {
+  return state.backstage.filter((card) => !isStatusCard(card));
+}
+
+/** 后台普通牌在数组中的区间：状态牌固定在前，普通牌在后。 */
+function normalBackstage(state: CombatState): CardInstance[] {
+  return state.backstage.filter((card) => !isStatusCard(card));
+}
+
+function normalStart(state: CombatState): number {
+  return state.backstage.findIndex((card) => !isStatusCard(card));
+}
+
+/** 普通牌入栈；状态牌永远留在状态区，不参与顶/底顺序。 */
+function insertNormal(state: CombatState, card: CardInstance, position: 'top' | 'bottom'): void {
+  if (isStatusCard(card)) {
+    state.backstage.unshift(card);
+    return;
+  }
+  if (position === 'bottom') {
+    const index = normalStart(state);
+    state.backstage.splice(index < 0 ? state.backstage.length : index, 0, card);
+  } else {
+    state.backstage.push(card);
   }
 }
 
@@ -404,8 +436,11 @@ function releaseOne(
   to: 'hand' | 'discard' | 'exhaust' = 'hand',
   position: BackstagePick = 'top',
   targetUid?: string,
+  skipStatus = true,
 ): CardInstance | null {
-  const valid = state.backstage.map((card, index) => ({ card, index }));
+  const valid = state.backstage
+    .map((card, index) => ({ card, index }))
+    .filter((entry) => !skipStatus || !isStatusCard(entry.card));
   if (valid.length === 0) return null;
   const picked = targetUid
     ? valid.find((entry) => entry.card.uid === targetUid)
@@ -498,7 +533,8 @@ function checkCondition(state: CombatState, condition: Condition, local: LocalCo
       return colors.has('red') && colors.has('yellow') && colors.has('blue');
     }
     case 'backstageTopColor': {
-      const top = state.backstage[state.backstage.length - 1];
+      const normal = normalBackstage(state);
+      const top = normal[normal.length - 1];
       return Boolean(top && getCard(top.cardId).color === condition.color);
     }
     case 'drewAtLeast':
@@ -782,7 +818,7 @@ function applyEffects(
       }
       case 'releaseBackstage': {
         for (let i = 0; i < effect.count; i++) {
-          if (state.backstage.length === 0) break;
+          if (normalBackstage(state).length === 0) break;
           releaseOne(state);
           local.released = true;
         }
@@ -942,7 +978,8 @@ function applyEffects(
       }
       case 'recoverBackstageBottom': {
         for (let n = 0; n < effect.count; n += 1) {
-          const index = state.backstage.length - 1;
+          const normal = normalBackstage(state);
+          const index = state.backstage.findIndex((card) => card.uid === normal[0]?.uid);
           if (index < 0) break;
           const [card] = state.backstage.splice(index, 1);
           if (!card) break;
@@ -959,14 +996,13 @@ function applyEffects(
         break;
       case 'moveBackstageTopToBottom': {
         for (let n = 0; n < effect.count; n += 1) {
-          let index = -1;
-          for (let i = state.backstage.length - 1; i >= 0; i -= 1) {
-            index = i;
-          break;
-          }
+          const normal = normalBackstage(state);
+          const top = normal[normal.length - 1];
+          if (!top) break;
+          const index = state.backstage.findIndex((card) => card.uid === top.uid);
           if (index < 0) break;
           const [card] = state.backstage.splice(index, 1);
-          if (card) state.backstage.unshift(card);
+          if (card) insertNormal(state, card, 'bottom');
         }
         break;
       }
@@ -1020,7 +1056,7 @@ function applyEffects(
           if (state.drawPile.length === 0) reshuffleDiscard(state, rng);
           const card = state.drawPile.shift();
           if (!card) break;
-          state.backstage.unshift(card);
+          insertNormal(state, card, 'bottom');
           buried++;
           emitGameEvent(state, 'backstageEntered', { cardUid: card.uid, cardId: card.cardId });
           dispatch(state, 'backstageEntered', { cardId: card.cardId });
@@ -1210,6 +1246,50 @@ interface TriggerPayload {
   cardId?: string;
 }
 
+interface PassiveSnapshot {
+  score: number;
+  baseMult: number;
+  mult: number;
+  hero: number;
+  cardBonus: number;
+  morale: number;
+  hand: number;
+  backstage: number;
+}
+
+function passiveSnapshot(state: CombatState): PassiveSnapshot {
+  return {
+    score: state.scoreCard + state.scorePassive - state.scorePenalty,
+    baseMult: state.baseMultiplier,
+    mult: state.baseMultiplier * state.multipliers.reduce((product, value) => product * value, 1),
+    hero: Object.values(state.heroBonus).reduce((sum, value) => sum + value, 0),
+    cardBonus: Object.values(state.cardBonus).reduce((sum, value) => sum + value, 0),
+    morale: state.morale,
+    hand: state.hand.length,
+    backstage: state.backstage.length,
+  };
+}
+
+function describePassive(before: PassiveSnapshot, after: PassiveSnapshot): string {
+  const parts: string[] = [];
+  const score = after.score - before.score;
+  const base = after.hero + after.cardBonus - before.hero - before.cardBonus;
+  if (score !== 0) parts.push(`${score > 0 ? '+' : ''}${score} 分`);
+  if (base !== 0) parts.push(`${base > 0 ? '+' : ''}${base} 基础分`);
+  if (after.baseMult !== before.baseMult) {
+    const delta = after.baseMult - before.baseMult;
+    parts.push(`${delta > 0 ? '+' : ''}${delta.toFixed(2)} 倍率`);
+  }
+  if (Math.abs(after.mult - before.mult) > 0.001) parts.push(`×${after.mult.toFixed(2)} 倍率`);
+  if (after.morale !== before.morale) {
+    const delta = after.morale - before.morale;
+    parts.push(`${delta > 0 ? '+' : ''}${delta} 气势`);
+  }
+  if (after.hand > before.hand) parts.push(`抽 ${after.hand - before.hand}`);
+  else if (after.backstage > before.backstage) parts.push(`+${after.backstage - before.backstage} 后台`);
+  return parts.slice(0, 2).join(' · ') || '被动触发';
+}
+
 function passiveOf(state: CombatState, char: CharacterDef): PassiveDef {
   return state.passiveOverrides[char.id] ?? char.passive;
 }
@@ -1269,21 +1349,22 @@ function dispatch(state: CombatState, event: TriggerEvent, payload: TriggerPaylo
         if (passive.oncePerTurn) state.onceFlags[passive.id] = true;
       }
       if (passive.id.startsWith('passive-b5-e')) state.ranaLastTriggerCount = state.stats.cardsPlayed;
-      present(state, {
-        kind: 'PASSIVE_TRIGGER',
-        targetType: 'ROLE',
-        targetIndex: state.characterIds.indexOf(char.id),
-        floatText: '被动触发',
-      });
       const played = state.playingUid
         ? state.discard.find((item) => item.uid === state.playingUid) ??
           state.backstage.find((item) => item.uid === state.playingUid)
         : undefined;
       const local: LocalContext = { moved: false, released: false, ownerId: char.id, played };
+      const before = passiveSnapshot(state);
       const previousSource = state.sourceName;
       state.sourceName = char.displayName;
       applyEffects(state, passive.effects, local, 'passive', {});
       state.sourceName = previousSource;
+      present(state, {
+        kind: 'PASSIVE_TRIGGER',
+        targetType: 'ROLE',
+        targetIndex: state.characterIds.indexOf(char.id) + 1,
+        floatText: describePassive(before, passiveSnapshot(state)),
+      });
       log(state, `被动触发：${char.displayName}「${passive.text}」`);
     }
   }
@@ -1311,11 +1392,11 @@ function applyEnemyBattleStart(state: CombatState, enemy: EnemyDef): void {
 function addObstacles(state: CombatState, count: number, onlyIfSpace: boolean): void {
   for (let i = 0; i < count; i++) {
     if (onlyIfSpace && state.backstage.length >= state.backstageCap) break;
-    // 放入后台底部，因此用 unshift。
-    state.backstage.unshift({
+    // 放入后台底部，因此用普通牌栈底部插入。
+    insertNormal(state, {
       uid: `o${state.turn}-${i}-${state.backstage.length}-${Math.floor(state.totalScore)}`,
       cardId: 'card-obstacle',
-    });
+    }, 'bottom');
   }
   log(state, `后台底部放入 ${count} 张设备障碍。`);
 }
@@ -1328,6 +1409,12 @@ function addCurse(state: CombatState, cardId = 'card-misbeat'): void {
   state.hand.push({
     uid: `x${state.turn}-${state.hand.length}-${Math.floor(state.totalScore)}`,
     cardId,
+  });
+  present(state, {
+    kind: 'CARD_FORCE_MOVE',
+    cardId,
+    direction: 'TO_HAND',
+    sourceLabel: `敌方干扰：${getCard(cardId).name}塞入手牌`,
   });
   log(state, `一张「${getCard(cardId).name}」进入手牌。`);
 }
@@ -1683,13 +1770,13 @@ export function playBlockReason(state: CombatState, uid: string): string | null 
     return null;
   }
   if (def.cost.kind === 'discardBackstage' || def.cost.kind === 'exhaustBackstage') {
-    const usable = state.backstage.length;
+    const usable = backstageCostPool(state).length;
     return usable >= def.cost.count
       ? null
-      : `需要从后台移出 ${def.cost.count} 张牌（当前可移出 ${usable} 张）`;
+      : `需要从后台移出 ${def.cost.count} 张牌（状态牌不可作为费用，当前可移出 ${usable} 张）`;
   }
   if (def.cost.kind === 'releaseBackstage') {
-    const usable = state.backstage.length;
+    const usable = normalBackstage(state).length;
     return usable >= def.cost.count
       ? null
       : `需要解放后台 ${def.cost.count} 张牌（当前可解放 ${usable} 张）`;
@@ -1796,7 +1883,7 @@ export function resolvePendingMove(state: CombatState, uid: string): boolean {
     return false;
   }
   if (!moveToBackstage(state, uid, state.pendingMovePosition ?? 'top')) return false;
-  const def = getCard(state.backstage[state.backstage.length - 1]!.cardId);
+  const def = getCard(normalBackstage(state)[normalBackstage(state).length - 1]!.cardId);
   consumeChoice(state, 'move', 1);
   log(state, `把「${def.name}」置入后台。`);
   dispatch(state, 'backstageEntered', {
@@ -1848,15 +1935,15 @@ export function playCard(
   }
 
   if (def.cost.kind === 'discardBackstage' || def.cost.kind === 'exhaustBackstage') {
-    const usable = state.backstage.length;
+    const usable = backstageCostPool(state).length;
     if (usable < def.cost.count) {
       state.playingUid = null;
-      return { ok: false, error: '后台没有可作为费用的卡牌' };
+      return { ok: false, error: '后台没有可作为费用的非状态牌' };
     }
     const destination = def.cost.kind === 'exhaustBackstage' ? 'exhaust' : 'discard';
     const picks = def.cost.position === 'choose' ? options.backstageCostUids ?? [] : [];
     for (let i = 0; i < def.cost.count; i++) {
-      releaseOne(state, destination, def.cost.position ?? 'top', picks[i]);
+      releaseOne(state, destination, def.cost.position ?? 'top', picks[i], true);
     }
     local.released = true;
     local.moved = true;

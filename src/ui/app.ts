@@ -8,6 +8,7 @@ import { combatCardView, deckCardView, fixedScoreOf, pendingScore } from '../gam
 import { createCardInstanceEl } from './components/card-instance';
 import { createStageMemberEl } from './components/stage-member';
 import { runCombatIntro } from './combat-intro';
+import { installAudioToggle, playCardSound, playClearSound, playSettleStep } from './audio';
 import { demoPresentation, isPresenting, playPresentation, takePresentation } from './presentation';
 import { createBattleTop, createScoreStrip } from './views/combat-view';
 import { clearHandHover, hoverHandCard, layoutHand } from './hand-layout';
@@ -162,7 +163,7 @@ let run: RunState | null = null;
 let combat: CombatState | null = null;
 let selectedUid: string | null = null;
 let stageDragChar: string | null = null;
-let backstageRects = new Map<string, { rect: DOMRect; cardId: string }>();
+let backstageRects = new Map<string, { rect: DOMRect; cardId: string; badge: string }>();
 type ResolutionKind = 'move' | 'discard';
 let resolution: { kind: ResolutionKind; chosen: string | null; layer: HTMLElement } | null = null;
 let undoSnapshot: CombatState | null = null;
@@ -259,6 +260,7 @@ export function mountApp(container: HTMLElement): void {
     }
   });
   renderMenu();
+  installAudioToggle();
   const scene = new URLSearchParams(window.location.search).get('scene');
   if (scene === 'levelup') {
     run = createRun({ seed: 6, bandId: 'b5', characterIds: fillDraftWithBand('b5') });
@@ -422,6 +424,32 @@ export function mountApp(container: HTMLElement): void {
     if (dotDemo) {
       dotDemo.cardId = 'card-v3-amp';
       state.onceFlags[`equip:${dotDemo.uid}`] = true;
+    }
+    combat = state;
+    renderBattle();
+  }
+  if (scene === 'burst') {
+    run = createRun({ seed: 1, bandId: 'b5', characterIds: fillDraftWithBand('b5') });
+    const first = availableNodes(run)[0];
+    if (!first) return;
+    chooseNode(run, first.id);
+    combat = currentCombat(run);
+    renderBattle();
+    triggerBurst();
+    window.setTimeout(() => markCleared(), 650);
+  }
+  if (scene === 'backstage-status') {
+    run = createRun({ seed: 1, bandId: 'b1' });
+    const first = availableNodes(run)[0];
+    if (!first) return;
+    chooseNode(run, first.id);
+    const state = currentCombat(run);
+    if (state) {
+      state.backstage = [
+        { uid: 'demo-status', cardId: 'card-status-morale', layers: 3 },
+        ...Array.from({ length: 5 }, (_, index) => ({ uid: `demo-normal-${index}`, cardId: 'card-basic-play' })),
+      ];
+      state.morale = 3;
     }
     combat = state;
     renderBattle();
@@ -2264,25 +2292,39 @@ function renderBattle(): void {
   const backstage = el('aside', 'backstage-zone backstage-dock');
   backstage.id = 'backstage-stack';
   const bsCount = el('div', 'zone-head');
-  bsCount.innerHTML = `<span>后台</span><span>${state.backstage.length} / ${state.backstageCap} · 顶部可取回</span>`;
+  bsCount.innerHTML = `<span>后台</span><span>${state.backstage.length} / ${state.backstageCap} · 普通牌顶部可取回</span>`;
   const stack = el('div', 'backstage-stack');
-  const shown = state.backstage.slice(-6).reverse();
-  shown.forEach((inst, index) => {
+  const statusCards = state.backstage.filter((item) => {
+    const def = card(item.cardId);
+    return Boolean(def.statusCard || def.statusMorale);
+  });
+  const normalCards = state.backstage.filter((item) => {
+    const def = card(item.cardId);
+    return !def.statusCard && !def.statusMorale;
+  });
+  const statusZone = el('div', 'backstage-status-zone');
+  const normalZone = el('div', 'backstage-normal-zone');
+  if (statusCards.length > 0) {
+    statusZone.append(el('div', 'backstage-subhead', '状态区'));
+  }
+  if (normalCards.length > 0) {
+    normalZone.append(el('div', 'backstage-subhead', '普通牌栈'));
+  }
+  const renderMini = (inst: CardInstance, isTop: boolean, isStatus: boolean): HTMLButtonElement => {
     const def = card(inst.cardId);
     const mini = el('button', 'mini-card') as HTMLButtonElement;
     mini.type = 'button';
     mini.dataset.uid = inst.uid;
     mini.style.left = '0px';
     mini.style.top = 'auto';
-    mini.style.bottom = `${index * 16}px`;
-    mini.style.zIndex = String(index + 1);
-    const isTop = index === 0;
+    mini.style.bottom = 'auto';
     mini.classList.toggle('top', isTop);
+    mini.classList.toggle('is-status', isStatus);
     const onceDot = def.equip
       ? `<em class="mini-dot${state.onceFlags[`equip:${inst.uid}`] ? ' is-used' : ''}">●</em>`
       : '';
     mini.innerHTML = `<span class="mini-color ${def.color}"></span><span>${def.name}</span>${onceDot}
-      <em class="mini-tag">${def.equip ? '装备' : ''}${isTop ? ' · 顶部' : ''}</em>`;
+      <em class="mini-tag">${isStatus ? '状态' : def.equip ? '装备' : ''}${isTop ? ' · 顶部' : ''}</em>`;
     if (def.equip) mini.title = `装备：${def.equip.text}`;
     const countdown = inst.countdown ?? def.countdown;
     if (countdown !== undefined) {
@@ -2301,8 +2343,15 @@ function renderBattle(): void {
     mini.addEventListener('click', () =>
       openPiles(state, 'backstage'),
     );
-    stack.append(mini);
-  });
+    return mini;
+  };
+  for (const inst of statusCards) statusZone.append(renderMini(inst, false, true));
+  normalCards
+    .slice()
+    .reverse()
+    .forEach((inst, index) => normalZone.append(renderMini(inst, index === 0, false)));
+  if (statusCards.length > 0) stack.append(statusZone);
+  if (normalCards.length > 0) stack.append(normalZone);
   if (state.backstage.length === 0) {
     stack.append(el('p', 'empty-hint', '空'));
   }
@@ -2509,15 +2558,37 @@ function animateBattleTransitions(state: CombatState): void {
       target.classList.add('mini-arrive');
     }
   }
-  const discardTarget = document.querySelector<HTMLElement>('[data-pile="discard"]');
-  if (discardTarget && animSpeed !== 'turbo') {
+  if (animSpeed !== 'turbo') {
     for (const [uid, entry] of backstageRects) {
-      if (state.backstage.some((item) => item.uid === uid)) continue;
-      const proxy = el('div');
-      proxy.style.cssText = `position:fixed;left:${entry.rect.left}px;top:${entry.rect.top}px;width:${entry.rect.width}px;height:${entry.rect.height}px;opacity:0;pointer-events:none;`;
+      if (state.backstage.some((item) => item.uid === uid)) {
+        const node = document.querySelector<HTMLElement>(`.mini-card[data-uid="${uid}"]`);
+        const badge = node?.querySelector<HTMLElement>('.mini-countdown')?.textContent ?? '';
+        if (badge && badge !== entry.badge) {
+          const pill = node?.querySelector<HTMLElement>('.mini-countdown');
+          if (pill) {
+            pill.classList.remove('badge-bump');
+            void pill.offsetWidth;
+            pill.classList.add('badge-bump');
+          }
+        }
+        continue;
+      }
+      const exhausted = state.exhaust.some((item) => item.uid === uid);
+      const status = Boolean(card(entry.cardId).statusCard || card(entry.cardId).statusMorale);
+      const proxy = el('div', `mini-card mini-exit${status ? ' is-status' : ''}${exhausted ? ' is-exhaust' : ''}`);
+      proxy.style.cssText = `position:fixed;left:${entry.rect.left}px;top:${entry.rect.top}px;width:${entry.rect.width}px;height:${entry.rect.height}px;pointer-events:none;z-index:80;`;
+      proxy.innerHTML = `<span class="mini-color ${card(entry.cardId).color}"></span><span>${card(entry.cardId).name}</span>`;
       document.body.append(proxy);
-      flyGhost(proxy, discardTarget, card(entry.cardId), '离开后台');
-      proxy.remove();
+      const anim = proxy.animate(
+        [
+          { opacity: 1, transform: 'translateX(0) scale(1)', borderColor: exhausted ? 'rgba(160,110,255,.9)' : 'rgba(255,90,90,.95)' },
+          { opacity: 1, offset: 0.28, transform: 'translateX(6px) scale(1)', borderColor: exhausted ? 'rgba(160,110,255,.9)' : 'rgba(255,90,90,.95)' },
+          { opacity: 0, transform: `translate(${exhausted ? '26px' : '32px'}, -10px) scaleY(.25)`, borderColor: 'rgba(0,0,0,0)' },
+        ],
+        { duration: 280, easing: 'ease-out', fill: 'forwards' },
+      );
+      anim.addEventListener('finish', () => proxy.remove());
+      anim.addEventListener('cancel', () => proxy.remove());
     }
   }
 
@@ -2539,7 +2610,13 @@ function captureBackstageRects(state: CombatState): void {
   backstageRects = new Map();
   for (const inst of state.backstage) {
     const node = document.querySelector<HTMLElement>(`.mini-card[data-uid="${inst.uid}"]`);
-    if (node) backstageRects.set(inst.uid, { rect: node.getBoundingClientRect(), cardId: inst.cardId });
+    if (node) {
+      backstageRects.set(inst.uid, {
+        rect: node.getBoundingClientRect(),
+        cardId: inst.cardId,
+        badge: node.querySelector<HTMLElement>('.mini-countdown')?.textContent ?? '',
+      });
+    }
   }
 }
 
@@ -2791,7 +2868,10 @@ function cancelResolution(state: CombatState): boolean {
 }
 
 function openBackstageCostChooser(state: CombatState, need: number): void {
-  const valid = state.backstage.filter((inst) => !card(inst.cardId).statusCard);
+  const valid = state.backstage.filter((inst) => {
+    const def = card(inst.cardId);
+    return !def.statusCard && !def.statusMorale;
+  });
   const layer = el('div', 'resolution-layer discard-layer');
   layer.innerHTML = '<div class="resolution-backdrop"></div><div class="discard-window"><p class="discard-window-title">选择后台费用</p><p class="discard-window-hint">选择 ' + need + ' 张后台牌，点击确定后打出。</p><div class="discard-pick"></div><div class="resolution-actions"><button type="button" class="secondary" data-cost="cancel">取消</button><button type="button" class="primary" data-cost="confirm" disabled>确定</button></div></div>';
   const grid = layer.querySelector<HTMLElement>('.discard-pick');
@@ -2866,6 +2946,7 @@ function playSelected(): void {
     toast(result.error ?? '无法打出');
     return;
   }
+  if (def) playCardSound(def.color);
   selectedUid = null;
   targets = [];
   battleBusy = true;
@@ -2881,6 +2962,8 @@ function playSelected(): void {
     const multAfter = state.baseMultiplier * state.multipliers.reduce((product, value) => product * value, 1);
     if (poolAfter !== poolBefore) floatDelta(`${poolAfter > poolBefore ? '+' : ''}${poolAfter - poolBefore} 分`, 'pool', poolAfter > poolBefore);
     if (multAfter !== multBefore) floatDelta(`×${multAfter.toFixed(2)}`, 'mult', true);
+    if ((playedEntry?.scoreDelta ?? 0) >= state.targetScore * 0.3 || multAfter >= 2.5) triggerBurst();
+    if (state.totalScore >= state.targetScore) markCleared();
     openNextChoice(state);
     if (state.pendingQueue.length === 0 && state.pendingDiscard === 0 && state.pendingMove === 0 && state.pendingRecover === 0) {
       undoSnapshot = null;
@@ -3194,8 +3277,34 @@ let lastPlayPool = 0;
 let lastPlayMult = 1;
 
 /** 出牌阶段计分板随每次结算平滑滚动。 */
-function animatePlayScore(strip: HTMLElement, pool: number, state: CombatState): void {
-  const mult = state.baseMultiplier * state.multipliers.reduce((product, value) => product * value, 1) * (state.bossMultFactor ?? 1);
+let burstTimer = 0;
+
+/** 高热爆发：单次得分达到目标 30% 或总倍率 ≥2.5 时短暂点亮倍率框与屏幕暗角。 */
+function triggerBurst(): void {
+  const block = document.querySelector<HTMLElement>('.score-block[data-mult]');
+  if (block) {
+    block.classList.remove('burst-hot');
+    void block.offsetWidth;
+    block.classList.add('burst-hot');
+    window.setTimeout(() => block.classList.remove('burst-hot'), 900);
+  }
+  document.body.classList.remove('burst-screen');
+  void document.body.offsetWidth;
+  document.body.classList.add('burst-screen');
+  window.clearTimeout(burstTimer);
+  burstTimer = window.setTimeout(() => document.body.classList.remove('burst-screen'), 760);
+}
+
+function markCleared(): void {
+  const bar = document.querySelector<HTMLElement>('#score-bar');
+  bar?.classList.add('is-cleared');
+  if (bar && !bar.querySelector('.clear-mark')) {
+    const mark = el('b', 'clear-mark', 'CLEAR!');
+    bar.append(mark);
+  }
+}
+
+function animatePlayScore(strip: HTMLElement, pool: number, state: CombatState): void {  const mult = state.baseMultiplier * state.multipliers.reduce((product, value) => product * value, 1) * (state.bossMultFactor ?? 1);
   const poolNode = strip.querySelector<HTMLElement>('#board-base-score');
   const multNode = strip.querySelector<HTMLElement>('#board-mult-score');
   if (state.phase !== 'player' || pool < lastPlayPool || pool === 0) {
@@ -3330,6 +3439,9 @@ function animateTurnSettlement(breakdown: ScoreBreakdown, beforeTotal: number, d
   let poolValue = breakdown.cardPool ?? Math.max(0, breakdown.addPool - breakdown.base);
   if (poolNode) poolNode.textContent = String(poolValue);
   const step = animSpeed === 'turbo' ? 0 : animSpeed === 'fast' ? 110 : 220;
+  let turnValue = 0;
+  if (turnNode) turnNode.textContent = '0';
+  let multShown = false;
   let finished = false;
   const timers: number[] = [];
   const later = (fn: () => void, ms: number): void => {
@@ -3347,6 +3459,10 @@ function animateTurnSettlement(breakdown: ScoreBreakdown, beforeTotal: number, d
     if (multNode) multNode.textContent = '×' + multProduct.toFixed(2);
     if (turnNode) turnNode.textContent = String(breakdown.total);
     if (totalNode) totalNode.textContent = String(beforeTotal + breakdown.total);
+    if (beforeTotal + breakdown.total >= (combat?.targetScore ?? Infinity)) {
+      markCleared();
+      playClearSound();
+    }
     done();
   };
   skip.addEventListener('click', finish);
@@ -3366,17 +3482,31 @@ function animateTurnSettlement(breakdown: ScoreBreakdown, beforeTotal: number, d
       return;
     }
     const entry = per[index]!;
+    clearActive();
+    const cardNode = document.querySelector<HTMLElement>(`.stage-member-card[data-char="${entry.characterId}"]`);
+    cardNode?.classList.add('active', 'firing');
+    if (cardNode) window.setTimeout(() => cardNode.classList.remove('firing'), 360);
+    activateRows((item) => item.source === character(entry.characterId).displayName);
     const nextPool = poolValue + entry.baseScore;
     if (poolNode) {
       animateNumberText(poolNode, poolValue, nextPool, Math.max(160, duration * 0.6), (value) => String(Math.round(value)));
       pulse(poolNode);
     }
     poolValue = nextPool;
-    clearActive();
-    const cardNode = document.querySelector<HTMLElement>(`.stage-member-card[data-char="${entry.characterId}"]`);
-    cardNode?.classList.add('active', 'firing');
-    if (cardNode) window.setTimeout(() => cardNode.classList.remove('firing'), 360);
-    activateRows((item) => item.source === character(entry.characterId).displayName);
+    const turnGain = Math.round(entry.baseScore * multProduct);
+    if (turnNode) {
+      animateNumberText(turnNode, turnValue, turnValue + turnGain, Math.max(140, duration * 0.55), (value) => String(Math.round(value)));
+      pulse(turnNode);
+    }
+    turnValue += turnGain;
+    if (!multShown && multNode && multProduct > 1) {
+      multShown = true;
+      const from = Number((multNode.textContent ?? '×1').replace('×', '')) || 1;
+      animateNumberText(multNode, from, multProduct, Math.max(180, duration * 0.7), (value) => '×' + value.toFixed(2));
+      pulse(multNode);
+    }
+    playSettleStep(index, multProduct);
+    if (entry.baseScore * multProduct >= (combat?.targetScore ?? Infinity) * 0.3) triggerBurst();
     if (cardNode) {
       const ch = character(entry.characterId);
       const passiveFired = (combat?.lastEvents ?? []).some((event) => event.source === ch.displayName);
