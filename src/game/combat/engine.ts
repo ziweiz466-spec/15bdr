@@ -344,6 +344,7 @@ function moveToBackstage(state: CombatState, uid: string, position: 'top' | 'bot
   else state.backstage.push(card);
   state.stats.backstageEntered += 1;
   emitGameEvent(state, 'backstageEntered', { cardUid: card.uid, cardId: card.cardId });
+  present(state, { kind: 'CARD_FORCE_MOVE', cardId: card.cardId, direction: 'TO_BACKSTAGE', sourceLabel: '进入后台' });
   log(state, `「${getCard(card.cardId).name}」进入后台。`);
   dispatch(state, 'backstageEntered', { cardId: card.cardId });
   if (position === 'bottom' || wasEmpty) dispatch(state, 'backstageBottom', { cardId: card.cardId });
@@ -666,6 +667,7 @@ function updateBossFactor(state: CombatState): void {
 }
 
 function addBaseMultiplier(state: CombatState, amount: number): void {
+  if (state.enemyId === 'enemy-teio' && state.playingUid && state.stats.cardsPlayed <= 2) amount /= 2;
   const before = state.baseMultiplier;
   const cap = getEnemy(state.enemyId).mods?.baseMultCap;
   state.baseMultiplier += amount;
@@ -1318,16 +1320,16 @@ function addObstacles(state: CombatState, count: number, onlyIfSpace: boolean): 
   log(state, `后台底部放入 ${count} 张设备障碍。`);
 }
 
-function addCurse(state: CombatState): void {
+function addCurse(state: CombatState, cardId = 'card-misbeat'): void {
   if (state.hand.length >= state.handLimit) {
     log(state, '手牌已满，错拍落空。');
     return;
   }
   state.hand.push({
     uid: `x${state.turn}-${state.hand.length}-${Math.floor(state.totalScore)}`,
-    cardId: 'card-misbeat',
+    cardId,
   });
-  log(state, '一张「错拍」进入手牌。');
+  log(state, `一张「${getCard(cardId).name}」进入手牌。`);
 }
 
 function applyEnemyTurnStart(state: CombatState): void {
@@ -1337,7 +1339,7 @@ function applyEnemyTurnStart(state: CombatState): void {
       case 'addCurseToHand':
         if (effect.turns.includes(state.turn)) {
           const count = effect.count ?? 1;
-          for (let i = 0; i < count; i++) addCurse(state);
+          for (let i = 0; i < count; i++) addCurse(state, effect.cardId);
         }
         break;
       case 'addObstacleToBackstage':
@@ -1429,6 +1431,8 @@ function startTurn(state: CombatState): void {
   state.bossMultFactor = 1;
   state.events = [];
   state.sourceName = '';
+  const enemyMods = getEnemy(state.enemyId).mods;
+  state.handLimit = enemyMods?.handLimit ?? 10;
 
   log(state, `—— 第 ${state.turn} 回合 ——`);
   emitGameEvent(state, 'turnStart');
@@ -1439,10 +1443,10 @@ function startTurn(state: CombatState): void {
   applyEquip(state, 'turnStart');
   const bonus = state.nextTurnDraw;
   state.nextTurnDraw = 0;
-  const enemyMods = getEnemy(state.enemyId).mods;
   const penalty = state.enemyFlags.floroPenalty ? enemyMods?.nextTurnDrawPenalty ?? 1 : 0;
   state.enemyFlags.floroPenalty = false;
   state.catCounter = 0;
+  state.enemyFlags.floroCleared = false;
   drawCards(state, Math.max(1, state.drawPerTurn + bonus + (enemyMods?.extraDraw ?? 0) - penalty));
   if (state.enemyId === 'enemy-dingzhen' && state.hand.length > 0) {
     for (const card of state.hand) delete card.locked;
@@ -1489,9 +1493,10 @@ export function endTurn(state: CombatState): void {
   if (state.totalScore >= state.targetScore) return;
 
   // 回合结束：弃掉手牌（不触发弃牌效果）；“保留”牌留在手中。
+  const noRetain = getEnemy(state.enemyId).mods?.noRetain === true;
   const retained: CardInstance[] = [];
   for (const card of state.hand) {
-    if (getCard(card.cardId).retain) retained.push(card);
+    if (!noRetain && getCard(card.cardId).retain) retained.push(card);
     else state.discard.push(card);
   }
   state.hand = retained;
@@ -1522,6 +1527,18 @@ function settle(state: CombatState): void {
     state.scorePenalty += penalty;
     pushCombatEvent(state, 'score', '设备障碍', before, -penalty, state.scorePenalty);
     state.log.push(`设备障碍：后台 ${obstacles} 张，本次演奏 -${penalty} 分。`);
+  }
+  const settleMods = getEnemy(state.enemyId).mods;
+  if (settleMods?.endRoundFlatPerCard && state.stats.cardsPlayed > 0) {
+    const bonus = settleMods.endRoundFlatPerCard * state.stats.cardsPlayed;
+    addScore(state, bonus, 'card');
+    log(state, `【情绪稳定】本回合打出 ${state.stats.cardsPlayed} 张，额外 +${bonus} 固定分。`);
+  }
+  const milkCount = state.hand.filter((card) => card.cardId === 'card-v3-milk-curse').length;
+  if (milkCount > 0) {
+    const penalty = milkCount * 2 * state.stats.cardsPlayed;
+    state.scorePenalty += penalty;
+    log(state, `【我是奶龙！】手中 ${milkCount} 张，本次演奏 -${penalty} 分。`);
   }
   state.lastEvents = state.events.slice();
   state.phase = 'settling';
@@ -1892,7 +1909,12 @@ export function playCard(
     addScore(state, state.morale * 2, 'card');
     log(state, `气势使「${def.name}」固定分 +${state.morale * 2}。`);
   }
-  const effects = card.appraisal === 'fake'
+  const tigerInvalid = getEnemy(state.enemyId).mods?.invalidSameColor === true && previousColor === def.color && state.stats.cardsPlayed > 1;
+  if (tigerInvalid) {
+    log(state, '【铜头铁臂】同色连打，这张牌完全无效。');
+    present(state, { kind: 'ENEMY_TRIGGER', enemyName: '虎先锋', ruleTitle: '铜头铁臂', detailText: '连续同色，这张牌完全无效！' });
+  }
+  const effects = tigerInvalid ? [] : card.appraisal === 'fake'
     ? def.effects.map((effect, index) => (index === 0 && effect.kind === 'score' ? { ...effect, amount: 0 } : effect))
     : def.effects;
   applyEffects(state, effects, local, 'card', options, 0, {
@@ -1904,6 +1926,18 @@ export function playCard(
   if (card.appraisal === 'real') {
     addScore(state, 6, 'card');
     log(state, `「${def.name}」鉴定为开门真品，额外 +6 固定分。`);
+  }
+  const wendyMods = getEnemy(state.enemyId).mods;
+  if (wendyMods?.firstTwoPlaysBackstage && state.stats.cardsPlayed <= 2 && state.hand.length > 0) {
+    const rng = rngFromState(state.rng);
+    const pick = state.hand[rng.int(state.hand.length)]!;
+    state.rng = rng.state();
+    if (state.backstage.length < state.backstageCap) moveToBackstage(state, pick.uid, 'top');
+    else {
+      state.hand = state.hand.filter((item) => item.uid !== pick.uid);
+      state.discard.push(pick);
+    }
+    log(state, `【狂风骤起】将手中的【${getCard(pick.cardId).name}】吹入后台。`);
   }
   finishCardPlay(state, def, card, scoreBefore, previousColor);
   updateBossFactor(state);

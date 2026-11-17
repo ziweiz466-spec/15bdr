@@ -10,7 +10,7 @@ function make(enemyId: string, levels?: Record<string, number>) {
 describe('V3 演出事件', () => {
   it('出牌后推入计分快照', () => {
     const state = make('enemy-practice-room');
-    state.hand = [{ uid: 'a', cardId: 'card-basic-play' }];
+    state.hand = [{ uid: 'a', cardId: 'card-basic-play' }, { uid: 'b', cardId: 'card-basic-play' }];
     playCard(state, 'a');
     expect(state.presentation?.some((event) => event.kind === 'SCORE_DELTA')).toBe(true);
   });
@@ -29,7 +29,7 @@ describe('V3 演出事件', () => {
 
   it('温迪首个出牌推入强制入后台', () => {
     const state = make('enemy-wendy');
-    state.hand = [{ uid: 'a', cardId: 'card-basic-play' }];
+    state.hand = [{ uid: 'a', cardId: 'card-basic-play' }, { uid: 'b', cardId: 'card-basic-play' }];
     playCard(state, 'a');
     const move = state.presentation?.find((event) => event.kind === 'CARD_FORCE_MOVE');
     expect(move && move.kind === 'CARD_FORCE_MOVE' ? move.direction : '').toBe('TO_BACKSTAGE');

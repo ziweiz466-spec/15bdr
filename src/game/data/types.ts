@@ -278,6 +278,13 @@ export type EnemyMods = {
   sameColorZero?: boolean;
   firstTwoHalf?: boolean;
   backstageTrioPenalty?: number;
+  endRoundFlatPerCard?: number;
+  noRetain?: boolean;
+  handLimit?: number;
+  startScore?: number;
+  invalidSameColor?: boolean;
+  firstTwoPlaysBackstage?: boolean;
+  lockHand?: number;
   catCounter?: boolean;
   nextTurnDrawPenalty?: number;
 };

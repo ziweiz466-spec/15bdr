@@ -2797,11 +2797,15 @@
     },
     "effects": [
       {
+        "kind": "score",
+        "amount": 4
+      },
+      {
         "kind": "morale",
         "count": 3
       }
     ],
-    "text": "弃置后台顶部 1 张；获得 3 层【气势】。",
+    "text": "弃置后台顶 1 张；+4 固定分，获得 3 层【气势】。",
     "rewardPool": "common"
   },
   {
@@ -2811,9 +2815,14 @@
     "rarity": "uncommon",
     "cost": {
       "kind": "discardBackstage",
-      "count": 1
+      "count": 1,
+      "position": "top"
     },
     "effects": [
+      {
+        "kind": "score",
+        "amount": 6
+      },
       {
         "kind": "morale",
         "count": 3
@@ -2823,7 +2832,7 @@
         "count": 1
       }
     ],
-    "text": "弃置后台顶部 1 张；获得 3 层【气势】，抽 1。",
+    "text": "弃置后台顶 1 张；+6 固定分，获得 3 层【气势】，抽 1。",
     "rewardPool": "rare"
   },
   {
@@ -3713,5 +3722,18 @@
     "statusMorale": true,
     "text": "状态：后台唯一。你打出的红色牌固定分 + 层数×2。",
     "effects": []
+  },
+  {
+    "id": "card-v3-milk-curse",
+    "name": "我是奶龙！",
+    "color": "blue",
+    "rarity": "common",
+    "cost": {
+      "kind": "none"
+    },
+    "effects": [],
+    "text": "保留。消耗。留在手中时，每打出 1 张其他牌固定分 -2。",
+    "retain": true,
+    "exhaust": true
   }
 ]

@@ -21,9 +21,9 @@
     "effects": [],
     "mods": {
       "baseMultCap": 1.8,
-      "flatPerCard": 2
+      "endRoundFlatPerCard": 2
     },
-    "text": "基础倍率上限 ×1.8；每张牌额外 +2 固定分。"
+    "text": "基础倍率上限 ×1.8；回合结束时本回合每打出 1 张牌 +2 固定分。"
   },
   {
     "id": "enemy-dragon",
@@ -36,7 +36,7 @@
     "effects": [
       {
         "kind": "addCurseToHand",
-        "cardId": "card-misbeat",
+        "cardId": "card-v3-milk-curse",
         "turns": [
           2,
           3,
@@ -46,7 +46,7 @@
         ]
       }
     ],
-    "text": "从第 2 回合起，每回合开始塞入 1 张「错拍」。"
+    "text": "第 2 回合起，每回合初往手牌塞入 1 张【我是奶龙！】（保留·消耗。留在手中时，每打出 1 张其他牌固定分 -2）。"
   },
   {
     "id": "enemy-quarry",
@@ -57,7 +57,7 @@
     "turnLimit": 6,
     "rewardGold": 20,
     "effects": [],
-    "text": "每回合开始随机标记 1 张真品（+6 固定分）和 1 张赝品（固定分归零）。"
+    "text": "每回合初，随机使手牌中 1 张牌本回合额外 +6 固定分，另 1 张牌本回合固定分变为 0。"
   },
   {
     "id": "enemy-dingzhen",
@@ -72,9 +72,10 @@
       "lowPlayPenalty": {
         "plays": 2,
         "factor": 0.8
-      }
+      },
+      "lockHand": 1
     },
-    "text": "出牌不足 2 张时，本回合总分 ×0.8。"
+    "text": "每回合初随机封锁 1 张手牌（不可打出，仅可弃置或放入后台）；回合末仍在手中则本回合得分 ×0.8。"
   },
   {
     "id": "enemy-manbo",
@@ -86,9 +87,10 @@
     "rewardGold": 20,
     "effects": [],
     "mods": {
-      "sameColorZero": true
+      "noRetain": true,
+      "handLimit": 6
     },
-    "text": "连续同色牌的基础分归零。"
+    "text": "洗脑循环：本关所有卡牌失去【保留】效果，且手牌上限临时降为 6 张。"
   },
   {
     "id": "enemy-thursday",
@@ -100,9 +102,9 @@
     "rewardGold": 20,
     "effects": [],
     "mods": {
-      "firstPlayFlat": -10
+      "startScore": -10
     },
-    "text": "每回合首张牌 -10 固定分。"
+    "text": "每回合开始时，当前基础得分先 -10（可为负）。"
   },
   {
     "id": "enemy-cat",
@@ -120,7 +122,7 @@
       },
       "catCounter": true
     },
-    "text": "出牌不足 3 张时，本回合总分 ×0.75；每回合首次弃牌或后台牌离场时，哈气随机弃 1 张（每回合最多 2 次）。"
+    "text": "出牌不足 3 张时，本回合得分 ×0.75；每回合前 2 次弃牌或后台牌离场时，随机弃置 1 张手牌。"
   },
   {
     "id": "enemy-tiger",
@@ -132,10 +134,9 @@
     "rewardGold": 35,
     "effects": [],
     "mods": {
-      "sameColorZero": true,
-      "singleColorPenalty": 0.7
+      "invalidSameColor": true
     },
-    "text": "连续同色基础分归零；单色回合总分 ×0.7。"
+    "text": "连续打出同色牌时，第 2 张起该牌完全无效（直接进弃牌堆）。"
   },
   {
     "id": "enemy-usagi",
@@ -150,7 +151,7 @@
       "extraDraw": 1,
       "thirdPlayDiscard": true
     },
-    "text": "每回合额外抽 1 张；第 3 张牌后随机弃 1 张并弃置后台顶 1 张。"
+    "text": "每回合额外抽 1 张；每回合打出第 3 张牌后，随机弃置 1 张手牌并弃置后台顶部 1 张牌。"
   },
   {
     "id": "enemy-wendy",
@@ -162,10 +163,9 @@
     "rewardGold": 60,
     "effects": [],
     "mods": {
-      "firstPlayToBackstage": true,
-      "singleColorPenalty": 0.75
+      "firstTwoPlaysBackstage": true
     },
-    "text": "每回合首张牌被吹入后台；单色回合总分 ×0.75。"
+    "text": "每回合前 2 次出牌后，随机将 1 张其他手牌放入后台顶（后台满 6 格时改为弃置）。"
   },
   {
     "id": "enemy-teio",
@@ -183,7 +183,7 @@
         "factor": 0.7
       }
     },
-    "text": "前两张牌固定分减半；出牌不足 3 张总分 ×0.7。"
+    "text": "每回合打出的前 2 张牌固定分与倍率减半；出牌不足 3 张时，本回合得分 ×0.7。"
   },
   {
     "id": "enemy-floro",
@@ -196,9 +196,8 @@
     "effects": [],
     "mods": {
       "firstPlayToBackstage": true,
-      "backstageTrioPenalty": 0.6,
-      "nextTurnDrawPenalty": 1
+      "backstageTrioPenalty": 0.6
     },
-    "text": "每回合首张牌投入后台；后台满 3 张且未集齐三色时总分 ×0.6。"
+    "text": "每回合第 1 张牌结算后放入后台顶；每当后台达到 3 张时全部弃置，并使本回合得分 ×0.6。"
   }
 ]

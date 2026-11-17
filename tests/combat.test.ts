@@ -247,12 +247,12 @@ describe('后台与设备障碍', () => {
 });
 
 describe('敌人干扰', () => {
-  it('节拍器在第 2 回合开始塞入错拍', () => {
+  it('奶龙从第 2 回合开始塞入我是奶龙', () => {
     const state = make(undefined, 'enemy-dragon');
-    expect(state.hand.some((c) => c.cardId === 'card-misbeat')).toBe(false);
+    expect(state.hand.some((c) => c.cardId === 'card-v3-milk-curse')).toBe(false);
     endTurn(state);
     expect(state.turn).toBe(2);
-    expect(state.hand.some((c) => c.cardId === 'card-misbeat')).toBe(true);
+    expect(state.hand.some((c) => c.cardId === 'card-v3-milk-curse')).toBe(true);
   });
 });
 
