@@ -18,6 +18,10 @@ export interface V2RosterEntry {
   keywords: string[];
   /** 击败哪个 Boss 后解锁；初始池角色不填。 */
   unlock?: string;
+  /** V3 复用同一张翻牌时的真实基础分（缺省按 7+价格）。 */
+  baseScore?: number;
+  /** V3 复用同一张翻牌时的 LV1 被动文案。 */
+  passiveText?: string;
 }
 
 export const V2_BAND_NAMES: Record<V2Band, string> = {

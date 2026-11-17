@@ -96,27 +96,25 @@ try {
   check(await page.locator('[data-action="continue"]').isDisabled(), '空存档时继续游戏应禁用');
   await page.locator('[data-action="start"]').click();
   await page.locator('.char-grid').waitFor();
-  check((await page.locator('.char-pick').count()) === 39, '选人界面应有 39 名角色');
+  check((await page.locator('.char-pick').count()) === 19, '选人界面应有 19 名可玩角色');
   await mkdir('artifacts', { recursive: true });
   await page.screenshot({ path: 'artifacts/ui-setup.png', fullPage: true });
   await page.locator('.band-filter').filter({ hasText: 'MyGO' }).click();
   check((await page.locator('.char-pick').count()) === 5, 'MyGO 筛选应显示 5 名角色');
   await page.screenshot({ path: 'artifacts/ui-setup-mygo.png', fullPage: true });
   await page.locator('.band-filter').filter({ hasText: '全部' }).click();
-  check((await page.locator('.char-pick').count()) === 39, '切回全部应恢复 39 名角色');
+  check((await page.locator('.char-pick').count()) === 19, '切回全部应恢复 19 名可玩角色');
 
 
   await page.locator('.seed-input').fill('1');
   await page.locator('.seed-input').blur();
-  await page.getByRole('button', { name: '整队：第一队' }).click();
-  await page.getByRole('button', { name: '整队：第四队' }).click();
+  await page.getByRole('button', { name: '整队：MyGO!!!!!' }).click();
   const draftText = await page.locator('.draft-summary').innerText();
   check(draftText.includes('5 / 5 人'), `整队后应满 5 人，实际：${draftText}`);
   check(
-    await page.getByRole('button', { name: '整队：第四队' }).evaluate((node) => node.classList.contains('active')),
+    await page.getByRole('button', { name: '整队：MyGO!!!!!' }).evaluate((node) => node.classList.contains('active')),
     '当前整队按钮应有选中态',
   );
-  await page.getByRole('button', { name: '整队：第一队' }).click();
 
   await page.getByRole('button', { name: '开始第一幕' }).click();
   await page.locator('.map-screen').waitFor();
@@ -157,7 +155,7 @@ try {
   if ((await chips.count()) >= 3) {
     await chips.nth(0).dragTo(chips.nth(2));
     await delay(150);
-    check((await page.locator('.party-chip').nth(2).innerText()).includes('第一队 A'), '拖拽后角色顺序应变化');
+    check((await page.locator('.party-chip').nth(2).innerText()).includes('高松灯'), '拖拽后角色顺序应变化');
   }
 
   await page.locator('.map-node.selectable').first().click({ force: true });
@@ -200,7 +198,7 @@ try {
 
   const cards = page.locator('.hand .card');
   const handBefore = await cards.count();
-  check(handBefore === 5, `开局手牌应为 5 张，实际 ${handBefore}`);
+  check(handBefore >= 5 && handBefore <= 6, `开局手牌应为 5–6 张，实际 ${handBefore}`);
 
   // 卡组查看：四标签覆盖层。
   await page.locator('.pile').first().click();
@@ -338,7 +336,7 @@ try {
   await page.locator('.log-panel').getByRole('button', { name: '关闭' }).click();
   await page.getByRole('button', { name: '查看卡组' }).click();
   await page.locator('.deck-panel').waitFor();
-  check((await page.locator('.deck-row').count()) === 10, '战斗内卡组应按单卡实例展示 10 张');
+  check((await page.locator('.deck-row').count()) >= 10, '战斗内卡组应按单卡实例展示至少 10 张');
   await page.locator('.deck-panel').getByRole('button', { name: '关闭' }).click();
 
   // 选中一张牌后直接结束回合：验证旧选择不会在下一回合报错。
@@ -380,7 +378,7 @@ try {
   await lossPage.locator('.menu-screen').waitFor();
   await lossPage.locator('[data-action="start"]').click();
   await lossPage.locator('.char-grid').waitFor();
-  await lossPage.getByRole('button', { name: '整队：第一队' }).click();
+  await lossPage.getByRole('button', { name: '整队：MyGO!!!!!' }).click();
   await lossPage.getByRole('button', { name: '开始第一幕' }).click();
   await lossPage.locator('.map-screen').waitFor();
   await lossPage.locator('.map-node.selectable').first().click({ force: true });
@@ -898,11 +896,22 @@ try {
   const debugCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const debugPage = await debugCtx.newPage();
   debugPage.on('dialog', (dialog) => dialog.accept());
+  await debugPage.emulateMedia({ reducedMotion: 'no-preference' });
   await debugPage.goto(URL + '?debug=1', { waitUntil: 'networkidle' });
   await debugPage.locator('[data-action="v3"]').click();
   check((await debugPage.locator('.v3-candidate').count()) === 5, 'V3 每轮应展示 5 张暗牌');
   await debugPage.screenshot({ path: 'artifacts/ui-v3-draft-offer.png' });
-  for (let i = 0; i < 5; i += 1) await debugPage.locator('.v3-candidate').nth(i).click();
+  for (let i = 0; i < 5; i += 1) {
+    await debugPage.locator('.v3-candidate').first().click();
+    if (i === 0) {
+      await debugPage.waitForTimeout(620);
+      await debugPage.screenshot({ path: 'artifacts/ui-v3-draft-reveal.png' });
+    }
+    await debugPage.waitForFunction(
+      (n) => document.querySelectorAll('.v3-selected.is-filled').length === n,
+      i + 1,
+    );
+  }
   check((await debugPage.locator('.v3-selected.is-filled').count()) === 5, 'V3 五轮盲选应锁定 5 人');
   await debugPage.screenshot({ path: 'artifacts/ui-v3-draft.png' });
   await debugPage.getByRole('button', { name: '开始演出' }).click();

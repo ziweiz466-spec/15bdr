@@ -8,7 +8,8 @@
       "b1-c",
       "b1-d",
       "b1-e"
-    ]
+    ],
+    "playable": false
   },
   {
     "id": "b2",
@@ -19,7 +20,8 @@
       "b2-c",
       "b2-d",
       "b2-e"
-    ]
+    ],
+    "playable": false
   },
   {
     "id": "b3",
@@ -30,7 +32,8 @@
       "b3-c",
       "b3-d",
       "b3-e"
-    ]
+    ],
+    "playable": false
   },
   {
     "id": "b4",
@@ -41,7 +44,8 @@
       "b4-c",
       "b4-d",
       "b4-e"
-    ]
+    ],
+    "playable": false
   },
   {
     "id": "b5",

@@ -10,6 +10,8 @@ import { createCardInstanceEl } from './components/card-instance';
 import { createStageMemberEl } from './components/stage-member';
 import { runCombatIntro } from './combat-intro';
 import { installAudioToggle, playCardSound, playClearSound, playBlockedSound, playSettleStep, playTickSound } from './audio';
+import { revealPick } from './v2-draft';
+import type { V2Band, V2RosterEntry } from '../game/v2/roster';
 import { demoPresentation, isPresenting, playPresentation, takePresentation } from './presentation';
 import { createBattleTop, createScoreStrip } from './views/combat-view';
 import { clearHandHover, hoverHandCard, layoutHand } from './hand-layout';
@@ -79,6 +81,7 @@ const cardById = new Map(content.cards.map((card) => [card.id, card]));
 const charById = new Map(content.characters.map((char) => [char.id, char]));
 const enemyById = new Map(content.enemies.map((enemy) => [enemy.id, enemy]));
 const bandById = new Map(content.bands.map((band) => [band.id, band]));
+const playableBands = content.bands.filter((band) => band.playable !== false);
 
 const KIND_LABEL: Record<string, string> = {
   normal: '普通',
@@ -648,9 +651,35 @@ function renderSettings(fromRun: boolean): void {
 /** ---- 开始界面 ---- */
 
 /** V3 五轮盲选：每轮展示 5 名暗牌，点击一人即锁定并进入下一轮。 */
+function v3RevealEntry(char: CharacterDef): V2RosterEntry {
+  const bandMap: Partial<Record<BandId, V2Band>> = {
+    b5: 'mygo',
+    b6: 'bocchi',
+    b7: 'gbc',
+    b8: 'keion',
+  };
+  const color: V2RosterEntry['color'] =
+    char.attrs.red >= char.attrs.yellow && char.attrs.red >= char.attrs.blue
+      ? 'red'
+      : char.attrs.yellow >= char.attrs.blue
+        ? 'yellow'
+        : 'blue';
+  return {
+    id: char.id,
+    band: bandMap[char.bandId] ?? 'mygo',
+    name: char.displayName,
+    price: char.price,
+    color,
+    keywords: [`基础 ${char.baseScore}`, `红${char.attrs.red}`, `黄${char.attrs.yellow}`, `蓝${char.attrs.blue}`],
+    baseScore: char.baseScore,
+    passiveText: char.passive.text,
+  };
+}
+
 function renderV3Setup(): void {
   let order: string[] = [];
   let round = 0;
+  let busy = false;
   let draftSeed = Date.now() % 1000000;
   const all = content.characters.filter((char) => ['b5', 'b6', 'b7', 'b8'].includes(char.bandId));
   let offers: typeof all = [];
@@ -692,11 +721,17 @@ function renderV3Setup(): void {
           <span class="v3-candidate-meta">基础分 ??? · 红 ${char.attrs.red} / 黄 ${char.attrs.yellow} / 蓝 ${char.attrs.blue}</span>
           <span class="v3-candidate-text">点击翻开并加入阵容</span>`;
         button.addEventListener('click', () => {
-          if (order.length >= 5) return;
-          order = [...order, char.id];
-          round += 1;
-          if (order.length < 5) generate();
-          draw();
+          if (busy || order.length >= 5) return;
+          busy = true;
+          const slotIndex = order.length;
+          const commit = () => {
+            order = [...order, char.id];
+            round += 1;
+            busy = false;
+            if (order.length < 5) generate();
+            draw();
+          };
+          revealPick(button, v3RevealEntry(char), slotIndex, commit, '.v3-selected');
         });
         grid.append(button);
       }
@@ -709,6 +744,7 @@ function renderV3Setup(): void {
     for (let i = 0; i < 5; i += 1) {
       const char = all.find((item) => item.id === order[i]);
       const slot = el('div', `v3-selected${char ? ' is-filled' : ''}`);
+      slot.dataset.slot = String(i);
       slot.innerHTML = char
         ? `<span class="v3-selected-slot">${i + 1} 号位</span><strong>${char.displayName}</strong><span>${char.price} 元 · 基础 ${char.baseScore}</span><p>${char.passive.text}</p>`
         : `<span class="v3-selected-slot">${i + 1} 号位</span><span>空位</span>`;
@@ -861,14 +897,14 @@ function renderSetup(): void {
   );
 
   const filters = el('div', 'band-filters');
-  const allBtn = el('button', `band-filter${bandFilter === 'all' ? ' active' : ''}`, `全部 ${content.characters.length}`) as HTMLButtonElement;
+  const allBtn = el('button', `band-filter${bandFilter === 'all' ? ' active' : ''}`, `全部 ${playableBands.reduce((n, b) => n + b.characterIds.length, 0)}`) as HTMLButtonElement;
   allBtn.type = 'button';
   allBtn.addEventListener('click', () => {
     bandFilter = 'all';
     renderSetup();
   });
   filters.append(allBtn);
-  for (const b of content.bands) {
+  for (const b of playableBands) {
     const btn = el('button', `band-filter${bandFilter === b.id ? ' active' : ''}`, `${b.name} ${b.characterIds.length}`) as HTMLButtonElement;
     btn.type = 'button';
     btn.addEventListener('click', () => {
@@ -879,7 +915,7 @@ function renderSetup(): void {
   }
 
   const quick = el('div', 'team-quick');
-  for (const b of content.bands) {
+  for (const b of playableBands) {
     const btn = el('button', 'secondary small', `整队：${b.name}`) as HTMLButtonElement;
     btn.type = 'button';
     const bandIds = content.characters.filter((c) => c.bandId === b.id).map((c) => c.id);
@@ -902,7 +938,7 @@ function renderSetup(): void {
   quick.append(clear);
 
   const grid = el('div', 'char-grid');
-  for (const b of content.bands) {
+  for (const b of playableBands) {
     if (bandFilter !== 'all' && bandFilter !== b.id) continue;
     const group = el('div', 'char-group');
     group.append(el('h3', 'char-group-title', b.name));

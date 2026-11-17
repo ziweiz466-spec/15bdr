@@ -282,6 +282,8 @@ export type BandDef = {
   id: BandId;
   name: string;
   characterIds: string[];
+  /** 旧测试乐队数据保留给回归，但不进入可玩目录。 */
+  playable?: boolean;
 };
 
 /** 固定初始卡：所有队伍都有。 */

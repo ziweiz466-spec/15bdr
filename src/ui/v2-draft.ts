@@ -248,7 +248,7 @@ function buildBack(entry: V2RosterEntry): HTMLElement {
   const stats = document.createElement('div');
   stats.className = 'draft-back-stats';
   const base = document.createElement('span');
-  base.innerHTML = `基础分 <strong>${7 + entry.price}</strong>`;
+  base.innerHTML = `基础分 <strong>${entry.baseScore ?? 7 + entry.price}</strong>`;
   const cost = document.createElement('span');
   cost.innerHTML = `费用 <strong>${entry.price}</strong>`;
   stats.append(base, cost);
@@ -257,7 +257,7 @@ function buildBack(entry: V2RosterEntry): HTMLElement {
   passive.className = 'draft-back-passive';
   const passiveLabel = document.createElement('b');
   passiveLabel.textContent = 'LV1 · ';
-  const passiveText = document.createTextNode(V2_LV1_TEXT[entry.id] ?? '原型未接入（仅盲选元数据）');
+  const passiveText = document.createTextNode(entry.passiveText ?? V2_LV1_TEXT[entry.id] ?? '原型未接入（仅盲选元数据）');
   passive.append(passiveLabel, passiveText);
 
   const keywords = document.createElement('div');
@@ -276,7 +276,13 @@ function buildBack(entry: V2RosterEntry): HTMLElement {
   return back;
 }
 
-function revealPick(source: HTMLElement, entry: V2RosterEntry, slotIndex: number, commit: () => void): void {
+export function revealPick(
+  source: HTMLElement,
+  entry: V2RosterEntry,
+  slotIndex: number,
+  commit: () => void,
+  targetSelector = '.v2-selected-slot',
+): void {
   const grid = source.closest<HTMLElement>('.v2-offer-grid');
   grid?.classList.add('is-revealing');
   source.classList.add('is-picked');
@@ -310,7 +316,7 @@ function revealPick(source: HTMLElement, entry: V2RosterEntry, slotIndex: number
   }, 610);
 
   window.setTimeout(() => {
-    const target = document.querySelector<HTMLElement>(`.v2-selected-slot[data-slot="${slotIndex}"]`);
+    const target = document.querySelector<HTMLElement>(`${targetSelector}[data-slot="${slotIndex}"]`);
     const targetRect = target?.getBoundingClientRect();
     const current = shell.getBoundingClientRect();
     const dx = targetRect ? targetRect.left + targetRect.width / 2 - (current.left + current.width / 2) : 0;
