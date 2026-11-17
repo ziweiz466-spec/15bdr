@@ -595,7 +595,9 @@ try {
   if (await glowPage.locator('.battle-intro').count()) await glowPage.locator('.battle-intro').click();
   await delay(800);
   check((await glowPage.locator('.hand .card.condition-glow').count()) === 1, 'V3 条件满足时应有 1 张手牌流光');
+  check((await glowPage.locator('.stage-member-card.condition-glow').count()) >= 1, '角色条件满足时应有流光提示');
   await glowPage.screenshot({ path: 'artifacts/ui-v3-glow.png' });
+  await glowPage.screenshot({ path: 'artifacts/ui-role-glow.png' });
   await glowPage.close();
 
   const narrow = await browser.newContext({ viewport: { width: 1280, height: 720 } });
@@ -881,7 +883,8 @@ try {
   const presentPage = await presentCtx.newPage();
   await presentPage.goto(URL + '?scene=presentation-card&anim=normal', { waitUntil: 'networkidle' });
   await presentPage.locator('.showcase-card').waitFor();
-  await delay(120);
+  await presentPage.locator('.showcase-body.is-hold').waitFor();
+  await delay(80);
   await presentPage.screenshot({ path: 'artifacts/ui-presentation-card.png' });
   await presentPage.goto(URL + '?scene=presentation-enemy&anim=normal', { waitUntil: 'networkidle' });
   await presentPage.locator('.enemy-banner').waitFor();
@@ -917,7 +920,7 @@ try {
   check((await bossPage.locator('#board-base-score').innerText()).trim() === '24', '出牌阶段基础分只含卡牌与被动');
   await bossPage.screenshot({ path: 'artifacts/ui-v3-boss-factor.png' });
   await bossPage.getByRole('button', { name: /结束回合/ }).click();
-  await delay(2600);
+  await delay(3800);
   check((await bossPage.locator('#board-base-score').innerText()).trim() === '63', '结算终值应等于逻辑 addPool');
   check((await bossPage.locator('#board-round-score').innerText()).trim() === '63', '本回合得分应等于逻辑 total');
   await bossPage.screenshot({ path: 'artifacts/ui-v3-boss-settled.png' });
@@ -938,6 +941,22 @@ try {
   check((await teioPage.locator('#board-mult-score').innerText()).includes('1'), '东海帝王打满 3 张后倍率应恢复');
   await teioPage.screenshot({ path: 'artifacts/ui-v3-teio.png' });
   await teioCtx.close();
+
+  const dingzhenCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const dingzhenPage = await dingzhenCtx.newPage();
+  await dingzhenPage.goto(URL + '?scene=boss-factor&enemy=enemy-dingzhen', { waitUntil: 'networkidle' });
+  if (await dingzhenPage.locator('.battle-intro').count()) {
+    await dingzhenPage.locator('.battle-intro').click().catch(() => {});
+  }
+  await delay(360);
+  check((await dingzhenPage.locator('.hand .card.is-locked').count()) === 1, '丁真封锁牌应有封锁视觉');
+  await dingzhenPage.locator('.hand .card').nth(1).click();
+  await dingzhenPage.getByRole('button', { name: '打出卡牌' }).click();
+  await delay(420);
+  const dzMult = (await dingzhenPage.locator('#board-mult-score').innerText()).trim();
+  check(dzMult === '×0.64', `丁真倍率应修剪为 ×0.64，实际 ${dzMult}`);
+  await dingzhenPage.screenshot({ path: 'artifacts/ui-v3-dingzhen.png' });
+  await dingzhenCtx.close();
 
 } catch (error) {
   failed = true;

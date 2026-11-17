@@ -1,6 +1,7 @@
 import { content } from '../content';
 import { playEnemySound } from './audio';
-import type { CardColor } from '../game/data/types';
+import { createCardInstanceEl } from './components/card-instance';
+import { fixedScoreOf, type CardView } from '../game/cards/view';
 import type { CombatState, PresentationEvent } from '../game/combat/types';
 
 type Speed = 'normal' | 'fast' | 'turbo' | 'instant';
@@ -22,12 +23,29 @@ function scale(): number {
 
 const delay = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms * scale()));
 
-const colorName: Record<CardColor, string> = { red: '红', yellow: '黄', blue: '蓝', colorless: '无' };
-
-function cardMarkup(cardId: string): string {
-  const card = content.cards.find((item) => item.id === cardId);
-  if (!card) return '';
-  return `<div class="showcase-card color-${card.color}"><header><span>${colorName[card.color]}</span><strong>${card.name}</strong></header><p>${card.text}</p></div>`;
+function showcaseCard(cardId: string): HTMLElement | null {
+  const def = content.cards.find((item) => item.id === cardId);
+  if (!def) return null;
+  const view: CardView = {
+    uid: `showcase-${cardId}`,
+    cardId,
+    name: def.name,
+    color: def.color,
+    rarity: def.rarity,
+    upgraded: false,
+    battleBonus: 0,
+    pendingBonus: 0,
+    currentScore: def.effects.some((effect) => effect.kind === 'score') ? fixedScoreOf(def) : null,
+    badges: [],
+    growthSources: [],
+    text: def.text,
+  };
+  const mount = document.createElement('div');
+  mount.className = 'showcase-card-mount';
+  const cardNode = createCardInstanceEl(view, { def });
+  cardNode.classList.add('showcase-card');
+  mount.append(cardNode);
+  return mount;
 }
 
 function stage(): HTMLElement {
@@ -54,12 +72,20 @@ function lock(on: boolean): void {
 
 async function playCardMove(event: Extract<PresentationEvent, { kind: 'CARD_AUTO_PLAY' | 'CARD_FORCE_MOVE' }>): Promise<void> {
   const node = stage();
-  const direction = event.kind === 'CARD_AUTO_PLAY' ? 'TO_DISCARD' : event.direction;
-  node.innerHTML = `<div class="showcase-pill">${event.sourceLabel}</div><div class="showcase-body is-in ${direction}">${cardMarkup(event.cardId)}</div>`;
+  node.innerHTML = '';
+  const pill = document.createElement('div');
+  pill.className = 'showcase-pill';
+  pill.textContent = event.sourceLabel;
+  const body = document.createElement('div');
+  body.className = `showcase-body is-in ${event.kind === 'CARD_AUTO_PLAY' ? 'TO_DISCARD' : event.direction}`;
+  const fullCard = showcaseCard(event.cardId);
+  if (fullCard) body.append(fullCard);
+  else body.textContent = event.cardId;
+  node.append(pill, body);
   await delay(120);
-  node.querySelector('.showcase-body')?.classList.add('is-hold');
+  body.classList.add('is-hold');
   await delay(360);
-  node.querySelector('.showcase-body')?.classList.add('is-out');
+  body.classList.add('is-out');
   await delay(180);
   node.innerHTML = '';
 }
@@ -165,5 +191,16 @@ export function demoPresentation(kind: 'card' | 'enemy' | 'passive' = 'card'): v
     return;
   }
   const event = all.find((item) => item.kind === 'CARD_AUTO_PLAY');
-  if (event) void playPresentation([event]);
+  if (event && event.kind === 'CARD_AUTO_PLAY') {
+    const node = stage();
+    node.innerHTML = '';
+    const pill = document.createElement('div');
+    pill.className = 'showcase-pill';
+    pill.textContent = event.sourceLabel;
+    const body = document.createElement('div');
+    body.className = 'showcase-body is-in is-hold TO_DISCARD';
+    const fullCard = showcaseCard(event.cardId);
+    if (fullCard) body.append(fullCard);
+    node.append(pill, body);
+  }
 }

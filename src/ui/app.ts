@@ -8,7 +8,7 @@ import { combatCardView, deckCardView, fixedScoreOf, pendingScore } from '../gam
 import { createCardInstanceEl } from './components/card-instance';
 import { createStageMemberEl } from './components/stage-member';
 import { runCombatIntro } from './combat-intro';
-import { installAudioToggle, playCardSound, playClearSound, playSettleStep } from './audio';
+import { installAudioToggle, playCardSound, playClearSound, playBlockedSound, playSettleStep, playTickSound } from './audio';
 import { demoPresentation, isPresenting, playPresentation, takePresentation } from './presentation';
 import { createBattleTop, createScoreStrip } from './views/combat-view';
 import { clearHandHover, hoverHandCard, layoutHand } from './hand-layout';
@@ -284,6 +284,7 @@ export function mountApp(container: HTMLElement): void {
   }
   if (scene === 'glow') {
     run = createRun({ seed: 6, bandId: 'b5', characterIds: fillDraftWithBand('b5') });
+    for (const id of run.characterIds) run.levels[id] = 1;
     const first = availableNodes(run)[0];
     if (!first) return;
     chooseNode(run, first.id);
@@ -357,6 +358,7 @@ export function mountApp(container: HTMLElement): void {
     const state = currentCombat(run);
     if (state) {
       state.hand = Array.from({ length: 6 }, (_, index) => ({ uid: `bf${index}`, cardId: 'card-basic-play' }));
+      if (state.enemyId === 'enemy-dingzhen') state.hand[0]!.locked = true;
       combat = state;
       renderBattle();
       return;
@@ -2093,6 +2095,21 @@ function renderShop(): void {
   root.append(screen);
 }
 
+function roleConditionActive(state: CombatState, charId: string, index: number): boolean {
+  if ((state.levels[charId] ?? 0) < 1) return false;
+  if (charId === 'b5-a') return state.hand.some((item) => item.cardId === 'card-v3-pebble');
+  if (charId === 'b5-b') return index === 2;
+  if (charId === 'b5-c') {
+    return state.backstage.filter((item) => {
+      const def = card(item.cardId);
+      return !def.statusCard && !def.statusMorale;
+    }).length >= 3;
+  }
+  if (charId === 'b5-d') return state.stats.cardsPlayed >= 2;
+  if (charId === 'b5-e') return !state.ranaTopPlayed;
+  return false;
+}
+
 function renderBattle(): void {
   document.querySelectorAll('.drag-ghost').forEach((node) => node.remove());
   const state = combat;
@@ -2239,22 +2256,22 @@ function renderBattle(): void {
             .filter((passive) => passive.oncePerTurn)
             .map((passive) => Boolean(state.onceFlags[passive.id]))
         : [];
-    stage.append(
-      createStageMemberEl(
-        {
-          id: c.id,
-          name: c.displayName,
-          level,
-          baseScore: baseOf(state, c),
-          roleTag: affinityLabel,
-          passiveText: c.passive.text,
-          passiveLocked: level < 1,
-          ready: level >= 1,
-          passiveDots,
-        },
-        chars.indexOf(c),
-      ),
+    const member = createStageMemberEl(
+      {
+        id: c.id,
+        name: c.displayName,
+        level,
+        baseScore: baseOf(state, c),
+        roleTag: affinityLabel,
+        passiveText: c.passive.text,
+        passiveLocked: level < 1,
+        ready: level >= 1,
+        passiveDots,
+      },
+      chars.indexOf(c),
     );
+    if (roleConditionActive(state, c.id, chars.indexOf(c))) member.classList.add('condition-glow');
+    stage.append(member);
   }
 
   stage.querySelectorAll<HTMLElement>('.stage-member-card').forEach((member) => {
@@ -2410,6 +2427,7 @@ function renderBattle(): void {
     });
     cardButton.addEventListener('click', () => onHandClick(inst.uid));
     if (inst.locked) {
+      cardButton.classList.add('is-locked');
       cardButton.insertAdjacentHTML('beforeend', `<span class="appraisal-tag is-fake">雪豹封锁</span>`);
     }
     if (inst.appraisal) {
@@ -2729,6 +2747,15 @@ function costLabel(def: CardDef): string {
   return '—';
 }
 
+function shakeHandCard(uid: string): void {
+  const node = document.querySelector<HTMLElement>(`.hand .card[data-uid="${uid}"]`);
+  if (!node) return;
+  node.classList.remove('card-denied');
+  void node.offsetWidth;
+  node.classList.add('card-denied');
+  window.setTimeout(() => node.classList.remove('card-denied'), 220);
+}
+
 function onHandClick(uid: string): void {
   if (!combat) return;
   if (resolution) {
@@ -2739,6 +2766,14 @@ function onHandClick(uid: string): void {
     const confirm = document.querySelector<HTMLButtonElement>('.resolution-actions .primary');
     if (confirm) confirm.disabled = resolution.chosen === null;
     return;
+  }
+  if (!selectedUid) {
+    const blocked = playBlockReason(combat, uid);
+    if (blocked) {
+      playBlockedSound();
+      shakeHandCard(uid);
+      toast(blocked);
+    }
   }
   if (selectedUid === uid) {
     selectedUid = null;
@@ -3438,11 +3473,34 @@ function animateTurnSettlement(breakdown: ScoreBreakdown, beforeTotal: number, d
   const per = breakdown.perCharacter;
   let poolValue = breakdown.cardPool ?? Math.max(0, breakdown.addPool - breakdown.base);
   if (poolNode) poolNode.textContent = String(poolValue);
-  const step = animSpeed === 'turbo' ? 0 : animSpeed === 'fast' ? 110 : 220;
+  const step = animSpeed === 'turbo' ? 0 : animSpeed === 'fast' ? 170 : 340;
   let turnValue = 0;
   if (turnNode) turnNode.textContent = '0';
   let multShown = false;
   let finished = false;
+  let tickTimer: number | null = null;
+  const flashNeighbor = (index: number, amount: number): void => {
+    if (index < 0 || index >= per.length) return;
+    const node = document.querySelectorAll<HTMLElement>('.stage-member-card')[index];
+    if (!node) return;
+    node.classList.add('neighbor-buff');
+    window.setTimeout(() => node.classList.remove('neighbor-buff'), 650);
+    const float = el('div', 'trigger-float neighbor-float');
+    const rect = node.getBoundingClientRect();
+    float.style.left = `${rect.left + rect.width / 2}px`;
+    float.style.top = `${rect.top}px`;
+    float.textContent = `+${amount} 基础分`;
+    document.body.append(float);
+    window.setTimeout(() => float.remove(), 900);
+  };
+  const startTicks = (): void => {
+    if (animSpeed === 'turbo' || tickTimer !== null) return;
+    tickTimer = window.setInterval(() => playTickSound(), 50);
+  };
+  const stopTicks = (): void => {
+    if (tickTimer !== null) window.clearInterval(tickTimer);
+    tickTimer = null;
+  };
   const timers: number[] = [];
   const later = (fn: () => void, ms: number): void => {
     timers.push(window.setTimeout(fn, ms));
@@ -3452,6 +3510,7 @@ function animateTurnSettlement(breakdown: ScoreBreakdown, beforeTotal: number, d
   const finish = (): void => {
     if (finished) return;
     finished = true;
+    stopTicks();
     timers.forEach((timer) => window.clearTimeout(timer));
     skip.remove();
     clearActive();
@@ -3515,6 +3574,10 @@ function animateTurnSettlement(breakdown: ScoreBreakdown, beforeTotal: number, d
         passiveFired ? `<span>${ch.passive.text}</span>` : ''
       }`;
       cardNode.append(tip);
+      if (entry.characterId === 'b5-b') {
+        flashNeighbor(index - 1, 2);
+        flashNeighbor(index + 1, 2);
+      }
     }
     later(() => runCharacters(index + 1), step);
   };
@@ -3550,6 +3613,7 @@ function animateTurnSettlement(breakdown: ScoreBreakdown, beforeTotal: number, d
       }, duration + gap);
     }, duration + gap);
   };
+  startTicks();
   runCharacters(0);
 }
 

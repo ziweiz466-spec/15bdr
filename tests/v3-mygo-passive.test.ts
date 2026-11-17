@@ -61,6 +61,21 @@ describe('V3 MyGO LV1 被动', () => {
     expect(state.lastBreakdown?.baseMultiplier).toBeCloseTo(1.15, 5);
   });
 
+  it('千早爱音顺位加成只立即作用于右侧未结算座位', () => {
+    const state = make();
+    state.characterIds = ['b5-a', 'b5-c', 'b5-b', 'b5-d', 'b5-e'];
+    state.targetScore = 999999;
+    endTurn(state);
+    const first = state.lastBreakdown!.perCharacter;
+    expect(first.find((entry) => entry.characterId === 'b5-c')!.baseScore).toBe(8);
+    expect(first.find((entry) => entry.characterId === 'b5-d')!.baseScore).toBe(12);
+
+    endTurn(state);
+    const second = state.lastBreakdown!.perCharacter;
+    expect(second.find((entry) => entry.characterId === 'b5-c')!.baseScore).toBe(10);
+    expect(second.find((entry) => entry.characterId === 'b5-d')!.baseScore).toBe(14);
+  });
+
   it('长崎素世：待选置入后台底部也应触发被动', () => {
     const state = make();
     give(state, ['card-v3-soyo-tea', 'card-basic-play', 'card-basic-play']);

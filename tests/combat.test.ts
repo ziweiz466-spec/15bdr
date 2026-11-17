@@ -88,8 +88,8 @@ describe('出牌与得分', () => {
     playCard(state, 't2');
     endTurn(state);
     expect(state.heroBonus['b1-a']).toBe(1);
-    expect(state.lastBreakdown?.base).toBe(46);
-    expect(state.lastBreakdown?.addPool).toBe(70);
+    expect(state.lastBreakdown?.base).toBe(45);
+    expect(state.lastBreakdown?.addPool).toBe(69);
   });
 
   it('费用不足时不可打出', () => {

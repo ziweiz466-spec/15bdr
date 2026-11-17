@@ -261,6 +261,15 @@ function present(state: CombatState, event: PresentationEvent): void {
   if (queue.length > 40) queue.splice(0, queue.length - 40);
 }
 
+function presentEnemy(state: CombatState, ruleTitle: string, detailText: string): void {
+  present(state, {
+    kind: 'ENEMY_TRIGGER',
+    enemyName: getEnemy(state.enemyId).name,
+    ruleTitle,
+    detailText,
+  });
+}
+
 function presentScore(state: CombatState): void {
   const chars = combatCharacters(state);
   const base = chars.reduce(
@@ -689,7 +698,7 @@ function addScore(state: CombatState, amount: number, source: ScoreSource): void
   );
 }
 
-function updateBossFactor(state: CombatState): void {
+function computeBossFactor(state: CombatState): number {
   const mods = getEnemy(state.enemyId).mods;
   let factor = 1;
   if (mods?.lowPlayPenalty && state.stats.cardsPlayed < mods.lowPlayPenalty.plays) factor *= mods.lowPlayPenalty.factor;
@@ -699,11 +708,22 @@ function updateBossFactor(state: CombatState): void {
     if (!(colors.has("red") && colors.has("yellow") && colors.has("blue"))) factor *= mods.backstageTrioPenalty;
   }
   if (state.enemyId === "enemy-dingzhen" && state.hand.some((card) => card.locked)) factor *= 0.8;
-  state.bossMultFactor = factor;
+  // 纯函数重算；四舍五入到 4 位，避免浮点残余在 UI 里形成 0.644444 这一类的长尾。
+  return Math.round(factor * 10000) / 10000;
+}
+
+function updateBossFactor(state: CombatState): void {
+  state.bossMultFactor = computeBossFactor(state);
 }
 
 function addBaseMultiplier(state: CombatState, amount: number): void {
-  if (state.enemyId === 'enemy-teio' && state.playingUid && state.stats.cardsPlayed <= 2) amount /= 2;
+  if (state.enemyId === 'enemy-teio' && state.playingUid && state.stats.cardsPlayed <= 2) {
+    amount /= 2;
+    if (!state.enemyFlags.teioShown) {
+      state.enemyFlags.teioShown = true;
+      presentEnemy(state, '帝王威压', '本回合前两张牌的基础倍率增益减半。');
+    }
+  }
   const before = state.baseMultiplier;
   const cap = getEnemy(state.enemyId).mods?.baseMultCap;
   state.baseMultiplier += amount;
@@ -1416,6 +1436,7 @@ function addCurse(state: CombatState, cardId = 'card-misbeat'): void {
     direction: 'TO_HAND',
     sourceLabel: `敌方干扰：${getCard(cardId).name}塞入手牌`,
   });
+  presentEnemy(state, '龙息污染', `「${getCard(cardId).name}」被塞入手牌。`);
   log(state, `一张「${getCard(cardId).name}」进入手牌。`);
 }
 
@@ -1524,7 +1545,16 @@ function startTurn(state: CombatState): void {
   log(state, `—— 第 ${state.turn} 回合 ——`);
   emitGameEvent(state, 'turnStart');
   applyEnemyTurnStart(state);
-  if (state.enemyId === 'enemy-thursday') state.scoreCard = -10;
+  if (state.enemyId === 'enemy-thursday') {
+    state.scoreCard = -10;
+    presentEnemy(state, '癫狂星期四', '回合开始，基础得分 -10。');
+  }
+  if (state.turn === 1 && state.enemyId === 'enemy-manbo') {
+    presentEnemy(state, '洗脑循环', '本关禁用「保留」，手牌上限降为 6。');
+  }
+  if (state.turn === 1 && state.enemyId === 'enemy-usagi') {
+    presentEnemy(state, '兔兔冲刺', '本关每回合额外抽 1 张。');
+  }
   updateBossFactor(state);
   dispatch(state, 'turnStart', {});
   applyEquip(state, 'turnStart');
@@ -1534,12 +1564,14 @@ function startTurn(state: CombatState): void {
   state.enemyFlags.floroPenalty = false;
   state.catCounter = 0;
   state.enemyFlags.floroCleared = false;
+  state.enemyFlags.teioShown = false;
   drawCards(state, Math.max(1, state.drawPerTurn + bonus + (enemyMods?.extraDraw ?? 0) - penalty));
   if (state.enemyId === 'enemy-dingzhen' && state.hand.length > 0) {
     for (const card of state.hand) delete card.locked;
     const locked = state.hand[state.turn % state.hand.length]!;
     locked.locked = true;
     log(state, `雪豹闭嘴：手牌「${getCard(locked.cardId).name}」被封锁，本回合不可打出。`);
+    presentEnemy(state, '雪豹闭嘴', `手牌「${getCard(locked.cardId).name}」被封锁，仅可弃置或放入后台。`);
   }
   if (state.enemyId === 'enemy-quarry' && state.hand.length >= 2) {
     for (const card of state.hand) delete card.appraisal;
@@ -1549,6 +1581,7 @@ function startTurn(state: CombatState): void {
     state.hand[real]!.appraisal = 'real';
     state.hand[fake]!.appraisal = 'fake';
     log(state, `鉴宝：手牌「${getCard(state.hand[real]!.cardId).name}」开门真品，「${getCard(state.hand[fake]!.cardId).name}」一眼假。`);
+    presentEnemy(state, '鉴宝', '1 张开门真品 +6；1 张一眼假固定分归零。');
   }
 }
 
@@ -1615,11 +1648,24 @@ function settle(state: CombatState): void {
     pushCombatEvent(state, 'score', '设备障碍', before, -penalty, state.scorePenalty);
     state.log.push(`设备障碍：后台 ${obstacles} 张，本次演奏 -${penalty} 分。`);
   }
+  updateBossFactor(state);
+  if (state.bossMultFactor < 1) {
+    const reasons: Record<string, { title: string; text: string }> = {
+      'enemy-dingzhen': { title: '雪豹闭嘴', text: '手牌仍有被封锁的牌，本回合倍率 ×0.8。' },
+      'enemy-floro': { title: '后台三色', text: '后台未凑齐红/黄/蓝三色，本回合倍率 ×0.6。' },
+      'enemy-cat': { title: '观众起哄', text: '本回合出牌不足 3 张，本回合倍率 ×0.75。' },
+      'enemy-usagi': { title: '兔兔较真', text: '本回合只打出一种颜色，本回合倍率降低。' },
+      'enemy-teio': { title: '帝王威压', text: '本回合出牌不足 3 张，本回合倍率 ×0.7。' },
+    };
+    const reason = reasons[state.enemyId];
+    if (reason) presentEnemy(state, reason.title, reason.text);
+  }
   const settleMods = getEnemy(state.enemyId).mods;
   if (settleMods?.endRoundFlatPerCard && state.stats.cardsPlayed > 0) {
     const bonus = settleMods.endRoundFlatPerCard * state.stats.cardsPlayed;
     addScore(state, bonus, 'card');
     log(state, `【情绪稳定】本回合打出 ${state.stats.cardsPlayed} 张，额外 +${bonus} 固定分。`);
+    presentEnemy(state, '情绪稳定', `本回合每张牌 +2，共 +${bonus} 固定分。`);
   }
   const milkCount = state.hand.filter((card) => card.cardId === 'card-v3-milk-curse').length;
   if (milkCount > 0) {
@@ -1632,8 +1678,15 @@ function settle(state: CombatState): void {
   applyEquip(state, 'settle');
   const chars = combatCharacters(state);
 
-  // 先结算角色被动（左→右）。
+  // 严格按 1→5 座位顺序：先计入该座位基础分，再立刻触发该座位的结算被动。
+  // 这样被动对左侧已结算座位只影响下回合，对右侧未结算座位会立刻生效。
+  const perCharacter: ScoreBreakdown['perCharacter'] = [];
+  let base = 0;
   for (const char of chars) {
+    const seatBase = char.baseScore + (state.levels[char.id] ?? 0) + (state.heroBonus[char.id] ?? 0);
+    base += seatBase;
+    perCharacter.push({ characterId: char.id, baseScore: seatBase });
+
     if ((state.levels[char.id] ?? 0) < 1) continue;
     const passive = passiveOf(state, char);
     if (passive.trigger !== 'onScoreSettlement') continue;
@@ -1646,11 +1699,7 @@ function settle(state: CombatState): void {
     log(state, `被动结算：${char.displayName}「${passive.text}」`);
   }
 
-  const perCharacter = chars.map((char) => ({
-    characterId: char.id,
-    baseScore: char.baseScore + (state.levels[char.id] ?? 0) + (state.heroBonus[char.id] ?? 0),
-  }));
-  const base = perCharacter.reduce((sum, item) => sum + item.baseScore, 0);
+  state.lastEvents = state.events.slice();
   const addPool = Math.max(0, base + state.scoreCard + state.scorePassive - state.scorePenalty);
   let product = state.multipliers.reduce((acc, value) => acc * value, 1);
   if (state.ranaTopPlayed && (state.levels['b5-e'] ?? 0) >= 3) {
@@ -2025,6 +2074,7 @@ export function playCard(
       state.discard.push(pick);
     }
     log(state, `【狂风骤起】将手中的【${getCard(pick.cardId).name}】吹入后台。`);
+    presentEnemy(state, '狂风骤起', `前两张牌后，将「${getCard(pick.cardId).name}」吹入后台。`);
   }
   finishCardPlay(state, def, card, scoreBefore, previousColor);
   updateBossFactor(state);
@@ -2074,6 +2124,7 @@ function finishCardPlay(
   if (forcedBackstage || (def.deployToBackstage && state.backstage.length < state.backstageCap)) {
     if (forcedBackstage) {
       present(state, { kind: 'CARD_FORCE_MOVE', cardId: card.cardId, direction: 'TO_BACKSTAGE', sourceLabel: '敌人强制吹入后台' });
+      presentEnemy(state, '后台吃人', `「${def.name}」被强制放入后台。`);
     }
     card.countdown = def.countdown ?? card.countdown;
     state.backstage.push(card);
@@ -2107,6 +2158,7 @@ function finishCardPlay(
     discardRandom(state);
     releaseOne(state, 'discard');
     log(state, '乌萨奇暴走：随机弃 1 张并解放后台顶。');
+    presentEnemy(state, '兔兔暴走', '第 3 张牌后随机弃 1 张，并解放后台顶。');
   }
   state.effectCursor = null;
   state.playingUid = null;

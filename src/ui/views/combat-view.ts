@@ -44,15 +44,21 @@ export interface ScoreStripInput {
   bossMultFactor: number;
 }
 
+/** 倍率统一最多两位小数，并去掉无意义的尾零；避免浮点长尾进入 UI。 */
+function formatMult(value: number): string {
+  const rounded = Math.round(value * 100) / 100;
+  return Number.isInteger(rounded) ? String(rounded) : String(rounded).replace(/0+$/, '').replace(/\.$/, '');
+}
+
 export function createScoreStrip(input: ScoreStripInput): HTMLElement {
   const independent = input.multipliers.reduce((product, value) => product * value, 1);
   const strip = document.createElement('div');
   strip.className = 'score-strip';
-  const extra = input.multipliers.length ? `<em>额外 ×${independent.toFixed(2)}</em>` : '';
-  const boss = input.bossMultFactor < 1 ? `<em class="boss-penalty">敌方 ×${input.bossMultFactor}</em>` : '';
+  const extra = input.multipliers.length ? `<em>额外 ×${formatMult(independent)}</em>` : '';
+  const boss = input.bossMultFactor < 1 ? `<em class="boss-penalty">敌方 ×${formatMult(input.bossMultFactor)}</em>` : '';
   strip.innerHTML = `
     <div class="score-block" data-pool><span>基础得分</span><strong id="board-base-score">${input.pool}</strong></div>
-    <div class="score-block" data-mult><span>倍率</span><strong id="board-mult-score">×${(input.baseMultiplier * input.bossMultFactor).toFixed(2).replace(/0$/, '')}</strong>${extra}${boss}</div>
+    <div class="score-block" data-mult><span>倍率</span><strong id="board-mult-score">×${formatMult(input.baseMultiplier * input.bossMultFactor)}</strong>${extra}${boss}</div>
     <div class="score-block turn" data-turn><span>本回合得分</span><strong id="board-round-score">0</strong></div>
   `;
   return strip;

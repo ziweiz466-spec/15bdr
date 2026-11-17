@@ -87,6 +87,18 @@ export function playEnemySound(): void {
   tone(61.74, 0.2, 'triangle', 0.018, 0.02);
 }
 
+/** 计分数字滚动的极轻滴答，约为出牌音的一半音量。 */
+export function playTickSound(): void {
+  tone(1046.5, 0.035, 'square', 0.005);
+  tone(1318.5, 0.025, 'sine', 0.003, 0.006);
+}
+
+/** 不可出牌：短促低闷响，不刺耳。 */
+export function playBlockedSound(): void {
+  tone(100, 0.1, 'sine', 0.03);
+  tone(72, 0.13, 'triangle', 0.016, 0.01);
+}
+
 export function playClearSound(): void {
   [523.25, 659.25, 783.99, 1046.5].forEach((freq, index) => {
     tone(freq, 0.28, 'sine', 0.025, index * 0.09);
