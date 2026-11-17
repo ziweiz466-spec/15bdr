@@ -1542,7 +1542,7 @@ function passiveOf(state: CombatState, char: CharacterDef): PassiveDef[] {
 /** 装备：后台牌在指定时机持续提供效果。 */
 function applyEquip(
   state: CombatState,
-  trigger: 'turnStart' | 'settle' | 'backstageLeft' | 'discard' | 'thirdCard',
+  trigger: 'turnStart' | 'settle' | 'backstageLeft' | 'discard' | 'thirdCard' | 'colorSwitch',
   leavingUid?: string,
 ): void {
   for (const inst of [...state.backstage]) {
@@ -2297,6 +2297,7 @@ export function playCard(
   if (previousColor && previousColor !== color) {
     state.colorChangedThisTurn = (state.colorChangedThisTurn ?? 0) + 1;
     dispatch(state, 'colorSwitch', { previousColor, color });
+    applyEquip(state, 'colorSwitch');
   }
   state.stats.lastColor = color;
   state.sourceName = def.name;

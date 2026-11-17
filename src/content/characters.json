@@ -1222,71 +1222,76 @@
     "letter": "D",
     "displayName": "喜多郁代",
     "price": 1,
-    "baseScore": 4,
+    "baseScore": 6,
     "attrs": {
-      "red": 4,
-      "yellow": 4,
-      "blue": 2
+      "red": 5,
+      "yellow": 2,
+      "blue": 3
     },
     "passive": {
       "id": "passive-b6-d",
-      "trigger": "firstCardOfColorPlayed",
-      "color": "yellow",
+      "trigger": "firstCardNotOfColorPlayed",
+      "color": "red",
       "oncePerTurn": true,
       "effects": [
         {
-          "kind": "baseMult",
-          "amount": 0.1
+          "kind": "score",
+          "amount": 6
         }
       ],
-      "text": "阳光主唱：每回合首次打出黄色卡后，基础倍率 +0.1。"
+      "text": "每回合你打出的第 1 张非红牌额外 +6 固定分。"
     },
+    "starterCards": [
+      "card-b6-d-smile",
+      "card-b6-d-sns"
+    ],
     "lv2Cards": [
-      "lv2-b6-d-1",
-      "lv2-b6-d-2",
-      "lv2-b6-d-3"
+      "card-b6-d-spotlight",
+      "card-b6-d-chord",
+      "card-b6-d-starlight",
+      "card-b6-d-blueplanet"
     ],
     "lv3Options": [
       {
-        "id": "b6-d-lv3a",
-        "name": "强化",
-        "description": "提高基础被动的数值。",
-        "passive": {
-          "id": "passive-b6-d-lv3a",
-          "trigger": "firstCardOfColorPlayed",
-          "color": "yellow",
-          "oncePerTurn": true,
-          "effects": [
-            {
-              "kind": "baseMult",
-              "amount": 0.15
-            }
-          ],
-          "text": "阳光主唱：每回合首次打出黄色卡后，基础倍率 +0.1。（强化：效果数值提升）"
-        }
-      },
-      {
-        "id": "b6-d-lv3b",
-        "name": "扩展",
-        "description": "保留基础被动，并在触发时抽 1 张。",
-        "passive": {
-          "id": "passive-b6-d-lv3b",
-          "trigger": "firstCardOfColorPlayed",
-          "color": "yellow",
-          "oncePerTurn": true,
-          "effects": [
-            {
-              "kind": "baseMult",
-              "amount": 0.1
-            },
-            {
-              "kind": "draw",
-              "count": 1
-            }
-          ],
-          "text": "阳光主唱：每回合首次打出黄色卡后，基础倍率 +0.1。（扩展：触发时额外抽 1 张）"
-        }
+        "id": "lv3-b6-d",
+        "name": "耀眼主唱",
+        "description": "前 2 张非红牌各额外 +10 固定分。顺位结算时若本回合打出过至少 2 种颜色，独立倍率 ×1.2。",
+        "passives": [
+          {
+            "id": "passive-b6-d-lv3",
+            "trigger": "firstCardNotOfColorPlayed",
+            "color": "red",
+            "maxPerTurn": 2,
+            "effects": [
+              {
+                "kind": "score",
+                "amount": 10
+              }
+            ],
+            "text": "前 2 张非红牌各额外 +10 固定分。"
+          },
+          {
+            "id": "passive-b6-d-lv3-settle",
+            "trigger": "onScoreSettlement",
+            "effects": [
+              {
+                "kind": "mult",
+                "amount": 1.2,
+                "when": {
+                  "kind": "colorsPlayedAtLeast",
+                  "count": 2
+                }
+              }
+            ],
+            "text": "顺位结算时若本回合打出过至少 2 种颜色，独立倍率 ×1.2。"
+          }
+        ]
       }
+    ],
+    "extraPassives": [],
+    "lv3Cards": [
+      "card-b6-d-kitaura",
+      "card-b6-d-forgetlyrics"
     ]
   },
   {

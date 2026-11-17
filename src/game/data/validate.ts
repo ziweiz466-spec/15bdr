@@ -394,6 +394,10 @@ function checkEffects(effects: unknown, path: string, issues: ValidationIssue[])
       if (!isInt(item.amount) || item.amount < 0) {
         issues.push({ level: 'error', code: 'effect/amount', message: `${path}[${index}] ${item.kind} 的 amount 必须是 ≥0 的整数` });
       }
+    } else if (item.kind === 'scorePerCharacterBase') {
+      if (typeof item.factor !== 'number' || !(item.factor > 0)) {
+        issues.push({ level: 'error', code: 'effect/factor', message: `${path}[${index}] scorePerCharacterBase 的 factor 必须为正数` });
+      }
     } else if (item.kind === 'discardAllOf') {
       if (typeof item.cardId !== 'string' || !isInt(item.baseScore) || !isInt(item.scorePer) || typeof item.multPer !== 'number') {
         issues.push({ level: 'error', code: 'effect/discardAllOf', message: `${path}[${index}] discardAllOf 参数非法` });
@@ -511,7 +515,7 @@ export function validateContent(bundle: ContentBundle): ValidationIssue[] {
       if (!card.deployToBackstage) {
         error('card/equip', `${card.id} 装备牌必须打出后进入后台`);
       }
-      if (!['turnStart', 'settle', 'backstageLeft', 'discard', 'thirdCard'].includes(card.equip.trigger)) {
+      if (!['turnStart', 'settle', 'backstageLeft', 'discard', 'thirdCard', 'colorSwitch'].includes(card.equip.trigger)) {
         error('card/equip', `${card.id} 装备触发时机非法`);
       }
       checkEffects(card.equip.effects, `card:${card.id}:equip`, issues);

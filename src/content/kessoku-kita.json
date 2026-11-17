@@ -1,0 +1,122 @@
+[
+  {
+    "id": "card-b6-d-smile",
+    "name": "现充微笑",
+    "color": "red",
+    "rarity": "common",
+    "cost": { "kind": "none" },
+    "effects": [
+      { "kind": "score", "amount": 8 },
+      { "kind": "score", "amount": 6, "when": { "kind": "previousColorDifferent" } }
+    ],
+    "text": "+8 固定分；若上张打出的牌非红色，额外 +6。",
+    "ownerId": "b6-d"
+  },
+  {
+    "id": "card-b6-d-sns",
+    "name": "SNS 打卡",
+    "color": "blue",
+    "rarity": "common",
+    "cost": { "kind": "none" },
+    "effects": [
+      { "kind": "draw", "count": 1 },
+      { "kind": "growBaseScore", "amount": 3, "target": "self", "when": { "kind": "colorsPlayedAtLeast", "count": 2 } }
+    ],
+    "text": "抽 1。若本回合已打出至少 2 种颜色，喜多本战基础分 +3。",
+    "ownerId": "b6-d"
+  },
+  {
+    "id": "card-b6-d-spotlight",
+    "name": "聚光灯下的练习",
+    "color": "yellow",
+    "rarity": "common",
+    "cost": { "kind": "none" },
+    "effects": [],
+    "deployToBackstage": true,
+    "equip": {
+      "trigger": "colorSwitch",
+      "effects": [
+        { "kind": "score", "amount": 6 },
+        { "kind": "baseMult", "amount": 0.15 }
+      ],
+      "text": "每回合首次换色时，+6 固定分且基础倍率 +0.15。",
+      "oncePerTurn": true
+    },
+    "text": "放入后台顶。后台支援：每回合首次换色时，+6 固定分且基础倍率 +0.15。",
+    "ownerId": "b6-d"
+  },
+  {
+    "id": "card-b6-d-chord",
+    "name": "逃跑前的和弦",
+    "color": "red",
+    "rarity": "common",
+    "cost": { "kind": "none" },
+    "effects": [
+      { "kind": "score", "amount": 8 },
+      { "kind": "scorePerColorPlayed", "amount": 5 }
+    ],
+    "text": "+(8 + X) 固定分。（X = 本回合已打出颜色种类数 × 5）",
+    "ownerId": "b6-d"
+  },
+  {
+    "id": "card-b6-d-starlight",
+    "name": "星光熠熠",
+    "color": "red",
+    "rarity": "uncommon",
+    "cost": { "kind": "releaseBackstage", "count": 1 },
+    "effects": [
+      { "kind": "score", "amount": 14 },
+      { "kind": "growBaseScore", "amount": 2, "target": "all" }
+    ],
+    "text": "弃置后台顶 1 张；+14 固定分，全队本战基础分 +2。",
+    "ownerId": "b6-d"
+  },
+  {
+    "id": "card-b6-d-blueplanet",
+    "name": "吉他与孤独与蓝色星球",
+    "color": "red",
+    "rarity": "uncommon",
+    "cost": { "kind": "releaseBackstage", "count": 1 },
+    "effects": [
+      { "kind": "score", "amount": 12 },
+      { "kind": "scorePerNonRedPlayed", "amount": 7, "cap": 21 }
+    ],
+    "text": "弃置后台顶 1 张；+(12 + X) 固定分。（X = 本回合打出非红牌数 × 7，上限 21）",
+    "ownerId": "b6-d"
+  },
+  {
+    "id": "card-b6-d-kitaura",
+    "name": "Kitaura 全开",
+    "color": "yellow",
+    "rarity": "rare",
+    "cost": { "kind": "none" },
+    "effects": [],
+    "deployToBackstage": true,
+    "equip": {
+      "trigger": "colorSwitch",
+      "effects": [
+        { "kind": "growBaseScore", "amount": 1, "target": "all" },
+        { "kind": "score", "amount": 5 }
+      ],
+      "text": "每次换色时全队本战基础分 +1 且 +5 固定分。"
+    },
+    "text": "放入后台顶。后台支援：每次换色时全队本战基础分 +1 且 +5 固定分。",
+    "ownerId": "b6-d"
+  },
+  {
+    "id": "card-b6-d-forgetlyrics",
+    "name": "忘掉歌词也要唱！",
+    "color": "red",
+    "rarity": "rare",
+    "cost": { "kind": "discardBackstage", "count": 2, "position": "choose" },
+    "effects": [
+      { "kind": "score", "amount": 20 },
+      { "kind": "scorePerCharacterBase", "target": "self", "factor": 2 },
+      { "kind": "mult", "amount": 1.25 }
+    ],
+    "text": "保留。消耗。弃置后台自选 2 张；+(20 + X) 固定分且独立倍率 ×1.25。（X = 喜多基础分 × 2）",
+    "retain": true,
+    "exhaust": true,
+    "ownerId": "b6-d"
+  }
+]

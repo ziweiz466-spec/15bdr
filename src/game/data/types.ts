@@ -215,7 +215,7 @@ export type CardDef = {
   endTurnInHandScore?: number;
   /** 关键词：装备，在后台时持续提供效果。 */
   equip?: {
-    trigger: 'turnStart' | 'settle' | 'backstageLeft' | 'discard' | 'thirdCard';
+    trigger: 'turnStart' | 'settle' | 'backstageLeft' | 'discard' | 'thirdCard' | 'colorSwitch';
     effects: CardEffect[];
     text: string;
     /** 每回合只触发一次（如后台扩音器）。 */
