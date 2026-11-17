@@ -1841,6 +1841,13 @@ export function endTurn(state: CombatState): void {
   continueEffects(state);
   if (state.effectCursor) return;
   emitGameEvent(state, 'turnEnd');
+  for (const card of state.hand) {
+    const penalty = getCard(card.cardId).endTurnInHandScore;
+    if (penalty) {
+      addScore(state, penalty, 'card');
+      log(state, `回合结束：手牌【${getCard(card.cardId).name}】${penalty} 固定分。`);
+    }
+  }
   tickCountdowns(state, 'turnEnd');
   settle(state);
   presentScore(state);

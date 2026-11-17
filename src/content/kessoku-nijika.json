@@ -1,0 +1,115 @@
+[
+  {
+    "id": "card-b6-b-drum",
+    "name": "温暖的鼓点",
+    "color": "yellow",
+    "rarity": "common",
+    "cost": { "kind": "releaseBackstage", "count": 1 },
+    "effects": [
+      { "kind": "baseMult", "amount": 0.35 },
+      { "kind": "growAdjacentScore", "amount": 2, "when": { "kind": "handAtMost", "count": 3 } }
+    ],
+    "text": "弃置后台顶 1 张；基础倍率 +0.35。若当前手牌 ≤ 3 张，左右邻座本战基础分 +2。",
+    "ownerId": "b6-b"
+  },
+  {
+    "id": "card-b6-b-ahoge",
+    "name": "多里多滋呆毛",
+    "color": "blue",
+    "rarity": "common",
+    "cost": { "kind": "none" },
+    "effects": [
+      { "kind": "draw", "count": 1 },
+      { "kind": "growCharacterScore", "amount": 3, "target": "rightOfOwner" }
+    ],
+    "text": "抽 1，使右侧邻座本战基础分 +3。",
+    "ownerId": "b6-b"
+  },
+  {
+    "id": "card-b6-b-starry",
+    "name": "STARRY 休息室",
+    "color": "yellow",
+    "rarity": "common",
+    "cost": { "kind": "none" },
+    "effects": [],
+    "deployToBackstage": true,
+    "equip": {
+      "trigger": "settle",
+      "effects": [{ "kind": "baseMult", "amount": 0.3, "when": { "kind": "handAtMost", "count": 2 } }],
+      "text": "回合结束时若手牌 ≤ 2 张，基础倍率 +0.3。",
+      "oncePerTurn": true
+    },
+    "text": "放入后台顶。后台支援：回合结束时若手牌 ≤ 2 张，基础倍率 +0.3。",
+    "ownerId": "b6-b"
+  },
+  {
+    "id": "card-b6-b-reliable",
+    "name": "姐控的可靠",
+    "color": "blue",
+    "rarity": "common",
+    "cost": { "kind": "none" },
+    "effects": [
+      { "kind": "draw", "count": 2 },
+      { "kind": "draw", "count": 1, "when": { "kind": "handAtMost", "count": 2 } },
+      { "kind": "baseMult", "amount": 0.2, "when": { "kind": "handAtMost", "count": 2 } }
+    ],
+    "text": "抽 2；若抽牌前手牌 ≤ 2 张，再抽 1 且基础倍率 +0.2。",
+    "ownerId": "b6-b"
+  },
+  {
+    "id": "card-b6-b-dream",
+    "name": "梦开始的地方",
+    "color": "yellow",
+    "rarity": "uncommon",
+    "cost": { "kind": "releaseBackstage", "count": 1 },
+    "effects": [
+      { "kind": "growAdjacentScore", "amount": 4 },
+      { "kind": "scorePerAdjacentBase", "factor": 1 }
+    ],
+    "text": "弃置后台顶 1 张；左右邻座本战基础分 +4，且 +(X) 固定分。（X = 左右邻座当前基础分之和）",
+    "ownerId": "b6-b"
+  },
+  {
+    "id": "card-b6-b-relay",
+    "name": "全员接力",
+    "color": "blue",
+    "rarity": "uncommon",
+    "cost": { "kind": "none" },
+    "effects": [
+      { "kind": "discard", "count": 1 },
+      { "kind": "draw", "count": 2 },
+      { "kind": "baseMult", "amount": 0.35, "when": { "kind": "backstageAtLeast", "count": 2 } }
+    ],
+    "text": "弃置 1 张其他手牌，抽 2。若虹夏左右均有队友，基础倍率 +0.35。",
+    "ownerId": "b6-b"
+  },
+  {
+    "id": "card-b6-b-nevergiveup",
+    "name": "绝对不会放弃大家",
+    "color": "yellow",
+    "rarity": "rare",
+    "cost": { "kind": "discardBackstage", "count": 2, "position": "choose" },
+    "effects": [
+      { "kind": "growBaseScore", "amount": 6, "target": "all" },
+      { "kind": "mult", "amount": 1.35, "when": { "kind": "othersBaseAtLeast", "amount": 12, "count": 2 } }
+    ],
+    "text": "消耗。弃置后台自选 2 张；全队本战基础分 +6，若左右邻座基础分均 ≥ 12 则独立倍率 ×1.35。",
+    "exhaust": true,
+    "ownerId": "b6-b"
+  },
+  {
+    "id": "card-b6-b-live",
+    "name": "天明前的 Live",
+    "color": "yellow",
+    "rarity": "rare",
+    "cost": { "kind": "releaseBackstage", "count": 1 },
+    "effects": [
+      { "kind": "drawUntil", "count": 5 },
+      { "kind": "baseMult", "amount": 0.2 }
+    ],
+    "text": "保留。消耗。弃置后台顶 1 张；抽牌直至手牌达到 5 张，基础倍率 +(0.2 + X)。（X = 本次抽牌数 × 0.12）",
+    "retain": true,
+    "exhaust": true,
+    "ownerId": "b6-b"
+  }
+]

@@ -211,6 +211,8 @@ export type CardDef = {
   retain?: boolean;
   /** 关键词：装备，打出后进入后台并持续提供效果。 */
   deployToBackstage?: boolean;
+  /** 回合结束时若仍在手牌，计入的固定分（可为负）。 */
+  endTurnInHandScore?: number;
   /** 关键词：装备，在后台时持续提供效果。 */
   equip?: {
     trigger: 'turnStart' | 'settle' | 'backstageLeft' | 'discard' | 'thirdCard';

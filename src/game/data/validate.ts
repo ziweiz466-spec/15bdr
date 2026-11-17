@@ -366,6 +366,34 @@ function checkEffects(effects: unknown, path: string, issues: ValidationIssue[])
       if (item.color !== undefined && !COLORS.has(item.color)) {
         issues.push({ level: 'error', code: 'effect/color', message: `${path}[${index}] 颜色非法` });
       }
+    } else if (item.kind === 'enterSolo' || item.kind === 'exitSolo' || item.kind === 'doubleMorale') {
+      // 无额外参数。
+    } else if (
+      item.kind === 'redCardFlatBonus' ||
+      item.kind === 'scorePerMorale' ||
+      item.kind === 'scorePerColorPlayed' ||
+      item.kind === 'scorePerExhausted' ||
+      item.kind === 'scorePerNonRedPlayed'
+    ) {
+      if (!isInt(item.amount) || item.amount < 1) {
+        issues.push({ level: 'error', code: 'effect/amount', message: `${path}[${index}] ${item.kind} 的 amount 必须是 ≥1 的整数` });
+      }
+    } else if (item.kind === 'discardHandAllScore') {
+      if (item.base !== undefined && (!isInt(item.base) || item.base < 0)) {
+        issues.push({ level: 'error', code: 'effect/base', message: `${path}[${index}] discardHandAllScore 的 base 非法` });
+      }
+    } else if (item.kind === 'exhaustBackstageAll') {
+      if (!isInt(item.max) || item.max < 1) {
+        issues.push({ level: 'error', code: 'effect/max', message: `${path}[${index}] exhaustBackstageAll 的 max 必须是 ≥1 的整数` });
+      }
+    } else if (item.kind === 'scorePerAdjacentBase') {
+      if (typeof item.factor !== 'number' || !(item.factor > 0)) {
+        issues.push({ level: 'error', code: 'effect/factor', message: `${path}[${index}] scorePerAdjacentBase 的 factor 必须为正数` });
+      }
+    } else if (item.kind === 'growBaseScore' || item.kind === 'lowerBaseScore') {
+      if (!isInt(item.amount) || item.amount < 0) {
+        issues.push({ level: 'error', code: 'effect/amount', message: `${path}[${index}] ${item.kind} 的 amount 必须是 ≥0 的整数` });
+      }
     } else if (item.kind === 'discardAllOf') {
       if (typeof item.cardId !== 'string' || !isInt(item.baseScore) || !isInt(item.scorePer) || typeof item.multPer !== 'number') {
         issues.push({ level: 'error', code: 'effect/discardAllOf', message: `${path}[${index}] discardAllOf 参数非法` });

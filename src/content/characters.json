@@ -982,7 +982,7 @@
     "letter": "A",
     "displayName": "后藤一里",
     "price": 5,
-    "baseScore": 12,
+    "baseScore": 11,
     "attrs": {
       "red": 5,
       "yellow": 2,
@@ -990,66 +990,80 @@
     },
     "passive": {
       "id": "passive-b6-a",
-      "trigger": "firstCardOfColorPlayed",
-      "color": "red",
+      "trigger": "onConsecutiveRed",
       "oncePerTurn": true,
       "effects": [
         {
-          "kind": "growCharacterScore",
-          "amount": 2,
-          "target": "self"
+          "kind": "enterSolo"
+        },
+        {
+          "kind": "morale",
+          "count": 2
         }
       ],
-      "text": "孤独吉他：每回合首次打出红色卡后，自己基础表演分 +2（本场战斗）。"
+      "text": "每回合首次连续打出第 2 张红牌时，进入【独奏态】并获得 2 层【气势】。"
     },
+    "starterCards": [
+      "card-b6-a-closet",
+      "card-b6-a-mango"
+    ],
     "lv2Cards": [
-      "lv2-b6-a-1",
-      "lv2-b6-a-2",
-      "lv2-b6-a-3"
+      "card-b6-a-monster",
+      "card-b6-a-trash",
+      "card-b6-a-constellation",
+      "card-b6-a-bottle"
     ],
     "lv3Options": [
       {
-        "id": "b6-a-lv3a",
-        "name": "强化",
-        "description": "提高基础被动的数值。",
-        "passive": {
-          "id": "passive-b6-a-lv3a",
-          "trigger": "firstCardOfColorPlayed",
-          "color": "red",
-          "oncePerTurn": true,
-          "effects": [
-            {
-              "kind": "growCharacterScore",
-              "amount": 3,
-              "target": "self"
-            }
-          ],
-          "text": "孤独吉他：每回合首次打出红色卡后，自己基础表演分 +2（本场战斗）。（强化：效果数值提升）"
-        }
-      },
-      {
-        "id": "b6-a-lv3b",
-        "name": "扩展",
-        "description": "保留基础被动，并在触发时抽 1 张。",
-        "passive": {
-          "id": "passive-b6-a-lv3b",
-          "trigger": "firstCardOfColorPlayed",
-          "color": "red",
-          "oncePerTurn": true,
-          "effects": [
-            {
-              "kind": "growCharacterScore",
-              "amount": 2,
-              "target": "self"
-            },
-            {
-              "kind": "draw",
-              "count": 1
-            }
-          ],
-          "text": "孤独吉他：每回合首次打出红色卡后，自己基础表演分 +2（本场战斗）。（扩展：触发时额外抽 1 张）"
-        }
+        "id": "lv3-b6-a",
+        "name": "吉他英雄·觉醒",
+        "description": "进入【独奏态】改为获得 4 层【气势】。顺位结算至波奇时，若仍处于【独奏态】或手牌 ≤ 1 张，独立倍率 ×1.55。",
+        "passives": [
+          {
+            "id": "passive-b6-a-lv3",
+            "trigger": "onConsecutiveRed",
+            "oncePerTurn": true,
+            "effects": [
+              {
+                "kind": "enterSolo"
+              },
+              {
+                "kind": "morale",
+                "count": 4
+              }
+            ],
+            "text": "每回合首次连续打出第 2 张红牌时，进入【独奏态】并获得 4 层【气势】。"
+          },
+          {
+            "id": "passive-b6-a-lv3-settle",
+            "trigger": "onScoreSettlement",
+            "effects": [
+              {
+                "kind": "mult",
+                "amount": 1.55,
+                "when": {
+                  "kind": "any",
+                  "of": [
+                    {
+                      "kind": "solo"
+                    },
+                    {
+                      "kind": "handAtMost",
+                      "count": 1
+                    }
+                  ]
+                }
+              }
+            ],
+            "text": "顺位结算时若处于【独奏态】或手牌 ≤ 1 张，独立倍率 ×1.55。"
+          }
+        ]
       }
+    ],
+    "extraPassives": [],
+    "lv3Cards": [
+      "card-b6-a-rock",
+      "card-b6-a-band"
     ]
   },
   {
@@ -1057,84 +1071,79 @@
     "bandId": "b6",
     "letter": "B",
     "displayName": "伊地知虹夏",
-    "price": 3,
-    "baseScore": 8,
+    "price": 2,
+    "baseScore": 6,
     "attrs": {
-      "red": 3,
+      "red": 2,
       "yellow": 5,
-      "blue": 2
+      "blue": 3
     },
     "passive": {
       "id": "passive-b6-b",
-      "trigger": "turnStart",
+      "trigger": "onHandAtMost",
       "oncePerTurn": true,
       "effects": [
         {
-          "kind": "nextCardScore",
-          "amount": 4,
-          "colors": [
-            "red",
-            "yellow",
-            "blue"
-          ]
+          "kind": "draw",
+          "count": 1
+        },
+        {
+          "kind": "growAdjacentScore",
+          "amount": 2
         }
       ],
-      "text": "元气鼓手：每回合开始时，本回合下一张牌 +4 固定分。"
+      "text": "每回合首次手牌 ≤ 2 张时抽 1。顺位结算至虹夏时，使左右邻座本战基础分 +2。"
     },
+    "starterCards": [
+      "card-b6-b-drum",
+      "card-b6-b-ahoge"
+    ],
     "lv2Cards": [
-      "lv2-b6-b-1",
-      "lv2-b6-b-2",
-      "lv2-b6-b-3"
+      "card-b6-b-starry",
+      "card-b6-b-reliable",
+      "card-b6-b-dream",
+      "card-b6-b-relay"
     ],
     "lv3Options": [
       {
-        "id": "b6-b-lv3a",
-        "name": "强化",
-        "description": "提高基础被动的数值。",
-        "passive": {
-          "id": "passive-b6-b-lv3a",
-          "trigger": "turnStart",
-          "oncePerTurn": true,
-          "effects": [
-            {
-              "kind": "nextCardScore",
-              "amount": 6,
-              "colors": [
-                "red",
-                "yellow",
-                "blue"
-              ]
-            }
-          ],
-          "text": "元气鼓手：每回合开始时，本回合下一张牌 +4 固定分。（强化：效果数值提升）"
-        }
-      },
-      {
-        "id": "b6-b-lv3b",
-        "name": "扩展",
-        "description": "保留基础被动，并在触发时抽 1 张。",
-        "passive": {
-          "id": "passive-b6-b-lv3b",
-          "trigger": "turnStart",
-          "oncePerTurn": true,
-          "effects": [
-            {
-              "kind": "nextCardScore",
-              "amount": 4,
-              "colors": [
-                "red",
-                "yellow",
-                "blue"
-              ]
-            },
-            {
-              "kind": "draw",
-              "count": 1
-            }
-          ],
-          "text": "元气鼓手：每回合开始时，本回合下一张牌 +4 固定分。（扩展：触发时额外抽 1 张）"
-        }
+        "id": "lv3-b6-b",
+        "name": "结束乐队的支柱",
+        "description": "每回合首次手牌 ≤ 2 张时改为抽 2。顺位结算时左右邻座本战基础分 +4 且独立倍率 ×1.25。",
+        "passives": [
+          {
+            "id": "passive-b6-b-lv3",
+            "trigger": "onHandAtMost",
+            "oncePerTurn": true,
+            "effects": [
+              {
+                "kind": "draw",
+                "count": 2
+              },
+              {
+                "kind": "growAdjacentScore",
+                "amount": 4
+              }
+            ],
+            "text": "每回合首次手牌 ≤ 2 张时抽 2，左右邻座本战基础分 +4。"
+          },
+          {
+            "id": "passive-b6-b-lv3-settle",
+            "trigger": "onScoreSettlement",
+            "effects": [
+              {
+                "kind": "mult",
+                "amount": 1.25
+              }
+            ],
+            "text": "顺位结算时独立倍率 ×1.25。"
+          }
+        ]
       }
+    ],
+    "extraPassives": [],
+    "lv3Cards": [
+      "card-b6-b-nevergiveup",
+      "card-b6-b-live"
     ]
   },
   {

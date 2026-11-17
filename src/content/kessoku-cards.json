@@ -1,0 +1,132 @@
+[
+  {
+    "id": "card-b6-a-closet",
+    "name": "壁橱连弹",
+    "color": "red",
+    "rarity": "common",
+    "cost": { "kind": "none" },
+    "effects": [
+      { "kind": "score", "amount": 8 },
+      { "kind": "morale", "count": 2, "when": { "kind": "solo" } }
+    ],
+    "text": "本次演奏 +8 固定分；若处于【独奏态】，额外获得 2 层【气势】。",
+    "ownerId": "b6-a"
+  },
+  {
+    "id": "card-b6-a-mango",
+    "name": "完熟芒果箱",
+    "color": "blue",
+    "rarity": "common",
+    "cost": { "kind": "none" },
+    "effects": [{ "kind": "redCardFlatBonus", "amount": 6 }],
+    "text": "放入后台顶。后台支援：你打出的所有红色牌固定分 +6。",
+    "deployToBackstage": true,
+    "equip": {
+      "trigger": "settle",
+      "effects": [],
+      "text": "后台支援：所有红色牌固定分 +6。"
+    },
+    "ownerId": "b6-a"
+  },
+  {
+    "id": "card-b6-a-monster",
+    "name": "承认欲求怪兽",
+    "color": "yellow",
+    "rarity": "common",
+    "cost": { "kind": "none" },
+    "effects": [
+      { "kind": "doubleMorale" },
+      { "kind": "generate", "cardId": "card-b6-a-slime", "count": 2 }
+    ],
+    "text": "使当前【气势】层数翻倍。在手牌生成 2 张【粉红史莱姆】。",
+    "ownerId": "b6-a"
+  },
+  {
+    "id": "card-b6-a-trash",
+    "name": "缩进垃圾桶",
+    "color": "blue",
+    "rarity": "common",
+    "cost": { "kind": "none" },
+    "effects": [
+      { "kind": "draw", "count": 2 },
+      { "kind": "moveNonRedToBackstageBottom", "count": 2 },
+      { "kind": "exitSolo" }
+    ],
+    "text": "抽 2，将至多 2 张非红牌放入后台底。若处于【独奏态】，安全退出而不生成史莱姆。",
+    "ownerId": "b6-a"
+  },
+  {
+    "id": "card-b6-a-constellation",
+    "name": "若能化作星座",
+    "color": "red",
+    "rarity": "uncommon",
+    "cost": { "kind": "releaseBackstage", "count": 1 },
+    "effects": [
+      { "kind": "score", "amount": 14 },
+      { "kind": "scorePerMorale", "amount": 3 }
+    ],
+    "text": "弃置后台顶 1 张；本次演奏 +14 固定分。【气势】对本牌效果生效 3 倍。",
+    "ownerId": "b6-a"
+  },
+  {
+    "id": "card-b6-a-bottle",
+    "name": "鬼杀酒瓶滑棒",
+    "color": "red",
+    "rarity": "uncommon",
+    "cost": { "kind": "none" },
+    "effects": [
+      {
+        "kind": "discardHandAllScore",
+        "base": 10,
+        "scorePer": 10,
+        "moralePer": 2
+      }
+    ],
+    "text": "弃置其余全部手牌，每弃 1 张获得 2 层【气势】且 +(10 + X) 固定分。（X = 弃置张数 × 10）",
+    "ownerId": "b6-a"
+  },
+  {
+    "id": "card-b6-a-rock",
+    "name": "孤独摇滚",
+    "color": "red",
+    "rarity": "rare",
+    "cost": { "kind": "discardBackstage", "count": 2, "position": "choose" },
+    "effects": [{ "kind": "enterSolo" }, { "kind": "doubleMorale" }],
+    "text": "保留。消耗。弃置后台自选 2 张；立刻进入【独奏态】并使当前【气势】层数翻倍。",
+    "retain": true,
+    "exhaust": true,
+    "ownerId": "b6-a"
+  },
+  {
+    "id": "card-b6-a-band",
+    "name": "那个乐队",
+    "color": "red",
+    "rarity": "rare",
+    "cost": { "kind": "none" },
+    "effects": [
+      { "kind": "score", "amount": 20 },
+      {
+        "kind": "exhaustBackstageAll",
+        "max": 4,
+        "drawPer": 1,
+        "moralePer": 2
+      }
+    ],
+    "text": "保留。消耗。消耗后台全部非状态牌（至多 4 张），+20 固定分，抽 X 并在后台获得 (X × 2) 层【气势】。（X = 消耗张数）",
+    "retain": true,
+    "exhaust": true,
+    "ownerId": "b6-a"
+  },
+  {
+    "id": "card-b6-a-slime",
+    "name": "粉红史莱姆",
+    "color": "blue",
+    "rarity": "common",
+    "cost": { "kind": "none" },
+    "effects": [],
+    "text": "消耗。回合结束时若仍在手牌中，-6 固定分。",
+    "exhaust": true,
+    "endTurnInHandScore": -6,
+    "ownerId": "b6-a"
+  }
+]
