@@ -104,7 +104,7 @@
 
 | 关卡名 | 池别 | 回合上限 | 目标分 | UI 显示词条 | 代码实际逻辑（mods/effects） |
 | --- | --- | --- | --- | --- | --- |
-| 空旷练习室 | — | 6 | 290 | 无干扰，纯得分挑战。 | {"mods":{},"effects":[]} |
+| 空旷练习室 | 第1层固定 | 6 | 290 | 无干扰，纯得分挑战。 | {"mods":{},"effects":[]} |
 | 卡皮巴拉 | 简单 | 6 | 350 | 基础倍率上限 ×1.8；每张牌额外 +2 固定分。 | {"mods":{"baseMultCap":1.8,"flatPerCard":2},"effects":[]} |
 | 奶龙 | 简单 | 6 | 360 | 从第 2 回合起，每回合开始塞入 1 张「错拍」。 | {"mods":{},"effects":[{"kind":"addCurseToHand","cardId":"card-misbeat","turns":[2,3,4]}]} |
 | 听泉赏宝 | 简单 | 6 | 370 | 战斗开始时后台底部放入 1 张「设备障碍」。 | {"mods":{},"effects":[{"kind":"addObstacleToBackstage","count":1,"trigger":"battleStart"}]} |
