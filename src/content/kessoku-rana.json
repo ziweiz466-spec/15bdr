@@ -1,0 +1,116 @@
+[
+  {
+    "id": "card-b6-c-grass",
+    "name": "路边野草",
+    "color": "blue",
+    "rarity": "common",
+    "cost": { "kind": "none" },
+    "effects": [
+      { "kind": "exhaustRandomHand", "count": 1 },
+      { "kind": "draw", "count": 2 }
+    ],
+    "text": "消耗手牌中 1 张其他牌，抽 2。",
+    "ownerId": "b6-c"
+  },
+  {
+    "id": "card-b6-c-borrow",
+    "name": "“请借我点钱”",
+    "color": "blue",
+    "rarity": "common",
+    "cost": { "kind": "none" },
+    "requires": { "kind": "targetBaseAtLeast", "target": "leftOfOwner", "amount": 3 },
+    "effects": [
+      { "kind": "lowerBaseScore", "amount": 3, "target": "leftOfOwner" },
+      { "kind": "draw", "count": 2 }
+    ],
+    "text": "使左侧邻座本战基础分 -3（不足则无法打出），抽 2。",
+    "ownerId": "b6-c"
+  },
+  {
+    "id": "card-b6-c-salad",
+    "name": "杂草沙拉",
+    "color": "blue",
+    "rarity": "common",
+    "cost": { "kind": "none" },
+    "effects": [
+      { "kind": "exhaustRandomHand", "count": 1 },
+      { "kind": "draw", "count": 1 }
+    ],
+    "text": "预见 3，消耗其中 1 张并抽 1。",
+    "ownerId": "b6-c"
+  },
+  {
+    "id": "card-b6-c-bill",
+    "name": "效果器账单",
+    "color": "yellow",
+    "rarity": "common",
+    "cost": { "kind": "none" },
+    "requires": { "kind": "targetBaseAtLeast", "target": "rightOfOwner", "amount": 4 },
+    "effects": [
+      { "kind": "lowerBaseScore", "amount": 4, "target": "rightOfOwner" },
+      { "kind": "releaseBackstage", "count": 1 },
+      { "kind": "baseMult", "amount": 0.55 }
+    ],
+    "text": "使右侧邻座本战基础分 -4（不足则无法打出），弃置后台顶 1 张；基础倍率 +0.55。",
+    "ownerId": "b6-c"
+  },
+  {
+    "id": "card-b6-c-minimal",
+    "name": "极简主义贝斯",
+    "color": "red",
+    "rarity": "uncommon",
+    "cost": { "kind": "releaseBackstage", "count": 1 },
+    "effects": [
+      { "kind": "exhaustRandomHand", "count": 2 },
+      { "kind": "score", "amount": 12 },
+      { "kind": "scorePerExhausted", "amount": 4 }
+    ],
+    "text": "弃置后台顶 1 张，消耗手牌至多 2 张其他牌；+(12 + X) 固定分。（X = 消耗区牌数 × 4）",
+    "ownerId": "b6-c"
+  },
+  {
+    "id": "card-b6-c-credit",
+    "name": "无限赊账",
+    "color": "blue",
+    "rarity": "uncommon",
+    "cost": { "kind": "none" },
+    "requires": { "kind": "othersBaseAtLeast", "amount": 2, "count": 2 },
+    "effects": [
+      { "kind": "lowerBaseScore", "amount": 2, "target": "allOthers" },
+      { "kind": "draw", "count": 3 },
+      { "kind": "growBaseScore", "amount": 6, "target": "self" }
+    ],
+    "text": "使全队其余角色本战基础分各 -2（至少需扣 2 人），抽 3 且凉本战基础分 +6。",
+    "ownerId": "b6-c"
+  },
+  {
+    "id": "card-b6-c-godgrass",
+    "name": "神明啊，赐予我草吧",
+    "color": "blue",
+    "rarity": "rare",
+    "cost": { "kind": "none" },
+    "effects": [
+      { "kind": "exhaustBackstageAll", "max": 3, "drawPer": 1 },
+      { "kind": "draw", "count": 2 },
+      { "kind": "mult", "amount": 1.4 }
+    ],
+    "text": "保留。消耗。消耗后台全部非状态牌（至多 3 张），抽 X 张且独立倍率 ×1.4。（X = 消耗张数 + 2）",
+    "retain": true,
+    "exhaust": true,
+    "ownerId": "b6-c"
+  },
+  {
+    "id": "card-b6-c-gear",
+    "name": "“钱？买设备了”",
+    "color": "yellow",
+    "rarity": "rare",
+    "cost": { "kind": "none" },
+    "effects": [
+      { "kind": "stealBaseScore", "target": "allOthers" },
+      { "kind": "mult", "amount": 1.45 }
+    ],
+    "text": "消耗。使其余全部队友本战基础分减半（向下取整）并全数加给山田凉，独立倍率 ×1.45。",
+    "exhaust": true,
+    "ownerId": "b6-c"
+  }
+]

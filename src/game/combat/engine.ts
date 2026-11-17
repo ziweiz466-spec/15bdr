@@ -1334,6 +1334,19 @@ function applyEffects(
         if (effect.moralePer) changeMorale(state, count * effect.moralePer);
         break;
       }
+      case 'exhaustRandomHand': {
+        const rng = rngFromState(state.rng);
+        let done = 0;
+        while (done < effect.count && state.hand.length > 0) {
+          const index = rng.int(state.hand.length);
+          state.rng = rng.state();
+          const card = state.hand[index];
+          if (!card) break;
+          exhaustCard(state, card.uid);
+          done++;
+        }
+        break;
+      }
       case 'moveNonRedToBackstageBottom': {
         let done = 0;
         for (const card of [...state.hand]) {
@@ -1472,6 +1485,8 @@ function passiveMatches(
       return event === 'baseLowered';
     case 'onCardExhausted':
       return event === 'exhausted';
+    case 'onBaseScoreLoweredOrExhausted':
+      return event === 'baseLowered' || event === 'exhausted';
     case 'onHandAtMost':
       return event === 'handAtMost';
     case 'onConsecutiveRed':

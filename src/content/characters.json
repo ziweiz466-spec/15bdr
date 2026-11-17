@@ -1151,68 +1151,82 @@
     "bandId": "b6",
     "letter": "C",
     "displayName": "山田凉",
-    "price": 2,
-    "baseScore": 6,
+    "price": 3,
+    "baseScore": 4,
     "attrs": {
       "red": 2,
       "yellow": 3,
       "blue": 5
     },
     "passive": {
-      "id": "passive-b6-c",
-      "trigger": "firstDiscard",
+      "id": "passive-b6-c-lv1",
+      "trigger": "onBaseScoreLoweredOrExhausted",
       "oncePerTurn": true,
       "effects": [
         {
           "kind": "draw",
           "count": 1
+        },
+        {
+          "kind": "growBaseScore",
+          "amount": 3,
+          "target": "self"
         }
       ],
-      "text": "省钱贝斯：每回合首次弃置后，抽取 1 张牌。"
+      "text": "LV1 借钱买效果器：每回合首次有角色降低基础分或有手牌被消耗时，抽 1 且凉本战基础分 +3。"
     },
+    "starterCards": [
+      "card-b6-c-grass",
+      "card-b6-c-borrow"
+    ],
     "lv2Cards": [
-      "lv2-b6-c-1",
-      "lv2-b6-c-2",
-      "lv2-b6-c-3"
+      "card-b6-c-salad",
+      "card-b6-c-bill",
+      "card-b6-c-minimal",
+      "card-b6-c-credit"
+    ],
+    "lv3Cards": [
+      "card-b6-c-godgrass",
+      "card-b6-c-gear"
     ],
     "lv3Options": [
       {
         "id": "b6-c-lv3a",
-        "name": "强化",
-        "description": "提高基础被动的数值。",
-        "passive": {
-          "id": "passive-b6-c-lv3a",
-          "trigger": "firstDiscard",
-          "oncePerTurn": true,
-          "effects": [
-            {
-              "kind": "draw",
-              "count": 1
-            }
-          ],
-          "text": "省钱贝斯：每回合首次弃牌后，抽 1 张牌。（强化：效果数值提升）"
-        }
-      },
-      {
-        "id": "b6-c-lv3b",
-        "name": "扩展",
-        "description": "保留基础被动，并在触发时抽 1 张。",
-        "passive": {
-          "id": "passive-b6-c-lv3b",
-          "trigger": "firstDiscard",
-          "oncePerTurn": true,
-          "effects": [
-            {
-              "kind": "draw",
-              "count": 1
-            },
-            {
-              "kind": "draw",
-              "count": 1
-            }
-          ],
-          "text": "省钱贝斯：每回合首次弃牌后，抽 1 张牌。（扩展：触发时额外抽 1 张）"
-        }
+        "name": "绝不还钱",
+        "description": "基础分成长提升，并在顺位结算时比较全队基础分。",
+        "passives": [
+          {
+            "id": "passive-b6-c-lv1",
+            "trigger": "onBaseScoreLoweredOrExhausted",
+            "oncePerTurn": true,
+            "effects": [
+              {
+                "kind": "draw",
+                "count": 1
+              },
+              {
+                "kind": "growBaseScore",
+                "amount": 5,
+                "target": "self"
+              }
+            ],
+            "text": "LV1 借钱买效果器：每回合首次降低基础分/消耗手牌时，抽 1 且凉本战基础分 +5。"
+          },
+          {
+            "id": "passive-b6-c-lv3",
+            "trigger": "onScoreSettlement",
+            "effects": [
+              {
+                "kind": "mult",
+                "amount": 1.45,
+                "when": {
+                  "kind": "highestBaseScore"
+                }
+              }
+            ],
+            "text": "LV3 绝不还钱：顺位结算至凉时，若凉是全队基础分最高者，独立倍率 ×1.45。"
+          }
+        ]
       }
     ]
   },

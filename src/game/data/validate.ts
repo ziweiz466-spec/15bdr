@@ -68,6 +68,7 @@ const EFFECT_KINDS = new Set([
   'stealBaseScore',
   'exhaustBackstageAll',
   'discardHandAllScore',
+  'exhaustRandomHand',
   'moveNonRedToBackstageBottom',
   'scorePerColorPlayed',
   'scorePerExhausted',
@@ -94,6 +95,7 @@ const PASSIVE_TRIGGERS = new Set([
   'onScoreSettlement',
   'onBaseScoreLowered',
   'onCardExhausted',
+  'onBaseScoreLoweredOrExhausted',
   'onHandAtMost',
   'onConsecutiveRed',
   'onColorSwitch',
@@ -382,6 +384,10 @@ function checkEffects(effects: unknown, path: string, issues: ValidationIssue[])
       if (item.base !== undefined && (!isInt(item.base) || item.base < 0)) {
         issues.push({ level: 'error', code: 'effect/base', message: `${path}[${index}] discardHandAllScore 的 base 非法` });
       }
+    } else if (item.kind === 'exhaustRandomHand') {
+      if (!isInt(item.count) || item.count < 1) {
+        issues.push({ level: 'error', code: 'effect/count', message: `${path}[${index}] count 必须是 ≥1 的整数` });
+      }
     } else if (item.kind === 'exhaustBackstageAll') {
       if (!isInt(item.max) || item.max < 1) {
         issues.push({ level: 'error', code: 'effect/max', message: `${path}[${index}] exhaustBackstageAll 的 max 必须是 ≥1 的整数` });
@@ -398,6 +404,8 @@ function checkEffects(effects: unknown, path: string, issues: ValidationIssue[])
       if (typeof item.factor !== 'number' || !(item.factor > 0)) {
         issues.push({ level: 'error', code: 'effect/factor', message: `${path}[${index}] scorePerCharacterBase 的 factor 必须为正数` });
       }
+    } else if (item.kind === 'stealBaseScore') {
+      // allOthers 固定，无数值字段
     } else if (item.kind === 'discardAllOf') {
       if (typeof item.cardId !== 'string' || !isInt(item.baseScore) || !isInt(item.scorePer) || typeof item.multPer !== 'number') {
         issues.push({ level: 'error', code: 'effect/discardAllOf', message: `${path}[${index}] discardAllOf 参数非法` });

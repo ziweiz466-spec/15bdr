@@ -130,6 +130,7 @@ export type CardEffect =
   | { kind: 'stealBaseScore'; target: 'allOthers'; when?: Condition }
   | { kind: 'exhaustBackstageAll'; max: number; scorePer?: number; drawPer?: number; moralePer?: number; when?: Condition }
   | { kind: 'discardHandAllScore'; base?: number; scorePer?: number; moralePer?: number; when?: Condition }
+  | { kind: 'exhaustRandomHand'; count: number; when?: Condition }
   | { kind: 'moveNonRedToBackstageBottom'; count: number; when?: Condition }
   | { kind: 'scorePerColorPlayed'; amount: number; cap?: number; when?: Condition }
   | { kind: 'scorePerExhausted'; amount: number; cap?: number; when?: Condition }
@@ -165,6 +166,7 @@ export type PassiveTrigger =
   | 'thirdCardPlayed'
   | 'onBaseScoreLowered'
   | 'onCardExhausted'
+  | 'onBaseScoreLoweredOrExhausted'
   | 'onHandAtMost'
   | 'onConsecutiveRed'
   | 'onColorSwitch'

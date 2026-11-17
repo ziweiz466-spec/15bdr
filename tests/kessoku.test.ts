@@ -40,3 +40,24 @@ describe('Kessoku Band：后藤一里', () => {
     expect(state.heroBonus['b6-c']).toBe(rightBefore + 2);
   });
 });
+
+describe('Kessoku Band：山田凉', () => {
+  it('首次降低基础分时触发抽牌与自身成长', () => {
+    const state = make({ 'b6-c': 1 });
+    state.hand = [
+      { uid: 'test-rana-borrow', cardId: 'card-b6-c-borrow' },
+      { uid: 'test-rana-fill', cardId: 'card-basic-play' },
+    ];
+    expect(playCard(state, 'test-rana-borrow').ok).toBe(true);
+    expect(state.baseLoweredThisTurn).toBe(1);
+    expect(state.heroBonus['b6-c'] ?? 0).toBeGreaterThanOrEqual(3);
+  });
+
+  it('抢夺基础分并叠加独立倍率', () => {
+    const state = make({ 'b6-c': 1 });
+    state.hand = [{ uid: 'test-rana-gear', cardId: 'card-b6-c-gear' }];
+    expect(playCard(state, 'test-rana-gear').ok).toBe(true);
+    expect(state.baseLoweredThisTurn).toBe(1);
+    expect(state.multipliers.length).toBeGreaterThan(0);
+  });
+});
