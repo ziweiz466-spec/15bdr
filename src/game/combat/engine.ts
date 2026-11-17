@@ -31,6 +31,7 @@ import type {
   ScoreBreakdown,
   TurnStats,
   BattleReward,
+  PresentationEvent,
 } from './types';
 
 const PLAYER_HAND_LIMIT = 10;
@@ -252,6 +253,23 @@ function log(state: CombatState, message: string): void {
   state.log.push(message);
 }
 
+function present(state: CombatState, event: PresentationEvent): void {
+  const queue = state.presentation ?? (state.presentation = []);
+  queue.push(event);
+  if (queue.length > 40) queue.splice(0, queue.length - 40);
+}
+
+function presentScore(state: CombatState): void {
+  const chars = combatCharacters(state);
+  const base = chars.reduce(
+    (sum, char) => sum + char.baseScore + (state.levels[char.id] ?? 0) + (state.heroBonus[char.id] ?? 0),
+    0,
+  ) + state.scoreCard + state.scorePassive - state.scorePenalty;
+  const mult = state.baseMultiplier;
+  const turnTotal = Math.max(0, Math.floor(Math.max(0, base) * mult * state.multipliers.reduce((acc, value) => acc * value, 1)));
+  present(state, { kind: 'SCORE_DELTA', base, mult, turnTotal });
+}
+
 /** ---- 抽牌 / 弃牌 / 后台 ---- */
 
 function reshuffleDiscard(state: CombatState, rng: Rng): void {
@@ -294,6 +312,8 @@ function triggerCatCounter(state: CombatState, reason: string): void {
   const [card] = state.hand.splice(index, 1);
   if (!card) return;
   state.discard.push(card);
+  present(state, { kind: 'CARD_FORCE_MOVE', cardId: card.cardId, direction: 'TO_DISCARD', sourceLabel: '【耄耋哈气】强制弃置' });
+  present(state, { kind: 'ENEMY_TRIGGER', enemyName: '圆头耄耋', ruleTitle: '哈气警告', detailText: '随机弃置 1 张手牌！' });
   log(state, `敌方干扰：耄耋哈气反击，因${reason}随机弃置「${getCard(card.cardId).name}」。`);
 }
 
@@ -1056,6 +1076,7 @@ function applyEffects(
         if (state.hand.length >= state.handLimit) break;
         state.drawPile.shift();
         state.hand.push(top);
+        present(state, { kind: 'CARD_AUTO_PLAY', cardId: top.cardId, sourceLabel: '牌库顶免费打出' });
         const result = playCard(state, top.uid, { fromTop: true });
         if (!result.ok) {
           state.hand = state.hand.filter((item) => item.uid !== top.uid);
@@ -1180,6 +1201,12 @@ function dispatch(state: CombatState, event: TriggerEvent, payload: TriggerPaylo
       if (!passive || !passiveMatches(passive, event, payload)) continue;
       if (passive.oncePerTurn && state.onceFlags[passive.id]) continue;
       if (passive.oncePerTurn) state.onceFlags[passive.id] = true;
+      present(state, {
+        kind: 'PASSIVE_TRIGGER',
+        targetType: 'ROLE',
+        targetIndex: state.characterIds.indexOf(char.id),
+        floatText: '被动触发',
+      });
       const played = state.playingUid
         ? state.discard.find((item) => item.uid === state.playingUid) ??
           state.backstage.find((item) => item.uid === state.playingUid)
@@ -1383,6 +1410,7 @@ export function endTurn(state: CombatState): void {
   emitGameEvent(state, 'turnEnd');
   tickCountdowns(state, 'turnEnd');
   settle(state);
+  presentScore(state);
   if (state.totalScore >= state.targetScore) return;
 
   // 回合结束：弃掉手牌（不触发弃牌效果）；“保留”牌留在手中。
@@ -1812,6 +1840,7 @@ export function playCard(
     log(state, `「${def.name}」鉴定为开门真品，额外 +6 固定分。`);
   }
   finishCardPlay(state, def, card, scoreBefore, previousColor);
+  presentScore(state);
   return { ok: true };
 }
 
@@ -1842,6 +1871,7 @@ function finishCardPlay(
   }
   if (mods?.sameColorZero && previousColor === def.color && state.stats.cardsPlayed > 1) {
     state.scoreCard = Math.min(state.scoreCard, scoreBefore);
+    present(state, { kind: 'ENEMY_TRIGGER', enemyName: enemyById.get(state.enemyId)?.name ?? '敌人', ruleTitle: '铜头铁臂', detailText: '连续同色，本张固定分归零！' });
     log(state, '同色连击被弹反，本张基础分归零。');
   }
   emitGameEvent(state, 'cardPlayed', {
@@ -1854,6 +1884,9 @@ function finishCardPlay(
     state.stats.cardsPlayed === 1 &&
     state.backstage.length < state.backstageCap;
   if (forcedBackstage || (def.deployToBackstage && state.backstage.length < state.backstageCap)) {
+    if (forcedBackstage) {
+      present(state, { kind: 'CARD_FORCE_MOVE', cardId: card.cardId, direction: 'TO_BACKSTAGE', sourceLabel: '敌人强制吹入后台' });
+    }
     card.countdown = def.countdown ?? card.countdown;
     state.backstage.push(card);
     emitGameEvent(state, 'backstageEntered', { cardUid: card.uid, cardId: def.id });

@@ -1,0 +1,165 @@
+import { content } from '../content';
+import type { CardColor } from '../game/data/types';
+import type { CombatState, PresentationEvent } from '../game/combat/types';
+
+type Speed = 'normal' | 'fast' | 'instant';
+
+function speed(): Speed {
+  const param = new URLSearchParams(location.search).get('anim');
+  if (param === 'normal' || param === 'fast' || param === 'instant') return param;
+  const stored = localStorage.getItem('d15-animation-speed');
+  if (stored === 'normal' || stored === 'fast' || stored === 'instant') return stored;
+  return navigator.webdriver ? 'instant' : 'normal';
+}
+
+function scale(): number {
+  const value = speed();
+  return value === 'instant' ? 0 : value === 'fast' ? 0.5 : 1;
+}
+
+const delay = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms * scale()));
+
+const colorName: Record<CardColor, string> = { red: '红', yellow: '黄', blue: '蓝', colorless: '无' };
+
+function cardMarkup(cardId: string): string {
+  const card = content.cards.find((item) => item.id === cardId);
+  if (!card) return '';
+  return `<div class="showcase-card color-${card.color}"><header><span>${colorName[card.color]}</span><strong>${card.name}</strong></header><p>${card.text}</p></div>`;
+}
+
+function stage(): HTMLElement {
+  let node = document.querySelector<HTMLElement>('.showcase-stage');
+  if (!node) {
+    node = document.createElement('div');
+    node.className = 'showcase-stage';
+    node.setAttribute('aria-live', 'polite');
+    document.body.append(node);
+  }
+  return node;
+}
+
+let presenting = false;
+export const isPresenting = (): boolean => presenting;
+
+function lock(on: boolean): void {
+  presenting = on;
+  document.body.classList.toggle('presentation-lock', on);
+  document.querySelectorAll<HTMLButtonElement>('.battle-bottom button').forEach((button) => {
+    button.disabled = on;
+  });
+}
+
+async function playCardMove(event: Extract<PresentationEvent, { kind: 'CARD_AUTO_PLAY' | 'CARD_FORCE_MOVE' }>): Promise<void> {
+  const node = stage();
+  const direction = event.kind === 'CARD_AUTO_PLAY' ? 'TO_DISCARD' : event.direction;
+  node.innerHTML = `<div class="showcase-pill">${event.sourceLabel}</div><div class="showcase-body is-in ${direction}">${cardMarkup(event.cardId)}</div>`;
+  await delay(150);
+  node.querySelector('.showcase-body')?.classList.add('is-hold');
+  await delay(500);
+  node.querySelector('.showcase-body')?.classList.add('is-out');
+  await delay(220);
+  node.innerHTML = '';
+}
+
+async function playEnemy(event: Extract<PresentationEvent, { kind: 'ENEMY_TRIGGER' }>): Promise<void> {
+  const box = document.querySelector('.enemy-box');
+  box?.classList.add('enemy-alert-shake');
+  window.setTimeout(() => box?.classList.remove('enemy-alert-shake'), 360 * scale());
+  const banner = document.createElement('div');
+  banner.className = 'enemy-banner';
+  banner.innerHTML = `<strong>【${event.enemyName} · ${event.ruleTitle}】</strong><span>${event.detailText}</span>`;
+  document.body.append(banner);
+  await delay(640);
+  banner.remove();
+}
+
+async function playPassive(event: Extract<PresentationEvent, { kind: 'PASSIVE_TRIGGER' }>): Promise<void> {
+  const cards = document.querySelectorAll('.stage-member-card, .mini-card');
+  const target = event.targetType === 'ROLE'
+    ? cards[Math.max(0, event.targetIndex - 1)]
+    : document.querySelectorAll('.backstage .mini-card')[event.targetIndex];
+  target?.classList.add('trigger-pulse');
+  const float = document.createElement('div');
+  float.className = 'trigger-float';
+  const rect = target?.getBoundingClientRect();
+  float.style.left = `${rect ? rect.left + rect.width / 2 : window.innerWidth / 2}px`;
+  float.style.top = `${rect ? rect.top : window.innerHeight / 2}px`;
+  float.textContent = event.floatText;
+  document.body.append(float);
+  await delay(320);
+  target?.classList.remove('trigger-pulse');
+  float.remove();
+}
+
+async function playScore(event: Extract<PresentationEvent, { kind: 'SCORE_DELTA' }>): Promise<void> {
+  const base = document.querySelector<HTMLElement>('#board-base-score');
+  const mult = document.querySelector<HTMLElement>('#board-mult-score');
+  const turn = document.querySelector<HTMLElement>('#board-round-score');
+  if (base) base.textContent = String(event.base);
+  if (mult) mult.textContent = `×${event.mult.toFixed(2).replace(/0$/, '')}`;
+  if (turn) turn.textContent = String(event.turnTotal);
+  document.querySelectorAll('.score-block').forEach((node) => node.classList.add('score-pulse'));
+  await delay(180);
+  document.querySelectorAll('.score-block').forEach((node) => node.classList.remove('score-pulse'));
+}
+
+export async function playPresentation(events: PresentationEvent[]): Promise<void> {
+  if (!events.length) return;
+  if (speed() === 'instant') {
+    const last = [...events].reverse().find((event) => event.kind === 'SCORE_DELTA');
+    if (last && last.kind === 'SCORE_DELTA') {
+      const base = document.querySelector<HTMLElement>('#board-base-score');
+      const mult = document.querySelector<HTMLElement>('#board-mult-score');
+      const turn = document.querySelector<HTMLElement>('#board-round-score');
+      if (base) base.textContent = String(last.base);
+      if (mult) mult.textContent = `×${last.mult.toFixed(2).replace(/0$/, '')}`;
+      if (turn) turn.textContent = String(last.turnTotal);
+    }
+    return;
+  }
+  lock(true);
+  try {
+    for (const event of events) {
+      if (event.kind === 'CARD_AUTO_PLAY' || event.kind === 'CARD_FORCE_MOVE') await playCardMove(event);
+      else if (event.kind === 'ENEMY_TRIGGER') await playEnemy(event);
+      else if (event.kind === 'PASSIVE_TRIGGER') await playPassive(event);
+      else if (event.kind === 'SCORE_DELTA') await playScore(event);
+    }
+  } finally {
+    lock(false);
+    stage().innerHTML = '';
+  }
+}
+
+export function takePresentation(state: CombatState): PresentationEvent[] {
+  const events = state.presentation ?? [];
+  state.presentation = [];
+  return events;
+}
+
+export function demoPresentation(kind: 'card' | 'enemy' | 'passive' = 'card'): void {
+  const all = [
+    { kind: 'CARD_AUTO_PLAY', cardId: 'card-v3-rana-pluck', sourceLabel: '【神出鬼没】从牌库顶免费打出！' },
+    { kind: 'ENEMY_TRIGGER', enemyName: '虎先锋', ruleTitle: '铜头铁臂', detailText: '连续同色，固定分归零！' },
+    { kind: 'PASSIVE_TRIGGER', targetType: 'ROLE', targetIndex: 1, floatText: '+12 固定分' },
+    { kind: 'SCORE_DELTA', base: 48, mult: 1.35, turnTotal: 64 },
+  ] as const;
+  if (kind === 'enemy') {
+    const banner = document.createElement('div');
+    banner.className = 'enemy-banner';
+    banner.innerHTML = '<strong>【虎先锋 · 铜头铁臂】</strong><span>连续同色，固定分归零！</span>';
+    document.body.append(banner);
+    return;
+  }
+  if (kind === 'passive') {
+    const float = document.createElement('div');
+    float.className = 'trigger-float';
+    float.style.left = '50%';
+    float.style.top = '48%';
+    float.textContent = '+12 固定分';
+    document.body.append(float);
+    return;
+  }
+  const event = all.find((item) => item.kind === 'CARD_AUTO_PLAY');
+  if (event) void playPresentation([event]);
+}

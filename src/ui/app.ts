@@ -8,6 +8,7 @@ import { combatCardView, deckCardView, fixedScoreOf, pendingScore } from '../gam
 import { createCardInstanceEl } from './components/card-instance';
 import { createStageMemberEl } from './components/stage-member';
 import { runCombatIntro } from './combat-intro';
+import { demoPresentation, isPresenting, playPresentation, takePresentation } from './presentation';
 import { createBattleTop, createScoreStrip } from './views/combat-view';
 import { clearHandHover, hoverHandCard, layoutHand } from './hand-layout';
 import type { CombatEvent } from '../game/combat/types';
@@ -335,6 +336,14 @@ export function mountApp(container: HTMLElement): void {
     }
     combat = state;
     renderBattle();
+  }
+  if (scene?.startsWith('presentation')) {
+    root.innerHTML = '';
+    const note = el('div', 'scene-note', '演出层预览');
+    note.style.cssText = 'position:fixed;left:24px;top:20px;color:#d7ab4d;font-size:13px;';
+    root.append(note);
+    demoPresentation(scene === 'presentation-enemy' ? 'enemy' : scene === 'presentation-passive' ? 'passive' : 'card');
+    return;
   }
   if (scene === 'boost') {
     run = createRun({ seed: 6, bandId: 'b5', characterIds: fillDraftWithBand('b5') });
@@ -2085,15 +2094,12 @@ function renderBattle(): void {
   const showcaseLog = freshLogs.find((line) => /自动打出|强制|弃置|埋入|归零|触发/.test(line) && /【[^】]+】/.test(line));
   const foreseeLog = freshLogs.find((line) => line.includes('预见 '));
   if (foreseeLog) showForesee(foreseeLog);
-  else if (showcaseLog) showActionShowcase(showcaseLog);
   const enemyLog = freshLogs.find((line) =>
     /敌方干扰|敌人干扰|谢幕|弹射|归零|减半|封锁|连续同色|单色演出|出牌不足|首张牌/.test(line),
   );
   if (enemyLog) {
     const flash = () => {
       const box = top.querySelector<HTMLElement>('.enemy-box');
-      box?.classList.add('enemy-alert');
-      window.setTimeout(() => box?.classList.remove('enemy-alert'), 900);
       toast(enemyLog);
     };
     if (showcaseLog) window.setTimeout(flash, 300);
@@ -2361,6 +2367,8 @@ function renderBattle(): void {
     if (node && hand.contains(node)) hoverHandCard(hand, node);
   };
   hand.onpointerleave = () => clearHandHover(hand);
+  const presentation = takePresentation(state);
+  if (presentation.length > 0) void playPresentation(presentation);
   for (const node of handCards) {
     node.addEventListener('animationend', () => layoutHand(hand));
   }
@@ -2797,7 +2805,7 @@ function openBackstageCostChooser(state: CombatState, need: number): void {
 
 function playSelected(): void {
   const state = combat;
-  if (!state || !selectedUid || battleBusy) return;
+  if (!state || !selectedUid || battleBusy || isPresenting()) return;
   if (state.phase !== 'player' || document.querySelector('.settlement-overlay')) return;
   const beforeLog = state.log.length;
   const uid = selectedUid;
@@ -3126,7 +3134,7 @@ function flashEquips(state: CombatState, from: number): void {
 
 function handleEndTurn(): void {
   const state = combat;
-  if (!state || state.phase !== 'player' || battleBusy) return;
+  if (!state || state.phase !== 'player' || battleBusy || isPresenting()) return;
   if (document.querySelector('.settlement-overlay')) return;
   battleBusy = true;
   selectedUid = null;
@@ -3847,37 +3855,6 @@ function openLog(state: CombatState): void {
   });
   document.body.append(overlay);
   body.scrollTop = body.scrollHeight;
-}
-
-const showcaseQueue: string[] = [];
-let showcaseBusy = false;
-
-function drainShowcase(): void {
-  if (showcaseBusy) return;
-  const line = showcaseQueue.shift();
-  if (!line) return;
-  const match = line.match(/【([^】]+)】/);
-  if (!match) {
-    drainShowcase();
-    return;
-  }
-  showcaseBusy = true;
-  const name = match[1];
-  document.querySelector('.action-showcase')?.remove();
-  const box = el('div', 'action-showcase');
-  box.innerHTML = `<div class="action-showcase-tag">${line.length > 34 ? line.slice(0, 34) + '…' : line}</div>
-    <div class="action-showcase-card">${name}</div>`;
-  document.body.append(box);
-  window.setTimeout(() => {
-    box.remove();
-    showcaseBusy = false;
-    window.setTimeout(drainShowcase, 320);
-  }, 780);
-}
-
-function showActionShowcase(line: string): void {
-  showcaseQueue.push(line);
-  drainShowcase();
 }
 
 function showForesee(line: string): void {

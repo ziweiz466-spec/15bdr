@@ -201,6 +201,8 @@ export interface CombatState {
   /** 敌人一次性效果已触发标记。 */
   enemyFlags: Record<string, boolean>;
   catCounter?: number;
+  /** 待播放的演出事件（纯表现层，不参与规则）。 */
+  presentation?: PresentationEvent[];
   heroFlags: Record<string, boolean>;
   /** 本场战斗内由被动永久提高的基础表演分。 */
   heroBonus: Record<string, number>;
@@ -283,6 +285,15 @@ export interface PlayOptions {
   /** 为 true 时弃牌效果暂不结算，留到 UI 选择（先抽牌再弃牌）。 */
   deferDiscard?: boolean;
 }
+
+export type PresentationDirection = 'TO_BACKSTAGE' | 'TO_DISCARD' | 'TO_EXHAUST' | 'TO_HAND';
+
+export type PresentationEvent =
+  | { kind: 'CARD_AUTO_PLAY'; cardId: string; sourceLabel: string }
+  | { kind: 'CARD_FORCE_MOVE'; cardId: string; direction: PresentationDirection; sourceLabel: string }
+  | { kind: 'ENEMY_TRIGGER'; enemyName: string; ruleTitle: string; detailText: string }
+  | { kind: 'PASSIVE_TRIGGER'; targetType: 'ROLE' | 'BACKSTAGE'; targetIndex: number; floatText: string }
+  | { kind: 'SCORE_DELTA'; base: number; mult: number; turnTotal: number };
 
 export interface CombatView {
   turn: number;

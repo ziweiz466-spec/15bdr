@@ -853,6 +853,19 @@ try {
   check((await debugPage.locator('.enemy-box').innerText()).includes('温迪'), '调试打所选敌人应进入对应战斗');
   await debugCtx.close();
 
+  const presentCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const presentPage = await presentCtx.newPage();
+  await presentPage.goto(URL + '?scene=presentation-card&anim=normal', { waitUntil: 'networkidle' });
+  await presentPage.locator('.showcase-card').waitFor();
+  await delay(120);
+  await presentPage.screenshot({ path: 'artifacts/ui-presentation-card.png' });
+  await presentPage.goto(URL + '?scene=presentation-enemy&anim=normal', { waitUntil: 'networkidle' });
+  await presentPage.locator('.enemy-banner').waitFor();
+  await delay(160);
+  await presentPage.screenshot({ path: 'artifacts/ui-presentation-enemy.png' });
+
+  await presentCtx.close();
+
 } catch (error) {
   failed = true;
   console.error(error instanceof Error ? error.message : error);
