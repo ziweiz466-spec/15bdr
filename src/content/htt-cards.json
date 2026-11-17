@@ -74,11 +74,12 @@
         "amount": 8
       },
       {
-        "kind": "score",
-        "amount": 6
+        "kind": "scoreIfAllColor",
+        "amount": 6,
+        "thenAllColor": true
       }
     ],
-    "text": "+8 固定分；若此牌为【全色】，额外 +6（当前按全色近似）。",
+    "text": "+8 固定分；若此牌为【全色】，额外 +6，并使下一张打出的牌获得【全色】。",
     "ownerId": "b8-a"
   },
   {
@@ -182,10 +183,18 @@
     "effects": [
       {
         "kind": "score",
-        "amount": 16
+        "amount": 8
+      },
+      {
+        "kind": "score",
+        "amount": 8,
+        "when": {
+          "kind": "cardsPlayedAtMost",
+          "count": 1
+        }
       }
     ],
-    "text": "+8 固定分；若为本回合第 1 张牌，额外 +8（近似合并）。",
+    "text": "+8 固定分；若为本回合第 1 张牌，额外 +8。",
     "ownerId": "b8-b"
   },
   {
@@ -237,10 +246,22 @@
     "effects": [
       {
         "kind": "score",
-        "amount": 16
+        "amount": 8
+      },
+      {
+        "kind": "score",
+        "amount": 8,
+        "when": {
+          "kind": "cardsPlayedAtMost",
+          "count": 2
+        }
+      },
+      {
+        "kind": "growPlayedCardScore",
+        "amount": 4
       }
     ],
-    "text": "+8 固定分；若为前两张牌，额外 +8（近似合并）。",
+    "text": "+8 固定分；若为本回合前 2 张牌，额外 +8；本战此牌 +4。",
     "ownerId": "b8-b"
   },
   {
@@ -281,12 +302,12 @@
         "amount": 6
       },
       {
-        "kind": "scorePerNonRedPlayed",
-        "amount": 2,
-        "cap": 8
+        "kind": "scoreRepeatPerHand",
+        "amount": 6,
+        "max": 4
       }
     ],
-    "text": "弃置后台顶 1 张；+6 固定分，重复 X 次（近似）。",
+    "text": "弃置后台顶 1 张；+6 固定分，重复 X 次（X=其余手牌数，最多 4 次）。",
     "ownerId": "b8-b"
   },
   {
@@ -357,11 +378,12 @@
         "count": 1
       },
       {
-        "kind": "draw",
-        "count": 1
+        "kind": "drawToBackstage",
+        "count": 1,
+        "position": "bottom"
       }
     ],
-    "text": "生成 1 张【豪华茶点】，将抽牌堆顶 1 张放入后台底（近似抽 1）。",
+    "text": "生成 1 张【豪华茶点】；将抽牌堆顶 1 张放入后台底。",
     "ownerId": "b8-c"
   },
   {
@@ -396,11 +418,16 @@
     },
     "effects": [
       {
+        "kind": "drawToBackstage",
+        "count": 2,
+        "position": "top"
+      },
+      {
         "kind": "draw",
         "count": 1
       }
     ],
-    "text": "将抽牌堆顶 2 张放入后台顶，抽 1（近似抽 1）。",
+    "text": "将抽牌堆顶 2 张放入后台顶，然后抽 1 张。",
     "ownerId": "b8-c"
   },
   {
@@ -611,11 +638,12 @@
         "count": 1
       },
       {
-        "kind": "copyHandCard",
+        "kind": "copyHandCardByDef",
+        "cardId": "card-b8-d-1",
         "count": 1
       }
     ],
-    "text": "抽 1。若手牌有【爬格子练习】，复制 1 张（近似复制任意牌）。",
+    "text": "抽 1 张；若手牌中有【爬格子练习】，复制 1 张。",
     "ownerId": "b8-d"
   },
   {
@@ -717,19 +745,17 @@
     "color": "yellow",
     "rarity": "common",
     "cost": {
-      "kind": "none"
+      "kind": "moveHandToBackstage",
+      "count": 1
     },
     "effects": [
       {
-        "kind": "baseMult",
-        "amount": 0.3
-      },
-      {
-        "kind": "moveToBackstage",
-        "count": 1
+        "kind": "baseMultPerBackstage",
+        "base": 0.2,
+        "per": 0.05
       }
     ],
-    "text": "将 1 张手牌放入后台顶；基础倍率 +(0.2 + 0.05×后台) 近似 +0.3。",
+    "text": "将 1 张手牌放入后台顶；基础倍率 +(0.2 + 0.05×后台牌数)。",
     "ownerId": "b8-e"
   },
   {
@@ -746,12 +772,12 @@
         "count": 1
       },
       {
-        "kind": "moveToBackstage",
+        "kind": "drawToBackstage",
         "count": 1,
         "position": "bottom"
       }
     ],
-    "text": "抽 1，将抽牌堆顶 1 张放入后台底（近似手牌放底）。",
+    "text": "抽 1 张；将抽牌堆顶 1 张放入后台底。",
     "ownerId": "b8-e"
   },
   {
@@ -833,9 +859,16 @@
       {
         "kind": "score",
         "amount": 18
+      },
+      {
+        "kind": "mult",
+        "amount": 1.5,
+        "when": {
+          "kind": "backstageEmpty"
+        }
       }
     ],
-    "text": "弃置后台顶 1 张；+18 固定分。若打出后后台为空，独立 ×1.5（近似无）。",
+    "text": "弃置后台顶 1 张；+18 固定分。若打出后后台为空，独立 ×1.5。",
     "ownerId": "b8-e"
   },
   {
@@ -855,17 +888,20 @@
       },
       {
         "kind": "baseMult",
-        "amount": 0.6
+        "amount": 1,
+        "when": {
+          "kind": "backstageFull"
+        }
       },
       {
         "kind": "mult",
-        "amount": 1.35,
+        "amount": 1.55,
         "when": {
           "kind": "backstageFull"
         }
       }
     ],
-    "text": "保留。消耗。将至多 2 张手牌放入后台顶；若后台满 6 张，倍率 +1.0 且独立 ×1.55（近似）。",
+    "text": "保留。消耗。将至多 2 张手牌放入后台顶；若后台满 6 张，基础倍率 +1.0 且独立 ×1.55。",
     "ownerId": "b8-e",
     "retain": true,
     "exhaust": true
@@ -882,11 +918,12 @@
     },
     "effects": [
       {
-        "kind": "baseMult",
-        "amount": 0.6
+        "kind": "baseMultRepeatPerBackstage",
+        "amount": 0.3,
+        "baseTimes": 1
       }
     ],
-    "text": "消耗。弃后台自选 2 张；基础倍率 +0.3，重复 X 次（近似 +0.6）。",
+    "text": "消耗。弃置后台自选 2 张；基础倍率 +0.3，重复 X 次（X=1+剩余后台牌数）。",
     "ownerId": "b8-e",
     "exhaust": true
   },

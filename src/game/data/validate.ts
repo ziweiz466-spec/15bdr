@@ -78,6 +78,13 @@ const EFFECT_KINDS = new Set([
   'grantAllColor',
   'copyHandCard',
   'drawUntil',
+  'drawToBackstage',
+  'scoreRepeatPerHand',
+  'scoreIfAllColor',
+  'baseMultPerBackstage',
+  'baseMultRepeatPerBackstage',
+  'copyHandCardByDef',
+  'grantNextAllColor',
 ]);
 
 const PASSIVE_TRIGGERS = new Set([
@@ -127,6 +134,7 @@ function checkCondition(condition: Condition, path: string, issues: ValidationIs
       }
       break;
     case 'handAtMost':
+    case 'cardsPlayedAtMost':
       if (!isInt(condition.count) || condition.count < 0) {
         issues.push({
           level: 'error',
@@ -141,6 +149,7 @@ function checkCondition(condition: Condition, path: string, issues: ValidationIs
       }
       break;
     case 'backstageHasAllColors':
+    case 'allColor':
       break;
     case 'notFirst':
       break;
@@ -332,6 +341,47 @@ function checkEffects(effects: unknown, path: string, issues: ValidationIssue[])
           message: `${path}[${index}] nextCardMult 的 factor 必须 ≥1`,
         });
       }
+    } else if (item.kind === 'scoreRepeatPerHand') {
+      if (!isInt(item.amount) || item.amount < 1 || !isInt(item.max) || item.max < 1) {
+        issues.push({ level: 'error', code: 'effect/amount', message: `${path}[${index}] scoreRepeatPerHand amount/max invalid` });
+      }
+    } else if (item.kind === 'scoreIfAllColor') {
+      if (!isInt(item.amount) || item.amount < 1) {
+        issues.push({ level: 'error', code: 'effect/amount', message: `${path}[${index}] scoreIfAllColor amount must be >=1` });
+      }
+    } else if (item.kind === 'baseMultPerBackstage') {
+      if (typeof item.base !== 'number' || !(item.base > 0) || typeof item.per !== 'number' || !(item.per > 0)) {
+        issues.push({ level: 'error', code: 'effect/amount', message: `${path}[${index}] baseMultPerBackstage base/per must be >0` });
+      }
+      if (item.cap !== undefined && (typeof item.cap !== 'number' || !(item.cap > 0))) {
+        issues.push({ level: 'error', code: 'effect/cap', message: `${path}[${index}] baseMultPerBackstage cap invalid` });
+      }
+    } else if (item.kind === 'baseMultRepeatPerBackstage') {
+      if (typeof item.amount !== 'number' || !(item.amount > 0)) {
+        issues.push({ level: 'error', code: 'effect/amount', message: `${path}[${index}] baseMultRepeatPerBackstage amount must be >0` });
+      }
+      if (item.baseTimes !== undefined && (!isInt(item.baseTimes) || item.baseTimes < 1)) {
+        issues.push({ level: 'error', code: 'effect/baseTimes', message: `${path}[${index}] baseTimes invalid` });
+      }
+    } else if (item.kind === 'copyHandCardByDef') {
+      if (typeof item.cardId !== 'string' || item.cardId.length === 0) {
+        issues.push({ level: 'error', code: 'effect/cardId', message: `${path}[${index}] copyHandCardByDef cardId missing` });
+      }
+      if (item.count !== undefined && (!isInt(item.count) || item.count < 1)) {
+        issues.push({ level: 'error', code: 'effect/count', message: `${path}[${index}] copyHandCardByDef count invalid` });
+      }
+      if (item.exhaustCopy !== undefined && typeof item.exhaustCopy !== 'boolean') {
+        issues.push({ level: 'error', code: 'effect/exhaustCopy', message: `${path}[${index}] exhaustCopy must be boolean` });
+      }
+    } else if (item.kind === 'drawToBackstage') {
+      if (!isInt(item.count) || item.count < 1) {
+        issues.push({ level: 'error', code: 'effect/count', message: `${path}[${index}] drawToBackstage count must be >=1` });
+      }
+      if (item.position !== undefined && item.position !== 'top' && item.position !== 'bottom') {
+        issues.push({ level: 'error', code: 'effect/position', message: `${path}[${index}] drawToBackstage position invalid` });
+      }
+    } else if (item.kind === 'grantNextAllColor') {
+      // no parameters
     } else if (item.kind === 'scorePerBackstage') {
       if (!isInt(item.amount) || item.amount < 1 || !isInt(item.cap) || item.cap < 1) {
         issues.push({

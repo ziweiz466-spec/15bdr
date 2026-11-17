@@ -34,6 +34,8 @@ export type Condition =
   | { kind: 'backstageLeftAtLeast'; count: number }
   | { kind: 'handAtLeast'; count: number }
   | { kind: 'handAtMost'; count: number }
+  | { kind: 'cardsPlayedAtMost'; count: number }
+  | { kind: 'allColor' }
   | { kind: 'backstageAtLeast'; count: number }
   /** 后台同时存在红、黄、蓝三种颜色。 */
   | { kind: 'backstageHasAllColors' }
@@ -60,6 +62,7 @@ export type CardEffect =
   | { kind: 'baseMult'; amount: number; when?: Condition }
   | { kind: 'mult'; amount: number; when?: Condition }
   | { kind: 'draw'; count: number; when?: Condition }
+  | { kind: 'drawToBackstage'; count: number; position?: 'top' | 'bottom'; when?: Condition }
   | { kind: 'drawIfNoHandColor'; count: number; color: Color; when?: Condition }
   | { kind: 'discard'; count: number; when?: Condition }
   | { kind: 'discardAllOf'; cardId: string; baseScore: number; scorePer: number; multPer: number; when?: Condition }
@@ -107,6 +110,10 @@ export type CardEffect =
   | { kind: 'discardToDrawTop'; count: number; when?: Condition }
   /** 后台每有 1 张牌，本次演奏 +amount（最多 cap）。 */
   | { kind: 'scorePerBackstage'; amount: number; cap: number; when?: Condition }
+  | { kind: 'scoreRepeatPerHand'; amount: number; max: number; when?: Condition }
+  | { kind: 'baseMultPerBackstage'; base: number; per: number; cap?: number; when?: Condition }
+  | { kind: 'baseMultRepeatPerBackstage'; amount: number; baseTimes?: number; when?: Condition }
+  | { kind: 'scoreIfAllColor'; amount: number; thenAllColor?: boolean; when?: Condition }
   /** 下回合抽牌阶段额外抽 count 张。 */
   | { kind: 'nextTurnDraw'; count: number; when?: Condition }
   /** 生成卡牌加入手牌；手牌满则进弃牌堆。 */
@@ -139,6 +146,8 @@ export type CardEffect =
   | { kind: 'redCardFlatBonus'; amount: number; when?: Condition }
   | { kind: 'grantAllColor'; count?: number; when?: Condition }
   | { kind: 'copyHandCard'; count?: number; exhaustCopy?: boolean; when?: Condition }
+  | { kind: 'copyHandCardByDef'; cardId: string; count?: number; exhaustCopy?: boolean; when?: Condition }
+  | { kind: 'grantNextAllColor'; when?: Condition }
   | { kind: 'drawUntil'; count: number; when?: Condition };
 
 /** 打出费用。移入后台是"移动"，不是消耗。 */

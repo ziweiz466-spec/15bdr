@@ -534,6 +534,12 @@ function checkCondition(state: CombatState, condition: Condition, local: LocalCo
   switch (condition.kind) {
     case 'cardsPlayedAtLeast':
       return state.stats.cardsPlayed >= condition.count;
+    case 'cardsPlayedAtMost':
+      return state.stats.cardsPlayed <= condition.count;
+    case 'allColor': {
+      const uid = local.played?.uid;
+      return Boolean(uid && state.allColorUids?.includes(uid));
+    }
     case 'cardsPlayedParity':
       return state.stats.cardsPlayed % 2 === (condition.parity === 'even' ? 0 : 1);
     case 'colorPlayed':
@@ -811,15 +817,60 @@ function applyEffects(
       case 'score':
         addScore(state, effect.amount, source);
         break;
+      case 'scoreRepeatPerHand': {
+        const others = state.hand.filter(
+          (card) => card.uid !== state.playingUid && card.uid !== local.played?.uid,
+        );
+        const times = Math.min(effect.max, others.length);
+        if (times > 0) addScore(state, effect.amount * times, 'card');
+        break;
+      }
+      case 'scoreIfAllColor': {
+        const uid = local.played?.uid;
+        if (uid && state.allColorUids?.includes(uid)) {
+          addScore(state, effect.amount, 'card');
+          if (effect.thenAllColor) state.nextAllColor = true;
+        }
+        break;
+      }
       case 'baseMult':
         addBaseMultiplier(state, effect.amount);
         break;
+      case 'baseMultPerBackstage': {
+        const value = effect.base + effect.per * state.backstage.length;
+        addBaseMultiplier(state, effect.cap === undefined ? value : Math.min(effect.cap, value));
+        break;
+      }
+      case 'baseMultRepeatPerBackstage': {
+        const times = (effect.baseTimes ?? 1) + state.backstage.length;
+        addBaseMultiplier(state, effect.amount * times);
+        break;
+      }
       case 'mult':
         addMultiplier(state, effect.amount);
         break;
       case 'draw':
         drawCards(state, effect.count);
         break;
+      case 'drawToBackstage': {
+        let done = 0;
+        const rng = rngFromState(state.rng);
+        while (done < effect.count && state.backstage.length < state.backstageCap) {
+          if (state.drawPile.length === 0) reshuffleDiscard(state, rng);
+          const card = state.drawPile.shift();
+          if (!card) break;
+          insertNormal(state, card, effect.position ?? 'bottom');
+          state.stats.backstageEntered += 1;
+          emitGameEvent(state, 'backstageEntered', { cardUid: card.uid, cardId: card.cardId });
+          present(state, { kind: 'CARD_FORCE_MOVE', cardId: card.cardId, direction: 'TO_BACKSTAGE', sourceLabel: '进入后台' });
+          dispatch(state, 'backstageEntered', { cardId: card.cardId });
+          if ((effect.position ?? 'bottom') === 'bottom') dispatch(state, 'backstageBottom', { cardId: card.cardId });
+          done++;
+        }
+        state.rng = rng.state();
+        log(state, `将抽牌堆顶部 ${done} 张牌置入后台。`);
+        break;
+      }
       case 'drawIfNoHandColor': {
         const hasColor = state.hand.some((item) => getCard(item.cardId).color === effect.color);
         if (!hasColor) drawCards(state, effect.count);
@@ -1400,6 +1451,27 @@ function applyEffects(
       case 'copyHandCard': {
         const count = effect.count ?? 1;
         const sourceCard = state.hand.find((card) => card.uid !== state.playingUid);
+        if (!sourceCard) break;
+        for (let i = 0; i < count; i++) {
+          const copy: CardInstance = {
+            uid: `copy-${state.copySeq++}`,
+            cardId: sourceCard.cardId,
+            createdInBattle: true,
+            flags: effect.exhaustCopy === false ? [] : ['exhaust'],
+          };
+          if (state.hand.length < state.handLimit) state.hand.push(copy);
+          else state.discard.push(copy);
+        }
+        state.copiedThisTurn = (state.copiedThisTurn ?? 0) + count;
+        dispatch(state, 'copy', {});
+        break;
+      }
+      case 'grantNextAllColor':
+        state.nextAllColor = true;
+        break;
+      case 'copyHandCardByDef': {
+        const count = effect.count ?? 1;
+        const sourceCard = state.hand.find((card) => card.cardId === effect.cardId && card.uid !== state.playingUid);
         if (!sourceCard) break;
         for (let i = 0; i < count; i++) {
           const copy: CardInstance = {
@@ -2266,6 +2338,15 @@ export function playCard(
     }
   }
 
+  if (def.cost.kind === 'releaseBackstage') {
+    const picks = options.backstageCostUids ?? [];
+    for (let i = 0; i < def.cost.count; i++) {
+      releaseOne(state, 'discard', 'top', picks[i], true);
+    }
+    local.released = true;
+    local.moved = true;
+  }
+
   if (def.cost.kind === 'discardBackstage' || def.cost.kind === 'exhaustBackstage') {
     const usable = backstageCostPool(state).length;
     if (usable < def.cost.count) {
@@ -2289,7 +2370,12 @@ export function playCard(
   state.stats.cardsPlayed += 1;
   updateBossFactor(state);
   const color = def.color as Color;
-  const allColor = state.allColorUids?.includes(uid) ?? false;
+  const nextAllColor = state.nextAllColor === true;
+  const allColor = (state.allColorUids?.includes(uid) ?? false) || nextAllColor;
+  if (nextAllColor) {
+    state.nextAllColor = false;
+    if (!state.allColorUids?.includes(uid)) state.allColorUids = [...(state.allColorUids ?? []), uid];
+  }
   const colorsThisCard: Color[] = allColor ? ['red', 'blue', 'yellow'] : [color];
   for (const playedColor of colorsThisCard) {
     state.stats.colorCount[playedColor] += 1;

@@ -261,6 +261,8 @@ export interface CombatState {
   consecutiveRed?: number;
   /** 本回合获得【全色】的手牌 uid。 */
   allColorUids?: string[];
+  /** 下一张打出的牌临时视为全色。 */
+  nextAllColor?: boolean;
   /** 本回合计数。 */
   copiedThisTurn?: number;
   retrievedThisTurn?: number;
