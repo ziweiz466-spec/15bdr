@@ -106,6 +106,14 @@ export function playClearSound(): void {
   });
 }
 
+/** 选人翻牌揭晓：短促、明亮的上行三和弦。 */
+export function playRevealSound(): void {
+  [523.25, 659.25, 783.99].forEach((freq, index) => {
+    tone(freq, 0.24, 'triangle', 0.022, index * 0.055);
+    tone(freq * 2, 0.16, 'sine', 0.008, index * 0.055);
+  });
+}
+
 export function createAudioToggle(): HTMLButtonElement {
   const button = document.createElement('button');
   button.type = 'button';

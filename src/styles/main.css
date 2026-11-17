@@ -2750,8 +2750,124 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 }
 .v2-toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
 
+/* 五轮选人：3D 翻牌揭晓 */
+.draft-card-container {
+  position: relative; width: 100%; height: 312px; padding: 0; border: 0;
+  background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+  perspective: 1000px; outline: none;
+}
+.draft-card-container:focus-visible .draft-card-front { box-shadow: 0 0 0 2px #f0cd7b; }
+.draft-card-container.is-locked { opacity: .42; cursor: not-allowed; }
+.draft-card-inner {
+  position: relative; width: 100%; height: 100%;
+  transform-style: preserve-3d;
+  transition: transform .55s cubic-bezier(.2, .8, .2, 1);
+}
+.draft-card-inner.flipped { transform: rotateY(180deg); }
+.draft-card-front, .draft-card-back {
+  position: absolute; inset: 0; overflow: hidden;
+  display: flex; flex-direction: column; gap: 9px;
+  padding: 14px; border: 1px solid #2a3342; border-radius: 10px;
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+}
+.draft-card-front {
+  z-index: 2; transform: rotateY(0deg);
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(233, 187, 98, .12), transparent 60%),
+    linear-gradient(180deg, #171f2b, #0e141c);
+}
+.draft-card-back {
+  transform: rotateY(180deg);
+  background:
+    radial-gradient(100% 70% at 50% 0%, rgba(233, 187, 98, .22), transparent 62%),
+    linear-gradient(180deg, #1b2431, #10161f);
+}
+.draft-card-container.is-red .draft-card-front,
+.draft-card-container.is-red .draft-card-back { border-top: 3px solid #d96b5f; }
+.draft-card-container.is-yellow .draft-card-front,
+.draft-card-container.is-yellow .draft-card-back { border-top: 3px solid #e3b95f; }
+.draft-card-container.is-blue .draft-card-front,
+.draft-card-container.is-blue .draft-card-back { border-top: 3px solid #6aa7d8; }
+.draft-card-crest {
+  width: 52px; height: 52px; margin: 4px auto 0; display: grid; place-items: center;
+  border: 1px solid #3b4658; border-radius: 50%;
+  color: #e4c477; font-size: 24px; font-weight: 800;
+  background: radial-gradient(circle at 50% 35%, #2c3544, #141b25);
+}
+.draft-pick-hint {
+  margin-top: auto; align-self: stretch; text-align: center;
+  padding: 8px 10px; border: 1px solid #b9913f; border-radius: 7px;
+  background: linear-gradient(180deg, #e9c26f, #caa04c); color: #241b09;
+  font-size: 12px; font-weight: 700;
+}
+.is-locked .draft-pick-hint { border-color: #3a4556; background: #1b2330; color: #8e9aae; }
+.draft-back-portrait {
+  width: 72px; height: 72px; margin: 8px auto 0; display: grid; place-items: center;
+  border: 1px solid rgba(240, 205, 123, .55); border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, #343d4b, #151c26);
+  color: #f1d28f; font-size: 30px; font-weight: 800;
+  box-shadow: 0 0 26px rgba(233, 187, 98, .18);
+}
+.draft-back-name { display: block; text-align: center; font-size: 22px; letter-spacing: .04em; }
+.draft-back-meta { margin: 0; text-align: center; color: #aab6c8; font-size: 11px; }
+.draft-back-stats {
+  display: flex; justify-content: center; gap: 14px;
+  padding: 6px 8px; border: 1px solid rgba(240, 205, 123, .22); border-radius: 7px;
+  color: #aab6c8; font-size: 11px; background: rgba(8, 12, 17, .35);
+}
+.draft-back-stats strong { color: #f0cd7b; font-size: 13px; }
+.draft-back-passive { margin: 0; color: #c4cedd; font-size: 11px; line-height: 1.5; }
+.draft-back-passive b { color: #f0cd7b; }
+.draft-card-back .v2-keywords { justify-content: center; }
+.draft-back-note { margin: auto 0 0; text-align: center; color: #8e9aae; font-size: 11px; letter-spacing: .08em; }
+.v2-offer-grid.is-revealing .draft-card-container:not(.is-picked) {
+  opacity: 0; transform: scale(.9); transition: opacity .2s ease, transform .2s ease;
+}
+.v2-offer-grid.is-revealing .draft-card-container.is-picked { visibility: hidden; }
+
+.draft-reveal-stage {
+  position: fixed; inset: 0; z-index: 220; display: grid; place-items: center;
+  background: radial-gradient(680px 520px at 50% 48%, rgba(8, 11, 16, .2), rgba(4, 6, 9, .82));
+  transition: background .3s ease;
+}
+.draft-reveal-stage.is-flying { background: rgba(4, 6, 9, 0); }
+.draft-reveal-card {
+  position: relative; width: 268px; height: 352px; perspective: 1000px;
+  filter: drop-shadow(0 24px 48px rgba(0, 0, 0, .55));
+}
+.draft-reveal-card .draft-card-inner { width: 100%; height: 100%; }
+.draft-reveal-card::after {
+  content: ''; position: absolute; inset: -2px; z-index: 5; pointer-events: none;
+  border-radius: 11px; opacity: 0;
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 231, 166, .72) 48%, transparent 66%);
+  transform: translateX(-120%);
+}
+.draft-reveal-card.is-revealed::after { animation: draft-reveal-sheen .55s ease-out both; }
+@keyframes draft-reveal-sheen {
+  0% { opacity: 0; transform: translateX(-120%); }
+  28% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(120%); }
+}
+.v2-selected-slot {
+  min-height: 86px; display: grid; place-items: center;
+  border: 1px dashed #334052; border-radius: 9px; color: #6f7c90; font-size: 12px;
+}
+.v2-selected.is-arrived { animation: draft-slot-in .34s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes draft-slot-in {
+  0% { transform: scale(.82); opacity: .2; }
+  70% { transform: scale(1.03); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .draft-card-inner { transition: none; }
+  .draft-reveal-card::after { display: none; }
+  .v2-selected.is-arrived { animation: none; }
+}
+
 @media (max-width: 980px) {
   .v2-offer-grid, .v2-selected-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .draft-card-container { height: 280px; }
+  .draft-reveal-card { width: 238px; height: 312px; }
 }
 
 /* ---- V2 战斗竖切片 ---- */

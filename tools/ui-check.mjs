@@ -679,19 +679,30 @@ try {
   const draftPage = await draftCtx.newPage();
   await draftPage.goto(`${URL}?v2=draft&seed=1`, { waitUntil: 'networkidle' });
   await draftPage.locator('.v2-draft').waitFor();
-  check((await draftPage.locator('.v2-offer').count()) === 5, 'V2 选人每轮应有 5 名候选');
+  check((await draftPage.locator('.draft-card-container').count()) === 5, 'V2 选人每轮应有 5 名候选');
+  check((await draftPage.locator('.draft-card-front').count()) === 5, 'V2 候选应有 5 张暗牌正面');
+  check((await draftPage.locator('.draft-card-back').count()) === 5, 'V2 候选应有 5 张揭晓背面');
   for (let round = 0; round < 5; round += 1) {
     const before = await draftPage.locator('.v2-selected').count();
-    const pick = draftPage.locator('.v2-offer .v2-btn-primary:not([disabled])').first();
+    const pick = draftPage.locator('.draft-card-container:not(.is-locked)').first();
     await pick.click();
+    await draftPage.locator('.draft-reveal-card.is-flipped').waitFor();
+    check((await draftPage.locator('.draft-reveal-stage').count()) === 1, 'V2 选人应进入中央翻牌揭晓');
+    if (round === 0) {
+      await new Promise((resolve) => setTimeout(resolve, 650));
+      await draftPage.screenshot({ path: 'artifacts/ui-v2-draft-reveal.png' });
+    }
     await draftPage.waitForFunction(
       (count) => document.querySelectorAll('.v2-selected').length === count + 1,
       before,
+      { timeout: 5000 },
     );
     if (round === 1) {
+      await new Promise((resolve) => setTimeout(resolve, 380));
       await draftPage.screenshot({ path: 'artifacts/ui-v2-draft-mid.png' });
     }
   }
+  await new Promise((resolve) => setTimeout(resolve, 380));
   const selected = await draftPage.locator('.v2-selected').count();
   check(selected === 5, `V2 应选满 5 人，实际 ${selected}`);
   check(await draftPage.locator('.v2-draft-done').count() === 1, 'V2 选满后应显示完成状态');

@@ -14,6 +14,7 @@ import {
   type V2DraftState,
 } from '../game/v2/draft';
 import { V2_BAND_NAMES, rosterById, type V2RosterEntry } from '../game/v2/roster';
+import { playRevealSound } from './audio';
 
 const COLOR_LABEL: Record<V2RosterEntry['color'], string> = {
   red: '红 · 基础分',
@@ -27,31 +28,54 @@ const COLOR_CLASS: Record<V2RosterEntry['color'], string> = {
   blue: 'is-blue',
 };
 
+/** V2 战斗已接入的 LV1；其余 22 人仍只有盲选元数据。 */
+const V2_LV1_TEXT: Record<string, string> = {
+  'v2-tomori': '回合开始生成【鹅卵石】；首次弃牌后再生成 1 张。',
+  'v2-anon': '3 号位：左右邻座基础分 +2，本次演奏基础倍率 +0.15。',
+  'v2-soyo': '首次埋入后台底部时抽 1，并使自身基础分 +2。',
+  'v2-taki': '每回合第 3 张牌额外 +12 固定分。',
+  'v2-rana': '每回合首次打红牌后翻牌库顶，若为红牌免费打出。',
+};
+
+const REDUCED = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
 export function mountV2Draft(root: HTMLElement): void {
   const params = new URLSearchParams(location.search);
   const seedText = params.get('seed') ?? '1';
   const seed = Number(seedText) || seedText;
   let state: V2DraftState = createV2Draft(seed);
+  let busy = false;
+  let justAdded = -1;
 
   const render = (): void => {
     root.innerHTML = '';
     const wrap = document.createElement('div');
     wrap.className = 'v2-draft';
-    wrap.append(renderHeader(seedText, state), renderOffers(state, onPick, onAuto), renderSelected(state));
+    wrap.append(renderHeader(seedText, state), renderOffers(state, onPick, onAuto), renderSelected(state, justAdded));
     root.append(wrap);
+    justAdded = -1;
   };
 
-  const onPick = (id: string): void => {
+  const onPick = (id: string, card: HTMLElement): void => {
+    if (busy) return;
+    const entry = rosterById(id);
+    if (!entry) return;
     const result = pickV2Character(state, id);
     if (!result.ok) {
       showToast(result.error ?? '无法选择');
       return;
     }
-    state = result.state;
-    render();
+    busy = true;
+    revealPick(card, entry, result.state.selected.length - 1, () => {
+      state = result.state;
+      busy = false;
+      justAdded = result.state.selected.length - 1;
+      render();
+    });
   };
 
   const onAuto = (): void => {
+    if (busy) return;
     while (state.round < V2_DRAFT_SIZE) {
       const candidates = currentCandidates(state).filter((entry) => canAfford(state, entry));
       const pick = candidates.slice().sort((a, b) => a.price - b.price || a.id.localeCompare(b.id))[0];
@@ -83,7 +107,7 @@ function renderHeader(seed: string, state: V2DraftState): HTMLElement {
 
   const note = document.createElement('p');
   note.className = 'v2-draft-note';
-  note.textContent = '候选只公开价格、主色与关键词。选中的乐手会立即揭晓。留足预算，别把后四轮饿死。';
+  note.textContent = '候选只公开价格、主色与关键词。点击一张暗牌翻面揭晓，选中后其余候选退场。留足预算，别把后四轮饿死。';
 
   header.append(eyebrow, title, meta, note);
   return header;
@@ -91,7 +115,7 @@ function renderHeader(seed: string, state: V2DraftState): HTMLElement {
 
 function renderOffers(
   state: V2DraftState,
-  onPick: (id: string) => void,
+  onPick: (id: string, card: HTMLElement) => void,
   onAuto: () => void,
 ): HTMLElement {
   const section = document.createElement('section');
@@ -134,10 +158,38 @@ function renderOffers(
   return section;
 }
 
-function renderOffer(entry: V2RosterEntry, affordable: boolean, onPick: (id: string) => void): HTMLElement {
+function renderOffer(
+  entry: V2RosterEntry,
+  affordable: boolean,
+  onPick: (id: string, card: HTMLElement) => void,
+): HTMLElement {
   const card = document.createElement('article');
-  card.className = `v2-offer ${COLOR_CLASS[entry.color]}`;
+  card.className = `draft-card-container ${COLOR_CLASS[entry.color]}`;
   if (!affordable) card.classList.add('is-locked');
+  card.tabIndex = affordable ? 0 : -1;
+  card.setAttribute('role', 'button');
+  card.setAttribute('aria-label', `${entry.price} 元 · ${V2_BAND_NAMES[entry.band]} · 点击揭晓`);
+
+  const inner = document.createElement('div');
+  inner.className = 'draft-card-inner';
+  inner.append(buildFront(entry, affordable), buildBack(entry));
+  card.append(inner);
+
+  if (affordable) {
+    card.addEventListener('click', () => onPick(entry.id, card));
+    card.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      onPick(entry.id, card);
+    });
+  }
+
+  return card;
+}
+
+function buildFront(entry: V2RosterEntry, affordable: boolean): HTMLElement {
+  const front = document.createElement('div');
+  front.className = 'draft-card-front';
 
   const top = document.createElement('div');
   top.className = 'v2-offer-top';
@@ -149,6 +201,10 @@ function renderOffer(entry: V2RosterEntry, affordable: boolean, onPick: (id: str
   color.textContent = COLOR_LABEL[entry.color];
   top.append(price, color);
 
+  const crest = document.createElement('div');
+  crest.className = 'draft-card-crest';
+  crest.textContent = '？';
+
   const hidden = document.createElement('p');
   hidden.className = 'v2-hidden-name';
   hidden.textContent = '？？？';
@@ -157,26 +213,127 @@ function renderOffer(entry: V2RosterEntry, affordable: boolean, onPick: (id: str
   band.className = 'v2-offer-band';
   band.textContent = V2_BAND_NAMES[entry.band];
 
-  const keywords = document.createElement('ul');
+  const keywords = document.createElement('div');
   keywords.className = 'v2-keywords';
   for (const keyword of entry.keywords) {
-    const item = document.createElement('li');
+    const item = document.createElement('span');
     item.textContent = keyword;
     keywords.append(item);
   }
 
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'v2-btn v2-btn-primary';
-  button.textContent = affordable ? '选择' : '预算不足';
-  button.disabled = !affordable;
-  button.onclick = () => onPick(entry.id);
+  const hint = document.createElement('span');
+  hint.className = 'draft-pick-hint';
+  hint.textContent = affordable ? '点击翻面' : '预算不足';
 
-  card.append(top, hidden, band, keywords, button);
-  return card;
+  front.append(top, crest, hidden, band, keywords, hint);
+  return front;
 }
 
-function renderSelected(state: V2DraftState): HTMLElement {
+function buildBack(entry: V2RosterEntry): HTMLElement {
+  const back = document.createElement('div');
+  back.className = 'draft-card-back';
+
+  const portrait = document.createElement('div');
+  portrait.className = 'draft-back-portrait';
+  portrait.textContent = entry.name.slice(0, 1);
+
+  const name = document.createElement('strong');
+  name.className = 'draft-back-name';
+  name.textContent = entry.name;
+
+  const meta = document.createElement('p');
+  meta.className = 'draft-back-meta';
+  meta.textContent = `${V2_BAND_NAMES[entry.band]} · ${entry.price} 元 · ${COLOR_LABEL[entry.color]}`;
+
+  const stats = document.createElement('div');
+  stats.className = 'draft-back-stats';
+  const base = document.createElement('span');
+  base.innerHTML = `基础分 <strong>${7 + entry.price}</strong>`;
+  const cost = document.createElement('span');
+  cost.innerHTML = `费用 <strong>${entry.price}</strong>`;
+  stats.append(base, cost);
+
+  const passive = document.createElement('p');
+  passive.className = 'draft-back-passive';
+  const passiveLabel = document.createElement('b');
+  passiveLabel.textContent = 'LV1 · ';
+  const passiveText = document.createTextNode(V2_LV1_TEXT[entry.id] ?? '原型未接入（仅盲选元数据）');
+  passive.append(passiveLabel, passiveText);
+
+  const keywords = document.createElement('div');
+  keywords.className = 'v2-keywords';
+  for (const keyword of entry.keywords) {
+    const item = document.createElement('span');
+    item.textContent = keyword;
+    keywords.append(item);
+  }
+
+  const note = document.createElement('p');
+  note.className = 'draft-back-note';
+  note.textContent = '盲选揭晓 · 关键词定位';
+
+  back.append(portrait, name, meta, stats, passive, keywords, note);
+  return back;
+}
+
+function revealPick(source: HTMLElement, entry: V2RosterEntry, slotIndex: number, commit: () => void): void {
+  const grid = source.closest<HTMLElement>('.v2-offer-grid');
+  grid?.classList.add('is-revealing');
+  source.classList.add('is-picked');
+  source.style.visibility = 'hidden';
+
+  if (REDUCED) {
+    commit();
+    return;
+  }
+
+  const stage = document.createElement('div');
+  stage.className = 'draft-reveal-stage';
+  const shell = document.createElement('div');
+  shell.className = 'draft-reveal-card';
+  const inner = document.createElement('div');
+  inner.className = 'draft-card-inner';
+  inner.append(buildFront(entry, true), buildBack(entry));
+  shell.append(inner);
+  stage.append(shell);
+  document.body.append(stage);
+  shell.setAttribute('aria-hidden', 'true');
+
+  window.setTimeout(() => {
+    inner.classList.add('flipped');
+    shell.classList.add('is-flipped');
+  }, 60);
+
+  window.setTimeout(() => {
+    shell.classList.add('is-revealed');
+    playRevealSound();
+  }, 610);
+
+  window.setTimeout(() => {
+    const target = document.querySelector<HTMLElement>(`.v2-selected-slot[data-slot="${slotIndex}"]`);
+    const targetRect = target?.getBoundingClientRect();
+    const current = shell.getBoundingClientRect();
+    const dx = targetRect ? targetRect.left + targetRect.width / 2 - (current.left + current.width / 2) : 0;
+    const dy = targetRect ? targetRect.top + targetRect.height / 2 - (current.top + current.height / 2) : 220;
+    const scale = targetRect ? Math.min(0.78, targetRect.width / current.width) : 0.6;
+    const fly = shell.animate(
+      [
+        { transform: 'translate(0, 0) scale(1.08)', opacity: 1 },
+        { transform: `translate(${dx}px, ${dy}px) scale(${scale})`, opacity: 0.25 },
+      ],
+      { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' },
+    );
+    stage.classList.add('is-flying');
+    fly.finished
+      .catch(() => undefined)
+      .then(() => {
+        stage.remove();
+        commit();
+      });
+  }, 910);
+}
+
+function renderSelected(state: V2DraftState, justAdded: number): HTMLElement {
   const section = document.createElement('section');
   section.className = 'v2-draft-section';
   const title = document.createElement('h2');
@@ -185,17 +342,22 @@ function renderSelected(state: V2DraftState): HTMLElement {
 
   const row = document.createElement('div');
   row.className = 'v2-selected-row';
-  if (state.selected.length === 0) {
-    const empty = document.createElement('p');
-    empty.className = 'v2-draft-note';
-    empty.textContent = '还没有选择任何乐手。';
-    row.append(empty);
-  }
-  for (const id of state.selected) {
-    const entry = rosterById(id);
-    if (!entry) continue;
+  for (let slot = 0; slot < V2_DRAFT_SIZE; slot += 1) {
+    const id = state.selected[slot];
+    const entry = id ? rosterById(id) : undefined;
+    if (!entry) {
+      const empty = document.createElement('article');
+      empty.className = 'v2-selected-slot';
+      empty.dataset.slot = String(slot);
+      const label = document.createElement('span');
+      label.textContent = `空位 ${slot + 1}`;
+      empty.append(label);
+      row.append(empty);
+      continue;
+    }
     const card = document.createElement('article');
-    card.className = `v2-selected ${COLOR_CLASS[entry.color]}`;
+    card.className = `v2-selected ${COLOR_CLASS[entry.color]}${slot === justAdded ? ' is-arrived' : ''}`;
+    card.dataset.slot = String(slot);
     const name = document.createElement('strong');
     name.textContent = entry.name;
     const meta = document.createElement('span');
