@@ -349,7 +349,7 @@ describe('Rana LV3', () => {
     state.hand = [{ uid: 'l1', cardId: 'card-basic-play' }];
     state.drawPile = [{ uid: 'l2', cardId: 'card-basic-play' }];
     playCard(state, 'l1');
-    expect(state.scoreCard).toBeGreaterThan(16);
+    expect(state.scoreCard).toBe(26);
     expect(state.ranaTopPlayed).toBe(true);
     endTurn(state);
     expect(state.log.some((line) => line.includes('独立倍率 ×1.5'))).toBe(true);

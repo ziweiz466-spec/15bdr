@@ -203,6 +203,11 @@ export interface CombatState {
   catCounter?: number;
   triggerCounts?: Record<string, number>;
   ranaTopPlayed?: boolean;
+  ranaResolving?: boolean;
+  ranaLastTriggerUid?: string | null;
+  ranaLastTriggerCount?: number;
+  ranaFreeUid?: string | null;
+  ranaFreeCount?: number;
   /** 待播放的演出事件（纯表现层，不参与规则）。 */
   presentation?: PresentationEvent[];
   heroFlags: Record<string, boolean>;

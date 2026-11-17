@@ -951,6 +951,7 @@ function applyEffects(
           state.drawPile.shift();
           if (getCard(top.cardId).color === 'red') addCardModifier(state, top, 10, 'card', '来自：有趣的女人');
           state.hand.push(top);
+          state.ranaResolving = true;
           const result = playCard(state, top.uid, { fromTop: true });
           if (!result.ok) {
             state.hand = state.hand.filter((item) => item.uid !== top.uid);
@@ -1087,6 +1088,7 @@ function applyEffects(
           state.hand.push(top);
           if (effect.score) addCardModifier(state, top, effect.score, 'card', '来自：野猫本色');
           present(state, { kind: 'CARD_AUTO_PLAY', cardId: top.cardId, sourceLabel: '牌库顶免费打出' });
+          state.ranaResolving = true;
           const result = playCard(state, top.uid, { fromTop: true });
           if (!result.ok) {
             state.hand = state.hand.filter((item) => item.uid !== top.uid);
@@ -1220,6 +1222,8 @@ function dispatch(state: CombatState, event: TriggerEvent, payload: TriggerPaylo
     const passives = [passiveOf(state, char), ...(char.extraPassives ?? [])];
     for (const passive of passives) {
       if (!passive || !passiveMatches(passive, event, payload)) continue;
+      if (state.ranaResolving && passive.id.startsWith('passive-b5-e')) continue;
+      if (passive.id.startsWith('passive-b5-e') && state.ranaLastTriggerCount === state.stats.cardsPlayed) continue;
       if (passive.maxPerTurn) {
         const used = state.triggerCounts?.[passive.id] ?? 0;
         if (used >= passive.maxPerTurn) continue;
@@ -1229,6 +1233,7 @@ function dispatch(state: CombatState, event: TriggerEvent, payload: TriggerPaylo
         if (passive.oncePerTurn && state.onceFlags[passive.id]) continue;
         if (passive.oncePerTurn) state.onceFlags[passive.id] = true;
       }
+      if (passive.id.startsWith('passive-b5-e')) state.ranaLastTriggerCount = state.stats.cardsPlayed;
       present(state, {
         kind: 'PASSIVE_TRIGGER',
         targetType: 'ROLE',
@@ -1379,6 +1384,10 @@ function startTurn(state: CombatState): void {
   state.onceFlags = {};
   state.triggerCounts = {};
   state.ranaTopPlayed = false;
+  state.ranaLastTriggerUid = null;
+  state.ranaLastTriggerCount = -1;
+  state.ranaFreeUid = null;
+  state.ranaFreeCount = -1;
   state.scoreCard = 0;
   state.scorePassive = 0;
   state.scorePenalty = 0;
@@ -1764,6 +1773,7 @@ export function playCard(
   uid: string,
   options: PlayOptions = {},
 ): { ok: boolean; error?: string } {
+  if (!options.fromTop) state.ranaResolving = false;
   if (state.phase !== 'player') return { ok: false, error: '当前不是玩家出牌阶段' };
   if (state.pendingDiscard > 0) return { ok: false, error: '请先选择要弃掉的手牌' };
   if (state.pendingRecover > 0) return { ok: false, error: '请先选择要回收的卡牌' };
