@@ -62,6 +62,7 @@ describe('LV3 多被动：保留 LV1 核心触发', () => {
 
   it('灯 LV3 保留回合初生石，并把首次弃牌升级为前 2 次生石', () => {
     const state = combatFor('b5-a');
+    expect(state.hand.some((card) => card.cardId === 'card-v3-pebble')).toBe(true);
     state.hand = [
       { uid: 'a1', cardId: 'card-basic-schedule' },
       { uid: 'a2', cardId: 'card-basic-play' },
@@ -83,11 +84,10 @@ describe('LV3 多被动：保留 LV1 核心触发', () => {
       { uid: 'c2', cardId: 'card-basic-play' },
     ];
     state.drawPile = [{ uid: 'c3', cardId: 'card-basic-play' }];
-    const beforeHand = state.hand.length;
     const beforeBonus = state.heroBonus['b5-c'] ?? 0;
     expect(playCard(state, 'c1', { moveUids: ['c2'] }).ok).toBe(true);
     expect(state.heroBonus['b5-c'] ?? 0).toBe(beforeBonus + 2);
-    expect(state.hand.length).toBeGreaterThanOrEqual(beforeHand - 1);
+    expect(state.hand.some((card) => card.uid === 'c3')).toBe(true);
   });
 
   it('乐奈 LV3 前两次红牌各翻顶突袭 +10，第三次不再触发', () => {
