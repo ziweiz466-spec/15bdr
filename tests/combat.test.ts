@@ -239,12 +239,10 @@ describe('后台与设备障碍', () => {
     expect(state.lastBreakdown?.addPool).toBe(36);
   });
 
-  it('设备障碍开局进入后台底部且不可直接打出', () => {
+  it('听泉开局标记真伪手牌', () => {
     const state = make(undefined, 'enemy-quarry');
-    const obstacles = state.backstage.filter((c) => c.cardId === 'card-obstacle');
-    expect(obstacles).toHaveLength(1);
-    const result = playCard(state, obstacles[0]?.uid ?? '');
-    expect(result.ok).toBe(false);
+    expect(state.hand.some((c) => c.appraisal === 'real')).toBe(true);
+    expect(state.hand.some((c) => c.appraisal === 'fake')).toBe(true);
   });
 });
 

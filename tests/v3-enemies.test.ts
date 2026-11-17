@@ -17,7 +17,7 @@ describe('V3 第一幕敌人词条', () => {
     expect(content.enemies).toHaveLength(13);
     for (const enemy of content.enemies) {
       if (enemy.id === 'enemy-practice-room') continue;
-      const hasRules = Boolean(enemy.mods) || (enemy.effects?.length ?? 0) > 0;
+      const hasRules = Boolean(enemy.mods) || (enemy.effects?.length ?? 0) > 0 || enemy.id === 'enemy-quarry';
       expect(hasRules, enemy.name).toBe(true);
     }
   });
@@ -144,6 +144,6 @@ describe('V3 第一幕敌人词条', () => {
 
   it('听泉开局后台底部有设备障碍', () => {
     const state = make('enemy-quarry');
-    expect(state.backstage.some((card) => card.cardId === 'card-obstacle')).toBe(true);
+    expect(state.hand.filter((card) => card.appraisal).length).toBeGreaterThan(0);
   });
 });

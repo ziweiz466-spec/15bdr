@@ -2974,3 +2974,13 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 .trigger-float { position: fixed; z-index: 165; transform: translate(-50%, -100%); pointer-events: none; font-weight: 700; color: #ffd479; text-shadow: 0 2px 8px #000; animation: trigger-float .7s ease-out forwards; }
 @keyframes trigger-float { from { opacity: 0; transform: translate(-50%, -80%); } 25% { opacity: 1; } to { opacity: 0; transform: translate(-50%, -170%); } }
 .presentation-lock .battle-bottom button { pointer-events: none; opacity: .55; }
+
+html[data-anim-speed="fast"] .member-bob { animation-duration: 1.6s; }
+html[data-anim-speed="fast"] .mini-arrive,
+html[data-anim-speed="fast"] .card-arrive,
+html[data-anim-speed="fast"] .trigger-pulse { animation-duration: .3s; }
+html[data-anim-speed="turbo"] .member-bob,
+html[data-anim-speed="turbo"] .mini-arrive,
+html[data-anim-speed="turbo"] .card-arrive,
+html[data-anim-speed="turbo"] .trigger-pulse,
+html[data-anim-speed="turbo"] .condition-glow::after { animation: none !important; }

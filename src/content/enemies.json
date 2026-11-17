@@ -40,7 +40,9 @@
         "turns": [
           2,
           3,
-          4
+          4,
+          5,
+          6
         ]
       }
     ],
@@ -54,14 +56,8 @@
     "targetScore": 370,
     "turnLimit": 6,
     "rewardGold": 20,
-    "effects": [
-      {
-        "kind": "addObstacleToBackstage",
-        "count": 1,
-        "trigger": "battleStart"
-      }
-    ],
-    "text": "战斗开始时后台底部放入 1 张「设备障碍」。"
+    "effects": [],
+    "text": "每回合开始随机标记 1 张真品（+6 固定分）和 1 张赝品（固定分归零）。"
   },
   {
     "id": "enemy-dingzhen",
@@ -154,7 +150,7 @@
       "extraDraw": 1,
       "thirdPlayDiscard": true
     },
-    "text": "每回合额外抽 1 张；第 3 张牌后随机弃 1 并解放后台顶。"
+    "text": "每回合额外抽 1 张；第 3 张牌后随机弃 1 张并弃置后台顶 1 张。"
   },
   {
     "id": "enemy-wendy",

@@ -2064,6 +2064,7 @@ function renderBattle(): void {
   const app = el('div', 'battle-app combat-scene-layout');
   app.id = 'combat-scene';
   app.dataset.animSpeed = animSpeed;
+  document.documentElement.dataset.animSpeed = animSpeed;
 
   // 顶部：敌人与进度
   const threats = e && state.phase === 'player' ? nextThreats(e, state.turn + 1) : [];
