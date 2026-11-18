@@ -3,7 +3,7 @@
  *
  * 纯逻辑，不依赖 DOM。战斗本身仍由 `src/game/combat/engine.ts` 负责。
  */
-import { createRng } from '../../core/rng';
+import { createRng, seedFromNumber, streamSeed, type RngStream } from '../../core/rng';
 import { content } from '../../content';
 import type { CardDef } from '../data/types';
 import { buildStartingDeck } from '../draft/deck';
@@ -37,8 +37,14 @@ function charactersOf(bandId: RunState['bandId']) {
   return charactersByIds(band.characterIds);
 }
 
+function streamRng(run: RunState, stream: RngStream) {
+  const counter = run.rngCounters[stream] ?? 0;
+  run.rngCounters[stream] = counter + 1;
+  return createRng(streamSeed(run.masterSeed, stream, counter));
+}
+
 function combatSeed(run: RunState): number {
-  return (run.seed + (run.layer + 1) * 1009) >>> 0;
+  return streamSeed(run.masterSeed, 'combat', run.layer + 1);
 }
 
 function entryCombat(run: RunState, node: MapNode): CombatState {
@@ -67,8 +73,11 @@ export function createRun(config: RunConfig): RunState {
   const chars = charactersByIds(characterIds);
   const deckCardIds = [...buildStartingDeck(chars, content.fixedCards)];
   const deck = deckCardIds.map((cardId, index) => ({ uid: `d${index}`, cardId }));
+  const masterSeed = config.masterSeed ?? seedFromNumber(config.seed);
   return {
     seed: config.seed,
+    masterSeed,
+    rngCounters: { map: 0, card: 0, relic: 0, event: 0, combat: 0 },
     bandId: config.bandId,
     characterIds: [...characterIds],
     phase: 'map',
@@ -89,7 +98,7 @@ export function createRun(config: RunConfig): RunState {
     uidSeq: deckCardIds.length,
     upgradedCardIds: [],
     relics: [],
-    map: generateMap(config.seed),
+    map: generateMap(streamSeed(masterSeed, 'map')),
     rewardOptions: [],
     lastRelic: null,
     pendingRelic: null,
@@ -195,12 +204,12 @@ function rollRelic(run: RunState): string | null {
   const owned = new Set(run.relics);
   const pool = content.relics.filter((relic) => !owned.has(relic.id));
   if (pool.length === 0) return null;
-  const rng = createRng((run.seed + (run.layer + 1) * 4517 + 23) >>> 0);
+  const rng = streamRng(run, 'relic');
   return rng.pick(pool).id;
 }
 
 function rollRewardOptions(run: RunState, kind: 'normal' | 'elite'): string[] {
-  const rng = createRng((run.seed + (run.layer + 1) * 7919 + 17) >>> 0);
+  const rng = streamRng(run, 'card');
   const unlocked = (run.unlockedRareCardIds ?? [])
     .map((id) => content.cards.find((card) => card.id === id))
     .filter((card): card is (typeof content.cards)[number] => Boolean(card));
@@ -307,7 +316,7 @@ function queueLevelChoice(run: RunState, charId: string): void {
   const level = levelForExp(run.charExp[charId] ?? 0);
   if (level >= 2 && char?.lv2Cards?.length && !run.lv2Chosen.includes(charId)) {
     run.pendingLevel = { characterId: charId, level: 2 };
-    const rng = createRng((run.seed + run.uidSeq * 331 + 97) >>> 0);
+    const rng = createRng(streamSeed(run.masterSeed, 'card', run.uidSeq * 331 + 97));
     run.lv2Offer = rng.shuffle([...char.lv2Cards]).slice(0, 3);
   } else if (level >= 3 && char?.lv3Options?.length && !run.lv3Chosen[charId]) {
     run.pendingLevel = { characterId: charId, level: 3 };

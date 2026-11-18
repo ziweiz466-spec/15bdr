@@ -1,7 +1,7 @@
 /**
  * 第一章商店（MVP）：进入时生成货架，本次访问内不变；卡牌/遗物/移除服务。
  */
-import { createRng } from '../../core/rng';
+import { createRng, streamSeed } from '../../core/rng';
 import { content } from '../../content';
 import { isV32PoolCard } from '../data/pool';
 import type { CardDef, RelicDef } from '../data/types';
@@ -35,7 +35,7 @@ export function shopRelicPrice(relic: RelicDef): number {
 
 /** 生成货架；同一 seed + 层数可复现。 */
 export function generateShop(seed: number, layer: number, ownedRelics: string[]): ShopItem[] {
-  const rng = createRng((seed ^ (layer * 7919 + 104729)) >>> 0);
+  const rng = createRng(seed);
   const cards = content.cards.filter((card) => isV32PoolCard(card));
   const relics = content.relics.filter((relic) => !ownedRelics.includes(relic.id));
   const pickedCards = rng.shuffle([...cards]).slice(0, SHOP_CARD_COUNT);
@@ -60,9 +60,10 @@ export function generateShop(seed: number, layer: number, ownedRelics: string[])
 
 export function startShop(run: RunState): { ok: boolean } {
   run.phase = 'shop';
+  const shopSeed = streamSeed(run.masterSeed, 'card', run.rngCounters.card++);
   run.shop = {
     stage: 'browse',
-    items: generateShop(run.seed, run.layer, run.relics),
+    items: generateShop(shopSeed, run.layer, run.relics),
     removePrice: SHOP_REMOVE_PRICE,
     removeUsed: false,
     message: '',

@@ -264,12 +264,16 @@ try {
   await page.getByRole('button', { name: '继续游戏' }).click();
   await page.locator('.battle-app').waitFor();
   check(
-    (await page.locator('.hand .card').count()) === handAfter,
-    '读档后手牌数量应与刷新前一致',
+    (await page.locator('.hand .card').count()) === handBefore,
+    `读档后应回到战前第 1 回合手牌，期望 ${handBefore}`,
+  );
+  check(
+    (await page.locator('.turn-line').innerText()).includes('第 1'),
+    '读档后应回到战斗第 1 回合',
   );
   check(
     (await page.locator('.backstage-zone .mini-card').count()) === 0,
-    '读档后后台应与刷新前一致（费用牌已弃置）',
+    '读档后后台应回到战前空置状态',
   );
 
   // 拖拽一张基础演奏到舞台，应直接打出。

@@ -2,7 +2,7 @@
  * 战斗界面原型（M1）。仅通过引擎公开接口读取状态、发送命令。
  * 布局参考 docs/UI_DESIGN.md。
  */
-import { createRng } from '../core/rng';
+import { createRng, hashSeed, normalizeMasterSeed, randomMasterSeed } from '../core/rng';
 import { content } from '../content';
 import { cardConditionGlow, characterConditionGlow, earlyWinBonus, endTurn, playBlockReason, playCard, previewScore, resolvePendingDiscard, resolvePendingMove, resolvePendingRecover } from '../game/combat/engine';
 import { combatCardView, deckCardView, fixedScoreOf, pendingScore } from '../game/cards/view';
@@ -209,7 +209,13 @@ const storage: RunStorage = (() => {
 })();
 
 function persist(): void {
-  if (run) saveRun(storage, run);
+  if (!run) return;
+  if (run.phase === 'won' || run.phase === 'lost') {
+    clearRun(storage);
+    return;
+  }
+  if (run.phase === 'battle') return;
+  saveRun(storage, run);
 }
 
 function resumeRun(): void {
@@ -685,7 +691,8 @@ function renderV3Setup(): void {
   let round = 0;
   let busy = false;
   let justAdded = -1;
-  let draftSeed = Date.now() % 1000000;
+  let masterSeed = randomMasterSeed();
+  let draftSeed = hashSeed(masterSeed);
   const all = content.characters.filter((char) => ['b5', 'b6', 'b7', 'b8'].includes(char.bandId));
   let offers: typeof all = [];
   const spent = (): number =>
@@ -718,6 +725,39 @@ function renderV3Setup(): void {
       <p class="v2-draft-meta">每轮 5 张暗牌，只公开价格与属性。点击一张即锁定为本轮成员；五人按点击顺序站 1–5 号位。余钱按 1 元 = 25 金币带入本局。</p>
       <div class="v3-budget"><span>预算 15</span><span>已用 ${spent()}</span><span>余钱 ${budget} → ${budget * 25} 金币</span><span>已选 ${order.length}/5</span></div>`;
     screen.append(head);
+
+    const seedRow = el('div', 'v3-seed-row');
+    seedRow.append(el('span', '', '种子'));
+    const seedInput = el('input', 'v3-seed-input') as HTMLInputElement;
+    seedInput.value = masterSeed;
+    seedInput.maxLength = 8;
+    seedInput.spellcheck = false;
+    seedInput.setAttribute('aria-label', '主种子');
+    const reroll = el('button', 'secondary small', '随机') as HTMLButtonElement;
+    reroll.type = 'button';
+    const applySeed = (value: string): void => {
+      const normalized = normalizeMasterSeed(value);
+      if (!normalized) {
+        toast('种子需为 6–8 位，只含 2–9 与 A–Z（不含 0/O/1/I/L）');
+        seedInput.value = masterSeed;
+        return;
+      }
+      masterSeed = normalized;
+      seedInput.value = normalized;
+      draftSeed = hashSeed(normalized);
+      order = [];
+      round = 0;
+      justAdded = -1;
+      generate();
+      draw();
+    };
+    seedInput.addEventListener('change', () => applySeed(seedInput.value));
+    seedInput.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') applySeed(seedInput.value);
+    });
+    reroll.addEventListener('click', () => applySeed(randomMasterSeed()));
+    seedRow.append(seedInput, reroll);
+    screen.append(seedRow);
 
     if (order.length < 5) {
       const section = el('section', 'v2-draft-section');
@@ -781,7 +821,8 @@ function renderV3Setup(): void {
     reset.addEventListener('click', () => {
       order = [];
       round = 0;
-      draftSeed = Date.now() % 1000000;
+      masterSeed = randomMasterSeed();
+      draftSeed = hashSeed(masterSeed);
       generate();
       draw();
     });
@@ -792,7 +833,7 @@ function renderV3Setup(): void {
       if (order.length !== 5) return;
       const gold = (15 - spent()) * 25;
       const leader = all.find((char) => char.id === order[0]);
-      run = createRun({ seed: draftSeed, bandId: leader?.bandId ?? 'b5', characterIds: order });
+      run = createRun({ seed: hashSeed(masterSeed), masterSeed, bandId: leader?.bandId ?? 'b5', characterIds: order });
       run.gold = gold;
       persist();
       renderV3Prelude();
@@ -1030,7 +1071,8 @@ function startNode(run: RunState, nodeId: string): void {
   combat = currentCombat(run);
   selectedUid = null;
   targets = [];
-  persist();
+  // 战前静态快照：战斗中不再落盘，刷新后从第 1 回合重开。
+  saveRun(storage, run);
   renderBattle();
 }
 
@@ -1151,12 +1193,14 @@ function renderMap(): void {
       return;
     }
     mapSelectedId = null;
-    persist();
     if (state.phase === 'battle') {
       combat = currentCombat(state);
+      // 战前静态快照：战斗中不写档，刷新后从第 1 回合重开。
+      saveRun(storage, state);
       renderBattle();
       return;
     }
+    persist();
     if (state.phase === 'event') renderEvent();
     else if (state.phase === 'rest') renderRest();
     else if (state.phase === 'shop') renderShop();
@@ -1499,7 +1543,8 @@ function renderMapDetail(state: RunState, panel: HTMLElement): void {
     }
     mapSelectedId = null;
     combat = currentCombat(state);
-    persist();
+    // 战前静态快照：战斗中不写档，刷新后从第 1 回合重开。
+    saveRun(storage, state);
     renderBattle();
   });
 }
@@ -3966,6 +4011,7 @@ function renderReward(): void {
 }
 
 function renderResult(): void {
+  if (run && (run.phase === 'won' || run.phase === 'lost')) clearRun(storage);
   const state = run?.combat ?? combat;
   if (!state) {
     renderSetup();
@@ -3988,7 +4034,7 @@ function renderResult(): void {
   wrap.innerHTML = `
     <header class="result-top">
       <div><p class="eyebrow">第一幕 · 巡演结束</p><h1 class="${won ? 'win' : 'lose'}">${won ? '第一幕通关' : '演出失败'}</h1></div>
-      <div class="result-seed">种子 <strong>${state.seed}</strong></div>
+      <div class="result-seed">种子 <strong>${run?.masterSeed ?? state.seed}</strong></div>
     </header>
     <div class="result-body">
       <section class="result-summary">
@@ -4014,7 +4060,13 @@ function renderResult(): void {
   const again = el('button', 'primary', '相同种子再来一局') as HTMLButtonElement;
   again.type = 'button';
   again.addEventListener('click', () => {
-    run = createRun({ seed: state.seed, bandId: state.bandId, characterIds: [...state.characterIds] });
+    const seed = run?.masterSeed ?? '';
+    run = createRun({
+      seed: seed ? hashSeed(seed) : state.seed,
+      masterSeed: seed || undefined,
+      bandId: state.bandId,
+      characterIds: [...state.characterIds],
+    });
     combat = null;
     selectedUid = null;
     targets = [];

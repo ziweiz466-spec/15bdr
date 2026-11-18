@@ -89,3 +89,50 @@ export function createRng(seed: number | string): Rng {
 export function rngFromState(state: RngState): Rng {
   return new Mulberry32(state.s);
 }
+
+/** 由任意数字稳定生成 6–8 位合法种子（兼容旧数字种子）。 */
+export function seedFromNumber(seed: number, length = 6): string {
+  const size = Math.max(6, Math.min(8, Math.trunc(length)));
+  let value = seed >>> 0;
+  let out = '';
+  for (let i = 0; i < size; i++) {
+    out += SEED_ALPHABET[value % SEED_ALPHABET.length];
+    value = Math.floor(value / SEED_ALPHABET.length);
+  }
+  return out;
+}
+
+/** 主种子字符集：去掉容易混淆的 0/O/1/I/L。 */
+export const SEED_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+
+/** 规范化玩家输入；长度 6–8，仅允许大写字母与数字（排除易混淆字符）。 */
+export function normalizeMasterSeed(input: string): string | null {
+  const seed = input.trim().toUpperCase();
+  if (seed.length < 6 || seed.length > 8) return null;
+  for (const ch of seed) {
+    if (!SEED_ALPHABET.includes(ch)) return null;
+  }
+  return seed;
+}
+
+/** 生成 6–8 位随机主种子。 */
+export function randomMasterSeed(length = 6): string {
+  const size = Math.max(6, Math.min(8, Math.trunc(length)));
+  const bytes = new Uint8Array(size);
+  const cryptoApi = globalThis.crypto;
+  if (cryptoApi && typeof cryptoApi.getRandomValues === 'function') {
+    cryptoApi.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < size; i++) bytes[i] = Math.floor(Math.random() * 256);
+  }
+  let out = '';
+  for (const byte of bytes) out += SEED_ALPHABET[byte % SEED_ALPHABET.length];
+  return out;
+}
+
+export type RngStream = 'map' | 'card' | 'relic' | 'event' | 'combat';
+
+/** 从主种子派生一条独立流的起始种子。 */
+export function streamSeed(masterSeed: string, stream: RngStream, counter = 0): number {
+  return hashSeed(`seed:${masterSeed}:${stream}:${counter}`);
+}

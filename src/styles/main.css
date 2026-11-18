@@ -2722,6 +2722,9 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 .v2-hidden-name { margin: 4px 0 0; font-size: 24px; font-weight: 700; letter-spacing: .08em; color: #7d899b; }
 .v2-offer-band { margin: 0; font-size: 12px; color: #b8c2d1; }
 .v2-offer-role { margin: 2px 0 0; font-size: 13px; font-weight: 600; color: #d9e1ec; }
+.v3-seed-row { display: flex; align-items: center; gap: 8px; max-width: 1080px; margin: 10px auto 0; color: #8f9bad; font-size: 12px; }
+.v3-seed-input { width: 120px; border: 1px solid #354154; border-radius: 6px; padding: 6px 9px; background: #101720; color: #f0d9a4; font: inherit; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; }
+.v3-seed-input:focus { outline: none; border-color: #c9a45c; }
 .v2-keywords { display: flex; flex-wrap: wrap; gap: 5px; margin: 0; padding: 0; list-style: none; }
 .v2-keywords li { padding: 2px 7px; border-radius: 999px; background: #1d2633; color: #b9c5d6; font-size: 11px; }
 .v2-btn {

@@ -16,13 +16,14 @@ describe('升级选择', () => {
     expect(run.phase).toBe('levelup');
     expect(run.pendingLevel).toEqual({ characterId: 'b5-a', level: 2 });
     expect(run.levelupFrom).toBe('reward');
+    expect(run.lv2Offer.length).toBe(3);
+    const chosen = run.lv2Offer[0]!;
 
-    const char = content.characters.find((item) => item.id === 'b5-a')!;
     const deckBefore = run.deck.length;
-    const result = chooseLv2Card(run, char.lv2Cards![0]!);
+    const result = chooseLv2Card(run, chosen);
     expect(result.ok).toBe(true);
     expect(run.deck.length).toBe(deckBefore + 1);
-    expect(run.deckCardIds.at(-1)).toBe(char.lv2Cards![0]);
+    expect(run.deckCardIds.at(-1)).toBe(chosen);
     expect(run.phase).toBe('reward');
     expect(run.pendingLevel).toBeNull();
   });
@@ -31,7 +32,7 @@ describe('升级选择', () => {
     const run = freshRun();
     expect(allocateExp(run, 'b5-a', 3).ok).toBe(true);
     const char = content.characters.find((item) => item.id === 'b5-a')!;
-    chooseLv2Card(run, char.lv2Cards![0]!);
+    chooseLv2Card(run, run.lv2Offer[0]!);
 
     expect(allocateExp(run, 'b5-a', 3).ok).toBe(true);
     expect(run.phase).toBe('levelup');

@@ -110,7 +110,12 @@ describe('单局存档', () => {
   it('旧存档缺少 characterIds 时按原乐队补齐', () => {
     const run = createRun({ seed: 9, bandId: 'b2' });
     startFirst(run);
-    const raw = JSON.parse(serializeRun(run)) as { run: Record<string, unknown> };
+    const raw = JSON.parse(serializeRun(run)) as {
+      version: number;
+      run: Record<string, unknown>;
+    };
+    raw.version = 2;
+    raw.run = run as unknown as Record<string, unknown>;
     const expected = run.characterIds;
     delete raw.run.characterIds;
     const combat = raw.run.combat as Record<string, unknown> | null;

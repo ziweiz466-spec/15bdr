@@ -4,7 +4,7 @@
  * 事件数据在 `src/content/events.json`；本文件只负责校验条件、扣费、
  * 生成候选与把结果写回单局状态。事件结束后回到路线图。
  */
-import { createRng } from '../../core/rng';
+import { createRng, streamSeed } from '../../core/rng';
 import { content } from '../../content';
 import type { EventDef, EventOptionDef } from '../data/types';
 import { levelForExp } from './run';
@@ -75,9 +75,7 @@ export function chooseEventOption(
         return { ok: true };
       }
       case 'addCard': {
-        const rng = createRng(
-          (run.seed + (run.layer + 1) * 6151 + def.id.length * 97) >>> 0,
-        );
+        const rng = createRng(streamSeed(run.masterSeed, 'event', run.rngCounters.event++));
         const pool = content.cards.filter((card) => card.rewardPool === effect.pool);
         run.event.cardChoices = rng
           .shuffle([...pool])

@@ -53,6 +53,10 @@ export interface RunShop {
 
 export interface RunState {
   seed: number;
+  /** 玩家可见的主种子（6–8 位）；旧存档回退为数字种子。 */
+  masterSeed: string;
+  /** 各独立随机流已消耗的次数。 */
+  rngCounters: Record<'map' | 'card' | 'relic' | 'event' | 'combat', number>;
   bandId: BandId;
   /** 本局五名角色（支持跨队自选）。 */
   characterIds: string[];
@@ -111,6 +115,8 @@ export interface RunState {
 
 export interface RunConfig {
   seed: number;
+  /** 可选主种子；缺省时由数字种子生成兼容值。 */
+  masterSeed?: string;
   bandId: BandId;
   /** 跨队自选队伍；缺省则用 bandId 的默认五人。 */
   characterIds?: string[];
