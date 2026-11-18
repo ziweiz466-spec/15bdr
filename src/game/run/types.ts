@@ -96,6 +96,11 @@ export interface RunState {
   upgradedCardIds: string[];
   /** 遗物带来的按卡牌定义永久固定分加成。 */
   cardIdBonus?: Record<string, number>;
+  /** 领取新琴弦/旧琴盒后待处理的卡牌选择。 */
+  relicChoice?: {
+    kind: 'red-upgrade' | 'remove';
+    uids: string[];
+  } | null;
   /** 已获得遗物 id。 */
   relics: string[];
   /** 第一幕路线图。 */

@@ -185,7 +185,7 @@
     "rarity": "common",
     "effects": [],
     "text": "拾取时选择 1 张红色牌，永久 +6 固定分。",
-    "active": false
+    "active": true
   },
   {
     "id": "relic-arm-guard",
@@ -265,7 +265,7 @@
     "rarity": "uncommon",
     "effects": [],
     "text": "拾取时从卡组移除 1 张牌。",
-    "active": false
+    "active": true
   },
   {
     "id": "relic-mango-box",

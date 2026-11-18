@@ -104,6 +104,7 @@ export function createRun(config: RunConfig): RunState {
     lastRelic: null,
     pendingRelic: null,
     relicResolved: false,
+    relicChoice: null,
     lastExp: 0,
     lastGold: 0,
     combat: null,
@@ -247,9 +248,43 @@ function rollRewardOptions(run: RunState, kind: 'normal' | 'elite'): string[] {
 /** 领取或跳过待领取遗物。 */
 export function claimRelic(run: RunState, take: boolean): void {
   if (!run.pendingRelic) return;
-  if (take) run.relics.push(run.pendingRelic);
+  const relicId = run.pendingRelic;
+  if (take) {
+    run.relics.push(relicId);
+    if (relicId === 'relic-new-strings') {
+      const reds = run.deck.filter((ref) => {
+        const card = content.cards.find((item) => item.id === ref.cardId);
+        return card?.color === 'red';
+      });
+      if (reds.length > 0) {
+        run.relicChoice = { kind: 'red-upgrade', uids: reds.map((ref) => ref.uid) };
+      }
+    } else if (relicId === 'relic-old-case' && run.deck.length > 1) {
+      run.relicChoice = { kind: 'remove', uids: run.deck.map((ref) => ref.uid) };
+    }
+  }
   run.pendingRelic = null;
   run.relicResolved = true;
+}
+
+/** 处理新琴弦/旧琴盒的卡牌选择；uid 为 null 表示跳过。 */
+export function resolveRelicChoice(run: RunState, uid: string | null): void {
+  const choice = run.relicChoice;
+  if (!choice) return;
+  if (uid && choice.uids.includes(uid)) {
+    const index = run.deck.findIndex((ref) => ref.uid === uid);
+    const ref = run.deck[index];
+    if (ref && choice.kind === 'red-upgrade') {
+      run.cardIdBonus ??= {};
+      run.cardIdBonus[ref.cardId] = (run.cardIdBonus[ref.cardId] ?? 0) + 6;
+    }
+    if (ref && choice.kind === 'remove') {
+      run.deck.splice(index, 1);
+      const defIndex = run.deckCardIds.indexOf(ref.cardId);
+      if (defIndex >= 0) run.deckCardIds.splice(defIndex, 1);
+    }
+  }
+  run.relicChoice = null;
 }
 
 /** 选择奖励卡；传 null 表示跳过。随后回到路线图。 */

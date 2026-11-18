@@ -24,6 +24,7 @@ import {
   chooseNode,
   chooseReward,
   claimRelic,
+  resolveRelicChoice,
   chooseLv2Card,
   chooseLv3Option,
   createRun,
@@ -3932,7 +3933,7 @@ function renderReward(): void {
   const main = el('section', 'reward-main');
   main.append(buildExpPanel(run, run.characterIds));
 
-  const ready = run.expPool === 0 && !run.pendingRelic;
+  const ready = run.expPool === 0 && !run.pendingRelic && !run.relicChoice;
   const grid = el('div', 'reward-grid');
   for (const [index, cardId] of run.rewardOptions.entries()) {
     const def = card(cardId);
@@ -3996,10 +3997,26 @@ function renderReward(): void {
     <div class="reward-gain"><span>经验</span><strong>+${run.lastExp}</strong></div>
     <div class="reward-gain"><span>遗物</span><strong>${relic ? relic.name : '无'}</strong></div>
     ${relic ? `<p class="reward-side-note">${relic.text}</p>` : '<p class="reward-side-note">本场没有遗物奖励。</p>'}
-    ${run.pendingRelic ? '<div class="relic-claim"><button type="button" class="primary" data-claim="1">领取遗物</button><button type="button" class="secondary" data-claim="0">跳过遗物</button></div>' : ''}`;
+    ${run.pendingRelic ? '<div class="relic-claim"><button type="button" class="primary" data-claim="1">领取遗物</button><button type="button" class="secondary" data-claim="0">跳过遗物</button></div>' : ''}
+    ${run.relicChoice
+      ? `<div class="relic-choice"><p class="eyebrow">${run.relicChoice.kind === 'remove' ? '选择 1 张移除' : '选择 1 张红牌永久 +6'}</p>${run.relicChoice.uids
+          .map((uid) => {
+            const ref = run?.deck.find((item) => item.uid === uid);
+            if (!ref) return '';
+            return `<button type="button" class="secondary" data-relic-choice="${uid}">${card(ref.cardId).name}</button>`;
+          })
+          .join('')}</div>`
+      : ''}`;
   for (const button of side.querySelectorAll<HTMLButtonElement>('[data-claim]')) {
     button.addEventListener('click', () => {
       claimRelic(run as RunState, button.dataset.claim === '1');
+      persist();
+      renderReward();
+    });
+  }
+  for (const button of side.querySelectorAll<HTMLButtonElement>('[data-relic-choice]')) {
+    button.addEventListener('click', () => {
+      resolveRelicChoice(run as RunState, button.dataset.relicChoice ?? null);
       persist();
       renderReward();
     });
