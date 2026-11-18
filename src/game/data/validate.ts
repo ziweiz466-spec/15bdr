@@ -847,6 +847,7 @@ export function validateContent(bundle: ContentBundle): ValidationIssue[] {
   }
 
   // ---- 事件 ----
+  const cardIds = new Set(bundle.cards.map((card) => card.id));
   const eventIds = new Set<string>();
   for (const event of bundle.events) {
     if (!event.id || eventIds.has(event.id)) {
@@ -892,6 +893,57 @@ export function validateContent(bundle: ContentBundle): ValidationIssue[] {
             }
             break;
           case 'removeCard':
+            if (
+              effect.filter !== undefined &&
+              effect.filter !== 'basic' &&
+              effect.filter !== 'nonBasic' &&
+              effect.filter !== 'rare'
+            ) {
+              error('event/remove-card', `${event.id}/${option.id} 卡牌过滤条件非法`);
+            }
+            if (effect.rewardGold !== undefined && (!Number.isInteger(effect.rewardGold) || effect.rewardGold < 0)) {
+              error('event/remove-card', `${event.id}/${option.id} 移除返金必须是非负整数`);
+            }
+            break;
+          case 'grantRelic':
+            if (
+              effect.rarity !== undefined &&
+              effect.rarity !== 'common' &&
+              effect.rarity !== 'uncommon' &&
+              effect.rarity !== 'rare'
+            ) {
+              error('event/relic', `${event.id}/${option.id} 遗物稀有度非法`);
+            }
+            break;
+          case 'grantRelicById':
+            if (!relicIds.has(effect.relicId)) {
+              error('event/relic', `${event.id}/${option.id} 指定遗物不存在：${effect.relicId}`);
+            }
+            break;
+          case 'grantRelicChance':
+            if (
+              !Number.isFinite(effect.chance) ||
+              effect.chance <= 0 ||
+              effect.chance >= 1 ||
+              !Number.isInteger(effect.elseGold)
+            ) {
+              error('event/relic-chance', `${event.id}/${option.id} 概率或补偿金币非法`);
+            }
+            break;
+          case 'addCardById':
+            if (!cardIds.has(effect.cardId) || !Number.isInteger(effect.count) || effect.count <= 0) {
+              error('event/add-card-id', `${event.id}/${option.id} 指定卡牌或数量非法`);
+            }
+            break;
+          case 'adjustBase':
+            if (!Number.isFinite(effect.amount) || effect.amount === 0) {
+              error('event/base', `${event.id}/${option.id} 基础分调整必须是非零数字`);
+            }
+            break;
+          case 'grantCharacterExp':
+            if (!Number.isInteger(effect.amount) || effect.amount <= 0) {
+              error('event/char-exp', `${event.id}/${option.id} 角色经验必须是正整数`);
+            }
             break;
           default:
             error('event/effect', `${event.id}/${option.id} 使用了未知事件效果`);

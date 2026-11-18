@@ -61,6 +61,7 @@ function entryCombat(run: RunState, node: MapNode): CombatState {
     deck: run.deck.map((ref) => ({ ...ref })),
     deckCardIds: [...run.deckCardIds],
     levels: { ...run.levels },
+    characterBaseBonus: { ...(run.characterBaseBonus ?? {}) },
     passiveOverrides,
     relics: [...run.relics],
     upgradedCardIds: [...run.upgradedCardIds],

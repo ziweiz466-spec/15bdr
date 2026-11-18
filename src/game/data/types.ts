@@ -386,7 +386,18 @@ export type EventEffect =
   | { kind: 'gold'; amount: number }
   | { kind: 'grantExp'; amount: number }
   | { kind: 'addCard'; choices: number; pool: 'common' | 'rare' }
-  | { kind: 'removeCard' };
+  | { kind: 'removeCard'; filter?: 'basic' | 'nonBasic' | 'rare'; rewardGold?: number }
+  | { kind: 'grantRelic'; rarity?: 'common' | 'uncommon' | 'rare' }
+  | { kind: 'grantRelicById'; relicId: string }
+  | { kind: 'grantRelicChance'; chance: number; rarity: 'common' | 'uncommon' | 'rare'; elseGold: number }
+  | { kind: 'addCardById'; cardId: string; count: number }
+  | {
+      kind: 'adjustBase';
+      target: 'random' | 'highest' | 'all' | 'chosen' | 'chosenAdjacent';
+      amount: number;
+      adjacentAmount?: number;
+    }
+  | { kind: 'grantCharacterExp'; amount: number };
 
 export type EventOptionDef = {
   id: string;

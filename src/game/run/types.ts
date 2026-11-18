@@ -2,7 +2,7 @@
  * 单局状态：第一幕路线图、金币/经验、战斗后卡牌与遗物奖励。
  * 全部可 JSON 序列化，便于存档。
  */
-import type { BandId, CardRef } from '../data/types';
+import type { BandId, CardRef, EventEffect } from '../data/types';
 import type { CombatState } from '../combat/types';
 import type { MapNode } from './map';
 
@@ -24,8 +24,14 @@ export interface RunEvent {
   defId: string;
   stage: EventStage;
   optionId: string | null;
-  /** 三选一候选（乐器店）。 */
+  /** 三选一候选（乐器店）或移除候选 uid。 */
   cardChoices: string[];
+  /** 交互选择完成后仍需执行的效果。 */
+  pendingEffects?: EventEffect[];
+  /** 角色选择阶段对应的效果。 */
+  characterEffect?: 'exp' | 'base' | 'adjacent';
+  characterAmount?: number;
+  characterAdjacentAmount?: number;
   /** 结果文本，供结果页展示。 */
   message: string;
   /** 本次已获得的金币变化，用于结果高亮。 */
@@ -86,6 +92,8 @@ export interface RunState {
   levelupFrom: 'reward' | 'rest' | 'event' | 'map' | null;
   /** 角色 id → 基础分加成（等级 - 1）。 */
   levels: Record<string, number>;
+  /** 事件带来的永久基础分修正。 */
+  characterBaseBonus?: Record<string, number>;
   /** 当前卡组（实例；uid 整局唯一，强化按实例记录）。 */
   deck: CardRef[];
   /** 当前卡组 defId 列表（兼容旧逻辑，与 deck 同步）。 */

@@ -290,6 +290,8 @@ export interface CombatConfig {
   /** 覆盖初始卡组（含实例 uid 与强化状态）。 */
   deck?: CardRef[];
   levels?: Record<string, number>;
+  /** 事件带来的永久基础分修正。 */
+  characterBaseBonus?: Record<string, number>;
   /** 目标分缩放（按地图层数），默认 1。 */
   targetScale?: number;
   /** LV3 被动覆盖：角色 id → 完整被动列表（或单条旧格式）。 */

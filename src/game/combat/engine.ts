@@ -142,7 +142,7 @@ export function createCombat(config: CombatConfig): CombatState {
     triggerCounts: {},
     enemyFlags: {},
     heroFlags: {},
-    heroBonus: {},
+    heroBonus: { ...(config.characterBaseBonus ?? {}) },
     cardBonus: {},
     nextCardMults: [],
     nextTurnDraw: 0,

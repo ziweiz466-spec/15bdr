@@ -1628,17 +1628,32 @@ function renderEvent(): void {
     }
     body.append(list);
   } else if (ev.stage === 'pickCharacter') {
-    body.append(el('p', 'event-hint', '选择一名角色获得 1 点经验：'));
+    const byExp = ev.characterEffect !== 'base' && ev.characterEffect !== 'adjacent';
+    body.append(
+      el(
+        'p',
+        'event-hint',
+        byExp
+          ? '选择一名角色获得经验：'
+          : ev.characterEffect === 'adjacent'
+            ? `选择一名角色基础分 ${ev.characterAmount ?? 0}，相邻队友 ${ev.characterAdjacentAmount ?? -2}：`
+            : `选择一名角色永久调整基础分 ${ev.characterAmount ?? 0}：`,
+      ),
+    );
     const list = el('div', 'event-chars');
     for (const charId of state.characterIds) {
       const char = charById.get(charId);
       if (!char) continue;
       const exp = state.charExp[charId] ?? 0;
+      const bonus = state.characterBaseBonus?.[charId] ?? 0;
       const button = el('button', 'event-card') as HTMLButtonElement;
       button.type = 'button';
-      button.disabled = exp >= 6;
-      button.innerHTML = `<strong>${char.displayName}</strong>
-        <small>Lv${levelForExp(exp)} · 经验 ${exp} / 6</small>`;
+      button.disabled = byExp && exp >= 6;
+      button.innerHTML = byExp
+        ? `<strong>${char.displayName}</strong>
+        <small>Lv${levelForExp(exp)} · 经验 ${exp} / 6</small>`
+        : `<strong>${char.displayName}</strong>
+        <small>基础分 ${char.baseScore + bonus} · 永久修正 ${bonus >= 0 ? '+' : ''}${bonus}</small>`;
       button.addEventListener('click', () => {
         const result = resolveEventCharacter(state, charId);
         if (!result.ok) {
@@ -1654,7 +1669,10 @@ function renderEvent(): void {
   } else if (ev.stage === 'pickRemove') {
     body.append(el('p', 'event-hint', '选择一张要移除的卡牌：'));
     const list = el('div', 'event-cards');
-    for (const ref of state.deck) {
+    const removable = ev.cardChoices.length > 0
+      ? state.deck.filter((ref) => ev.cardChoices.includes(ref.uid))
+      : state.deck;
+    for (const ref of removable) {
       const card = cardById.get(ref.cardId);
       if (!card) continue;
       const view = deckCardView(state, ref);
