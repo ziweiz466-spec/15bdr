@@ -2459,49 +2459,73 @@ function renderBattle(): void {
     playSelected();
   });
   for (const c of chars) {
+    const seat = chars.indexOf(c);
     const level = state.levels[c.id] ?? 0;
-    const affinity = (['red', 'yellow', 'blue'] as Color[]).reduce((best, color) =>
-      c.attrs[color] > c.attrs[best] ? color : best,
-    );
-    const affinityLabel = { red: '表现力', yellow: '节奏感', blue: '协调性' }[affinity];
     const effective = effectivePassives(state, c);
     const passiveDots =
       level >= 1
         ? effective
             .filter((passive) => passive.oncePerTurn || passive.maxPerTurn)
-            .map((passive) =>
-              passive.maxPerTurn
-                ? (state.triggerCounts?.[passive.id] ?? 0) >= passive.maxPerTurn
-                : Boolean(state.onceFlags[passive.id]),
-            )
+            .flatMap((passive) => {
+              const total = passive.maxPerTurn ?? 1;
+              const used = passive.maxPerTurn
+                ? state.triggerCounts?.[passive.id] ?? 0
+                : state.onceFlags[passive.id]
+                  ? 1
+                  : 0;
+              return Array.from({ length: total }, (_, index) => index < used);
+            })
         : [];
+    const meta = draftMetaForName(c.displayName);
+    const instrument =
+      meta?.tags.find((tag) => ['主唱', '吉他', '贝斯', '鼓手', '键盘'].includes(tag)) ?? '乐手';
+    const initialBase = state.baseScoreInitial?.[c.id] ?? c.baseScore + level;
     const member = createStageMemberEl(
       {
         id: c.id,
         name: c.displayName,
         level,
         baseScore: baseOf(state, c),
-        roleTag: affinityLabel,
+        initialBaseScore: initialBase,
+        instrument,
+        quality: qualityForPrice(c.price),
         passiveText: passiveTextOf(state, c),
         passiveLocked: level < 1,
         ready: level >= 1,
         passiveDots,
+        conditionLabel: conditionPillFor(state, c, seat),
+        isLocked: (state.lockedSeats ?? []).includes(seat),
+        glow: characterConditionGlow(state, c.id, seat),
+        tooltip: {
+          lv1: c.passive.text,
+          lv3: lv3PassiveText(c),
+          nextLevel: level >= 3 ? '' : '升至 LV.3 需累计 6 点排练点；LV2 升级时三选一。',
+        },
       },
-      chars.indexOf(c),
+      seat,
     );
-    if (characterConditionGlow(state, c.id, chars.indexOf(c))) member.classList.add('condition-glow');
     stage.append(member);
   }
 
   stage.querySelectorAll<HTMLElement>('.stage-member-card').forEach((member) => {
-    member.draggable = true;
+    const charId = member.dataset.char ?? '';
+    const seatIndex = state.characterIds.indexOf(charId);
+    const locked = (state.lockedSeats ?? []).includes(seatIndex);
+    member.draggable = !locked;
     member.addEventListener('dragstart', (event) => {
-      stageDragChar = member.dataset.char ?? null;
-      event.dataTransfer?.setData('text/plain', stageDragChar ?? '');
+      if (locked) {
+        event.preventDefault();
+        toast('该座位被遗物固定，无法拖动。');
+        return;
+      }
+      stageDragChar = charId;
+      document.body.classList.add('stage-dragging');
+      event.dataTransfer?.setData('text/plain', stageDragChar);
       member.classList.add('dragging');
     });
     member.addEventListener('dragend', () => {
       stageDragChar = null;
+      document.body.classList.remove('stage-dragging');
       member.classList.remove('dragging');
     });
     member.addEventListener('dragover', (event) => event.preventDefault());
@@ -2514,7 +2538,12 @@ function renderBattle(): void {
       const order = [...state.characterIds];
       const fromIndex = order.indexOf(from);
       const toIndex = order.indexOf(to);
+      const lockedSeats = state.lockedSeats ?? [];
       if (fromIndex < 0 || toIndex < 0) return;
+      if (lockedSeats.includes(fromIndex) || lockedSeats.includes(toIndex)) {
+        toast('该座位被遗物固定，无法换位。');
+        return;
+      }
       order.splice(toIndex, 0, order.splice(fromIndex, 1)[0]!);
       state.characterIds = order;
       if (run) run.characterIds = [...order];
@@ -2730,7 +2759,9 @@ function renderBattle(): void {
   exhaustButton.innerHTML = `<span class="pile-count">${state.exhaust.length}</span><span>消耗堆</span>`;
   exhaustButton.dataset.pile = 'exhaust';
   exhaustButton.addEventListener('click', () => openPiles(state, 'exhaust'));
-  piles.append(drawButton, discardButton, exhaustButton);
+  piles.append(discardButton, exhaustButton);
+  const drawDock = el('div', 'draw-dock');
+  drawDock.append(drawButton);
   const seedNote = el('p', 'seed-note', `种子 ${state.seed}`);
   const logButton = el('button', 'secondary small log-btn', '战斗记录') as HTMLButtonElement;
   logButton.type = 'button';
@@ -2745,7 +2776,7 @@ function renderBattle(): void {
   rulesButton.addEventListener('click', openRules);
   piles.append(seedNote, deckButton, logButton, rulesButton);
 
-  bottom.append(backstage, handZone, piles);
+  bottom.append(backstage, drawDock, handZone, piles);
   const resolutionZone = el('div', 'play-resolution-zone');
   resolutionZone.id = 'play-resolution-zone';
   app.append(top, relicBar, board, stage, resolutionZone, bottom);
@@ -2945,6 +2976,26 @@ function showBattleIntro(state: CombatState): void {
     animSpeed,
     { onBandEnter: () => animateBandEntrance(), onDealCards: () => replayDealAnimation() },
   );
+}
+
+const CONDITION_PILL: Record<string, string> = {
+  'b5-a': '弃牌 +3',
+  'b5-b': '×1.2',
+  'b5-c': '×1.25',
+  'b5-d': '+12 分',
+  'b5-e': '红牌免费',
+};
+
+function conditionPillFor(state: CombatState, c: CharacterDef, seat: number): string | null {
+  if (!characterConditionGlow(state, c.id, seat)) return null;
+  return CONDITION_PILL[c.id] ?? '条件满足';
+}
+
+function lv3PassiveText(c: CharacterDef): string {
+  const option = c.lv3Options?.[c.lv3Options.length - 1];
+  const passives = option?.passives ?? (option?.passive ? [option.passive] : []);
+  if (passives.length === 0) return 'LV3 质变未配置。';
+  return passives.map((passive) => passive.text).join('；');
 }
 
 function baseOf(state: CombatState, c: CharacterDef): number {

@@ -178,10 +178,31 @@ try {
   await page.screenshot({ path: 'artifacts/ui-deal.png' });
 
   check((await page.locator('.char-card').count()) === 5, '舞台应有 5 名角色');
-  const idleAnim = await page.locator('.member-avatar').first().evaluate((node) => getComputedStyle(node).animationName);
+  const idleAnim = await page.locator('.member-portrait').first().evaluate((node) => getComputedStyle(node).animationName);
   check(idleAnim === 'member-bob', `乐手待机应有节拍动画，实际：${idleAnim}`);
   check((await page.locator('.score-block').count()) === 3, '计分板应有基础分、倍率、本回合得分三块');
   check((await page.locator('.chip').count()) === 0, '计分板不应再重复五个角色的基础分');
+  check((await page.locator('.stage-seat').count()) === 5, '角色区应有 5 个固定底座');
+  check((await page.locator('.stage-seat .seat-base').count()) === 5, '固定底座应显示 5 个');
+  const seatLabels = await page.locator('.stage-seat .seat-base').evaluateAll((nodes) => nodes.map((n) => (n.textContent ?? '').replace(/\s+/g, '').trim()));
+  check(seatLabels.join(',') === '1,2,3C位,4,5', `底座序号应为 1,2,3C位,4,5，实际：${seatLabels.join(',')}`);
+  check((await page.locator('.stage-member-card .member-passive').count()) === 0, '角色卡不应再显示长被动');
+  check((await page.locator('.stage-member-card .member-tag').count()) === 0, '角色卡不应再显示能力标签');
+  check((await page.locator('.member-portrait').count()) === 5, '角色卡应有 5 个立绘占位');
+  check((await page.locator('.stage-member-card.is-quality-1, .stage-member-card.is-quality-2, .stage-member-card.is-quality-3, .stage-member-card.is-quality-4, .stage-member-card.is-quality-5').count()) === 5, '角色卡应带品质边框 class');
+  await page.locator('.stage-member-card').first().hover();
+  await delay(220);
+  const tooltip = page.locator('.stage-tooltip');
+  check((await tooltip.count()) === 1, '悬停应出现角色 tooltip');
+  if (await tooltip.count()) {
+    const tipText = await tooltip.innerText();
+    check(tipText.includes('基础分') && tipText.includes('LV1'), 'tooltip 应包含基础分构成与 LV1 被动');
+    const pos = await tooltip.evaluate((node) => getComputedStyle(node).position);
+    check(pos === 'fixed', `tooltip 应为 fixed 定位，实际：${pos}`);
+  }
+  await page.mouse.move(2, 2);
+  check((await page.locator('.draw-dock .pile').count()) === 1, '抽牌堆应独立在左下');
+  check((await page.locator('.piles .pile').count()) === 2, '右侧牌堆应只保留弃牌与消耗');
 
   await page.getByRole('button', { name: '规则' }).click();
   await page.locator('.rules-panel').waitFor();

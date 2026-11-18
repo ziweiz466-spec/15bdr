@@ -186,6 +186,12 @@ export function createCombat(config: CombatConfig): CombatState {
   applyEnemyBattleStart(state, enemy);
   startTurn(state);
   applyRelicBattleStart(state);
+  state.baseScoreInitial = Object.fromEntries(
+    combatCharacters(state).map((char) => [
+      char.id,
+      char.baseScore + (state.levels[char.id] ?? 0) + (state.heroBonus[char.id] ?? 0),
+    ]),
+  );
   return state;
 }
 
@@ -258,7 +264,8 @@ function applyRelicBattleStart(state: CombatState): void {
     const fifth = combatCharacters(state)[4];
     if (fifth) {
       state.heroBonus[fifth.id] = (state.heroBonus[fifth.id] ?? 0) + 20;
-      log(state, `指挥棒：${fifth.displayName} 本局基础分 +20。`);
+      state.lockedSeats = Array.from(new Set([...(state.lockedSeats ?? []), 4]));
+      log(state, `指挥棒：${fifth.displayName} 固定 5 号位，本局基础分 +20。`);
     }
   }
   if (state.relics.includes('relic-tokyo-brooch')) {

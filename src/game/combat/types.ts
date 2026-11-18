@@ -220,6 +220,10 @@ export interface CombatState {
   heroFlags: Record<string, boolean>;
   /** 本场战斗内由被动永久提高的基础表演分。 */
   heroBonus: Record<string, number>;
+  /** 开演结算后、任何战中成长之前的基础表演分快照（UI 对比用）。 */
+  baseScoreInitial?: Record<string, number>;
+  /** 被遗物固定的座位下标（0 起），不可拖动/换位。 */
+  lockedSeats?: number[];
   /** 本场战斗内由被动永久提高的卡牌固定分（按 uid）。 */
   cardBonus: Record<string, number>;
   /** 待生效的"下一张牌独立倍率"。 */
