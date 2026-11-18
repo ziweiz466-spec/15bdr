@@ -3,6 +3,16 @@
 状态：TODO / READY / IN_PROGRESS / BLOCKED / REVIEW / DONE
 优先级：P0 最高。
 
+## V3 当前冲刺（2026-11-18）
+
+| ID | 任务 | 状态 | 说明 |
+|---|---|---|---|
+| V3-R1 | 4 队 19 人可玩目录（b5–b8） | DONE | b1–b4 `playable:false`，旧 fixture 保留 |
+| V3-R2 | 14 名新角色 112 卡与 HTT 12 张精确机制 | DONE | 56 测试文件/416 项通过 |
+| V3-R3 | V3 五轮盲选接入 V2 卡片 UI/3D 动画 | DONE | `062a43e`；19 人、预算15、5 槽、无 Boss 解锁 |
+| V3-R4 | V2/V3 选人页浏览器验收 | DONE | `.v2-offer-grid` 5 张、620ms 翻牌、5 槽截图 |
+
+
 ## V2 第一幕迁移（ARCHIVED）
 
 > V2 独立开发线已停止，代码打标签 `v2-line-archive`；后续按 `docs/MAINLINE_MIGRATION.md` 在旧主线增量重构。
