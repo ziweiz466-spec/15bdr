@@ -129,7 +129,7 @@
     "rarity": "common",
     "effects": [],
     "text": "战斗开始时获得 2 层【气势】。",
-    "active": false
+    "active": true
   },
   {
     "id": "relic-tuner-fork",
@@ -137,7 +137,7 @@
     "rarity": "common",
     "effects": [],
     "text": "每场战斗首回合额外抽 1 张牌。",
-    "active": false
+    "active": true
   },
   {
     "id": "relic-blank-score",
@@ -145,7 +145,7 @@
     "rarity": "common",
     "effects": [],
     "text": "战斗开始时，将抽牌堆顶 1 张牌放入后台顶。",
-    "active": false
+    "active": true
   },
   {
     "id": "relic-bandage",
@@ -153,7 +153,7 @@
     "rarity": "common",
     "effects": [],
     "text": "每回合首次弃牌后，本次演奏 +8 固定分。",
-    "active": false
+    "active": true
   },
   {
     "id": "relic-citrus",
@@ -161,7 +161,7 @@
     "rarity": "common",
     "effects": [],
     "text": "每回合打出的第 1 张牌 +6 固定分。",
-    "active": false
+    "active": true
   },
   {
     "id": "relic-horseshoe",
@@ -169,7 +169,7 @@
     "rarity": "common",
     "effects": [],
     "text": "每回合打出第 4 张牌时，抽 1 张牌。",
-    "active": false
+    "active": true
   },
   {
     "id": "relic-piggy-bank",
@@ -177,7 +177,7 @@
     "rarity": "common",
     "effects": [],
     "text": "战斗胜利时额外获得 10 金币。",
-    "active": false
+    "active": true
   },
   {
     "id": "relic-new-strings",
@@ -193,7 +193,7 @@
     "rarity": "uncommon",
     "effects": [],
     "text": "每回合首次切换牌颜色后，基础倍率 +0.15。",
-    "active": false
+    "active": true
   },
   {
     "id": "relic-lucky-bell",
@@ -201,7 +201,7 @@
     "rarity": "uncommon",
     "effects": [],
     "text": "每弃置 3 张牌，抽 1 张牌。",
-    "active": false
+    "active": true
   },
   {
     "id": "relic-cake-fork",
@@ -217,7 +217,7 @@
     "rarity": "uncommon",
     "effects": [],
     "text": "每消耗 1 张牌，本次演奏基础倍率 +0.1。",
-    "active": false
+    "active": true
   },
   {
     "id": "relic-snow-leopard",
@@ -233,7 +233,7 @@
     "rarity": "uncommon",
     "effects": [],
     "text": "每次洗牌时，全队基础分本场 +2。",
-    "active": false
+    "active": true
   },
   {
     "id": "relic-sticky-note",
@@ -273,7 +273,7 @@
     "rarity": "rare",
     "effects": [],
     "text": "后台容量 +1；结算时每有 1 张红牌在后台，本次演奏 +2 固定分。",
-    "active": false
+    "active": true
   },
   {
     "id": "relic-spider-lily",

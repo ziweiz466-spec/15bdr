@@ -195,6 +195,7 @@ function getRelic(relicId: string) {
 function relicBackstageCapBonus(relicIds: string[]): number {
   let bonus = 0;
   for (const relicId of relicIds) {
+    if (relicId === 'relic-mango-box') bonus += 1;
     const relic = getRelic(relicId);
     if (!relic) continue;
     for (const effect of relic.effects) {
@@ -235,6 +236,19 @@ function applyRelicTrigger(state: CombatState, event: TriggerEvent, payload: Tri
 }
 
 function applyRelicBattleStart(state: CombatState): void {
+  if (state.relics.includes('relic-old-pick')) {
+    changeMorale(state, 2);
+    log(state, '旧拨片：开演获得 2 层气势。');
+  }
+  if (state.relics.includes('relic-tuner-fork')) {
+    drawCards(state, 1);
+    log(state, '调音器：开演额外抽取 1 张。');
+  }
+  if (state.relics.includes('relic-blank-score') && state.drawPile.length > 0) {
+    const top = state.drawPile.shift()!;
+    insertNormal(state, top, 'top');
+    log(state, '空白乐谱：开演将牌库顶 1 张放上后台顶。');
+  }
   for (const relicId of state.relics) {
     const relic = getRelic(relicId);
     if (!relic) continue;
@@ -300,6 +314,12 @@ function presentScore(state: CombatState): void {
 
 function reshuffleDiscard(state: CombatState, rng: Rng): void {
   if (state.discard.length === 0) return;
+  if (state.relics.includes('relic-cork')) {
+    for (const char of combatCharacters(state)) {
+      state.heroBonus[char.id] = (state.heroBonus[char.id] ?? 0) + 2;
+    }
+    log(state, '酒瓶塞：洗回弃牌堆，全队基础表演分 +2（本场战斗）。');
+  }
   state.drawPile = rng.shuffle(state.discard);
   state.discard = [];
   log(state, '弃牌堆洗回抽牌堆。');
@@ -350,6 +370,21 @@ function discardCard(state: CombatState, uid: string): boolean {
   if (!card) return false;
   state.discard.push(card);
   state.stats.discarded += 1;
+  if (state.relics.includes('relic-bandage') && !state.onceFlags['relic:bandage']) {
+    state.onceFlags['relic:bandage'] = true;
+    addScore(state, 8, 'relic');
+    log(state, '创可贴：首次弃牌额外 +8 分。');
+  }
+  if (state.relics.includes('relic-lucky-bell')) {
+    const key = 'relic:lucky-bell';
+    const count = (state.triggerCounts?.[key] ?? 0) + 1;
+    if (!state.triggerCounts) state.triggerCounts = {};
+    state.triggerCounts[key] = count;
+    if (count % 3 === 0) {
+      drawCards(state, 1);
+      log(state, '招财铃：弃置 3 张牌，抽 1 张。');
+    }
+  }
   emitGameEvent(state, 'discard', { cardUid: card.uid, cardId: card.cardId });
   log(state, `弃掉「${getCard(card.cardId).name}」。`);
   dispatch(state, 'discard', {});
@@ -697,6 +732,7 @@ function emitGameEvent(
   type: GameEvent['type'],
   extra: Omit<GameEvent, 'seq' | 'turn' | 'type'> = {},
 ): void {
+  if (type === 'exhaust') applyCanTabOnExhaust(state);
   state.gameEvents.push({ seq: state.gameEvents.length + 1, turn: state.turn, type, ...extra });
 }
 
@@ -2001,6 +2037,13 @@ function settle(state: CombatState): void {
     state.scorePenalty += penalty;
     log(state, `【我是奶龙！】手中 ${milkCount} 张，本次演奏 -${penalty} 分。`);
   }
+  if (state.relics.includes('relic-mango-box')) {
+    const reds = state.backstage.filter((card) => getCard(card.cardId).color === 'red').length;
+    if (reds > 0) {
+      addScore(state, reds * 2, 'relic');
+      log(state, `芒果箱：后台红牌 ${reds} 张，本次演奏 +${reds * 2} 固定分。`);
+    }
+  }
   state.lastEvents = state.events.slice();
   state.phase = 'settling';
   applyEquip(state, 'settle');
@@ -2069,6 +2112,7 @@ function settle(state: CombatState): void {
     const remainingTurns = Math.max(0, state.turnLimit - state.turn);
     const earlyBonus = earlyWinBonus(remainingTurns, enemy.kind);
     const relicGold = state.relics.reduce((sum, relicId) => {
+      if (relicId === 'relic-piggy-bank') return sum + 10;
       const relic = getRelic(relicId);
       if (!relic) return sum;
       return (
@@ -2198,6 +2242,12 @@ export function resolvePendingDiscard(state: CombatState, uids: readonly string[
 }
 
 /** 把一张手牌或弃牌堆的牌移入通用消耗区；后台牌需先离开后台。 */
+function applyCanTabOnExhaust(state: CombatState): void {
+  if (!state.relics.includes('relic-can-tab')) return;
+  addBaseMultiplier(state, 0.1);
+  log(state, '易拉环：一张牌被消耗，基础倍率 +0.1。');
+}
+
 export function exhaustCard(state: CombatState, uid: string): boolean {
   for (const zone of [state.hand, state.discard] as CardInstance[][]) {
     const index = zone.findIndex((item) => item.uid === uid);
@@ -2368,6 +2418,14 @@ export function playCard(
   local.played = card;
   recordConditionPlay(state, def, local);
   state.stats.cardsPlayed += 1;
+  if (state.relics.includes('relic-citrus') && state.stats.cardsPlayed === 1) {
+    addScore(state, 6, 'relic');
+    log(state, '小柚子：本回合首张牌 +6 分。');
+  }
+  if (state.relics.includes('relic-horseshoe') && state.stats.cardsPlayed === 4) {
+    drawCards(state, 1);
+    log(state, '马蹄铁：本回合第 4 张牌，抽 1 张。');
+  }
   updateBossFactor(state);
   const color = def.color as Color;
   const nextAllColor = state.nextAllColor === true;
@@ -2397,6 +2455,10 @@ export function playCard(
   }
   if (previousColor && previousColor !== color) {
     state.colorChangedThisTurn = (state.colorChangedThisTurn ?? 0) + 1;
+    if (state.colorChangedThisTurn === 1 && state.relics.includes('relic-arm-guard')) {
+      addBaseMultiplier(state, 0.15);
+      log(state, '铁臂铠：本回合首次切换牌色，基础倍率 +0.15。');
+    }
     dispatch(state, 'colorSwitch', { previousColor, color });
     applyEquip(state, 'colorSwitch');
   }
