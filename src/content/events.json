@@ -609,5 +609,84 @@
         "effects": []
       }
     ]
+  },
+  {
+    "id": "ev-chest-small",
+    "title": "小宝箱",
+    "tag": "问号箱·小",
+    "text": "一个落满灰尘的小箱子，锁扣已经锈断。",
+    "active": false,
+    "options": [
+      {
+        "id": "open",
+        "label": "打开",
+        "text": "获得 25 金币与 1 件普通或罕见遗物。",
+        "hint": "获得 25 金币与 1 件普通或罕见遗物。",
+        "effects": [
+          { "kind": "gold", "amount": 25 },
+          { "kind": "grantRelic", "rarity": "commonOrUncommon" }
+        ]
+      },
+      {
+        "id": "leave",
+        "label": "离开",
+        "text": "不打开小箱子。",
+        "hint": "不打开小箱子。",
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "ev-chest-locked",
+    "title": "上锁的宝箱",
+    "tag": "问号箱·上锁",
+    "text": "箱盖上挂着一把沉甸甸的铜锁，锁孔里还亮着微光。",
+    "active": false,
+    "options": [
+      {
+        "id": "open",
+        "label": "支付 40 金币开锁",
+        "text": "支付 40 金币，获得 60 金币与 1 件普通或罕见遗物。",
+        "hint": "需要 40 金币。",
+        "cost": 40,
+        "effects": [
+          { "kind": "gold", "amount": 60 },
+          { "kind": "grantRelic", "rarity": "commonOrUncommon" }
+        ]
+      },
+      {
+        "id": "leave",
+        "label": "离开",
+        "text": "把箱子留在原地。",
+        "hint": "不支付金币。",
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "ev-chest-mimic",
+    "title": "宝箱怪",
+    "tag": "问号箱·宝箱怪",
+    "text": "箱子突然张开利齿扑了过来。你击退了它，箱底露出战利品。",
+    "active": false,
+    "options": [
+      {
+        "id": "open",
+        "label": "收下战利品",
+        "text": "获得 40 金币与 1 件稀有遗物。",
+        "hint": "获得 40 金币与 1 件稀有遗物。",
+        "effects": [
+          { "kind": "gold", "amount": 40 },
+          { "kind": "grantRelic", "rarity": "rare" }
+        ]
+      },
+      {
+        "id": "leave",
+        "label": "离开",
+        "text": "不碰这只宝箱怪留下的东西。",
+        "hint": "不领取奖励。",
+        "effects": []
+      }
+    ]
   }
 ]

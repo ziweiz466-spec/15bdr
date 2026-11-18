@@ -6,7 +6,7 @@ import { createRng } from '../../core/rng';
 import { content } from '../../content';
 import type { BandId } from '../data/types';
 
-export type NodeKind = 'normal' | 'elite' | 'boss' | 'event' | 'rest' | 'shop';
+export type NodeKind = 'normal' | 'elite' | 'boss' | 'event' | 'rest' | 'shop' | 'chest';
 
 export interface MapNode {
   id: string;
@@ -16,6 +16,8 @@ export interface MapNode {
   enemyId: string;
   /** 事件节点的内容 id；战斗节点为空。 */
   eventId?: string;
+  /** 该路线节点是宝箱怪伪装的精英战。 */
+  chestMimic?: boolean;
   /** 可前往的下一层节点 id。 */
   next: string[];
 }
@@ -24,12 +26,12 @@ export interface MapNode {
 const LAYER_KINDS: NodeKind[][] = [
   ['normal'],
   ['normal', 'event'],
-  ['normal', 'shop', 'event'],
+  ['normal', 'shop', 'chest'],
   ['elite', 'normal'],
   ['normal', 'event'],
   ['event', 'event'],
   ['elite', 'normal', 'event'],
-  ['normal', 'shop', 'event'],
+  ['normal', 'shop', 'chest'],
   ['rest'],
   ['boss'],
 ];
@@ -87,7 +89,7 @@ export function generateMap(seed: number): MapNode[][] {
   return kindsByLayer.map((kinds, layer) => {
     return kinds.map((kind, column) => {
       const next = (edges[layer]?.[column] ?? []).map((nextColumn) => `node-${layer + 1}-${nextColumn}`);
-      if (kind === 'event' || kind === 'rest' || kind === 'shop') {
+      if (kind === 'event' || kind === 'chest' || kind === 'rest' || kind === 'shop') {
         let eventId: string | undefined;
         if (kind === 'event' && layer === 5) {
           eventId = column === 0 ? 'ev-chest-common' : 'ev-chest-common-b';

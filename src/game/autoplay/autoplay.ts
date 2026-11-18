@@ -391,14 +391,14 @@ function chooseNodeFor(state: RunState, policy: AutoPolicy): MapNode | null {
     return nodes[(state.seed + state.layer * 17) % nodes.length] ?? null;
   }
   if (policy === 'conservative') {
-    const order = { rest: 0, event: 1, shop: 2, normal: 3, elite: 4, boss: 5 } as const;
+    const order = { chest: 0, rest: 1, event: 2, shop: 3, normal: 4, elite: 5, boss: 6 } as const;
     return [...nodes].sort((a, b) => order[a.kind] - order[b.kind])[0] ?? null;
   }
   if (state.layer >= 3) {
     const rest = nodes.find((node) => node.kind === 'rest');
     if (rest) return rest;
   }
-  const order = { normal: 0, event: 1, rest: 2, shop: 3, elite: 4, boss: 5 } as const;
+  const order = { chest: 0, normal: 1, event: 2, rest: 3, shop: 4, elite: 5, boss: 6 } as const;
   return [...nodes].sort((a, b) => order[a.kind] - order[b.kind])[0] ?? null;
 }
 

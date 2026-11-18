@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createRun } from '../src/game/run/run';
 import { chooseEventOption, closeEvent } from '../src/game/run/events';
 import { generateMap } from '../src/game/run/map';
+import { content } from '../src/content';
 
 type RunState = ReturnType<typeof createRun>;
 
@@ -52,5 +53,42 @@ describe('固定普通宝箱', () => {
     expect(chooseEventOption(state, 'leave').ok).toBe(true);
     expect(state.gold).toBe(0);
     expect(state.relics).toHaveLength(0);
+  });
+});
+
+describe('? 箱三形态', () => {
+  it('第 2、7 层各有一个问号箱节点', () => {
+    const map = generateMap(7);
+    for (const layer of [2, 7]) {
+      expect(map[layer]!.map((node) => node.kind)).toContain('chest');
+    }
+  });
+
+  it('小箱给 25 金与普通/罕见遗物', () => {
+    const state = run();
+    enter(state, 'ev-chest-small');
+    expect(chooseEventOption(state, 'open').ok).toBe(true);
+    expect(state.gold).toBe(25);
+    expect(state.relics).toHaveLength(1);
+    const relicId = state.relics[0]!;
+    const rarity = content.relics.find((item) => item.id === relicId)?.rarity;
+    expect(['common', 'uncommon']).toContain(rarity);
+  });
+
+  it('上锁箱需要 40 金，开箱后净得 20 金', () => {
+    const state = run();
+    state.gold = 40;
+    enter(state, 'ev-chest-locked');
+    expect(chooseEventOption(state, 'open').ok).toBe(true);
+    expect(state.gold).toBe(60);
+    expect(state.relics).toHaveLength(1);
+  });
+
+  it('宝箱怪给 40 金与稀有遗物', () => {
+    const state = run();
+    enter(state, 'ev-chest-mimic');
+    expect(chooseEventOption(state, 'open').ok).toBe(true);
+    expect(state.gold).toBe(40);
+    expect(state.relics).toHaveLength(1);
   });
 });

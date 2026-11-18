@@ -1124,6 +1124,7 @@ const NODE_LABEL: Record<MapNode['kind'], string> = {
   elite: '精英战',
   boss: 'Boss',
   event: '事件',
+  chest: '问号箱',
   rest: '休整',
   shop: '商店',
 };
@@ -1135,6 +1136,7 @@ const NODE_ICON: Record<MapNode['kind'], string> = {
   elite: '☠',
   boss: '✦',
   event: '?',
+  chest: '▣',
   rest: '⚒',
   shop: '◈',
 };
@@ -1144,6 +1146,7 @@ const NODE_HINT: Record<MapNode['kind'], string> = {
   elite: '高风险对邦，掉落排练点与稀有遗物。',
   boss: '本幕终极舞台，通关后进入下一幕。',
   event: '未知奇遇，可能改变卡组或资源。',
+  chest: '问号箱：小箱、上锁箱或宝箱怪。',
   rest: '排练室或休息区，恢复与整备。',
   shop: '乐器行，购买卡牌、遗物或删牌服务。',
 };

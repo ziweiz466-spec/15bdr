@@ -146,6 +146,9 @@ export function chooseNode(run: RunState, nodeId: string): { ok: boolean; error?
   run.combat = null;
   run.rewardOptions = [];
   run.lastRelic = null;
+  if (node.kind === 'chest') {
+    return startChest(run, node);
+  }
   if (node.kind === 'event') {
     return startEvent(run, node);
   }
@@ -158,6 +161,18 @@ export function chooseNode(run: RunState, nodeId: string): { ok: boolean; error?
   run.combat = entryCombat(run, node);
   run.phase = 'battle';
   return { ok: true };
+}
+
+/** ? 箱：70% 小箱、20% 上锁箱、10% 宝箱怪。 */
+function startChest(run: RunState, node: MapNode): { ok: boolean; error?: string } {
+  const roll = streamRng(run, 'event').next();
+  node.kind = 'event';
+  node.eventId = roll < 0.7
+    ? 'ev-chest-small'
+    : roll < 0.9
+      ? 'ev-chest-locked'
+      : 'ev-chest-mimic';
+  return startEvent(run, node);
 }
 
 export function currentCombat(run: RunState): CombatState {
@@ -176,7 +191,13 @@ export function settleBattle(run: RunState): void {
   if (combat.phase !== 'won') return;
 
   const node = currentNode(run);
-  if (!node || node.kind === 'event' || node.kind === 'rest' || node.kind === 'shop') return;
+  if (
+    !node ||
+    node.kind === 'event' ||
+    node.kind === 'chest' ||
+    node.kind === 'rest' ||
+    node.kind === 'shop'
+  ) return;
   const kind = node.kind;
   const enemy = content.enemies.find((item) => item.id === combat.enemyId);
 
