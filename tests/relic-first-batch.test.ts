@@ -182,6 +182,21 @@ describe('首批遗物机制', () => {
     expect(state.heroBonus?.[ids[4]!] ?? 0).toBe(-2);
   });
 
+  it('断琴弦打空手牌后最后一张额外结算一次', () => {
+    const combat = createCombat({
+      seed: 11,
+      bandId: 'b1',
+      enemyId: 'enemy-practice-room',
+      deckCardIds: ['card-basic-play'],
+      relics: ['relic-broken-string'],
+    });
+    const card = combat.hand[0]!;
+    const before = combat.scoreCard;
+    playCard(combat, card.uid);
+    expect(combat.scoreCard - before).toBe(16);
+    expect(combat.onceFlags['relic:broken-string']).toBe(true);
+  });
+
   it('芒果箱后台每张红牌结算 +2 固定分', () => {
     const cards = [...deck('card-basic-invest', 2), ...deck('card-basic-play', 8)];
     const base = make([], cards);

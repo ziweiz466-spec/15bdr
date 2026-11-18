@@ -289,7 +289,7 @@
     "rarity": "rare",
     "effects": [],
     "text": "每回合打空手牌的最后 1 张牌额外触发 1 次结算。",
-    "active": false
+    "active": true
   },
   {
     "id": "relic-tokyo-brooch",

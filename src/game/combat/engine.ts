@@ -1925,6 +1925,7 @@ function startTurn(state: CombatState): void {
   state.baseLoweredThisTurn = 0;
   state.exhaustedThisTurn = 0;
   state.colorChangedThisTurn = 0;
+  state.onceFlags['relic:broken-string'] = false;
   if (state.relics.includes('relic-v50-receipt')) {
     addScore(state, -15, 'relic');
     log(state, 'V50小票：回合开始，基础分 -15。');
@@ -2584,6 +2585,21 @@ export function playCard(
     previousColor,
   });
   if (state.effectCursor) return { ok: true };
+  if (
+    !tigerInvalid &&
+    effects.length > 0 &&
+    state.hand.length === 0 &&
+    state.relics.includes('relic-broken-string') &&
+    !state.onceFlags['relic:broken-string']
+  ) {
+    state.onceFlags['relic:broken-string'] = true;
+    log(state, '断琴弦：打空手牌，最后一张牌额外结算一次。');
+    applyEffects(state, effects, local, 'card', options, 0, {
+      card,
+      scoreBefore,
+      previousColor,
+    });
+  }
   if (card.appraisal === 'real') {
     addScore(state, 6, 'card');
     log(state, `「${def.name}」鉴定为开门真品，额外 +6 固定分。`);
