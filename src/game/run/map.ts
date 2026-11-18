@@ -77,7 +77,8 @@ export function generateMap(seed: number): MapNode[][] {
   const rng = createRng((seed ^ 0x9e3779b9) >>> 0);
   const used = new Set<string>();
   const usedEventIds = new Set<string>();
-  let eventTagPool = rng.shuffle([...new Set(content.events.map((event) => event.tag))]);
+  const activeEvents = content.events.filter((event) => event.active !== false);
+  let eventTagPool = rng.shuffle([...new Set(activeEvents.map((event) => event.tag))]);
   const kindsByLayer = LAYER_KINDS.map((kinds, layer) =>
     layer === 0 || layer === LAYER_KINDS.length - 1 ? kinds : rng.shuffle(kinds),
   );
@@ -90,14 +91,14 @@ export function generateMap(seed: number): MapNode[][] {
         let eventId: string | undefined;
         if (kind === 'event') {
           const tag = eventTagPool.find((candidate) =>
-            content.events.some((event) => event.tag === candidate && !usedEventIds.has(event.id)),
+            activeEvents.some((event) => event.tag === candidate && !usedEventIds.has(event.id)),
           );
-          const candidates = content.events.filter(
+          const candidates = activeEvents.filter(
             (event) => event.tag === tag && !usedEventIds.has(event.id),
           );
           const picked = candidates.length
             ? rng.pick(candidates)
-            : rng.pick(content.events.filter((event) => !usedEventIds.has(event.id)));
+            : rng.pick(activeEvents.filter((event) => !usedEventIds.has(event.id)));
           eventId = picked?.id;
           if (picked) {
             usedEventIds.add(picked.id);

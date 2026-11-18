@@ -66,8 +66,9 @@ export function chooseEventOption(
     if (!effect) break;
     switch (effect.kind) {
       case 'gold': {
-        run.gold += effect.amount;
-        run.event.goldDelta += effect.amount;
+        const before = run.gold;
+        run.gold = Math.max(0, run.gold + effect.amount);
+        run.event.goldDelta += run.gold - before;
         message = effect.amount >= 0 ? `获得 ${effect.amount} 金币。` : `失去 ${-effect.amount} 金币。`;
         break;
       }
@@ -317,8 +318,9 @@ function applyPending(run: RunState): void {
   run.event.pendingEffects = [];
   for (const effect of pending) {
     if (effect.kind === 'gold') {
-      run.gold += effect.amount;
-      run.event.goldDelta += effect.amount;
+      const before = run.gold;
+      run.gold = Math.max(0, run.gold + effect.amount);
+      run.event.goldDelta += run.gold - before;
     } else if (effect.kind === 'addCardById') {
       for (let i = 0; i < effect.count; i += 1) {
         run.deckCardIds.push(effect.cardId);

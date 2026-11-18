@@ -414,6 +414,8 @@ export type EventDef = {
   /** 设计标签，如“金币收益”“卡组调整”。 */
   tag: string;
   text: string;
+  /** 旧版事件保留供测试/调试；不进入正式随机池。 */
+  active?: boolean;
   options: EventOptionDef[];
 };
 

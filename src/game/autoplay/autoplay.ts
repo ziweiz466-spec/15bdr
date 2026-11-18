@@ -455,7 +455,7 @@ function handleEvent(state: RunState): string | undefined {
       const option = def.options.find((entry) => !entry.cost || entry.cost <= state.gold) ?? def.options[0];
       if (!option) return '事件没有可选项';
       const result = chooseEventOption(state, option.id);
-      if (!result.ok) return result.error;
+      if (!result.ok) return `${def.id}/${option.id}: ${result.error} (gold=${state.gold})`;
     } else if (ev.stage === 'pickCard') {
       const cardId = ev.cardChoices[0];
       if (!cardId) return '事件没有可选卡牌';
@@ -467,9 +467,9 @@ function handleEvent(state: RunState): string | undefined {
       const result = resolveEventCharacter(state, charId);
       if (!result.ok) return result.error;
     } else if (ev.stage === 'pickRemove') {
-      const card = state.deck[0];
-      if (!card) return '卡组为空';
-      const result = resolveEventRemove(state, card.uid);
+      const uid = ev.cardChoices[0];
+      if (!uid) return '事件没有可移除卡牌';
+      const result = resolveEventRemove(state, uid);
       if (!result.ok) return result.error;
     } else if (ev.stage === 'allocate') {
       let guardAlloc = 0;

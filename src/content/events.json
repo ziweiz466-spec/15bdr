@@ -10,15 +10,27 @@
         "label": "花 30 金币打开",
         "text": "从盒中挑 1 张稀有通用卡加入卡组。",
         "cost": 30,
-        "effects": [{ "kind": "addCard", "pool": "rare", "choices": 1 }]
+        "effects": [
+          {
+            "kind": "addCard",
+            "pool": "rare",
+            "choices": 1
+          }
+        ]
       },
       {
         "id": "leave",
         "label": "直接离开",
         "text": "把盒子交给失物招领，获得 15 金币谢礼。",
-        "effects": [{ "kind": "gold", "amount": 15 }]
+        "effects": [
+          {
+            "kind": "gold",
+            "amount": 15
+          }
+        ]
       }
-    ]
+    ],
+    "active": false
   },
   {
     "id": "event-street-encore",
@@ -31,7 +43,12 @@
         "label": "接受挑战（40 金币）",
         "text": "获得 1 点排练点。",
         "cost": 40,
-        "effects": [{ "kind": "grantExp", "amount": 1 }]
+        "effects": [
+          {
+            "kind": "grantExp",
+            "amount": 1
+          }
+        ]
       },
       {
         "id": "decline",
@@ -39,7 +56,8 @@
         "text": "无事发生。",
         "effects": []
       }
-    ]
+    ],
+    "active": false
   },
   {
     "id": "event-secondhand-gear",
@@ -52,15 +70,28 @@
         "label": "花 35 金币清一件",
         "text": "从卡组移除 1 张牌。",
         "cost": 35,
-        "effects": [{ "kind": "removeCard" }]
+        "effects": [
+          {
+            "kind": "removeCard"
+          }
+        ]
       },
       {
         "id": "sell",
         "label": "卖掉 1 张基础演奏",
         "text": "获得 30 金币，并移除该牌。",
-        "effects": [{ "kind": "gold", "amount": 30 }, { "kind": "removeCard" }]
+        "effects": [
+          {
+            "kind": "gold",
+            "amount": 30
+          },
+          {
+            "kind": "removeCard"
+          }
+        ]
       }
-    ]
+    ],
+    "active": false
   },
   {
     "id": "event-vending-machine",
@@ -73,15 +104,27 @@
         "label": "使劲拍两下（10 金币）",
         "text": "获得 1 张普通通用卡。",
         "cost": 10,
-        "effects": [{ "kind": "addCard", "pool": "common", "choices": 1 }]
+        "effects": [
+          {
+            "kind": "addCard",
+            "pool": "common",
+            "choices": 1
+          }
+        ]
       },
       {
         "id": "drink",
         "label": "只买一罐饮料",
         "text": "获得 10 金币，继续赶路。",
-        "effects": [{ "kind": "gold", "amount": 10 }]
+        "effects": [
+          {
+            "kind": "gold",
+            "amount": 10
+          }
+        ]
       }
-    ]
+    ],
+    "active": false
   },
   {
     "id": "event-anonymous-note",
@@ -93,7 +136,13 @@
         "id": "study",
         "label": "带走学习",
         "text": "获得 1 张普通或罕见通用卡。",
-        "effects": [{ "kind": "addCard", "pool": "common", "choices": 1 }]
+        "effects": [
+          {
+            "kind": "addCard",
+            "pool": "common",
+            "choices": 1
+          }
+        ]
       },
       {
         "id": "leave",
@@ -101,7 +150,8 @@
         "text": "无事发生。",
         "effects": []
       }
-    ]
+    ],
+    "active": false
   },
   {
     "id": "event-rainy-livehouse",
@@ -113,13 +163,386 @@
         "id": "encore",
         "label": "加演一首燃曲",
         "text": "获得 45 金币。",
-        "effects": [{ "kind": "gold", "amount": 45 }]
+        "effects": [
+          {
+            "kind": "gold",
+            "amount": 45
+          }
+        ]
       },
       {
         "id": "rest",
         "label": "安静避雨整备",
         "text": "从卡组移除 1 张牌。",
-        "effects": [{ "kind": "removeCard" }]
+        "effects": [
+          {
+            "kind": "removeCard"
+          }
+        ]
+      }
+    ],
+    "active": false
+  },
+  {
+    "id": "ev-ticket",
+    "title": "街头罚单",
+    "tag": "意外支出",
+    "text": "巡演车停错了地方，挡风玻璃上多了一张罚单。",
+    "active": true,
+    "options": [
+      {
+        "id": "pay",
+        "label": "交罚款",
+        "text": "支付 35 金币。",
+        "effects": [
+          {
+            "kind": "gold",
+            "amount": -35
+          }
+        ]
+      },
+      {
+        "id": "appeal",
+        "label": "申诉",
+        "text": "随机一名乐手基础分永久 -2。",
+        "effects": [
+          {
+            "kind": "adjustBase",
+            "target": "random",
+            "amount": -2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ev-flood",
+    "title": "漏水",
+    "tag": "设备故障",
+    "text": "排练室天花板开始滴水，音箱和谱架都在劫难逃。",
+    "active": true,
+    "options": [
+      {
+        "id": "pay",
+        "label": "找维修",
+        "text": "支付 30 金币。",
+        "effects": [
+          {
+            "kind": "gold",
+            "amount": -30
+          }
+        ]
+      },
+      {
+        "id": "ignore",
+        "label": "先排练",
+        "text": "卡组加入 1 张【错拍】。",
+        "effects": [
+          {
+            "kind": "addCardById",
+            "cardId": "card-misbeat",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "id": "mop",
+        "label": "自己收拾",
+        "text": "全队基础分永久 -1。",
+        "effects": [
+          {
+            "kind": "adjustBase",
+            "target": "all",
+            "amount": -1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ev-thief",
+    "title": "小偷",
+    "tag": "失窃",
+    "text": "后台的零钱盒被撬开，有人看见一个影子翻墙跑了。",
+    "active": true,
+    "options": [
+      {
+        "id": "pay",
+        "label": "认栽",
+        "text": "损失 30 金币（不足则清零）。",
+        "effects": [
+          {
+            "kind": "gold",
+            "amount": -30
+          }
+        ]
+      },
+      {
+        "id": "chase",
+        "label": "追出去",
+        "text": "当前基础分最高的乐手永久 -2。",
+        "effects": [
+          {
+            "kind": "adjustBase",
+            "target": "highest",
+            "amount": -2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ev-pawnshop",
+    "title": "当铺",
+    "tag": "卡组调整",
+    "text": "当铺老板愿意做一笔买卖，但只收乐谱和旧琴弦。",
+    "active": true,
+    "options": [
+      {
+        "id": "buy",
+        "label": "赎回旧谱",
+        "text": "支付 55 金币，移除 1 张基础牌。",
+        "cost": 55,
+        "effects": [
+          {
+            "kind": "removeCard",
+            "filter": "basic"
+          }
+        ]
+      },
+      {
+        "id": "sell",
+        "label": "卖掉旧谱",
+        "text": "移除 1 张非基础牌，获得 35 金币。",
+        "effects": [
+          {
+            "kind": "removeCard",
+            "filter": "nonBasic",
+            "rewardGold": 35
+          }
+        ]
+      },
+      {
+        "id": "leave",
+        "label": "离开",
+        "text": "什么也不做。",
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "ev-quarrel",
+    "title": "内讧",
+    "tag": "队内关系",
+    "text": "排练到一半，两个人为了一个过门吵了起来。",
+    "active": true,
+    "options": [
+      {
+        "id": "side",
+        "label": "站队",
+        "text": "选择 1 人基础分永久 +3，其相邻队友 -2。",
+        "effects": [
+          {
+            "kind": "adjustBase",
+            "target": "chosenAdjacent",
+            "amount": 3,
+            "adjacentAmount": -2
+          }
+        ]
+      },
+      {
+        "id": "pay",
+        "label": "请客和好",
+        "text": "支付 25 金币。",
+        "cost": 25,
+        "effects": []
+      },
+      {
+        "id": "leave",
+        "label": "让他们吵",
+        "text": "什么也不做。",
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "ev-vending",
+    "title": "贩卖机",
+    "tag": "补给",
+    "text": "休息室的旧贩卖机卡住了，按钮还亮着。",
+    "active": true,
+    "options": [
+      {
+        "id": "gamble",
+        "label": "投币",
+        "text": "40% 获得普通遗物，否则损失 20 金币。",
+        "effects": [
+          {
+            "kind": "grantRelicChance",
+            "chance": 0.4,
+            "rarity": "common",
+            "elseGold": -20
+          }
+        ]
+      },
+      {
+        "id": "leave",
+        "label": "离开",
+        "text": "不碰它。",
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "ev-postcard",
+    "title": "明信片",
+    "tag": "队内关系",
+    "text": "有人从巡演地寄来一张明信片，落款已经模糊。",
+    "active": true,
+    "options": [
+      {
+        "id": "pay",
+        "label": "买下它",
+        "text": "支付 40 金币，指定 1 人基础分永久 +3。",
+        "cost": 40,
+        "effects": [
+          {
+            "kind": "adjustBase",
+            "target": "chosen",
+            "amount": 3
+          }
+        ]
+      },
+      {
+        "id": "share",
+        "label": "念给大家",
+        "text": "全队基础分永久 +1。",
+        "effects": [
+          {
+            "kind": "adjustBase",
+            "target": "all",
+            "amount": 1
+          }
+        ]
+      },
+      {
+        "id": "leave",
+        "label": "收起来",
+        "text": "什么也不做。",
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "ev-appraisal",
+    "title": "泉哥鉴宝",
+    "tag": "卡组调整",
+    "text": "泉哥翻着你的谱子，说这张值钱，那张不值。",
+    "active": true,
+    "options": [
+      {
+        "id": "basic",
+        "label": "卖掉基础谱",
+        "text": "移除 1 张基础牌，获得 15 金币。",
+        "effects": [
+          {
+            "kind": "removeCard",
+            "filter": "basic",
+            "rewardGold": 15
+          }
+        ]
+      },
+      {
+        "id": "rare",
+        "label": "卖掉罕见谱",
+        "text": "移除 1 张罕见牌，获得 60 金币。",
+        "effects": [
+          {
+            "kind": "removeCard",
+            "filter": "rare",
+            "rewardGold": 60
+          }
+        ]
+      },
+      {
+        "id": "leave",
+        "label": "收好",
+        "text": "什么也不做。",
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "ev-v50",
+    "title": "疯狂星期四",
+    "tag": "排练点",
+    "text": "演出前有人提议来一顿 V50，吃完还能再练两轮。",
+    "active": true,
+    "options": [
+      {
+        "id": "buy",
+        "label": "请全队",
+        "text": "支付 60 金币，获得 1 点排练点。",
+        "cost": 60,
+        "effects": [
+          {
+            "kind": "grantExp",
+            "amount": 1
+          }
+        ]
+      },
+      {
+        "id": "accept",
+        "label": "收下小票",
+        "text": "获得遗物【V50小票】，全队基础分永久 -2。",
+        "effects": [
+          {
+            "kind": "grantRelicById",
+            "relicId": "relic-v50-receipt"
+          },
+          {
+            "kind": "adjustBase",
+            "target": "all",
+            "amount": -2
+          }
+        ]
+      },
+      {
+        "id": "leave",
+        "label": "下次吧",
+        "text": "什么也不做。",
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "ev-fuzz",
+    "title": "怪异单块",
+    "tag": "诅咒",
+    "text": "效果器里住进了一个不属于这块单块的回声。",
+    "active": true,
+    "options": [
+      {
+        "id": "take",
+        "label": "拆下来",
+        "text": "获得稀有遗物【断琴弦】，卡组加入 2 张【错拍】。",
+        "effects": [
+          {
+            "kind": "grantRelicById",
+            "relicId": "relic-broken-string"
+          },
+          {
+            "kind": "addCardById",
+            "cardId": "card-misbeat",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "id": "leave",
+        "label": "别碰",
+        "text": "什么也不做。",
+        "effects": []
       }
     ]
   }

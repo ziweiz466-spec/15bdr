@@ -27,9 +27,10 @@ function enter(runState: ReturnType<typeof run>, eventId: string) {
 }
 
 describe('第一幕 V3 事件', () => {
-  it('包含 6 个事件，且每个事件至少两个选项', () => {
-    expect(content.events).toHaveLength(6);
-    for (const event of content.events) expect(event.options.length).toBeGreaterThanOrEqual(2);
+  it('正式池包含 10 个事件，且每个事件至少两个选项', () => {
+    const active = content.events.filter((event) => event.active !== false);
+    expect(active).toHaveLength(10);
+    for (const event of active) expect(event.options.length).toBeGreaterThanOrEqual(2);
   });
 
   it('路边捡到亮晶晶：离开获得 15 金币并返回路线', () => {
