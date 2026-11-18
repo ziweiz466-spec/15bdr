@@ -27,7 +27,7 @@ const LAYER_KINDS: NodeKind[][] = [
   ['normal', 'shop', 'event'],
   ['elite', 'normal'],
   ['normal', 'event'],
-  ['shop', 'shop'],
+  ['event', 'event'],
   ['elite', 'normal', 'event'],
   ['normal', 'shop', 'event'],
   ['rest'],
@@ -89,7 +89,9 @@ export function generateMap(seed: number): MapNode[][] {
       const next = (edges[layer]?.[column] ?? []).map((nextColumn) => `node-${layer + 1}-${nextColumn}`);
       if (kind === 'event' || kind === 'rest' || kind === 'shop') {
         let eventId: string | undefined;
-        if (kind === 'event') {
+        if (kind === 'event' && layer === 5) {
+          eventId = column === 0 ? 'ev-chest-common' : 'ev-chest-common-b';
+        } else if (kind === 'event') {
           const tag = eventTagPool.find((candidate) =>
             activeEvents.some((event) => event.tag === candidate && !usedEventIds.has(event.id)),
           );

@@ -66,6 +66,9 @@ describe('第一幕内容与随机性验收', () => {
     }
     expect(kinds).toEqual(new Set(['normal', 'elite', 'event', 'rest', 'shop', 'boss']));
     expect(enemies.size).toBe(13);
-    expect(events.size).toBe(10);
+    expect(events.size).toBe(12);
+    const normalEvents = [...events].filter((id) => !id.startsWith('ev-chest-common'));
+    expect(normalEvents.length).toBe(10);
+    expect([...events].filter((id) => id.startsWith('ev-chest-common')).length).toBe(2);
   });
 });

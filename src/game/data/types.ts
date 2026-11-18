@@ -387,7 +387,7 @@ export type EventEffect =
   | { kind: 'grantExp'; amount: number }
   | { kind: 'addCard'; choices: number; pool: 'common' | 'rare' }
   | { kind: 'removeCard'; filter?: 'basic' | 'nonBasic' | 'rare'; rewardGold?: number }
-  | { kind: 'grantRelic'; rarity?: 'common' | 'uncommon' | 'rare' }
+  | { kind: 'grantRelic'; rarity?: 'common' | 'uncommon' | 'rare' | 'commonOrUncommon' }
   | { kind: 'grantRelicById'; relicId: string }
   | { kind: 'grantRelicChance'; chance: number; rarity: 'common' | 'uncommon' | 'rare'; elseGold: number }
   | { kind: 'addCardById'; cardId: string; count: number }

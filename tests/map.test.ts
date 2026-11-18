@@ -20,6 +20,18 @@ describe('第一幕树状路线', () => {
     expect(map[9]![0]!.kind).toBe('boss');
   });
 
+  it('第 6 层两个节点都是固定普通宝箱', () => {
+    for (const seed of [1, 42, 20261118]) {
+      const layer = generateMap(seed)[5]!;
+      expect(layer).toHaveLength(2);
+      expect(layer.map((node) => node.kind)).toEqual(['event', 'event']);
+      expect(layer.map((node) => node.eventId)).toEqual([
+        'ev-chest-common',
+        'ev-chest-common-b',
+      ]);
+    }
+  });
+
   it('所有 next 都指向存在的节点，且不是自环', () => {
     const map = generateMap(7);
     const byId = new Map(map.flat().map((node) => [node.id, node]));

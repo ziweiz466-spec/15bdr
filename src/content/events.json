@@ -545,5 +545,69 @@
         "effects": []
       }
     ]
+  },
+  {
+    "id": "ev-chest-common",
+    "title": "普通宝箱",
+    "tag": "普通宝箱",
+    "text": "一只落满灰尘的普通宝箱，锁扣已经松动。",
+    "active": false,
+    "options": [
+      {
+        "id": "open",
+        "label": "打开宝箱",
+        "text": "获得 25 金币与 1 件普通或罕见遗物。",
+        "hint": "获得 25 金币与 1 件普通或罕见遗物。",
+        "effects": [
+          {
+            "kind": "gold",
+            "amount": 25
+          },
+          {
+            "kind": "grantRelic",
+            "rarity": "commonOrUncommon"
+          }
+        ]
+      },
+      {
+        "id": "leave",
+        "label": "离开",
+        "text": "不打开宝箱。",
+        "hint": "不打开宝箱。",
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "ev-chest-common-b",
+    "title": "普通宝箱",
+    "tag": "岔路宝箱",
+    "text": "另一条岔路上的普通宝箱。",
+    "active": false,
+    "options": [
+      {
+        "id": "open",
+        "label": "打开宝箱",
+        "text": "获得 25 金币与 1 件普通或罕见遗物。",
+        "hint": "获得 25 金币与 1 件普通或罕见遗物。",
+        "effects": [
+          {
+            "kind": "gold",
+            "amount": 25
+          },
+          {
+            "kind": "grantRelic",
+            "rarity": "commonOrUncommon"
+          }
+        ]
+      },
+      {
+        "id": "leave",
+        "label": "离开",
+        "text": "不打开宝箱。",
+        "hint": "不打开宝箱。",
+        "effects": []
+      }
+    ]
   }
 ]

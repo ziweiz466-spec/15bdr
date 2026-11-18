@@ -910,7 +910,8 @@ export function validateContent(bundle: ContentBundle): ValidationIssue[] {
               effect.rarity !== undefined &&
               effect.rarity !== 'common' &&
               effect.rarity !== 'uncommon' &&
-              effect.rarity !== 'rare'
+              effect.rarity !== 'rare' &&
+              effect.rarity !== 'commonOrUncommon'
             ) {
               error('event/relic', `${event.id}/${option.id} 遗物稀有度非法`);
             }

@@ -273,13 +273,16 @@ function matchesFilter(cardId: string, filter: 'basic' | 'nonBasic' | 'rare' | u
   return card.rarity === 'rare';
 }
 
-function randomRelic(run: RunState, rarity?: 'common' | 'uncommon' | 'rare'): string | null {
+function randomRelic(run: RunState, rarity?: 'common' | 'uncommon' | 'rare' | 'commonOrUncommon'): string | null {
   const owned = new Set(run.relics);
   const pool = content.relics.filter(
     (relic) =>
       relic.active !== false &&
       !owned.has(relic.id) &&
-      (!rarity || relic.rarity === rarity) &&
+      (!rarity ||
+        (rarity === 'commonOrUncommon'
+          ? relic.rarity === 'common' || relic.rarity === 'uncommon'
+          : relic.rarity === rarity)) &&
       relic.id !== 'relic-new-strings' &&
       relic.id !== 'relic-old-case',
   );
