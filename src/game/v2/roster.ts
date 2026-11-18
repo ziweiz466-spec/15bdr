@@ -24,6 +24,12 @@ export interface V2RosterEntry {
   passiveText?: string;
   /** V3 复用同一张翻牌时的定位行。 */
   roleText?: string;
+  /** V3 品质色档位，按价格 1-5 映射；V2 不填。 */
+  quality?: 1 | 2 | 3 | 4 | 5;
+  /** V3 盲盒正面公开的 2 个标签；V2 不填。 */
+  coverTags?: [string, string];
+  /** V3 不公开红/黄/蓝倾向。 */
+  hideColor?: boolean;
 }
 
 export const V2_BAND_NAMES: Record<V2Band, string> = {

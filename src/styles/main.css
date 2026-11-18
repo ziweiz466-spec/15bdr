@@ -2792,6 +2792,44 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 .draft-card-container.is-yellow .draft-card-back { border-top: 3px solid #e3b95f; }
 .draft-card-container.is-blue .draft-card-front,
 .draft-card-container.is-blue .draft-card-back { border-top: 3px solid #6aa7d8; }
+.draft-card-container.is-quality-1 .draft-card-front,
+.draft-card-container.is-quality-1 .draft-card-back { border-top-color: #38b000; }
+.draft-card-container.is-quality-2 .draft-card-front,
+.draft-card-container.is-quality-2 .draft-card-back { border-top-color: #0077b6; }
+.draft-card-container.is-quality-3 .draft-card-front,
+.draft-card-container.is-quality-3 .draft-card-back { border-top-color: #7209b7; }
+.draft-card-container.is-quality-4 .draft-card-front,
+.draft-card-container.is-quality-4 .draft-card-back {
+  border-top-color: #e63946;
+  box-shadow: 0 0 0 1px rgba(230, 57, 70, .45), 0 0 22px rgba(230, 57, 70, .22);
+}
+.draft-card-container.is-quality-5 .draft-card-front,
+.draft-card-container.is-quality-5 .draft-card-back {
+  border-top-color: #ffd166;
+  box-shadow: 0 0 0 1px rgba(255, 209, 102, .55), 0 0 26px rgba(255, 209, 102, .28);
+}
+.v2-quality-badge {
+  padding: 2px 7px; border-radius: 999px;
+  border: 1px solid rgba(255, 209, 102, .35);
+  background: rgba(233, 187, 98, .12);
+  color: #f3d493; font-size: 11px; font-weight: 700;
+}
+.v2-cover-tags {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 2px;
+}
+.v2-cover-tags span {
+  padding: 3px 7px; border-radius: 999px;
+  border: 1px solid #344052; background: rgba(22, 30, 41, .9);
+  color: #cfd8e6; font-size: 11px;
+}
+.v2-selected-tags {
+  margin: 2px 0 0; color: #aeb9c9; font-size: 11px; line-height: 1.4;
+}
+.v2-selected.is-quality-1 { border-left: 3px solid #38b000; }
+.v2-selected.is-quality-2 { border-left: 3px solid #0077b6; }
+.v2-selected.is-quality-3 { border-left: 3px solid #7209b7; }
+.v2-selected.is-quality-4 { border-left: 3px solid #e63946; }
+.v2-selected.is-quality-5 { border-left: 3px solid #ffd166; }
 .draft-card-crest {
   width: 52px; height: 52px; margin: 4px auto 0; display: grid; place-items: center;
   border: 1px solid #3b4658; border-radius: 50%;

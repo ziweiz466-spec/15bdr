@@ -11,7 +11,8 @@ import { createStageMemberEl } from './components/stage-member';
 import { runCombatIntro } from './combat-intro';
 import { installAudioToggle, playCardSound, playClearSound, playBlockedSound, playSettleStep, playTickSound } from './audio';
 import { renderOffer, revealPick } from './v2-draft';
-import { V2_ROSTER } from '../game/v2/roster';
+import { coverTagsFor, draftMetaForName, qualityForPrice } from '../game/draft/draft-tags';
+import { planAutoDraft } from '../game/draft/team';
 import type { V2Band, V2RosterEntry } from '../game/v2/roster';
 import { demoPresentation, isPresenting, playPresentation, takePresentation } from './presentation';
 import { createBattleTop, createScoreStrip } from './views/combat-view';
@@ -659,31 +660,40 @@ function renderSettings(fromRun: boolean): void {
 /** ---- 开始界面 ---- */
 
 /** V3 五轮盲选：每轮展示 5 名暗牌，点击一人即锁定并进入下一轮。 */
-function v3RevealEntry(char: CharacterDef): V2RosterEntry {
+function draftDimensionFor(char: CharacterDef): V2RosterEntry['color'] {
+  const roleName = char.displayName === '琴吹紬' ? '琴吹䌷' : char.displayName;
+  const meta = draftMetaForName(roleName);
+  if (meta) return meta.dimension;
+  return char.attrs.red >= char.attrs.yellow && char.attrs.red >= char.attrs.blue
+    ? 'red'
+    : char.attrs.yellow >= char.attrs.blue
+      ? 'yellow'
+      : 'blue';
+}
+
+function v3RevealEntry(char: CharacterDef, masterSeed: string): V2RosterEntry {
   const bandMap: Partial<Record<BandId, V2Band>> = {
     b5: 'mygo',
     b6: 'bocchi',
     b7: 'gbc',
     b8: 'keion',
   };
-  const color: V2RosterEntry['color'] =
-    char.attrs.red >= char.attrs.yellow && char.attrs.red >= char.attrs.blue
-      ? 'red'
-      : char.attrs.yellow >= char.attrs.blue
-        ? 'yellow'
-        : 'blue';
   const roleName = char.displayName === '琴吹紬' ? '琴吹䌷' : char.displayName;
-  const v2 = V2_ROSTER.find((entry) => entry.name === roleName);
+  const meta = draftMetaForName(roleName);
+  const color = draftDimensionFor(char);
   return {
     id: char.id,
     band: bandMap[char.bandId] ?? 'mygo',
     name: char.displayName,
     price: char.price,
     color,
-    keywords: v2?.keywords ?? [`基础 ${char.baseScore}`, `红${char.attrs.red}`, `黄${char.attrs.yellow}`, `蓝${char.attrs.blue}`],
+    keywords: [],
     roleText: undefined,
     baseScore: char.baseScore,
     passiveText: char.passive.text,
+    quality: qualityForPrice(char.price),
+    coverTags: meta ? coverTagsFor(roleName, meta.tags, masterSeed) : undefined,
+    hideColor: true,
   };
 }
 
@@ -723,7 +733,7 @@ function renderV3Setup(): void {
     const head = el('header', 'v2-draft-header');
     head.innerHTML = `<p class="v2-eyebrow">V3 · 五轮盲选</p>
       <h1>${order.length >= 5 ? '五轮完成' : `第 ${order.length + 1} / 5 轮`}</h1>
-      <p class="v2-draft-meta">每轮 5 张暗牌，只公开价格与属性。点击一张即锁定为本轮成员；五人按点击顺序站 1–5 号位。余钱按 1 元 = 25 金币带入本局。</p>
+      <p class="v2-draft-meta">每轮 5 张暗牌，只公开价格与 2 个线索标签。点击一张即锁定本轮成员；五人按点击顺序站 1–5 号位。余钱按 1 元 = 25 金币带入本局。</p>
       <div class="v3-budget"><span>预算 15</span><span>已用 ${spent()}</span><span>余钱 ${budget} → ${budget * 25} 金币</span><span>已选 ${order.length}/5</span></div>`;
     screen.append(head);
 
@@ -765,7 +775,7 @@ function renderV3Setup(): void {
       section.append(el('h2', '', '本轮候选'));
       const grid = el('div', 'v2-offer-grid');
       for (const char of offers) {
-        const entry = v3RevealEntry(char);
+        const entry = v3RevealEntry(char, masterSeed);
         const card = renderOffer(entry, true, (_id, source) => {
           if (busy || order.length >= 5) return;
           busy = true;
@@ -796,12 +806,12 @@ function renderV3Setup(): void {
     for (let i = 0; i < 5; i += 1) {
       const char = all.find((item) => item.id === order[i]);
       if (char) {
-        const entry = v3RevealEntry(char);
-        const card = el('article', `v2-selected is-${entry.color}${arrivedSlot === i ? ' is-arrived' : ''}`);
+        const entry = v3RevealEntry(char, masterSeed);
+        const card = el('article', `v2-selected is-quality-${entry.quality}${arrivedSlot === i ? ' is-arrived' : ''}`);
         card.dataset.slot = String(i);
         card.innerHTML = `<strong>${char.displayName}</strong>
-          <span>${char.price} 元 · 基础 ${char.baseScore}</span>
-          <p class="v2-selected-keywords">${char.passive.text}</p>`;
+          <span>${char.price} 元</span>
+          <p class="v2-selected-tags">${(entry.coverTags ?? []).join(' / ')}</p>`;
         selectedRow.append(card);
       } else {
         const slot = el('article', 'v2-selected-slot');
@@ -827,6 +837,23 @@ function renderV3Setup(): void {
       generate();
       draw();
     });
+    const auto = el('button', 'secondary', '一键配队') as HTMLButtonElement;
+    auto.type = 'button';
+    auto.disabled = order.length >= 5;
+    auto.addEventListener('click', () => {
+      const plan = planAutoDraft(
+        order,
+        all.map((char) => ({ id: char.id, price: char.price, dimension: draftDimensionFor(char) })),
+      );
+      if (!plan) {
+        toast('无法在 15 元内补出覆盖红黄蓝的 5 人队伍');
+        return;
+      }
+      order = plan;
+      round = plan.length;
+      justAdded = -1;
+      draw();
+    });
     const start = el('button', 'primary', order.length === 5 ? '开始演出' : `还需选择 ${5 - order.length} 人`) as HTMLButtonElement;
     start.type = 'button';
     start.disabled = order.length !== 5;
@@ -839,7 +866,7 @@ function renderV3Setup(): void {
       persist();
       renderV3Prelude();
     });
-    actions.append(back, reset, start);
+    actions.append(back, reset, auto, start);
     screen.append(actions);
     root.append(screen);
   };

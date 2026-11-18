@@ -913,7 +913,22 @@ try {
   await debugPage.getByRole('button', { name: '随机' }).click();
   check((await seedField.inputValue()) !== initialSeed, '随机按钮应更换主种子');
   check((await debugPage.locator('.v2-offer-grid .draft-card-container').count()) === 5, 'V3 每轮应展示 5 张暗牌');
+  check((await debugPage.locator('.v2-offer-grid .v2-quality-badge').count()) === 5, '每张暗牌应显示费用品质标签');
+  check((await debugPage.locator('.v2-offer-grid .v2-cover-tags span').count()) === 10, '每张暗牌应显示 2 个线索标签');
+  check((await debugPage.locator('.v2-offer-grid .v2-color').count()) === 0, '暗牌不应显示红/黄/蓝能力倾向');
+  const qualityClasses = await debugPage.locator('.v2-offer-grid .draft-card-container').evaluateAll((nodes) =>
+    nodes.map((node) => [...node.classList].find((name) => name.startsWith('is-quality-')) ?? ''),
+  );
+  check(qualityClasses.every(Boolean), `暗牌应有品质色 class，实际 ${qualityClasses.join(',')}`);
   await debugPage.screenshot({ path: 'artifacts/ui-v3-draft-offer.png' });
+  await debugPage.getByRole('button', { name: '一键配队' }).click();
+  await debugPage.waitForFunction(() => document.querySelectorAll('.v2-selected').length === 5);
+  const autoTexts = await debugPage.locator('.v2-selected').allInnerTexts();
+  const autoCost = autoTexts.reduce((sum, text) => sum + Number.parseInt(text.match(/(\d+) 元/)?.[1] ?? '0', 10), 0);
+  check(autoCost > 0 && autoCost <= 15, `一键配队总费用应不超过 15，实际 ${autoCost}`);
+  check((await debugPage.locator('.v2-selected.is-quality-1, .v2-selected.is-quality-2, .v2-selected.is-quality-3, .v2-selected.is-quality-4, .v2-selected.is-quality-5').count()) === 5, '一键配队结果应带品质色');
+  await debugPage.getByRole('button', { name: '重新盲选' }).click();
+  await debugPage.locator('.v2-offer-grid .draft-card-container').first().waitFor();
   for (let i = 0; i < 5; i += 1) {
     await debugPage.locator('.v2-offer-grid .draft-card-container').first().click();
     if (i === 0) {

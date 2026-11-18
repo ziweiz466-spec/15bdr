@@ -164,7 +164,12 @@ export function renderOffer(
   onPick: (id: string, card: HTMLElement) => void,
 ): HTMLElement {
   const card = document.createElement('article');
-  card.className = `draft-card-container ${COLOR_CLASS[entry.color]}`;
+  card.className = 'draft-card-container';
+  if (entry.hideColor) {
+    if (entry.quality) card.classList.add(`is-quality-${entry.quality}`);
+  } else {
+    card.classList.add(COLOR_CLASS[entry.color]);
+  }
   if (!affordable) card.classList.add('is-locked');
   card.tabIndex = affordable ? 0 : -1;
   card.setAttribute('role', 'button');
@@ -196,10 +201,21 @@ function buildFront(entry: V2RosterEntry, affordable: boolean): HTMLElement {
   const price = document.createElement('span');
   price.className = 'v2-price';
   price.textContent = `${entry.price} 元`;
-  const color = document.createElement('span');
-  color.className = 'v2-color';
-  color.textContent = COLOR_LABEL[entry.color];
-  top.append(price, color);
+  if (!entry.hideColor) {
+    const color = document.createElement('span');
+    color.className = 'v2-color';
+    color.textContent = COLOR_LABEL[entry.color];
+    top.append(price, color);
+  } else {
+    if (entry.quality) {
+      const badge = document.createElement('span');
+      badge.className = 'v2-quality-badge';
+      badge.textContent = `${entry.quality} 费`;
+      top.append(price, badge);
+    } else {
+      top.append(price);
+    }
+  }
 
   const crest = document.createElement('div');
   crest.className = 'draft-card-crest';
@@ -208,6 +224,22 @@ function buildFront(entry: V2RosterEntry, affordable: boolean): HTMLElement {
   const hidden = document.createElement('p');
   hidden.className = 'v2-hidden-name';
   hidden.textContent = '？？？';
+
+  const hint = document.createElement('span');
+  hint.className = 'draft-pick-hint';
+  hint.textContent = affordable ? '点击翻面' : '预算不足';
+
+  if (entry.coverTags) {
+    const tags = document.createElement('div');
+    tags.className = 'v2-cover-tags';
+    for (const tag of entry.coverTags) {
+      const item = document.createElement('span');
+      item.textContent = tag;
+      tags.append(item);
+    }
+    front.append(top, crest, hidden, tags, hint);
+    return front;
+  }
 
   const band = document.createElement('p');
   band.className = 'v2-offer-band';
@@ -224,10 +256,6 @@ function buildFront(entry: V2RosterEntry, affordable: boolean): HTMLElement {
     item.textContent = keyword;
     keywords.append(item);
   }
-
-  const hint = document.createElement('span');
-  hint.className = 'draft-pick-hint';
-  hint.textContent = affordable ? '点击翻面' : '预算不足';
 
   front.append(top, crest, hidden, band);
   if (entry.roleText) front.append(roleText);
@@ -249,7 +277,9 @@ function buildBack(entry: V2RosterEntry): HTMLElement {
 
   const meta = document.createElement('p');
   meta.className = 'draft-back-meta';
-  meta.textContent = `${V2_BAND_NAMES[entry.band]} · ${entry.price} 元 · ${COLOR_LABEL[entry.color]}`;
+  meta.textContent = entry.hideColor
+    ? `${entry.price} 元`
+    : `${V2_BAND_NAMES[entry.band]} · ${entry.price} 元 · ${COLOR_LABEL[entry.color]}`;
 
   const stats = document.createElement('div');
   stats.className = 'draft-back-stats';
@@ -276,9 +306,11 @@ function buildBack(entry: V2RosterEntry): HTMLElement {
 
   const note = document.createElement('p');
   note.className = 'draft-back-note';
-  note.textContent = '盲选揭晓 · 关键词定位';
+  note.textContent = entry.hideColor ? '盲选揭晓 · 价格定位' : '盲选揭晓 · 关键词定位';
 
-  back.append(portrait, name, meta, stats, passive, keywords, note);
+  back.append(portrait, name, meta, stats, passive);
+  if (!entry.coverTags) back.append(keywords);
+  back.append(note);
   return back;
 }
 
@@ -303,6 +335,7 @@ export function revealPick(
   stage.className = 'draft-reveal-stage';
   const shell = document.createElement('div');
   shell.className = 'draft-reveal-card';
+  if (entry.hideColor && entry.quality) shell.classList.add(`is-quality-${entry.quality}`);
   const inner = document.createElement('div');
   inner.className = 'draft-card-inner';
   inner.append(buildFront(entry, true), buildBack(entry));
@@ -368,15 +401,20 @@ function renderSelected(state: V2DraftState, justAdded: number): HTMLElement {
       continue;
     }
     const card = document.createElement('article');
-    card.className = `v2-selected ${COLOR_CLASS[entry.color]}${slot === justAdded ? ' is-arrived' : ''}`;
+    card.className = 'v2-selected';
+    if (entry.hideColor && entry.quality) card.classList.add(`is-quality-${entry.quality}`);
+    else card.classList.add(COLOR_CLASS[entry.color]);
+    if (slot === justAdded) card.classList.add('is-arrived');
     card.dataset.slot = String(slot);
     const name = document.createElement('strong');
     name.textContent = entry.name;
     const meta = document.createElement('span');
-    meta.textContent = `${entry.price} 元 · ${V2_BAND_NAMES[entry.band]}`;
+    meta.textContent = entry.hideColor
+      ? `${entry.price} 元`
+      : `${entry.price} 元 · ${V2_BAND_NAMES[entry.band]}`;
     const keywords = document.createElement('span');
-    keywords.className = 'v2-selected-keywords';
-    keywords.textContent = entry.keywords.join(' / ');
+    keywords.className = entry.hideColor ? 'v2-selected-tags' : 'v2-selected-keywords';
+    keywords.textContent = (entry.hideColor ? entry.coverTags ?? entry.keywords : entry.keywords).join(' / ');
     card.append(name, meta, keywords);
     row.append(card);
   }
