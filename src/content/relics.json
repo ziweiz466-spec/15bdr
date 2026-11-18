@@ -209,7 +209,7 @@
     "rarity": "uncommon",
     "effects": [],
     "text": "回合结束时，每张保留牌使 3 号位基础分为本场 +1。",
-    "active": false
+    "active": true
   },
   {
     "id": "relic-can-tab",
@@ -241,7 +241,7 @@
     "rarity": "uncommon",
     "effects": [],
     "text": "弃牌堆顶的牌每次结算时 +8 固定分。",
-    "active": false
+    "active": true
   },
   {
     "id": "relic-member-card",
@@ -345,6 +345,6 @@
     "rarity": "legendary",
     "effects": [],
     "text": "每回合开始时 -15 基础分；回合结束时获得 1 个独立 ×1.5 倍率。",
-    "active": false
+    "active": true
   }
 ]

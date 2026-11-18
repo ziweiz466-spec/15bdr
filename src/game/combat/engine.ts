@@ -1896,6 +1896,10 @@ function startTurn(state: CombatState): void {
   state.baseLoweredThisTurn = 0;
   state.exhaustedThisTurn = 0;
   state.colorChangedThisTurn = 0;
+  if (state.relics.includes('relic-v50-receipt')) {
+    addScore(state, -15, 'relic');
+    log(state, 'V50小票：回合开始，基础分 -15。');
+  }
   const enemyMods = getEnemy(state.enemyId).mods;
   state.handLimit = enemyMods?.handLimit ?? 10;
 
@@ -2044,6 +2048,19 @@ function settle(state: CombatState): void {
       log(state, `芒果箱：后台红牌 ${reds} 张，本次演奏 +${reds * 2} 固定分。`);
     }
   }
+  if (state.relics.includes('relic-cake-fork')) {
+    const seat3 = combatCharacters(state)[2];
+    const retainedCount = state.hand.filter((card) => getCard(card.cardId).retain).length;
+    if (seat3 && retainedCount > 0) {
+      state.heroBonus[seat3.id] = (state.heroBonus[seat3.id] ?? 0) + retainedCount;
+      log(state, `蛋糕叉：保留 ${retainedCount} 张，3 号位本场基础分 +${retainedCount}。`);
+    }
+  }
+  if (state.relics.includes('relic-sticky-note') && state.discard.length > 0) {
+    addScore(state, 8, 'relic');
+    log(state, '便签条：弃牌堆顶的牌 +8 固定分。');
+  }
+  if (state.relics.includes('relic-v50-receipt')) addMultiplier(state, 1.5);
   state.lastEvents = state.events.slice();
   state.phase = 'settling';
   applyEquip(state, 'settle');

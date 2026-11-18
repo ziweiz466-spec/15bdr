@@ -132,6 +132,27 @@ describe('首批遗物机制', () => {
     expect(after - before).toBe(10);
   });
 
+  it('蛋糕叉把保留牌数量加给 3 号位基础分', () => {
+    const state = make(['relic-cake-fork'], deck('card-keyword-retain-tone', 10));
+    const seat3Id = state.characterIds[2]!;
+    endTurn(state);
+    expect(state.heroBonus?.[seat3Id] ?? 0).toBe(5);
+  });
+
+  it('便签条在弃牌堆非空时结算 +8', () => {
+    const state = make(['relic-sticky-note']);
+    playCard(state, state.hand[0]!.uid);
+    endTurn(state);
+    expect(state.lastBreakdown?.passiveScore ?? 0).toBeGreaterThanOrEqual(8);
+  });
+
+  it('V50 小票每回合 -15 并获得独立 ×1.5', () => {
+    const state = make(['relic-v50-receipt']);
+    endTurn(state);
+    expect(state.lastBreakdown?.passiveScore).toBe(-15);
+    expect(state.lastBreakdown?.multipliers).toContain(1.5);
+  });
+
   it('芒果箱后台每张红牌结算 +2 固定分', () => {
     const cards = [...deck('card-basic-invest', 2), ...deck('card-basic-play', 8)];
     const base = make([], cards);
