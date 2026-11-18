@@ -920,6 +920,26 @@ try {
     nodes.map((node) => [...node.classList].find((name) => name.startsWith('is-quality-')) ?? ''),
   );
   check(qualityClasses.every(Boolean), `暗牌应有品质色 class，实际 ${qualityClasses.join(',')}`);
+  const qualityColors = await debugPage.evaluate(() => {
+    const expected = ['rgb(56, 176, 0)', 'rgb(0, 119, 182)', 'rgb(114, 9, 183)', 'rgb(230, 57, 70)', 'rgb(255, 209, 102)'];
+    return expected.map((_, index) => {
+      const node = document.createElement('div');
+      node.className = `draft-card-container is-quality-${index + 1}`;
+      const front = document.createElement('div');
+      front.className = 'draft-card-front';
+      const back = document.createElement('div');
+      back.className = 'draft-card-back';
+      node.append(front, back);
+      document.body.append(node);
+      const color = getComputedStyle(front).borderTopColor;
+      node.remove();
+      return color;
+    });
+  });
+  check(
+    qualityColors.every((color, index) => color === ['rgb(56, 176, 0)', 'rgb(0, 119, 182)', 'rgb(114, 9, 183)', 'rgb(230, 57, 70)', 'rgb(255, 209, 102)'][index]),
+    `五档品质色应正确，实际 ${qualityColors.join(' / ')}`,
+  );
   await debugPage.screenshot({ path: 'artifacts/ui-v3-draft-offer.png' });
   await debugPage.getByRole('button', { name: '一键配队' }).click();
   await debugPage.waitForFunction(() => document.querySelectorAll('.v2-selected').length === 5);
@@ -933,6 +953,8 @@ try {
     await debugPage.locator('.v2-offer-grid .draft-card-container').first().click();
     if (i === 0) {
       await debugPage.waitForTimeout(620);
+      const revealText = await debugPage.locator('.draft-reveal-card').innerText();
+      check(!/(红|黄|蓝)·(基础分|倍率|调度)/.test(revealText), `翻面不应显示能力倾向，实际：${revealText}`);
       await debugPage.screenshot({ path: 'artifacts/ui-v3-draft-reveal.png' });
     }
     await debugPage.waitForFunction(
