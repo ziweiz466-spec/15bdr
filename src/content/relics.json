@@ -313,7 +313,7 @@
     "rarity": "rare",
     "effects": [],
     "text": "战斗胜利后，随机 1 张红色牌永久 +4 固定分。",
-    "active": false
+    "active": true
   },
   {
     "id": "relic-mask",

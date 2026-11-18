@@ -64,6 +64,7 @@ function entryCombat(run: RunState, node: MapNode): CombatState {
     passiveOverrides,
     relics: [...run.relics],
     upgradedCardIds: [...run.upgradedCardIds],
+    cardIdBonus: { ...(run.cardIdBonus ?? {}) },
   });
 }
 
@@ -181,6 +182,19 @@ export function settleBattle(run: RunState): void {
   run.lastGold = combat.gold;
   run.lastExp = EXP_BY_KIND[enemy?.kind ?? kind];
   run.expPool += run.lastExp;
+
+  if (run.relics.includes('relic-scorebook')) {
+    const reds = run.deck.filter((ref) => {
+      const card = content.cards.find((item) => item.id === ref.cardId);
+      return card?.color === 'red';
+    });
+    if (reds.length > 0) {
+      const rng = streamRng(run, 'card');
+      const picked = rng.pick(reds).cardId;
+      run.cardIdBonus ??= {};
+      run.cardIdBonus[picked] = (run.cardIdBonus[picked] ?? 0) + 4;
+    }
+  }
 
   if (kind === 'elite') {
     run.pendingRelic = rollRelic(run);

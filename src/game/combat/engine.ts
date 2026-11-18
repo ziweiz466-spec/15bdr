@@ -110,6 +110,8 @@ export function createCombat(config: CombatConfig): CombatState {
     bandId: config.bandId,
     characterIds: chars.map((char) => char.id),
     upgradedCardIds: [...(config.upgradedCardIds ?? [])],
+    cardIdBonus: { ...(config.cardIdBonus ?? {}) },
+
     enemyId: config.enemyId,
     turn: 1,
     phase: 'player',
@@ -178,7 +180,6 @@ export function createCombat(config: CombatConfig): CombatState {
     exhaustedThisTurn: 0,
     colorChangedThisTurn: 0,
     redCardFlatBonus: 0,
-    cardIdBonus: {},
     lastReward: null,
   };
 

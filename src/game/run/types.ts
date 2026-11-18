@@ -94,6 +94,8 @@ export interface RunState {
   uidSeq: number;
   /** 已强化过的卡牌 defId（同一 id 的所有副本视为已强化）。 */
   upgradedCardIds: string[];
+  /** 遗物带来的按卡牌定义永久固定分加成。 */
+  cardIdBonus?: Record<string, number>;
   /** 已获得遗物 id。 */
   relics: string[];
   /** 第一幕路线图。 */

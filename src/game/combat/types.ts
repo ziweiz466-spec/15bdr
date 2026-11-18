@@ -296,6 +296,7 @@ export interface CombatConfig {
   passiveOverrides?: Record<string, PassiveDef | PassiveDef[]>;
   relics?: string[];
   upgradedCardIds?: string[];
+  cardIdBonus?: Record<string, number>;
   drawPerTurn?: number;
   handLimit?: number;
   maxPlaysPerTurn?: number | null;
