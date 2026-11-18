@@ -206,15 +206,13 @@ function buildFront(entry: V2RosterEntry, affordable: boolean): HTMLElement {
     color.className = 'v2-color';
     color.textContent = COLOR_LABEL[entry.color];
     top.append(price, color);
+  } else if (entry.quality) {
+    const badge = document.createElement('span');
+    badge.className = 'v2-quality-badge';
+    badge.textContent = `${entry.quality} 费`;
+    top.append(badge);
   } else {
-    if (entry.quality) {
-      const badge = document.createElement('span');
-      badge.className = 'v2-quality-badge';
-      badge.textContent = `${entry.quality} 费`;
-      top.append(price, badge);
-    } else {
-      top.append(price);
-    }
+    top.append(price);
   }
 
   const crest = document.createElement('div');
