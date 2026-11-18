@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chestTierForRoll, createRun } from '../src/game/run/run';
+import { chestTierForRoll, chooseNode, createRun } from '../src/game/run/run';
 import { chooseEventOption, closeEvent } from '../src/game/run/events';
 import { generateMap } from '../src/game/run/map';
 import { content } from '../src/content';
@@ -93,11 +93,23 @@ describe('? 箱三形态', () => {
     expect(state.relics).toHaveLength(1);
   });
 
-  it('宝箱怪给 40 金与稀有遗物', () => {
-    const state = run();
-    enter(state, 'ev-chest-mimic');
-    expect(chooseEventOption(state, 'open').ok).toBe(true);
-    expect(state.gold).toBe(40);
-    expect(state.relics).toHaveLength(1);
+  it('宝箱怪会转成一场精英战', () => {
+    for (let seed = 1; seed <= 300; seed++) {
+      const state = createRun({ seed, bandId: 'b1' });
+      const chest = state.map[2]!.find((node) => node.kind === 'chest')!;
+      const start = state.map[1]!.find((node) => node.next.includes(chest.id));
+      if (!start) continue;
+      state.phase = 'map';
+      state.layer = 1;
+      state.nodeId = start.id;
+      expect(chooseNode(state, chest.id).ok).toBe(true);
+      if ((state.phase as string) === 'battle' && chest.chestMimic) {
+        expect(chest.kind).toBe('elite');
+        expect(chest.enemyId).toBeTruthy();
+        expect(state.combat?.enemyId).toBe(chest.enemyId);
+        return;
+      }
+    }
+    throw new Error('300 个种子内没有出现宝箱怪精英战');
   });
 });
