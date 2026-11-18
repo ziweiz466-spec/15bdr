@@ -158,7 +158,7 @@ function renderOffers(
   return section;
 }
 
-function renderOffer(
+export function renderOffer(
   entry: V2RosterEntry,
   affordable: boolean,
   onPick: (id: string, card: HTMLElement) => void,
@@ -213,6 +213,10 @@ function buildFront(entry: V2RosterEntry, affordable: boolean): HTMLElement {
   band.className = 'v2-offer-band';
   band.textContent = V2_BAND_NAMES[entry.band];
 
+  const roleText = document.createElement('p');
+  roleText.className = 'v2-offer-role';
+  roleText.textContent = entry.roleText ?? '';
+
   const keywords = document.createElement('div');
   keywords.className = 'v2-keywords';
   for (const keyword of entry.keywords) {
@@ -225,7 +229,9 @@ function buildFront(entry: V2RosterEntry, affordable: boolean): HTMLElement {
   hint.className = 'draft-pick-hint';
   hint.textContent = affordable ? '点击翻面' : '预算不足';
 
-  front.append(top, crest, hidden, band, keywords, hint);
+  front.append(top, crest, hidden, band);
+  if (entry.roleText) front.append(roleText);
+  front.append(keywords, hint);
   return front;
 }
 

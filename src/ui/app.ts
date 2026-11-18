@@ -10,7 +10,8 @@ import { createCardInstanceEl } from './components/card-instance';
 import { createStageMemberEl } from './components/stage-member';
 import { runCombatIntro } from './combat-intro';
 import { installAudioToggle, playCardSound, playClearSound, playBlockedSound, playSettleStep, playTickSound } from './audio';
-import { revealPick } from './v2-draft';
+import { renderOffer, revealPick } from './v2-draft';
+import { V2_ROSTER } from '../game/v2/roster';
 import type { V2Band, V2RosterEntry } from '../game/v2/roster';
 import { demoPresentation, isPresenting, playPresentation, takePresentation } from './presentation';
 import { createBattleTop, createScoreStrip } from './views/combat-view';
@@ -664,13 +665,16 @@ function v3RevealEntry(char: CharacterDef): V2RosterEntry {
       : char.attrs.yellow >= char.attrs.blue
         ? 'yellow'
         : 'blue';
+  const roleName = char.displayName === '琴吹紬' ? '琴吹䌷' : char.displayName;
+  const v2 = V2_ROSTER.find((entry) => entry.name === roleName);
   return {
     id: char.id,
     band: bandMap[char.bandId] ?? 'mygo',
     name: char.displayName,
     price: char.price,
     color,
-    keywords: [`基础 ${char.baseScore}`, `红${char.attrs.red}`, `黄${char.attrs.yellow}`, `蓝${char.attrs.blue}`],
+    keywords: v2?.keywords ?? [`基础 ${char.baseScore}`, `红${char.attrs.red}`, `黄${char.attrs.yellow}`, `蓝${char.attrs.blue}`],
+    roleText: undefined,
     baseScore: char.baseScore,
     passiveText: char.passive.text,
   };
@@ -680,6 +684,7 @@ function renderV3Setup(): void {
   let order: string[] = [];
   let round = 0;
   let busy = false;
+  let justAdded = -1;
   let draftSeed = Date.now() % 1000000;
   const all = content.characters.filter((char) => ['b5', 'b6', 'b7', 'b8'].includes(char.bandId));
   let offers: typeof all = [];
@@ -703,54 +708,69 @@ function renderV3Setup(): void {
 
   const draw = (): void => {
     root.innerHTML = '';
-    const screen = el('main', 'v3-setup');
+    const screen = el('main', 'v2-draft v3-draft');
     const budget = 15 - spent();
-    const head = el('header', 'v3-setup-head');
-    head.innerHTML = `<p class="eyebrow">V3 · 五轮盲选</p>
+    const arrivedSlot = justAdded;
+    justAdded = -1;
+    const head = el('header', 'v2-draft-header');
+    head.innerHTML = `<p class="v2-eyebrow">V3 · 五轮盲选</p>
       <h1>${order.length >= 5 ? '五轮完成' : `第 ${order.length + 1} / 5 轮`}</h1>
-      <p class="menu-sub">每轮 5 张暗牌，只公开价格与属性。点击一张即锁定为本轮成员；五人按点击顺序站 1–5 号位。余钱按 1 元 = 25 金币带入本局。</p>
+      <p class="v2-draft-meta">每轮 5 张暗牌，只公开价格与属性。点击一张即锁定为本轮成员；五人按点击顺序站 1–5 号位。余钱按 1 元 = 25 金币带入本局。</p>
       <div class="v3-budget"><span>预算 15</span><span>已用 ${spent()}</span><span>余钱 ${budget} → ${budget * 25} 金币</span><span>已选 ${order.length}/5</span></div>`;
     screen.append(head);
 
     if (order.length < 5) {
-      const grid = el('div', 'v3-candidates');
+      const section = el('section', 'v2-draft-section');
+      section.append(el('h2', '', '本轮候选'));
+      const grid = el('div', 'v2-offer-grid');
       for (const char of offers) {
-        const button = el('button', 'v3-candidate') as HTMLButtonElement;
-        button.type = 'button';
-        button.innerHTML = `<span class="v3-candidate-head"><strong>未知乐手</strong><b>${char.price} 元</b></span>
-          <span class="v3-candidate-meta">基础分 ??? · 红 ${char.attrs.red} / 黄 ${char.attrs.yellow} / 蓝 ${char.attrs.blue}</span>
-          <span class="v3-candidate-text">点击翻开并加入阵容</span>`;
-        button.addEventListener('click', () => {
+        const entry = v3RevealEntry(char);
+        const card = renderOffer(entry, true, (_id, source) => {
           if (busy || order.length >= 5) return;
           busy = true;
           const slotIndex = order.length;
           const commit = () => {
             order = [...order, char.id];
             round += 1;
+            justAdded = slotIndex;
             busy = false;
             if (order.length < 5) generate();
             draw();
           };
-          revealPick(button, v3RevealEntry(char), slotIndex, commit, '.v3-selected');
+          revealPick(source, entry, slotIndex, commit, '.v2-selected-slot');
         });
-        grid.append(button);
+        grid.append(card);
       }
-      screen.append(grid);
+      section.append(grid);
+      screen.append(section);
     } else {
-      screen.append(el('p', 'v3-draft-done', '五轮盲选完成。'));
+      const done = el('section', 'v2-draft-section');
+      done.append(el('p', 'v2-draft-note', '五轮盲选完成。'));
+      screen.append(done);
     }
 
-    const selectedRow = el('div', 'v3-selected-row');
+    const selectedSection = el('section', 'v2-draft-section');
+    selectedSection.append(el('h2', '', `已选 ${order.length} / 5`));
+    const selectedRow = el('div', 'v2-selected-row');
     for (let i = 0; i < 5; i += 1) {
       const char = all.find((item) => item.id === order[i]);
-      const slot = el('div', `v3-selected${char ? ' is-filled' : ''}`);
-      slot.dataset.slot = String(i);
-      slot.innerHTML = char
-        ? `<span class="v3-selected-slot">${i + 1} 号位</span><strong>${char.displayName}</strong><span>${char.price} 元 · 基础 ${char.baseScore}</span><p>${char.passive.text}</p>`
-        : `<span class="v3-selected-slot">${i + 1} 号位</span><span>空位</span>`;
-      selectedRow.append(slot);
+      if (char) {
+        const entry = v3RevealEntry(char);
+        const card = el('article', `v2-selected is-${entry.color}${arrivedSlot === i ? ' is-arrived' : ''}`);
+        card.dataset.slot = String(i);
+        card.innerHTML = `<strong>${char.displayName}</strong>
+          <span>${char.price} 元 · 基础 ${char.baseScore}</span>
+          <p class="v2-selected-keywords">${char.passive.text}</p>`;
+        selectedRow.append(card);
+      } else {
+        const slot = el('article', 'v2-selected-slot');
+        slot.dataset.slot = String(i);
+        slot.append(el('span', '', `空位 ${i + 1}`));
+        selectedRow.append(slot);
+      }
     }
-    screen.append(selectedRow);
+    selectedSection.append(selectedRow);
+    screen.append(selectedSection);
 
     const actions = el('div', 'v3-setup-actions');
     const back = el('button', 'secondary', '返回主菜单') as HTMLButtonElement;

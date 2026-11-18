@@ -2721,6 +2721,7 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 .v2-color { font-size: 11px; color: #aab4c4; }
 .v2-hidden-name { margin: 4px 0 0; font-size: 24px; font-weight: 700; letter-spacing: .08em; color: #7d899b; }
 .v2-offer-band { margin: 0; font-size: 12px; color: #b8c2d1; }
+.v2-offer-role { margin: 2px 0 0; font-size: 13px; font-weight: 600; color: #d9e1ec; }
 .v2-keywords { display: flex; flex-wrap: wrap; gap: 5px; margin: 0; padding: 0; list-style: none; }
 .v2-keywords li { padding: 2px 7px; border-radius: 999px; background: #1d2633; color: #b9c5d6; font-size: 11px; }
 .v2-btn {
@@ -2996,6 +2997,9 @@ button.exp-row { width: 100%; text-align: left; cursor: pointer; }
 .v3-selected strong { font-size: 16px; }
 .v3-selected p { margin: 2px 0 0; color: var(--text-dim); font-size: 11px; line-height: 1.45; }
 .v3-setup-actions { display: flex; gap: 12px; justify-content: flex-end; }
+.v3-draft .v3-setup-actions { max-width: 1080px; margin: 0 auto; }
+.v3-draft .v2-selected { min-height: 98px; }
+.v3-draft .v2-selected p { margin: 2px 0 0; font-size: 11px; line-height: 1.45; color: #c9d3e2; }
 .v3-prelude { max-width: 1000px; margin: 0 auto; padding: 48px 28px 64px; display: flex; flex-direction: column; gap: 18px; }
 .v3-prelude-list { display: flex; flex-direction: column; gap: 8px; }
 .v3-prelude-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 10px; background: rgba(20,24,38,.9); }

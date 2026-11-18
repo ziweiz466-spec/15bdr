@@ -22,6 +22,8 @@ export interface V2RosterEntry {
   baseScore?: number;
   /** V3 复用同一张翻牌时的 LV1 被动文案。 */
   passiveText?: string;
+  /** V3 复用同一张翻牌时的定位行。 */
+  roleText?: string;
 }
 
 export const V2_BAND_NAMES: Record<V2Band, string> = {

@@ -899,20 +899,20 @@ try {
   await debugPage.emulateMedia({ reducedMotion: 'no-preference' });
   await debugPage.goto(URL + '?debug=1', { waitUntil: 'networkidle' });
   await debugPage.locator('[data-action="v3"]').click();
-  check((await debugPage.locator('.v3-candidate').count()) === 5, 'V3 每轮应展示 5 张暗牌');
+  check((await debugPage.locator('.v2-offer-grid .draft-card-container').count()) === 5, 'V3 每轮应展示 5 张暗牌');
   await debugPage.screenshot({ path: 'artifacts/ui-v3-draft-offer.png' });
   for (let i = 0; i < 5; i += 1) {
-    await debugPage.locator('.v3-candidate').first().click();
+    await debugPage.locator('.v2-offer-grid .draft-card-container').first().click();
     if (i === 0) {
       await debugPage.waitForTimeout(620);
       await debugPage.screenshot({ path: 'artifacts/ui-v3-draft-reveal.png' });
     }
     await debugPage.waitForFunction(
-      (n) => document.querySelectorAll('.v3-selected.is-filled').length === n,
+      (n) => document.querySelectorAll('.v2-selected').length === n,
       i + 1,
     );
   }
-  check((await debugPage.locator('.v3-selected.is-filled').count()) === 5, 'V3 五轮盲选应锁定 5 人');
+  check((await debugPage.locator('.v2-selected').count()) === 5, 'V3 五轮盲选应锁定 5 人');
   await debugPage.screenshot({ path: 'artifacts/ui-v3-draft.png' });
   await debugPage.getByRole('button', { name: '开始演出' }).click();
   await debugPage.getByRole('button', { name: '进入路线图' }).click();
