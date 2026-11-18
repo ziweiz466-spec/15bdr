@@ -3656,6 +3656,22 @@ body.burst-screen .battle-app { animation: burst-shake .06s linear 2; }
 @media (max-height: 760px) {
   .battle-app .battle-bottom.combat-bottom-bar { min-height: 190px; }
   .stage-tooltip { width: 268px; font-size: 10px; }
+  .battle-app.combat-scene-layout {
+    grid-template-rows: auto auto minmax(186px, 1fr) auto;
+    gap: 6px;
+    padding: 8px 14px 10px;
+  }
+  .battle-app.combat-scene-layout > .band-stage-dock.stage {
+    height: 196px;
+    min-height: 196px;
+    padding-top: 8px;
+  }
+  .battle-app.combat-scene-layout .stage-seat { height: 178px; }
+  .battle-app.combat-scene-layout .member-portrait { height: 92px; margin-top: 18px; }
+  .battle-app.combat-scene-layout > .combat-bottom-bar { min-height: 158px; }
+  .battle-app.combat-scene-layout > .backstage-zone { height: 186px; min-height: 186px; }
+  .battle-app.combat-scene-layout .battle-side { max-height: 186px; overflow: auto; }
+  .battle-app.combat-scene-layout .hand { height: 150px; min-height: 150px; }
 }
 
 .member-portrait { animation: member-bob 2.4s ease-in-out infinite; }
@@ -3696,12 +3712,12 @@ body.burst-screen .battle-app { animation: burst-shake .06s linear 2; }
 .battle-app.combat-scene-layout > .scoreboard .score-strip { max-width: 980px; width: 100%; }
 .battle-app.combat-scene-layout > .stage { grid-area: stage; min-width: 0; }
 .battle-app.combat-scene-layout > .backstage-zone { grid-area: backstage; min-width: 0; min-height: 248px; overflow: auto; }
-.battle-side { grid-area: side; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
-.battle-side .battle-top { display: flex; flex-direction: column; gap: 8px; }
+.battle-side { grid-area: side; min-width: 0; display: flex; flex-direction: column; gap: 8px; align-self: start; }
+.battle-side .battle-top { display: flex; flex-direction: column; gap: 8px; height: auto; }
 .battle-side .enemy-box, .battle-side .progress-box { padding: 10px 12px; border-radius: 10px; }
 .battle-side .enemy-title h2 { font-size: 17px; }
 .battle-side .enemy-text { max-height: 150px; overflow: auto; }
-.battle-side .progress-box { font-size: 11px; }
+.battle-side .progress-box { font-size: 11px; min-height: 0; }
 .battle-app.combat-scene-layout > .combat-bottom-bar {
   grid-area: bottom;
   grid-template-columns: 120px minmax(0, 1fr) 142px;
