@@ -3,63 +3,348 @@
     "id": "relic-red-pick",
     "name": "红色拨片",
     "rarity": "common",
-    "effects": [{ "kind": "score", "amount": 3, "trigger": "firstRedCard" }],
-    "text": "每回合首次打出红色卡牌时，本次演奏 +3 固定分数。"
+    "effects": [
+      {
+        "kind": "score",
+        "amount": 3,
+        "trigger": "firstRedCard"
+      }
+    ],
+    "text": "每回合首次打出红色卡牌时，本次演奏 +3 固定分数。",
+    "legacy": true
   },
   {
     "id": "relic-yellow-metronome",
     "name": "黄色节拍器",
     "rarity": "common",
-    "effects": [{ "kind": "baseMult", "amount": 0.1, "trigger": "firstMultiplierGain" }],
-    "text": "每回合首次获得倍率提升时，基础倍率额外 +0.1。"
+    "effects": [
+      {
+        "kind": "baseMult",
+        "amount": 0.1,
+        "trigger": "firstMultiplierGain"
+      }
+    ],
+    "text": "每回合首次获得倍率提升时，基础倍率额外 +0.1。",
+    "legacy": true
   },
   {
     "id": "relic-blue-earphone",
     "name": "蓝色耳返",
     "rarity": "common",
-    "effects": [{ "kind": "draw", "count": 1, "trigger": "firstDraw" }],
-    "text": "每回合首次抽牌时，额外抽 1 张。"
+    "effects": [
+      {
+        "kind": "draw",
+        "count": 1,
+        "trigger": "firstDraw"
+      }
+    ],
+    "text": "每回合首次抽牌时，额外抽 1 张。",
+    "legacy": true
   },
   {
     "id": "relic-spare-stand",
     "name": "备用谱架",
     "rarity": "common",
-    "effects": [{ "kind": "backstageCap", "amount": 2 }],
-    "text": "后台上限 +2。"
+    "effects": [
+      {
+        "kind": "backstageCap",
+        "amount": 2
+      }
+    ],
+    "text": "后台上限 +2。",
+    "legacy": true
   },
   {
     "id": "relic-stage-light",
     "name": "舞台灯光",
     "rarity": "common",
-    "effects": [{ "kind": "baseMult", "amount": 0.1, "trigger": "battleStart" }],
-    "text": "每场战斗开始时，本场基础倍率 +0.1。"
+    "effects": [
+      {
+        "kind": "baseMult",
+        "amount": 0.1,
+        "trigger": "battleStart"
+      }
+    ],
+    "text": "每场战斗开始时，本场基础倍率 +0.1。",
+    "legacy": true
   },
   {
     "id": "relic-badge",
     "name": "纪念徽章",
     "rarity": "common",
-    "effects": [{ "kind": "goldOnWin", "amount": 5 }],
-    "text": "每场战斗胜利额外获得 5 金币。"
+    "effects": [
+      {
+        "kind": "goldOnWin",
+        "amount": 5
+      }
+    ],
+    "text": "每场战斗胜利额外获得 5 金币。",
+    "legacy": true
   },
   {
     "id": "relic-tuner",
     "name": "精准调音器",
     "rarity": "common",
-    "effects": [{ "kind": "score", "amount": 4, "trigger": "firstYellowCard" }],
-    "text": "每回合第一次打出黄色卡牌时，本次演奏 +4 固定分数。"
+    "effects": [
+      {
+        "kind": "score",
+        "amount": 4,
+        "trigger": "firstYellowCard"
+      }
+    ],
+    "text": "每回合第一次打出黄色卡牌时，本次演奏 +4 固定分数。",
+    "legacy": true
   },
   {
     "id": "relic-spare-string",
     "name": "备用琴弦",
     "rarity": "common",
-    "effects": [{ "kind": "score", "amount": 5, "trigger": "firstBackstageLeave" }],
-    "text": "每回合首次有卡牌从后台离开时，本次演奏 +5 固定分数。"
+    "effects": [
+      {
+        "kind": "score",
+        "amount": 5,
+        "trigger": "firstBackstageLeave"
+      }
+    ],
+    "text": "每回合首次有卡牌从后台离开时，本次演奏 +5 固定分数。",
+    "legacy": true
   },
   {
     "id": "relic-manual",
     "name": "演出手册",
     "rarity": "common",
-    "effects": [{ "kind": "draw", "count": 1, "trigger": "battleStart" }],
-    "text": "每场战斗开始时额外抽 1 张。"
+    "effects": [
+      {
+        "kind": "draw",
+        "count": 1,
+        "trigger": "battleStart"
+      }
+    ],
+    "text": "每场战斗开始时额外抽 1 张。",
+    "legacy": true
+  },
+  {
+    "id": "relic-old-pick",
+    "name": "旧拨片",
+    "rarity": "common",
+    "effects": [],
+    "text": "战斗开始时获得 2 层【气势】。",
+    "active": false
+  },
+  {
+    "id": "relic-tuner-fork",
+    "name": "调音器",
+    "rarity": "common",
+    "effects": [],
+    "text": "每场战斗首回合额外抽 1 张牌。",
+    "active": false
+  },
+  {
+    "id": "relic-blank-score",
+    "name": "空白乐谱",
+    "rarity": "common",
+    "effects": [],
+    "text": "战斗开始时，将抽牌堆顶 1 张牌放入后台顶。",
+    "active": false
+  },
+  {
+    "id": "relic-bandage",
+    "name": "创可贴",
+    "rarity": "common",
+    "effects": [],
+    "text": "每回合首次弃牌后，本次演奏 +8 固定分。",
+    "active": false
+  },
+  {
+    "id": "relic-citrus",
+    "name": "小柚子",
+    "rarity": "common",
+    "effects": [],
+    "text": "每回合打出的第 1 张牌 +6 固定分。",
+    "active": false
+  },
+  {
+    "id": "relic-horseshoe",
+    "name": "马蹄铁",
+    "rarity": "common",
+    "effects": [],
+    "text": "每回合打出第 4 张牌时，抽 1 张牌。",
+    "active": false
+  },
+  {
+    "id": "relic-piggy-bank",
+    "name": "储钱罐",
+    "rarity": "common",
+    "effects": [],
+    "text": "战斗胜利时额外获得 10 金币。",
+    "active": false
+  },
+  {
+    "id": "relic-new-strings",
+    "name": "新琴弦",
+    "rarity": "common",
+    "effects": [],
+    "text": "拾取时选择 1 张红色牌，永久 +6 固定分。",
+    "active": false
+  },
+  {
+    "id": "relic-arm-guard",
+    "name": "铁臂铠",
+    "rarity": "uncommon",
+    "effects": [],
+    "text": "每回合首次切换牌颜色后，基础倍率 +0.15。",
+    "active": false
+  },
+  {
+    "id": "relic-lucky-bell",
+    "name": "招财铃",
+    "rarity": "uncommon",
+    "effects": [],
+    "text": "每弃置 3 张牌，抽 1 张牌。",
+    "active": false
+  },
+  {
+    "id": "relic-cake-fork",
+    "name": "蛋糕叉",
+    "rarity": "uncommon",
+    "effects": [],
+    "text": "回合结束时，每张保留牌使 3 号位基础分为本场 +1。",
+    "active": false
+  },
+  {
+    "id": "relic-can-tab",
+    "name": "易拉环",
+    "rarity": "uncommon",
+    "effects": [],
+    "text": "每消耗 1 张牌，本次演奏基础倍率 +0.1。",
+    "active": false
+  },
+  {
+    "id": "relic-snow-leopard",
+    "name": "雪豹皮",
+    "rarity": "uncommon",
+    "effects": [],
+    "text": "每将 1 张牌放入后台底，该牌本场 +6 固定分。",
+    "active": false
+  },
+  {
+    "id": "relic-cork",
+    "name": "酒瓶塞",
+    "rarity": "uncommon",
+    "effects": [],
+    "text": "每次洗牌时，全队基础分本场 +2。",
+    "active": false
+  },
+  {
+    "id": "relic-sticky-note",
+    "name": "便签条",
+    "rarity": "uncommon",
+    "effects": [],
+    "text": "弃牌堆顶的牌每次结算时 +8 固定分。",
+    "active": false
+  },
+  {
+    "id": "relic-member-card",
+    "name": "会员卡",
+    "rarity": "uncommon",
+    "effects": [],
+    "text": "商店所有商品 7 折。",
+    "active": false
+  },
+  {
+    "id": "relic-monitor-headphones",
+    "name": "监听耳机",
+    "rarity": "uncommon",
+    "effects": [],
+    "text": "从后台取回 1 张牌时，抽 1 张牌。",
+    "active": false
+  },
+  {
+    "id": "relic-old-case",
+    "name": "旧琴盒",
+    "rarity": "uncommon",
+    "effects": [],
+    "text": "拾取时从卡组移除 1 张牌。",
+    "active": false
+  },
+  {
+    "id": "relic-mango-box",
+    "name": "芒果箱",
+    "rarity": "rare",
+    "effects": [],
+    "text": "后台容量 +1；结算时每有 1 张红牌在后台，本次演奏 +2 固定分。",
+    "active": false
+  },
+  {
+    "id": "relic-spider-lily",
+    "name": "彼岸花",
+    "rarity": "rare",
+    "effects": [],
+    "text": "若本回合弃空后台且弃牌数不少于 2，获得 1 个独立 ×1.5 倍率。",
+    "active": false
+  },
+  {
+    "id": "relic-broken-string",
+    "name": "断琴弦",
+    "rarity": "rare",
+    "effects": [],
+    "text": "每回合打空手牌的最后 1 张牌额外触发 1 次结算。",
+    "active": false
+  },
+  {
+    "id": "relic-tokyo-brooch",
+    "name": "东京胸针",
+    "rarity": "rare",
+    "effects": [],
+    "text": "3 号位基础分 ×2；1/5 号位基础分 -2。",
+    "active": false
+  },
+  {
+    "id": "relic-gita-pick",
+    "name": "吉太拨片",
+    "rarity": "rare",
+    "effects": [],
+    "text": "每场战斗打出的第 1 张牌视为【全色】。",
+    "active": false
+  },
+  {
+    "id": "relic-scorebook",
+    "name": "记谱本",
+    "rarity": "rare",
+    "effects": [],
+    "text": "战斗胜利后，随机 1 张红色牌永久 +4 固定分。",
+    "active": false
+  },
+  {
+    "id": "relic-mask",
+    "name": "假面",
+    "rarity": "legendary",
+    "effects": [],
+    "text": "每回合额外抽 2 张牌；本回合首张牌不得分且不提供倍率。",
+    "active": false
+  },
+  {
+    "id": "relic-baton",
+    "name": "指挥棒",
+    "rarity": "legendary",
+    "effects": [],
+    "text": "5 号位基础分永久 +20；战斗中该角色不可拖动。",
+    "active": false
+  },
+  {
+    "id": "relic-loudspeaker",
+    "name": "大喇叭",
+    "rarity": "legendary",
+    "effects": [],
+    "text": "所有牌 +8 固定分；回合结束时清空保留牌且本回合不可保留。",
+    "active": false
+  },
+  {
+    "id": "relic-v50-receipt",
+    "name": "V50小票",
+    "rarity": "legendary",
+    "effects": [],
+    "text": "每回合开始时 -15 基础分；回合结束时获得 1 个独立 ×1.5 倍率。",
+    "active": false
   }
 ]

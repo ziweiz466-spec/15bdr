@@ -202,7 +202,9 @@ export function settleBattle(run: RunState): void {
 
 function rollRelic(run: RunState): string | null {
   const owned = new Set(run.relics);
-  const pool = content.relics.filter((relic) => !owned.has(relic.id));
+  const pool = content.relics.filter(
+    (relic) => relic.active !== false && !owned.has(relic.id),
+  );
   if (pool.length === 0) return null;
   const rng = streamRng(run, 'relic');
   return rng.pick(pool).id;

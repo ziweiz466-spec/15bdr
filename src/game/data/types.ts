@@ -375,6 +375,10 @@ export type RelicDef = {
   rarity: Rarity;
   effects: RelicEffect[];
   text: string;
+  /** 旧测试遗物：保留给引擎单测，不进入随机掉落池。 */
+  legacy?: boolean;
+  /** 未完成机制的遗物暂不进入随机池。 */
+  active?: boolean;
 };
 
 /** 事件选项效果：数据只声明结果，由 `src/game/run/events.ts` 执行。 */

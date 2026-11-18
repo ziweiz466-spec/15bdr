@@ -160,9 +160,9 @@ describe('第一幕内容规模', () => {
     expect(reward.every((card) => card.text.trim().length > 0)).toBe(true);
   });
 
-  it('遗物池为 9 件且 id 唯一', () => {
-    expect(content.relics).toHaveLength(9);
-    expect(new Set(content.relics.map((relic) => relic.id)).size).toBe(9);
+  it('遗物池含 28 件新遗物与 9 件旧测试遗物，id 唯一', () => {
+    expect(content.relics).toHaveLength(37);
+    expect(new Set(content.relics.map((relic) => relic.id)).size).toBe(37);
   });
 });
 
