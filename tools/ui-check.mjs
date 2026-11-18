@@ -403,6 +403,10 @@ try {
   }
   await lossPage.locator('.result-screen').waitFor();
   check((await lossPage.locator('.result-screen').innerText()).includes('演出失败'), '空过六回合应失败');
+  check(
+    (await lossPage.evaluate(() => localStorage.getItem('fifteen-yuan-band.run.v1'))) === null,
+    '失败结算后应清除存档',
+  );
   await mkdir('artifacts', { recursive: true });
   await lossPage.screenshot({ path: 'artifacts/ui-failure.png' });
 
