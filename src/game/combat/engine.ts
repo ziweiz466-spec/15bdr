@@ -249,6 +249,23 @@ function applyRelicBattleStart(state: CombatState): void {
     insertNormal(state, top, 'top');
     log(state, '空白乐谱：开演将牌库顶 1 张放上后台顶。');
   }
+  if (state.relics.includes('relic-gita-pick')) {
+    state.nextAllColor = true;
+    log(state, '吉太拨片：本场第 1 张牌视为全色。');
+  }
+  if (state.relics.includes('relic-tokyo-brooch')) {
+    const roster = combatCharacters(state);
+    for (const index of [0, 4]) {
+      const member = roster[index];
+      if (member) state.heroBonus[member.id] = (state.heroBonus[member.id] ?? 0) - 2;
+    }
+    const center = roster[2];
+    if (center) {
+      state.heroBonus[center.id] =
+        (state.heroBonus[center.id] ?? 0) + center.baseScore;
+    }
+    log(state, '东京胸针：3 号位基础分 ×2，1/5 号位基础分 -2。');
+  }
   for (const relicId of state.relics) {
     const relic = getRelic(relicId);
     if (!relic) continue;
@@ -485,6 +502,9 @@ function insertNormal(state: CombatState, card: CardInstance, position: 'top' | 
   if (position === 'bottom') {
     const index = normalStart(state);
     state.backstage.splice(index < 0 ? state.backstage.length : index, 0, card);
+    if (state.relics.includes('relic-snow-leopard')) {
+      addCardModifier(state, card, 6, 'relic', '雪豹皮');
+    }
   } else {
     state.backstage.push(card);
   }
@@ -521,6 +541,7 @@ function releaseOne(
   } else if (to === 'hand') {
     log(state, `从后台顶将「${def.name}」加入手牌。`);
     state.hand.push(card);
+    if (state.relics.includes('relic-monitor-headphones')) drawCards(state, 1);
   } else if (to === 'exhaust') {
     log(state, `将「${def.name}」移入消耗区。`);
     state.exhaust.push(card);

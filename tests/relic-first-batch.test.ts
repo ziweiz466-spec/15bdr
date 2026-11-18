@@ -153,6 +153,21 @@ describe('首批遗物机制', () => {
     expect(state.lastBreakdown?.multipliers).toContain(1.5);
   });
 
+  it('吉太拨片首张牌视为全色', () => {
+    const state = make(['relic-gita-pick']);
+    expect(state.nextAllColor).toBe(true);
+    playCard(state, state.hand[0]!.uid);
+    expect(state.nextAllColor).toBe(false);
+  });
+
+  it('东京胸针 3 号位加基础分，1/5 号位 -2', () => {
+    const state = make(['relic-tokyo-brooch']);
+    const ids = state.characterIds;
+    expect(state.heroBonus?.[ids[2]!] ?? 0).toBeGreaterThan(0);
+    expect(state.heroBonus?.[ids[0]!] ?? 0).toBe(-2);
+    expect(state.heroBonus?.[ids[4]!] ?? 0).toBe(-2);
+  });
+
   it('芒果箱后台每张红牌结算 +2 固定分', () => {
     const cards = [...deck('card-basic-invest', 2), ...deck('card-basic-play', 8)];
     const base = make([], cards);

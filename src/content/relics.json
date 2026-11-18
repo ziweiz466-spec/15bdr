@@ -225,7 +225,7 @@
     "rarity": "uncommon",
     "effects": [],
     "text": "每将 1 张牌放入后台底，该牌本场 +6 固定分。",
-    "active": false
+    "active": true
   },
   {
     "id": "relic-cork",
@@ -257,7 +257,7 @@
     "rarity": "uncommon",
     "effects": [],
     "text": "从后台取回 1 张牌时，抽 1 张牌。",
-    "active": false
+    "active": true
   },
   {
     "id": "relic-old-case",
@@ -297,7 +297,7 @@
     "rarity": "rare",
     "effects": [],
     "text": "3 号位基础分 ×2；1/5 号位基础分 -2。",
-    "active": false
+    "active": true
   },
   {
     "id": "relic-gita-pick",
@@ -305,7 +305,7 @@
     "rarity": "rare",
     "effects": [],
     "text": "每场战斗打出的第 1 张牌视为【全色】。",
-    "active": false
+    "active": true
   },
   {
     "id": "relic-scorebook",
