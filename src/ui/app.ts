@@ -9,7 +9,7 @@ import { combatCardView, deckCardView, fixedScoreOf, pendingScore } from '../gam
 import { createCardInstanceEl } from './components/card-instance';
 import { createStageMemberEl } from './components/stage-member';
 import { runCombatIntro } from './combat-intro';
-import { installAudioToggle, playCardSound, playClearSound, playBlockedSound, playSettleStep, playTickSound } from './audio';
+import { isMuted, playCardSound, playClearSound, playBlockedSound, playSettleStep, playTickSound, setMuted } from './audio';
 import { renderOffer, revealPick } from './v2-draft';
 import { coverTagsFor, draftMetaForName, qualityForPrice } from '../game/draft/draft-tags';
 import { planAutoDraft } from '../game/draft/team';
@@ -274,7 +274,6 @@ export function mountApp(container: HTMLElement): void {
     }
   });
   renderMenu();
-  installAudioToggle();
   const scene = new URLSearchParams(window.location.search).get('scene');
   if (scene === 'levelup') {
     run = createRun({ seed: 6, bandId: 'b5', characterIds: fillDraftWithBand('b5') });
@@ -613,7 +612,7 @@ function readAnimSpeed(): AnimSpeed {
 
 let animSpeed: AnimSpeed = readAnimSpeed();
 
-function renderSettings(fromRun: boolean): void {
+function renderSettings(fromRun: boolean, fromBattle = false): void {
   root.innerHTML = '';
   const wrap = el('main', 'menu-screen settings-screen');
   wrap.innerHTML = `
@@ -628,6 +627,10 @@ function renderSettings(fromRun: boolean): void {
               `<button type="button" data-speed="${speed}" class="${speed === animSpeed ? 'active' : ''}">${ANIM_SPEED_LABEL[speed]}</button>`,
           )
           .join('')}</div>
+      </div>
+      <div class="settings-row">
+        <div><strong>音效</strong><p>出牌、结算与清场提示音。关闭后不会影响游戏规则。</p></div>
+        <button type="button" class="secondary" data-action="audio">${isMuted() ? '已静音' : '开启'}</button>
       </div>
       <div class="settings-row">
         <div><strong>本局存档</strong><p>${fromRun ? '当前进度已自动保存。清除后无法恢复。' : '没有进行中的演出时无需清除。'}</p></div>
@@ -645,13 +648,18 @@ function renderSettings(fromRun: boolean): void {
       renderSettings(fromRun);
     });
   }
+  wrap.querySelector<HTMLButtonElement>('[data-action="audio"]')?.addEventListener('click', () => {
+    setMuted(!isMuted());
+    renderSettings(fromRun, fromBattle);
+  });
   wrap.querySelector<HTMLButtonElement>('[data-action="clear"]')?.addEventListener('click', () => {
     clearRun(storage);
     toast('存档已清除');
-    renderSettings(fromRun);
+    renderSettings(fromRun, fromBattle);
   });
   wrap.querySelector<HTMLButtonElement>('[data-action="back"]')?.addEventListener('click', () => {
-    if (fromRun && run) renderMap();
+    if (fromBattle && combat) renderBattle();
+    else if (fromRun && run) renderMap();
     else renderMenu();
   });
   root.append(wrap);
@@ -2396,6 +2404,37 @@ function renderBattle(): void {
     }
   }
 
+  // 顶部资源条：遗物、进度、金币、地图/卡组/设置
+  const hud = el('header', 'battle-hud');
+  const hudRelics = el('div', 'hud-relics');
+  hudRelics.append(relicBar);
+  const hudMeta = el('div', 'hud-meta');
+  hudMeta.innerHTML = `
+    <span class="hud-chip"><em>层数</em><b>${run?.layer ?? 0}/${run?.map.length ?? 1}</b></span>
+    <span class="hud-chip"><em>金币</em><b>${run?.gold ?? 0}</b></span>
+  `;
+  const hudActions = el('div', 'hud-actions');
+  const mapButton = el('button', 'secondary icon-button', '地图') as HTMLButtonElement;
+  mapButton.type = 'button';
+  mapButton.dataset.action = 'map';
+  mapButton.addEventListener('click', () => toast('战斗结束后可查看地图'));
+  const deckButton = el('button', 'secondary icon-button', '卡组') as HTMLButtonElement;
+  deckButton.type = 'button';
+  deckButton.dataset.action = 'deck';
+  deckButton.addEventListener('click', () => {
+    if (run) openDeckModal(run);
+  });
+  const settingsButton = el('button', 'secondary icon-button', '设置') as HTMLButtonElement;
+  settingsButton.type = 'button';
+  settingsButton.dataset.action = 'settings';
+  settingsButton.addEventListener('click', () => renderSettings(true, true));
+  hudActions.append(mapButton, deckButton, settingsButton);
+  hud.append(hudRelics, hudMeta, hudActions);
+
+  // 右侧：敌方限制、目标分与回合数
+  const side = el('aside', 'battle-side');
+  side.append(top);
+
   // 记分板
   const board = el('section', 'scoreboard scoreboard-dock');
   const pool = state.scoreCard + state.scorePassive - state.scorePenalty;
@@ -2761,25 +2800,15 @@ function renderBattle(): void {
   exhaustButton.addEventListener('click', () => openPiles(state, 'exhaust'));
   piles.append(discardButton, exhaustButton);
   const drawDock = el('div', 'draw-dock');
-  drawDock.append(drawButton);
-  const seedNote = el('p', 'seed-note', `种子 ${state.seed}`);
   const logButton = el('button', 'secondary small log-btn', '战斗记录') as HTMLButtonElement;
   logButton.type = 'button';
   logButton.addEventListener('click', () => openLog(state));
-  const deckButton = el('button', 'secondary small log-btn', '查看卡组') as HTMLButtonElement;
-  deckButton.type = 'button';
-  deckButton.addEventListener('click', () => {
-    if (run) openDeckModal(run);
-  });
-  const rulesButton = el('button', 'secondary small log-btn', '规则') as HTMLButtonElement;
-  rulesButton.type = 'button';
-  rulesButton.addEventListener('click', openRules);
-  piles.append(seedNote, deckButton, logButton, rulesButton);
+  drawDock.append(drawButton, logButton);
 
-  bottom.append(backstage, drawDock, handZone, piles);
+  bottom.append(drawDock, handZone, piles);
   const resolutionZone = el('div', 'play-resolution-zone');
   resolutionZone.id = 'play-resolution-zone';
-  app.append(top, relicBar, board, stage, resolutionZone, bottom);
+  app.append(hud, board, stage, side, backstage, resolutionZone, bottom);
   app.querySelector<HTMLElement>('.play-row .primary')?.setAttribute('id', 'btn-play-card');
   app.querySelector<HTMLElement>('.play-row .secondary')?.setAttribute('id', 'btn-end-turn');
   root.append(app);

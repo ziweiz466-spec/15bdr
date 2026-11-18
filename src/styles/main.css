@@ -3659,3 +3659,79 @@ body.burst-screen .battle-app { animation: burst-shake .06s linear 2; }
 }
 
 .member-portrait { animation: member-bob 2.4s ease-in-out infinite; }
+/* 战斗目标布局：HUD + 中央舞台 + 右侧敌情 + 底部操作 */
+.battle-app.combat-scene-layout {
+  grid-template-columns: 220px minmax(0, 1fr) 300px;
+  grid-template-rows: auto auto minmax(248px, 1fr) auto;
+  grid-template-areas:
+    "hud hud hud"
+    "board board board"
+    "backstage stage side"
+    "bottom bottom bottom";
+  align-items: stretch;
+}
+.battle-hud {
+  grid-area: hud;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(24, 31, 44, .95), rgba(15, 20, 29, .95));
+}
+.hud-relics { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; }
+.hud-relics .relic-bar, .hud-relics .relic-bar.relic-strip {
+  display: flex; flex-wrap: nowrap; gap: 6px; margin: 0; min-width: 0; overflow-x: auto; padding: 0;
+}
+.hud-relics .relic-chip { flex: 0 0 auto; }
+.hud-meta { display: flex; gap: 8px; flex: 0 0 auto; }
+.hud-chip { display: inline-flex; align-items: baseline; gap: 5px; padding: 5px 9px; border: 1px solid rgba(255,255,255,.08); border-radius: 8px; background: rgba(0,0,0,.18); white-space: nowrap; }
+.hud-chip em { font-style: normal; font-size: 10px; color: #8fa0b9; }
+.hud-chip b { color: #f0cd7c; font-size: 13px; }
+.hud-actions { display: flex; gap: 6px; flex: 0 0 auto; }
+.icon-button { min-width: 0; padding: 6px 10px; font-size: 12px; }
+.battle-app.combat-scene-layout > .scoreboard { grid-area: board; display: flex; justify-content: center; }
+.battle-app.combat-scene-layout > .scoreboard .score-strip { max-width: 980px; width: 100%; }
+.battle-app.combat-scene-layout > .stage { grid-area: stage; min-width: 0; }
+.battle-app.combat-scene-layout > .backstage-zone { grid-area: backstage; min-width: 0; min-height: 248px; overflow: auto; }
+.battle-side { grid-area: side; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.battle-side .battle-top { display: flex; flex-direction: column; gap: 8px; }
+.battle-side .enemy-box, .battle-side .progress-box { padding: 10px 12px; border-radius: 10px; }
+.battle-side .enemy-title h2 { font-size: 17px; }
+.battle-side .enemy-text { max-height: 150px; overflow: auto; }
+.battle-side .progress-box { font-size: 11px; }
+.battle-app.combat-scene-layout > .combat-bottom-bar {
+  grid-area: bottom;
+  grid-template-columns: 120px minmax(0, 1fr) 142px;
+  min-height: 214px;
+}
+.battle-app.combat-scene-layout .play-resolution-zone {
+  position: fixed;
+  inset: 0;
+  height: auto;
+  pointer-events: none;
+  z-index: 30;
+}
+.battle-app.combat-scene-layout .resolution-layer.slotted {
+  position: fixed;
+  inset: 0;
+  height: auto;
+}
+.battle-app.combat-scene-layout .resolution-layer.slotted .resolution-focus {
+  bottom: 318px;
+}
+.battle-app.combat-scene-layout .play-row .primary { display: none !important; }
+.battle-app.combat-scene-layout .play-row .secondary {
+  min-width: 190px;
+  min-height: 54px;
+  font-size: 16px;
+  font-weight: 700;
+  border-radius: 12px;
+}
+@media (max-width: 1200px) {
+  .battle-app.combat-scene-layout { grid-template-columns: 180px minmax(0, 1fr) 254px; }
+  .battle-hud { gap: 7px; padding: 6px 8px; }
+  .hud-chip { padding: 4px 6px; }
+}

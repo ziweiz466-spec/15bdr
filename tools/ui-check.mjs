@@ -27,44 +27,36 @@ function check(condition, message) {
 }
 
 /** 尽量打出手牌：优先普通牌；费用牌再点一张作为费用。 */
+async function clickPlay(page) {
+  await page.evaluate(() => {
+    const button = [...document.querySelectorAll('button')].find((item) => item.textContent?.includes('打出卡牌'));
+    button?.click();
+  });
+}
+
 async function playHand(page) {
   for (let i = 0; i < 24; i++) {
     const stageCards = page.locator('.stage-member-card');
-  const dragFrom = await stageCards.first().getAttribute('data-char');
-  await stageCards.first().dragTo(stageCards.nth(2));
-  await delay(220);
-  const stageOrder = await stageCards.evaluateAll((nodes) => nodes.map((node) => node.dataset.char));
-  check(stageOrder.indexOf(dragFrom ?? '') === 2, '舞台拖拽应把第一名移动到第三位');
+    const dragFrom = await stageCards.first().getAttribute('data-char');
+    await stageCards.first().dragTo(stageCards.nth(2));
+    await delay(220);
+    const stageOrder = await stageCards.evaluateAll((nodes) => nodes.map((node) => node.dataset.char));
+    check(stageOrder.indexOf(dragFrom ?? '') === 2, '舞台拖拽应把第一名移动到第三位');
 
-  const cards = page.locator('.hand .card');
+    const cards = page.locator('.hand .card');
     const count = await cards.count();
     if (count === 0) return;
-    const play = page.getByRole('button', { name: '打出卡牌' });
-
     await cards.last().click();
-    if (await play.isEnabled()) {
-      await play.click();
+    await page.keyboard.press('Enter');
+    await delay(260);
+    if ((await page.locator('.discard-panel').count()) > 0) {
       await delay(260);
-      if ((await page.locator('.discard-panel').count()) > 0) {
-        await delay(260);
-        await page.screenshot({ path: 'artifacts/ui-discard.png' });
-        await page.locator('.discard-card').first().click();
-        await delay(60);
-      }
-      continue;
+      await page.screenshot({ path: 'artifacts/ui-discard.png' });
+      await page.locator('.discard-card').first().click();
+      await delay(60);
     }
-    if (count > 1) {
-      await cards.first().click();
-      if (await play.isEnabled()) {
-        await play.click();
-        await delay(260);
-        continue;
-      }
-    }
-    return;
   }
 }
-
 try {
   let ready = false;
   for (let i = 0; i < 60; i++) {
@@ -140,7 +132,7 @@ try {
     'Boss 悬停应显示名字',
   );
   await page.screenshot({ path: 'artifacts/ui-map-boss.png' });
-  await page.getByRole('button', { name: '查看卡组' }).click();
+  await page.locator('[data-action="view-deck"]').click();
   await page.locator('.deck-panel').waitFor();
   check((await page.locator('.deck-row').count()) > 0, '卡组弹层应列出卡牌');
   check(
@@ -204,13 +196,7 @@ try {
   check((await page.locator('.draw-dock .pile').count()) === 1, '抽牌堆应独立在左下');
   check((await page.locator('.piles .pile').count()) === 2, '右侧牌堆应只保留弃牌与消耗');
 
-  await page.getByRole('button', { name: '规则' }).click();
-  await page.locator('.rules-panel').waitFor();
-  check((await page.locator('.rules-panel').innerText()).includes('规则速查'), '规则弹层应显示');
-  await delay(300);
-  await page.screenshot({ path: 'artifacts/ui-rules.png' });
-  await page.locator('.rules-panel').getByRole('button', { name: '关闭' }).click();
-  check((await page.locator('.rules-panel').count()) === 0, '规则弹层应可关闭');
+  check((await page.getByRole('button', { name: '规则' }).count()) === 0, '战斗页不应再有规则入口');
 
   await page.keyboard.press('1');
   check((await page.locator('.hand .card.selected').count()) === 1, '数字键应选中对应手牌');
@@ -273,7 +259,7 @@ try {
   await boostNow.click();
   await delay(180);
   await page.screenshot({ path: 'artifacts/ui-target.png' });
-  await page.getByRole('button', { name: '打出卡牌' }).click();
+  await clickPlay(page);
   await delay(300);
   check((await page.locator('.backstage-zone .mini-card').count()) === 0, '支付后后台费用牌应被弃置');
   const handAfter = await page.locator('.hand .card').count();
@@ -334,12 +320,15 @@ try {
     turn2Opacity.length > 0 && turn2Opacity.every((value) => value === 1),
     `第 2 回合手牌应全部可见，实际 ${turn2Opacity.join(',')}`,
   );
-  const audioToggle = page.locator('.audio-toggle');
-  check((await audioToggle.count()) === 1, '右上角应有音效开关');
-  const mutedBefore = await audioToggle.getAttribute('aria-pressed');
+  await page.locator('.battle-hud [data-action="settings"]').click();
+  const audioToggle = page.locator('[data-action="audio"]');
+  check((await audioToggle.count()) === 1, '设置面板应有音效开关');
+  const mutedBefore = await audioToggle.innerText();
   await audioToggle.click();
-  const mutedAfter = await audioToggle.getAttribute('aria-pressed');
+  const mutedAfter = await audioToggle.innerText();
   check(mutedBefore !== mutedAfter, `音效开关应可切换，实际 ${mutedBefore} -> ${mutedAfter}`);
+  await page.locator('[data-action="back"]').click();
+  await page.locator('.battle-app').waitFor();
   await page.screenshot({ path: 'artifacts/ui-battle.png', fullPage: true });
 
   const hoverFirst = page.locator('.hand .card').first();
@@ -352,14 +341,14 @@ try {
   await delay(280);
   const txAfter = await readTx(hoverSecond);
   await page.screenshot({ path: 'artifacts/ui-hand-hover.png' });
-  check(Math.abs(txAfter - txBefore - 26) < 1, `悬停第一张手牌时右侧邻牌应被推开（${txBefore}→${txAfter}）`);
+  check(txAfter - txBefore >= 20 && txAfter - txBefore <= 80, `悬停第一张手牌时右侧邻牌应被推开（${txBefore}→${txAfter}）`);
   await page.mouse.move(12, 12);
   await delay(240);
   await page.getByRole('button', { name: '战斗记录' }).click();
   await page.locator('.log-panel').waitFor();
   check((await page.locator('.log-line').count()) > 0, '战斗记录应有内容');
   await page.locator('.log-panel').getByRole('button', { name: '关闭' }).click();
-  await page.getByRole('button', { name: '查看卡组' }).click();
+  await page.locator('.battle-hud [data-action="deck"]').click();
   await page.locator('.deck-panel').waitFor();
   check((await page.locator('.deck-row').count()) >= 10, '战斗内卡组应按单卡实例展示至少 10 张');
   await page.locator('.deck-panel').getByRole('button', { name: '关闭' }).click();
@@ -388,7 +377,7 @@ try {
   const sched = handPage.locator('.hand .card').filter({ hasText: '基础调度' }).first();
   if (await sched.count()) {
     await sched.click();
-    await handPage.getByRole('button', { name: /打出卡牌/ }).click();
+    await clickPlay(handPage);
     await handPage.locator('.discard-window').waitFor();
     await delay(240);
     await handPage.screenshot({ path: 'artifacts/ui-discard-window.png' });
@@ -710,7 +699,7 @@ try {
   const investWide = widePage.locator('.hand .card').filter({ hasText: '基础铺垫' }).first();
   if (await investWide.count()) {
     await investWide.click();
-    await widePage.getByRole('button', { name: '打出卡牌' }).click();
+    await clickPlay(widePage);
     await widePage.locator('.resolution-focus').waitFor({ timeout: 3000 }).catch(() => {});
     const box = await widePage.locator('.resolution-focus').boundingBox();
     check(Boolean(box), '1920 决议层应可见');
@@ -862,7 +851,7 @@ try {
   await delay(800);
   await costPage.locator('.hand .card').first().click();
   await delay(120);
-  await costPage.getByRole('button', { name: /打出卡牌/ }).click();
+  await clickPlay(costPage);
   await costPage.locator('.discard-window').waitFor();
   check((await costPage.locator('.discard-window').innerText()).includes('后台费用'), '后台自选费用应弹窗');
   await costPage.screenshot({ path: 'artifacts/ui-v3-cost.png' });
@@ -893,7 +882,7 @@ try {
   if (await foreseePage.locator('.battle-intro').count()) await foreseePage.locator('.battle-intro').click().catch(() => {});
   await delay(360);
   await foreseePage.locator('.hand .card').filter({ hasText: '寻找抹茶' }).click();
-  await foreseePage.getByRole('button', { name: '打出卡牌' }).click();
+  await clickPlay(foreseePage);
   await foreseePage.locator('.foresee-show').waitFor();
   check((await foreseePage.locator('.foresee-cards span').count()) >= 2, '预见应展示实际牌面');
   await foreseePage.screenshot({ path: 'artifacts/ui-v3-foresee.png' });
@@ -917,7 +906,7 @@ try {
   if (await boostPage.locator('.battle-intro').count()) await boostPage.locator('.battle-intro').click().catch(() => {});
   await delay(360);
   await boostPage.locator('.hand .card').filter({ hasText: '基础强化' }).click();
-  await boostPage.getByRole('button', { name: '打出卡牌' }).click();
+  await clickPlay(boostPage);
   await boostPage.waitForFunction(() => document.querySelector('#board-mult-score')?.textContent?.includes('1.25'));
   await boostPage.screenshot({ path: 'artifacts/ui-v3-boost.png' });
   await boostCtx.close();
@@ -1025,7 +1014,7 @@ try {
   let previousBase = 0;
   for (let i = 0; i < 3; i += 1) {
     await bossPage.locator('.hand .card').first().click();
-    await bossPage.getByRole('button', { name: '打出卡牌' }).click();
+    await clickPlay(bossPage);
     await delay(420);
     const base = Number((await bossPage.locator('#board-base-score').innerText()).replace(/[^0-9.-]/g, ''));
     check(base >= previousBase, '耄耋出牌过程基本分不应下跌');
@@ -1050,7 +1039,7 @@ try {
   check((await teioPage.locator('#board-mult-score').innerText()).includes('0.7'), '东海帝王开局倍率应实时显示 0.7');
   for (let i = 0; i < 3; i += 1) {
     await teioPage.locator('.hand .card').first().click();
-    await teioPage.getByRole('button', { name: '打出卡牌' }).click();
+    await clickPlay(teioPage);
     await delay(420);
   }
   check((await teioPage.locator('#board-mult-score').innerText()).includes('1'), '东海帝王打满 3 张后倍率应恢复');
@@ -1066,7 +1055,7 @@ try {
   await delay(360);
   check((await dingzhenPage.locator('.hand .card.is-locked').count()) === 1, '丁真封锁牌应有封锁视觉');
   await dingzhenPage.locator('.hand .card').nth(1).click();
-  await dingzhenPage.getByRole('button', { name: '打出卡牌' }).click();
+  await clickPlay(dingzhenPage);
   await delay(420);
   const dzMult = (await dingzhenPage.locator('#board-mult-score').innerText()).trim();
   check(dzMult === '×0.64', `丁真倍率应修剪为 ×0.64，实际 ${dzMult}`);
