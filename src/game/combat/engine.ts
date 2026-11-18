@@ -2069,6 +2069,14 @@ function settle(state: CombatState): void {
       log(state, `芒果箱：后台红牌 ${reds} 张，本次演奏 +${reds * 2} 固定分。`);
     }
   }
+  if (
+    state.relics.includes('relic-spider-lily') &&
+    state.stats.discarded >= 2 &&
+    state.backstage.every((card) => getCard(card.cardId).statusCard)
+  ) {
+    addMultiplier(state, 1.5);
+    log(state, '彼岸花：弃空后台，本回合获得独立 ×1.5。');
+  }
   if (state.relics.includes('relic-cake-fork')) {
     const seat3 = combatCharacters(state)[2];
     const retainedCount = state.hand.filter((card) => getCard(card.cardId).retain).length;

@@ -281,7 +281,7 @@
     "rarity": "rare",
     "effects": [],
     "text": "若本回合弃空后台且弃牌数不少于 2，获得 1 个独立 ×1.5 倍率。",
-    "active": false
+    "active": true
   },
   {
     "id": "relic-broken-string",

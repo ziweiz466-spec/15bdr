@@ -146,6 +146,20 @@ describe('首批遗物机制', () => {
     expect(state.lastBreakdown?.passiveScore ?? 0).toBeGreaterThanOrEqual(8);
   });
 
+  it('彼岸花弃空后台且弃牌 ≥2 时获得 ×1.5', () => {
+    const cards = [...deck('card-basic-schedule', 5), ...deck('card-basic-play', 5)];
+    const state = make(['relic-spider-lily'], cards);
+    for (let i = 0; i < 2; i += 1) {
+      const schedule = state.hand.find((c) => c.cardId === 'card-basic-schedule');
+      if (!schedule) throw new Error('no schedule');
+      const discardUid = state.hand.find((c) => c.uid !== schedule.uid)!.uid;
+      playCard(state, schedule.uid, {});
+      resolvePendingDiscard(state, [discardUid]);
+    }
+    endTurn(state);
+    expect(state.lastBreakdown?.multipliers).toContain(1.5);
+  });
+
   it('V50 小票每回合 -15 并获得独立 ×1.5', () => {
     const state = make(['relic-v50-receipt']);
     endTurn(state);
