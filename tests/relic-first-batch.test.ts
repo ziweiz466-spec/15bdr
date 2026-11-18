@@ -220,4 +220,10 @@ describe('首批遗物机制', () => {
     endTurn(retaining);
     expect(retaining.hand).toHaveLength(5);
   });
+
+  it('指挥棒让 5 号位本局基础分 +20', () => {
+    const state = make(['relic-baton']);
+    const fifth = state.characterIds[4]!;
+    expect(state.heroBonus?.[fifth] ?? 0).toBe(20);
+  });
 });

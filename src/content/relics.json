@@ -329,7 +329,7 @@
     "rarity": "legendary",
     "effects": [],
     "text": "5 号位基础分永久 +20；战斗中该角色不可拖动。",
-    "active": false
+    "active": true
   },
   {
     "id": "relic-loudspeaker",

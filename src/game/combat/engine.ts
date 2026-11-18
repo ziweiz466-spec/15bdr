@@ -253,6 +253,13 @@ function applyRelicBattleStart(state: CombatState): void {
     state.nextAllColor = true;
     log(state, '吉太拨片：本场第 1 张牌视为全色。');
   }
+  if (state.relics.includes('relic-baton')) {
+    const fifth = combatCharacters(state)[4];
+    if (fifth) {
+      state.heroBonus[fifth.id] = (state.heroBonus[fifth.id] ?? 0) + 20;
+      log(state, `指挥棒：${fifth.displayName} 本局基础分 +20。`);
+    }
+  }
   if (state.relics.includes('relic-tokyo-brooch')) {
     const roster = combatCharacters(state);
     for (const index of [0, 4]) {
