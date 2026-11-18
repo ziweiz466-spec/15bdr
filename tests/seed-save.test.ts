@@ -8,6 +8,7 @@ import {
 import { createRun, availableNodes, chooseNode } from '../src/game/run/run';
 import { fillDraftWithBand } from '../src/game/draft/draft';
 import { serializeRun, deserializeRun } from '../src/game/run/save';
+import { buyItem, startShop } from '../src/game/run/shop';
 
 function newRun(masterSeed: string) {
   return createRun({
@@ -83,5 +84,26 @@ describe('主种子与确定性', () => {
     expect(loaded.phase).toBe('battle');
     expect(loaded.combat?.turn).toBe(1);
     expect(loaded.combat?.hand.length).toBe(run.combat?.hand.length);
+  });
+
+  it('商店快照保留货架、金币与购买结果', () => {
+    const run = newRun('ABC234');
+    run.gold = 500;
+    startShop(run);
+    expect(run.shop?.items.length).toBeGreaterThan(0);
+    const before = deserializeRun(serializeRun(run)).run;
+    expect(before.phase).toBe('shop');
+    expect(before.shop?.items.map((item) => item.id)).toEqual(run.shop?.items.map((item) => item.id));
+    expect(before.gold).toBe(500);
+
+    const item = before.shop?.items.find((entry) => entry.kind === 'card');
+    if (!item) throw new Error('no shop card');
+    const goldBefore = before.gold;
+    const bought = buyItem(before, item.id);
+    expect(bought.ok).toBe(true);
+    const after = deserializeRun(serializeRun(before)).run;
+    expect(after.gold).toBe(goldBefore - item.price);
+    expect(after.shop?.items.find((entry) => entry.id === item.id)?.sold).toBe(true);
+    expect(after.deck.some((card) => card.cardId === item.refId)).toBe(true);
   });
 });

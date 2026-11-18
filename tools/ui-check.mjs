@@ -903,6 +903,11 @@ try {
   await debugPage.emulateMedia({ reducedMotion: 'no-preference' });
   await debugPage.goto(URL + '?debug=1', { waitUntil: 'networkidle' });
   await debugPage.locator('[data-action="v3"]').click();
+  const seedField = debugPage.locator('.v3-seed-input');
+  const initialSeed = await seedField.inputValue();
+  check(/^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{6,8}$/.test(initialSeed), `V3 主种子应合法，实际 ${initialSeed}`);
+  await debugPage.getByRole('button', { name: '随机' }).click();
+  check((await seedField.inputValue()) !== initialSeed, '随机按钮应更换主种子');
   check((await debugPage.locator('.v2-offer-grid .draft-card-container').count()) === 5, 'V3 每轮应展示 5 张暗牌');
   await debugPage.screenshot({ path: 'artifacts/ui-v3-draft-offer.png' });
   for (let i = 0; i < 5; i += 1) {
