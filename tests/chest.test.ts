@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createRun } from '../src/game/run/run';
+import { chestTierForRoll, createRun } from '../src/game/run/run';
 import { chooseEventOption, closeEvent } from '../src/game/run/events';
 import { generateMap } from '../src/game/run/map';
 import { content } from '../src/content';
@@ -57,6 +57,15 @@ describe('固定普通宝箱', () => {
 });
 
 describe('? 箱三形态', () => {
+  it('70/20/10 档位边界正确', () => {
+    expect(chestTierForRoll(0)).toBe('small');
+    expect(chestTierForRoll(0.6999)).toBe('small');
+    expect(chestTierForRoll(0.7)).toBe('locked');
+    expect(chestTierForRoll(0.8999)).toBe('locked');
+    expect(chestTierForRoll(0.9)).toBe('mimic');
+    expect(chestTierForRoll(0.9999)).toBe('mimic');
+  });
+
   it('第 2、7 层各有一个问号箱节点', () => {
     const map = generateMap(7);
     for (const layer of [2, 7]) {

@@ -163,13 +163,22 @@ export function chooseNode(run: RunState, nodeId: string): { ok: boolean; error?
   return { ok: true };
 }
 
-/** ? 箱：70% 小箱、20% 上锁箱、10% 宝箱怪。 */
+export type ChestTier = 'small' | 'locked' | 'mimic';
+
+/** ? 箱档位：70% 小箱、20% 上锁箱、10% 宝箱怪。 */
+export function chestTierForRoll(roll: number): ChestTier {
+  if (roll < 0.7) return 'small';
+  if (roll < 0.9) return 'locked';
+  return 'mimic';
+}
+
+/** ? 箱：按档位进入对应事件。 */
 function startChest(run: RunState, node: MapNode): { ok: boolean; error?: string } {
-  const roll = streamRng(run, 'event').next();
+  const tier = chestTierForRoll(streamRng(run, 'event').next());
   node.kind = 'event';
-  node.eventId = roll < 0.7
+  node.eventId = tier === 'small'
     ? 'ev-chest-small'
-    : roll < 0.9
+    : tier === 'locked'
       ? 'ev-chest-locked'
       : 'ev-chest-mimic';
   return startEvent(run, node);
