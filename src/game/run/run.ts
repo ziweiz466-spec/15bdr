@@ -175,12 +175,18 @@ export function chestTierForRoll(roll: number): ChestTier {
 /** ? 箱：按档位进入对应事件。 */
 function startChest(run: RunState, node: MapNode): { ok: boolean; error?: string } {
   const tier = chestTierForRoll(streamRng(run, 'event').next());
+  if (tier === 'mimic') {
+    const pool = content.enemies.filter((enemy) => enemy.kind === 'elite');
+    if (pool.length === 0) return { ok: false, error: '没有可用的宝箱怪' };
+    node.kind = 'elite';
+    node.chestMimic = true;
+    node.enemyId = streamRng(run, 'event').pick(pool).id;
+    run.combat = entryCombat(run, node);
+    run.phase = 'battle';
+    return { ok: true };
+  }
   node.kind = 'event';
-  node.eventId = tier === 'small'
-    ? 'ev-chest-small'
-    : tier === 'locked'
-      ? 'ev-chest-locked'
-      : 'ev-chest-mimic';
+  node.eventId = tier === 'small' ? 'ev-chest-small' : 'ev-chest-locked';
   return startEvent(run, node);
 }
 
@@ -229,9 +235,13 @@ export function settleBattle(run: RunState): void {
   }
 
   if (kind === 'elite') {
-    run.pendingRelic = rollRelic(run);
+    run.pendingRelic = node.chestMimic ? rollRelic(run, 'rare') : rollRelic(run);
     run.lastRelic = run.pendingRelic;
     run.relicResolved = false;
+    if (node.chestMimic) {
+      run.gold += 40;
+      run.lastGold += 40;
+    }
   } else if (kind === 'boss') {
     run.lastRelic = rollRelic(run);
     if (run.lastRelic) run.relics.push(run.lastRelic);
@@ -246,10 +256,13 @@ export function settleBattle(run: RunState): void {
   run.rewardOptions = rollRewardOptions(run, kind);
 }
 
-function rollRelic(run: RunState): string | null {
+function rollRelic(run: RunState, rarity?: 'common' | 'uncommon' | 'rare'): string | null {
   const owned = new Set(run.relics);
   const pool = content.relics.filter(
-    (relic) => relic.active !== false && !owned.has(relic.id),
+    (relic) =>
+      relic.active !== false &&
+      !owned.has(relic.id) &&
+      (!rarity || relic.rarity === rarity),
   );
   if (pool.length === 0) return null;
   const rng = streamRng(run, 'relic');
