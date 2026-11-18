@@ -155,6 +155,8 @@ export interface CombatState {
   /** 下一张红牌结算后回到抽牌堆顶（野猫拨弦）。 */
   nextRedToTop?: boolean;
   nextRedToTopSourceUid?: string;
+  /** 假面：本回合第一张牌不产生得分与倍率。 */
+  maskFirstCard?: boolean;
   composerBuff?: { score: number; baseMult: number };
   seed: number;
   rng: RngState;

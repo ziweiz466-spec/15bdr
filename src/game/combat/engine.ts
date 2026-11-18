@@ -1948,6 +1948,11 @@ function startTurn(state: CombatState): void {
   state.enemyFlags.floroCleared = false;
   state.enemyFlags.teioShown = false;
   drawCards(state, Math.max(1, state.drawPerTurn + bonus + (enemyMods?.extraDraw ?? 0) - penalty));
+  if (state.relics.includes('relic-mask')) {
+    drawCards(state, 2);
+    state.maskFirstCard = true;
+    log(state, '假面：本回合额外抽 2 张，首张牌不得分。');
+  }
   if (state.enemyId === 'enemy-dingzhen' && state.hand.length > 0) {
     for (const card of state.hand) delete card.locked;
     const locked = state.hand[state.turn % state.hand.length]!;
@@ -2002,7 +2007,7 @@ export function endTurn(state: CombatState): void {
   if (state.totalScore >= state.targetScore) return;
 
   // 回合结束：弃掉手牌（不触发弃牌效果）；“保留”牌留在手中。
-  const noRetain = getEnemy(state.enemyId).mods?.noRetain === true;
+  const noRetain = getEnemy(state.enemyId).mods?.noRetain === true || state.relics.includes('relic-loudspeaker');
   const retained: CardInstance[] = [];
   for (const card of state.hand) {
     if (!noRetain && getCard(card.cardId).retain) retained.push(card);
@@ -2416,6 +2421,15 @@ export function playCard(
 
   if (!canPlay(state, uid)) return { ok: false, error: '费用不足（没有可置入后台的其他手牌）' };
 
+  const maskSnapshot = state.maskFirstCard
+    ? {
+        scoreCard: state.scoreCard,
+        scorePassive: state.scorePassive,
+        scorePenalty: state.scorePenalty,
+        baseMultiplier: state.baseMultiplier,
+        multipliers: [...state.multipliers],
+      }
+    : null;
   state.playingUid = uid;
   const local: LocalContext = { moved: false, released: false, played: card, previousColor, fromTop: options.fromTop, ownerId: def.ownerId };
 
@@ -2464,6 +2478,9 @@ export function playCard(
   local.played = card;
   recordConditionPlay(state, def, local);
   state.stats.cardsPlayed += 1;
+  if (state.relics.includes('relic-loudspeaker')) {
+    addScore(state, 8, 'relic');
+  }
   if (state.relics.includes('relic-citrus') && state.stats.cardsPlayed === 1) {
     addScore(state, 6, 'relic');
     log(state, '小柚子：本回合首张牌 +6 分。');
@@ -2575,6 +2592,15 @@ export function playCard(
     }
     log(state, `【狂风骤起】将手中的【${getCard(pick.cardId).name}】吹入后台。`);
     presentEnemy(state, '狂风骤起', `前两张牌后，将「${getCard(pick.cardId).name}」吹入后台。`);
+  }
+  if (maskSnapshot) {
+    state.scoreCard = maskSnapshot.scoreCard;
+    state.scorePassive = maskSnapshot.scorePassive;
+    state.scorePenalty = maskSnapshot.scorePenalty;
+    state.baseMultiplier = maskSnapshot.baseMultiplier;
+    state.multipliers = maskSnapshot.multipliers;
+    state.maskFirstCard = false;
+    log(state, '假面：本回合首张牌不产生得分与倍率。');
   }
   finishCardPlay(state, def, card, scoreBefore, previousColor);
   updateBossFactor(state);

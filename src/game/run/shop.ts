@@ -36,6 +36,8 @@ export function shopRelicPrice(relic: RelicDef): number {
 /** 生成货架；同一 seed + 层数可复现。 */
 export function generateShop(seed: number, layer: number, ownedRelics: string[]): ShopItem[] {
   const rng = createRng(seed);
+  const member = ownedRelics.includes('relic-member-card');
+  const priceOf = (base: number) => (member ? Math.ceil(base * 0.7) : base);
   const cards = content.cards.filter((card) => isV32PoolCard(card));
   const relics = content.relics.filter((relic) => !ownedRelics.includes(relic.id));
   const pickedCards = rng.shuffle([...cards]).slice(0, SHOP_CARD_COUNT);
@@ -45,14 +47,14 @@ export function generateShop(seed: number, layer: number, ownedRelics: string[])
       id: `shop-card-${card.id}`,
       kind: 'card' as const,
       refId: card.id,
-      price: shopCardPrice(card),
+      price: priceOf(shopCardPrice(card)),
       sold: false,
     })),
     ...pickedRelics.map((relic) => ({
       id: `shop-relic-${relic.id}`,
       kind: 'relic' as const,
       refId: relic.id,
-      price: shopRelicPrice(relic),
+      price: priceOf(shopRelicPrice(relic)),
       sold: false,
     })),
   ];
@@ -64,7 +66,9 @@ export function startShop(run: RunState): { ok: boolean } {
   run.shop = {
     stage: 'browse',
     items: generateShop(shopSeed, run.layer, run.relics),
-    removePrice: SHOP_REMOVE_PRICE,
+    removePrice: run.relics.includes('relic-member-card')
+      ? Math.ceil(SHOP_REMOVE_PRICE * 0.7)
+      : SHOP_REMOVE_PRICE,
     removeUsed: false,
     message: '',
   };

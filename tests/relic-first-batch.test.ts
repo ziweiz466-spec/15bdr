@@ -198,4 +198,26 @@ describe('首批遗物机制', () => {
     }
     expect((state.lastBreakdown?.passiveScore ?? 0) - (base.lastBreakdown?.passiveScore ?? 0)).toBe(2);
   });
+
+  it('假面每回合额外抽2，首张牌0分0倍率', () => {
+    const state = make(['relic-mask']);
+    expect(state.hand).toHaveLength(7);
+    const first = state.hand[0]!;
+    playCard(state, first.uid, {});
+    expect(state.scoreCard).toBe(0);
+    expect(state.baseMultiplier).toBe(1);
+    const second = state.hand[0]!;
+    playCard(state, second.uid, {});
+    expect(state.scoreCard).toBeGreaterThan(0);
+  });
+
+  it('大喇叭每张牌+8固定分并禁止保留', () => {
+    const state = make(['relic-loudspeaker']);
+    const first = state.hand[0]!;
+    playCard(state, first.uid, {});
+    expect(state.scorePassive).toBeGreaterThanOrEqual(8);
+    const retaining = make(['relic-loudspeaker'], deck('card-keyword-retain-tone', 10));
+    endTurn(retaining);
+    expect(retaining.hand).toHaveLength(5);
+  });
 });

@@ -249,7 +249,7 @@
     "rarity": "uncommon",
     "effects": [],
     "text": "商店所有商品 7 折。",
-    "active": false
+    "active": true
   },
   {
     "id": "relic-monitor-headphones",
@@ -321,7 +321,7 @@
     "rarity": "legendary",
     "effects": [],
     "text": "每回合额外抽 2 张牌；本回合首张牌不得分且不提供倍率。",
-    "active": false
+    "active": true
   },
   {
     "id": "relic-baton",
@@ -337,7 +337,7 @@
     "rarity": "legendary",
     "effects": [],
     "text": "所有牌 +8 固定分；回合结束时清空保留牌且本回合不可保留。",
-    "active": false
+    "active": true
   },
   {
     "id": "relic-v50-receipt",
