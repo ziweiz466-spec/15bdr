@@ -3944,15 +3944,15 @@ body.hand-cancel .hand-zone::after {
 body:has(.settlement-overlay) .bottom-right-controls { display: none; }
 
 .battle-app.combat-scene-layout .battle-side {
-  position: absolute;
-  top: 80px;
-  right: 24px;
+  position: fixed !important;
+  top: 80px !important;
+  right: 24px !important;
   width: 280px;
-  max-height: calc(100vh - 380px);
+  max-height: calc(100vh - 380px) !important;
   z-index: 20;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow: hidden !important;
 }
 @media (max-height: 760px) {
   .battle-app.combat-scene-layout .battle-side { top: 68px; max-height: calc(100vh - 330px); width: 258px; }

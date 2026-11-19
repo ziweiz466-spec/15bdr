@@ -182,6 +182,19 @@ try {
   check((await page.locator('.stage-member-card .member-tag').count()) === 0, '角色卡不应再显示能力标签');
   check((await page.locator('.member-portrait').count()) === 5, '角色卡应有 5 个立绘占位');
   check((await page.locator('.stage-member-card.is-quality-1, .stage-member-card.is-quality-2, .stage-member-card.is-quality-3, .stage-member-card.is-quality-4, .stage-member-card.is-quality-5').count()) === 5, '角色卡应带品质边框 class');
+  {
+    const sideBox = await page.locator('.battle-side').boundingBox();
+    const controlBox = await page.locator('.bottom-right-controls').boundingBox();
+    const endBox = await page.locator('.bottom-right-controls #btn-end-turn').boundingBox();
+    check(!!sideBox && !!controlBox && !!endBox, '敌人展板与右下操作区应可见');
+    if (sideBox && controlBox) {
+      check(sideBox.y + sideBox.height <= controlBox.y + 1, `敌人展板不得压住右下操作区：${Math.round(sideBox.y + sideBox.height)} > ${Math.round(controlBox.y)}`);
+    }
+    if (endBox) {
+      const viewport = page.viewportSize();
+      check(!!viewport && endBox.y + endBox.height <= viewport.height + 1, '结束回合按钮必须完整位于视口内');
+    }
+  }
   await page.locator('.stage-member-card').first().hover();
   await delay(220);
   const tooltip = page.locator('.stage-tooltip');
