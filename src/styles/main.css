@@ -3943,7 +3943,7 @@ body.hand-cancel .hand-zone::after {
 .bottom-right-controls .end-turn-dock { flex: none; }
 body:has(.settlement-overlay) .bottom-right-controls { display: none; }
 
-.battle-side {
+.battle-app.combat-scene-layout .battle-side {
   position: absolute;
   top: 80px;
   right: 24px;
@@ -3953,6 +3953,9 @@ body:has(.settlement-overlay) .bottom-right-controls { display: none; }
   display: flex;
   flex-direction: column;
   overflow: hidden;
+}
+@media (max-height: 760px) {
+  .battle-app.combat-scene-layout .battle-side { top: 68px; max-height: calc(100vh - 330px); width: 258px; }
 }
 .battle-side .battle-top { min-height: 0; flex: 1 1 auto; overflow: hidden; }
 .battle-side .enemy-rules-box,
