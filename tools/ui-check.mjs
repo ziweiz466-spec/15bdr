@@ -329,6 +329,14 @@ try {
   check(mutedBefore !== mutedAfter, `音效开关应可切换，实际 ${mutedBefore} -> ${mutedAfter}`);
   await page.locator('[data-action="back"]').click();
   await page.locator('.battle-app').waitFor();
+  check((await page.getByText('费用会自动用最低分的手牌垫付').count()) === 0, '旧垫付提示应已从 DOM 移除');
+  check((await page.locator('.end-turn-dock .secondary').count()) === 1, '结束回合应位于右侧大按钮区');
+  await page.locator('.battle-hud [data-action="map"]').click();
+  await page.locator('.battle-map-overlay').waitFor();
+  check((await page.locator('.battle-map-node').count()) > 0, '战斗地图弹窗应显示节点');
+  check((await page.locator('.battle-map-node:disabled').count()) === (await page.locator('.battle-map-node').count()), '地图弹窗节点应全部只读');
+  await page.locator('.battle-map-back').click();
+  await page.locator('.battle-map-overlay').waitFor({ state: 'detached' });
   await page.screenshot({ path: 'artifacts/ui-battle.png', fullPage: true });
 
   const hoverFirst = page.locator('.hand .card').first();

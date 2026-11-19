@@ -23,9 +23,15 @@ export interface StageMemberView {
 
 let tooltipEl: HTMLElement | null = null;
 let tooltipTimer = 0;
+let tooltipSuppressed = false;
 
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char]!);
+}
+
+export function setStageTooltipSuppressed(value: boolean): void {
+  tooltipSuppressed = value;
+  if (value) hideStageTooltip();
 }
 
 function hideStageTooltip(): void {
@@ -35,10 +41,10 @@ function hideStageTooltip(): void {
 }
 
 function showStageTooltip(anchor: HTMLElement, member: StageMemberView, seat: number): void {
+  if (tooltipSuppressed || document.body.classList.contains('stage-dragging')) return;
   hideStageTooltip();
   const bonus = member.baseScore - member.initialBaseScore;
   const bonusText = bonus === 0 ? '±0' : bonus > 0 ? `+${bonus}` : String(bonus);
-  const dots = (member.passiveDots ?? []).map((used) => (used ? '○' : '●')).join('');
   const tooltip = document.createElement('div');
   tooltip.className = 'stage-tooltip';
   tooltip.innerHTML = `
@@ -50,7 +56,6 @@ function showStageTooltip(anchor: HTMLElement, member: StageMemberView, seat: nu
       <span>基础分 <b>${member.baseScore}</b></span>
       <span>初始 ${member.initialBaseScore}</span>
       <span>局内 ${bonusText}</span>
-      ${dots ? `<span class="stage-tooltip-dots">${dots}</span>` : ''}
     </div>
     <div class="stage-tooltip-line"><em>LV1</em>${escapeHtml(member.tooltip.lv1)}</div>
     <div class="stage-tooltip-line"><em>LV3</em>${escapeHtml(member.tooltip.lv3)}</div>
@@ -98,18 +103,13 @@ export function createStageMemberEl(member: StageMemberView, index: number): HTM
   card.classList.toggle('passive-locked', member.passiveLocked);
   card.classList.toggle('is-away', Boolean(member.isAway));
   if (member.glow) card.classList.add('condition-glow');
-  const dots = (member.passiveDots ?? [])
-    .map((used) => `<span class="passive-dot${used ? ' is-used' : ''}">${used ? '○' : '●'}</span>`)
-    .join('');
   card.innerHTML = `
     <div class="member-top">
-      <span class="member-dots">${dots}</span>
       <span class="member-level">LV.${member.level}</span>
     </div>
     <div class="member-portrait" aria-hidden="true"><span>${escapeHtml(member.name.slice(0, 1))}</span></div>
     <div class="member-nameplate">
       <strong>${escapeHtml(member.name)}</strong>
-      <span>${escapeHtml(member.instrument)}</span>
     </div>
     <div class="member-stats">
       <span class="member-score ${scoreDiff > 0 ? 'is-up' : scoreDiff < 0 ? 'is-down' : ''}">★ ${member.baseScore}</span>
@@ -119,11 +119,12 @@ export function createStageMemberEl(member: StageMemberView, index: number): HTM
   `;
 
   card.addEventListener('mouseenter', () => {
-    if (document.body.classList.contains('stage-dragging')) return;
+    if (tooltipSuppressed || document.body.classList.contains('stage-dragging')) return;
     tooltipTimer = window.setTimeout(() => showStageTooltip(card, member, seat), 150);
   });
   card.addEventListener('mouseleave', hideStageTooltip);
   card.addEventListener('dragstart', hideStageTooltip);
+  card.addEventListener('contextmenu', (event) => { event.preventDefault(); hideStageTooltip(); });
   const oldPassive = card.querySelector<HTMLElement>('.member-passive');
   if (oldPassive) oldPassive.remove();
 

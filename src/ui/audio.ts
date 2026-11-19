@@ -93,6 +93,14 @@ export function playTickSound(): void {
   tone(1318.5, 0.025, 'sine', 0.003, 0.006);
 }
 
+/** 倍率生效：独立的上扬和弦/风铃，不与得分 Tick 混用。 */
+export function playMultiplierSound(): void {
+  [659.25, 830.61, 987.77].forEach((freq, index) => {
+    tone(freq, 0.32, 'sine', 0.022, index * 0.055);
+    tone(freq * 2, 0.2, 'triangle', 0.007, index * 0.055);
+  });
+}
+
 /** 不可出牌：短促低闷响，不刺耳。 */
 export function playBlockedSound(): void {
   tone(100, 0.1, 'sine', 0.03);

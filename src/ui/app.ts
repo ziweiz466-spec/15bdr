@@ -7,9 +7,9 @@ import { content } from '../content';
 import { cardConditionGlow, characterConditionGlow, earlyWinBonus, endTurn, playBlockReason, playCard, previewScore, resolvePendingDiscard, resolvePendingMove, resolvePendingRecover } from '../game/combat/engine';
 import { combatCardView, deckCardView, fixedScoreOf, pendingScore } from '../game/cards/view';
 import { createCardInstanceEl } from './components/card-instance';
-import { createStageMemberEl } from './components/stage-member';
+import { createStageMemberEl, hideStageMemberTooltip, setStageTooltipSuppressed } from './components/stage-member';
 import { runCombatIntro } from './combat-intro';
-import { isMuted, playCardSound, playClearSound, playBlockedSound, playSettleStep, playTickSound, setMuted } from './audio';
+import { isMuted, playCardSound, playClearSound, playBlockedSound, playSettleStep, playTickSound, playMultiplierSound, setMuted } from './audio';
 import { renderOffer, revealPick } from './v2-draft';
 import { coverTagsFor, draftMetaForName, qualityForPrice } from '../game/draft/draft-tags';
 import { planAutoDraft } from '../game/draft/team';
@@ -2343,6 +2343,7 @@ function renderBattle(): void {
   const chars = state.characterIds.map(character);
 
   root.innerHTML = '';
+  bindStageTooltipPointer();
   const app = el('div', 'battle-app combat-scene-layout');
   app.id = 'combat-scene';
   app.dataset.animSpeed = animSpeed;
@@ -2417,7 +2418,7 @@ function renderBattle(): void {
   const mapButton = el('button', 'secondary icon-button', '地图') as HTMLButtonElement;
   mapButton.type = 'button';
   mapButton.dataset.action = 'map';
-  mapButton.addEventListener('click', () => toast('战斗结束后可查看地图'));
+  mapButton.addEventListener('click', () => openBattleMap());
   const deckButton = el('button', 'secondary icon-button', '卡组') as HTMLButtonElement;
   deckButton.type = 'button';
   deckButton.dataset.action = 'deck';
@@ -2470,6 +2471,16 @@ function renderBattle(): void {
   }
 
   // 中央舞台
+  const tryPlayDrop = (uid: string): void => {
+    const blocked = playBlockReason(state, uid);
+    if (blocked) {
+      toast(blocked);
+      return;
+    }
+    selectedUid = uid;
+    targets = [];
+    playSelected();
+  };
   const stage = el('section', 'stage band-stage-dock');
   stage.id = 'stage-members-container';
   stage.addEventListener('dragover', (event) => {
@@ -2486,16 +2497,9 @@ function renderBattle(): void {
     const uid = dragUid;
     dragUid = null;
     if (!uid) return;
-    const blocked = playBlockReason(state, uid);
-    if (blocked) {
-      toast(blocked);
-      return;
-    }
     stage.classList.add('card-landed');
     window.setTimeout(() => stage.classList.remove('card-landed'), 380);
-    selectedUid = uid;
-    targets = [];
-    playSelected();
+    tryPlayDrop(uid);
   });
   for (const c of chars) {
     const seat = chars.indexOf(c);
@@ -2559,12 +2563,14 @@ function renderBattle(): void {
       }
       stageDragChar = charId;
       document.body.classList.add('stage-dragging');
+      setStageTooltipSuppressed(true);
       event.dataTransfer?.setData('text/plain', stageDragChar);
       member.classList.add('dragging');
     });
     member.addEventListener('dragend', () => {
       stageDragChar = null;
       document.body.classList.remove('stage-dragging');
+      setStageTooltipSuppressed(false);
       member.classList.remove('dragging');
     });
     member.addEventListener('dragover', (event) => event.preventDefault());
@@ -2704,13 +2710,17 @@ function renderBattle(): void {
     cardButton.draggable = true;
     cardButton.addEventListener('dragstart', (event) => {
       dragUid = inst.uid;
+      document.body.classList.add('hand-dragging');
+      setStageTooltipSuppressed(true);
       cardButton.classList.add('dragging');
-        event.dataTransfer?.setData('text/plain', inst.uid);
+      event.dataTransfer?.setData('text/plain', inst.uid);
       if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
     });
     cardButton.addEventListener('dragend', () => {
         cardButton.classList.remove('dragging');
       dragUid = null;
+      document.body.classList.remove('hand-dragging');
+      setStageTooltipSuppressed(false);
     });
     cardButton.addEventListener('click', () => onHandClick(inst.uid));
     if (inst.locked) {
@@ -2757,7 +2767,7 @@ function renderBattle(): void {
     const blocked = playBlockReason(state, selectedUid ?? '');
     detail.textContent = `${selectedDef.name}：${selectedDef.text}${extra}${blocked ? ` · 无法打出：${blocked}` : ''}`;
   } else {
-    detail.textContent = '点击手牌查看效果；费用会自动用最低分的手牌垫付，点击其他手牌可替换。快捷键：1–9 选牌，空格结束回合。';
+    detail.textContent = '点击手牌查看完整效果。快捷键：1–9 选牌，空格结束回合。';
   }
 
   const playRow = el('div', 'play-row');
@@ -2780,8 +2790,10 @@ function renderBattle(): void {
   end.type = 'button';
   end.addEventListener('click', handleEndTurn);
 
-  playRow.append(play, end);
-  handZone.append(handHead, hand, detail, playRow);
+  playRow.append(play);
+  const endDock = el('div', 'end-turn-dock');
+  endDock.append(end);
+  handZone.append(handHead, hand, detail, playRow, endDock);
 
   const piles = el('aside', 'piles');
   const drawButton = el('button', 'pile') as HTMLButtonElement;
@@ -2808,11 +2820,39 @@ function renderBattle(): void {
   bottom.append(drawDock, handZone, piles);
   const resolutionZone = el('div', 'play-resolution-zone');
   resolutionZone.id = 'play-resolution-zone';
-  app.append(hud, board, stage, side, backstage, resolutionZone, bottom);
+  const dropZone = el('div', 'play-drop-zone');
+  dropZone.setAttribute('aria-hidden', 'true');
+  dropZone.addEventListener('dragover', (event) => {
+    if (!dragUid) return;
+    event.preventDefault();
+    const blocked = Boolean(playBlockReason(state, dragUid));
+    dropZone.classList.toggle('is-blocked', blocked);
+    dropZone.classList.toggle('is-over', !blocked);
+  });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('is-over', 'is-blocked'));
+  dropZone.addEventListener('drop', (event) => {
+    event.preventDefault();
+    dropZone.classList.remove('is-over', 'is-blocked');
+    const uid = dragUid;
+    dragUid = null;
+    if (!uid) return;
+    tryPlayDrop(uid);
+  });
+  app.append(hud, board, stage, side, backstage, dropZone, resolutionZone, bottom);
   app.querySelector<HTMLElement>('.play-row .primary')?.setAttribute('id', 'btn-play-card');
-  app.querySelector<HTMLElement>('.play-row .secondary')?.setAttribute('id', 'btn-end-turn');
+  app.querySelector<HTMLElement>('.end-turn-dock .secondary')?.setAttribute('id', 'btn-end-turn');
   root.append(app);
   animateBattleTransitions(state);
+}
+
+let stageTooltipPointerBound = false;
+function bindStageTooltipPointer(): void {
+  if (stageTooltipPointerBound) return;
+  stageTooltipPointerBound = true;
+  document.addEventListener('pointermove', (event) => {
+    const target = event.target as Element | null;
+    if (!target?.closest('.stage-member-card')) hideStageMemberTooltip();
+  });
 }
 
 /** 战斗入场与卡牌移动的视觉反馈；不改变任何游戏状态。 */
@@ -3674,18 +3714,32 @@ function animatePlayScore(strip: HTMLElement, pool: number, state: CombatState):
   lastPlayMult = mult;
 }
 
-function animateNumberText(node: HTMLElement, from: number, to: number, ms: number, format: (value: number) => string): void {
+function animateNumberText(
+  node: HTMLElement,
+  from: number,
+  to: number,
+  ms: number,
+  format: (value: number) => string,
+  onStep?: (value: number) => void,
+): void {
   if (ms <= 0) {
     node.textContent = format(to);
+    onStep?.(to);
     return;
   }
   const start = performance.now();
+  let lastStep = Number.NaN;
   const tick = (now: number) => {
     const t = Math.min(1, (now - start) / ms);
     const eased = 1 - (1 - t) ** 3;
-    node.textContent = format(from + (to - from) * eased);
+    const value = t >= 1 ? to : from + (to - from) * eased;
+    node.textContent = format(value);
+    const stepped = Math.round(value);
+    if (stepped !== lastStep) {
+      lastStep = stepped;
+      onStep?.(stepped);
+    }
     if (t < 1) window.requestAnimationFrame(tick);
-    else node.textContent = format(to);
   };
   window.requestAnimationFrame(tick);
 }
@@ -3802,14 +3856,6 @@ function animateTurnSettlement(breakdown: ScoreBreakdown, beforeTotal: number, d
     document.body.append(float);
     window.setTimeout(() => float.remove(), 900);
   };
-  const startTicks = (): void => {
-    if (animSpeed === 'turbo' || tickTimer !== null) return;
-    tickTimer = window.setInterval(() => playTickSound(), 50);
-  };
-  const stopTicks = (): void => {
-    if (tickTimer !== null) window.clearInterval(tickTimer);
-    tickTimer = null;
-  };
   const timers: number[] = [];
   const later = (fn: () => void, ms: number): void => {
     timers.push(window.setTimeout(fn, ms));
@@ -3819,7 +3865,6 @@ function animateTurnSettlement(breakdown: ScoreBreakdown, beforeTotal: number, d
   const finish = (): void => {
     if (finished) return;
     finished = true;
-    stopTicks();
     timers.forEach((timer) => window.clearTimeout(timer));
     skip.remove();
     clearActive();
@@ -3857,13 +3902,13 @@ function animateTurnSettlement(breakdown: ScoreBreakdown, beforeTotal: number, d
     activateRows((item) => item.source === character(entry.characterId).displayName);
     const nextPool = poolValue + entry.baseScore;
     if (poolNode) {
-      animateNumberText(poolNode, poolValue, nextPool, Math.max(160, duration * 0.6), (value) => String(Math.round(value)));
+      animateNumberText(poolNode, poolValue, nextPool, Math.max(160, duration * 0.6), (value) => String(Math.round(value)), () => playTickSound());
       pulse(poolNode);
     }
     poolValue = nextPool;
     const turnGain = Math.round(entry.baseScore * multProduct);
     if (turnNode) {
-      animateNumberText(turnNode, turnValue, turnValue + turnGain, Math.max(140, duration * 0.55), (value) => String(Math.round(value)));
+      animateNumberText(turnNode, turnValue, turnValue + turnGain, Math.max(140, duration * 0.55), (value) => String(Math.round(value)), () => playTickSound());
       pulse(turnNode);
     }
     turnValue += turnGain;
@@ -3894,13 +3939,14 @@ function animateTurnSettlement(breakdown: ScoreBreakdown, beforeTotal: number, d
   const startNumbers = (): void => {
     activateRows((item) => item.type === 'score');
     if (poolNode) {
-      animateNumberText(poolNode, poolValue, breakdown.addPool, duration, (value) => String(Math.round(value)));
+      animateNumberText(poolNode, poolValue, breakdown.addPool, duration, (value) => String(Math.round(value)), () => playTickSound());
       pulse(poolNode);
     }
     const multStart = Number((multNode?.textContent ?? '×1').replace('×', '')) || 1;
     later(() => {
       activateRows((item) => item.type !== 'score');
       if (multNode) {
+        playMultiplierSound();
         animateNumberText(multNode, multStart, multProduct, duration, (value) => '×' + value.toFixed(2));
         pulse(multNode);
       }
@@ -3912,7 +3958,7 @@ function animateTurnSettlement(breakdown: ScoreBreakdown, beforeTotal: number, d
         }
         later(() => {
           if (totalNode) {
-            animateNumberText(totalNode, beforeTotal, beforeTotal + breakdown.total, duration, (value) => String(Math.round(value)));
+            animateNumberText(totalNode, beforeTotal, beforeTotal + breakdown.total, duration, (value) => String(Math.round(value)), () => playTickSound());
             if (barFill) {
               barFill.style.width = Math.min(100, ((beforeTotal + breakdown.total) / (combat?.targetScore || 1)) * 100) + '%';
             }
@@ -3923,8 +3969,48 @@ function animateTurnSettlement(breakdown: ScoreBreakdown, beforeTotal: number, d
       }, duration + gap);
     }, duration + gap);
   };
-  startTicks();
   runCharacters(0);
+}
+
+
+/** 战斗中只读路线图：展示已走/当前/后续，不允许跳转。 */
+function openBattleMap(): void {
+  if (!run) return;
+  const currentRun = run;
+  const overlay = el('div', 'overlay battle-map-overlay');
+  const panel = el('div', 'battle-map-panel');
+  const head = el('div', 'battle-map-head');
+  const title = el('div', '');
+  title.innerHTML = '<p class="eyebrow">第一幕 · 只读路线</p><h2>演出路线图</h2>';
+  const back = el('button', 'primary battle-map-back', '返回演出') as HTMLButtonElement;
+  back.type = 'button';
+  back.addEventListener('click', () => overlay.remove());
+  head.append(title, back);
+  const board = el('div', 'battle-map-board');
+  const visited = new Set(currentRun.visitedPath);
+  currentRun.map.forEach((layerNodes, layerIndex) => {
+    const row = el('div', 'battle-map-row');
+    row.append(el('span', 'battle-map-layer', '第 ' + (layerIndex + 1) + ' 层'));
+    const nodes = el('div', 'battle-map-nodes');
+    for (const node of layerNodes) {
+      const current = node.layer === currentRun.layer && node.id === currentRun.nodeId;
+      const walked = visited.has(node.id);
+      const button = el('button', 'battle-map-node ' + node.kind + (current ? ' current' : '') + (walked ? ' walked' : '')) as HTMLButtonElement;
+      button.type = 'button';
+      button.disabled = true;
+      button.title = NODE_HINT[node.kind];
+      button.innerHTML = '<b>' + NODE_ICON[node.kind] + '</b><span>' + NODE_LABEL[node.kind] + '</span>';
+      nodes.append(button);
+    }
+    row.append(nodes);
+    board.append(row);
+  });
+  panel.append(head, board);
+  overlay.append(panel);
+  overlay.addEventListener('click', (event) => {
+    if (event.target === overlay) overlay.remove();
+  });
+  document.body.append(overlay);
 }
 
 function buildExpPanel(
@@ -4259,10 +4345,15 @@ function openPiles(
     { id: 'deck', label: `完整卡组 ${all.length}`, cards: all },
   ];
   let active = initial;
+  let sortByScore = false;
 
   const head = el('div', 'pile-head');
   head.innerHTML = `<h2>卡组查看</h2><span class="pile-note">查看不会改变牌序或状态</span>`;
   const tabBar = el('div', 'pile-tabs');
+  const toolbar = el('div', 'pile-toolbar');
+  const sortButton = el('button', 'secondary pile-sort', '排序：颜色') as HTMLButtonElement;
+  sortButton.type = 'button';
+  toolbar.append(sortButton);
   const body = el('div', 'pile-body');
 
   const draw = () => {
@@ -4286,6 +4377,9 @@ function openPiles(
       if (bucket.length === 0) continue;
       const section = el('section', 'pile-group');
       section.innerHTML = `<h4><span class="mini-color ${color}"></span>${COLOR_LABEL[color] ?? color} · ${bucket.length}</h4>`;
+      if (sortByScore) {
+        bucket.sort((a, b) => (Number(card(b.cardId).cost) || 0) - (Number(card(a.cardId).cost) || 0));
+      }
       for (const entry of bucket) {
         const view = combatCardView(state, entry as CardInstance);
         const node = createCardInstanceEl(view, {
@@ -4300,6 +4394,12 @@ function openPiles(
       body.append(section);
     }
   };
+
+  sortButton.addEventListener('click', () => {
+    sortByScore = !sortByScore;
+    sortButton.textContent = sortByScore ? '排序：分值' : '排序：颜色';
+    draw();
+  });
 
   for (const tab of tabs) {
     const button = el('button', 'pile-tab', tab.label) as HTMLButtonElement;
