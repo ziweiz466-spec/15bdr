@@ -24,7 +24,7 @@ export function createBattleTop(input: BattleTopInput): HTMLElement {
         <span class="enemy-kind ${input.kind}">${input.kindLabel}</span>
         <h2>${input.name}</h2>
       </div>
-      <div class="turn-line">第 <strong id="cur-round">${input.turn}</strong> / ${input.turnLimit} 回合 · 第 ${input.layer + 1} / ${input.layerCount} 层</div>
+      <div class="turn-line">第 <strong id="cur-round">${input.turn}</strong> / ${input.turnLimit} 回合</div>
     </div>
     <div class="progress-box">
       <div class="score-line"><strong data-total>${input.totalScore}</strong><span id="target-score-text"> / ${input.targetScore}</span></div>
