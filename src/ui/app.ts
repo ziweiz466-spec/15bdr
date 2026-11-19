@@ -2756,7 +2756,7 @@ function renderBattle(): void {
     const blocked = playBlockReason(state, selectedUid ?? '');
     detail.textContent = `${selectedDef.name}：${selectedDef.text}${extra}`;
   } else {
-    detail.textContent = '点击手牌查看完整效果。快捷键：1–9 选牌，空格结束回合。';
+    detail.textContent = '';
   }
 
   const playRow = el('div', 'play-row');

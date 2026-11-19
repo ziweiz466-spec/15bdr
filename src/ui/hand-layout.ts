@@ -58,7 +58,7 @@ export function layoutHand(container: HTMLElement): void {
     bases.set(node, { x, y, rot, z });
     node.style.position = 'absolute';
     node.style.left = '50%';
-    node.style.bottom = '28px';
+    node.style.bottom = '43px';
     node.style.zIndex = String(z);
     node.style.transformOrigin = 'center bottom';
     node.style.transform = `translate(calc(-50% + ${x}px), ${y}px) rotate(${rot}deg)`;

@@ -24,14 +24,17 @@ export function createBattleTop(input: BattleTopInput): HTMLElement {
         <span class="enemy-kind ${input.kind}">${input.kindLabel}</span>
         <h2>${input.name}</h2>
       </div>
-      <p class="enemy-text">${input.text}</p>
-      ${input.threats.length ? `<p class="threat-line">下回合：${input.threats.join('；')}</p>` : ''}
+      <div class="turn-line">第 <strong id="cur-round">${input.turn}</strong> / ${input.turnLimit} 回合 · 第 ${input.layer + 1} / ${input.layerCount} 层</div>
     </div>
     <div class="progress-box">
-      <div class="turn-line">第 <strong id="cur-round">${input.turn}</strong> / ${input.turnLimit} 回合 · 第 ${input.layer + 1} / ${input.layerCount} 层</div>
       <div class="score-line"><strong data-total>${input.totalScore}</strong><span id="target-score-text"> / ${input.targetScore}</span></div>
       <div class="score-bar" id="score-bar"><i style="width:${pct}%"></i></div>
       <div class="early-hint">${input.earlyText}</div>
+    </div>
+    <div class="enemy-rules-box">
+      <span class="rules-label">舞台规则 / 干扰能力</span>
+      <p class="enemy-text">${input.text}</p>
+      ${input.threats.length ? `<p class="threat-line">下回合：${input.threats.join('；')}</p>` : ''}
     </div>`;
   if (input.threats.length) top.title = `下回合：${input.threats.join('；')}`;
   return top;
