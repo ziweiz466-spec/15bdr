@@ -333,8 +333,9 @@ try {
   check((await page.locator('.end-turn-dock .secondary').count()) === 1, '结束回合应位于右侧大按钮区');
   await page.locator('.battle-hud [data-action="map"]').click();
   await page.locator('.battle-map-overlay').waitFor();
-  check((await page.locator('.battle-map-node').count()) > 0, '战斗地图弹窗应显示节点');
-  check((await page.locator('.battle-map-node:disabled').count()) === (await page.locator('.battle-map-node').count()), '地图弹窗节点应全部只读');
+  const mapModalNodes = page.locator('.battle-map-body .map-node');
+  check((await mapModalNodes.count()) > 0, '战斗地图弹窗应显示真实路线图节点');
+  check((await page.locator('.battle-map-body .map-node.selectable').count()) === 0, '地图弹窗节点应全部只读');
   await page.locator('.battle-map-back').click();
   await page.locator('.battle-map-overlay').waitFor({ state: 'detached' });
   await page.screenshot({ path: 'artifacts/ui-battle.png', fullPage: true });

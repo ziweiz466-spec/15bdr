@@ -3627,16 +3627,19 @@ body.burst-screen .battle-app { animation: burst-shake .06s linear 2; }
 .stage-tooltip-dots { color: #d9bb72; }
 
 .battle-app .battle-bottom.combat-bottom-bar {
-  grid-template-columns: 184px 76px minmax(0, 1fr) 108px;
-  gap: 10px;
+  grid-template-columns: 160px minmax(0, 1fr) 208px;
+  gap: 12px;
   align-items: center;
-  min-height: 226px;
+  min-height: 224px;
 }
-.draw-dock { display: flex; align-items: flex-end; justify-content: center; padding-bottom: 26px; min-width: 0; }
-.draw-dock .pile { width: 100%; padding: 10px 7px; }
-.piles { min-width: 0; }
+.draw-dock { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 8px; min-width: 0; padding: 0; }
+.draw-dock .pile { width: 100%; min-height: 82px; padding: 10px 8px; border-radius: 12px; }
+.draw-dock .log-btn { min-height: 42px; border-radius: 12px; }
+.piles { min-width: 0; display: flex; align-items: center; gap: 10px; }
+.pile-stack { display: flex; flex-direction: column; gap: 8px; width: 68px; }
+.pile-stack .pile { width: 68px; min-height: 47px; padding: 7px 4px; border-radius: 12px; }
 @media (max-width: 1200px) {
-  .battle-app .battle-bottom.combat-bottom-bar { grid-template-columns: 154px 64px minmax(0, 1fr) 94px; gap: 7px; }
+  .battle-app .battle-bottom.combat-bottom-bar { grid-template-columns: 142px minmax(0, 1fr) 184px; gap: 8px; }
   .battle-app .band-stage-dock.stage { height: 214px; min-height: 214px; }
   .stage-seat { height: 198px; max-width: 146px; }
   .battle-app .stage-member-card, .stage-member-card.char-card { height: 166px; }
@@ -3781,20 +3784,28 @@ body.burst-screen .battle-app { animation: burst-shake .06s linear 2; }
 .battle-side .threat-line, .battle-side .enemy-text { font-size: 11px; }
 
 .play-drop-zone {
-  position: fixed; left: 280px; right: 310px; top: 116px; bottom: 43%;
-  z-index: 22; pointer-events: none; opacity: 0; border-radius: 18px;
-  border: 1px solid rgba(240,205,124,.28);
-  box-shadow: inset 0 0 70px rgba(240,205,124,.08), 0 0 24px rgba(240,205,124,.08);
-  transition: opacity .12s ease, border-color .12s ease;
+  position: fixed; inset: 0;
+  z-index: 40; pointer-events: none; opacity: 0;
+  border: 0; background: transparent; box-shadow: none;
 }
 body.hand-dragging .play-drop-zone { pointer-events: auto; opacity: 1; }
-body.hand-dragging .play-drop-zone.is-over { border-color: rgba(255,213,110,.72); box-shadow: inset 0 0 90px rgba(255,205,90,.13), 0 0 30px rgba(255,205,90,.16); }
-body.hand-dragging .play-drop-zone.is-blocked { border-color: rgba(214,74,74,.7); }
+body.hand-dragging .hand-zone { box-shadow: inset 0 0 0 1px rgba(255,209,102,.45), 0 0 28px rgba(255,209,102,.16); }
+body.hand-cancel .hand-zone { box-shadow: inset 0 0 0 1px rgba(255,90,90,.55), 0 0 28px rgba(255,70,70,.18); }
+body.hand-cancel .hand-zone::after {
+  content: "松手取消出牌"; position: absolute; left: 50%; top: 8px; transform: translateX(-50%);
+  color: #ff8c8c; font-size: 12px; font-weight: 700; letter-spacing: .08em;
+}
 
 .battle-app.combat-scene-layout .hand-zone { position: relative; padding-bottom: 0; }
 .battle-app.combat-scene-layout .play-row { display: none; }
-.end-turn-dock { position: absolute; right: 6px; bottom: 2px; z-index: 12; }
-.end-turn-dock .secondary { min-width: 190px; min-height: 54px; border-radius: 12px; font-size: 16px; font-weight: 800; box-shadow: 0 8px 26px rgba(0,0,0,.35); }
+.end-turn-dock { position: static; z-index: 12; }
+.end-turn-dock .secondary {
+  min-width: 120px; min-height: 112px; padding: 12px 14px; border-radius: 16px;
+  border: 1px solid rgba(255,224,150,.9); color: #2a1c06;
+  background: linear-gradient(180deg, #ffe9a8, #e9b84e);
+  font-size: 17px; font-weight: 900; letter-spacing: .04em;
+  box-shadow: 0 10px 30px rgba(233,184,78,.3), inset 0 1px 0 rgba(255,255,255,.7);
+}
 
 .stage-member-card.char-card { overflow: hidden; background: linear-gradient(180deg, rgba(31,42,56,.94), rgba(17,24,34,.98)); }
 .stage-member-card.is-quality-1 { background: linear-gradient(180deg, rgba(38,86,46,.88), rgba(18,40,24,.98)); border-color: #38b000; }

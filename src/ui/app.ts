@@ -1188,44 +1188,48 @@ const NODE_HINT: Record<MapNode['kind'], string> = {
 
 let mapSelectedId: string | null = null;
 
-function renderMap(): void {
+function renderMap(host: HTMLElement = root, readOnly = false): void {
   if (!run) {
-    renderSetup();
+    if (!readOnly) renderSetup();
     return;
   }
-  root.innerHTML = '';
-  window.scrollTo(0, 0);
+  host.innerHTML = '';
+  if (!readOnly) window.scrollTo(0, 0);
   const state = run;
   const wrap = el('main', 'map-screen');
 
-  const top = el('header', 'map-top');
-  top.innerHTML = `
-    <div class="map-title">
-      <span class="eyebrow">ACT I: TOKYO UNDERGROUND</span>
-      <h1>第一幕 <em>关卡进度</em></h1>
-    </div>
-    <div class="map-stats">
-      <span>推进 <strong>${Math.max(0, state.layer + 1)} / ${state.map.length}</strong></span>
-      <span class="gold">金币 <strong>${state.gold}</strong></span>
-    </div>
-    <div class="map-header-actions">
-      <button type="button" class="secondary" data-action="menu">主菜单</button>
-      <button type="button" class="secondary" data-action="settings">设置</button>
-    </div>
-  `;
-  top.querySelector('.map-header-actions')?.prepend(relicStrip(state));
-  top.querySelector<HTMLButtonElement>('[data-action="menu"]')?.addEventListener('click', () => renderMenu());
-  top.querySelector<HTMLButtonElement>('[data-action="settings"]')?.addEventListener('click', () => renderSettings(true));
+  let top: HTMLElement | null = null;
+  if (!readOnly) {
+    top = el('header', 'map-top');
+    top.innerHTML = `
+      <div class="map-title">
+        <span class="eyebrow">ACT I: TOKYO UNDERGROUND</span>
+        <h1>第一幕 <em>关卡进度</em></h1>
+      </div>
+      <div class="map-stats">
+        <span>推进 <strong>${Math.max(0, state.layer + 1)} / ${state.map.length}</strong></span>
+        <span class="gold">金币 <strong>${state.gold}</strong></span>
+      </div>
+      <div class="map-header-actions">
+        <button type="button" class="secondary" data-action="menu">主菜单</button>
+        <button type="button" class="secondary" data-action="settings">设置</button>
+      </div>
+    `;
+    top.querySelector('.map-header-actions')?.prepend(relicStrip(state));
+    top.querySelector<HTMLButtonElement>('[data-action="menu"]')?.addEventListener('click', () => renderMenu());
+    top.querySelector<HTMLButtonElement>('[data-action="settings"]')?.addEventListener('click', () => renderSettings(true));
+  }
 
   const board = el('section', 'map-board');
   const canvas = el('div', 'map-canvas');
   const columns = el('div', 'map-columns');
   columns.style.gridTemplateColumns = `repeat(${state.map.length}, minmax(0, 1fr))`;
-  const available = new Set(availableNodes(state).map((node) => node.id));
+  const available = readOnly ? new Set<string>() : new Set(availableNodes(state).map((node) => node.id));
   const visited = new Set(state.visitedPath ?? []);
-  if (mapSelectedId && !available.has(mapSelectedId)) mapSelectedId = null;
+  if (!readOnly && mapSelectedId && !available.has(mapSelectedId)) mapSelectedId = null;
 
   const choose = (nodeId: string) => {
+    if (readOnly) return;
     const result = chooseNode(state, nodeId);
     if (!result.ok) {
       toast(result.error ?? '无法前往');
@@ -1388,7 +1392,12 @@ function renderMap(): void {
     ? `${NODE_LABEL[selected.kind]}${selected.enemyId ? ` · ${content.enemies.find((enemy) => enemy.id === selected.enemyId)?.name ?? ''}` : ''}`
     : '选择一个地点，然后点「前往该地点」。');
 
-  wrap.append(top);
+  if (top) wrap.append(top);
+  if (readOnly) {
+    wrap.append(board);
+    host.append(wrap);
+    return;
+  }
   if (state.phase === 'map' && state.expPool > 0) {
     const alert = el(
       'button',
@@ -1471,7 +1480,7 @@ function renderMap(): void {
     wrap.append(tools);
   }
   wrap.append(board, status, party);
-  root.append(wrap);
+  host.append(wrap);
 }
 
 function renderMapDetail(state: RunState, panel: HTMLElement): void {
@@ -2448,33 +2457,13 @@ function renderBattle(): void {
   board.append(hint);
   animatePlayScore(hint, pool, state);
 
-  const sourceRow = el('div', 'score-sources');
-  const played = new Map<string, number>();
-  for (const entry of state.playedThisTurn) {
-    const name = card(entry.cardId).name;
-    played.set(name, (played.get(name) ?? 0) + entry.scoreDelta);
-  }
-  const chips: string[] = [];
-  for (const [name, value] of played) {
-    if (value === 0) continue;
-    chips.push(`<span class="source-chip"><em>${name}</em><strong>${value > 0 ? '+' : ''}${value}</strong></span>`);
-  }
-  if (state.scorePassive !== 0) {
-    chips.push(`<span class="source-chip passive"><em>角色被动</em><strong>+${state.scorePassive}</strong></span>`);
-  }
-  if (state.scorePenalty !== 0) {
-    chips.push(`<span class="source-chip penalty"><em>惩罚</em><strong>-${state.scorePenalty}</strong></span>`);
-  }
-  if (chips.length > 0) {
-    sourceRow.innerHTML = `<span class="source-label">本次来源</span>${chips.join('')}`;
-    board.append(sourceRow);
-  }
-
   // 中央舞台
   const tryPlayDrop = (uid: string): void => {
     const blocked = playBlockReason(state, uid);
     if (blocked) {
-      toast(blocked);
+      const cardEl = document.querySelector<HTMLElement>(`.hand-zone .card-instance[data-uid="${CSS.escape(uid)}"]`);
+      cardEl?.classList.add('card-blocked');
+      window.setTimeout(() => cardEl?.classList.remove('card-blocked'), 360);
       return;
     }
     selectedUid = uid;
@@ -2765,7 +2754,7 @@ function renderBattle(): void {
           : ` · 还需选择 ${need - chosen} 张手牌作为费用/目标（${chosen} / ${need}）`
         : '';
     const blocked = playBlockReason(state, selectedUid ?? '');
-    detail.textContent = `${selectedDef.name}：${selectedDef.text}${extra}${blocked ? ` · 无法打出：${blocked}` : ''}`;
+    detail.textContent = `${selectedDef.name}：${selectedDef.text}${extra}`;
   } else {
     detail.textContent = '点击手牌查看完整效果。快捷键：1–9 选牌，空格结束回合。';
   }
@@ -2793,7 +2782,7 @@ function renderBattle(): void {
   playRow.append(play);
   const endDock = el('div', 'end-turn-dock');
   endDock.append(end);
-  handZone.append(handHead, hand, detail, playRow, endDock);
+  handZone.append(handHead, hand, detail, playRow);
 
   const piles = el('aside', 'piles');
   const drawButton = el('button', 'pile') as HTMLButtonElement;
@@ -2810,7 +2799,9 @@ function renderBattle(): void {
   exhaustButton.innerHTML = `<span class="pile-count">${state.exhaust.length}</span><span>消耗堆</span>`;
   exhaustButton.dataset.pile = 'exhaust';
   exhaustButton.addEventListener('click', () => openPiles(state, 'exhaust'));
-  piles.append(discardButton, exhaustButton);
+  const pileStack = el('div', 'pile-stack');
+  pileStack.append(discardButton, exhaustButton);
+  piles.append(pileStack, endDock);
   const drawDock = el('div', 'draw-dock');
   const logButton = el('button', 'secondary small log-btn', '战斗记录') as HTMLButtonElement;
   logButton.type = 'button';
@@ -2825,17 +2816,20 @@ function renderBattle(): void {
   dropZone.addEventListener('dragover', (event) => {
     if (!dragUid) return;
     event.preventDefault();
-    const blocked = Boolean(playBlockReason(state, dragUid));
-    dropZone.classList.toggle('is-blocked', blocked);
-    dropZone.classList.toggle('is-over', !blocked);
+    document.body.classList.toggle('hand-cancel', event.clientY >= window.innerHeight - 240);
   });
-  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('is-over', 'is-blocked'));
+  dropZone.addEventListener('dragleave', () => {
+    document.body.classList.remove('hand-cancel');
+  });
   dropZone.addEventListener('drop', (event) => {
     event.preventDefault();
-    dropZone.classList.remove('is-over', 'is-blocked');
+    const cancel = event.clientY >= window.innerHeight - 240;
+    document.body.classList.remove('hand-cancel');
     const uid = dragUid;
     dragUid = null;
-    if (!uid) return;
+    document.body.classList.remove('hand-dragging');
+    setStageTooltipSuppressed(false);
+    if (!uid || cancel) return;
     tryPlayDrop(uid);
   });
   app.append(hud, board, stage, side, backstage, dropZone, resolutionZone, bottom);
@@ -3976,7 +3970,6 @@ function animateTurnSettlement(breakdown: ScoreBreakdown, beforeTotal: number, d
 /** 战斗中只读路线图：展示已走/当前/后续，不允许跳转。 */
 function openBattleMap(): void {
   if (!run) return;
-  const currentRun = run;
   const overlay = el('div', 'overlay battle-map-overlay');
   const panel = el('div', 'battle-map-panel');
   const head = el('div', 'battle-map-head');
@@ -3986,26 +3979,9 @@ function openBattleMap(): void {
   back.type = 'button';
   back.addEventListener('click', () => overlay.remove());
   head.append(title, back);
-  const board = el('div', 'battle-map-board');
-  const visited = new Set(currentRun.visitedPath);
-  currentRun.map.forEach((layerNodes, layerIndex) => {
-    const row = el('div', 'battle-map-row');
-    row.append(el('span', 'battle-map-layer', '第 ' + (layerIndex + 1) + ' 层'));
-    const nodes = el('div', 'battle-map-nodes');
-    for (const node of layerNodes) {
-      const current = node.layer === currentRun.layer && node.id === currentRun.nodeId;
-      const walked = visited.has(node.id);
-      const button = el('button', 'battle-map-node ' + node.kind + (current ? ' current' : '') + (walked ? ' walked' : '')) as HTMLButtonElement;
-      button.type = 'button';
-      button.disabled = true;
-      button.title = NODE_HINT[node.kind];
-      button.innerHTML = '<b>' + NODE_ICON[node.kind] + '</b><span>' + NODE_LABEL[node.kind] + '</span>';
-      nodes.append(button);
-    }
-    row.append(nodes);
-    board.append(row);
-  });
-  panel.append(head, board);
+  const body = el('div', 'battle-map-body');
+  renderMap(body, true);
+  panel.append(head, body);
   overlay.append(panel);
   overlay.addEventListener('click', (event) => {
     if (event.target === overlay) overlay.remove();
