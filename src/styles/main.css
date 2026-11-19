@@ -3931,7 +3931,8 @@ body.hand-cancel .hand-zone::after {
   bottom: 24px;
   z-index: 30;
   display: flex;
-  align-items: center;
+  flex-direction: row;
+  align-items: flex-end;
   gap: 10px;
   width: auto;
   padding: 0;
@@ -3947,7 +3948,7 @@ body:has(.settlement-overlay) .bottom-right-controls { display: none; }
   top: 80px;
   right: 24px;
   width: 280px;
-  max-height: calc(100vh - 260px);
+  max-height: calc(100vh - 380px);
   z-index: 20;
   display: flex;
   flex-direction: column;
@@ -3966,7 +3967,7 @@ body:has(.settlement-overlay) .bottom-right-controls { display: none; }
 .battle-side .enemy-text { max-height: none; overflow: visible; }
 
 @media (max-height: 760px) {
-  .battle-side { top: 68px; max-height: calc(100vh - 210px); width: 258px; }
+  .battle-side { top: 68px; max-height: calc(100vh - 330px); width: 258px; }
   .bottom-right-controls { right: 14px; bottom: 14px; }
   .battle-bottom.combat-bottom-bar { grid-template-columns: 142px minmax(0, 1fr); }
 }
