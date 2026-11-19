@@ -166,6 +166,52 @@ function el<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
+let ruleCardPreview: HTMLElement | null = null;
+
+function hideRuleCardPreview(): void {
+  ruleCardPreview?.remove();
+  ruleCardPreview = null;
+}
+
+function showRuleCardPreview(anchor: HTMLElement, def: CardDef): void {
+  hideRuleCardPreview();
+  const tip = el('div', 'rule-card-preview');
+  const head = el('div', 'rule-card-preview-head');
+  head.append(el('strong', '', def.name), el('span', '', `${def.cost} 费 · ${COLOR_LABEL[def.color] ?? def.color}`));
+  const body = el('p', '', def.text);
+  tip.append(head, body);
+  document.body.append(tip);
+  ruleCardPreview = tip;
+  const rect = anchor.getBoundingClientRect();
+  const width = 238;
+  const left = Math.max(12, Math.min(window.innerWidth - width - 12, rect.left - width - 14));
+  const top = Math.max(12, Math.min(window.innerHeight - 150, rect.top - 8));
+  tip.style.left = `${left}px`;
+  tip.style.top = `${top}px`;
+}
+
+/** 敌人规则只留主干短句；【卡名】可悬停查看小卡预览。 */
+function decorateEnemyRuleText(node: HTMLElement): void {
+  const raw = (node.textContent ?? '').replace(/（[^）]{8,}）/g, '').trim();
+  const fragment = document.createDocumentFragment();
+  for (const part of raw.split(/(【[^】]+】)/g)) {
+    if (!part) continue;
+    const match = /^【([^】]+)】$/.exec(part);
+    const def = match ? content.cards.find((item) => item.name === match[1]) : undefined;
+    if (!def) {
+      fragment.append(document.createTextNode(part));
+      continue;
+    }
+    const token = el('span', 'rule-card-token', part);
+    token.tabIndex = 0;
+    token.addEventListener('pointerenter', () => showRuleCardPreview(token, def));
+    token.addEventListener('pointerleave', hideRuleCardPreview);
+    token.addEventListener('blur', hideRuleCardPreview);
+    fragment.append(token);
+  }
+  node.replaceChildren(fragment);
+}
+
 let root: HTMLElement;
 let run: RunState | null = null;
 let combat: CombatState | null = null;
@@ -2381,6 +2427,9 @@ function renderBattle(): void {
     earlyText,
   });
 
+  const enemyRuleText = top.querySelector<HTMLElement>('.enemy-text');
+  if (enemyRuleText) decorateEnemyRuleText(enemyRuleText);
+
   const seenLogs = combatLogSeen.get(state) ?? 0;
   const freshLogs = state.log.slice(seenLogs);
   combatLogSeen.set(state, state.log.length);
@@ -2784,7 +2833,7 @@ function renderBattle(): void {
   endDock.append(end);
   handZone.append(handHead, hand, detail, playRow);
 
-  const piles = el('aside', 'piles');
+  const piles = el('aside', 'piles bottom-right-controls');
   const drawButton = el('button', 'pile') as HTMLButtonElement;
   drawButton.type = 'button';
   drawButton.innerHTML = `<span class="pile-count">${state.drawPile.length}</span><span>抽牌堆</span>`;

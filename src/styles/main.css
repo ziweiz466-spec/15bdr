@@ -3922,3 +3922,73 @@ body.hand-cancel .hand-zone::after {
   .hand .card.card-instance { width: 130px; height: 180px; }
 }
 
+/* 2026-11-19 右下操作区绝对吸底 + 敌人展板防撑破 */
+.battle-app { position: relative; }
+.battle-bottom.combat-bottom-bar { grid-template-columns: 160px minmax(0, 1fr); }
+.bottom-right-controls {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.bottom-right-controls .pile-stack { width: 68px; }
+.bottom-right-controls .end-turn-dock { flex: none; }
+body:has(.settlement-overlay) .bottom-right-controls { display: none; }
+
+.battle-side {
+  position: absolute;
+  top: 80px;
+  right: 24px;
+  width: 280px;
+  max-height: calc(100vh - 260px);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.battle-side .battle-top { min-height: 0; flex: 1 1 auto; overflow: hidden; }
+.battle-side .enemy-rules-box,
+.battle-side .enemy-rule-box {
+  max-height: 120px;
+  overflow-y: auto;
+  font-size: 13px;
+  line-height: 1.4;
+  padding: 8px 12px;
+  scrollbar-width: thin;
+}
+.battle-side .enemy-text { max-height: none; overflow: visible; }
+
+@media (max-height: 760px) {
+  .battle-side { top: 68px; max-height: calc(100vh - 210px); width: 258px; }
+  .bottom-right-controls { right: 14px; bottom: 14px; }
+  .battle-bottom.combat-bottom-bar { grid-template-columns: 142px minmax(0, 1fr); }
+}
+
+.rule-card-token {
+  color: #ffd98a;
+  border-bottom: 1px dashed rgba(255,209,102,.55);
+  cursor: help;
+}
+.rule-card-preview {
+  position: fixed;
+  z-index: 120;
+  width: 238px;
+  padding: 10px 12px;
+  border: 1px solid rgba(240,205,124,.55);
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(27,34,47,.99), rgba(12,17,24,.99));
+  box-shadow: 0 14px 40px rgba(0,0,0,.45);
+  pointer-events: none;
+}
+.rule-card-preview-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.rule-card-preview-head strong { color: #ffe6a6; font-size: 14px; }
+.rule-card-preview-head span { color: var(--muted); font-size: 10px; }
+.rule-card-preview p { margin: 7px 0 0; color: #d6deea; font-size: 11px; line-height: 1.55; }
+
