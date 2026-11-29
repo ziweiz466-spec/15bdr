@@ -10,19 +10,8 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest",
-    "autoplay": "vitest run tests/autoplay.test.ts --reporter=verbose",
-    "ui:check": "node tools/ui-check.mjs",
-    "check": "node tools/check.mjs",
-    "card:value": "node tools/card-value.mjs",
-    "card:sim": "vite-node tools/card-sim.ts",
-    "card:probe": "vite-node tools/card-probe.ts",
-    "card:natural": "vite-node tools/card-natural.ts",
-    "ai:bench": "vite-node tools/ai-bench.ts",
-    "ai:matrix": "vite-node tools/ai-matrix.ts",
-    "enemy:probe": "vite-node tools/enemy-probe.ts",
-    "v2:bench": "vite-node tools/v2-run-bench.ts",
-    "v3:bench": "vite-node tools/v3-run-bench.ts"
+    "test:watch": "vite",
+    "check": "node tools/check.mjs"
   },
   "devDependencies": {
     "playwright-core": "^1.65.0",
