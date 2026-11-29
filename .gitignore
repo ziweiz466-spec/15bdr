@@ -8,6 +8,6 @@ Thumbs.db
 .env
 .env.*
 
-artifacts/
-
-backup/
+_archive/artifacts/
+_archive/backup/
+_archive/dist/
