@@ -6,8 +6,8 @@
 ## 当前冲刺（Current Sprint）
 
 - [x] **P0-1**：归档旧代码与混乱文档至 `_archive/`，建立极简协作文档（`AGENTS.md` / `STATUS.md` / `DECISION_LOG.md` / `IDEAS.md`）。
-- [ ] **P0-2（下一步）**：开启新会话，与用户对齐并定稿 `GAME_SPEC.md`（三幕结构、小丑牌式计分、角色区交互、后台区规则）。
-- [ ] **P0-3**：搭建 V4 工程骨架与 `npm run check`（含单文件 350 行红线、TS 检查、Vitest、Vite 构建）。
+- [x] **P0-2**：开启新会话，与用户对齐并定稿 `GAME_SPEC.md`（三幕结构、小丑牌式计分、角色区交互、后台区规则）。
+- [ ] **P0-3（下一步）**：搭建 V4 工程骨架与 `npm run check`（含单文件 350 行红线、TS 检查、Vitest、Vite 构建）。
 
 ---
 
