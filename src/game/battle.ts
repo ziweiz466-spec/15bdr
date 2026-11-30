@@ -1,0 +1,281 @@
+/**
+ * V4 战斗核心状态机（纯逻辑，严禁依赖 DOM / 浏览器 API / Math.random）
+ */
+import type { CardDef, EnemyDef, MemberDef } from '../content/types';
+import type { ReplayRecorder } from '../core/replay';
+import type { MultiStreamRng } from '../core/rng';
+import { pushToBackstage } from './backstage';
+import type { BattleState, CardInstance, CardPlayTarget, MemberSlot, PerformResult } from './battle-types';
+import { applyCardPlayEffect, MOMENTUM_STATUS_ID, payCardCosts } from './card-effects';
+import { evaluatePerformance, type PerformHooks } from './scoring';
+
+export { MOMENTUM_STATUS_ID };
+export const DEFAULT_HAND_SIZE = 5;
+
+let nextUidCounter = 1;
+
+export function createCardInstance(def: CardDef, stacks = 1): CardInstance {
+  const uid = `${def.id}#${nextUidCounter}`;
+  nextUidCounter += 1;
+  return {
+    uid,
+    defId: def.id,
+    name: def.name,
+    color: def.color,
+    rarity: def.rarity,
+    text: def.text,
+    keywords: [...(def.keywords ?? [])],
+    requiresTarget: def.requiresTarget,
+    retain: def.retain,
+    exhaust: def.exhaust,
+    backstageSupport: def.backstageSupport,
+    costs: def.costs,
+    playEffects: def.playEffects,
+    performEffects: def.performEffects,
+    stacks,
+  };
+}
+
+export interface CreateBattleParams {
+  enemy: EnemyDef;
+  members: readonly MemberDef[];
+  deck: readonly CardDef[];
+  rng: MultiStreamRng;
+  replay?: ReplayRecorder;
+  handSize?: number;
+}
+
+export type ActionResult = { ok: true } | { ok: false; reason: string };
+
+export class BattleSession {
+  readonly state: BattleState;
+  private readonly rng: MultiStreamRng;
+  private readonly replay?: ReplayRecorder;
+  private readonly handSize: number;
+
+  constructor(params: CreateBattleParams) {
+    this.rng = params.rng;
+    this.replay = params.replay;
+    this.handSize = params.handSize ?? DEFAULT_HAND_SIZE;
+
+    const memberSlots: MemberSlot[] = params.members.map((m, idx) => ({
+      slotIndex: idx,
+      defId: m.id,
+      name: m.name,
+      baseScore: m.baseScore,
+      permBonus: 0,
+      tempBonus: 0,
+      personalMult: 1.0,
+      level: 0,
+    }));
+
+    const instances = params.deck.map((def) => createCardInstance(def));
+    const shuffled = this.rng.stream('draw').shuffle(instances);
+
+    this.state = {
+      turn: 1,
+      maxTurns: params.enemy.maxTurns,
+      phase: 'setup',
+      enemy: params.enemy,
+      targetScore: params.enemy.targetScore,
+      totalScore: 0,
+      remainingTurnGold: 0,
+      members: memberSlots,
+      drawPile: shuffled,
+      hand: [],
+      discardPile: [],
+      exhaustPile: [],
+      backstage: [],
+      teamBaseMult: 1.0,
+      teamIndepMults: [],
+      turnCounters: { cardsPlayed: 0, liberatedCount: 0 },
+    };
+
+    this.drawCards(this.handSize);
+  }
+
+  /** 抽取指定数量卡牌；牌库不足时用 draw 流洗入弃牌堆 */
+  drawCards(count: number): CardInstance[] {
+    const drawn: CardInstance[] = [];
+    for (let i = 0; i < count; i += 1) {
+      if (this.state.drawPile.length === 0) {
+        if (this.state.discardPile.length === 0) break;
+        this.state.drawPile = this.rng.stream('draw').shuffle(this.state.discardPile);
+        this.state.discardPile = [];
+      }
+      const top = this.state.drawPile.shift();
+      if (!top) break;
+      this.state.hand.push(top);
+      drawn.push(top);
+    }
+    return drawn;
+  }
+
+  /** 操作阶段免费调整 1–5 号位站位 */
+  swapMembers(slotA: number, slotB: number): ActionResult {
+    if (this.state.phase !== 'setup') {
+      return { ok: false, reason: '只能在操作阶段调整站位' };
+    }
+    const a = this.state.members[slotA];
+    const b = this.state.members[slotB];
+    if (!a || !b || slotA === slotB) {
+      return { ok: false, reason: '无效的角色站位索引' };
+    }
+    this.state.members[slotA] = b;
+    this.state.members[slotB] = a;
+    b.slotIndex = slotA;
+    a.slotIndex = slotB;
+    this.replay?.record('SWAP_MEMBERS', { slotA, slotB }, this.state.turn);
+    return { ok: true };
+  }
+
+  /** 校验卡牌是否满足前置代价与目标约束（禁止空放） */
+  canPlayCard(cardUid: string, target?: CardPlayTarget): ActionResult {
+    if (this.state.phase !== 'setup') {
+      return { ok: false, reason: '当前不在操作阶段' };
+    }
+    const card = this.state.hand.find((c) => c.uid === cardUid);
+    if (!card) {
+      return { ok: false, reason: '手牌中不存在该卡牌' };
+    }
+
+    for (const cost of card.costs ?? []) {
+      if (cost.type === 'discard_other_hand') {
+        if (this.state.hand.length - 1 < cost.count) {
+          return { ok: false, reason: '其他手牌数量不足，无法支付弃置代价' };
+        }
+        if (target?.discardHandUid) {
+          const validDiscard = this.state.hand.some(
+            (c) => c.uid === target.discardHandUid && c.uid !== cardUid,
+          );
+          if (!validDiscard) {
+            return { ok: false, reason: '指定的弃置手牌无效' };
+          }
+        }
+      } else if (cost.type === 'liberate_backstage' || cost.type === 'consume_backstage') {
+        if (this.state.backstage.length < cost.count) {
+          return { ok: false, reason: '后台区为空，无法支付后台代价' };
+        }
+      }
+    }
+
+    const needsMember =
+      Boolean(card.requiresTarget) ||
+      Boolean(card.playEffects?.some((e) => 'target' in e && e.target === 'selected'));
+    if (needsMember) {
+      const idx = target?.memberSlot;
+      const member = idx !== undefined ? this.state.members[idx] : undefined;
+      if (!member || member.absent) {
+        return { ok: false, reason: '需要指定一位在场角色作为目标' };
+      }
+    }
+
+    return { ok: true };
+  }
+
+  /** 打出指定手牌并结算前置代价与即时效果 */
+  playCard(cardUid: string, target?: CardPlayTarget): ActionResult {
+    const check = this.canPlayCard(cardUid, target);
+    if (!check.ok) return check;
+
+    const handIdx = this.state.hand.findIndex((c) => c.uid === cardUid);
+    const [card] = this.state.hand.splice(handIdx, 1);
+    if (!card) return { ok: false, reason: '手牌移除失败' };
+
+    payCardCosts(this.state, card, target);
+    let movedToBackstage = false;
+
+    for (const eff of card.playEffects ?? []) {
+      if (eff.type === 'put_self_backstage') {
+        pushToBackstage(this.state.backstage, card, eff.position, this.state.discardPile);
+        movedToBackstage = true;
+      } else {
+        applyCardPlayEffect(
+          this.state,
+          card,
+          eff,
+          (n) => {
+            this.drawCards(n);
+          },
+          (statusId, statusName, stacks) =>
+            createCardInstance(
+              {
+                id: statusId,
+                name: statusName,
+                color: 'status',
+                rarity: 'status',
+                text: `状态牌（层数：${stacks}）`,
+              },
+              stacks,
+            ),
+          target,
+        );
+      }
+    }
+
+    if (!movedToBackstage) {
+      if (card.exhaust) {
+        this.state.exhaustPile.push(card);
+      } else {
+        this.state.discardPile.push(card);
+      }
+    }
+
+    this.state.turnCounters.cardsPlayed += 1;
+    this.replay?.record('PLAY_CARD', { cardId: card.defId, target }, this.state.turn);
+    return { ok: true };
+  }
+
+  /** 按下【演奏】按钮，执行 6 区块跳字结算并推进回合 */
+  perform(hooks?: PerformHooks): PerformResult {
+    if (this.state.phase !== 'setup') {
+      throw new Error(`Cannot perform in phase: ${this.state.phase}`);
+    }
+
+    this.state.phase = 'perform';
+    const result = evaluatePerformance(this.state, hooks);
+    this.state.totalScore = result.newTotalScore;
+    this.state.lastPerform = result;
+    this.replay?.record(
+      'PERFORM',
+      { turnScore: result.turnScore, totalScore: result.newTotalScore },
+      this.state.turn,
+    );
+
+    if (result.victory) {
+      this.state.phase = 'victory';
+      this.state.remainingTurnGold =
+        this.state.enemy.tier === 'boss' ? 0 : Math.max(0, this.state.maxTurns - this.state.turn) * 15;
+      return result;
+    }
+
+    this.endTurnCleanup();
+
+    if (this.state.turn >= this.state.maxTurns) {
+      this.state.phase = 'defeat';
+      return result;
+    }
+
+    this.state.turn += 1;
+    this.state.phase = 'setup';
+    this.drawCards(this.handSize);
+    return result;
+  }
+
+  private endTurnCleanup(): void {
+    const retained: CardInstance[] = [];
+    for (const c of this.state.hand) {
+      if (c.retain) retained.push(c);
+      else this.state.discardPile.push(c);
+    }
+    this.state.hand = retained;
+
+    for (const m of this.state.members) {
+      m.tempBonus = 0;
+      m.personalMult = 1.0;
+    }
+    this.state.teamBaseMult = 1.0;
+    this.state.teamIndepMults = [];
+    this.state.turnCounters = { cardsPlayed: 0, liberatedCount: 0 };
+  }
+}
