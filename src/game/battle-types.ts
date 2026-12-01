@@ -34,15 +34,19 @@ export interface CardInstance {
   color: CardColor;
   rarity: CardRarity;
   text: string;
+  tooltip?: string;
   keywords: string[];
   requiresTarget?: boolean;
   retain?: boolean;
   exhaust?: boolean;
   backstageSupport?: boolean;
+  backstagePerform?: boolean;
+  leaveBackstageTrigger?: 'echo_blank';
+  hiddenMechanicId?: 'secret_tuning' | 'echo_blank';
   costs?: CardCostSpec[];
   playEffects?: CardEffectSpec[];
   performEffects?: CardEffectSpec[];
-  /** 状态牌叠层数（如「气势」） */
+  /** 状态牌叠层数（如「气势」「紧张」） */
   stacks: number;
   /** 可选计数器/倒计时角标 */
   counter?: number;
@@ -54,6 +58,12 @@ export interface CardPlayTarget {
   memberSlot?: number;
   /** 作为前置代价弃置的另一张手牌 uid */
   discardHandUid?: string;
+  /** 《暗度陈仓》等：指定埋入后台的手牌 uid */
+  buryHandUid?: string;
+  /** 《即兴编排》等：指定弃置的手牌 uid 列表 */
+  discardHandUids?: string[];
+  /** 《温柔的微笑》等：检视牌堆顶时选择投入后台的索引（默认 0） */
+  scryPickIndex?: number;
 }
 
 export interface ScoreStep {
@@ -82,6 +92,12 @@ export interface PerformResult {
 export interface BattleTurnCounters {
   cardsPlayed: number;
   liberatedCount: number;
+  lastCardColor?: CardColor;
+  backstageLeftThisTurn: boolean;
+  backstageEnteredThisTurn: number;
+  redTargetMemberIds: string[];
+  redHitsByMember: Record<string, number>;
+  nextYellowSkipBackstageCost: boolean;
 }
 
 export interface BattleState {
@@ -89,6 +105,7 @@ export interface BattleState {
   maxTurns: number;
   phase: BattlePhase;
   enemy: EnemyDef;
+  backstageCapacity: number;
   targetScore: number;
   totalScore: number;
   /** 剩余回合折算金币（提前达标时结算） */
@@ -99,12 +116,14 @@ export interface BattleState {
   hand: CardInstance[];
   discardPile: CardInstance[];
   exhaustPile: CardInstance[];
-  /** 后台 6 格堆栈：index 0 为顶部（Top），末尾为底部（Bottom） */
+  /** 后台堆栈：index 0 为顶部（Top），末尾为底部（Bottom） */
   backstage: CardInstance[];
   /** 全队基础倍率（初始 1.0，累加型直接相加） */
   teamBaseMult: number;
   /** 全队独立倍率列表（各来源相乘，不设上限） */
   teamIndepMults: number[];
   turnCounters: BattleTurnCounters;
+  /** 本场已触发解锁的可试探隐藏机制分支 */
+  discoveredMechanics: string[];
   lastPerform?: PerformResult;
 }

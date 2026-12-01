@@ -1,0 +1,62 @@
+[
+  {
+    "id": "member_anon",
+    "name": "千早爱音",
+    "bandId": "mygo",
+    "cost": 1,
+    "baseScore": 4,
+    "starterCardId": "mygo_anon_pose",
+    "lv1Title": "我要当 C 位",
+    "lv1Desc": "千早爱音位于 3 号位时，每回合你打出的第 1 张牌额外抽 1 张牌。",
+    "lv3Title": "圣爱音",
+    "lv3Desc": "千早爱音位于 3 号位时，其能力倍率 +0.5；每回合首次打牌后若剩余手牌 ≤ 2 张，抽 1 张牌。"
+  },
+  {
+    "id": "member_tomori",
+    "name": "高松灯",
+    "bandId": "mygo",
+    "cost": 3,
+    "baseScore": 7,
+    "starterCardId": "mygo_tomori_notebook",
+    "lv1Title": "收集小石头",
+    "lv1Desc": "每回合首次有卡牌进入后台时，高松灯永久能力值 +1。",
+    "lv3Title": "一辈子的呐喊",
+    "lv3Desc": "每当卡牌进入后台时，高松灯永久能力值 +1；高松灯位于 3 号位时，所有红牌额外使其本回合能力值 +3。"
+  },
+  {
+    "id": "member_soyo",
+    "name": "长崎素世",
+    "bandId": "mygo",
+    "cost": 3,
+    "baseScore": 8,
+    "starterCardId": "mygo_soyo_smile",
+    "lv1Title": "微笑面具",
+    "lv1Desc": "每回合首次解放或消耗后台卡牌时，长崎素世本回合能力值 +4。",
+    "lv3Title": "为什么要演奏春日影",
+    "lv3Desc": "每回合首次解放或消耗后台卡牌时，长崎素世本回合能力值 +6；单回合累计解放或消耗后台 ≥ 2 张时，其本回合能力倍率 ×2。"
+  },
+  {
+    "id": "member_taki",
+    "name": "椎名立希",
+    "bandId": "mygo",
+    "cost": 3,
+    "baseScore": 9,
+    "starterCardId": "mygo_taki_huh",
+    "lv1Title": "压力节奏",
+    "lv1Desc": "每当你通过打牌解放或消耗后台卡牌时，椎名立希与相邻角色本回合能力值各 +2。",
+    "lv3Title": "曲子是我写的",
+    "lv3Desc": "每当你通过打牌解放或消耗后台卡牌时，椎名立希本回合能力值 +4，相邻角色各 +2；若本回合打牌数 ≥ 6，演奏阶段演奏倍率 +0.4。"
+  },
+  {
+    "id": "member_rana",
+    "name": "要乐奈",
+    "bandId": "mygo",
+    "cost": 4,
+    "baseScore": 12,
+    "starterCardId": "mygo_rana_parfait",
+    "lv1Title": "有趣的女人",
+    "lv1Desc": "同一回合内，从你对要乐奈打出的第 2 张红牌起，每张红牌额外使其本回合能力倍率 +0.25。",
+    "lv3Title": "野猫狂想",
+    "lv3Desc": "同一回合内对要乐奈打出的第 2 张红牌起，额外使其本回合能力倍率 +0.4；演奏阶段若其能力值高于 3 号位角色，演奏倍率 ×1.25。"
+  }
+]

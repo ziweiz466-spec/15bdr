@@ -1,0 +1,35 @@
+[
+  {
+    "id": "enemy_cold_crowd",
+    "name": "冷场观众",
+    "tier": "normal",
+    "act": 1,
+    "targetScore": 210,
+    "maxTurns": 6,
+    "traitId": "slow_start",
+    "traitTitle": "慢热",
+    "traitText": "第 1、2 回合的演奏阶段，演奏倍率锁定为 ×1.0（任何演奏倍率加成均不生效）。"
+  },
+  {
+    "id": "enemy_strict_scout",
+    "name": "严苛的唱片星探",
+    "tier": "elite",
+    "act": 1,
+    "targetScore": 520,
+    "maxTurns": 6,
+    "traitId": "biased_spotlight",
+    "traitTitle": "偏见聚光灯",
+    "traitText": "3 号位角色无法被指定为红牌的目标（仍可正常拖拽站位、触发被动与参与演奏结算）。"
+  },
+  {
+    "id": "enemy_rigged_jury",
+    "name": "暗箱评审团",
+    "tier": "boss",
+    "act": 1,
+    "targetScore": 1050,
+    "maxTurns": 6,
+    "traitId": "compressed_backstage",
+    "traitTitle": "压缩后台",
+    "traitText": "你的后台上限降为 4 格；所有卡牌的「解放后台」与「消耗后台」所需张数均 +1。"
+  }
+]

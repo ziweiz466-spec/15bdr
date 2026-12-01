@@ -7,10 +7,14 @@ import type { MultiStreamRng } from '../core/rng';
 import { pushToBackstage } from './backstage';
 import type { BattleState, CardInstance, CardPlayTarget, MemberSlot, PerformResult } from './battle-types';
 import { applyCardPlayEffect, MOMENTUM_STATUS_ID, payCardCosts } from './card-effects';
+import { canTargetMemberSlot, getBackstageCapacity, getBackstageCostDelta } from './enemy-traits';
+import { triggerEchoBlankOnLeave } from './hidden-mechanics';
+import { onMemberPassivesBackstageEntered, onMemberPassivesCardPlayed } from './member-passives';
 import { evaluatePerformance, type PerformHooks } from './scoring';
 
 export { MOMENTUM_STATUS_ID };
 export const DEFAULT_HAND_SIZE = 5;
+export const MAX_HAND_SIZE = 10;
 
 let nextUidCounter = 1;
 
@@ -24,11 +28,15 @@ export function createCardInstance(def: CardDef, stacks = 1): CardInstance {
     color: def.color,
     rarity: def.rarity,
     text: def.text,
+    tooltip: def.tooltip,
     keywords: [...(def.keywords ?? [])],
     requiresTarget: def.requiresTarget,
     retain: def.retain,
     exhaust: def.exhaust,
     backstageSupport: def.backstageSupport,
+    backstagePerform: def.backstagePerform,
+    leaveBackstageTrigger: def.leaveBackstageTrigger,
+    hiddenMechanicId: def.hiddenMechanicId,
     costs: def.costs,
     playEffects: def.playEffects,
     performEffects: def.performEffects,
@@ -39,6 +47,7 @@ export function createCardInstance(def: CardDef, stacks = 1): CardInstance {
 export interface CreateBattleParams {
   enemy: EnemyDef;
   members: readonly MemberDef[];
+  memberLevels?: readonly (0 | 1 | 2 | 3)[];
   deck: readonly CardDef[];
   rng: MultiStreamRng;
   replay?: ReplayRecorder;
@@ -66,7 +75,7 @@ export class BattleSession {
       permBonus: 0,
       tempBonus: 0,
       personalMult: 1.0,
-      level: 0,
+      level: params.memberLevels?.[idx] ?? 0,
     }));
 
     const instances = params.deck.map((def) => createCardInstance(def));
@@ -77,6 +86,7 @@ export class BattleSession {
       maxTurns: params.enemy.maxTurns,
       phase: 'setup',
       enemy: params.enemy,
+      backstageCapacity: getBackstageCapacity(params.enemy),
       targetScore: params.enemy.targetScore,
       totalScore: 0,
       remainingTurnGold: 0,
@@ -88,16 +98,26 @@ export class BattleSession {
       backstage: [],
       teamBaseMult: 1.0,
       teamIndepMults: [],
-      turnCounters: { cardsPlayed: 0, liberatedCount: 0 },
+      turnCounters: {
+        cardsPlayed: 0,
+        liberatedCount: 0,
+        backstageLeftThisTurn: false,
+        backstageEnteredThisTurn: 0,
+        redTargetMemberIds: [],
+        redHitsByMember: {},
+        nextYellowSkipBackstageCost: false,
+      },
+      discoveredMechanics: [],
     };
 
     this.drawCards(this.handSize);
   }
 
-  /** 抽取指定数量卡牌；牌库不足时用 draw 流洗入弃牌堆 */
+  /** 抽取指定数量卡牌；受手牌上限 10 张限制 */
   drawCards(count: number): CardInstance[] {
     const drawn: CardInstance[] = [];
     for (let i = 0; i < count; i += 1) {
+      if (this.state.hand.length >= MAX_HAND_SIZE) break;
       if (this.state.drawPile.length === 0) {
         if (this.state.discardPile.length === 0) break;
         this.state.drawPile = this.rng.stream('draw').shuffle(this.state.discardPile);
@@ -113,14 +133,10 @@ export class BattleSession {
 
   /** 操作阶段免费调整 1–5 号位站位 */
   swapMembers(slotA: number, slotB: number): ActionResult {
-    if (this.state.phase !== 'setup') {
-      return { ok: false, reason: '只能在操作阶段调整站位' };
-    }
+    if (this.state.phase !== 'setup') return { ok: false, reason: '只能在操作阶段调整站位' };
     const a = this.state.members[slotA];
     const b = this.state.members[slotB];
-    if (!a || !b || slotA === slotB) {
-      return { ok: false, reason: '无效的角色站位索引' };
-    }
+    if (!a || !b || slotA === slotB) return { ok: false, reason: '无效的角色站位索引' };
     this.state.members[slotA] = b;
     this.state.members[slotB] = a;
     b.slotIndex = slotA;
@@ -131,45 +147,41 @@ export class BattleSession {
 
   /** 校验卡牌是否满足前置代价与目标约束（禁止空放） */
   canPlayCard(cardUid: string, target?: CardPlayTarget): ActionResult {
-    if (this.state.phase !== 'setup') {
-      return { ok: false, reason: '当前不在操作阶段' };
-    }
+    if (this.state.phase !== 'setup') return { ok: false, reason: '当前不在操作阶段' };
     const card = this.state.hand.find((c) => c.uid === cardUid);
-    if (!card) {
-      return { ok: false, reason: '手牌中不存在该卡牌' };
-    }
+    if (!card) return { ok: false, reason: '手牌中不存在该卡牌' };
+
+    const skipBackstageCost = card.color === 'yellow' && this.state.turnCounters.nextYellowSkipBackstageCost;
+    const costDelta = getBackstageCostDelta(this.state.enemy);
 
     for (const cost of card.costs ?? []) {
       if (cost.type === 'discard_other_hand') {
-        if (this.state.hand.length - 1 < cost.count) {
-          return { ok: false, reason: '其他手牌数量不足，无法支付弃置代价' };
-        }
-        if (target?.discardHandUid) {
-          const validDiscard = this.state.hand.some(
-            (c) => c.uid === target.discardHandUid && c.uid !== cardUid,
-          );
-          if (!validDiscard) {
-            return { ok: false, reason: '指定的弃置手牌无效' };
-          }
+        if (this.state.hand.length - 1 < cost.count) return { ok: false, reason: '其他手牌数量不足，无法支付弃置代价' };
+        if (target?.discardHandUid && !this.state.hand.some((c) => c.uid === target.discardHandUid && c.uid !== cardUid)) {
+          return { ok: false, reason: '指定的弃置手牌无效' };
         }
       } else if (cost.type === 'liberate_backstage' || cost.type === 'consume_backstage') {
-        if (this.state.backstage.length < cost.count) {
-          return { ok: false, reason: '后台区为空，无法支付后台代价' };
+        if (!skipBackstageCost && this.state.backstage.length < cost.count + costDelta) {
+          return { ok: false, reason: `需要后台至少 ${cost.count + costDelta} 张牌` };
+        }
+      } else if (cost.type === 'retrieve_backstage_top') {
+        if (this.state.backstage.length < cost.count) return { ok: false, reason: '后台区为空，无法取回' };
+      } else if (cost.type === 'require_backstage_full') {
+        if (this.state.backstage.length < this.state.backstageCapacity) {
+          return { ok: false, reason: `后台区未满 ${this.state.backstageCapacity} 格` };
         }
       }
     }
 
-    const needsMember =
-      Boolean(card.requiresTarget) ||
-      Boolean(card.playEffects?.some((e) => 'target' in e && e.target === 'selected'));
+    const needsMember = Boolean(card.requiresTarget) || Boolean(card.playEffects?.some((e) => 'target' in e && e.target === 'selected'));
     if (needsMember) {
       const idx = target?.memberSlot;
       const member = idx !== undefined ? this.state.members[idx] : undefined;
-      if (!member || member.absent) {
-        return { ok: false, reason: '需要指定一位在场角色作为目标' };
+      if (!member || member.absent) return { ok: false, reason: '需要指定一位在场角色作为目标' };
+      if (!canTargetMemberSlot(this.state.enemy, card, member.slotIndex)) {
+        return { ok: false, reason: `${this.state.enemy.name}：3 号位无法被指定为红牌目标` };
       }
     }
-
     return { ok: true };
   }
 
@@ -182,75 +194,89 @@ export class BattleSession {
     const [card] = this.state.hand.splice(handIdx, 1);
     if (!card) return { ok: false, reason: '手牌移除失败' };
 
-    payCardCosts(this.state, card, target);
+    const consumedCards = payCardCosts(this.state, card, target, (n) => this.drawCards(n));
     let movedToBackstage = false;
+
+    const recordEnter = () => {
+      this.state.turnCounters.backstageEnteredThisTurn += 1;
+      onMemberPassivesBackstageEntered(this.state);
+    };
 
     for (const eff of card.playEffects ?? []) {
       if (eff.type === 'put_self_backstage') {
-        pushToBackstage(this.state.backstage, card, eff.position, this.state.discardPile);
+        const res = pushToBackstage(this.state.backstage, card, eff.position, this.state.discardPile, this.state.backstageCapacity);
+        if (res.evicted) triggerEchoBlankOnLeave(this.state, res.evicted, 'evict', (n) => this.drawCards(n));
+        recordEnter();
         movedToBackstage = true;
+      } else if (eff.type === 'steal_spotlight_pose') {
+        this.drawCards(1);
+        const center = this.state.members[2];
+        const centerCap = center ? center.baseScore + center.permBonus + center.tempBonus : 0;
+        if (centerCap <= eff.centerCap) {
+          this.drawCards(1);
+        } else {
+          const res = pushToBackstage(this.state.backstage, card, 'top', this.state.discardPile, this.state.backstageCapacity);
+          if (res.evicted) triggerEchoBlankOnLeave(this.state, res.evicted, 'evict', (n) => this.drawCards(n));
+          recordEnter();
+          movedToBackstage = true;
+        }
       } else {
         applyCardPlayEffect(
           this.state,
           card,
           eff,
-          (n) => {
-            this.drawCards(n);
+          {
+            drawCards: (n) => this.drawCards(n),
+            reshuffleDrawPileIfEmpty: () => {
+              if (this.state.drawPile.length === 0 && this.state.discardPile.length > 0) {
+                this.state.drawPile = this.rng.stream('draw').shuffle(this.state.discardPile);
+                this.state.discardPile = [];
+              }
+            },
+            createInstance: (id, name, stacks) =>
+              createCardInstance({ id, name, color: 'status', rarity: 'status', text: `状态牌（层数：${stacks}）` }, stacks),
+            pickRandomIndex: (len) => this.rng.stream('battle').int(0, Math.max(0, len - 1)),
+            onEnterBackstage: () => recordEnter(),
+            consumedCards,
           },
-          (statusId, statusName, stacks) =>
-            createCardInstance(
-              {
-                id: statusId,
-                name: statusName,
-                color: 'status',
-                rarity: 'status',
-                text: `状态牌（层数：${stacks}）`,
-              },
-              stacks,
-            ),
           target,
         );
       }
     }
 
     if (!movedToBackstage) {
-      if (card.exhaust) {
-        this.state.exhaustPile.push(card);
-      } else {
-        this.state.discardPile.push(card);
-      }
+      if (card.exhaust) this.state.exhaustPile.push(card);
+      else this.state.discardPile.push(card);
+    }
+
+    if (card.color === 'red' && target?.memberSlot !== undefined) {
+      const m = this.state.members[target.memberSlot];
+      if (m) this.state.turnCounters.redTargetMemberIds.push(m.defId);
     }
 
     this.state.turnCounters.cardsPlayed += 1;
+    this.state.turnCounters.lastCardColor = card.color;
+    onMemberPassivesCardPlayed(this.state, card, target, (n) => this.drawCards(n));
     this.replay?.record('PLAY_CARD', { cardId: card.defId, target }, this.state.turn);
     return { ok: true };
   }
 
   /** 按下【演奏】按钮，执行 6 区块跳字结算并推进回合 */
   perform(hooks?: PerformHooks): PerformResult {
-    if (this.state.phase !== 'setup') {
-      throw new Error(`Cannot perform in phase: ${this.state.phase}`);
-    }
-
+    if (this.state.phase !== 'setup') throw new Error(`Cannot perform in phase: ${this.state.phase}`);
     this.state.phase = 'perform';
     const result = evaluatePerformance(this.state, hooks);
     this.state.totalScore = result.newTotalScore;
     this.state.lastPerform = result;
-    this.replay?.record(
-      'PERFORM',
-      { turnScore: result.turnScore, totalScore: result.newTotalScore },
-      this.state.turn,
-    );
+    this.replay?.record('PERFORM', { turnScore: result.turnScore, totalScore: result.newTotalScore }, this.state.turn);
 
     if (result.victory) {
       this.state.phase = 'victory';
-      this.state.remainingTurnGold =
-        this.state.enemy.tier === 'boss' ? 0 : Math.max(0, this.state.maxTurns - this.state.turn) * 15;
+      this.state.remainingTurnGold = this.state.enemy.tier === 'boss' ? 0 : Math.max(0, this.state.maxTurns - this.state.turn) * 15;
       return result;
     }
 
     this.endTurnCleanup();
-
     if (this.state.turn >= this.state.maxTurns) {
       this.state.phase = 'defeat';
       return result;
@@ -269,13 +295,20 @@ export class BattleSession {
       else this.state.discardPile.push(c);
     }
     this.state.hand = retained;
-
     for (const m of this.state.members) {
       m.tempBonus = 0;
       m.personalMult = 1.0;
     }
     this.state.teamBaseMult = 1.0;
     this.state.teamIndepMults = [];
-    this.state.turnCounters = { cardsPlayed: 0, liberatedCount: 0 };
+    this.state.turnCounters = {
+      cardsPlayed: 0,
+      liberatedCount: 0,
+      backstageLeftThisTurn: false,
+      backstageEnteredThisTurn: 0,
+      redTargetMemberIds: [],
+      redHitsByMember: {},
+      nextYellowSkipBackstageCost: false,
+    };
   }
 }

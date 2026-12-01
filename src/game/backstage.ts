@@ -1,5 +1,5 @@
 /**
- * V4 后台区 6 格双端堆栈与状态牌规则（方案 B：顶出另一端）
+ * V4 后台区双端堆栈与状态牌规则（方案 B：顶出另一端）
  * index 0 为顶部（投入/解放/取回），末尾为底部（埋入）。
  */
 import type { CardInstance } from './battle-types';
@@ -9,7 +9,7 @@ export const BACKSTAGE_CAPACITY = 6;
 export interface PushBackstageResult {
   /** 是否与已有同名状态牌合并叠层（未占新格） */
   merged: boolean;
-  /** 满 6 格时被从另一端顶出的卡牌（若无则为 null） */
+  /** 满格时被从另一端顶出的卡牌（若无则为 null） */
   evicted: CardInstance | null;
 }
 
@@ -26,11 +26,12 @@ export function previewBackstageEviction(
   backstage: readonly CardInstance[],
   incoming: Pick<CardInstance, 'defId' | 'color'>,
   position: 'top' | 'bottom',
+  capacity = BACKSTAGE_CAPACITY,
 ): CardInstance | null {
   if (isStatusCard(incoming) && backstage.some((item) => item.defId === incoming.defId)) {
     return null;
   }
-  if (backstage.length < BACKSTAGE_CAPACITY) {
+  if (backstage.length < capacity) {
     return null;
   }
   return position === 'top'
@@ -41,14 +42,15 @@ export function previewBackstageEviction(
 /**
  * 将卡牌置入后台：
  * - 同名状态牌自动合并叠层数，不占新格子，不触发顶出。
- * - 满 6 格时按方案 B 顶出另一端（顶部投入挤掉底部，底部埋入挤掉顶部）。
- * - 被顶出的状态牌直接销毁（不进弃牌堆），普通牌由调用方放入 discardPile。
+ * - 满格时按方案 B 顶出另一端（顶部投入挤掉底部，底部埋入挤掉顶部）。
+ * - 被顶出的状态牌直接销毁（不进弃牌堆），普通牌放入 discardPile。
  */
 export function pushToBackstage(
   backstage: CardInstance[],
   card: CardInstance,
   position: 'top' | 'bottom',
   discardPile: CardInstance[],
+  capacity = BACKSTAGE_CAPACITY,
 ): PushBackstageResult {
   if (isStatusCard(card)) {
     const existing = backstage.find((item) => item.defId === card.defId);
@@ -59,7 +61,7 @@ export function pushToBackstage(
   }
 
   let evicted: CardInstance | null = null;
-  if (backstage.length >= BACKSTAGE_CAPACITY) {
+  if (backstage.length >= capacity) {
     evicted = position === 'top' ? (backstage.pop() ?? null) : (backstage.shift() ?? null);
     if (evicted && !isStatusCard(evicted)) {
       discardPile.push(evicted);
@@ -76,7 +78,7 @@ export function pushToBackstage(
 }
 
 /**
- * 从后台顶部解放（移出至弃牌堆，状态牌则直接销毁）或取回（移出至手牌）。
+ * 从后台顶部解放（移出至弃牌堆，状态牌则直接销毁）、取回（移出至手牌）或消耗（本场移除）。
  */
 export function popBackstageTop(
   backstage: CardInstance[],
@@ -103,7 +105,7 @@ export function popBackstageTop(
   return top;
 }
 
-/** 获取后台中指定状态牌的总层数（如「气势」） */
+/** 获取后台中指定状态牌的总层数（如「气势」「紧张」） */
 export function getStatusStacks(backstage: readonly CardInstance[], statusDefId: string): number {
   let total = 0;
   for (const item of backstage) {

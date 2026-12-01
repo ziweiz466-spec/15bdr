@@ -14,6 +14,8 @@ const VALID_COLORS = new Set<CardColor>([
   'curse',
 ]);
 
+const VALID_TRAITS = new Set(['slow_start', 'biased_spotlight', 'compressed_backstage']);
+
 export function validateCards(cards: readonly CardDef[]): string[] {
   const errors: string[] = [];
   const seen = new Set<string>();
@@ -34,6 +36,10 @@ export function validateCards(cards: readonly CardDef[]): string[] {
     }
     if (!card.text.trim()) {
       errors.push(`Card ${card.id} has empty text`);
+    }
+    // 后台演出与后台支援互斥
+    if (card.backstagePerform && card.backstageSupport) {
+      errors.push(`Card ${card.id} cannot be both backstagePerform and backstageSupport`);
     }
   }
 
@@ -81,6 +87,9 @@ export function validateEnemies(enemies: readonly EnemyDef[]): string[] {
     if (e.targetScore <= 0) {
       errors.push(`Enemy ${e.id} targetScore must be > 0`);
     }
+    if (e.traitId && !VALID_TRAITS.has(e.traitId)) {
+      errors.push(`Enemy ${e.id} has invalid traitId: ${e.traitId}`);
+    }
   }
 
   return errors;
@@ -99,5 +108,29 @@ export function validateRelics(relics: readonly RelicDef[]): string[] {
     seen.add(r.id);
   }
 
+  return errors;
+}
+
+/** 校验 starter-deck 中的所有 ID 都在 cards 中存在 */
+export function validateStarterDeck(deckIds: readonly string[], cards: readonly CardDef[]): string[] {
+  const errors: string[] = [];
+  const cardIdSet = new Set(cards.map((c) => c.id));
+  for (const id of deckIds) {
+    if (!cardIdSet.has(id)) {
+      errors.push(`Starter deck references missing card id: ${id}`);
+    }
+  }
+  return errors;
+}
+
+/** 校验成员初始卡 ID 都存在于 cards 中 */
+export function validateMemberStarters(members: readonly MemberDef[], cards: readonly CardDef[]): string[] {
+  const errors: string[] = [];
+  const cardIdSet = new Set(cards.map((c) => c.id));
+  for (const m of members) {
+    if (!cardIdSet.has(m.starterCardId)) {
+      errors.push(`Member ${m.id} references missing starter card: ${m.starterCardId}`);
+    }
+  }
   return errors;
 }

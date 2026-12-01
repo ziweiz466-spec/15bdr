@@ -1,0 +1,474 @@
+[
+  {
+    "id": "starter_pluck",
+    "name": "拨弦",
+    "color": "red",
+    "rarity": "starter",
+    "text": "使 1 名角色本回合能力值 +6。",
+    "requiresTarget": true,
+    "playEffects": [
+      { "type": "add_member_temp_score", "amount": 6, "target": "selected" }
+    ]
+  },
+  {
+    "id": "starter_spotlight_center",
+    "name": "聚光 C 位",
+    "color": "red",
+    "rarity": "starter",
+    "text": "使 3 号位角色本回合能力值 +4；若其当前能力值已 ≥ 14，改为使其本回合能力倍率 +0.4。",
+    "playEffects": [
+      { "type": "spotlight_center", "threshold": 14, "tempScore": 4, "personalMultBonus": 0.4 }
+    ]
+  },
+  {
+    "id": "starter_legato",
+    "name": "连奏",
+    "color": "red",
+    "rarity": "starter",
+    "text": "使 1 名角色本回合能力值 +5；若本回合上一张打出的牌为红牌，再使其本回合能力倍率 +0.25。",
+    "requiresTarget": true,
+    "playEffects": [
+      { "type": "combo_red", "tempScore": 5, "personalMultBonus": 0.25 }
+    ]
+  },
+  {
+    "id": "starter_charge_beat",
+    "name": "蓄能节拍",
+    "color": "blue",
+    "rarity": "starter",
+    "text": "抽 1 张牌。将此牌投入后台。",
+    "keywords": ["投入"],
+    "playEffects": [
+      { "type": "draw_cards", "count": 1 },
+      { "type": "put_self_backstage", "position": "top" }
+    ]
+  },
+  {
+    "id": "starter_dig_score",
+    "name": "翻找谱面",
+    "color": "blue",
+    "rarity": "starter",
+    "text": "弃置 1 张其他手牌。抽 2 张牌。",
+    "keywords": ["前置需求"],
+    "costs": [
+      { "type": "discard_other_hand", "count": 1 }
+    ],
+    "playEffects": [
+      { "type": "draw_cards", "count": 2 }
+    ]
+  },
+  {
+    "id": "starter_light_chord",
+    "name": "轻快和弦",
+    "color": "yellow",
+    "rarity": "starter",
+    "text": "解放后台 1 张牌，将此牌投入后台。后台演出：演奏倍率 +0.35。",
+    "keywords": ["后台演出"],
+    "backstagePerform": true,
+    "costs": [
+      { "type": "liberate_backstage", "count": 1 }
+    ],
+    "playEffects": [
+      { "type": "put_self_backstage", "position": "top" }
+    ],
+    "performEffects": [
+      { "type": "perform_team_base_mult", "amount": 0.35 }
+    ]
+  },
+  {
+    "id": "starter_passionate_chorus",
+    "name": "燃情副歌",
+    "color": "yellow",
+    "rarity": "starter",
+    "text": "解放后台 2 张牌，将此牌投入后台。后台演出：演奏倍率 ×1.35。",
+    "keywords": ["后台演出"],
+    "backstagePerform": true,
+    "costs": [
+      { "type": "liberate_backstage", "count": 2 }
+    ],
+    "playEffects": [
+      { "type": "put_self_backstage", "position": "top" }
+    ],
+    "performEffects": [
+      { "type": "perform_team_indep_mult", "amount": 1.35 }
+    ]
+  },
+  {
+    "id": "mygo_anon_pose",
+    "name": "抢镜 Pose",
+    "color": "blue",
+    "rarity": "starter",
+    "text": "抽 1 张牌。若 3 号位角色能力值 ≤ 10，再抽 1 张；否则将此牌投入后台。",
+    "keywords": ["投入"],
+    "playEffects": [
+      { "type": "steal_spotlight_pose", "centerCap": 10 }
+    ]
+  },
+  {
+    "id": "mygo_tomori_notebook",
+    "name": "沾满灰的笔记本",
+    "color": "red",
+    "rarity": "starter",
+    "text": "使 1 名角色本回合能力值 +4；若目标位于 3 号位，改为使其永久能力值 +3。",
+    "requiresTarget": true,
+    "playEffects": [
+      { "type": "dusty_notebook", "tempScore": 4, "centerPermScore": 3 }
+    ]
+  },
+  {
+    "id": "mygo_soyo_smile",
+    "name": "温柔的微笑",
+    "color": "blue",
+    "rarity": "starter",
+    "text": "弃置 1 张其他手牌。检视牌堆顶 3 张牌：将其中 1 张投入后台，其余弃置，然后抽 1 张牌。",
+    "keywords": ["前置需求", "投入"],
+    "costs": [
+      { "type": "discard_other_hand", "count": 1 }
+    ],
+    "playEffects": [
+      { "type": "gentle_smile", "lookCount": 3, "drawCount": 1 }
+    ]
+  },
+  {
+    "id": "mygo_taki_huh",
+    "name": "“哈？”",
+    "color": "red",
+    "rarity": "starter",
+    "text": "使 1 名角色本回合能力值 +5；若本回合已有卡牌离开过后台，改为使其本回合能力值 +10 且能力倍率 +0.3。",
+    "requiresTarget": true,
+    "playEffects": [
+      { "type": "riki_huh", "baseScore": 5, "boostedScore": 10, "boostedMult": 0.3 }
+    ]
+  },
+  {
+    "id": "mygo_rana_parfait",
+    "name": "抹茶芭菲",
+    "color": "yellow",
+    "rarity": "starter",
+    "text": "将此牌投入后台。后台支援：若本回合未打出或仅对同一名角色打出过红牌，演奏倍率 ×1.35；否则 ×1.1。",
+    "keywords": ["后台支援", "投入"],
+    "backstageSupport": true,
+    "playEffects": [
+      { "type": "put_self_backstage", "position": "top" }
+    ],
+    "performEffects": [
+      { "type": "perform_matcha_parfait", "focusedMult": 1.35, "fallbackMult": 1.1 }
+    ]
+  },
+  {
+    "id": "red_heavy_echo",
+    "name": "重音余韵",
+    "color": "red",
+    "rarity": "common",
+    "text": "使 1 名角色本回合能力值 +8。将此牌埋入后台底部。",
+    "keywords": ["埋入"],
+    "requiresTarget": true,
+    "playEffects": [
+      { "type": "add_member_temp_score", "amount": 8, "target": "selected" },
+      { "type": "put_self_backstage", "position": "bottom" }
+    ]
+  },
+  {
+    "id": "red_spotlight_split",
+    "name": "聚光分流",
+    "color": "red",
+    "rarity": "common",
+    "text": "使 1 名角色本回合能力值 +8；若其位于 1 号位或 5 号位，改为使其本回合能力倍率 +0.3。",
+    "requiresTarget": true,
+    "playEffects": [
+      { "type": "edge_or_score", "tempScore": 8, "personalMultBonus": 0.3 }
+    ]
+  },
+  {
+    "id": "red_warmup_beat",
+    "name": "热场鼓点",
+    "color": "red",
+    "rarity": "common",
+    "text": "使 1 名角色本回合能力值 +4，并向后台投入 1 层「气势」。",
+    "keywords": ["投入"],
+    "requiresTarget": true,
+    "playEffects": [
+      { "type": "add_member_temp_score", "amount": 4, "target": "selected" },
+      { "type": "add_status_backstage", "statusId": "status_momentum", "statusName": "气势", "stacks": 1, "position": "top" }
+    ]
+  },
+  {
+    "id": "red_duo_harmony",
+    "name": "双人合奏",
+    "color": "red",
+    "rarity": "uncommon",
+    "text": "使目标角色及其相邻角色本回合能力值各 +5；若本回合上一张打出的牌为蓝牌，各额外 +3。",
+    "requiresTarget": true,
+    "playEffects": [
+      { "type": "duo_harmony", "baseScore": 5, "blueComboBonus": 3 }
+    ]
+  },
+  {
+    "id": "red_burn_bridges",
+    "name": "破釜沉舟",
+    "color": "red",
+    "rarity": "uncommon",
+    "text": "消耗后台 1 张牌。使 1 名角色本回合能力倍率 ×1.5。",
+    "keywords": ["前置需求"],
+    "requiresTarget": true,
+    "costs": [
+      { "type": "consume_backstage", "count": 1 }
+    ],
+    "playEffects": [
+      { "type": "add_member_personal_mult", "amount": 1.5, "mode": "mul", "target": "selected" }
+    ]
+  },
+  {
+    "id": "red_eternal_moment",
+    "name": "永恒瞬间",
+    "color": "red",
+    "rarity": "uncommon",
+    "text": "使 1 名角色永久能力值 +5。消耗。",
+    "keywords": ["消耗"],
+    "requiresTarget": true,
+    "exhaust": true,
+    "playEffects": [
+      { "type": "add_member_perm_score", "amount": 5, "target": "selected" }
+    ]
+  },
+  {
+    "id": "red_runaway_solo",
+    "name": "失控独奏",
+    "color": "red",
+    "rarity": "rare",
+    "text": "使 3 号位角色本回合能力值翻倍，其余所有角色本回合能力值 -3（最低降至 0）。",
+    "playEffects": [
+      { "type": "runaway_solo", "otherPenalty": 3 }
+    ]
+  },
+  {
+    "id": "blue_double_beat",
+    "name": "双倍打拍",
+    "color": "blue",
+    "rarity": "common",
+    "text": "弃置 1 张其他手牌。抽 2 张牌，将此牌投入后台。",
+    "keywords": ["前置需求", "投入"],
+    "costs": [
+      { "type": "discard_other_hand", "count": 1 }
+    ],
+    "playEffects": [
+      { "type": "draw_cards", "count": 2 },
+      { "type": "put_self_backstage", "position": "top" }
+    ]
+  },
+  {
+    "id": "blue_reverse_rhythm",
+    "name": "节奏倒转",
+    "color": "blue",
+    "rarity": "common",
+    "text": "解放后台 1 张牌。抽 2 张牌，将此牌埋入后台底部。",
+    "keywords": ["前置需求", "埋入"],
+    "costs": [
+      { "type": "liberate_backstage", "count": 1 }
+    ],
+    "playEffects": [
+      { "type": "draw_cards", "count": 2 },
+      { "type": "put_self_backstage", "position": "bottom" }
+    ]
+  },
+  {
+    "id": "blue_backstage_recycle",
+    "name": "后台回收",
+    "color": "blue",
+    "rarity": "common",
+    "text": "从后台顶部取回 1 张牌到手牌。使 1 名角色本回合能力值 +4。",
+    "keywords": ["前置需求", "取回"],
+    "requiresTarget": true,
+    "costs": [
+      { "type": "retrieve_backstage_top", "count": 1 }
+    ],
+    "playEffects": [
+      { "type": "add_member_temp_score", "amount": 4, "target": "selected" }
+    ]
+  },
+  {
+    "id": "blue_sneak_in",
+    "name": "暗度陈仓",
+    "color": "blue",
+    "rarity": "uncommon",
+    "text": "解放后台 1 张牌，弃置 1 张其他手牌。抽 1 张牌，然后将 1 张手牌埋入后台底部。",
+    "keywords": ["前置需求", "埋入"],
+    "costs": [
+      { "type": "liberate_backstage", "count": 1 },
+      { "type": "discard_other_hand", "count": 1 }
+    ],
+    "playEffects": [
+      { "type": "bury_hand_card", "drawCount": 1 }
+    ]
+  },
+  {
+    "id": "blue_improv_arrange",
+    "name": "即兴编排",
+    "color": "blue",
+    "rarity": "uncommon",
+    "text": "抽 3 张牌，然后弃置 2 张手牌。每以此法弃置 1 张红牌，向后台投入 1 层「气势」。",
+    "keywords": ["投入"],
+    "playEffects": [
+      { "type": "improv_arrange", "drawCount": 3, "discardCount": 2 }
+    ]
+  },
+  {
+    "id": "blue_secret_tuning",
+    "name": "秘密调音",
+    "color": "blue",
+    "rarity": "uncommon",
+    "text": "消耗后台 1 张牌。根据被消耗牌的类型，触发对应颜色的未知共鸣效果。",
+    "tooltip": "尚待发掘的共鸣…",
+    "keywords": ["前置需求"],
+    "hiddenMechanicId": "secret_tuning",
+    "costs": [
+      { "type": "consume_backstage", "count": 1 }
+    ],
+    "playEffects": [
+      { "type": "secret_tuning" }
+    ]
+  },
+  {
+    "id": "blue_full_flood",
+    "name": "满载泄洪",
+    "color": "blue",
+    "rarity": "rare",
+    "text": "仅后台已满 6 格时可打出。解放后台所有卡牌，使你本回合打出的下一张黄牌跳过「解放后台」与「消耗后台」前置需求。",
+    "keywords": ["解放"],
+    "costs": [
+      { "type": "require_backstage_full" }
+    ],
+    "playEffects": [
+      { "type": "full_flood" }
+    ]
+  },
+  {
+    "id": "yellow_resident_vocal",
+    "name": "后台驻唱",
+    "color": "yellow",
+    "rarity": "common",
+    "text": "将此牌投入后台。后台支援：演奏阶段使演奏倍率 +0.25。",
+    "keywords": ["后台支援"],
+    "backstageSupport": true,
+    "playEffects": [
+      { "type": "put_self_backstage", "position": "top" }
+    ],
+    "performEffects": [
+      { "type": "perform_team_base_mult", "amount": 0.25 }
+    ]
+  },
+  {
+    "id": "yellow_echo_blank",
+    "name": "回响留白",
+    "color": "yellow",
+    "rarity": "common",
+    "text": "将此牌投入后台。离场时，根据离开后台的方式触发不同效果。",
+    "tooltip": "尚待发掘的共鸣…",
+    "keywords": ["投入"],
+    "leaveBackstageTrigger": "echo_blank",
+    "hiddenMechanicId": "echo_blank",
+    "playEffects": [
+      { "type": "put_self_backstage", "position": "top" }
+    ]
+  },
+  {
+    "id": "yellow_steady_harmony",
+    "name": "稳定和声",
+    "color": "yellow",
+    "rarity": "common",
+    "text": "解放后台 1 张牌，将此牌投入后台。后台演出：演奏倍率 +0.45。",
+    "keywords": ["后台演出"],
+    "backstagePerform": true,
+    "costs": [
+      { "type": "liberate_backstage", "count": 1 }
+    ],
+    "playEffects": [
+      { "type": "put_self_backstage", "position": "top" }
+    ],
+    "performEffects": [
+      { "type": "perform_team_base_mult", "amount": 0.45 }
+    ]
+  },
+  {
+    "id": "yellow_climax_burst",
+    "name": "高潮爆发",
+    "color": "yellow",
+    "rarity": "common",
+    "text": "解放后台 2 张牌，将此牌投入后台。后台演出：演奏倍率 ×1.45。",
+    "keywords": ["后台演出"],
+    "backstagePerform": true,
+    "costs": [
+      { "type": "liberate_backstage", "count": 2 }
+    ],
+    "playEffects": [
+      { "type": "put_self_backstage", "position": "top" }
+    ],
+    "performEffects": [
+      { "type": "perform_team_indep_mult", "amount": 1.45 }
+    ]
+  },
+  {
+    "id": "yellow_forbidden_chord",
+    "name": "禁忌和弦",
+    "color": "yellow",
+    "rarity": "uncommon",
+    "text": "消耗后台 2 张牌，将此牌投入后台。后台演出：演奏倍率 ×1.8。",
+    "keywords": ["后台演出"],
+    "backstagePerform": true,
+    "costs": [
+      { "type": "consume_backstage", "count": 2 }
+    ],
+    "playEffects": [
+      { "type": "put_self_backstage", "position": "top" }
+    ],
+    "performEffects": [
+      { "type": "perform_team_indep_mult", "amount": 1.8 }
+    ]
+  },
+  {
+    "id": "yellow_ready_to_go",
+    "name": "蓄势待发",
+    "color": "yellow",
+    "rarity": "uncommon",
+    "text": "保留。手牌演出：后台区每有 1 张卡牌，演奏倍率 +0.1。",
+    "keywords": ["保留", "手牌演出"],
+    "retain": true,
+    "performEffects": [
+      { "type": "perform_per_backstage_base_mult", "amount": 0.1 }
+    ]
+  },
+  {
+    "id": "yellow_encore_frenzy",
+    "name": "安可狂潮",
+    "color": "yellow",
+    "rarity": "rare",
+    "text": "解放后台 3 张牌，将此牌投入后台。后台演出：演奏倍率 ×2.2；若演奏时后台仅有此牌，演奏倍率额外 +0.5。",
+    "keywords": ["后台演出"],
+    "backstagePerform": true,
+    "costs": [
+      { "type": "liberate_backstage", "count": 3 }
+    ],
+    "playEffects": [
+      { "type": "put_self_backstage", "position": "top" }
+    ],
+    "performEffects": [
+      { "type": "perform_encore_frenzy", "indepMult": 2.2, "soloBaseMultBonus": 0.5 }
+    ]
+  },
+  {
+    "id": "status_momentum",
+    "name": "气势",
+    "color": "status",
+    "rarity": "status",
+    "text": "每层使红牌给角色增加能力值时额外 +2。离场时销毁。",
+    "keywords": ["状态"]
+  },
+  {
+    "id": "status_nervous",
+    "name": "紧张",
+    "color": "status",
+    "rarity": "status",
+    "text": "演奏阶段，每层使敌人固定惩罚 +6。离场时销毁。",
+    "keywords": ["状态"]
+  }
+]
