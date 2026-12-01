@@ -125,5 +125,26 @@ export interface BattleState {
   turnCounters: BattleTurnCounters;
   /** 本场已触发解锁的可试探隐藏机制分支 */
   discoveredMechanics: string[];
+  pendingChoice?: PendingBattleChoice;
   lastPerform?: PerformResult;
 }
+
+export type PendingBattleChoice =
+  | {
+      kind: 'scry_backstage';
+      card: CardInstance;
+      target?: CardPlayTarget;
+      lookedCards: CardInstance[];
+      drawAfterCount: number;
+    }
+  | {
+      kind: 'discard_hand';
+      card: CardInstance;
+      target?: CardPlayTarget;
+      count: number;
+    }
+  | {
+      kind: 'bury_hand';
+      card: CardInstance;
+      target?: CardPlayTarget;
+    };

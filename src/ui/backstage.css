@@ -1,0 +1,104 @@
+/* 后台 6 格双端堆栈样式 */
+
+.backstage-column {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 11px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.panel-header h3 { margin: 0; font-size: 14px; }
+.panel-sub { font-size: 11px; color: var(--muted); }
+
+.cap-pill {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(75, 163, 247, 0.16);
+  border: 1px solid rgba(75, 163, 247, 0.4);
+}
+
+.cap-pill.is-full {
+  background: rgba(255, 107, 107, 0.2);
+  border-color: var(--danger);
+  color: #ffb1b1;
+}
+
+.bs-direction-hint {
+  font-size: 10px;
+  color: var(--muted);
+  text-align: center;
+  letter-spacing: 0.03em;
+}
+
+.bs-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+
+.bs-slot {
+  position: relative;
+  border-radius: 8px;
+  padding: 7px 9px;
+  border: 1px solid var(--border);
+  background: rgba(12, 16, 24, 0.55);
+  min-height: 40px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.bs-slot.is-empty {
+  border-style: dashed;
+  opacity: 0.6;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.bs-slot-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.bs-idx { font-size: 10px; color: var(--muted); min-width: 38px; }
+.bs-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.bs-tag {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.bs-tag.tag-support { color: #ffd97d; background: rgba(240, 190, 89, 0.18); }
+.bs-tag.tag-perform { color: #9ad1ff; background: rgba(75, 163, 247, 0.2); }
+.bs-tag.tag-status { color: #a7f08e; background: rgba(143, 209, 117, 0.2); }
+
+.bs-slot.is-evict-warning {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 2px rgba(255, 107, 107, 0.35);
+  background: rgba(255, 107, 107, 0.14);
+}
+
+.bs-evict-banner {
+  margin-top: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #ffb0b0;
+}

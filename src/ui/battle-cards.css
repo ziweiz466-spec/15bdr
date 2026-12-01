@@ -1,0 +1,291 @@
+/* 角色区、后台堆栈与手牌区卡牌样式 */
+
+.members-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.member-card {
+  position: relative;
+  background: var(--panel-alt);
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  cursor: grab;
+  transition: transform 0.14s, border-color 0.14s, box-shadow 0.14s;
+}
+
+.member-card:hover {
+  border-color: #5c749e;
+  transform: translateY(-2px);
+}
+
+.member-card.is-center {
+  border-color: rgba(240, 190, 89, 0.55);
+  background: linear-gradient(180deg, rgba(240, 190, 89, 0.1), var(--panel-alt));
+}
+
+.member-card.is-swap-origin {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 2px rgba(75, 163, 247, 0.35);
+}
+
+.member-card.is-swap-target,
+.member-card.is-drop-hover {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 2px rgba(240, 190, 89, 0.45);
+  transform: translateY(-4px);
+}
+
+.member-card.is-valid-target {
+  border-color: #62d68d;
+  box-shadow: 0 0 14px rgba(98, 214, 141, 0.25);
+  cursor: crosshair;
+}
+
+.member-card.is-blocked-target {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.member-slot-tag {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.member-card.is-center .member-slot-tag { color: var(--accent); }
+
+.member-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+}
+
+.member-name {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.member-lv {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.member-lv.lv-1 { color: #8ac6ff; background: rgba(75, 163, 247, 0.2); }
+.member-lv.lv-3 { color: #ffd97d; background: rgba(240, 190, 89, 0.25); }
+
+.member-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+
+.stat-chip {
+  background: rgba(12, 16, 24, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 6px;
+  padding: 4px 6px;
+  font-size: 11px;
+  display: flex;
+  flex-direction: column;
+}
+
+.stat-chip span { color: var(--muted); font-size: 10px; }
+.stat-chip strong { font-size: 14px; }
+.stat-chip small { color: #7be39f; font-size: 10px; }
+.stat-chip.mult strong { color: #ffcf70; }
+
+.member-segment {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.member-segment strong { color: var(--text); }
+
+.member-passive {
+  font-size: 11px;
+  color: #a9b8d0;
+  line-height: 1.3;
+  min-height: 28px;
+}
+
+.member-cost-dot {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  font-size: 10px;
+  color: var(--muted);
+  display: none;
+}
+
+.member-blocked-mask {
+  position: absolute;
+  inset: 0;
+  background: rgba(18, 12, 16, 0.78);
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #ff9ba3;
+}
+
+/* 手牌区 */
+.hand-zone {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+  min-height: 188px;
+}
+
+.hand-fan {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+}
+
+.hand-empty {
+  text-align: center;
+  padding: 52px 12px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.hand-card {
+  position: relative;
+  width: 172px;
+  min-height: 158px;
+  padding: 9px 10px;
+  border-radius: 11px;
+  background: var(--panel-alt);
+  border: 1.5px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  cursor: grab;
+  transition: transform 0.14s, border-color 0.14s, box-shadow 0.14s, opacity 0.14s;
+}
+
+.hand-card.color-red, .bs-slot.color-red, .choice-mini-card.color-red { border-top: 3px solid var(--red); }
+.hand-card.color-blue, .bs-slot.color-blue, .choice-mini-card.color-blue { border-top: 3px solid var(--blue); }
+.hand-card.color-yellow, .bs-slot.color-yellow, .choice-mini-card.color-yellow { border-top: 3px solid var(--yellow); }
+.bs-slot.color-status { border-top: 3px solid var(--status); }
+
+.hand-card.is-playable:hover {
+  transform: translateY(-7px);
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.42);
+}
+
+.hand-card.is-selected {
+  transform: translateY(-10px);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(240, 190, 89, 0.45), 0 14px 28px rgba(0, 0, 0, 0.5);
+}
+
+.hand-card.has-condition-glow {
+  box-shadow: 0 0 14px rgba(103, 232, 249, 0.38), inset 0 0 0 1px rgba(103, 232, 249, 0.6);
+  border-color: #67e8f9;
+}
+
+.hand-card.is-unplayable {
+  opacity: 0.48;
+  filter: grayscale(0.35);
+  cursor: not-allowed;
+}
+
+.card-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.card-name { font-size: 14px; font-weight: 700; }
+.card-cond-badge {
+  font-size: 10px;
+  font-weight: 700;
+  color: #79f2ff;
+  background: rgba(103, 232, 249, 0.12);
+  padding: 2px 6px;
+  border-radius: 5px;
+}
+
+.card-text {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.42;
+  color: #cdd8ea;
+  flex: 1;
+}
+
+.card-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.card-pill {
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--muted);
+}
+.card-pill.cost { color: #ffb97a; background: rgba(255, 185, 122, 0.14); }
+.card-lock-reason {
+  font-size: 10px;
+  color: #ff9ea5;
+  background: rgba(232, 93, 104, 0.14);
+  padding: 2px 5px;
+  border-radius: 4px;
+}
+
+.is-dragging-source { opacity: 0.28; }
+.drag-ghost {
+  position: fixed;
+  z-index: 9999;
+  pointer-events: none;
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.6);
+  transform: scale(1.03);
+}
+
+.is-performing-pop {
+  border-color: #ffe28a !important;
+  box-shadow: 0 0 22px rgba(240, 190, 89, 0.55) !important;
+  transform: scale(1.04);
+}
+
+.step-float-pop {
+  position: absolute;
+  top: -12px;
+  right: 6px;
+  z-index: 15;
+  background: #f0be59;
+  color: #191205;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  animation: pop-up 0.25s ease-out;
+}
+
+@keyframes pop-up {
+  from { opacity: 0; transform: translateY(8px) scale(0.85); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.shake-anim { animation: shake 0.28s ease; }
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}

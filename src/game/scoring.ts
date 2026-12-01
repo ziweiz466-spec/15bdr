@@ -144,9 +144,11 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
     }
   }
 
-  // 2. 手牌区（保留/手牌演出）
+  // 2. 手牌区（仅手牌演出/保留生效；后台支援/后台演出牌未入后台时不触发）
   for (const card of state.hand) {
-    applyPerformEffects(card.performEffects, card.uid, card.name, 'hand', state, steps, acc);
+    if (!card.backstageSupport && !card.backstagePerform) {
+      applyPerformEffects(card.performEffects, card.uid, card.name, 'hand', state, steps, acc);
+    }
   }
 
   // 3. 牌库 / 弃牌堆（预留区块）
