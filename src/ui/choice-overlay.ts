@@ -1,8 +1,10 @@
 /**
  * 交互选牌弹窗 / 牌堆查看器 / 战果结算浮层
  */
+import { previewBackstageEviction } from '../game/backstage';
 import type { ResolveChoiceInput } from '../game/battle-interactive';
 import type { BattleState, CardInstance, PendingBattleChoice } from '../game/battle-types';
+import { MOMENTUM_STATUS_ID } from '../game/card-effects';
 import { escapeHtml } from './tooltip';
 
 export type PileViewKind = 'draw' | 'discard' | 'exhaust';
@@ -89,6 +91,12 @@ export function renderPendingChoiceModal(
 
   // discard_hand (即兴编排：选 count 张)
   const picked = new Set<string>();
+  const momentumEvict = previewBackstageEviction(
+    state.backstage,
+    { defId: MOMENTUM_STATUS_ID, color: 'status' },
+    'top',
+    state.backstageCapacity,
+  );
   overlay.innerHTML = `
     <div class="modal-card">
       <div class="modal-head">
@@ -96,12 +104,14 @@ export function renderPendingChoiceModal(
         <button class="btn-primary" data-action="confirm" disabled>确认弃置 (0/${pending.count})</button>
       </div>
       <p class="modal-desc">每弃置 1 张红牌，向后台投入 1 层「气势」。请选择 ${pending.count} 张手牌：</p>
+      <p class="modal-desc hidden" id="discard-evict-warn" style="color:#fb7185;font-weight:700"></p>
       <div class="choice-card-grid">
         ${state.hand.map((c) => renderMiniChoiceCard(c)).join('')}
       </div>
     </div>
   `;
   const confirmBtn = overlay.querySelector<HTMLButtonElement>('[data-action="confirm"]');
+  const evictWarn = overlay.querySelector<HTMLElement>('#discard-evict-warn');
   overlay.querySelectorAll<HTMLElement>('.choice-mini-card').forEach((el) => {
     el.addEventListener('click', () => {
       const uid = el.dataset.uid;
@@ -116,6 +126,15 @@ export function renderPendingChoiceModal(
       if (confirmBtn) {
         confirmBtn.disabled = picked.size !== pending.count;
         confirmBtn.textContent = `确认弃置 (${picked.size}/${pending.count})`;
+      }
+      if (evictWarn) {
+        const pickedRed = state.hand.some((c) => picked.has(c.uid) && c.color === 'red');
+        if (pickedRed && momentumEvict) {
+          evictWarn.textContent = `⚠ 投入「气势」将顶出后台底部【${momentumEvict.name}】（→ ${momentumEvict.color === 'status' ? '销毁' : '弃牌堆'}）`;
+          evictWarn.classList.remove('hidden');
+        } else {
+          evictWarn.classList.add('hidden');
+        }
       }
     });
   });

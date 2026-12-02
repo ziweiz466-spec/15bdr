@@ -114,6 +114,7 @@ export function renderHandPanel(
       let dragging = false;
       let ghost: HTMLElement | null = null;
       let dropSlot: number | undefined;
+      let blockedDropSlot: number | undefined;
       let overStage = false;
 
       const clearHighlights = () => {
@@ -149,9 +150,11 @@ export function renderHandPanel(
           const slot = underMember ? Number(underMember.dataset.slot) : NaN;
           if (!Number.isNaN(slot) && canTargetMemberSlot(state.enemy, card, slot)) {
             dropSlot = slot;
+            blockedDropSlot = undefined;
             underMember?.classList.add('is-drop-hover');
           } else {
             dropSlot = undefined;
+            blockedDropSlot = !Number.isNaN(slot) ? slot : undefined;
           }
         } else {
           const handRect = container.getBoundingClientRect();
@@ -173,6 +176,7 @@ export function renderHandPanel(
           cb.onPreviewEviction(null);
           if (info.needsMemberTarget) {
             if (dropSlot !== undefined) cb.onPlayCard(card.uid, dropSlot);
+            else if (blockedDropSlot !== undefined) cb.onInvalidPlay('星探禁止指定 C 位红牌，请选择其他角色');
           } else if (overStage) {
             cb.onPlayCard(card.uid);
           }

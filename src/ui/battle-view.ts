@@ -140,40 +140,7 @@ export class BattleApp {
       () => void this.runPerformSequence(),
     );
 
-    renderStageMembers(
-      this.root.querySelector('#stage-members')!,
-      state,
-      {
-        targetingCard: this.getTargetingCard(state),
-        swapOriginSlot: this.swapOriginSlot,
-        onToggleSwapOrigin: (slot) => {
-          this.swapOriginSlot = slot;
-          if (slot !== null) sound.play('select');
-          this.renderAll();
-        },
-        activeStepMemberId: stepVisual?.step?.block === 'members' ? stepVisual.step.sourceId : undefined,
-        activeStepText: stepVisual?.step?.block === 'members' ? formatStepPop(stepVisual.step) : undefined,
-      },
-      {
-        onSwap: (a, b) => {
-          const res = this.session.swapMembers(a, b);
-          if (!res.ok) {
-            sound.play('invalid');
-            this.showToast(res.reason, true);
-            return;
-          }
-          sound.play('swap');
-          this.renderAll();
-        },
-        onSelectTargetMember: (slot) => {
-          if (!this.selectedCardUid) return;
-          const uid = this.selectedCardUid;
-          this.selectedCardUid = null;
-          this.handlePlayCardAttempt(uid, slot);
-        },
-        tooltip: this.tooltip,
-      },
-    );
+    this.syncStageMembers(state, stepVisual);
 
     renderBackstagePanel(
       this.root.querySelector('#backstage-panel')!,
@@ -217,6 +184,7 @@ export class BattleApp {
         onDragStateChange: (card) => {
           this.dragCard = card;
           this.syncDropzone(this.session.state);
+          this.syncStageMembers(this.session.state);
         },
         tooltip: this.tooltip,
       },
@@ -233,6 +201,43 @@ export class BattleApp {
     });
 
     this.renderOverlay(state);
+  }
+
+  private syncStageMembers(state: BattleState, stepVisual?: { step?: ScoreStep }): void {
+    renderStageMembers(
+      this.root.querySelector('#stage-members')!,
+      state,
+      {
+        targetingCard: this.getTargetingCard(state),
+        swapOriginSlot: this.swapOriginSlot,
+        onToggleSwapOrigin: (slot) => {
+          this.swapOriginSlot = slot;
+          if (slot !== null) sound.play('select');
+          this.renderAll();
+        },
+        activeStepMemberId: stepVisual?.step?.block === 'members' ? stepVisual.step.sourceId : undefined,
+        activeStepText: stepVisual?.step?.block === 'members' ? formatStepPop(stepVisual.step) : undefined,
+      },
+      {
+        onSwap: (a, b) => {
+          const res = this.session.swapMembers(a, b);
+          if (!res.ok) {
+            sound.play('invalid');
+            this.showToast(res.reason, true);
+            return;
+          }
+          sound.play('swap');
+          this.renderAll();
+        },
+        onSelectTargetMember: (slot) => {
+          if (!this.selectedCardUid) return;
+          const uid = this.selectedCardUid;
+          this.selectedCardUid = null;
+          this.handlePlayCardAttempt(uid, slot);
+        },
+        tooltip: this.tooltip,
+      },
+    );
   }
 
   private getTargetingCard(state: BattleState): CardInstance | null {

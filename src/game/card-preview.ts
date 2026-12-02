@@ -67,6 +67,22 @@ export function previewCardBackstageEviction(state: BattleState, card: CardInsta
       const pos = eff.position ?? 'top';
       const evicted = previewBackstageEviction(state.backstage, { defId: eff.statusId, color: 'status' }, pos, state.backstageCapacity);
       if (evicted) return { evicted, position: pos, destroysStatus: evicted.color === 'status' };
+    } else if (eff.type === 'improv_arrange') {
+      const evicted = previewBackstageEviction(
+        state.backstage,
+        { defId: MOMENTUM_STATUS_ID, color: 'status' },
+        'top',
+        state.backstageCapacity,
+      );
+      if (evicted) return { evicted, position: 'top', destroysStatus: evicted.color === 'status' };
+    } else if (eff.type === 'bury_hand_card') {
+      const evicted = previewBackstageEviction(
+        state.backstage,
+        { defId: '__bury_preview__', color: 'blue' },
+        'bottom',
+        state.backstageCapacity,
+      );
+      if (evicted) return { evicted, position: 'bottom', destroysStatus: evicted.color === 'status' };
     }
   }
   return null;
@@ -83,28 +99,29 @@ export function getCardDisplayInfo(state: BattleState, card: CardInstance): Card
   if (state.phase !== 'setup') unplayableReason = '当前不在操作阶段';
   else if (state.pendingChoice) unplayableReason = '请先完成当前选牌';
 
-  let costBadge: string | undefined;
+  const costBadges: string[] = [];
   for (const cost of card.costs ?? []) {
     if (cost.type === 'discard_other_hand') {
-      costBadge = `需弃${cost.count}牌`;
+      costBadges.push(`需弃${cost.count}牌`);
       if (!unplayableReason && state.hand.length - 1 < cost.count) unplayableReason = `需至少 ${cost.count} 张其他手牌`;
     } else if (cost.type === 'liberate_backstage' || cost.type === 'consume_backstage') {
       const label = cost.type === 'liberate_backstage' ? '解放' : '消耗';
       const need = getEffectiveBackstageCost(state, card, cost.count);
-      costBadge = need === 0 ? '免后台代价' : `${label}${need}${costDelta > 0 ? '(+1)' : ''}`;
+      costBadges.push(need === 0 ? '免后台代价' : `${label}${need}${costDelta > 0 ? '(+1)' : ''}`);
       if (!unplayableReason && !skipYellow && state.backstage.length < need) {
         unplayableReason = `需要后台至少 ${need} 张牌`;
       }
     } else if (cost.type === 'retrieve_backstage_top') {
-      costBadge = `取回${cost.count}`;
+      costBadges.push(`取回${cost.count}`);
       if (!unplayableReason && state.backstage.length < cost.count) unplayableReason = '后台为空，无法取回';
     } else if (cost.type === 'require_backstage_full') {
-      costBadge = `需满${state.backstageCapacity}格`;
+      costBadges.push(`需满${state.backstageCapacity}格`);
       if (!unplayableReason && state.backstage.length < state.backstageCapacity) {
         unplayableReason = `需要后台满 ${state.backstageCapacity} 格`;
       }
     }
   }
+  const costBadge = costBadges.length > 0 ? costBadges.join(' · ') : undefined;
 
   if (!unplayableReason && needsMemberTarget) {
     const hasLegal = state.members.some((m) => !m.absent && canTargetMemberSlot(state.enemy, card, m.slotIndex));
@@ -117,9 +134,15 @@ export function getCardDisplayInfo(state: BattleState, card: CardInstance): Card
     dynamicText = dynamicText.replace(/\+(\d+)/, (_, n) => `+${Number(n) + momentum}(含气势+${momentum})`);
   }
   if (costDelta > 0 && !skipYellow) {
-    dynamicText = dynamicText.replace(/(解放|消耗)后台 (\d+) 张牌/g, (_, verb, n) => `${verb}后台 ${Number(n) + costDelta} 张牌`);
+    dynamicText = dynamicText.replace(
+      /(解放|消耗)后台 (\d+) 张牌/g,
+      (_, verb, n) => `${verb}后台 ${Number(n) + costDelta} 张牌(+${costDelta})`,
+    );
   } else if (skipYellow && card.costs?.some((c) => c.type === 'liberate_backstage' || c.type === 'consume_backstage')) {
     dynamicText = `【已免除后台代价】${dynamicText}`;
+  }
+  if (card.defId === 'blue_full_flood' && state.backstageCapacity !== 6) {
+    dynamicText = dynamicText.replace(/已满 6 格/g, `已满 ${state.backstageCapacity} 格`);
   }
 
   let conditionActive = false;
