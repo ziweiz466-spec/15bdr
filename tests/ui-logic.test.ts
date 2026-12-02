@@ -74,10 +74,18 @@ describe('Interactive Choices & Dynamic Card Preview', () => {
     session.state.hand = [pluck, charge, light, flood];
 
     const pluckInfo = getCardDisplayInfo(session.state, pluck);
-    expect(pluckInfo.dynamicText).toContain('+10(含气势+4)');
+    expect(pluckInfo.dynamicText).toContain('+10');
+    expect(pluckInfo.dynamicText).not.toContain('(');
+    expect(pluckInfo.dynamicTokens.some((t) => t.text === '+10' && t.tone === 'buff')).toBe(true);
+    expect(pluckInfo.modifierNotes.some((n) => n.label === '气势加成' && n.detail.includes('+4'))).toBe(true);
 
     const lightInfo = getCardDisplayInfo(session.state, light);
-    expect(lightInfo.costBadge).toBe('解放2(+1)');
+    expect(lightInfo.costBadge).toBe('解放2');
+    expect(lightInfo.costBadgeTone).toBe('nerf');
+    expect(lightInfo.dynamicText).toContain('解放后台 2 张牌');
+    expect(lightInfo.dynamicText).not.toContain('(+1)');
+    expect(lightInfo.dynamicTokens.some((t) => t.text === '2' && t.tone === 'nerf')).toBe(true);
+    expect(lightInfo.modifierNotes.some((n) => n.label === '代价增加')).toBe(true);
     expect(previewCardBackstageEviction(session.state, light)).toBeNull(); // pays liberation cost first
 
     const chargeEvict = previewCardBackstageEviction(session.state, charge);

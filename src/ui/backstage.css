@@ -90,6 +90,27 @@
 .bs-tag.tag-perform { color: #9ad1ff; background: rgba(75, 163, 247, 0.2); }
 .bs-tag.tag-status { color: #a7f08e; background: rgba(143, 209, 117, 0.2); }
 
+.bs-slot.is-filled.color-red {
+  background: linear-gradient(90deg, rgba(168, 44, 58, 0.36) 0%, rgba(44, 20, 28, 0.88) 100%);
+  border-color: rgba(232, 93, 104, 0.48);
+  border-left: 3px solid var(--red);
+}
+.bs-slot.is-filled.color-blue {
+  background: linear-gradient(90deg, rgba(42, 104, 182, 0.36) 0%, rgba(20, 32, 54, 0.88) 100%);
+  border-color: rgba(75, 163, 247, 0.48);
+  border-left: 3px solid var(--blue);
+}
+.bs-slot.is-filled.color-yellow {
+  background: linear-gradient(90deg, rgba(176, 126, 32, 0.34) 0%, rgba(44, 34, 18, 0.88) 100%);
+  border-color: rgba(240, 190, 89, 0.48);
+  border-left: 3px solid var(--yellow);
+}
+.bs-slot.is-filled.color-status {
+  background: linear-gradient(90deg, rgba(72, 142, 64, 0.34) 0%, rgba(22, 40, 24, 0.88) 100%);
+  border-color: rgba(143, 209, 117, 0.48);
+  border-left: 3px solid var(--status);
+}
+
 .bs-slot.is-evict-warning {
   border-color: var(--danger);
   box-shadow: 0 0 0 2px rgba(255, 107, 107, 0.35);

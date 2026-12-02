@@ -179,10 +179,29 @@
   transition: transform 0.14s, border-color 0.14s, box-shadow 0.14s, opacity 0.14s;
 }
 
-.hand-card.color-red, .bs-slot.color-red, .choice-mini-card.color-red { border-top: 3px solid var(--red); }
-.hand-card.color-blue, .bs-slot.color-blue, .choice-mini-card.color-blue { border-top: 3px solid var(--blue); }
-.hand-card.color-yellow, .bs-slot.color-yellow, .choice-mini-card.color-yellow { border-top: 3px solid var(--yellow); }
-.bs-slot.color-status { border-top: 3px solid var(--status); }
+.hand-card.color-red {
+  background: linear-gradient(160deg, rgba(176, 46, 62, 0.42) 0%, rgba(48, 20, 28, 0.95) 58%, rgba(28, 14, 20, 0.98) 100%);
+  border-color: rgba(232, 93, 104, 0.52);
+  border-top: 3px solid var(--red);
+}
+.hand-card.color-blue {
+  background: linear-gradient(160deg, rgba(44, 110, 190, 0.42) 0%, rgba(20, 34, 58, 0.95) 58%, rgba(14, 22, 38, 0.98) 100%);
+  border-color: rgba(75, 163, 247, 0.52);
+  border-top: 3px solid var(--blue);
+}
+.hand-card.color-yellow {
+  background: linear-gradient(160deg, rgba(182, 132, 34, 0.4) 0%, rgba(46, 36, 18, 0.95) 58%, rgba(28, 22, 12, 0.98) 100%);
+  border-color: rgba(240, 190, 89, 0.52);
+  border-top: 3px solid var(--yellow);
+}
+.hand-card.color-status {
+  background: linear-gradient(160deg, rgba(72, 142, 64, 0.38) 0%, rgba(22, 40, 24, 0.95) 58%, rgba(14, 26, 16, 0.98) 100%);
+  border-color: rgba(143, 209, 117, 0.52);
+  border-top: 3px solid var(--status);
+}
+.choice-mini-card.color-red { border-top: 3px solid var(--red); }
+.choice-mini-card.color-blue { border-top: 3px solid var(--blue); }
+.choice-mini-card.color-yellow { border-top: 3px solid var(--yellow); }
 
 .hand-card.is-playable:hover {
   transform: translateY(-7px);
@@ -196,8 +215,29 @@
 }
 
 .hand-card.has-condition-glow {
-  box-shadow: 0 0 14px rgba(103, 232, 249, 0.38), inset 0 0 0 1px rgba(103, 232, 249, 0.6);
-  border-color: #67e8f9;
+  box-shadow: 0 0 14px rgba(240, 190, 89, 0.28);
+}
+.hand-card.has-condition-glow::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 1;
+  background: linear-gradient(
+    120deg,
+    transparent 28%,
+    rgba(255, 232, 154, 0.24) 45%,
+    rgba(255, 250, 224, 0.44) 50%,
+    rgba(255, 232, 154, 0.22) 55%,
+    transparent 72%
+  );
+  background-size: 240% 240%;
+  animation: dora-sweep 2.8s ease-in-out infinite;
+}
+@keyframes dora-sweep {
+  0%, 15% { background-position: 130% 130%; }
+  65%, 100% { background-position: -40% -40%; }
 }
 
 .hand-card.is-unplayable {
@@ -217,8 +257,9 @@
 .card-cond-badge {
   font-size: 10px;
   font-weight: 700;
-  color: #79f2ff;
-  background: rgba(103, 232, 249, 0.12);
+  color: #ffe28a;
+  background: rgba(240, 190, 89, 0.16);
+  border: 1px solid rgba(240, 190, 89, 0.34);
   padding: 2px 6px;
   border-radius: 5px;
 }
@@ -230,6 +271,9 @@
   color: #cdd8ea;
   flex: 1;
 }
+.dyn-num { font-weight: 800; }
+.dyn-num.is-buff { color: #6ee79c; }
+.dyn-num.is-nerf { color: #ff7b85; }
 
 .card-tags { display: flex; flex-wrap: wrap; gap: 4px; }
 .card-pill {
@@ -240,6 +284,8 @@
   color: var(--muted);
 }
 .card-pill.cost { color: #ffb97a; background: rgba(255, 185, 122, 0.14); }
+.card-pill.cost.is-buff { color: #6ee79c; background: rgba(110, 231, 156, 0.16); }
+.card-pill.cost.is-nerf { color: #ff7b85; background: rgba(255, 107, 107, 0.2); font-weight: 700; }
 .card-lock-reason {
   font-size: 10px;
   color: #ff9ea5;

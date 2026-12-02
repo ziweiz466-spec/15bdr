@@ -2,7 +2,12 @@
  * 手牌区组件（支持 10 张上限、动态卡面、条件亮边、前置代价置灰、拖拽出牌与点击出牌）
  */
 import type { BattleState, CardInstance } from '../game/battle-types';
-import { type EvictionPreview, getCardDisplayInfo, previewCardBackstageEviction } from '../game/card-preview';
+import {
+  type DynamicTextToken,
+  type EvictionPreview,
+  getCardDisplayInfo,
+  previewCardBackstageEviction,
+} from '../game/card-preview';
 import { canTargetMemberSlot } from '../game/enemy-traits';
 import { buildCardTooltipData } from './glossary';
 import { escapeHtml, type TooltipController } from './tooltip';
@@ -30,6 +35,17 @@ const COLOR_LABEL: Record<string, string> = {
   yellow: '黄 · 倍率',
 };
 
+function renderDynamicTokens(tokens: DynamicTextToken[]): string {
+  return tokens
+    .map((t) => {
+      const safe = escapeHtml(t.text);
+      if (t.tone === 'buff') return `<span class="dyn-num is-buff">${safe}</span>`;
+      if (t.tone === 'nerf') return `<span class="dyn-num is-nerf">${safe}</span>`;
+      return safe;
+    })
+    .join('');
+}
+
 export function renderHandPanel(
   container: HTMLElement,
   state: BattleState,
@@ -52,8 +68,9 @@ export function renderHandPanel(
         .filter(Boolean)
         .join(' ');
 
+      const costClass = info.costBadgeTone ? ` is-${info.costBadgeTone}` : '';
       const tags = [
-        info.costBadge ? `<span class="card-pill cost">${escapeHtml(info.costBadge)}</span>` : '',
+        info.costBadge ? `<span class="card-pill cost${costClass}">${escapeHtml(info.costBadge)}</span>` : '',
         card.retain ? '<span class="card-pill retain">保留</span>' : '',
         card.exhaust ? '<span class="card-pill exhaust">消耗</span>' : '',
         card.backstageSupport ? '<span class="card-pill support">后台支援</span>' : '',
@@ -70,7 +87,7 @@ export function renderHandPanel(
           </div>
           <div class="card-name">${escapeHtml(card.name)}</div>
           ${info.conditionBadge ? `<div class="card-cond-badge">${escapeHtml(info.conditionBadge)}</div>` : ''}
-          <p class="card-text">${escapeHtml(info.dynamicText)}</p>
+          <p class="card-text">${renderDynamicTokens(info.dynamicTokens)}</p>
           ${tags ? `<div class="card-tags">${tags}</div>` : ''}
           ${!info.playable && info.unplayableReason ? `<div class="card-lock-reason">${escapeHtml(info.unplayableReason)}</div>` : ''}
           ${isPop && opts.activeStepText ? `<div class="step-float-pop">${escapeHtml(opts.activeStepText)}</div>` : ''}
@@ -93,6 +110,7 @@ export function renderHandPanel(
       unplayableReason: info.unplayableReason,
       conditionBadge: info.conditionBadge,
       eviction,
+      modifierNotes: info.modifierNotes,
     });
 
     el.addEventListener('pointerenter', (e) => {

@@ -7,6 +7,16 @@ import { MOMENTUM_BONUS_PER_STACK, MOMENTUM_STATUS_ID } from './card-effects';
 import { canTargetMemberSlot, CENTER_SLOT_INDEX, getBackstageCostDelta, isPerformMultLocked } from './enemy-traits';
 import { calcMemberSegment, calcTeamIndepMultProduct, NERVOUS_PENALTY_PER_STACK, NERVOUS_STATUS_ID } from './scoring';
 
+export interface DynamicTextToken {
+  text: string;
+  tone?: 'buff' | 'nerf';
+}
+
+export interface ModifierNote {
+  label: string;
+  detail: string;
+}
+
 export interface CardDisplayInfo {
   playable: boolean;
   unplayableReason?: string;
@@ -15,7 +25,10 @@ export interface CardDisplayInfo {
   conditionActive: boolean;
   conditionBadge?: string;
   dynamicText: string;
+  dynamicTokens: DynamicTextToken[];
   costBadge?: string;
+  costBadgeTone?: 'buff' | 'nerf';
+  modifierNotes: ModifierNote[];
 }
 
 export interface EvictionPreview {
@@ -100,6 +113,9 @@ export function getCardDisplayInfo(state: BattleState, card: CardInstance): Card
   else if (state.pendingChoice) unplayableReason = '请先完成当前选牌';
 
   const costBadges: string[] = [];
+  let costBadgeTone: 'buff' | 'nerf' | undefined;
+  const modifierNotes: ModifierNote[] = [];
+
   for (const cost of card.costs ?? []) {
     if (cost.type === 'discard_other_hand') {
       costBadges.push(`需弃${cost.count}牌`);
@@ -107,7 +123,20 @@ export function getCardDisplayInfo(state: BattleState, card: CardInstance): Card
     } else if (cost.type === 'liberate_backstage' || cost.type === 'consume_backstage') {
       const label = cost.type === 'liberate_backstage' ? '解放' : '消耗';
       const need = getEffectiveBackstageCost(state, card, cost.count);
-      costBadges.push(need === 0 ? '免后台代价' : `${label}${need}${costDelta > 0 ? '(+1)' : ''}`);
+      if (need === 0) {
+        costBadges.push('免后台代价');
+        costBadgeTone = 'buff';
+        modifierNotes.push({ label: '代价减免', detail: `原需${label} ${cost.count} 张，当前效果已免除后台代价` });
+      } else {
+        costBadges.push(`${label}${need}`);
+        if (costDelta > 0) {
+          costBadgeTone = 'nerf';
+          modifierNotes.push({
+            label: '代价增加',
+            detail: `原需${label} ${cost.count} 张，${state.enemy.name}使后台代价 +${costDelta} → ${need} 张`,
+          });
+        }
+      }
       if (!unplayableReason && !skipYellow && state.backstage.length < need) {
         unplayableReason = `需要后台至少 ${need} 张牌`;
       }
@@ -128,21 +157,66 @@ export function getCardDisplayInfo(state: BattleState, card: CardInstance): Card
     if (!hasLegal) unplayableReason = '场上无合法角色目标';
   }
 
-  const momentum = card.color === 'red' ? getStatusStacks(state.backstage, MOMENTUM_STATUS_ID) * MOMENTUM_BONUS_PER_STACK : 0;
+  const momentumStacks = card.color === 'red' ? getStatusStacks(state.backstage, MOMENTUM_STATUS_ID) : 0;
+  const momentum = momentumStacks * MOMENTUM_BONUS_PER_STACK;
   let dynamicText = card.text;
+  let dynamicTokens: DynamicTextToken[] = [{ text: card.text }];
+
   if (momentum > 0 && card.color === 'red') {
-    dynamicText = dynamicText.replace(/\+(\d+)/, (_, n) => `+${Number(n) + momentum}(含气势+${momentum})`);
+    const m = /\+(\d+)/.exec(dynamicText);
+    if (m) {
+      const baseVal = Number(m[1]);
+      const totalVal = baseVal + momentum;
+      modifierNotes.push({
+        label: '气势加成',
+        detail: `基础 +${baseVal}，气势(${momentumStacks}层) +${momentum} → +${totalVal}`,
+      });
+      const before = dynamicText.slice(0, m.index);
+      const after = dynamicText.slice(m.index + m[0].length);
+      dynamicText = `${before}+${totalVal}${after}`;
+      dynamicTokens = [];
+      if (before) dynamicTokens.push({ text: before });
+      dynamicTokens.push({ text: `+${totalVal}`, tone: 'buff' });
+      if (after) dynamicTokens.push({ text: after });
+    }
   }
+
   if (costDelta > 0 && !skipYellow) {
-    dynamicText = dynamicText.replace(
-      /(解放|消耗)后台 (\d+) 张牌/g,
-      (_, verb, n) => `${verb}后台 ${Number(n) + costDelta} 张牌(+${costDelta})`,
-    );
+    const nextTokens: DynamicTextToken[] = [];
+    for (const tok of dynamicTokens) {
+      if (tok.tone) {
+        nextTokens.push(tok);
+        continue;
+      }
+      const re = /(解放|消耗)后台 (\d+) 张牌/g;
+      let lastIdx = 0;
+      let match: RegExpExecArray | null;
+      while ((match = re.exec(tok.text)) !== null) {
+        if (match.index > lastIdx) nextTokens.push({ text: tok.text.slice(lastIdx, match.index) });
+        const totalNeed = Number(match[2]) + costDelta;
+        nextTokens.push({ text: `${match[1]}后台 ` });
+        nextTokens.push({ text: `${totalNeed}`, tone: 'nerf' });
+        nextTokens.push({ text: ' 张牌' });
+        lastIdx = match.index + match[0].length;
+      }
+      if (lastIdx < tok.text.length) nextTokens.push({ text: tok.text.slice(lastIdx) });
+    }
+    dynamicTokens = nextTokens;
+    dynamicText = dynamicTokens.map((t) => t.text).join('');
   } else if (skipYellow && card.costs?.some((c) => c.type === 'liberate_backstage' || c.type === 'consume_backstage')) {
-    dynamicText = `【已免除后台代价】${dynamicText}`;
+    dynamicTokens = dynamicTokens.map((tok) => {
+      if (tok.tone) return tok;
+      return { text: tok.text.replace(/(解放|消耗)后台 (\d+) 张牌，?/g, '') };
+    });
+    dynamicTokens = [{ text: '免后台代价，', tone: 'buff' }, ...dynamicTokens];
+    dynamicText = dynamicTokens.map((t) => t.text).join('');
   }
+
   if (card.defId === 'blue_full_flood' && state.backstageCapacity !== 6) {
     dynamicText = dynamicText.replace(/已满 6 格/g, `已满 ${state.backstageCapacity} 格`);
+    dynamicTokens = dynamicTokens.map((t) =>
+      t.tone ? t : { text: t.text.replace(/已满 6 格/g, `已满 ${state.backstageCapacity} 格`) },
+    );
   }
 
   let conditionActive = false;
@@ -194,7 +268,10 @@ export function getCardDisplayInfo(state: BattleState, card: CardInstance): Card
     conditionActive,
     conditionBadge,
     dynamicText,
+    dynamicTokens,
     costBadge,
+    costBadgeTone,
+    modifierNotes,
   };
 }
 

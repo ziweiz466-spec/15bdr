@@ -3,7 +3,7 @@
  */
 import type { MemberDef } from '../content/types';
 import type { BattleState, CardInstance, MemberSlot } from '../game/battle-types';
-import type { EvictionPreview } from '../game/card-preview';
+import type { EvictionPreview, ModifierNote } from '../game/card-preview';
 
 export interface GlossaryEntry {
   term: string;
@@ -60,7 +60,12 @@ export function buildCardTooltipData(
   state: BattleState,
   card: CardInstance,
   dynamicText: string,
-  extra: { unplayableReason?: string; conditionBadge?: string; eviction?: EvictionPreview | null },
+  extra: {
+    unplayableReason?: string;
+    conditionBadge?: string;
+    eviction?: EvictionPreview | null;
+    modifierNotes?: ModifierNote[];
+  },
 ): { title: string; subtitle: string; body: string; entries: GlossaryEntry[] } {
   const colorLabel: Record<string, string> = {
     red: '红牌 · 角色加分/倍率',
@@ -70,6 +75,9 @@ export function buildCardTooltipData(
   };
 
   const entries: GlossaryEntry[] = [];
+  for (const note of extra.modifierNotes ?? []) {
+    entries.push({ term: note.label, desc: note.detail });
+  }
   if (extra.conditionBadge) entries.push({ term: '条件已激活', desc: extra.conditionBadge });
   if (extra.unplayableReason) entries.push({ term: '暂不可打出', desc: extra.unplayableReason });
   if (extra.eviction) {
