@@ -1,0 +1,337 @@
+/* 三幕通用 5×10 拓扑路线图与顶部 Boss 公示样式 */
+.map-view {
+  width: min(920px, 100%);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.map-boss-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(64, 24, 52, 0.92), rgba(26, 20, 46, 0.95));
+  border: 1px solid rgba(244, 114, 182, 0.42);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+.map-boss-main {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.map-boss-tag {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: #f9a8d4;
+  font-weight: 700;
+}
+
+.map-boss-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.map-boss-icon {
+  font-size: 22px;
+}
+
+.map-boss-name {
+  font-size: 20px;
+  color: #fff1f2;
+}
+
+.map-boss-score {
+  font-size: 12px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(244, 63, 94, 0.24);
+  border: 1px solid rgba(251, 113, 133, 0.45);
+  color: #fecdd3;
+  font-weight: 600;
+}
+
+.map-boss-trait {
+  flex: 1 1 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(15, 18, 34, 0.65);
+  border: 1px solid rgba(244, 114, 182, 0.22);
+}
+
+.map-boss-trait-pill {
+  font-size: 12px;
+  font-weight: 700;
+  color: #fda4af;
+}
+
+.map-boss-trait-text {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #e2e8f0;
+}
+
+.map-meta-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(20, 26, 46, 0.88);
+  border: 1px solid rgba(135, 160, 240, 0.2);
+}
+
+.map-guide-text {
+  font-size: 13px;
+  font-weight: 600;
+  color: #fde68a;
+}
+
+.map-legend-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  font-size: 12px;
+  color: #cbd5e1;
+}
+
+.map-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.map-legend-item i {
+  font-style: normal;
+}
+
+.map-canvas-scroll {
+  width: 100%;
+  overflow-x: auto;
+  padding: 12px;
+  border-radius: 16px;
+  background: radial-gradient(circle at 50% 10%, rgba(49, 46, 129, 0.35), rgba(13, 17, 32, 0.96));
+  border: 1px solid rgba(135, 160, 240, 0.24);
+}
+
+.map-board {
+  position: relative;
+  width: 760px;
+  max-width: 100%;
+  margin: 0 auto;
+}
+
+.map-floor-ruler {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.map-floor-tick {
+  position: absolute;
+  left: 6px;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: #64748b;
+}
+
+.map-floor-num {
+  font-weight: 700;
+  width: 24px;
+  color: #94a3b8;
+}
+
+.map-floor-hint {
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(148, 163, 184, 0.14);
+  color: #cbd5e1;
+}
+
+.map-edges-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.map-edge {
+  stroke: rgba(148, 163, 184, 0.32);
+  stroke-width: 2.4;
+  stroke-dasharray: 5 5;
+}
+
+.map-edge-traveled {
+  stroke: #38bdf8;
+  stroke-width: 3.4;
+  stroke-dasharray: none;
+}
+
+.map-edge-available {
+  stroke: #fbbf24;
+  stroke-width: 3.2;
+  stroke-dasharray: 7 4;
+}
+
+.map-nodes-layer {
+  position: absolute;
+  inset: 0;
+}
+
+.map-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 76px;
+  height: 46px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(148, 163, 184, 0.35);
+  background: rgba(24, 32, 56, 0.94);
+  color: #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 2px 4px;
+  cursor: default;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+}
+
+.map-node:disabled {
+  opacity: 0.72;
+}
+
+.map-node-icon {
+  font-size: 16px;
+  line-height: 1.1;
+}
+
+.map-node-label {
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.map-node.node-battle-easy {
+  border-color: rgba(96, 165, 250, 0.45);
+}
+
+.map-node.node-battle-hard {
+  border-color: rgba(249, 115, 22, 0.55);
+}
+
+.map-node.node-elite {
+  border-color: rgba(239, 68, 68, 0.65);
+  background: rgba(64, 24, 36, 0.92);
+}
+
+.map-node.node-headliner {
+  border-color: #f59e0b;
+  background: linear-gradient(145deg, rgba(120, 32, 48, 0.96), rgba(88, 28, 135, 0.92));
+  box-shadow: 0 0 14px rgba(245, 158, 11, 0.45);
+}
+
+.map-node.node-boss {
+  width: 104px;
+  height: 52px;
+  border-color: #f43f5e;
+  background: linear-gradient(135deg, rgba(136, 19, 55, 0.96), rgba(59, 7, 100, 0.96));
+  box-shadow: 0 0 18px rgba(244, 63, 94, 0.45);
+}
+
+.map-node.node-rehearsal {
+  border-color: rgba(52, 211, 153, 0.55);
+  background: rgba(16, 52, 48, 0.92);
+}
+
+.map-node.node-shop {
+  border-color: rgba(250, 204, 21, 0.55);
+  background: rgba(62, 48, 18, 0.92);
+}
+
+.map-node.node-event {
+  border-color: rgba(192, 132, 252, 0.55);
+  background: rgba(46, 28, 72, 0.92);
+}
+
+.map-node.node-chest {
+  border-color: rgba(251, 191, 36, 0.72);
+  background: rgba(74, 52, 16, 0.94);
+}
+
+.map-node.is-selectable {
+  opacity: 1;
+  cursor: pointer;
+  border-color: #fde047;
+  box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.35), 0 0 18px rgba(250, 204, 21, 0.45);
+  animation: map-node-pulse 1.8s ease-in-out infinite;
+}
+
+.map-node.is-selectable:hover {
+  transform: translate(-50%, -50%) scale(1.1);
+  z-index: 4;
+}
+
+.map-node.is-current {
+  opacity: 1;
+  border-color: #38bdf8;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.4);
+  z-index: 3;
+}
+
+.map-node.is-visited {
+  opacity: 0.52;
+  filter: saturate(0.6);
+}
+
+.map-node-badge {
+  position: absolute;
+  top: -8px;
+  right: -6px;
+  font-size: 9px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 999px;
+  line-height: 1.2;
+}
+
+.badge-current {
+  background: #0284c7;
+  color: #f0f9ff;
+}
+
+.badge-visited {
+  background: #10b981;
+  color: #ecfdf5;
+}
+
+.badge-headliner {
+  background: linear-gradient(135deg, #f59e0b, #ef4444);
+  color: #fffbeb;
+}
+
+@keyframes map-node-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.3), 0 0 14px rgba(250, 204, 21, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.55), 0 0 22px rgba(250, 204, 21, 0.65);
+  }
+}

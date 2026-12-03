@@ -11,9 +11,16 @@ import {
   saveRoomSnapshot,
   type StorageAdapter,
 } from '../core/save';
+import {
+  generateActMap,
+  getSelectableNodeIds,
+  nodeKindToRunPhase,
+  resolveNodeEnemyId,
+} from './map-gen';
 import type {
   CreateRunOptions,
   EventPityState,
+  RunMapNode,
   RunMemberState,
   RunPhase,
   RunRoomPayload,
@@ -227,6 +234,9 @@ export class RunController {
     }
 
     options?.mutate?.(this.state);
+    if (nextPhase === 'map' && (!this.state.map || this.state.map.act !== this.state.act)) {
+      this.state.map = generateActMap(this.state.act, this.rng.stream('map'));
+    }
     if (typeof options?.floor === 'number') {
       this.state.floor = options.floor;
     }
@@ -237,6 +247,37 @@ export class RunController {
 
     this.replay.record('RUN_PHASE', { from: prevPhase, to: nextPhase, floor: this.state.floor });
     this.saveCheckpoint(`ENTER_${nextPhase.toUpperCase()}`);
+  }
+
+  /** 从当前路线图合法步进到指定节点，自动推进层数、记录路径并落盘房间存档 */
+  enterMapNode(nodeId: string): RunMapNode {
+    if (this.state.phase !== 'map' || !this.state.map) {
+      throw new Error('Cannot enter map node outside map phase');
+    }
+    const selectable = getSelectableNodeIds(this.state.map);
+    if (!selectable.includes(nodeId)) {
+      throw new Error(`Map node is not selectable: ${nodeId}`);
+    }
+    const node = this.state.map.nodes.find((n) => n.id === nodeId);
+    if (!node) {
+      throw new Error(`Map node not found: ${nodeId}`);
+    }
+
+    const nextPhase = nodeKindToRunPhase(node.kind);
+    const enemyId = resolveNodeEnemyId(node.kind, this.state.map);
+    this.transitionTo(nextPhase, {
+      floor: node.floor,
+      room: { nodeId: node.id, nodeKind: node.kind, enemyId },
+      mutate: (state) => {
+        if (!state.map) return;
+        state.map.currentNodeId = node.id;
+        if (!state.map.visitedNodeIds.includes(node.id)) {
+          state.map.visitedNodeIds.push(node.id);
+        }
+        node.visited = true;
+      },
+    });
+    return node;
   }
 
   addGold(amount: number): void {

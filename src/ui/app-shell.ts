@@ -13,6 +13,7 @@ import {
 import type { RunPhase, RunSaveSummary } from '../game/run-types';
 import { BattleApp } from './battle-view';
 import { corruptPrimarySaveForDev } from './browser-storage';
+import { NODE_KIND_META, renderActMapView } from './map-view';
 
 type AppScreen = 'title' | 'run' | 'sandbox';
 
@@ -224,19 +225,25 @@ export class AppShell {
           </div>
         </header>
 
-        <main class="run-stage-card">
-          ${this.toastMsg ? `<div class="shell-notice">${escapeHtml(this.toastMsg)}</div>` : ''}
-          ${this.recoveredNotice ? '<div class="resume-warn">已通过防坏档备份槽恢复本次演出进度。</div>' : ''}
+        ${s.phase === 'map' && s.map
+          ? `<main class="run-map-container">
+              ${this.toastMsg ? `<div class="shell-notice">${escapeHtml(this.toastMsg)}</div>` : ''}
+              ${this.recoveredNotice ? '<div class="resume-warn">已通过防坏档备份槽恢复本次演出进度。</div>' : ''}
+              <div id="act-map-mount"></div>
+            </main>`
+          : `<main class="run-stage-card">
+              ${this.toastMsg ? `<div class="shell-notice">${escapeHtml(this.toastMsg)}</div>` : ''}
+              ${this.recoveredNotice ? '<div class="resume-warn">已通过防坏档备份槽恢复本次演出进度。</div>' : ''}
 
-          <h2>${RUN_PHASE_LABELS[s.phase]}（P2-1a 全局状态机与 SL 节点）</h2>
-          <p class="run-desc">每次切换房间均会自动落盘主/备双槽存档；刷新页面后可在主界面点击【继续演出】无损回到当前房间入口。</p>
+              <h2>${RUN_PHASE_LABELS[s.phase]}${s.currentRoom?.nodeKind ? ` · ${NODE_KIND_META[s.currentRoom.nodeKind].label}` : ''}</h2>
+              <p class="run-desc">每次切换房间均会自动落盘主/备双槽存档；刷新页面后可在主界面点击【继续演出】无损回到当前房间入口。</p>
 
-          <div class="run-members-row">${memberHtml}</div>
+              <div class="run-members-row">${memberHtml}</div>
 
-          <div class="run-actions-row" id="run-phase-actions">
-            ${this.renderPhaseActions(s.phase)}
-          </div>
-        </main>
+              <div class="run-actions-row" id="run-phase-actions">
+                ${this.renderPhaseActions(s.phase)}
+              </div>
+            </main>`}
       </div>
     `;
 
@@ -245,6 +252,21 @@ export class AppShell {
       this.toastMsg = null;
       this.render();
     });
+
+    if (s.phase === 'map' && s.map) {
+      const mapMount = this.root.querySelector<HTMLElement>('#act-map-mount');
+      if (mapMount) {
+        renderActMapView(mapMount, s.map, (nodeId) => {
+          const node = run.enterMapNode(nodeId);
+          const meta = NODE_KIND_META[node.kind];
+          this.recoveredNotice = false;
+          this.toastMsg = `已进入第 ${node.floor} 层「${meta.label}」，房间存档已自动更新`;
+          this.render();
+        });
+      }
+      return;
+    }
+
     this.bindPhaseActions(run);
   }
 
@@ -253,13 +275,7 @@ export class AppShell {
       case 'depart':
         return `<button type="button" class="shell-btn shell-btn-primary" data-next="map">确认出发 → 进入第 1 幕路线图</button>`;
       case 'map':
-        return `
-          <button type="button" class="shell-btn shell-btn-primary" data-next="battle">⚔ 进入战斗节点（层数 +1）</button>
-          <button type="button" class="shell-btn shell-btn-secondary" data-next="rehearsal">🎵 进入排练室（层数 +1）</button>
-          <button type="button" class="shell-btn shell-btn-secondary" data-next="shop">🛍 进入乐器行（层数 +1）</button>
-          <button type="button" class="shell-btn shell-btn-secondary" data-next="event">❓ 触发突发事件（层数 +1）</button>
-          <button type="button" class="shell-btn shell-btn-secondary" data-next="chest">🎁 开启赞助宝箱（层数 +1）</button>
-        `;
+        return '';
       case 'battle':
         return `
           <button type="button" class="shell-btn shell-btn-primary" data-next="reward">✨ 演出达标胜利 → 进入战后奖励</button>
