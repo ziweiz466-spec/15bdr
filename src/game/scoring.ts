@@ -168,7 +168,7 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
   }
   state.backstage = remainingBackstage;
 
-  // 5. 敌人效果（含「紧张」状态惩罚与「慢热」锁定倍率）
+  // 5. 敌人效果（含「紧张」状态惩罚与「慢热」锁定倍率；紧张结算后自动 -1 层）
   const nervousStacks = getStatusStacks(state.backstage, NERVOUS_STATUS_ID);
   const enemyPenalty = Math.max(0, (hooks?.enemyPenalty ?? 0) + nervousStacks * NERVOUS_PENALTY_PER_STACK);
   if (enemyPenalty > 0) {
@@ -178,6 +178,13 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
       sourceName: state.enemy.name,
       deltaScore: -enemyPenalty,
       note: `${state.enemy.name} 干扰扣分 -${enemyPenalty}`,
+    });
+  }
+  if (nervousStacks > 0) {
+    state.backstage = state.backstage.filter((c) => {
+      if (c.defId !== NERVOUS_STATUS_ID) return true;
+      c.stacks -= 1;
+      return c.stacks > 0;
     });
   }
 

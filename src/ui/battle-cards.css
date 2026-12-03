@@ -224,20 +224,22 @@
   border-radius: inherit;
   pointer-events: none;
   z-index: 1;
-  background: linear-gradient(
-    120deg,
-    transparent 28%,
-    rgba(255, 232, 154, 0.24) 45%,
-    rgba(255, 250, 224, 0.44) 50%,
-    rgba(255, 232, 154, 0.22) 55%,
-    transparent 72%
+  background-image: linear-gradient(
+    125deg,
+    transparent 42%,
+    rgba(255, 232, 154, 0.16) 47%,
+    rgba(255, 248, 214, 0.36) 50%,
+    rgba(255, 232, 154, 0.16) 53%,
+    transparent 58%
   );
-  background-size: 240% 240%;
-  animation: dora-sweep 2.8s ease-in-out infinite;
+  background-repeat: no-repeat;
+  background-size: 320% 320%;
+  background-position: 100% 100%;
+  animation: dora-sweep 2.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 @keyframes dora-sweep {
-  0%, 15% { background-position: 130% 130%; }
-  65%, 100% { background-position: -40% -40%; }
+  0%, 15% { background-position: 100% 100%; }
+  75%, 100% { background-position: 0% 0%; }
 }
 
 .hand-card.is-unplayable {
