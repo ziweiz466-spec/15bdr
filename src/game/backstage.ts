@@ -2,6 +2,7 @@
  * V4 后台区双端堆栈与状态牌规则（方案 B：顶出另一端）
  * index 0 为顶部（投入/解放/取回），末尾为底部（埋入）。
  */
+import type { CardColor } from '../content/types';
 import type { CardInstance } from './battle-types';
 
 export const BACKSTAGE_CAPACITY = 6;
@@ -13,9 +14,14 @@ export interface PushBackstageResult {
   evicted: CardInstance | null;
 }
 
-/** 判定一张牌是否为状态牌（离开后台直接销毁，同名自动合并叠层） */
+/** 判定一张牌是否为状态牌（绿色正面状态或紫色负面状态：离开后台直接销毁，同名自动合并叠层） */
 export function isStatusCard(card: Pick<CardInstance, 'color'>): boolean {
-  return card.color === 'status';
+  return card.color === 'green' || card.color === 'purple';
+}
+
+/** 判定卡牌颜色是否匹配目标三原色（彩/全色牌 prism 视为红/黄/蓝三色） */
+export function cardMatchesColor(color: CardColor, target: 'red' | 'blue' | 'yellow'): boolean {
+  return color === target || color === 'prism';
 }
 
 /**

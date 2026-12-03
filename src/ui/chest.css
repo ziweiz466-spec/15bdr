@@ -1,0 +1,183 @@
+/* 第 6 层赞助宝箱与遗物徽章样式 */
+
+.run-chest-container {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.chest-view {
+  background: linear-gradient(160deg, rgba(28, 34, 54, 0.95), rgba(16, 20, 32, 0.98));
+  border: 1px solid rgba(240, 190, 89, 0.36);
+  border-radius: 16px;
+  padding: 24px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
+}
+
+.chest-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.chest-eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #f0be59;
+  margin-bottom: 4px;
+}
+
+.chest-title {
+  margin: 0;
+  font-size: 24px;
+  color: #fff6dc;
+}
+
+.chest-subtitle {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  color: #9cb0d1;
+}
+
+.chest-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 20px;
+  border-radius: 14px;
+  background: rgba(10, 14, 24, 0.65);
+  border: 1px dashed rgba(240, 190, 89, 0.32);
+  gap: 16px;
+  text-align: center;
+}
+
+.chest-crate-icon {
+  font-size: 56px;
+  filter: drop-shadow(0 8px 18px rgba(240, 190, 89, 0.35));
+}
+
+.chest-crate-desc {
+  margin: 0;
+  max-width: 460px;
+  font-size: 14px;
+  color: #cbd5e1;
+  line-height: 1.55;
+}
+
+.chest-loot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+  width: 100%;
+}
+
+.chest-relic-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 12px;
+  text-align: left;
+  background: linear-gradient(145deg, rgba(46, 36, 20, 0.85), rgba(22, 26, 40, 0.95));
+  border: 1.5px solid rgba(240, 190, 89, 0.55);
+}
+
+.chest-relic-card.rarity-rare {
+  background: linear-gradient(145deg, rgba(42, 34, 72, 0.88), rgba(20, 24, 42, 0.95));
+  border-color: rgba(167, 139, 250, 0.62);
+}
+
+.chest-relic-icon {
+  font-size: 36px;
+  line-height: 1;
+}
+
+.chest-relic-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.chest-relic-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.chest-relic-head strong {
+  font-size: 16px;
+  color: #fef3c7;
+}
+
+.chest-relic-rarity {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(240, 190, 89, 0.2);
+  color: #fde68a;
+}
+
+.chest-relic-card.rarity-rare .chest-relic-rarity {
+  background: rgba(167, 139, 250, 0.24);
+  color: #ddd6fe;
+}
+
+.chest-relic-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #e2e8f0;
+}
+
+.chest-gold-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  padding: 16px;
+  border-radius: 12px;
+  text-align: left;
+  background: rgba(20, 28, 44, 0.9);
+  border: 1px solid rgba(250, 204, 21, 0.35);
+}
+
+.chest-gold-val {
+  font-size: 22px;
+  font-weight: 800;
+  color: #ffd670;
+}
+
+.chest-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.chest-footer-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.hud-relic-chip.rarity-rare {
+  background: rgba(167, 139, 250, 0.2);
+  border-color: rgba(167, 139, 250, 0.48);
+  color: #ddd6fe;
+}
+
+.hud-relic-chip.rarity-boss {
+  background: rgba(232, 93, 104, 0.22);
+  border-color: rgba(248, 113, 113, 0.55);
+  color: #fecaca;
+}

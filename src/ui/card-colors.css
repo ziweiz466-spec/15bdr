@@ -1,0 +1,97 @@
+/* V4 9 色卡牌扩展色系样式（绿/紫/黑/灰/白/彩），与三原色互补 */
+
+.hand-card.color-green,
+.deck-card-item.color-green,
+.reward-card-btn.color-green {
+  background: linear-gradient(160deg, rgba(64, 152, 82, 0.42) 0%, rgba(20, 44, 28, 0.95) 58%, rgba(12, 26, 18, 0.98) 100%);
+  border-color: rgba(110, 224, 134, 0.52);
+  border-top: 3px solid #6ee086;
+}
+
+.hand-card.color-purple,
+.deck-card-item.color-purple,
+.reward-card-btn.color-purple {
+  background: linear-gradient(160deg, rgba(132, 68, 196, 0.42) 0%, rgba(36, 20, 56, 0.95) 58%, rgba(20, 12, 34, 0.98) 100%);
+  border-color: rgba(182, 124, 248, 0.56);
+  border-top: 3px solid #b67cf8;
+}
+
+.hand-card.color-black,
+.deck-card-item.color-black,
+.reward-card-btn.color-black {
+  background: linear-gradient(160deg, rgba(44, 44, 58, 0.65) 0%, rgba(16, 16, 24, 0.97) 58%, rgba(8, 8, 12, 0.99) 100%);
+  border-color: rgba(148, 118, 196, 0.44);
+  border-top: 3px solid #4c4364;
+}
+
+.hand-card.color-gray,
+.deck-card-item.color-gray,
+.reward-card-btn.color-gray {
+  background: linear-gradient(160deg, rgba(110, 118, 132, 0.35) 0%, rgba(34, 38, 46, 0.95) 58%, rgba(20, 22, 28, 0.98) 100%);
+  border-color: rgba(148, 163, 184, 0.45);
+  border-top: 3px solid #94a3b8;
+}
+
+.hand-card.color-white,
+.deck-card-item.color-white,
+.reward-card-btn.color-white {
+  background: linear-gradient(160deg, rgba(226, 232, 240, 0.24) 0%, rgba(44, 50, 66, 0.94) 58%, rgba(26, 30, 42, 0.98) 100%);
+  border-color: rgba(226, 232, 240, 0.52);
+  border-top: 3px solid #e2e8f0;
+}
+
+.hand-card.color-prism,
+.deck-card-item.color-prism,
+.reward-card-btn.color-prism {
+  background: linear-gradient(
+    140deg,
+    rgba(248, 250, 255, 0.26) 0%,
+    rgba(232, 93, 104, 0.22) 32%,
+    rgba(240, 190, 89, 0.22) 64%,
+    rgba(75, 163, 247, 0.26) 100%
+  );
+  border-color: rgba(248, 250, 255, 0.65);
+  border-top: 3px solid #f8fafc;
+}
+
+.bs-slot.is-filled.color-green {
+  background: linear-gradient(90deg, rgba(64, 152, 82, 0.36) 0%, rgba(20, 42, 26, 0.9) 100%);
+  border-color: rgba(110, 224, 134, 0.5);
+  border-left: 3px solid #6ee086;
+}
+
+.bs-slot.is-filled.color-purple {
+  background: linear-gradient(90deg, rgba(132, 68, 196, 0.38) 0%, rgba(34, 20, 52, 0.9) 100%);
+  border-color: rgba(182, 124, 248, 0.56);
+  border-left: 3px solid #b67cf8;
+}
+
+.bs-slot.is-filled.color-black {
+  background: linear-gradient(90deg, rgba(42, 40, 56, 0.65) 0%, rgba(14, 14, 20, 0.95) 100%);
+  border-color: rgba(120, 108, 156, 0.45);
+  border-left: 3px solid #4c4364;
+}
+
+.bs-slot.is-filled.color-gray {
+  background: linear-gradient(90deg, rgba(100, 110, 126, 0.36) 0%, rgba(26, 30, 38, 0.9) 100%);
+  border-color: rgba(148, 163, 184, 0.45);
+  border-left: 3px solid #94a3b8;
+}
+
+.bs-slot.is-filled.color-white {
+  background: linear-gradient(90deg, rgba(226, 232, 240, 0.24) 0%, rgba(36, 42, 56, 0.9) 100%);
+  border-color: rgba(226, 232, 240, 0.48);
+  border-left: 3px solid #e2e8f0;
+}
+
+.bs-slot.is-filled.color-prism {
+  background: linear-gradient(90deg, rgba(232, 93, 104, 0.24), rgba(240, 190, 89, 0.22), rgba(75, 163, 247, 0.26));
+  border-color: rgba(248, 250, 255, 0.58);
+  border-left: 3px solid #f8fafc;
+}
+
+.bs-tag.tag-nervous {
+  color: #e4c2ff;
+  background: rgba(168, 85, 247, 0.28);
+  border: 1px solid rgba(192, 132, 252, 0.45);
+}

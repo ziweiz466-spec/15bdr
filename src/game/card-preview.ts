@@ -1,10 +1,11 @@
 /**
  * V4 卡面动态数值、条件亮边、前置代价与满格顶出预览（纯逻辑，严禁依赖 DOM）
  */
-import { getStatusStacks, previewBackstageEviction } from './backstage';
+import { cardMatchesColor, getStatusStacks, isStatusCard, previewBackstageEviction } from './backstage';
 import type { BattleState, CardInstance } from './battle-types';
 import { MOMENTUM_BONUS_PER_STACK, MOMENTUM_STATUS_ID } from './card-effects';
 import { canTargetMemberSlot, CENTER_SLOT_INDEX, getBackstageCostDelta, isPerformMultLocked } from './enemy-traits';
+import { collectRelicPerformModifiers } from './relics';
 import { calcMemberSegment, calcTeamIndepMultProduct, NERVOUS_PENALTY_PER_STACK, NERVOUS_STATUS_ID } from './scoring';
 
 export interface DynamicTextToken {
@@ -47,14 +48,14 @@ export interface ProjectedPerformSummary {
 }
 
 function getEffectiveBackstageCost(state: BattleState, card: CardInstance, baseCount: number): number {
-  if (card.color === 'yellow' && state.turnCounters.nextYellowSkipBackstageCost) return 0;
+  if (cardMatchesColor(card.color, 'yellow') && state.turnCounters.nextYellowSkipBackstageCost) return 0;
   return baseCount + getBackstageCostDelta(state.enemy);
 }
 
 /** 预览打出此卡时，后台是否会被满格顶出另一端卡牌（考虑先支付解放/消耗代价后的余量） */
 export function previewCardBackstageEviction(state: BattleState, card: CardInstance): EvictionPreview | null {
   let paidCount = 0;
-  const skipYellow = card.color === 'yellow' && state.turnCounters.nextYellowSkipBackstageCost;
+  const skipYellow = cardMatchesColor(card.color, 'yellow') && state.turnCounters.nextYellowSkipBackstageCost;
   const costDelta = getBackstageCostDelta(state.enemy);
   for (const cost of card.costs ?? []) {
     if ((cost.type === 'liberate_backstage' || cost.type === 'consume_backstage') && !skipYellow) {
@@ -68,26 +69,27 @@ export function previewCardBackstageEviction(state: BattleState, card: CardInsta
   for (const eff of card.playEffects ?? []) {
     if (eff.type === 'put_self_backstage') {
       const evicted = previewBackstageEviction(state.backstage, card, eff.position, state.backstageCapacity);
-      if (evicted) return { evicted, position: eff.position, destroysStatus: evicted.color === 'status' };
+      if (evicted) return { evicted, position: eff.position, destroysStatus: isStatusCard(evicted) };
     } else if (eff.type === 'steal_spotlight_pose') {
       const center = state.members[CENTER_SLOT_INDEX];
       const cap = center ? center.baseScore + center.permBonus + center.tempBonus : 0;
       if (cap > eff.centerCap) {
         const evicted = previewBackstageEviction(state.backstage, card, 'top', state.backstageCapacity);
-        if (evicted) return { evicted, position: 'top', destroysStatus: evicted.color === 'status' };
+        if (evicted) return { evicted, position: 'top', destroysStatus: isStatusCard(evicted) };
       }
     } else if (eff.type === 'add_status_backstage') {
       const pos = eff.position ?? 'top';
-      const evicted = previewBackstageEviction(state.backstage, { defId: eff.statusId, color: 'status' }, pos, state.backstageCapacity);
-      if (evicted) return { evicted, position: pos, destroysStatus: evicted.color === 'status' };
+      const statusColor = eff.statusId === NERVOUS_STATUS_ID ? 'purple' : 'green';
+      const evicted = previewBackstageEviction(state.backstage, { defId: eff.statusId, color: statusColor }, pos, state.backstageCapacity);
+      if (evicted) return { evicted, position: pos, destroysStatus: isStatusCard(evicted) };
     } else if (eff.type === 'improv_arrange') {
       const evicted = previewBackstageEviction(
         state.backstage,
-        { defId: MOMENTUM_STATUS_ID, color: 'status' },
+        { defId: MOMENTUM_STATUS_ID, color: 'green' },
         'top',
         state.backstageCapacity,
       );
-      if (evicted) return { evicted, position: 'top', destroysStatus: evicted.color === 'status' };
+      if (evicted) return { evicted, position: 'top', destroysStatus: isStatusCard(evicted) };
     } else if (eff.type === 'bury_hand_card') {
       const evicted = previewBackstageEviction(
         state.backstage,
@@ -95,7 +97,7 @@ export function previewCardBackstageEviction(state: BattleState, card: CardInsta
         'bottom',
         state.backstageCapacity,
       );
-      if (evicted) return { evicted, position: 'bottom', destroysStatus: evicted.color === 'status' };
+      if (evicted) return { evicted, position: 'bottom', destroysStatus: isStatusCard(evicted) };
     }
   }
   return null;
@@ -105,7 +107,7 @@ export function previewCardBackstageEviction(state: BattleState, card: CardInsta
 export function getCardDisplayInfo(state: BattleState, card: CardInstance): CardDisplayInfo {
   const needsMemberTarget = Boolean(card.requiresTarget) || Boolean(card.playEffects?.some((e) => 'target' in e && e.target === 'selected'));
   const needsDiscardChoice = Boolean(card.costs?.some((c) => c.type === 'discard_other_hand'));
-  const skipYellow = card.color === 'yellow' && state.turnCounters.nextYellowSkipBackstageCost;
+  const skipYellow = cardMatchesColor(card.color, 'yellow') && state.turnCounters.nextYellowSkipBackstageCost;
   const costDelta = getBackstageCostDelta(state.enemy);
 
   let unplayableReason: string | undefined;
@@ -157,12 +159,13 @@ export function getCardDisplayInfo(state: BattleState, card: CardInstance): Card
     if (!hasLegal) unplayableReason = '场上无合法角色目标';
   }
 
-  const momentumStacks = card.color === 'red' ? getStatusStacks(state.backstage, MOMENTUM_STATUS_ID) : 0;
+  const isRed = cardMatchesColor(card.color, 'red');
+  const momentumStacks = isRed ? getStatusStacks(state.backstage, MOMENTUM_STATUS_ID) : 0;
   const momentum = momentumStacks * MOMENTUM_BONUS_PER_STACK;
   let dynamicText = card.text;
   let dynamicTokens: DynamicTextToken[] = [{ text: card.text }];
 
-  if (momentum > 0 && card.color === 'red') {
+  if (momentum > 0 && isRed) {
     const m = /\+(\d+)/.exec(dynamicText);
     if (m) {
       const baseVal = Number(m[1]);
@@ -227,7 +230,7 @@ export function getCardDisplayInfo(state: BattleState, card: CardInstance): Card
   if (card.defId === 'starter_spotlight_center' && centerCap >= 14) {
     conditionActive = true;
     conditionBadge = 'C位≥14触发 +0.4倍率';
-  } else if (card.defId === 'starter_legato' && state.turnCounters.lastCardColor === 'red') {
+  } else if (card.defId === 'starter_legato' && state.turnCounters.lastCardColor && cardMatchesColor(state.turnCounters.lastCardColor, 'red')) {
     conditionActive = true;
     conditionBadge = '红牌连奏 +0.25倍率';
   } else if (card.defId === 'mygo_anon_pose' && centerCap <= 10) {
@@ -236,7 +239,7 @@ export function getCardDisplayInfo(state: BattleState, card: CardInstance): Card
   } else if (card.defId === 'mygo_taki_huh' && state.turnCounters.backstageLeftThisTurn) {
     conditionActive = true;
     conditionBadge = '已离场强化 +10/+0.3';
-  } else if (card.defId === 'red_duo_harmony' && state.turnCounters.lastCardColor === 'blue') {
+  } else if (card.defId === 'red_duo_harmony' && state.turnCounters.lastCardColor && cardMatchesColor(state.turnCounters.lastCardColor, 'blue')) {
     conditionActive = true;
     conditionBadge = '蓝牌接力 各+8';
   } else if (card.defId === 'blue_full_flood' && state.backstage.length >= state.backstageCapacity) {
@@ -314,6 +317,9 @@ export function getProjectedPerformSummary(state: BattleState): ProjectedPerform
 
   for (const c of state.hand) if (!c.backstageSupport && !c.backstagePerform) scanPerform(c.performEffects);
   for (const c of state.backstage) if (c.backstageSupport || c.backstagePerform) scanPerform(c.performEffects);
+  const relicMods = collectRelicPerformModifiers(state, state.backstage.length);
+  for (const mod of relicMods.baseMultBonuses) baseMult += mod.amount;
+  for (const mod of relicMods.indepMultBonuses) indepMults.push(mod.amount);
 
   const enemyPenalty = getStatusStacks(state.backstage, NERVOUS_STATUS_ID) * NERVOUS_PENALTY_PER_STACK;
   const multLocked = isPerformMultLocked(state.enemy, state.turn);

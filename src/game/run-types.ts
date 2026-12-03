@@ -85,10 +85,22 @@ export interface BattleRewardPayload {
   rehearsalPoints: number;
   goldClaimed: boolean;
   rehearsalClaimed: boolean;
+  relicBonusGold?: number;
+  relicId?: string | null;
+  relicClaimed?: boolean;
   cardOptions: RewardCardOption[];
   pickedCardId: string | null;
   skippedCard: boolean;
   isBossVictory: boolean;
+}
+
+export interface ChestPayload {
+  nodeKind: RunNodeKind;
+  relicId: string | null;
+  bonusGold: number;
+  opened: boolean;
+  claimed: boolean;
+  emptyPoolFallback: boolean;
 }
 
 /** 当前所在房间的可恢复上下文（用于刷新 SL 精确回到房间入口） */
@@ -102,6 +114,7 @@ export interface RunRoomPayload {
   reward?: BattleRewardPayload;
   eventId?: string;
   chestRelicId?: string;
+  chest?: ChestPayload;
   outcome?: 'victory' | 'defeat';
 }
 

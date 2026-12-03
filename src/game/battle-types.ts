@@ -98,6 +98,8 @@ export interface BattleTurnCounters {
   redTargetMemberIds: string[];
   redHitsByMember: Record<string, number>;
   nextYellowSkipBackstageCost: boolean;
+  relicEnterTriggered: boolean;
+  relicLeaveTriggered: boolean;
 }
 
 export interface BattleState {
@@ -105,6 +107,7 @@ export interface BattleState {
   maxTurns: number;
   phase: BattlePhase;
   enemy: EnemyDef;
+  relicIds: string[];
   backstageCapacity: number;
   targetScore: number;
   totalScore: number;

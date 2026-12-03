@@ -2,6 +2,7 @@
  * V4 MyGO!!!!! 5 人角色被动结算（LV1 / LV3）
  * 严格遵循零硬绑定原则，仅通过站位、颜色、后台事件触发。
  */
+import { cardMatchesColor } from './backstage';
 import type { BattleState, CardInstance, CardPlayTarget, MemberSlot } from './battle-types';
 import { CENTER_SLOT_INDEX } from './enemy-traits';
 
@@ -30,7 +31,7 @@ export function onMemberPassivesCardPlayed(
   }
 
   // 高松灯 LV3：位于 3 号位时，所有红牌额外使其本回合能力值 +3
-  if (card.color === 'red') {
+  if (cardMatchesColor(card.color, 'red')) {
     const tomori = findMemberById(state, 'member_tomori');
     if (tomori && tomori.level >= 3 && tomori.slotIndex === CENTER_SLOT_INDEX) {
       tomori.tempBonus += 3;
@@ -38,7 +39,7 @@ export function onMemberPassivesCardPlayed(
   }
 
   // 要乐奈：同一回合内，从对要乐奈打出的第 2 张红牌起，额外提升其本回合能力倍率
-  if (card.color === 'red' && target?.memberSlot !== undefined) {
+  if (cardMatchesColor(card.color, 'red') && target?.memberSlot !== undefined) {
     const hitMember = state.members[target.memberSlot];
     if (hitMember && !hitMember.absent && hitMember.defId === 'member_rana' && hitMember.level >= 1) {
       const prevHits = state.turnCounters.redHitsByMember[hitMember.defId] ?? 0;

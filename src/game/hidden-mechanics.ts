@@ -30,7 +30,7 @@ export function triggerSecretTuning(
   const color: CardColor = consumedCard.color;
   const activeMembers = state.members.filter((m) => !m.absent);
 
-  if (color === 'red') {
+  if (color === 'red' || color === 'prism') {
     if (activeMembers.length > 0) {
       const idx = pickRandomIndex(activeMembers.length);
       const picked = activeMembers[idx] ?? activeMembers[0];
@@ -45,7 +45,7 @@ export function triggerSecretTuning(
       m.personalMult = Number((m.personalMult + 0.15).toFixed(4));
     }
     recordDiscovery(state, 'secret_tuning:yellow');
-  } else if (color === 'status') {
+  } else if (color === 'green' || color === 'purple') {
     const center = state.members[2];
     if (center && !center.absent) {
       center.tempBonus += 6;

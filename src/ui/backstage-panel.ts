@@ -1,6 +1,7 @@
 /**
  * 后台 6 格双端堆栈组件（顶部投入/解放/取回 · 底部埋入 · 满格顶出预览）
  */
+import { isStatusCard } from '../game/backstage';
 import type { BattleState, CardInstance } from '../game/battle-types';
 import type { EvictionPreview } from '../game/card-preview';
 import { buildCardTooltipData } from './glossary';
@@ -13,7 +14,11 @@ export interface BackstageRenderOptions {
 }
 
 function getBackstageRoleTag(card: CardInstance): { label: string; cls: string } {
-  if (card.color === 'status') return { label: `状态 ×${card.stacks}`, cls: 'tag-status' };
+  if (isStatusCard(card)) {
+    return card.color === 'purple'
+      ? { label: `负面 ×${card.stacks}`, cls: 'tag-nervous' }
+      : { label: `状态 ×${card.stacks}`, cls: 'tag-status' };
+  }
   if (card.backstageSupport) return { label: '后台支援 · 常驻', cls: 'tag-support' };
   if (card.backstagePerform) return { label: '后台演出 · 演后回弃', cls: 'tag-perform' };
   if (card.leaveBackstageTrigger === 'echo_blank') return { label: '离场共鸣', cls: 'tag-echo' };

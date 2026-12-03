@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { PHASE1_CARDS, PHASE1_ENEMIES, PHASE1_MEMBERS, STARTER_DECK_IDS, buildStarterDeck } from '../src/content/catalog';
-import { validateCards, validateEnemies, validateMembers, validateMemberStarters, validateStarterDeck } from '../src/content/validate';
+import { ACT1_RELICS, CARD_BY_ID, PHASE1_CARDS, PHASE1_ENEMIES, PHASE1_MEMBERS, STARTER_DECK_IDS, buildStarterDeck } from '../src/content/catalog';
+import { validateCards, validateEnemies, validateMembers, validateMemberStarters, validateRelics, validateStarterDeck } from '../src/content/validate';
 
 describe('Phase 1 Data Validation', () => {
   it('all cards pass schema validation', () => {
@@ -45,13 +45,20 @@ describe('Phase 1 Data Validation', () => {
     }
   });
 
-  it('通用卡 21 张（红 7 / 蓝 7 / 黄 7）+ 状态 2 + 角色初始卡 5 + 通用初始卡 7 种', () => {
-    const generalCards = PHASE1_CARDS.filter((c) => !c.id.startsWith('mygo_') && !c.id.startsWith('starter_') && c.color !== 'status');
+  it('通用卡 21 张（红 7 / 蓝 7 / 黄 7）+ 状态 2（绿气势/紫紧张）+ 角色初始卡 5 + 通用初始卡 7 种', () => {
+    const generalCards = PHASE1_CARDS.filter((c) => !c.id.startsWith('mygo_') && !c.id.startsWith('starter_') && c.rarity !== 'status');
     const reds = generalCards.filter((c) => c.color === 'red');
     const blues = generalCards.filter((c) => c.color === 'blue');
     const yellows = generalCards.filter((c) => c.color === 'yellow');
     expect(reds).toHaveLength(7);
     expect(blues).toHaveLength(7);
     expect(yellows).toHaveLength(7);
+    expect(CARD_BY_ID.get('status_momentum')?.color).toBe('green');
+    expect(CARD_BY_ID.get('status_nervous')?.color).toBe('purple');
+  });
+
+  it('Act 1 relics (~10) pass schema validation', () => {
+    expect(ACT1_RELICS.length).toBeGreaterThanOrEqual(10);
+    expect(validateRelics(ACT1_RELICS)).toEqual([]);
   });
 });

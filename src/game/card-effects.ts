@@ -1,12 +1,13 @@
 /**
  * V4 卡牌前置代价支付与出牌即时效果结算（纯逻辑，严禁依赖 DOM 或浏览器 API）
  */
-import type { CardEffectSpec } from '../content/types';
-import { getStatusStacks, popBackstageTop, pushToBackstage } from './backstage';
+import type { CardColor, CardEffectSpec } from '../content/types';
+import { cardMatchesColor, getStatusStacks, popBackstageTop, pushToBackstage } from './backstage';
 import type { BattleState, CardInstance, CardPlayTarget, MemberSlot } from './battle-types';
 import { CENTER_SLOT_INDEX, getBackstageCostDelta } from './enemy-traits';
-import { triggerEchoBlankOnLeave, triggerSecretTuning } from './hidden-mechanics';
+import { triggerSecretTuning } from './hidden-mechanics';
 import { onMemberPassivesBackstagePaid } from './member-passives';
+import { notifyBackstageLeave } from './relics';
 
 export const MOMENTUM_STATUS_ID = 'status_momentum';
 export const MOMENTUM_BONUS_PER_STACK = 2;
@@ -39,9 +40,9 @@ function resolveMemberTargets(
   return picked && !picked.absent ? [picked] : [];
 }
 
-function addMemberScore(state: BattleState, member: MemberSlot, baseAmount: number, cardColor: string, perm: boolean): void {
+function addMemberScore(state: BattleState, member: MemberSlot, baseAmount: number, cardColor: CardColor, perm: boolean): void {
   const momentumStacks = getStatusStacks(state.backstage, MOMENTUM_STATUS_ID);
-  const momentumBonus = cardColor === 'red' ? momentumStacks * MOMENTUM_BONUS_PER_STACK : 0;
+  const momentumBonus = cardMatchesColor(cardColor, 'red') ? momentumStacks * MOMENTUM_BONUS_PER_STACK : 0;
   const total = baseAmount + momentumBonus;
   if (perm) member.permBonus += total;
   else member.tempBonus += total;
@@ -55,7 +56,7 @@ export function payCardCosts(
   drawCards: (count: number) => void,
 ): CardInstance[] {
   const consumedCards: CardInstance[] = [];
-  const skipBackstageCost = card.color === 'yellow' && state.turnCounters.nextYellowSkipBackstageCost;
+  const skipBackstageCost = cardMatchesColor(card.color, 'yellow') && state.turnCounters.nextYellowSkipBackstageCost;
   let usedSkip = false;
   let paidBackstageCount = 0;
   const costDelta = getBackstageCostDelta(state.enemy);
@@ -74,9 +75,8 @@ export function payCardCosts(
         const popped = popBackstageTop(state.backstage, 'discard', state.discardPile, state.hand, state.exhaustPile);
         if (popped) {
           state.turnCounters.liberatedCount += 1;
-          state.turnCounters.backstageLeftThisTurn = true;
           paidBackstageCount += 1;
-          triggerEchoBlankOnLeave(state, popped, 'liberate', drawCards);
+          notifyBackstageLeave(state, popped, 'liberate', drawCards);
         }
       }
     } else if (cost.type === 'consume_backstage') {
@@ -86,17 +86,16 @@ export function payCardCosts(
         const popped = popBackstageTop(state.backstage, 'exhaust', state.discardPile, state.hand, state.exhaustPile);
         if (popped) {
           state.turnCounters.liberatedCount += 1;
-          state.turnCounters.backstageLeftThisTurn = true;
           paidBackstageCount += 1;
           consumedCards.push(popped);
-          triggerEchoBlankOnLeave(state, popped, 'consume', drawCards);
+          notifyBackstageLeave(state, popped, 'consume', drawCards);
         }
       }
     } else if (cost.type === 'retrieve_backstage_top') {
       for (let i = 0; i < cost.count; i += 1) {
         const popped = popBackstageTop(state.backstage, 'hand', state.discardPile, state.hand, state.exhaustPile);
         if (popped) {
-          state.turnCounters.backstageLeftThisTurn = true;
+          notifyBackstageLeave(state, popped, 'liberate', drawCards);
         }
       }
     }
@@ -136,7 +135,7 @@ export function applyCardPlayEffect(
     case 'add_status_backstage': {
       const statusCard = ctx.createInstance(eff.statusId, eff.statusName, eff.stacks);
       const res = pushToBackstage(state.backstage, statusCard, eff.position ?? 'top', state.discardPile, state.backstageCapacity);
-      if (res.evicted) triggerEchoBlankOnLeave(state, res.evicted, 'evict', ctx.drawCards);
+      if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict', ctx.drawCards);
       ctx.onEnterBackstage(statusCard, eff.position ?? 'top');
       break;
     }
@@ -154,7 +153,7 @@ export function applyCardPlayEffect(
     case 'combo_red': {
       for (const m of resolveMemberTargets(state, 'selected', target)) {
         addMemberScore(state, m, eff.tempScore, card.color, false);
-        if (state.turnCounters.lastCardColor === 'red') {
+        if (state.turnCounters.lastCardColor && cardMatchesColor(state.turnCounters.lastCardColor, 'red')) {
           m.personalMult = Number((m.personalMult + eff.personalMultBonus).toFixed(4));
         }
       }
@@ -172,7 +171,7 @@ export function applyCardPlayEffect(
     }
     case 'duo_harmony': {
       const idx = target?.memberSlot ?? 0;
-      const bonus = state.turnCounters.lastCardColor === 'blue' ? eff.blueComboBonus : 0;
+      const bonus = state.turnCounters.lastCardColor && cardMatchesColor(state.turnCounters.lastCardColor, 'blue') ? eff.blueComboBonus : 0;
       for (const slot of [idx - 1, idx, idx + 1]) {
         const m = state.members[slot];
         if (m && !m.absent) addMemberScore(state, m, eff.baseScore + bonus, card.color, false);
@@ -199,7 +198,7 @@ export function applyCardPlayEffect(
         const [buried] = state.hand.splice(idx >= 0 ? idx : 0, 1);
         if (buried) {
           const res = pushToBackstage(state.backstage, buried, 'bottom', state.discardPile, state.backstageCapacity);
-          if (res.evicted) triggerEchoBlankOnLeave(state, res.evicted, 'evict', ctx.drawCards);
+          if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict', ctx.drawCards);
           ctx.onEnterBackstage(buried, 'bottom');
         }
       }
@@ -213,14 +212,14 @@ export function applyCardPlayEffect(
         const idx = preferredUid ? state.hand.findIndex((c) => c.uid === preferredUid) : 0;
         const [discarded] = state.hand.splice(idx >= 0 ? idx : 0, 1);
         if (discarded) {
-          if (discarded.color === 'red') redDiscarded += 1;
+          if (cardMatchesColor(discarded.color, 'red')) redDiscarded += 1;
           state.discardPile.push(discarded);
         }
       }
       if (redDiscarded > 0) {
         const momentum = ctx.createInstance(MOMENTUM_STATUS_ID, '气势', redDiscarded);
         const res = pushToBackstage(state.backstage, momentum, 'top', state.discardPile, state.backstageCapacity);
-        if (res.evicted) triggerEchoBlankOnLeave(state, res.evicted, 'evict', ctx.drawCards);
+        if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict', ctx.drawCards);
         ctx.onEnterBackstage(momentum, 'top');
       }
       break;
@@ -234,9 +233,8 @@ export function applyCardPlayEffect(
         const popped = popBackstageTop(state.backstage, 'discard', state.discardPile, state.hand, state.exhaustPile);
         if (popped) {
           state.turnCounters.liberatedCount += 1;
-          state.turnCounters.backstageLeftThisTurn = true;
           liberated += 1;
-          triggerEchoBlankOnLeave(state, popped, 'liberate', ctx.drawCards);
+          notifyBackstageLeave(state, popped, 'liberate', ctx.drawCards);
         }
       }
       if (liberated > 0) onMemberPassivesBackstagePaid(state, liberated);
@@ -266,7 +264,7 @@ export function applyCardPlayEffect(
         const [picked] = looked.splice(pickIdx, 1);
         if (picked) {
           const res = pushToBackstage(state.backstage, picked, 'top', state.discardPile, state.backstageCapacity);
-          if (res.evicted) triggerEchoBlankOnLeave(state, res.evicted, 'evict', ctx.drawCards);
+          if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict', ctx.drawCards);
           ctx.onEnterBackstage(picked, 'top');
         }
         state.discardPile.push(...looked);

@@ -2,11 +2,12 @@
  * 战后奖励结算视图（P2-1d）
  * 展示剩余回合 15 金币/回合折算、精英/Boss 排练点、以及【左 2 通用 + 右 1 LV2+ 专属】三选一卡池。
  */
-import { CARD_BY_ID, MEMBER_BY_ID } from '../content/catalog';
+import { CARD_BY_ID, MEMBER_BY_ID, RELIC_BY_ID } from '../content/catalog';
 import type { CardColor, CardDef, CardRarity } from '../content/types';
 import {
   claimRewardGold,
   claimRewardRehearsal,
+  claimRewardRelic,
   getActiveReward,
   GOLD_PER_REMAINING_TURN,
   leaveRewardRoom,
@@ -20,6 +21,7 @@ import { NODE_KIND_META } from './map-view';
 export interface RewardViewCallbacks {
   onClaimGold: () => void;
   onClaimRehearsal: () => void;
+  onClaimRelic: () => void;
   onPickCard: (cardId: string) => void;
   onSkipCard: () => void;
   onContinue: () => void;
@@ -29,10 +31,12 @@ const COLOR_LABELS: Record<CardColor, string> = {
   red: '红 · 表现',
   blue: '蓝 · 调度',
   yellow: '黄 · 演出',
+  green: '绿 · 增益状态',
+  purple: '紫 · 负面状态',
+  black: '黑 · 诅咒',
+  gray: '灰 · 杂音',
+  white: '白 · 中立',
   prism: '彩 · 全色',
-  colorless: '白 · 中立',
-  status: '状态牌',
-  curse: '黑 · 诅咒',
 };
 
 const RARITY_LABELS: Record<CardRarity, string> = {
@@ -128,13 +132,14 @@ export function renderRewardView(
 ): void {
   const nodeMeta = NODE_KIND_META[reward.nodeKind];
   const cardDone = Boolean(reward.pickedCardId) || reward.skippedCard;
+  const relicDef = reward.relicId ? RELIC_BY_ID.get(reward.relicId) : undefined;
   const unclaimedCount =
-    (reward.goldClaimed ? 0 : 1) + (reward.rehearsalPoints > 0 && !reward.rehearsalClaimed ? 1 : 0);
+    (reward.goldClaimed ? 0 : 1) +
+    (reward.rehearsalPoints > 0 && !reward.rehearsalClaimed ? 1 : 0) +
+    (reward.relicId && !reward.relicClaimed ? 1 : 0);
 
-  const goldFormula =
-    reward.remainingTurns > 0
-      ? `基础 ${reward.baseGold} + 剩余 ${reward.remainingTurns} 回合 × ${GOLD_PER_REMAINING_TURN} = ${reward.totalGold} 金币`
-      : `基础 ${reward.baseGold} + 剩余 0 回合折算 0 = ${reward.totalGold} 金币`;
+  const relicGoldPart = reward.relicBonusGold ? ` + 遗物 ${reward.relicBonusGold}` : '';
+  const goldFormula = `基础 ${reward.baseGold} + 剩余 ${reward.remainingTurns} 回合 × ${GOLD_PER_REMAINING_TURN}${relicGoldPart} = ${reward.totalGold} 金币`;
 
   mount.innerHTML = `
     <section class="reward-view" data-testid="reward-view">
@@ -189,6 +194,27 @@ export function renderRewardView(
         `
             : ''
         }
+
+        ${
+          relicDef
+            ? `
+          <div class="reward-loot-card ${reward.relicClaimed ? 'is-claimed' : ''}" data-testid="reward-relic-box">
+            <div class="reward-loot-info">
+              <div class="reward-loot-title">${relicDef.icon ?? '🏅'} 强敌战利品 · 遗物</div>
+              <div class="reward-loot-value">${escapeHtml(relicDef.name)}</div>
+              <div class="reward-loot-formula">${escapeHtml(relicDef.text)}</div>
+            </div>
+            <button
+              type="button"
+              class="shell-btn ${reward.relicClaimed ? 'shell-btn-ghost' : 'shell-btn-primary'}"
+              id="btn-claim-relic"
+              data-testid="btn-claim-relic"
+              ${reward.relicClaimed ? 'disabled' : ''}
+            >${reward.relicClaimed ? '✓ 已收下遗物' : '收下遗物'}</button>
+          </div>
+        `
+            : ''
+        }
       </div>
 
       <section class="reward-cards-section">
@@ -233,6 +259,7 @@ export function renderRewardView(
 
   mount.querySelector('#btn-claim-gold')?.addEventListener('click', () => callbacks.onClaimGold());
   mount.querySelector('#btn-claim-rehearsal')?.addEventListener('click', () => callbacks.onClaimRehearsal());
+  mount.querySelector('#btn-claim-relic')?.addEventListener('click', () => callbacks.onClaimRelic());
   mount.querySelector('#btn-skip-card')?.addEventListener('click', () => callbacks.onSkipCard());
   mount.querySelector('#btn-reward-continue')?.addEventListener('click', () => callbacks.onContinue());
   mount.querySelectorAll<HTMLButtonElement>('[data-pick-card]').forEach((btn) => {
@@ -260,6 +287,11 @@ export function mountRewardRoom(
     onClaimRehearsal: () => {
       const res = claimRewardRehearsal(run);
       onChange(res.ok ? `已领取 +${res.amount} 排练点并自动存档` : '排练点已领取');
+    },
+    onClaimRelic: () => {
+      const res = claimRewardRelic(run);
+      const name = res.relicId ? (RELIC_BY_ID.get(res.relicId)?.name ?? res.relicId) : '遗物';
+      onChange(res.ok ? `已收下遗物「${name}」并自动存档` : '遗物已领取');
     },
     onPickCard: (cardId) => {
       const res = pickRewardCard(run, cardId);

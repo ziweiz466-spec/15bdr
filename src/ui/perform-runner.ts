@@ -37,7 +37,7 @@ export async function playPerformAnimation(
   for (let i = 0; i < result.steps.length; i += 1) {
     const step = result.steps[i]!;
     if (step.block !== 'total') {
-      if (step.deltaScore !== undefined) accScore += step.deltaScore;
+      if (step.deltaScore !== undefined) accScore = Math.max(0, accScore + step.deltaScore);
       if (step.deltaBaseMult !== undefined) accBase = Number((accBase + step.deltaBaseMult).toFixed(2));
       if (step.indepMult !== undefined) accIndep = Number((accIndep * step.indepMult).toFixed(2));
     } else {

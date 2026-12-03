@@ -3,7 +3,22 @@
  * 预留卡牌颜色扩展枚举，禁止在数据层写函数或 eval。
  */
 
-export type CardColor = 'red' | 'blue' | 'yellow' | 'prism' | 'colorless' | 'status' | 'curse';
+/**
+ * V4 9 色卡牌枚举：
+ * - 三原色：red（红）、blue（蓝）、yellow（黄）
+ * - 六扩展色：green（绿·正面后台状态）、purple（紫·负面后台状态）、black（黑·永久诅咒）、
+ *   gray（灰·杂音废牌）、white（白·无色中立）、prism（彩·全色）
+ */
+export type CardColor =
+  | 'red'
+  | 'blue'
+  | 'yellow'
+  | 'green'
+  | 'purple'
+  | 'black'
+  | 'gray'
+  | 'white'
+  | 'prism';
 
 export type CardRarity = 'starter' | 'common' | 'uncommon' | 'rare' | 'status';
 
@@ -103,9 +118,27 @@ export interface EnemyDef {
   traitText: string;
 }
 
+export type RelicRarity = 'common' | 'rare' | 'boss';
+
+/** 数据驱动的遗物钩子效果（严禁函数或 eval） */
+export type RelicEffectSpec =
+  | { type: 'battle_start_draw'; count: number }
+  | { type: 'battle_start_status'; statusId: string; statusName: string; stacks: number; position?: 'top' | 'bottom' }
+  | { type: 'turn_start_member_temp'; amount: number; target: 'all' | 'center' }
+  | { type: 'turn_start_member_personal_mult'; amount: number; target: 'all' | 'center' }
+  | { type: 'on_card_played_threshold'; every: number; reward: 'member_temp_all'; amount: number }
+  | { type: 'on_backstage_enter_bonus'; target: 'center' | 'all'; amount: number; oncePerTurn?: boolean }
+  | { type: 'on_backstage_leave_bonus'; reward: 'team_base_mult'; amount: number; oncePerTurn?: boolean }
+  | { type: 'perform_bonus_base_mult'; amount: number; condition: 'always' | 'backstage_nonempty' }
+  | { type: 'perform_bonus_indep_mult'; amount: number; condition: 'backstage_full_or_center_cap'; centerThreshold?: number }
+  | { type: 'post_battle_bonus_gold'; amount: number };
+
 export interface RelicDef {
   id: string;
   name: string;
-  rarity: 'common' | 'rare' | 'boss';
+  rarity: RelicRarity;
+  act?: 1 | 2 | 3;
+  icon?: string;
   text: string;
+  effects?: RelicEffectSpec[];
 }

@@ -2,7 +2,7 @@
  * 局内持久顶部 HUD（金币 / 排练点 / 幕数层数 / 遗物栏 / 查看卡组）与查看卡组弹窗
  * 供 AppShell 在所有局内阶段顶部常驻渲染，并支持 P2-1e 遗物系统无缝接入。
  */
-import { CARD_BY_ID } from '../content/catalog';
+import { CARD_BY_ID, RELIC_BY_ID } from '../content/catalog';
 import type { CardColor, CardDef, CardRarity } from '../content/types';
 import { RUN_PHASE_LABELS } from '../game/run-state';
 import type { RunState } from '../game/run-types';
@@ -28,19 +28,23 @@ const COLOR_ORDER: Record<CardColor, number> = {
   blue: 1,
   yellow: 2,
   prism: 3,
-  colorless: 4,
-  status: 5,
-  curse: 6,
+  white: 4,
+  green: 5,
+  purple: 6,
+  gray: 7,
+  black: 8,
 };
 
 const COLOR_LABELS: Record<CardColor, string> = {
   red: '红 · 表现',
   blue: '蓝 · 调度',
   yellow: '黄 · 演出',
+  green: '绿 · 增益状态',
+  purple: '紫 · 负面状态',
+  black: '黑 · 诅咒',
+  gray: '灰 · 杂音',
+  white: '白 · 中立',
   prism: '彩 · 全色',
-  colorless: '白 · 中立',
-  status: '状态牌',
-  curse: '黑 · 诅咒',
 };
 
 const RARITY_LABELS: Record<CardRarity, string> = {
@@ -105,10 +109,13 @@ function renderRelicStrip(relicIds: readonly string[]): string {
     `;
   }
   const chips = relicIds
-    .map(
-      (id) =>
-        `<span class="hud-relic-chip" title="${escapeHtml(id)}">${escapeHtml(id)}</span>`,
-    )
+    .map((id) => {
+      const def = RELIC_BY_ID.get(id);
+      const label = def ? `${def.icon ?? '🏅'} ${def.name}` : id;
+      const tip = def ? `${def.name}：${def.text}` : id;
+      const rarityCls = def ? `rarity-${def.rarity}` : 'rarity-common';
+      return `<span class="hud-relic-chip ${rarityCls}" data-relic-id="${escapeHtml(id)}" title="${escapeHtml(tip)}">${escapeHtml(label)}</span>`;
+    })
     .join('');
   return `
     <div class="hud-relic-strip" data-testid="hud-relics" title="当前持有 ${relicIds.length} 件遗物">

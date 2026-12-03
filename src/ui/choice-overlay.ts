@@ -1,7 +1,7 @@
 /**
  * 交互选牌弹窗 / 牌堆查看器 / 战果结算浮层
  */
-import { previewBackstageEviction } from '../game/backstage';
+import { cardMatchesColor, isStatusCard, previewBackstageEviction } from '../game/backstage';
 import type { ResolveChoiceInput } from '../game/battle-interactive';
 import type { BattleState, CardInstance, PendingBattleChoice } from '../game/battle-types';
 import { MOMENTUM_STATUS_ID } from '../game/card-effects';
@@ -93,7 +93,7 @@ export function renderPendingChoiceModal(
   const picked = new Set<string>();
   const momentumEvict = previewBackstageEviction(
     state.backstage,
-    { defId: MOMENTUM_STATUS_ID, color: 'status' },
+    { defId: MOMENTUM_STATUS_ID, color: 'green' },
     'top',
     state.backstageCapacity,
   );
@@ -128,9 +128,9 @@ export function renderPendingChoiceModal(
         confirmBtn.textContent = `确认弃置 (${picked.size}/${pending.count})`;
       }
       if (evictWarn) {
-        const pickedRed = state.hand.some((c) => picked.has(c.uid) && c.color === 'red');
+        const pickedRed = state.hand.some((c) => picked.has(c.uid) && cardMatchesColor(c.color, 'red'));
         if (pickedRed && momentumEvict) {
-          evictWarn.textContent = `⚠ 投入「气势」将顶出后台底部【${momentumEvict.name}】（→ ${momentumEvict.color === 'status' ? '销毁' : '弃牌堆'}）`;
+          evictWarn.textContent = `⚠ 投入「气势」将顶出后台底部【${momentumEvict.name}】（→ ${isStatusCard(momentumEvict) ? '销毁' : '弃牌堆'}）`;
           evictWarn.classList.remove('hidden');
         } else {
           evictWarn.classList.add('hidden');

@@ -10,6 +10,7 @@ import { inspectSavedRun, RUN_PHASE_LABELS, RunController } from '../game/run-st
 import type { RunPhase } from '../game/run-types';
 import { BattleApp } from './battle-view';
 import { corruptPrimarySaveForDev } from './browser-storage';
+import { mountChestRoom } from './chest-view';
 import { renderDepartView, swapDepartSlots } from './depart-view';
 import { NODE_KIND_META, renderActMapView } from './map-view';
 import { mountRewardRoom } from './reward-view';
@@ -166,12 +167,11 @@ export class AppShell {
     }
 
     if (s.phase === 'reward' && getActiveReward(s)) {
-      return `
-        <main class="run-reward-container">
-          ${notices}
-          <div id="reward-view-mount"></div>
-        </main>
-      `;
+      return `<main class="run-reward-container">${notices}<div id="reward-view-mount"></div></main>`;
+    }
+
+    if (s.phase === 'chest') {
+      return `<main class="run-chest-container">${notices}<div id="chest-view-mount"></div></main>`;
     }
 
     const memberHtml = s.members
@@ -272,6 +272,18 @@ export class AppShell {
       return;
     }
 
+    if (s.phase === 'chest') {
+      const chestMount = this.root.querySelector<HTMLElement>('#chest-view-mount');
+      if (chestMount) {
+        mountChestRoom(chestMount, run, (msg, clearRecovered) => {
+          if (clearRecovered) this.recoveredNotice = false;
+          this.toastMsg = msg;
+          this.render();
+        });
+      }
+      return;
+    }
+
     this.bindPhaseActions(run);
   }
 
@@ -280,6 +292,7 @@ export class AppShell {
       case 'depart':
       case 'map':
       case 'reward':
+      case 'chest':
         return '';
       case 'battle':
         return `
@@ -291,7 +304,6 @@ export class AppShell {
         return `<button type="button" class="shell-btn shell-btn-primary" data-next="map">完成排练（+2 排练点）→ 返回路线图</button>`;
       case 'shop':
       case 'event':
-      case 'chest':
         return `<button type="button" class="shell-btn shell-btn-primary" data-next="map">离开当前房间 → 返回路线图</button>`;
       case 'summary':
         return `<button type="button" class="shell-btn shell-btn-primary" id="btn-finish-summary">结束本局并返回主界面</button>`;

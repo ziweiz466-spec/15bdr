@@ -8,10 +8,12 @@ const VALID_COLORS = new Set<CardColor>([
   'red',
   'blue',
   'yellow',
+  'green',
+  'purple',
+  'black',
+  'gray',
+  'white',
   'prism',
-  'colorless',
-  'status',
-  'curse',
 ]);
 
 const VALID_TRAITS = new Set(['slow_start', 'biased_spotlight', 'compressed_backstage']);
@@ -106,6 +108,16 @@ export function validateRelics(relics: readonly RelicDef[]): string[] {
       errors.push(`Duplicate relic id: ${r.id}`);
     }
     seen.add(r.id);
+
+    if (!r.name.trim()) {
+      errors.push(`Relic ${r.id} has empty name`);
+    }
+    if (!r.text.trim()) {
+      errors.push(`Relic ${r.id} has empty text`);
+    }
+    if (!['common', 'rare', 'boss'].includes(r.rarity)) {
+      errors.push(`Relic ${r.id} has invalid rarity: ${String(r.rarity)}`);
+    }
   }
 
   return errors;

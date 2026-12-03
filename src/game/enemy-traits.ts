@@ -2,7 +2,7 @@
  * V4 敌人机制特质（小丑牌式极简机制破坏）
  */
 import type { EnemyDef } from '../content/types';
-import { BACKSTAGE_CAPACITY } from './backstage';
+import { BACKSTAGE_CAPACITY, cardMatchesColor } from './backstage';
 import type { CardInstance } from './battle-types';
 
 export const CENTER_SLOT_INDEX = 2;
@@ -25,7 +25,7 @@ export function canTargetMemberSlot(
 ): boolean {
   if (
     enemy.traitId === 'biased_spotlight' &&
-    card.color === 'red' &&
+    cardMatchesColor(card.color, 'red') &&
     slotIndex === CENTER_SLOT_INDEX
   ) {
     return false;

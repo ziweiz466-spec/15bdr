@@ -3,10 +3,11 @@
  * 纯逻辑模块，严禁依赖 DOM 或浏览器 API。
  */
 import type { CardDef } from '../content/types';
-import { pushToBackstage } from './backstage';
+import { cardMatchesColor, pushToBackstage } from './backstage';
 import type { BattleState, CardInstance, CardPlayTarget, PendingBattleChoice } from './battle-types';
 import { MOMENTUM_STATUS_ID } from './card-effects';
 import { triggerEchoBlankOnLeave } from './hidden-mechanics';
+import { onRelicsBackstageLeft } from './relics';
 
 let nextUidCounter = 1;
 
@@ -115,7 +116,11 @@ export function applyPendingChoice(
     const [picked] = list.splice(idx, 1);
     if (picked) {
       const res = pushToBackstage(state.backstage, picked, 'top', state.discardPile, state.backstageCapacity);
-      if (res.evicted) triggerEchoBlankOnLeave(state, res.evicted, 'evict', hooks.drawCards);
+      if (res.evicted) {
+        state.turnCounters.backstageLeftThisTurn = true;
+        triggerEchoBlankOnLeave(state, res.evicted, 'evict', hooks.drawCards);
+        onRelicsBackstageLeft(state);
+      }
       hooks.recordEnterBackstage();
     }
     state.discardPile.push(...list);
@@ -138,14 +143,18 @@ export function applyPendingChoice(
       const idx = state.hand.findIndex((c) => c.uid === uid);
       const [discarded] = state.hand.splice(idx, 1);
       if (discarded) {
-        if (discarded.color === 'red') redDiscarded += 1;
+        if (cardMatchesColor(discarded.color, 'red')) redDiscarded += 1;
         state.discardPile.push(discarded);
       }
     }
     if (redDiscarded > 0) {
       const momentum = hooks.createStatusInstance(MOMENTUM_STATUS_ID, '气势', redDiscarded);
       const res = pushToBackstage(state.backstage, momentum, 'top', state.discardPile, state.backstageCapacity);
-      if (res.evicted) triggerEchoBlankOnLeave(state, res.evicted, 'evict', hooks.drawCards);
+      if (res.evicted) {
+        state.turnCounters.backstageLeftThisTurn = true;
+        triggerEchoBlankOnLeave(state, res.evicted, 'evict', hooks.drawCards);
+        onRelicsBackstageLeft(state);
+      }
       hooks.recordEnterBackstage();
     }
     return { ok: true, fullTarget: { ...(pending.target ?? {}), discardHandUids: uniqueUids } };
@@ -157,7 +166,11 @@ export function applyPendingChoice(
     const [buried] = state.hand.splice(idx, 1);
     if (buried) {
       const res = pushToBackstage(state.backstage, buried, 'bottom', state.discardPile, state.backstageCapacity);
-      if (res.evicted) triggerEchoBlankOnLeave(state, res.evicted, 'evict', hooks.drawCards);
+      if (res.evicted) {
+        state.turnCounters.backstageLeftThisTurn = true;
+        triggerEchoBlankOnLeave(state, res.evicted, 'evict', hooks.drawCards);
+        onRelicsBackstageLeft(state);
+      }
       hooks.recordEnterBackstage();
     }
     return { ok: true, fullTarget: { ...(pending.target ?? {}), buryHandUid: input.buryHandUid } };

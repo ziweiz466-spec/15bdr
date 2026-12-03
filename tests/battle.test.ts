@@ -107,7 +107,7 @@ describe('Backstage 6-slot LIFO & Option B Overflow', () => {
     const statusBottom = createCardInstance({
       id: MOMENTUM_STATUS_ID,
       name: '气势',
-      color: 'status',
+      color: 'green',
       rarity: 'status',
       text: '状态牌',
     }, 3);
@@ -123,7 +123,7 @@ describe('Backstage 6-slot LIFO & Option B Overflow', () => {
     const mergeRes = pushToBackstage(backstage, createCardInstance({
       id: MOMENTUM_STATUS_ID,
       name: '气势',
-      color: 'status',
+      color: 'green',
       rarity: 'status',
       text: '状态牌',
     }, 2), 'top', discard);
@@ -148,7 +148,7 @@ describe('Backstage 6-slot LIFO & Option B Overflow', () => {
 
   it('destroys status cards when liberated from top', () => {
     const backstage = [
-      createCardInstance({ id: MOMENTUM_STATUS_ID, name: '气势', color: 'status', rarity: 'status', text: '状态牌' }, 2),
+      createCardInstance({ id: MOMENTUM_STATUS_ID, name: '气势', color: 'green', rarity: 'status', text: '状态牌' }, 2),
     ];
     const discard: ReturnType<typeof createCardInstance>[] = [];
     const hand: ReturnType<typeof createCardInstance>[] = [];

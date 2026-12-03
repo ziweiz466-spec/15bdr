@@ -1,12 +1,14 @@
 import cardsData from './cards.json';
 import enemiesData from './enemies.json';
 import membersData from './members.json';
+import relicsData from './relics.json';
 import starterDeckIds from './starter-deck.json';
-import type { CardDef, EnemyDef, MemberDef } from './types';
+import type { CardDef, EnemyDef, MemberDef, RelicDef } from './types';
 
 export const PHASE1_CARDS: readonly CardDef[] = cardsData as CardDef[];
 export const PHASE1_MEMBERS: readonly MemberDef[] = membersData as MemberDef[];
 export const PHASE1_ENEMIES: readonly EnemyDef[] = enemiesData as EnemyDef[];
+export const ACT1_RELICS: readonly RelicDef[] = relicsData as RelicDef[];
 export const STARTER_DECK_IDS: readonly string[] = starterDeckIds as string[];
 
 export const CARD_BY_ID: ReadonlyMap<string, CardDef> = new Map(
@@ -19,6 +21,10 @@ export const MEMBER_BY_ID: ReadonlyMap<string, MemberDef> = new Map(
 
 export const ENEMY_BY_ID: ReadonlyMap<string, EnemyDef> = new Map(
   PHASE1_ENEMIES.map((enemy) => [enemy.id, enemy]),
+);
+
+export const RELIC_BY_ID: ReadonlyMap<string, RelicDef> = new Map(
+  ACT1_RELICS.map((relic) => [relic.id, relic]),
 );
 
 /** 根据 starter-deck.json 构建通用初始 9 张卡组 */

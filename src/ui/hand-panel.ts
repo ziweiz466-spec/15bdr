@@ -33,6 +33,12 @@ const COLOR_LABEL: Record<string, string> = {
   red: '红 · 角色',
   blue: '蓝 · 调度',
   yellow: '黄 · 倍率',
+  green: '绿 · 增益状态',
+  purple: '紫 · 负面状态',
+  black: '黑 · 诅咒',
+  gray: '灰 · 杂音',
+  white: '白 · 中立',
+  prism: '彩 · 全色',
 };
 
 function renderDynamicTokens(tokens: DynamicTextToken[]): string {

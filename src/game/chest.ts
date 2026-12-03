@@ -1,0 +1,113 @@
+/**
+ * 第 6 层赞助宝箱纯逻辑（P2-1e）
+ * - 进入宝箱房间时按多种子流 `chest` 确定性生成 1 件未持有遗物（+20 赞助金币；池空时保底 +60 金币）
+ * - 开箱 / 领取均幂等并写入房间级自动存档，支持刷新 SL 无损恢复
+ */
+import { ACT1_RELICS } from '../content/catalog';
+import type { RelicDef } from '../content/types';
+import { rollRelicFromPool } from './relics';
+import type { RunController } from './run-state';
+import type { ChestPayload, RunState } from './run-types';
+
+export const CHEST_SPONSOR_BASE_GOLD = 20;
+export const CHEST_FALLBACK_GOLD = 60;
+
+export function getActiveChest(state: RunState): ChestPayload | null {
+  if (state.phase !== 'chest') return null;
+  return state.currentRoom?.chest ?? null;
+}
+
+/** 初始化或读取当前赞助宝箱载荷（幂等且在首次创建时落盘存档以防 SL 刷遗物） */
+export function ensureChestRoom(
+  run: RunController,
+  relicPool: readonly RelicDef[] = ACT1_RELICS,
+): ChestPayload | null {
+  if (run.state.phase !== 'chest') return null;
+  const existing = run.state.currentRoom?.chest;
+  if (existing) return existing;
+
+  const rolled = rollRelicFromPool(
+    run.state.relicIds,
+    { act: run.state.act, rarities: ['common', 'rare'] },
+    run.rng.stream('chest'),
+    relicPool,
+  );
+
+  const chest: ChestPayload = rolled
+    ? {
+        nodeKind: run.state.currentRoom?.nodeKind ?? 'chest',
+        relicId: rolled.id,
+        bonusGold: CHEST_SPONSOR_BASE_GOLD,
+        opened: false,
+        claimed: false,
+        emptyPoolFallback: false,
+      }
+    : {
+        nodeKind: run.state.currentRoom?.nodeKind ?? 'chest',
+        relicId: null,
+        bonusGold: CHEST_FALLBACK_GOLD,
+        opened: false,
+        claimed: false,
+        emptyPoolFallback: true,
+      };
+
+  run.state.currentRoom = {
+    ...(run.state.currentRoom ?? { nodeKind: 'chest' }),
+    chestRelicId: chest.relicId ?? undefined,
+    chest,
+  };
+  run.saveCheckpoint('INIT_CHEST');
+  return chest;
+}
+
+/** 打开赞助宝箱（幂等，自动存档） */
+export function openSponsorChest(
+  run: RunController,
+  relicPool: readonly RelicDef[] = ACT1_RELICS,
+): { ok: boolean; chest: ChestPayload | null } {
+  const chest = ensureChestRoom(run, relicPool);
+  if (!chest) return { ok: false, chest: null };
+  if (chest.opened) return { ok: false, chest };
+
+  chest.opened = true;
+  run.saveCheckpoint('OPEN_CHEST');
+  return { ok: true, chest };
+}
+
+/** 领取赞助宝箱遗物与金币（幂等，自动存档） */
+export function claimSponsorChest(
+  run: RunController,
+  relicPool: readonly RelicDef[] = ACT1_RELICS,
+): { ok: boolean; relicId: string | null; gold: number } {
+  const chest = ensureChestRoom(run, relicPool);
+  if (!chest || chest.claimed) {
+    return { ok: false, relicId: null, gold: 0 };
+  }
+
+  chest.opened = true;
+  chest.claimed = true;
+  if (chest.relicId) {
+    run.addRelic(chest.relicId);
+  }
+  if (chest.bonusGold > 0) {
+    run.addGold(chest.bonusGold);
+  }
+  run.saveCheckpoint('CLAIM_CHEST');
+  return { ok: true, relicId: chest.relicId, gold: chest.bonusGold };
+}
+
+/** 离开赞助宝箱并返回路线图（未手动领取时自动补领） */
+export function leaveChestRoom(run: RunController): void {
+  const chest = ensureChestRoom(run);
+  run.transitionTo('map', {
+    room: null,
+    mutate: () => {
+      if (chest && !chest.claimed) {
+        chest.opened = true;
+        chest.claimed = true;
+        if (chest.relicId) run.addRelic(chest.relicId);
+        if (chest.bonusGold > 0) run.addGold(chest.bonusGold);
+      }
+    },
+  });
+}

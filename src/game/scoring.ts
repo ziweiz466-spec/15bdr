@@ -3,10 +3,10 @@
  * 严格按区块顺序结算：角色区(1→5) → 手牌区 → 牌库/弃牌堆 → 后台区(顶→底) → 敌人效果 → 总分区
  */
 import type { CardEffectSpec } from '../content/types';
-import { getStatusStacks } from './backstage';
 import type { BattleState, MemberSlot, PerformResult, ScoreStep } from './battle-types';
 import { CENTER_SLOT_INDEX, isPerformMultLocked } from './enemy-traits';
 import { getAnonCenterMultBonus } from './member-passives';
+import { collectRelicPerformModifiers } from './relics';
 
 export const NERVOUS_STATUS_ID = 'status_nervous';
 export const NERVOUS_PENALTY_PER_STACK = 6;
@@ -76,7 +76,7 @@ function applyPerformEffects(
   block: 'hand' | 'backstage',
   state: BattleState,
   steps: ScoreStep[],
-  acc: { flatBonus: number; backstageSnapshotLen: number },
+  acc: { flatBonus: number; nervousPenalty: number; backstageSnapshotLen: number },
 ): void {
   if (!effects || effects.length === 0) return;
 
@@ -109,7 +109,7 @@ function applyPerformEffects(
 /** 执行一次完整【演奏】结算，产出各区块跳字步骤与最终得分 */
 export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): PerformResult {
   const steps: ScoreStep[] = [];
-  const acc = { flatBonus: 0, backstageSnapshotLen: state.backstage.length };
+  const acc = { flatBonus: 0, nervousPenalty: 0, backstageSnapshotLen: state.backstage.length };
 
   // 1. 角色区（1→5 号位从左到右依次结算）
   let sumMemberSegments = 0;
@@ -153,10 +153,24 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
 
   // 3. 牌库 / 弃牌堆（预留区块）
 
-  // 4. 后台区（顶→底：后台支援保留，后台演出触发后自动移入弃牌堆）
+  // 4. 后台区（顶→底：后台支援保留，后台演出触发后自动移入弃牌堆，紫色「紧张」扣基础分并 -1 层）
   const backstageSnapshot = [...state.backstage];
   const remainingBackstage: typeof state.backstage = [];
   for (const card of backstageSnapshot) {
+    if (card.defId === NERVOUS_STATUS_ID && card.stacks > 0) {
+      const penalty = card.stacks * NERVOUS_PENALTY_PER_STACK;
+      acc.nervousPenalty += penalty;
+      steps.push({
+        block: 'backstage',
+        sourceId: card.uid,
+        sourceName: card.name,
+        deltaScore: -penalty,
+        note: `「紧张」×${card.stacks} 层：基础分 -${penalty}（结算后 -1 层）`,
+      });
+      card.stacks -= 1;
+      if (card.stacks > 0) remainingBackstage.push(card);
+      continue;
+    }
     if (card.backstageSupport || card.backstagePerform) {
       applyPerformEffects(card.performEffects, card.uid, card.name, 'backstage', state, steps, acc);
     }
@@ -168,25 +182,27 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
   }
   state.backstage = remainingBackstage;
 
-  // 5. 敌人效果（含「紧张」状态惩罚与「慢热」锁定倍率；紧张结算后自动 -1 层）
-  const nervousStacks = getStatusStacks(state.backstage, NERVOUS_STATUS_ID);
-  const enemyPenalty = Math.max(0, (hooks?.enemyPenalty ?? 0) + nervousStacks * NERVOUS_PENALTY_PER_STACK);
-  if (enemyPenalty > 0) {
+  // 遗物演奏阶段加成（后台区块结算后触发）
+  const relicMods = collectRelicPerformModifiers(state, acc.backstageSnapshotLen);
+  for (const mod of relicMods.baseMultBonuses) {
+    addBaseMult(state, steps, 'backstage', mod.relic.id, mod.relic.name, mod.amount);
+  }
+  for (const mod of relicMods.indepMultBonuses) {
+    addIndepMult(state, steps, 'backstage', mod.relic.id, mod.relic.name, mod.amount);
+  }
+
+  // 5. 敌人效果（外部干扰扣分与「慢热」锁定倍率）
+  const hookPenalty = Math.max(0, hooks?.enemyPenalty ?? 0);
+  if (hookPenalty > 0) {
     steps.push({
       block: 'enemy',
       sourceId: state.enemy.id,
       sourceName: state.enemy.name,
-      deltaScore: -enemyPenalty,
-      note: `${state.enemy.name} 干扰扣分 -${enemyPenalty}`,
+      deltaScore: -hookPenalty,
+      note: `${state.enemy.name} 干扰扣分 -${hookPenalty}`,
     });
   }
-  if (nervousStacks > 0) {
-    state.backstage = state.backstage.filter((c) => {
-      if (c.defId !== NERVOUS_STATUS_ID) return true;
-      c.stacks -= 1;
-      return c.stacks > 0;
-    });
-  }
+  const enemyPenalty = hookPenalty + acc.nervousPenalty;
 
   const locked = isPerformMultLocked(state.enemy, state.turn);
   const finalBaseMult = locked ? 1.0 : state.teamBaseMult;
@@ -200,9 +216,9 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
     });
   }
 
-  // 6. 总分区汇总
-  const rawTotal = (sumMemberSegments + acc.flatBonus - enemyPenalty) * finalBaseMult * finalIndepProduct;
-  const turnScore = Math.max(0, Math.floor(rawTotal));
+  // 6. 总分区汇总（基础分扣减最低至 0）
+  const baseAfterPenalty = Math.max(0, sumMemberSegments + acc.flatBonus - enemyPenalty);
+  const turnScore = Math.max(0, Math.floor(baseAfterPenalty * finalBaseMult * finalIndepProduct));
   const newTotalScore = state.totalScore + turnScore;
   const victory = newTotalScore >= state.targetScore;
 
@@ -211,7 +227,7 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
     sourceId: 'total',
     sourceName: '总分区',
     deltaScore: turnScore,
-    note: `(${sumMemberSegments + acc.flatBonus - enemyPenalty}) × ${finalBaseMult} × ${finalIndepProduct} = ${turnScore}`,
+    note: `(${baseAfterPenalty}) × ${finalBaseMult} × ${finalIndepProduct} = ${turnScore}`,
   });
 
   return {
