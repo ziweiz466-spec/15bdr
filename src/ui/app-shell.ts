@@ -10,10 +10,13 @@ import {
   RUN_PHASE_LABELS,
   RunController,
 } from '../game/run-state';
-import type { RunPhase, RunSaveSummary } from '../game/run-types';
+import type { RunPhase } from '../game/run-types';
 import { BattleApp } from './battle-view';
 import { corruptPrimarySaveForDev } from './browser-storage';
+import { renderDepartView, swapDepartSlots } from './depart-view';
 import { NODE_KIND_META, renderActMapView } from './map-view';
+import { bindRunHudEvents, openDeckViewerModal, renderRunHudHtml } from './run-hud';
+import { renderTitleScreen } from './title-screen';
 
 type AppScreen = 'title' | 'run' | 'sandbox';
 
@@ -29,13 +32,6 @@ function escapeHtml(raw: string): string {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
-}
-
-function formatSavedTime(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
 }
 
 export class AppShell {
@@ -127,69 +123,67 @@ export class AppShell {
   }
 
   private renderTitleScreen(): void {
-    const summary = inspectSavedRun(this.storage);
-    this.root.innerHTML = `
-      <div class="title-screen">
-        <div class="title-card">
-          <div class="title-badge">V4 ROGUELIKE DECKBUILDER</div>
-          <h1 class="title-heading">《15块组乐队》</h1>
-          <p class="title-subtitle">角色区站位交互 × 6 格后台堆栈 × 小丑牌式演出计分</p>
-
-          ${this.toastMsg ? `<div class="shell-notice">${escapeHtml(this.toastMsg)}</div>` : ''}
-          ${summary ? this.renderResumeCard(summary) : ''}
-
-          <div class="title-actions">
-            ${summary ? '<button type="button" class="shell-btn shell-btn-primary" id="btn-resume-run">▶ 继续演出</button>' : ''}
-            <button type="button" class="shell-btn ${summary ? 'shell-btn-secondary' : 'shell-btn-primary'}" id="btn-new-run">
-              ${summary ? '开启新演出（覆盖当前存档）' : '🎸 开始新演出（第一幕）'}
-            </button>
-            <button type="button" class="shell-btn shell-btn-ghost" id="btn-open-sandbox">
-              🎛️ 战斗试玩场（Phase 1 独立沙盒）
-            </button>
-          </div>
-
-          ${this.options.devMode ? `
-            <div class="title-dev-bar">
-              <span>DEV 调试：</span>
-              <button type="button" class="shell-btn shell-btn-danger" id="btn-dev-clear">清除本地存档</button>
-              ${summary ? '<button type="button" class="shell-btn shell-btn-ghost" id="btn-dev-corrupt">模拟主档损坏（测备份恢复）</button>' : ''}
-            </div>
-          ` : ''}
-        </div>
-      </div>
-    `;
-
-    this.root.querySelector('#btn-resume-run')?.addEventListener('click', () => this.resumeSavedRun());
-    this.root.querySelector('#btn-new-run')?.addEventListener('click', () => this.startNewRun());
-    this.root.querySelector('#btn-open-sandbox')?.addEventListener('click', () => this.enterSandbox());
-    this.root.querySelector('#btn-dev-clear')?.addEventListener('click', () => {
-      clearRoomSnapshots(this.storage);
-      this.toastMsg = '已清除主/备存档';
-      this.render();
-    });
-    this.root.querySelector('#btn-dev-corrupt')?.addEventListener('click', () => {
-      corruptPrimarySaveForDev(this.storage);
-      this.toastMsg = '已人为损坏主存档槽；点击【继续演出】将测试防坏档备份恢复';
-      this.render();
+    renderTitleScreen(this.root, {
+      summary: inspectSavedRun(this.storage),
+      toastMsg: this.toastMsg,
+      devMode: this.options.devMode,
+      onResume: () => this.resumeSavedRun(),
+      onStartNew: () => this.startNewRun(),
+      onOpenSandbox: () => this.enterSandbox(),
+      onDevClear: () => {
+        clearRoomSnapshots(this.storage);
+        this.toastMsg = '已清除主/备存档';
+        this.render();
+      },
+      onDevCorrupt: () => {
+        corruptPrimarySaveForDev(this.storage);
+        this.toastMsg = '已人为损坏主存档槽；点击【继续演出】将测试防坏档备份恢复';
+        this.render();
+      },
     });
   }
 
-  private renderResumeCard(summary: RunSaveSummary): string {
+  private renderRunBody(s: RunController['state']): string {
+    const notices = `
+      ${this.toastMsg ? `<div class="shell-notice">${escapeHtml(this.toastMsg)}</div>` : ''}
+      ${this.recoveredNotice ? '<div class="resume-warn">已通过防坏档备份槽恢复本次演出进度。</div>' : ''}
+    `;
+
+    if (s.phase === 'depart') {
+      return `
+        <main class="run-depart-container">
+          ${notices}
+          <div id="depart-view-mount"></div>
+        </main>
+      `;
+    }
+
+    if (s.phase === 'map' && s.map) {
+      return `
+        <main class="run-map-container">
+          ${notices}
+          <div id="act-map-mount"></div>
+        </main>
+      `;
+    }
+
+    const memberHtml = s.members
+      .map((m) => {
+        const def = MEMBER_BY_ID.get(m.defId);
+        return `<div class="run-member-chip"><span>${m.slotIndex + 1}号位</span><strong>${escapeHtml(def?.name ?? m.defId)}</strong><em>LV${m.level}</em></div>`;
+      })
+      .join('');
+
     return `
-      <div class="resume-summary-card" data-testid="resume-summary">
-        <div class="resume-row">
-          <strong>当前可续玩存档</strong>
-          <span class="resume-pill">第 ${summary.act} 幕 · 第 ${summary.floor} 层 · ${RUN_PHASE_LABELS[summary.phase]}</span>
+      <main class="run-stage-card">
+        ${notices}
+        <h2>${RUN_PHASE_LABELS[s.phase]}${s.currentRoom?.nodeKind ? ` · ${NODE_KIND_META[s.currentRoom.nodeKind].label}` : ''}</h2>
+        <p class="run-desc">每次切换房间均会自动落盘主/备双槽存档；刷新页面后可在主界面点击【继续演出】无损回到当前房间入口。</p>
+        <div class="run-members-row">${memberHtml}</div>
+        <div class="run-actions-row" id="run-phase-actions">
+          ${this.renderPhaseActions(s.phase)}
         </div>
-        <div class="resume-meta">
-          <span>种子：<code>${escapeHtml(summary.seed)}</code></span>
-          <span>金币：<b>${summary.gold}</b></span>
-          <span>排练点：<b>${summary.rehearsalPoints}</b></span>
-          <span>卡组：<b>${summary.deckSize}</b> 张</span>
-          <span>保存于：${formatSavedTime(summary.updatedAt)}</span>
-        </div>
-        ${summary.recoveredFromBackup ? '<div class="resume-warn">⚠ 主存档已损坏，点击【继续演出】将从防坏档备份恢复</div>' : ''}
-      </div>
+      </main>
     `;
   }
 
@@ -201,57 +195,49 @@ export class AppShell {
       return;
     }
     const s = run.state;
-    const memberHtml = s.members
-      .map((m) => {
-        const def = MEMBER_BY_ID.get(m.defId);
-        return `<div class="run-member-chip"><span>${m.slotIndex + 1}号位</span><strong>${escapeHtml(def?.name ?? m.defId)}</strong><em>LV${m.level}</em></div>`;
-      })
-      .join('');
 
     this.root.innerHTML = `
       <div class="run-shell">
-        <header class="run-topbar">
-          <div class="run-topbar-left">
-            <span class="run-act-badge">第 ${s.act} 幕 · 第 ${s.floor} 层</span>
-            <span class="run-phase-badge" data-testid="run-phase">${RUN_PHASE_LABELS[s.phase]}</span>
-            <span class="run-stat">💰 金币 ${s.gold}</span>
-            <span class="run-stat">🎵 排练点 ${s.rehearsalPoints}</span>
-            <span class="run-stat">🃏 卡组 ${s.deckCardIds.length} 张</span>
-            <span class="run-stat">🌱 ${escapeHtml(s.seed)}</span>
-          </div>
-          <div class="run-topbar-right">
-            <span class="save-indicator">💾 房间级自动存档已就绪</span>
-            <button type="button" class="shell-btn shell-btn-ghost" id="btn-return-title">返回主界面</button>
-          </div>
-        </header>
-
-        ${s.phase === 'map' && s.map
-          ? `<main class="run-map-container">
-              ${this.toastMsg ? `<div class="shell-notice">${escapeHtml(this.toastMsg)}</div>` : ''}
-              ${this.recoveredNotice ? '<div class="resume-warn">已通过防坏档备份槽恢复本次演出进度。</div>' : ''}
-              <div id="act-map-mount"></div>
-            </main>`
-          : `<main class="run-stage-card">
-              ${this.toastMsg ? `<div class="shell-notice">${escapeHtml(this.toastMsg)}</div>` : ''}
-              ${this.recoveredNotice ? '<div class="resume-warn">已通过防坏档备份槽恢复本次演出进度。</div>' : ''}
-
-              <h2>${RUN_PHASE_LABELS[s.phase]}${s.currentRoom?.nodeKind ? ` · ${NODE_KIND_META[s.currentRoom.nodeKind].label}` : ''}</h2>
-              <p class="run-desc">每次切换房间均会自动落盘主/备双槽存档；刷新页面后可在主界面点击【继续演出】无损回到当前房间入口。</p>
-
-              <div class="run-members-row">${memberHtml}</div>
-
-              <div class="run-actions-row" id="run-phase-actions">
-                ${this.renderPhaseActions(s.phase)}
-              </div>
-            </main>`}
+        ${renderRunHudHtml(s)}
+        ${this.renderRunBody(s)}
       </div>
     `;
 
-    this.root.querySelector('#btn-return-title')?.addEventListener('click', () => {
-      this.screen = 'title';
-      this.toastMsg = null;
-      this.render();
+    bindRunHudEvents(this.root, s, {
+      onReturnTitle: () => {
+        this.screen = 'title';
+        this.toastMsg = null;
+        this.render();
+      },
+      onOpenDeck: () => {
+        openDeckViewerModal(this.root, s.deckCardIds);
+      },
     });
+
+    if (s.phase === 'depart') {
+      const departMount = this.root.querySelector<HTMLElement>('#depart-view-mount');
+      if (departMount) {
+        renderDepartView(departMount, s, {
+          onConfirmDepart: () => {
+            run.transitionTo('map');
+            this.recoveredNotice = false;
+            this.toastMsg = `已进入「${RUN_PHASE_LABELS.map}」，房间存档已自动更新`;
+            this.render();
+          },
+          onPreviewDeck: () => {
+            openDeckViewerModal(this.root, s.deckCardIds);
+          },
+          onSwapSlots: (slotA, slotB) => {
+            if (swapDepartSlots(s.members, slotA, slotB)) {
+              run.saveCheckpoint('DEPART_REORDER');
+              this.toastMsg = `已交换 ${slotA + 1} 号位与 ${slotB + 1} 号位站位`;
+              this.render();
+            }
+          },
+        });
+      }
+      return;
+    }
 
     if (s.phase === 'map' && s.map) {
       const mapMount = this.root.querySelector<HTMLElement>('#act-map-mount');
