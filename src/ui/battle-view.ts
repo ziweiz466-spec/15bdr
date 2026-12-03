@@ -8,17 +8,19 @@ import { type EvictionPreview, getCardDisplayInfo, previewCardBackstageEviction 
 import { GameEngine } from '../game/engine';
 import { sound } from './audio';
 import { renderBackstagePanel } from './backstage-panel';
-import { buildPresetDeck, type DeckPreset, renderActionBar, renderDropzonePrompt, renderScoreBanner, renderTopBar, type SpeedMode } from './battle-hud';
+import { buildBattleShellHtml, buildPresetDeck, type DeckPreset, renderActionBar, renderDropzonePrompt, renderScoreBanner, renderTopBar, type SpeedMode } from './battle-hud';
 import { type PileViewKind, type PreCostPickerState, renderBattleOverlay } from './choice-overlay';
 import { renderDevPanel } from './dev-panel';
 import { renderHandPanel } from './hand-panel';
 import { formatStepPop, playPerformAnimation } from './perform-runner';
+import type { BattleRunConfig } from './run-battle-bridge';
 import { renderStageMembers } from './stage-members';
 import { TooltipController } from './tooltip';
 
 export class BattleApp {
   private readonly root: HTMLElement;
   private readonly tooltip: TooltipController;
+  private readonly runConfig?: BattleRunConfig;
   private engine: GameEngine;
   private session!: BattleSession;
 
@@ -34,12 +36,13 @@ export class BattleApp {
   private isAnimatingPerform = false;
   private toastTimer: number | null = null;
 
-  constructor(root: HTMLElement, seed: string, devMode: boolean) {
+  constructor(root: HTMLElement, seed: string, devMode: boolean, runConfig?: BattleRunConfig) {
     this.root = root;
+    this.runConfig = runConfig;
     this.engine = new GameEngine({ seed, devMode });
     this.buildShell();
     this.tooltip = new TooltipController(document.body);
-    this.startBattle(this.enemyId, this.preset);
+    this.startBattle(runConfig?.enemy.id ?? this.enemyId, this.preset);
   }
 
   private startBattle(enemyId: string, preset: DeckPreset): void {
@@ -52,47 +55,34 @@ export class BattleApp {
     this.pileView = null;
     this.isAnimatingPerform = false;
 
-    const enemy = ENEMY_BY_ID.get(enemyId) ?? PHASE1_ENEMIES[0]!;
-    const { deck, levels } = buildPresetDeck(preset);
     this.engine = new GameEngine({ seed: `${this.engine.state.seed}`, devMode: this.engine.state.devMode });
-    this.session = new BattleSession({
-      enemy,
-      members: PHASE1_MEMBERS,
-      memberLevels: levels,
-      deck,
-      rng: this.engine.rng,
-      replay: this.engine.replay,
-    });
+    if (this.runConfig) {
+      this.session = new BattleSession({
+        enemy: this.runConfig.enemy,
+        members: this.runConfig.members,
+        memberLevels: this.runConfig.memberLevels,
+        relicIds: this.runConfig.relicIds,
+        deck: this.runConfig.deck,
+        rng: this.engine.rng,
+        replay: this.engine.replay,
+      });
+    } else {
+      const enemy = ENEMY_BY_ID.get(enemyId) ?? PHASE1_ENEMIES[0]!;
+      const { deck, levels } = buildPresetDeck(preset);
+      this.session = new BattleSession({
+        enemy,
+        members: PHASE1_MEMBERS,
+        memberLevels: levels,
+        deck,
+        rng: this.engine.rng,
+        replay: this.engine.replay,
+      });
+    }
     this.renderAll();
   }
 
   private buildShell(): void {
-    this.root.innerHTML = `
-      <div class="battle-shell">
-        <header class="top-bar" id="top-bar"></header>
-        <div id="dev-panel" class="dev-panel hidden"></div>
-        <main class="battle-grid">
-          <section class="stage-column">
-            <div class="score-banner" id="score-banner"></div>
-            <div class="members-zone">
-              <div class="zone-header">
-                <h3>舞台角色区（1→5 号位依次结算 · 拖拽或点击可免费换位）</h3>
-                <span class="zone-hint" id="member-hint"></span>
-              </div>
-              <div class="members-grid" id="stage-members"></div>
-            </div>
-            <div class="stage-dropzone" id="stage-dropzone">
-              <span id="dropzone-label">拖拽卡牌到此处打出 · 或点击卡牌后点击目标</span>
-            </div>
-            <div class="action-bar" id="action-bar"></div>
-          </section>
-          <aside class="backstage-column" id="backstage-panel"></aside>
-        </main>
-        <section class="hand-zone" id="hand-panel"></section>
-        <div class="modal-overlay hidden" id="modal-overlay"></div>
-        <div class="toast-banner hidden" id="toast-banner"></div>
-      </div>
-    `;
+    this.root.innerHTML = buildBattleShellHtml();
   }
 
   private showToast(msg: string, isError = false): void {
@@ -115,6 +105,7 @@ export class BattleApp {
       speed: this.speed,
       turn: state.turn,
       maxTurns: state.maxTurns,
+      runMode: Boolean(this.runConfig),
       onChangeEnemy: (id) => this.startBattle(id, this.preset),
       onChangePreset: (p) => this.startBattle(this.enemyId, p),
       onChangeSpeed: (s) => {
@@ -317,6 +308,7 @@ export class BattleApp {
       preCostPicker: this.preCostPicker,
       pileView: this.pileView,
       isAnimatingPerform: this.isAnimatingPerform,
+      runMode: Boolean(this.runConfig),
       onPickPreCost: (discardUid) => {
         const picker = this.preCostPicker!;
         this.preCostPicker = null;
@@ -336,8 +328,18 @@ export class BattleApp {
         this.pileView = null;
         this.renderOverlay(this.session.state);
       },
-      onRestart: () => this.startBattle(this.enemyId, this.preset),
+      onRestart: () => {
+        if (this.runConfig && state.phase === 'defeat') {
+          this.runConfig.onBattleLose(state.turn, state.totalScore);
+          return;
+        }
+        this.startBattle(this.enemyId, this.preset);
+      },
       onNextEnemy: () => {
+        if (this.runConfig && state.phase === 'victory') {
+          this.runConfig.onBattleWin(state.turn, state.maxTurns, state.totalScore);
+          return;
+        }
         const idx = PHASE1_ENEMIES.findIndex((e) => e.id === this.enemyId);
         const next = PHASE1_ENEMIES[(idx + 1) % PHASE1_ENEMIES.length]!;
         this.startBattle(next.id, this.preset);

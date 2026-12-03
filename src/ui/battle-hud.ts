@@ -31,6 +31,35 @@ export function buildPresetDeck(preset: DeckPreset): { deck: CardDef[]; levels: 
   return { deck, levels };
 }
 
+export function buildBattleShellHtml(): string {
+  return `
+    <div class="battle-shell">
+      <header class="top-bar" id="top-bar"></header>
+      <div id="dev-panel" class="dev-panel hidden"></div>
+      <main class="battle-grid">
+        <section class="stage-column">
+          <div class="score-banner" id="score-banner"></div>
+          <div class="members-zone">
+            <div class="zone-header">
+              <h3>舞台角色区（1→5 号位依次结算 · 拖拽或点击可免费换位）</h3>
+              <span class="zone-hint" id="member-hint"></span>
+            </div>
+            <div class="members-grid" id="stage-members"></div>
+          </div>
+          <div class="stage-dropzone" id="stage-dropzone">
+            <span id="dropzone-label">拖拽卡牌到此处打出 · 或点击卡牌后点击目标</span>
+          </div>
+          <div class="action-bar" id="action-bar"></div>
+        </section>
+        <aside class="backstage-column" id="backstage-panel"></aside>
+      </main>
+      <section class="hand-zone" id="hand-panel"></section>
+      <div class="modal-overlay hidden" id="modal-overlay"></div>
+      <div class="toast-banner hidden" id="toast-banner"></div>
+    </div>
+  `;
+}
+
 export interface TopBarProps {
   seed: string;
   gold: number;
@@ -40,6 +69,7 @@ export interface TopBarProps {
   speed: SpeedMode;
   turn: number;
   maxTurns: number;
+  runMode?: boolean;
   onChangeEnemy: (id: string) => void;
   onChangePreset: (preset: DeckPreset) => void;
   onChangeSpeed: (speed: SpeedMode) => void;
@@ -55,27 +85,39 @@ export function renderTopBar(bar: HTMLElement, p: TopBarProps): void {
       })</option>`,
   ).join('');
 
-  bar.innerHTML = `
-    <div class="brand">
-      <strong>15块组乐队</strong>
-      <span class="seed-pill">种子: ${escapeHtml(p.seed)}</span>
-      <span class="meta-pill">金币 ${p.gold}</span>
-      <span class="meta-pill">排练点 ${p.rehearsalPoints}</span>
-    </div>
-    <div class="top-controls">
+  const brandHtml = p.runMode
+    ? `<div class="brand"><strong>Live 演出舞台</strong><span class="seed-pill">种子: ${escapeHtml(p.seed)}</span></div>`
+    : `
+      <div class="brand">
+        <strong>15块组乐队</strong>
+        <span class="seed-pill">种子: ${escapeHtml(p.seed)}</span>
+        <span class="meta-pill">金币 ${p.gold}</span>
+        <span class="meta-pill">排练点 ${p.rehearsalPoints}</span>
+      </div>
+    `;
+
+  const sandboxControls = p.runMode
+    ? ''
+    : `
       <select class="ctrl-select" id="enemy-picker" title="切换测试敌人">${enemyOpts}</select>
       <select class="ctrl-select" id="preset-picker" title="切换开局配置">
         <option value="showcase" ${p.preset === 'showcase' ? 'selected' : ''}>切片体验 (LV1·26张)</option>
         <option value="starter_lv1" ${p.preset === 'starter_lv1' ? 'selected' : ''}>标准开局 (LV1·14张)</option>
         <option value="lv3_high" ${p.preset === 'lv3_high' ? 'selected' : ''}>LV3 高燃测试 (26张)</option>
       </select>
+    `;
+
+  bar.innerHTML = `
+    ${brandHtml}
+    <div class="top-controls">
+      ${sandboxControls}
       <div class="speed-group">
         <button class="btn-chip ${p.speed === 1 ? 'active' : ''}" data-speed="1">1x</button>
         <button class="btn-chip ${p.speed === 2 ? 'active' : ''}" data-speed="2">2x</button>
         <button class="btn-chip ${p.speed === 5 ? 'active' : ''}" data-speed="5">极速</button>
       </div>
       <button class="btn-chip" id="mute-btn">${sound.muted ? '🔇 静音' : '🔊 音效'}</button>
-      <button class="btn-chip" id="restart-btn">重开本场</button>
+      ${p.runMode ? '' : '<button class="btn-chip" id="restart-btn">重开本场</button>'}
       <span class="turn-pill">回合 ${p.turn} / ${p.maxTurns}</span>
     </div>
   `;

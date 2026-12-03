@@ -5,7 +5,7 @@
  */
 import { MEMBER_BY_ID } from '../content/catalog';
 import { clearRoomSnapshots, type StorageAdapter } from '../core/save';
-import { enterBattleReward, getActiveReward } from '../game/reward';
+import { getActiveReward } from '../game/reward';
 import { inspectSavedRun, RUN_PHASE_LABELS, RunController } from '../game/run-state';
 import type { RunPhase } from '../game/run-types';
 import { BattleApp } from './battle-view';
@@ -16,8 +16,10 @@ import { mountEventRoom } from './event-view';
 import { NODE_KIND_META, renderActMapView } from './map-view';
 import { mountRehearsalRoom } from './rehearsal-view';
 import { mountRewardRoom } from './reward-view';
+import { mountRunBattleRoom } from './run-battle-bridge';
 import { bindRunHudEvents, openDeckViewerModal, renderRunHudHtml } from './run-hud';
 import { mountShopRoom } from './shop-view';
+import { renderSummaryView } from './summary-view';
 import { renderTitleScreen } from './title-screen';
 
 type AppScreen = 'title' | 'run' | 'sandbox';
@@ -154,11 +156,13 @@ export class AppShell {
     const mountedMeta: Partial<Record<RunPhase, { cls: string; mountId: string }>> = {
       depart: { cls: 'run-depart-container', mountId: 'depart-view-mount' },
       map: { cls: 'run-map-container', mountId: 'act-map-mount' },
+      battle: { cls: 'run-battle-container', mountId: 'run-battle-mount' },
       reward: { cls: 'run-reward-container', mountId: 'reward-view-mount' },
       chest: { cls: 'run-chest-container', mountId: 'chest-view-mount' },
       rehearsal: { cls: 'run-rehearsal-container', mountId: 'rehearsal-view-mount' },
       shop: { cls: 'run-shop-container', mountId: 'shop-view-mount' },
       event: { cls: 'run-event-container', mountId: 'event-view-mount' },
+      summary: { cls: 'run-summary-container', mountId: 'summary-view-mount' },
     };
     const roomMeta =
       (s.phase === 'map' && !s.map) || (s.phase === 'reward' && !getActiveReward(s))
@@ -179,11 +183,8 @@ export class AppShell {
       <main class="run-stage-card">
         ${notices}
         <h2>${RUN_PHASE_LABELS[s.phase]}${s.currentRoom?.nodeKind ? ` · ${NODE_KIND_META[s.currentRoom.nodeKind].label}` : ''}</h2>
-        <p class="run-desc">每次切换房间均会自动落盘主/备双槽存档；刷新页面后可在主界面点击【继续演出】无损回到当前房间入口。</p>
+        <p class="run-desc">房间状态初始化中…</p>
         <div class="run-members-row">${memberHtml}</div>
-        <div class="run-actions-row" id="run-phase-actions">
-          ${this.renderPhaseActions(s.phase)}
-        </div>
       </main>
     `;
   }
@@ -256,6 +257,11 @@ export class AppShell {
       return;
     }
 
+    if (s.phase === 'battle') {
+      const mount = this.root.querySelector<HTMLElement>('#run-battle-mount');
+      if (mount) mountRunBattleRoom(mount, run, onRoomChange);
+      return;
+    }
     if (s.phase === 'reward' && getActiveReward(s)) {
       const mount = this.root.querySelector<HTMLElement>('#reward-view-mount');
       if (mount) mountRewardRoom(mount, run, onRoomChange);
@@ -281,61 +287,25 @@ export class AppShell {
       if (mount) mountEventRoom(mount, run, onRoomChange);
       return;
     }
-
-    this.bindPhaseActions(run);
-  }
-
-  private renderPhaseActions(phase: RunPhase): string {
-    switch (phase) {
-      case 'depart':
-      case 'map':
-      case 'reward':
-      case 'chest':
-      case 'rehearsal':
-      case 'shop':
-      case 'event':
-        return '';
-      case 'battle':
-        return `
-          <button type="button" class="shell-btn shell-btn-primary" data-win-turns="3">✨ 第 3 回合提前达标（剩 3 回合 +45 金币）</button>
-          <button type="button" class="shell-btn shell-btn-ghost" data-win-turns="6">✨ 第 6 回合压哨达标（剩 0 回合）</button>
-          <button type="button" class="shell-btn shell-btn-danger" data-next="summary">演出失败 → 战绩结算</button>
-        `;
-      case 'summary':
-        return `<button type="button" class="shell-btn shell-btn-primary" id="btn-finish-summary">结束本局并返回主界面</button>`;
-    }
-  }
-
-  private bindPhaseActions(run: RunController): void {
-    this.root.querySelectorAll<HTMLButtonElement>('[data-win-turns]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const turnsUsed = Number(btn.dataset.winTurns) || 6;
-        const reward = enterBattleReward(run, { turnsUsed });
-        this.recoveredNotice = false;
-        this.toastMsg = `演出胜利！用时 ${reward.turnsUsed} 回合，生成 +${reward.totalGold} 金币与三选一奖励`;
-        this.render();
-      });
-    });
-
-    const buttons = this.root.querySelectorAll<HTMLButtonElement>('[data-next]');
-    for (const btn of buttons) {
-      btn.addEventListener('click', () => {
-        const next = btn.dataset.next as RunPhase;
-        run.transitionTo(next, {
-          room: next === 'summary' ? { outcome: 'defeat' } : null,
+    if (s.phase === 'summary') {
+      const mount = this.root.querySelector<HTMLElement>('#summary-view-mount');
+      if (mount) {
+        renderSummaryView(mount, s, {
+          onViewDeck: () => openDeckViewerModal(this.root, s.deckCardIds),
+          onPlayAgain: () => {
+            run.clearSavedRun();
+            this.startNewRun();
+          },
+          onReturnTitle: () => {
+            run.clearSavedRun();
+            this.run = null;
+            this.screen = 'title';
+            this.toastMsg = '本局巡演已结束，存档已归档清理';
+            this.render();
+          },
         });
-        this.recoveredNotice = false;
-        this.toastMsg = `已进入「${RUN_PHASE_LABELS[next]}」，房间存档已自动更新`;
-        this.render();
-      });
+      }
+      return;
     }
-
-    this.root.querySelector('#btn-finish-summary')?.addEventListener('click', () => {
-      run.clearSavedRun();
-      this.run = null;
-      this.screen = 'title';
-      this.toastMsg = '本局巡演已结束，存档已归档清理';
-      this.render();
-    });
   }
 }

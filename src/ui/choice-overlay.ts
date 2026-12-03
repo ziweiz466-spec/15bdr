@@ -183,9 +183,18 @@ export function renderResultModal(
   state: BattleState,
   onRestart: () => void,
   onNextEnemy: () => void,
+  runMode = false,
 ): void {
   const win = state.phase === 'victory';
   overlay.classList.remove('hidden');
+  const actionsHtml = runMode
+    ? win
+      ? '<button class="btn-primary" data-action="next">领取战后奖励 →</button>'
+      : '<button class="btn-primary" data-action="restart">查看战绩结算 →</button>'
+    : `
+        <button class="btn-ghost" data-action="restart">重开本场</button>
+        ${win ? '<button class="btn-primary" data-action="next">挑战下一位对手</button>' : ''}
+      `;
   overlay.innerHTML = `
     <div class="modal-card result-modal ${win ? 'is-win' : 'is-lose'}">
       <div class="result-badge">${win ? 'LIVE CLEAR · 演出达标！' : 'ENCORE FAILED · 遗憾退场'}</div>
@@ -195,10 +204,7 @@ export function renderResultModal(
         <div><span>用时回合</span><strong>${state.turn} / ${state.maxTurns}</strong></div>
         <div><span>剩余回合折算</span><strong>+${state.remainingTurnGold} 金币</strong></div>
       </div>
-      <div class="result-actions">
-        <button class="btn-ghost" data-action="restart">重开本场</button>
-        ${win ? '<button class="btn-primary" data-action="next">挑战下一位对手</button>' : ''}
-      </div>
+      <div class="result-actions">${actionsHtml}</div>
     </div>
   `;
   overlay.querySelector('[data-action="restart"]')?.addEventListener('click', onRestart);
@@ -218,6 +224,7 @@ export interface OverlayDispatch {
   preCostPicker: PreCostPickerState | null;
   pileView: PileViewKind | null;
   isAnimatingPerform: boolean;
+  runMode?: boolean;
   onPickPreCost: (discardUid: string) => void;
   onCancelPreCost: () => void;
   onResolvePending: (input: ResolveChoiceInput) => void;
@@ -240,7 +247,7 @@ export function renderBattleOverlay(overlay: HTMLElement, state: BattleState, d:
     return;
   }
   if ((state.phase === 'victory' || state.phase === 'defeat') && !d.isAnimatingPerform) {
-    renderResultModal(overlay, state, d.onRestart, d.onNextEnemy);
+    renderResultModal(overlay, state, d.onRestart, d.onNextEnemy, Boolean(d.runMode));
     return;
   }
   overlay.classList.add('hidden');

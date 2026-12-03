@@ -1,0 +1,219 @@
+.run-summary-container {
+  max-width: 980px;
+  margin: 0 auto;
+}
+
+.summary-panel {
+  border-radius: 16px;
+  padding: 24px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  box-shadow: 0 20px 50px rgba(2, 6, 23, 0.55);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.summary-panel.is-victory {
+  border-color: rgba(250, 204, 21, 0.45);
+  background: linear-gradient(180deg, rgba(30, 41, 59, 0.94), rgba(15, 23, 42, 0.96));
+}
+
+.summary-panel.is-defeat {
+  border-color: rgba(244, 63, 94, 0.38);
+}
+
+.summary-hero {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.summary-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  background: rgba(56, 189, 248, 0.16);
+  color: #7dd3fc;
+}
+
+.summary-panel.is-victory .summary-badge {
+  background: rgba(250, 204, 21, 0.18);
+  color: #fde047;
+}
+
+.summary-panel.is-defeat .summary-badge {
+  background: rgba(244, 63, 94, 0.18);
+  color: #fda4af;
+}
+
+.summary-hero h2 {
+  margin: 0;
+  font-size: 26px;
+  color: #f8fafc;
+}
+
+.summary-subline {
+  margin: 0;
+  font-size: 14px;
+  color: #cbd5e1;
+  max-width: 640px;
+}
+
+.summary-seed-pill {
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+.summary-seed-pill code {
+  color: #e2e8f0;
+  background: rgba(30, 41, 59, 0.9);
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+.summary-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+
+.summary-stat-card {
+  background: rgba(30, 41, 59, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.summary-stat-card span {
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+.summary-stat-card strong {
+  font-size: 16px;
+  color: #f8fafc;
+}
+
+.summary-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.summary-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.summary-section-head h3 {
+  margin: 0;
+  font-size: 15px;
+  color: #e2e8f0;
+}
+
+.summary-section-head span {
+  font-size: 13px;
+  color: #94a3b8;
+}
+
+.summary-members-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.summary-member-card {
+  background: rgba(30, 41, 59, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.summary-member-card.is-high-lv {
+  border-color: rgba(250, 204, 21, 0.45);
+}
+
+.summary-member-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+}
+
+.summary-slot-tag {
+  color: #94a3b8;
+}
+
+.summary-lv-tag {
+  font-weight: 700;
+  color: #cbd5e1;
+}
+
+.summary-lv-tag.lv-2,
+.summary-lv-tag.lv-3 {
+  color: #fde047;
+}
+
+.summary-member-name {
+  font-size: 15px;
+  color: #f8fafc;
+}
+
+.summary-member-role {
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+.summary-relics-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.summary-relic-chip {
+  background: rgba(30, 41, 59, 0.65);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.summary-relic-chip strong {
+  font-size: 13px;
+  color: #fde68a;
+}
+
+.summary-relic-chip span {
+  font-size: 12px;
+  color: #cbd5e1;
+  line-height: 1.4;
+}
+
+.summary-empty-hint {
+  margin: 0;
+  font-size: 13px;
+  color: #64748b;
+}
+
+.summary-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  padding-top: 6px;
+}

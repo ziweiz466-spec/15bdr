@@ -8,6 +8,7 @@ import './ui/chest.css';
 import './ui/rehearsal.css';
 import './ui/shop.css';
 import './ui/event.css';
+import './ui/summary.css';
 import './ui/battle-cards.css';
 import './ui/card-colors.css';
 import './ui/backstage.css';
