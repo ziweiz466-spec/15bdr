@@ -329,3 +329,12 @@ export function getProjectedPerformSummary(state: BattleState): ProjectedPerform
 
   return { sumMembers, baseMult: finalBase, indepMult: finalIndep, enemyPenalty, multLocked, projectedTurnScore };
 }
+
+/** 预览后台区卡牌在本次演奏中是否预期可触发效果（供后台流光提示使用） */
+export function getBackstageTriggerPreview(state: BattleState, card: CardInstance): { willTrigger: boolean; badge?: string } {
+  if (!card.backstageSupport && !card.backstagePerform) return { willTrigger: false };
+  if (card.performEffects?.some((e) => e.type === 'perform_encore_frenzy')) {
+    return { willTrigger: true, badge: state.backstage.length === 1 ? '独守加成 +0.5' : '演奏触发' };
+  }
+  return { willTrigger: true, badge: card.backstagePerform ? '后台演出 · 演后回弃' : '后台支援 · 常驻' };
+}

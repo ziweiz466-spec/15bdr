@@ -11,11 +11,13 @@ import { enterDefeatSummary } from '../game/summary';
 import { BattleApp } from './battle-view';
 
 export interface BattleRunConfig {
+  run: RunController;
   enemy: EnemyDef;
   members: readonly MemberDef[];
   memberLevels: readonly (0 | 1 | 2 | 3)[];
   relicIds: readonly string[];
   deck: readonly CardDef[];
+  onRunStateUpdated: () => void;
   onBattleWin: (turnsUsed: number, maxTurns: number, scoreEarned: number) => void;
   onBattleLose: (turnsUsed: number, scoreEarned: number) => void;
 }
@@ -34,6 +36,7 @@ export function mountRunBattleRoom(
   mount: HTMLElement,
   run: RunController,
   onRoomChange: (msg: string, clearRecovered?: boolean) => void,
+  onRunStateUpdated: () => void,
 ): void {
   const s = run.state;
   const enemy = resolveRunBattleEnemy(run);
@@ -46,40 +49,18 @@ export function mountRunBattleRoom(
     .map((id) => CARD_BY_ID.get(id))
     .filter((c): c is CardDef => Boolean(c));
 
-  const devSkipBar = s.devMode
-    ? `
-      <div class="sandbox-return-bar" style="margin-bottom:8px;">
-        <span>🛠 DEV 快捷通道（第 ${s.floor} 层 · ${enemy.name}）</span>
-        <div style="display:flex;gap:8px;">
-          <button type="button" class="shell-btn shell-btn-primary" id="btn-dev-win3">第3回合直接达标</button>
-          <button type="button" class="shell-btn shell-btn-danger" id="btn-dev-lose">直接失败结算</button>
-        </div>
-      </div>
-    `
-    : '';
-
-  mount.innerHTML = `${devSkipBar}<div id="run-battle-app-mount"></div>`;
-
-  if (s.devMode) {
-    mount.querySelector('#btn-dev-win3')?.addEventListener('click', () => {
-      const reward = enterBattleReward(run, { turnsUsed: 3, maxTurns: enemy.maxTurns, scoreEarned: enemy.targetScore });
-      onRoomChange(`演出胜利！用时 ${reward.turnsUsed} 回合，生成 +${reward.totalGold} 金币与三选一奖励`, true);
-    });
-    mount.querySelector('#btn-dev-lose')?.addEventListener('click', () => {
-      enterDefeatSummary(run, { turnsUsed: 6, scoreEarned: 0 });
-      onRoomChange('演出遗憾退场，已进入战绩结算', true);
-    });
-  }
-
+  mount.innerHTML = `<div id="run-battle-app-mount"></div>`;
   const target = mount.querySelector<HTMLElement>('#run-battle-app-mount');
   if (!target) return;
 
   const runConfig: BattleRunConfig = {
+    run,
     enemy,
     members,
     memberLevels,
     relicIds: s.relicIds,
     deck,
+    onRunStateUpdated,
     onBattleWin: (turnsUsed, maxTurns, scoreEarned) => {
       const reward = enterBattleReward(run, { turnsUsed, maxTurns, scoreEarned });
       onRoomChange(`演出胜利！用时 ${reward.turnsUsed} 回合，生成 +${reward.totalGold} 金币与三选一奖励`, true);

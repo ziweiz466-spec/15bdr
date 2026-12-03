@@ -200,21 +200,32 @@ export class AppShell {
 
     this.root.innerHTML = `
       <div class="run-shell">
-        ${renderRunHudHtml(s)}
+        <div id="run-hud-slot">${renderRunHudHtml(s)}</div>
         ${this.renderRunBody(s)}
       </div>
     `;
 
-    bindRunHudEvents(this.root, s, {
-      onReturnTitle: () => {
-        this.screen = 'title';
-        this.toastMsg = null;
-        this.render();
-      },
-      onOpenDeck: () => {
-        openDeckViewerModal(this.root, s.deckCardIds);
-      },
-    });
+    const bindHud = () => {
+      bindRunHudEvents(this.root, s, {
+        onReturnTitle: () => {
+          this.screen = 'title';
+          this.toastMsg = null;
+          this.render();
+        },
+        onOpenDeck: () => {
+          openDeckViewerModal(this.root, s.deckCardIds);
+        },
+      });
+    };
+    bindHud();
+
+    const refreshHudOnly = () => {
+      const slot = this.root.querySelector<HTMLElement>('#run-hud-slot');
+      if (slot) {
+        slot.innerHTML = renderRunHudHtml(s);
+        bindHud();
+      }
+    };
 
     const onRoomChange = (msg: string, clearRecovered?: boolean) => {
       if (clearRecovered) this.recoveredNotice = false;
@@ -259,7 +270,7 @@ export class AppShell {
 
     if (s.phase === 'battle') {
       const mount = this.root.querySelector<HTMLElement>('#run-battle-mount');
-      if (mount) mountRunBattleRoom(mount, run, onRoomChange);
+      if (mount) mountRunBattleRoom(mount, run, onRoomChange, refreshHudOnly);
       return;
     }
     if (s.phase === 'reward' && getActiveReward(s)) {

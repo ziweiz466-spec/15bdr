@@ -1,17 +1,21 @@
 /**
- * 开发者调试面板（?dev=1 开启：发牌/跳敌/加钱/加气势/调等级/一键复制排错包）
+ * 开发者调试面板（?dev=1 开启：发牌/抽牌/加遗物/同步局内金币与排练点/调等级/快捷胜负/复制排错包）
  */
-import { CARD_BY_ID, PHASE1_CARDS, PHASE1_ENEMIES } from '../content/catalog';
+import { ACT1_RELICS, CARD_BY_ID, PHASE1_CARDS, PHASE1_ENEMIES, RELIC_BY_ID } from '../content/catalog';
 import { pushToBackstage } from '../game/backstage';
 import { type BattleSession, createCardInstance, MAX_HAND_SIZE } from '../game/battle';
 import type { GameEngine } from '../game/engine';
 import { triggerEchoBlankOnLeave } from '../game/hidden-mechanics';
+import type { BattleRunConfig } from './run-battle-bridge';
 import { escapeHtml } from './tooltip';
 
 export interface DevPanelCallbacks {
   getEngine: () => GameEngine;
   getSession: () => BattleSession;
+  runConfig?: BattleRunConfig;
   onSwitchEnemy: (enemyId: string) => void;
+  onForceWin: () => void;
+  onForceLose: () => void;
   onStateMutated: (msg: string) => void;
 }
 
@@ -28,33 +32,52 @@ export function renderDevPanel(container: HTMLElement, cb: DevPanelCallbacks): v
     .map((c) => `<option value="${escapeHtml(c.id)}">[${c.color}] ${escapeHtml(c.name)}</option>`)
     .join('');
 
-  const enemyOptions = PHASE1_ENEMIES.map(
-    (e) => `<option value="${escapeHtml(e.id)}" ${cb.getSession().state.enemy.id === e.id ? 'selected' : ''}>${escapeHtml(e.name)} (${e.tier})</option>`,
-  ).join('');
+  const relicOptions = ACT1_RELICS
+    .map((r) => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.name)}</option>`)
+    .join('');
+
+  const enemyPickerGroup = cb.runConfig
+    ? ''
+    : `
+      <div class="dev-group">
+        <select class="dev-select" data-dev="enemy-select">
+          ${PHASE1_ENEMIES.map(
+            (e) => `<option value="${escapeHtml(e.id)}" ${cb.getSession().state.enemy.id === e.id ? 'selected' : ''}>${escapeHtml(e.name)} (${e.tier})</option>`,
+          ).join('')}
+        </select>
+        <button class="btn-dev" data-dev="jump-enemy">跳敌</button>
+      </div>
+    `;
 
   container.innerHTML = `
     <div class="dev-bar">
-      <span class="dev-badge">🛠 DEV MODE (?dev=1)</span>
+      <span class="dev-badge">🛠 DEV (${cb.runConfig ? '局内' : '沙盒'})</span>
       <div class="dev-group">
         <select class="dev-select" data-dev="card-select">${cardOptions}</select>
-        <button class="btn-dev" data-dev="spawn-card">发牌入手</button>
+        <button class="btn-dev" data-dev="spawn-card">发牌</button>
+        <button class="btn-dev" data-dev="draw-one">+1抽牌</button>
+      </div>
+      ${enemyPickerGroup}
+      <div class="dev-group">
+        <select class="dev-select" data-dev="relic-select">${relicOptions}</select>
+        <button class="btn-dev" data-dev="add-relic">+遗物</button>
       </div>
       <div class="dev-group">
-        <select class="dev-select" data-dev="enemy-select">${enemyOptions}</select>
-        <button class="btn-dev" data-dev="jump-enemy">跳敌</button>
+        <button class="btn-dev" data-dev="add-gold">+50金</button>
+        <button class="btn-dev" data-dev="add-rp">+2排练点</button>
+        <button class="btn-dev" data-dev="add-momentum">+1气势</button>
+        <button class="btn-dev" data-dev="add-nervous">+1紧张</button>
       </div>
       <div class="dev-group">
-        <button class="btn-dev" data-dev="add-gold">+50 金币</button>
-        <button class="btn-dev" data-dev="add-rp">+1 排练点</button>
-        <button class="btn-dev" data-dev="add-momentum">+1 气势</button>
-        <button class="btn-dev" data-dev="add-nervous">+1 紧张</button>
+        <button class="btn-dev" data-dev="lv-0">LV0</button>
+        <button class="btn-dev" data-dev="lv-1">LV1</button>
+        <button class="btn-dev" data-dev="lv-3">LV3</button>
       </div>
       <div class="dev-group">
-        <button class="btn-dev" data-dev="lv-0">全员LV0</button>
-        <button class="btn-dev" data-dev="lv-1">全员LV1</button>
-        <button class="btn-dev" data-dev="lv-3">全员LV3</button>
+        <button class="btn-dev accent" data-dev="force-win">⚡ 达标胜利</button>
+        <button class="btn-dev" data-dev="force-lose">💀 演出失败</button>
       </div>
-      <button class="btn-dev accent" data-dev="copy-replay">复制排错包 (种子+回放)</button>
+      <button class="btn-dev accent" data-dev="copy-replay">复制排错包</button>
     </div>
     <textarea class="dev-replay-box hidden" readonly></textarea>
   `;
@@ -73,19 +96,54 @@ export function renderDevPanel(container: HTMLElement, cb: DevPanelCallbacks): v
     cb.onStateMutated(`已发牌：${def.name}`);
   });
 
+  container.querySelector('[data-dev="draw-one"]')?.addEventListener('click', () => {
+    const drawn = cb.getSession().drawCards(1);
+    cb.onStateMutated(drawn.length > 0 ? `已抽取：${drawn[0]!.name}` : '牌库与弃牌堆已空或手牌已满');
+  });
+
   container.querySelector('[data-dev="jump-enemy"]')?.addEventListener('click', () => {
     const sel = container.querySelector<HTMLSelectElement>('[data-dev="enemy-select"]');
     if (sel) cb.onSwitchEnemy(sel.value);
   });
 
+  container.querySelector('[data-dev="add-relic"]')?.addEventListener('click', () => {
+    const sel = container.querySelector<HTMLSelectElement>('[data-dev="relic-select"]');
+    const relic = sel ? RELIC_BY_ID.get(sel.value) : undefined;
+    if (!relic) return;
+    const session = cb.getSession();
+    if (!session.state.relicIds.includes(relic.id)) {
+      session.state.relicIds.push(relic.id);
+    }
+    if (cb.runConfig) {
+      cb.runConfig.run.addRelic(relic.id);
+      cb.runConfig.run.saveCheckpoint('DEV_ADD_RELIC');
+      cb.runConfig.onRunStateUpdated();
+    }
+    cb.onStateMutated(`已注入遗物：${relic.name}`);
+  });
+
   container.querySelector('[data-dev="add-gold"]')?.addEventListener('click', () => {
-    cb.getEngine().state.gold += 50;
-    cb.onStateMutated(`金币 +50（当前 ${cb.getEngine().state.gold}）`);
+    if (cb.runConfig) {
+      cb.runConfig.run.addGold(50);
+      cb.runConfig.run.saveCheckpoint('DEV_ADD_GOLD');
+      cb.runConfig.onRunStateUpdated();
+      cb.onStateMutated(`局内金币 +50（当前 ${cb.runConfig.run.state.gold}）`);
+    } else {
+      cb.getEngine().state.gold += 50;
+      cb.onStateMutated(`金币 +50（当前 ${cb.getEngine().state.gold}）`);
+    }
   });
 
   container.querySelector('[data-dev="add-rp"]')?.addEventListener('click', () => {
-    cb.getEngine().state.rehearsalPoints += 1;
-    cb.onStateMutated(`排练点 +1（当前 ${cb.getEngine().state.rehearsalPoints}）`);
+    if (cb.runConfig) {
+      cb.runConfig.run.state.rehearsalPoints += 2;
+      cb.runConfig.run.saveCheckpoint('DEV_ADD_RP');
+      cb.runConfig.onRunStateUpdated();
+      cb.onStateMutated(`局内排练点 +2（当前 ${cb.runConfig.run.state.rehearsalPoints}）`);
+    } else {
+      cb.getEngine().state.rehearsalPoints += 2;
+      cb.onStateMutated(`排练点 +2（当前 ${cb.getEngine().state.rehearsalPoints}）`);
+    }
   });
 
   const pushStatus = (id: string, name: string) => {
@@ -102,11 +160,19 @@ export function renderDevPanel(container: HTMLElement, cb: DevPanelCallbacks): v
 
   const setLevels = (lv: 0 | 1 | 3) => {
     for (const m of cb.getSession().state.members) m.level = lv;
+    if (cb.runConfig) {
+      for (const rm of cb.runConfig.run.state.members) rm.level = lv;
+      cb.runConfig.run.saveCheckpoint('DEV_SET_LV');
+      cb.runConfig.onRunStateUpdated();
+    }
     cb.onStateMutated(`已将全员等级设为 LV${lv}`);
   };
   container.querySelector('[data-dev="lv-0"]')?.addEventListener('click', () => setLevels(0));
   container.querySelector('[data-dev="lv-1"]')?.addEventListener('click', () => setLevels(1));
   container.querySelector('[data-dev="lv-3"]')?.addEventListener('click', () => setLevels(3));
+
+  container.querySelector('[data-dev="force-win"]')?.addEventListener('click', cb.onForceWin);
+  container.querySelector('[data-dev="force-lose"]')?.addEventListener('click', cb.onForceLose);
 
   container.querySelector('[data-dev="copy-replay"]')?.addEventListener('click', async () => {
     const bundle = cb.getEngine().replay.serialize();

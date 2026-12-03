@@ -56,28 +56,16 @@ export class BattleApp {
     this.isAnimatingPerform = false;
 
     this.engine = new GameEngine({ seed: `${this.engine.state.seed}`, devMode: this.engine.state.devMode });
-    if (this.runConfig) {
-      this.session = new BattleSession({
-        enemy: this.runConfig.enemy,
-        members: this.runConfig.members,
-        memberLevels: this.runConfig.memberLevels,
-        relicIds: this.runConfig.relicIds,
-        deck: this.runConfig.deck,
-        rng: this.engine.rng,
-        replay: this.engine.replay,
-      });
-    } else {
-      const enemy = ENEMY_BY_ID.get(enemyId) ?? PHASE1_ENEMIES[0]!;
-      const { deck, levels } = buildPresetDeck(preset);
-      this.session = new BattleSession({
-        enemy,
-        members: PHASE1_MEMBERS,
-        memberLevels: levels,
-        deck,
-        rng: this.engine.rng,
-        replay: this.engine.replay,
-      });
-    }
+    const sandboxPreset = this.runConfig ? null : buildPresetDeck(preset);
+    this.session = new BattleSession({
+      enemy: this.runConfig?.enemy ?? ENEMY_BY_ID.get(enemyId) ?? PHASE1_ENEMIES[0]!,
+      members: this.runConfig?.members ?? PHASE1_MEMBERS,
+      memberLevels: this.runConfig?.memberLevels ?? sandboxPreset!.levels,
+      relicIds: this.runConfig?.relicIds,
+      deck: this.runConfig?.deck ?? sandboxPreset!.deck,
+      rng: this.engine.rng,
+      replay: this.engine.replay,
+    });
     this.renderAll();
   }
 
@@ -184,7 +172,18 @@ export class BattleApp {
     renderDevPanel(this.root.querySelector('#dev-panel')!, {
       getEngine: () => this.engine,
       getSession: () => this.session,
+      runConfig: this.runConfig,
       onSwitchEnemy: (id) => this.startBattle(id, this.preset),
+      onForceWin: () => {
+        const s = this.session.state;
+        s.totalScore = Math.max(s.totalScore, s.targetScore);
+        s.phase = 'victory';
+        this.renderAll();
+      },
+      onForceLose: () => {
+        this.session.state.phase = 'defeat';
+        this.renderAll();
+      },
       onStateMutated: (msg) => {
         this.showToast(msg);
         this.renderAll();

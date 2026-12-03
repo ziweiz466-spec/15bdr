@@ -3,7 +3,7 @@
  */
 import { isStatusCard } from '../game/backstage';
 import type { BattleState, CardInstance } from '../game/battle-types';
-import type { EvictionPreview } from '../game/card-preview';
+import { type EvictionPreview, getBackstageTriggerPreview } from '../game/card-preview';
 import { buildCardTooltipData } from './glossary';
 import { escapeHtml, type TooltipController } from './tooltip';
 
@@ -51,12 +51,13 @@ export function renderBackstagePanel(
     }
 
     const tag = getBackstageRoleTag(card);
+    const trigger = getBackstageTriggerPreview(state, card);
     const isEvicted = card.uid === evictedUid;
     const isPop = opts.activeStepCardUid === card.uid;
 
     return `
       <div
-        class="bs-slot is-filled color-${card.color} ${isEvicted ? 'is-evict-warning' : ''} ${isPop ? 'is-performing-pop' : ''}"
+        class="bs-slot is-filled color-${card.color} ${trigger.willTrigger ? 'has-condition-glow' : ''} ${isEvicted ? 'is-evict-warning' : ''} ${isPop ? 'is-performing-pop' : ''}"
         data-bs-index="${idx}"
         data-bs-uid="${escapeHtml(card.uid)}"
       >
