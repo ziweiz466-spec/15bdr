@@ -13,8 +13,10 @@ import { corruptPrimarySaveForDev } from './browser-storage';
 import { mountChestRoom } from './chest-view';
 import { renderDepartView, swapDepartSlots } from './depart-view';
 import { NODE_KIND_META, renderActMapView } from './map-view';
+import { mountRehearsalRoom } from './rehearsal-view';
 import { mountRewardRoom } from './reward-view';
 import { bindRunHudEvents, openDeckViewerModal, renderRunHudHtml } from './run-hud';
+import { mountShopRoom } from './shop-view';
 import { renderTitleScreen } from './title-screen';
 
 type AppScreen = 'title' | 'run' | 'sandbox';
@@ -148,30 +150,20 @@ export class AppShell {
       ${this.recoveredNotice ? '<div class="resume-warn">已通过防坏档备份槽恢复本次演出进度。</div>' : ''}
     `;
 
-    if (s.phase === 'depart') {
-      return `
-        <main class="run-depart-container">
-          ${notices}
-          <div id="depart-view-mount"></div>
-        </main>
-      `;
-    }
-
-    if (s.phase === 'map' && s.map) {
-      return `
-        <main class="run-map-container">
-          ${notices}
-          <div id="act-map-mount"></div>
-        </main>
-      `;
-    }
-
-    if (s.phase === 'reward' && getActiveReward(s)) {
-      return `<main class="run-reward-container">${notices}<div id="reward-view-mount"></div></main>`;
-    }
-
-    if (s.phase === 'chest') {
-      return `<main class="run-chest-container">${notices}<div id="chest-view-mount"></div></main>`;
+    const mountedMeta: Partial<Record<RunPhase, { cls: string; mountId: string }>> = {
+      depart: { cls: 'run-depart-container', mountId: 'depart-view-mount' },
+      map: { cls: 'run-map-container', mountId: 'act-map-mount' },
+      reward: { cls: 'run-reward-container', mountId: 'reward-view-mount' },
+      chest: { cls: 'run-chest-container', mountId: 'chest-view-mount' },
+      rehearsal: { cls: 'run-rehearsal-container', mountId: 'rehearsal-view-mount' },
+      shop: { cls: 'run-shop-container', mountId: 'shop-view-mount' },
+    };
+    const roomMeta =
+      (s.phase === 'map' && !s.map) || (s.phase === 'reward' && !getActiveReward(s))
+        ? undefined
+        : mountedMeta[s.phase];
+    if (roomMeta) {
+      return `<main class="${roomMeta.cls}">${notices}<div id="${roomMeta.mountId}"></div></main>`;
     }
 
     const memberHtml = s.members
@@ -221,15 +213,19 @@ export class AppShell {
       },
     });
 
+    const onRoomChange = (msg: string, clearRecovered?: boolean) => {
+      if (clearRecovered) this.recoveredNotice = false;
+      this.toastMsg = msg;
+      this.render();
+    };
+
     if (s.phase === 'depart') {
       const departMount = this.root.querySelector<HTMLElement>('#depart-view-mount');
       if (departMount) {
         renderDepartView(departMount, s, {
           onConfirmDepart: () => {
             run.transitionTo('map');
-            this.recoveredNotice = false;
-            this.toastMsg = `已进入「${RUN_PHASE_LABELS.map}」，房间存档已自动更新`;
-            this.render();
+            onRoomChange(`已进入「${RUN_PHASE_LABELS.map}」，房间存档已自动更新`, true);
           },
           onPreviewDeck: () => {
             openDeckViewerModal(this.root, s.deckCardIds);
@@ -237,8 +233,7 @@ export class AppShell {
           onSwapSlots: (slotA, slotB) => {
             if (swapDepartSlots(s.members, slotA, slotB)) {
               run.saveCheckpoint('DEPART_REORDER');
-              this.toastMsg = `已交换 ${slotA + 1} 号位与 ${slotB + 1} 号位站位`;
-              this.render();
+              onRoomChange(`已交换 ${slotA + 1} 号位与 ${slotB + 1} 号位站位`);
             }
           },
         });
@@ -251,36 +246,30 @@ export class AppShell {
       if (mapMount) {
         renderActMapView(mapMount, s.map, (nodeId) => {
           const node = run.enterMapNode(nodeId);
-          const meta = NODE_KIND_META[node.kind];
-          this.recoveredNotice = false;
-          this.toastMsg = `已进入第 ${node.floor} 层「${meta.label}」，房间存档已自动更新`;
-          this.render();
+          onRoomChange(`已进入第 ${node.floor} 层「${NODE_KIND_META[node.kind].label}」，房间存档已自动更新`, true);
         });
       }
       return;
     }
 
     if (s.phase === 'reward' && getActiveReward(s)) {
-      const rewardMount = this.root.querySelector<HTMLElement>('#reward-view-mount');
-      if (rewardMount) {
-        mountRewardRoom(rewardMount, run, (msg, clearRecovered) => {
-          if (clearRecovered) this.recoveredNotice = false;
-          this.toastMsg = msg;
-          this.render();
-        });
-      }
+      const mount = this.root.querySelector<HTMLElement>('#reward-view-mount');
+      if (mount) mountRewardRoom(mount, run, onRoomChange);
       return;
     }
-
     if (s.phase === 'chest') {
-      const chestMount = this.root.querySelector<HTMLElement>('#chest-view-mount');
-      if (chestMount) {
-        mountChestRoom(chestMount, run, (msg, clearRecovered) => {
-          if (clearRecovered) this.recoveredNotice = false;
-          this.toastMsg = msg;
-          this.render();
-        });
-      }
+      const mount = this.root.querySelector<HTMLElement>('#chest-view-mount');
+      if (mount) mountChestRoom(mount, run, onRoomChange);
+      return;
+    }
+    if (s.phase === 'rehearsal') {
+      const mount = this.root.querySelector<HTMLElement>('#rehearsal-view-mount');
+      if (mount) mountRehearsalRoom(mount, run, onRoomChange);
+      return;
+    }
+    if (s.phase === 'shop') {
+      const mount = this.root.querySelector<HTMLElement>('#shop-view-mount');
+      if (mount) mountShopRoom(mount, run, onRoomChange);
       return;
     }
 
@@ -293,6 +282,8 @@ export class AppShell {
       case 'map':
       case 'reward':
       case 'chest':
+      case 'rehearsal':
+      case 'shop':
         return '';
       case 'battle':
         return `
@@ -300,9 +291,6 @@ export class AppShell {
           <button type="button" class="shell-btn shell-btn-ghost" data-win-turns="6">✨ 第 6 回合压哨达标（剩 0 回合）</button>
           <button type="button" class="shell-btn shell-btn-danger" data-next="summary">演出失败 → 战绩结算</button>
         `;
-      case 'rehearsal':
-        return `<button type="button" class="shell-btn shell-btn-primary" data-next="map">完成排练（+2 排练点）→ 返回路线图</button>`;
-      case 'shop':
       case 'event':
         return `<button type="button" class="shell-btn shell-btn-primary" data-next="map">离开当前房间 → 返回路线图</button>`;
       case 'summary':
@@ -325,12 +313,8 @@ export class AppShell {
     for (const btn of buttons) {
       btn.addEventListener('click', () => {
         const next = btn.dataset.next as RunPhase;
-        const from = run.state.phase;
         run.transitionTo(next, {
           room: next === 'summary' ? { outcome: 'defeat' } : null,
-          mutate: (state) => {
-            if (from === 'rehearsal' && next === 'map') state.rehearsalPoints += 2;
-          },
         });
         this.recoveredNotice = false;
         this.toastMsg = `已进入「${RUN_PHASE_LABELS[next]}」，房间存档已自动更新`;

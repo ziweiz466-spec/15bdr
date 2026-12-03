@@ -103,6 +103,47 @@ export interface ChestPayload {
   emptyPoolFallback: boolean;
 }
 
+export type RehearsalPrimaryAction = 'gain_points' | 'remove_card';
+
+export interface RehearsalLv2Choice {
+  memberDefId: string;
+  candidateCardIds: string[];
+  pickedCardId: string | null;
+  skipped: boolean;
+}
+
+export interface RehearsalPayload {
+  nodeKind: RunNodeKind;
+  /** 本房间主休整二选一是否已执行（+2 排练点 vs 永久删 1 张牌） */
+  primaryAction: RehearsalPrimaryAction | null;
+  pointsGained: number;
+  removedCardId: string | null;
+  /** 若某成员刚刚升至 LV2 且存在专属卡池，待完成的当场 4 抽 3 三选一 */
+  pendingLv2Choice: RehearsalLv2Choice | null;
+}
+
+export interface ShopCardOffer {
+  offerId: string;
+  cardId: string;
+  price: number;
+  sold: boolean;
+}
+
+export interface ShopRelicOffer {
+  offerId: string;
+  relicId: string;
+  price: number;
+  sold: boolean;
+}
+
+export interface ShopPayload {
+  nodeKind: RunNodeKind;
+  cards: ShopCardOffer[];
+  relics: ShopRelicOffer[];
+  removeUsed: boolean;
+  removedCardId: string | null;
+}
+
 /** 当前所在房间的可恢复上下文（用于刷新 SL 精确回到房间入口） */
 export interface RunRoomPayload {
   nodeId?: string;
@@ -115,6 +156,8 @@ export interface RunRoomPayload {
   eventId?: string;
   chestRelicId?: string;
   chest?: ChestPayload;
+  rehearsal?: RehearsalPayload;
+  shop?: ShopPayload;
   outcome?: 'victory' | 'defeat';
 }
 

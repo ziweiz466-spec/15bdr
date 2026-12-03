@@ -1,0 +1,283 @@
+/* 排练室房间与删牌弹窗样式 */
+
+.run-rehearsal-container {
+  width: min(1120px, 100%);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rehearsal-view {
+  background: linear-gradient(160deg, rgba(22, 30, 50, 0.96), rgba(13, 18, 30, 0.98));
+  border: 1px solid rgba(94, 234, 212, 0.32);
+  border-radius: 16px;
+  padding: 24px 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
+}
+
+.rehearsal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.rehearsal-eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #5eead4;
+  margin-bottom: 4px;
+}
+
+.rehearsal-title {
+  margin: 0;
+  font-size: 24px;
+  color: #f0fdfa;
+}
+
+.rehearsal-subtitle {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  color: #9cb0d1;
+}
+
+.rehearsal-points-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: rgba(20, 184, 166, 0.16);
+  border: 1px solid rgba(94, 234, 212, 0.45);
+}
+
+.rehearsal-points-pill span {
+  font-size: 11.5px;
+  color: #99f6e4;
+}
+
+.rehearsal-points-pill strong {
+  font-size: 24px;
+  color: #f0fdfa;
+  line-height: 1.2;
+}
+
+.rehearsal-primary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 14px;
+}
+
+.rehearsal-action-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: rgba(16, 22, 38, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+}
+
+.rehearsal-action-card.is-chosen {
+  border-color: rgba(52, 211, 153, 0.65);
+  background: rgba(16, 42, 40, 0.72);
+}
+
+.rehearsal-action-card.is-dimmed {
+  opacity: 0.6;
+}
+
+.rehearsal-action-icon {
+  font-size: 28px;
+  line-height: 1;
+}
+
+.rehearsal-action-body h3 {
+  margin: 0 0 6px;
+  font-size: 16px;
+  color: #f8fafc;
+}
+
+.rehearsal-action-body p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #a8b7d4;
+}
+
+.rehearsal-section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.rehearsal-section-head h3 {
+  margin: 0;
+  font-size: 16px;
+  color: #e2e8f0;
+}
+
+.rehearsal-section-head span {
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+.rehearsal-members-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+}
+
+.rehearsal-member-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 12px;
+  background: rgba(18, 25, 42, 0.9);
+  border: 1px solid rgba(135, 160, 240, 0.25);
+}
+
+.rehearsal-member-card.lv-1 {
+  border-color: rgba(96, 165, 250, 0.45);
+}
+
+.rehearsal-member-card.lv-2 {
+  border-color: rgba(192, 132, 252, 0.55);
+}
+
+.rehearsal-member-card.lv-3 {
+  border-color: rgba(251, 191, 36, 0.65);
+}
+
+.rehearsal-member-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.rehearsal-member-head strong {
+  font-size: 15px;
+  color: #f8fafc;
+}
+
+.rehearsal-slot-tag {
+  font-size: 11px;
+  color: #93c5fd;
+  margin-right: 6px;
+}
+
+.rehearsal-lv-badge {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(59, 130, 246, 0.22);
+  color: #bfdbfe;
+}
+
+.rehearsal-member-stats {
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+.rehearsal-tier-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+
+.rehearsal-tier-item {
+  padding: 8px;
+  border-radius: 8px;
+  background: rgba(12, 17, 30, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  font-size: 11.5px;
+}
+
+.rehearsal-tier-item.is-unlocked {
+  border-color: rgba(52, 211, 153, 0.42);
+  background: rgba(16, 44, 38, 0.45);
+}
+
+.rehearsal-tier-item.is-next {
+  border-color: rgba(96, 165, 250, 0.48);
+}
+
+.rehearsal-tier-item.is-locked {
+  opacity: 0.68;
+}
+
+.rehearsal-tier-title {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  font-weight: 700;
+  color: #e2e8f0;
+  margin-bottom: 4px;
+}
+
+.rehearsal-tier-title em {
+  font-style: normal;
+  color: #5eead4;
+  white-space: nowrap;
+}
+
+.rehearsal-tier-item p {
+  margin: 0;
+  color: #a8b7d4;
+  line-height: 1.4;
+}
+
+.rehearsal-upgrade-btn {
+  width: 100%;
+  font-size: 12.5px;
+  padding: 9px 10px;
+}
+
+.rehearsal-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.remove-modal-sub {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: #94a3b8;
+}
+
+.remove-card-choice {
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+
+.remove-card-choice:hover {
+  transform: translateY(-2px);
+  border-color: rgba(248, 113, 113, 0.75);
+}
+
+.remove-card-cta {
+  margin-top: auto;
+  padding-top: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fca5a5;
+}
