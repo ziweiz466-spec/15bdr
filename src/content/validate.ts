@@ -2,7 +2,7 @@
  * 内容 JSON Schema 校验器
  * 确保所有数据表字段合法、ID 唯一、且无超长小作文。
  */
-import type { CardColor, CardDef, EnemyDef, MemberDef, RelicDef } from './types';
+import type { CardColor, CardDef, EnemyDef, EventDef, MemberDef, RelicDef } from './types';
 
 const VALID_COLORS = new Set<CardColor>([
   'red',
@@ -144,5 +144,47 @@ export function validateMemberStarters(members: readonly MemberDef[], cards: rea
       errors.push(`Member ${m.id} references missing starter card: ${m.starterCardId}`);
     }
   }
+  return errors;
+}
+
+/** 校验突发事件数据表 */
+export function validateEvents(events: readonly EventDef[]): string[] {
+  const errors: string[] = [];
+  const seen = new Set<string>();
+
+  for (const ev of events) {
+    if (!ev.id.trim()) {
+      errors.push('Event has empty id');
+    } else if (seen.has(ev.id)) {
+      errors.push(`Duplicate event id: ${ev.id}`);
+    }
+    seen.add(ev.id);
+
+    if (!ev.title.trim()) {
+      errors.push(`Event ${ev.id} has empty title`);
+    }
+    if (!ev.narrative.trim()) {
+      errors.push(`Event ${ev.id} has empty narrative`);
+    }
+    if (!Array.isArray(ev.choices) || ev.choices.length < 2) {
+      errors.push(`Event ${ev.id} must have at least 2 choices`);
+      continue;
+    }
+
+    const choiceIds = new Set<string>();
+    for (const c of ev.choices) {
+      if (!c.id.trim() || choiceIds.has(c.id)) {
+        errors.push(`Event ${ev.id} has invalid or duplicate choice id: ${c.id}`);
+      }
+      choiceIds.add(c.id);
+      if (!c.label.trim() || !c.resultHint.trim()) {
+        errors.push(`Event ${ev.id} choice ${c.id} must have label and resultHint`);
+      }
+      if (!Array.isArray(c.effects) || c.effects.length === 0) {
+        errors.push(`Event ${ev.id} choice ${c.id} must have at least 1 effect`);
+      }
+    }
+  }
+
   return errors;
 }

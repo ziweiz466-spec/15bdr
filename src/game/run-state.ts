@@ -14,63 +14,25 @@ import {
 import {
   generateActMap,
   getSelectableNodeIds,
-  nodeKindToRunPhase,
-  resolveNodeEnemyId,
 } from './map-gen';
-import type {
-  CreateRunOptions,
-  EventPityState,
-  RunMapNode,
-  RunMemberState,
-  RunPhase,
-  RunRoomPayload,
-  RunSaveSummary,
-  RunState,
+import { resolveMapNodeEntry } from './event';
+import {
+  ALLOWED_RUN_TRANSITIONS,
+  canTransitionRunPhase,
+  MEMBER_UPGRADE_COSTS,
+  RUN_PHASE_LABELS,
+  VALID_RUN_PHASES,
+  type CreateRunOptions,
+  type EventPityState,
+  type RunMapNode,
+  type RunMemberState,
+  type RunPhase,
+  type RunRoomPayload,
+  type RunSaveSummary,
+  type RunState,
 } from './run-types';
 
-const VALID_PHASES: readonly RunPhase[] = [
-  'depart',
-  'map',
-  'battle',
-  'reward',
-  'rehearsal',
-  'shop',
-  'event',
-  'chest',
-  'summary',
-];
-
-/** 合法的全局阶段转换白名单 */
-export const ALLOWED_RUN_TRANSITIONS: Readonly<Record<RunPhase, readonly RunPhase[]>> = {
-  depart: ['map'],
-  map: ['battle', 'rehearsal', 'shop', 'event', 'chest', 'summary'],
-  battle: ['reward', 'summary', 'map'],
-  reward: ['map', 'summary'],
-  rehearsal: ['map'],
-  shop: ['map'],
-  event: ['map', 'battle', 'shop', 'chest', 'summary'],
-  chest: ['map'],
-  summary: [],
-};
-
-export const RUN_PHASE_LABELS: Readonly<Record<RunPhase, string>> = {
-  depart: '出发整备',
-  map: '巡演路线图',
-  battle: 'Live 演出战斗',
-  reward: '战后结算奖励',
-  rehearsal: '排练室',
-  shop: '乐器行商店',
-  event: '突发事件',
-  chest: '赞助宝箱',
-  summary: '巡演战绩结算',
-};
-
-/** 升级到下一 LV 所需排练点（1-2-3 梯度，满级累计 6 点） */
-export const MEMBER_UPGRADE_COSTS: Readonly<Record<0 | 1 | 2, number>> = {
-  0: 1,
-  1: 2,
-  2: 3,
-};
+export { ALLOWED_RUN_TRANSITIONS, canTransitionRunPhase, MEMBER_UPGRADE_COSTS, RUN_PHASE_LABELS };
 
 export function createDefaultEventPity(): EventPityState {
   return {
@@ -136,7 +98,7 @@ export function isValidRunState(candidate: unknown): candidate is RunState {
   const s = candidate as Partial<RunState>;
   if (s.schemaVersion !== 1) return false;
   if (typeof s.runId !== 'string' || typeof s.seed !== 'string') return false;
-  if (!s.phase || !VALID_PHASES.includes(s.phase)) return false;
+  if (!s.phase || !VALID_RUN_PHASES.includes(s.phase)) return false;
   if (s.act !== 1 && s.act !== 2 && s.act !== 3) return false;
   if (typeof s.floor !== 'number' || typeof s.gold !== 'number' || typeof s.rehearsalPoints !== 'number') {
     return false;
@@ -147,10 +109,6 @@ export function isValidRunState(candidate: unknown): candidate is RunState {
     return false;
   }
   return true;
-}
-
-export function canTransitionRunPhase(from: RunPhase, to: RunPhase): boolean {
-  return ALLOWED_RUN_TRANSITIONS[from].includes(to);
 }
 
 /** 从存储读取可继续的对局摘要（若无存档、已损坏或已进入 summary 终态则返回 null） */
@@ -263,11 +221,21 @@ export class RunController {
       throw new Error(`Map node not found: ${nodeId}`);
     }
 
-    const nextPhase = nodeKindToRunPhase(node.kind);
-    const enemyId = resolveNodeEnemyId(node.kind, this.state.map);
-    this.transitionTo(nextPhase, {
+    const entry = resolveMapNodeEntry(
+      node.kind,
+      this.state.map,
+      this.state.eventPity,
+      this.rng.stream('event'),
+    );
+
+    this.transitionTo(entry.nextPhase, {
       floor: node.floor,
-      room: { nodeId: node.id, nodeKind: node.kind, enemyId },
+      room: {
+        nodeId: node.id,
+        nodeKind: entry.targetKind,
+        fromQuestionMark: entry.fromQuestionMark,
+        enemyId: entry.enemyId,
+      },
       mutate: (state) => {
         if (!state.map) return;
         state.map.currentNodeId = node.id;

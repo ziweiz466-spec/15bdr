@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ACT1_RELICS, CARD_BY_ID, PHASE1_CARDS, PHASE1_ENEMIES, PHASE1_MEMBERS, STARTER_DECK_IDS, buildStarterDeck } from '../src/content/catalog';
-import { validateCards, validateEnemies, validateMembers, validateMemberStarters, validateRelics, validateStarterDeck } from '../src/content/validate';
+import { ACT1_EVENTS, ACT1_RELICS, CARD_BY_ID, PHASE1_CARDS, PHASE1_ENEMIES, PHASE1_MEMBERS, STARTER_DECK_IDS, buildStarterDeck } from '../src/content/catalog';
+import { validateCards, validateEnemies, validateEvents, validateMembers, validateMemberStarters, validateRelics, validateStarterDeck } from '../src/content/validate';
 
 describe('Phase 1 Data Validation', () => {
   it('all cards pass schema validation', () => {
@@ -60,5 +60,11 @@ describe('Phase 1 Data Validation', () => {
   it('Act 1 relics (~10) pass schema validation', () => {
     expect(ACT1_RELICS.length).toBeGreaterThanOrEqual(10);
     expect(validateRelics(ACT1_RELICS)).toEqual([]);
+  });
+
+  it('Act 1 events (6-8) pass schema validation', () => {
+    expect(ACT1_EVENTS.length).toBeGreaterThanOrEqual(6);
+    expect(ACT1_EVENTS.length).toBeLessThanOrEqual(8);
+    expect(validateEvents(ACT1_EVENTS)).toEqual([]);
   });
 });

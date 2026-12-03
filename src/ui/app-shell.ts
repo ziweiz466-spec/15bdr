@@ -12,6 +12,7 @@ import { BattleApp } from './battle-view';
 import { corruptPrimarySaveForDev } from './browser-storage';
 import { mountChestRoom } from './chest-view';
 import { renderDepartView, swapDepartSlots } from './depart-view';
+import { mountEventRoom } from './event-view';
 import { NODE_KIND_META, renderActMapView } from './map-view';
 import { mountRehearsalRoom } from './rehearsal-view';
 import { mountRewardRoom } from './reward-view';
@@ -157,6 +158,7 @@ export class AppShell {
       chest: { cls: 'run-chest-container', mountId: 'chest-view-mount' },
       rehearsal: { cls: 'run-rehearsal-container', mountId: 'rehearsal-view-mount' },
       shop: { cls: 'run-shop-container', mountId: 'shop-view-mount' },
+      event: { cls: 'run-event-container', mountId: 'event-view-mount' },
     };
     const roomMeta =
       (s.phase === 'map' && !s.map) || (s.phase === 'reward' && !getActiveReward(s))
@@ -246,7 +248,9 @@ export class AppShell {
       if (mapMount) {
         renderActMapView(mapMount, s.map, (nodeId) => {
           const node = run.enterMapNode(nodeId);
-          onRoomChange(`已进入第 ${node.floor} 层「${NODE_KIND_META[node.kind].label}」，房间存档已自动更新`, true);
+          const roomLabel = NODE_KIND_META[s.currentRoom?.nodeKind ?? node.kind].label;
+          const prefix = s.currentRoom?.fromQuestionMark ? '❓ 突发事件触发了：' : `已进入第 ${node.floor} 层`;
+          onRoomChange(`${prefix}「${roomLabel}」，房间存档已自动更新`, true);
         });
       }
       return;
@@ -272,6 +276,11 @@ export class AppShell {
       if (mount) mountShopRoom(mount, run, onRoomChange);
       return;
     }
+    if (s.phase === 'event') {
+      const mount = this.root.querySelector<HTMLElement>('#event-view-mount');
+      if (mount) mountEventRoom(mount, run, onRoomChange);
+      return;
+    }
 
     this.bindPhaseActions(run);
   }
@@ -284,6 +293,7 @@ export class AppShell {
       case 'chest':
       case 'rehearsal':
       case 'shop':
+      case 'event':
         return '';
       case 'battle':
         return `
@@ -291,8 +301,6 @@ export class AppShell {
           <button type="button" class="shell-btn shell-btn-ghost" data-win-turns="6">✨ 第 6 回合压哨达标（剩 0 回合）</button>
           <button type="button" class="shell-btn shell-btn-danger" data-next="summary">演出失败 → 战绩结算</button>
         `;
-      case 'event':
-        return `<button type="button" class="shell-btn shell-btn-primary" data-next="map">离开当前房间 → 返回路线图</button>`;
       case 'summary':
         return `<button type="button" class="shell-btn shell-btn-primary" id="btn-finish-summary">结束本局并返回主界面</button>`;
     }

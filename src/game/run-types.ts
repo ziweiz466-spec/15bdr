@@ -144,16 +144,32 @@ export interface ShopPayload {
   removedCardId: string | null;
 }
 
+export interface EventPayload {
+  nodeKind: RunNodeKind;
+  eventId: string;
+  chosenId: string | null;
+  pendingRemoveCount: number;
+  resultLines: string[];
+  addedCardIds: string[];
+  addedRelicIds: string[];
+  removedCardIds: string[];
+  goldDelta: number;
+  rehearsalPointsDelta: number;
+  resolved: boolean;
+}
+
 /** 当前所在房间的可恢复上下文（用于刷新 SL 精确回到房间入口） */
 export interface RunRoomPayload {
   nodeId?: string;
   nodeKind?: RunNodeKind;
+  fromQuestionMark?: boolean;
   enemyId?: string;
   rewardGold?: number;
   rewardCardIds?: string[];
   rewardClaimedCard?: boolean;
   reward?: BattleRewardPayload;
   eventId?: string;
+  event?: EventPayload;
   chestRelicId?: string;
   chest?: ChestPayload;
   rehearsal?: RehearsalPayload;
@@ -218,4 +234,52 @@ export interface RunSaveSummary {
   relicCount: number;
   updatedAt: string;
   recoveredFromBackup: boolean;
+}
+
+export const VALID_RUN_PHASES: readonly RunPhase[] = [
+  'depart',
+  'map',
+  'battle',
+  'reward',
+  'rehearsal',
+  'shop',
+  'event',
+  'chest',
+  'summary',
+];
+
+/** 合法的全局阶段转换白名单 */
+export const ALLOWED_RUN_TRANSITIONS: Readonly<Record<RunPhase, readonly RunPhase[]>> = {
+  depart: ['map'],
+  map: ['battle', 'rehearsal', 'shop', 'event', 'chest', 'summary'],
+  battle: ['reward', 'summary', 'map'],
+  reward: ['map', 'summary'],
+  rehearsal: ['map'],
+  shop: ['map'],
+  event: ['map', 'battle', 'shop', 'chest', 'summary'],
+  chest: ['map'],
+  summary: [],
+};
+
+export const RUN_PHASE_LABELS: Readonly<Record<RunPhase, string>> = {
+  depart: '出发整备',
+  map: '巡演路线图',
+  battle: 'Live 演出战斗',
+  reward: '战后结算奖励',
+  rehearsal: '排练室',
+  shop: '乐器行商店',
+  event: '突发事件',
+  chest: '赞助宝箱',
+  summary: '巡演战绩结算',
+};
+
+/** 升级到下一 LV 所需排练点（1-2-3 梯度，满级累计 6 点） */
+export const MEMBER_UPGRADE_COSTS: Readonly<Record<0 | 1 | 2, number>> = {
+  0: 1,
+  1: 2,
+  2: 3,
+};
+
+export function canTransitionRunPhase(from: RunPhase, to: RunPhase): boolean {
+  return ALLOWED_RUN_TRANSITIONS[from].includes(to);
 }

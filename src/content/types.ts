@@ -142,3 +142,34 @@ export interface RelicDef {
   text: string;
   effects?: RelicEffectSpec[];
 }
+
+/** 数据驱动的突发事件效果原语（严禁函数或 eval） */
+export type EventEffectSpec =
+  | { type: 'gain_gold'; amount: number }
+  | { type: 'lose_gold'; amount: number }
+  | { type: 'gain_rehearsal_points'; amount: number }
+  | { type: 'add_random_card'; rarity?: 'common' | 'uncommon' | 'rare' }
+  | { type: 'add_random_relic'; rarities?: ('common' | 'rare')[] }
+  | { type: 'remove_deck_card'; count: number };
+
+export interface EventChoiceCondition {
+  minGold?: number;
+  minDeckSize?: number;
+}
+
+export interface EventChoiceDef {
+  id: string;
+  label: string;
+  resultHint: string;
+  requires?: EventChoiceCondition;
+  effects: EventEffectSpec[];
+}
+
+export interface EventDef {
+  id: string;
+  title: string;
+  act: 1 | 2 | 3;
+  icon?: string;
+  narrative: string;
+  choices: EventChoiceDef[];
+}

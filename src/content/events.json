@@ -1,0 +1,248 @@
+[
+  {
+    "id": "event_livehouse_flyer",
+    "title": "深夜发传单",
+    "act": 1,
+    "icon": "📄",
+    "narrative": "LiveHouse 门口冷冷清清，你们在寒风中举着演出传单。路过一位看起来很懂行的乐评人，正盯着你们的琴箱看。",
+    "choices": [
+      {
+        "id": "sing_on_spot",
+        "label": "热情递上传单并现场清唱两句",
+        "resultHint": "获得 +35 金币",
+        "effects": [
+          { "type": "gain_gold", "amount": 35 }
+        ]
+      },
+      {
+        "id": "treat_hot_drink",
+        "label": "花 30 金币请路人喝热饮换取宣传",
+        "resultHint": "失去 30 金币，获得 1 张随机通用卡",
+        "requires": { "minGold": 30 },
+        "effects": [
+          { "type": "lose_gold", "amount": 30 },
+          { "type": "add_random_card" }
+        ]
+      },
+      {
+        "id": "pack_and_practice",
+        "label": "默默收好传单回去加练",
+        "resultHint": "获得 +1 排练点",
+        "effects": [
+          { "type": "gain_rehearsal_points", "amount": 1 }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "event_broken_string",
+    "title": "断掉的吉他弦",
+    "act": 1,
+    "icon": "🎸",
+    "narrative": "排练到一半，吉他手的一弦“啪”地崩断。琴行老板说可以帮忙顺手修修，或者趁机把冗余的旧谱子处理掉。",
+    "choices": [
+      {
+        "id": "coated_strings",
+        "label": "花 40 金币换一套进口镀膜琴弦",
+        "resultHint": "失去 40 金币，获得 1 件随机普通遗物",
+        "requires": { "minGold": 40 },
+        "effects": [
+          { "type": "lose_gold", "amount": 40 },
+          { "type": "add_random_relic", "rarities": ["common"] }
+        ]
+      },
+      {
+        "id": "clean_old_scores",
+        "label": "趁停电整理谱架，丢掉废谱",
+        "resultHint": "从主牌组永久移除 1 张牌",
+        "requires": { "minDeckSize": 2 },
+        "effects": [
+          { "type": "remove_deck_card", "count": 1 }
+        ]
+      },
+      {
+        "id": "spare_old_string",
+        "label": "用备用旧弦将就顶上",
+        "resultHint": "获得 +20 金币",
+        "effects": [
+          { "type": "gain_gold", "amount": 20 }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "event_street_busking",
+    "title": "天桥下的临时路演",
+    "act": 1,
+    "icon": "🎤",
+    "narrative": "过街天桥旁正好有一套闲置的便携音箱。围观的路人越来越多，甚至有人举起了手机录像。",
+    "choices": [
+      {
+        "id": "improv_encore",
+        "label": "全员即兴来一首炸场曲！",
+        "resultHint": "获得 +55 金币，并将 1 张随机普通通用卡加入牌库",
+        "effects": [
+          { "type": "gain_gold", "amount": 55 },
+          { "type": "add_random_card", "rarity": "common" }
+        ]
+      },
+      {
+        "id": "quiet_soundcheck",
+        "label": "低调调音试麦，专心磨合",
+        "resultHint": "获得 +1 排练点",
+        "effects": [
+          { "type": "gain_rehearsal_points", "amount": 1 }
+        ]
+      },
+      {
+        "id": "walk_past",
+        "label": "礼貌借过，不凑热闹",
+        "resultHint": "获得 +15 金币",
+        "effects": [
+          { "type": "gain_gold", "amount": 15 }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "event_stray_cat_parfait",
+    "title": "野猫与抹茶芭菲",
+    "act": 1,
+    "icon": "🍨",
+    "narrative": "乐器行隔壁甜品店门口，一只三花猫正对着限定版抹茶芭菲流口水。店员表示只要帮忙拍张宣传照，就能任选一份特典。",
+    "choices": [
+      {
+        "id": "feed_parfait",
+        "label": "花 25 金币买下限定芭菲投喂野猫",
+        "resultHint": "失去 25 金币，获得 1 张稀有（Rare）通用卡",
+        "requires": { "minGold": 25 },
+        "effects": [
+          { "type": "lose_gold", "amount": 25 },
+          { "type": "add_random_card", "rarity": "rare" }
+        ]
+      },
+      {
+        "id": "promo_photo",
+        "label": "免费帮忙举牌合影",
+        "resultHint": "获得 1 张随机通用卡",
+        "effects": [
+          { "type": "add_random_card" }
+        ]
+      },
+      {
+        "id": "pet_cat",
+        "label": "撸两把猫就走",
+        "resultHint": "获得 +15 金币",
+        "effects": [
+          { "type": "gain_gold", "amount": 15 }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "event_midnight_studio",
+    "title": "深夜录音棚的免费时段",
+    "act": 1,
+    "icon": "🎧",
+    "narrative": "相熟的录音师临时被放了鸽子，把凌晨两点的棚免费让给你们两小时。大家虽然有点困，但设备好得惊人。",
+    "choices": [
+      {
+        "id": "all_nighter_arrange",
+        "label": "买咖啡通宵死磕编曲细节",
+        "resultHint": "失去 20 金币，获得 +2 排练点",
+        "requires": { "minGold": 20 },
+        "effects": [
+          { "type": "lose_gold", "amount": 20 },
+          { "type": "gain_rehearsal_points", "amount": 2 }
+        ]
+      },
+      {
+        "id": "trim_tracks",
+        "label": "只录核心伴奏，精简掉多余段落",
+        "resultHint": "从主牌组永久移除 1 张牌",
+        "requires": { "minDeckSize": 2 },
+        "effects": [
+          { "type": "remove_deck_card", "count": 1 }
+        ]
+      },
+      {
+        "id": "nap_on_sofa",
+        "label": "在沙发上眯半小时再走",
+        "resultHint": "获得 +1 排练点",
+        "effects": [
+          { "type": "gain_rehearsal_points", "amount": 1 }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "event_secondhand_crate",
+    "title": "二手器材箱里的宝藏",
+    "act": 1,
+    "icon": "🧰",
+    "narrative": "储藏室角落堆着一个贴满贴纸的旧航空箱，老板说“里面东西挑一件拿走，剩下的帮我扔了就行”。",
+    "choices": [
+      {
+        "id": "buy_crate_pick",
+        "label": "花 50 金币买下整箱挑拣权",
+        "resultHint": "失去 50 金币，获得 1 件随机遗物",
+        "requires": { "minGold": 50 },
+        "effects": [
+          { "type": "lose_gold", "amount": 50 },
+          { "type": "add_random_relic", "rarities": ["common", "rare"] }
+        ]
+      },
+      {
+        "id": "take_top_score",
+        "label": "只拿走箱子最上层的旧歌谱",
+        "resultHint": "获得 1 张随机进阶（Uncommon）通用卡",
+        "effects": [
+          { "type": "add_random_card", "rarity": "uncommon" }
+        ]
+      },
+      {
+        "id": "help_carry",
+        "label": "顺手帮老板搬走箱子，领辛苦费",
+        "resultHint": "获得 +30 金币",
+        "effects": [
+          { "type": "gain_gold", "amount": 30 }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "event_backstage_interview",
+    "title": "独立音乐志的突击采访",
+    "act": 1,
+    "icon": "📰",
+    "narrative": "一家小众独立音乐杂志的编辑突然堵在后台门口：“能聊聊你们乐队最近的磨合情况吗？稿费和曝光都好说！”",
+    "choices": [
+      {
+        "id": "big_vision",
+        "label": "大谈特谈乐队未来的宏伟蓝图",
+        "resultHint": "获得 +45 金币",
+        "effects": [
+          { "type": "gain_gold", "amount": 45 }
+        ]
+      },
+      {
+        "id": "ask_feedback",
+        "label": "请编辑帮忙点评并指正编曲",
+        "resultHint": "获得 +1 排练点 与 +15 金币",
+        "effects": [
+          { "type": "gain_rehearsal_points", "amount": 1 },
+          { "type": "gain_gold", "amount": 15 }
+        ]
+      },
+      {
+        "id": "no_comment",
+        "label": "“无可奉告，我们要去排练了。”",
+        "resultHint": "从主牌组永久移除 1 张牌",
+        "requires": { "minDeckSize": 2 },
+        "effects": [
+          { "type": "remove_deck_card", "count": 1 }
+        ]
+      }
+    ]
+  }
+]
