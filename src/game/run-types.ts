@@ -61,6 +61,36 @@ export interface EventPityState {
   lastWasShop: boolean;
 }
 
+/** 战后 2+1 选卡槽位来源 */
+export type RewardCardSlotKind = 'general' | 'exclusive' | 'exclusive_fallback';
+
+export interface RewardCardOption {
+  cardId: string;
+  slotIndex: 0 | 1 | 2;
+  slotKind: RewardCardSlotKind;
+  ownerMemberId?: string;
+  fallbackReason?: 'no_lv2_member' | 'empty_exclusive_pool';
+}
+
+export interface BattleRewardPayload {
+  nodeKind: RunNodeKind;
+  enemyId: string;
+  enemyName: string;
+  turnsUsed: number;
+  maxTurns: number;
+  remainingTurns: number;
+  baseGold: number;
+  turnBonusGold: number;
+  totalGold: number;
+  rehearsalPoints: number;
+  goldClaimed: boolean;
+  rehearsalClaimed: boolean;
+  cardOptions: RewardCardOption[];
+  pickedCardId: string | null;
+  skippedCard: boolean;
+  isBossVictory: boolean;
+}
+
 /** 当前所在房间的可恢复上下文（用于刷新 SL 精确回到房间入口） */
 export interface RunRoomPayload {
   nodeId?: string;
@@ -69,6 +99,7 @@ export interface RunRoomPayload {
   rewardGold?: number;
   rewardCardIds?: string[];
   rewardClaimedCard?: boolean;
+  reward?: BattleRewardPayload;
   eventId?: string;
   chestRelicId?: string;
   outcome?: 'victory' | 'defeat';

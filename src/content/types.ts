@@ -66,6 +66,10 @@ export interface CardDef {
   leaveBackstageTrigger?: 'echo_blank';
   /** 可试探隐藏机制 ID */
   hiddenMechanicId?: 'secret_tuning' | 'echo_blank';
+  /** 角色专属卡归属（为空则为通用/初始/状态卡） */
+  ownerMemberId?: string;
+  /** 专属卡解锁等级（LV2 解锁普通/罕见，LV3 解锁稀有） */
+  unlockLevel?: 2 | 3;
   /** 前置代价（若无合法目标则禁止打出） */
   costs?: CardCostSpec[];
   /** 打出时立即结算的效果（角色区/调度/后台操作） */

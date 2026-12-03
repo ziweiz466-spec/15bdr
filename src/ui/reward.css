@@ -1,0 +1,319 @@
+/* 战后奖励结算页样式（P2-1d） */
+
+.run-reward-container {
+  width: min(1040px, 100%);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.reward-view {
+  background: rgba(20, 26, 46, 0.95);
+  border: 1px solid rgba(135, 160, 240, 0.3);
+  border-radius: 16px;
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.reward-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.reward-eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #7ee2b8;
+  margin-bottom: 4px;
+}
+
+.reward-title {
+  margin: 0;
+  font-size: 24px;
+  color: #f8fafc;
+}
+
+.reward-subtitle {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: #b4c2e0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.reward-subtitle strong {
+  color: #ffd97d;
+}
+
+.reward-save-badge {
+  font-size: 12px;
+  color: #93c5fd;
+  background: rgba(59, 130, 246, 0.14);
+  border: 1px solid rgba(96, 165, 250, 0.32);
+  border-radius: 999px;
+  padding: 5px 12px;
+}
+
+/* 金币与排练点奖励区 */
+.reward-loot-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 12px;
+}
+
+.reward-loot-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(61, 47, 22, 0.45), rgba(20, 26, 46, 0.92));
+  border: 1px solid rgba(251, 191, 36, 0.36);
+}
+
+.reward-loot-card.is-rehearsal {
+  background: linear-gradient(135deg, rgba(46, 32, 74, 0.52), rgba(20, 26, 46, 0.92));
+  border-color: rgba(167, 139, 250, 0.4);
+}
+
+.reward-loot-card.is-claimed {
+  opacity: 0.72;
+  border-color: rgba(110, 231, 183, 0.35);
+}
+
+.reward-loot-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.reward-loot-title {
+  font-size: 12px;
+  color: #cbd5e1;
+}
+
+.reward-loot-value {
+  font-size: 22px;
+  font-weight: 800;
+  color: #ffd97d;
+}
+
+.reward-loot-card.is-rehearsal .reward-loot-value {
+  color: #d8b4fe;
+}
+
+.reward-loot-formula {
+  font-size: 12px;
+  color: #96a5c6;
+}
+
+/* 2+1 三选一选卡区 */
+.reward-cards-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.reward-cards-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.reward-cards-head h3 {
+  margin: 0;
+  font-size: 16px;
+  color: #f1f5f9;
+}
+
+.reward-cards-head p {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: #96a5c6;
+}
+
+.reward-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (max-width: 780px) {
+  .reward-cards-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.reward-card-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.reward-slot-badge {
+  align-self: flex-start;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.reward-slot-badge.slot-general {
+  background: rgba(96, 165, 250, 0.16);
+  color: #93c5fd;
+  border: 1px solid rgba(96, 165, 250, 0.34);
+}
+
+.reward-slot-badge.slot-exclusive {
+  background: rgba(244, 114, 182, 0.18);
+  color: #f9a8d4;
+  border: 1px solid rgba(244, 114, 182, 0.44);
+}
+
+.reward-slot-badge.slot-fallback {
+  background: rgba(148, 163, 184, 0.16);
+  color: #cbd5e1;
+  border: 1px dashed rgba(148, 163, 184, 0.45);
+}
+
+.reward-card-btn {
+  flex: 1;
+  text-align: left;
+  border-radius: 14px;
+  padding: 15px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  cursor: pointer;
+  color: #f8fafc;
+  border: 2px solid rgba(148, 163, 184, 0.3);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.reward-card-btn.color-red {
+  background: linear-gradient(160deg, rgba(136, 36, 52, 0.82), rgba(44, 18, 30, 0.94));
+  border-color: rgba(248, 113, 113, 0.5);
+}
+
+.reward-card-btn.color-blue {
+  background: linear-gradient(160deg, rgba(30, 74, 134, 0.82), rgba(16, 29, 58, 0.94));
+  border-color: rgba(96, 165, 250, 0.5);
+}
+
+.reward-card-btn.color-yellow {
+  background: linear-gradient(160deg, rgba(132, 92, 22, 0.82), rgba(44, 32, 14, 0.94));
+  border-color: rgba(251, 191, 36, 0.55);
+}
+
+.reward-card-slot.is-selectable .reward-card-btn:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.36);
+}
+
+.reward-card-slot.is-picked .reward-card-btn {
+  border-color: #4ade80;
+  box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.35);
+}
+
+.reward-card-slot.is-dimmed .reward-card-btn {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.reward-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.reward-card-head strong {
+  font-size: 16px;
+}
+
+.reward-rarity-tag {
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.55);
+}
+
+.reward-rarity-tag.rarity-uncommon {
+  color: #7dd3fc;
+}
+
+.reward-rarity-tag.rarity-rare {
+  color: #fde047;
+}
+
+.reward-card-color {
+  font-size: 11px;
+  color: rgba(241, 245, 249, 0.78);
+}
+
+.reward-card-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #f1f5f9;
+  flex: 1;
+}
+
+.reward-card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.reward-card-tags span {
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.55);
+  color: #e2e8f0;
+}
+
+.reward-card-cta {
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 12px;
+  font-weight: 700;
+  color: #fde68a;
+  text-align: center;
+}
+
+.reward-card-slot.is-picked .reward-card-cta {
+  color: #86efac;
+}
+
+.reward-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(135, 160, 240, 0.2);
+}
+
+.reward-footer-tip {
+  font-size: 12px;
+  color: #96a5c6;
+}
+
+.reward-continue-btn {
+  min-width: 210px;
+}

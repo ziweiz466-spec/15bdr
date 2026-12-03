@@ -5,16 +5,14 @@
  */
 import { MEMBER_BY_ID } from '../content/catalog';
 import { clearRoomSnapshots, type StorageAdapter } from '../core/save';
-import {
-  inspectSavedRun,
-  RUN_PHASE_LABELS,
-  RunController,
-} from '../game/run-state';
+import { enterBattleReward, getActiveReward } from '../game/reward';
+import { inspectSavedRun, RUN_PHASE_LABELS, RunController } from '../game/run-state';
 import type { RunPhase } from '../game/run-types';
 import { BattleApp } from './battle-view';
 import { corruptPrimarySaveForDev } from './browser-storage';
 import { renderDepartView, swapDepartSlots } from './depart-view';
 import { NODE_KIND_META, renderActMapView } from './map-view';
+import { mountRewardRoom } from './reward-view';
 import { bindRunHudEvents, openDeckViewerModal, renderRunHudHtml } from './run-hud';
 import { renderTitleScreen } from './title-screen';
 
@@ -167,6 +165,15 @@ export class AppShell {
       `;
     }
 
+    if (s.phase === 'reward' && getActiveReward(s)) {
+      return `
+        <main class="run-reward-container">
+          ${notices}
+          <div id="reward-view-mount"></div>
+        </main>
+      `;
+    }
+
     const memberHtml = s.members
       .map((m) => {
         const def = MEMBER_BY_ID.get(m.defId);
@@ -253,22 +260,33 @@ export class AppShell {
       return;
     }
 
+    if (s.phase === 'reward' && getActiveReward(s)) {
+      const rewardMount = this.root.querySelector<HTMLElement>('#reward-view-mount');
+      if (rewardMount) {
+        mountRewardRoom(rewardMount, run, (msg, clearRecovered) => {
+          if (clearRecovered) this.recoveredNotice = false;
+          this.toastMsg = msg;
+          this.render();
+        });
+      }
+      return;
+    }
+
     this.bindPhaseActions(run);
   }
 
   private renderPhaseActions(phase: RunPhase): string {
     switch (phase) {
       case 'depart':
-        return `<button type="button" class="shell-btn shell-btn-primary" data-next="map">确认出发 → 进入第 1 幕路线图</button>`;
       case 'map':
+      case 'reward':
         return '';
       case 'battle':
         return `
-          <button type="button" class="shell-btn shell-btn-primary" data-next="reward">✨ 演出达标胜利 → 进入战后奖励</button>
+          <button type="button" class="shell-btn shell-btn-primary" data-win-turns="3">✨ 第 3 回合提前达标（剩 3 回合 +45 金币）</button>
+          <button type="button" class="shell-btn shell-btn-ghost" data-win-turns="6">✨ 第 6 回合压哨达标（剩 0 回合）</button>
           <button type="button" class="shell-btn shell-btn-danger" data-next="summary">演出失败 → 战绩结算</button>
         `;
-      case 'reward':
-        return `<button type="button" class="shell-btn shell-btn-primary" data-next="map">领取奖励（+30 金币）→ 返回路线图</button>`;
       case 'rehearsal':
         return `<button type="button" class="shell-btn shell-btn-primary" data-next="map">完成排练（+2 排练点）→ 返回路线图</button>`;
       case 'shop':
@@ -281,26 +299,25 @@ export class AppShell {
   }
 
   private bindPhaseActions(run: RunController): void {
+    this.root.querySelectorAll<HTMLButtonElement>('[data-win-turns]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const turnsUsed = Number(btn.dataset.winTurns) || 6;
+        const reward = enterBattleReward(run, { turnsUsed });
+        this.recoveredNotice = false;
+        this.toastMsg = `演出胜利！用时 ${reward.turnsUsed} 回合，生成 +${reward.totalGold} 金币与三选一奖励`;
+        this.render();
+      });
+    });
+
     const buttons = this.root.querySelectorAll<HTMLButtonElement>('[data-next]');
     for (const btn of buttons) {
       btn.addEventListener('click', () => {
         const next = btn.dataset.next as RunPhase;
         const from = run.state.phase;
-        const advanceFloor = from === 'map' ? Math.min(10, run.state.floor + 1) : run.state.floor;
-
         run.transitionTo(next, {
-          floor: advanceFloor,
-          room: next === 'battle' ? { enemyId: 'enemy_cold_crowd', nodeKind: 'battle_easy' } : null,
+          room: next === 'summary' ? { outcome: 'defeat' } : null,
           mutate: (state) => {
-            if (from === 'reward' && next === 'map') {
-              run.addGold(30);
-            }
-            if (from === 'rehearsal' && next === 'map') {
-              state.rehearsalPoints += 2;
-            }
-            if (from === 'battle' && next === 'reward') {
-              state.stats.battlesWon += 1;
-            }
+            if (from === 'rehearsal' && next === 'map') state.rehearsalPoints += 2;
           },
         });
         this.recoveredNotice = false;
