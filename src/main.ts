@@ -1,19 +1,22 @@
 import './ui/styles.css';
+import './ui/shell.css';
 import './ui/battle-cards.css';
 import './ui/backstage.css';
 import './ui/overlays.css';
-import { BattleApp } from './ui/battle-view';
+import { AppShell } from './ui/app-shell';
+import { createBrowserStorage } from './ui/browser-storage';
 
-function resolveBootParams(): { seed: string; devMode: boolean } {
+function resolveBootParams(): { seed?: string; devMode: boolean; startSandbox: boolean } {
   const params = new URLSearchParams(window.location.search);
   const devMode = params.get('dev') === '1';
+  const startSandbox = params.get('mode') === 'sandbox';
   const seedParam = params.get('seed')?.trim();
-  const seed = seedParam && seedParam.length > 0 ? seedParam : 'MYGO-PHASE1';
-  return { seed, devMode };
+  const seed = seedParam && seedParam.length > 0 ? seedParam : undefined;
+  return { seed, devMode, startSandbox };
 }
 
 const app = document.querySelector<HTMLElement>('#app');
 if (app) {
-  const { seed, devMode } = resolveBootParams();
-  new BattleApp(app, seed, devMode);
+  const boot = resolveBootParams();
+  new AppShell(app, createBrowserStorage(), boot);
 }

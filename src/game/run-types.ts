@@ -1,0 +1,134 @@
+/**
+ * V4 全局局内状态（RunState）与状态机类型定义
+ * 纯逻辑层：严禁引入任何 DOM / 浏览器 API，所有字段均须可 JSON 序列化以支持房间级自动存档与 SL。
+ */
+import type { RngSnapshot } from '../core/rng';
+
+/** 全局局内阶段（不含仅存在于 UI 外壳的 title 主界面） */
+export type RunPhase =
+  | 'depart'
+  | 'map'
+  | 'battle'
+  | 'reward'
+  | 'rehearsal'
+  | 'shop'
+  | 'event'
+  | 'chest'
+  | 'summary';
+
+/** 地图节点类型（供 P2-1b 三幕 5×10 DAG 地图复用） */
+export type RunNodeKind =
+  | 'battle_easy'
+  | 'battle_hard'
+  | 'elite'
+  | 'elite_headliner'
+  | 'boss'
+  | 'rehearsal'
+  | 'shop'
+  | 'event'
+  | 'chest';
+
+export interface RunMemberState {
+  defId: string;
+  level: 0 | 1 | 2 | 3;
+  /** 1-5 号位索引（0..4），跨战斗持久保留站位 */
+  slotIndex: number;
+}
+
+export interface RunMapNode {
+  id: string;
+  floor: number;
+  col: number;
+  kind: RunNodeKind;
+  nextIds: string[];
+  visited?: boolean;
+}
+
+export interface RunMapState {
+  act: 1 | 2 | 3;
+  bossEnemyId: string;
+  nodes: RunMapNode[];
+  currentNodeId: string | null;
+  visitedNodeIds: string[];
+}
+
+/** `?` 突发事件动态保底权重池（85 / 10 / 3 / 2） */
+export interface EventPityState {
+  eventWeight: number;
+  battleWeight: number;
+  shopWeight: number;
+  chestWeight: number;
+  lastWasShop: boolean;
+}
+
+/** 当前所在房间的可恢复上下文（用于刷新 SL 精确回到房间入口） */
+export interface RunRoomPayload {
+  nodeId?: string;
+  nodeKind?: RunNodeKind;
+  enemyId?: string;
+  rewardGold?: number;
+  rewardCardIds?: string[];
+  rewardClaimedCard?: boolean;
+  eventId?: string;
+  chestRelicId?: string;
+  outcome?: 'victory' | 'defeat';
+}
+
+export interface RunStats {
+  battlesWon: number;
+  elitesWon: number;
+  bossesWon: number;
+  cardsAdded: number;
+  cardsRemoved: number;
+  goldEarned: number;
+  totalScore: number;
+  turnsUsed: number;
+}
+
+export interface RunState {
+  schemaVersion: 1;
+  runId: string;
+  seed: string;
+  devMode: boolean;
+  phase: RunPhase;
+  act: 1 | 2 | 3;
+  floor: number;
+  gold: number;
+  rehearsalPoints: number;
+  /** 乐器行累计删牌次数（用于递增价计算） */
+  shopRemoveCount: number;
+  members: RunMemberState[];
+  /** 主牌组卡牌 defId 列表 */
+  deckCardIds: string[];
+  /** 已获得遗物 id 列表 */
+  relicIds: string[];
+  /** 当前幕地图状态（出发确认后由地图生成器填充） */
+  map: RunMapState | null;
+  eventPity: EventPityState;
+  currentRoom: RunRoomPayload | null;
+  stats: RunStats;
+  /** 房间入口时的多流随机状态快照（SL 严格回到该快照） */
+  rngSnapshot: RngSnapshot;
+  updatedAt: string;
+}
+
+export interface CreateRunOptions {
+  seed: string;
+  devMode?: boolean;
+  memberIds?: readonly string[];
+  createdAt?: string;
+}
+
+export interface RunSaveSummary {
+  runId: string;
+  seed: string;
+  act: 1 | 2 | 3;
+  floor: number;
+  phase: RunPhase;
+  gold: number;
+  rehearsalPoints: number;
+  deckSize: number;
+  relicCount: number;
+  updatedAt: string;
+  recoveredFromBackup: boolean;
+}
