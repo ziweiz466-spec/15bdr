@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>U-0 融合原型：一体化遇敌进度条 · 放大手牌 · 平衡配重</title>
+  <title>U-0 融合原型：透底拉长进度条 · 贴靠敌方框 · 放大手牌</title>
   <style>
     :root {
       --bg-a: #f4f5f8;
@@ -34,14 +34,14 @@
       background-size: 20px 20px;
     }
     .bg-watermark {
-      position: fixed; top: 20%; left: 50%; transform: translateX(-50%) rotate(-3deg);
+      position: fixed; top: 18%; left: 50%; transform: translateX(-50%) rotate(-3deg);
       font-size: clamp(64px, 8.5vw, 126px); font-weight: 900; letter-spacing: 0.08em;
       color: rgba(20, 22, 30, 0.032); white-space: nowrap; pointer-events: none; z-index: 0;
     }
 
     .app {
       position: relative; z-index: 1; height: 100vh; width: 100vw;
-      display: grid; grid-template-rows: 40px 30px auto minmax(0, 1fr);
+      display: grid; grid-template-rows: 40px 30px minmax(0, 1fr);
       padding: 8px 20px 12px; gap: 6px;
     }
 
@@ -94,82 +94,13 @@
     }
     .relic-icon-btn:hover .tip { display: block; }
 
-    /* ===== 3. 顶部一体化遇敌横条：拉长版进度条 + 嵌入式敌方信息卡 ===== */
-    .encounter-unified {
-      width: min(1140px, 100%); justify-self: center;
-      display: grid; grid-template-columns: minmax(0, 1fr) 316px;
-      background: var(--panel); color: #fff;
-      border: 2.5px solid #000; border-radius: 14px;
-      box-shadow: 0 8px 20px rgba(20, 22, 30, 0.16);
-      overflow: visible; position: relative;
-    }
-    .eu-meter-side {
-      padding: 8px 16px 10px; display: flex; flex-direction: column; justify-content: center; gap: 6px;
-      border-right: 2px solid rgba(255, 255, 255, 0.12);
-    }
-    .zzz-meter-head { display: flex; align-items: center; justify-content: space-between; }
-    .beat-pill {
-      background: rgba(255, 255, 255, 0.1); color: var(--acid); border: 1px solid rgba(217,249,38,0.45);
-      font-size: 11px; font-weight: 900; padding: 2px 10px; border-radius: 999px; letter-spacing: 0.06em;
-    }
-    .pts-badge {
-      display: inline-flex; align-items: baseline; gap: 6px;
-      background: #0d0f15; color: var(--yellow); padding: 2px 13px; border-radius: 8px;
-      border: 1.5px solid rgba(255,223,43,0.4); transform: skewX(-10deg);
-      font-family: var(--num-font); font-variant-numeric: tabular-nums;
-    }
-    .pts-badge > * { transform: skewX(10deg); }
-    .pts-badge small { font-size: 10px; font-weight: 900; color: var(--acid); }
-    .pts-badge strong { font-size: 19px; font-weight: 900; }
-
-    .zzz-bar-bezel {
-      height: 20px; background: #0c0e14; border: 2.5px solid #000; border-radius: 999px;
-      position: relative; overflow: hidden; box-shadow: inset 0 2px 4px rgba(0,0,0,0.6);
-    }
-    .zzz-bar-preview {
-      position: absolute; inset: 0 auto 0 0; width: 0%; background: rgba(255, 255, 255, 0.92);
-      border-radius: 999px; transition: width 0.35s cubic-bezier(.22, 1, .36, 1); z-index: 1;
-    }
-    .zzz-bar-fill {
-      position: absolute; inset: 0 auto 0 0; width: 0%;
-      background: linear-gradient(90deg, #16cf7b 0%, #b8f200 60%, #ffdf2b 100%);
-      border-radius: 999px; transition: width 0.45s cubic-bezier(.22, 1, .36, 1); z-index: 2;
-    }
-    .zzz-bar-ticks {
-      position: absolute; inset: 0; z-index: 3; pointer-events: none;
-      background: repeating-linear-gradient(90deg, transparent, transparent 19.5%, rgba(12,14,20,0.3) 19.5%, rgba(12,14,20,0.3) 20%);
-    }
-
-    /* 一体化右侧敌方区（头像框 + 名称/特质，悬停看详情） */
-    .eu-enemy-side {
-      padding: 8px 12px; display: flex; align-items: center; gap: 10px;
-      background: linear-gradient(135deg, #212636 0%, #161923 100%);
-      border-radius: 0 11px 11px 0; cursor: help; position: relative;
-    }
-    .eu-enemy-avatar {
-      width: 52px; height: 52px; border-radius: 9px; border: 2px solid #000; flex-shrink: 0;
-      background: radial-gradient(circle at 50% 40%, #434d69, #1f2433);
-      display: grid; place-items: center; font-size: 24px;
-    }
-    .eu-enemy-info { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; }
-    .eu-enemy-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-    .eu-name { font-size: 13.5px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .eu-tier { font-size: 9px; font-weight: 900; padding: 1px 6px; border-radius: 999px; background: var(--red); flex-shrink: 0; }
-    .eu-trait { font-size: 11px; font-weight: 700; color: var(--acid); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .eu-enemy-side .ep-tip {
-      display: none; position: absolute; top: 108%; right: 0; width: 280px; z-index: 95;
-      background: var(--panel); color: #fff; border: 2px solid var(--acid); border-radius: 10px;
-      padding: 9px 11px; font-size: 11.5px; line-height: 1.45; box-shadow: 0 10px 24px rgba(0,0,0,0.3);
-    }
-    .eu-enemy-side:hover .ep-tip { display: block; }
-
-    /* ===== 4. 对称平衡三列主舞台（222 · 1fr · 222） ===== */
+    /* ===== 3. 主体布局：左列挂袋(226) + 中右区(1fr) ===== */
     .workspace {
-      display: grid; grid-template-columns: 222px minmax(0, 1fr) 222px;
+      display: grid; grid-template-columns: 226px minmax(0, 1fr);
       gap: 16px; min-height: 0; min-width: 0;
     }
 
-    /* 左列：拟物挂袋后台 + DRAW 胶带贴纸 */
+    /* 左列：黑塑挂袋后台 + 左下角 DRAW */
     .left-col { display: flex; flex-direction: column; justify-content: space-between; min-height: 0; }
     .cassette-rack {
       margin: auto 0; width: 100%;
@@ -188,7 +119,6 @@
     .rack-title { font-size: 11px; font-weight: 900; letter-spacing: 0.1em; color: #94a3b8; }
     .rack-cap { font-size: 11px; font-weight: 900; padding: 1px 8px; border-radius: 999px; background: var(--blue); color: #fff; }
     .rack-cap.full { background: var(--red); }
-
     .pocket-stack { display: flex; flex-direction: column; justify-content: flex-end; padding-top: 10px; }
     .pocket-slot { position: relative; height: 48px; margin-top: -4px; }
     .pocket-slot.is-empty { z-index: 1; }
@@ -248,16 +178,60 @@
     .c-yellow .pocket-ear { background: var(--yellow); color: #000; }
     .c-blue .pocket-ear { background: var(--blue); }
 
-    /* 中列：悬挂算分板 · 5角色卡 · 放大版扇形手牌 */
-    .center-col {
-      display: flex; flex-direction: column; justify-content: space-between; align-items: center;
-      min-width: 0; min-height: 0; gap: 4px;
+    /* 中右区：上方透明底拉长进度条贴靠右对齐敌方框 + 下方中央舞台/手牌 & 右下 LIVE/牌堆 */
+    .main-right-area {
+      display: flex; flex-direction: column; min-width: 0; min-height: 0;
     }
+
+    /* 顶部行：透底拉长进度条（含悬挂计分板）右端直接贴靠独立敌方信息框 */
+    .top-encounter-row {
+      display: grid; grid-template-columns: minmax(0, 1fr) 252px;
+      align-items: start; gap: 4px;
+    }
+    .meter-and-formula {
+      display: flex; flex-direction: column; align-items: center; gap: 7px; min-width: 0;
+      padding-top: 2px;
+    }
+    .zzz-meter-wrap { width: 100%; display: flex; flex-direction: column; gap: 5px; }
+    .zzz-meter-head { display: flex; align-items: center; justify-content: space-between; padding-right: 4px; }
+    .beat-pill {
+      background: var(--ink); color: var(--acid); font-size: 11px; font-weight: 900;
+      padding: 2px 11px; border-radius: 999px; letter-spacing: 0.06em;
+    }
+    .pts-badge {
+      display: inline-flex; align-items: baseline; gap: 6px;
+      background: var(--ink); color: var(--yellow); padding: 2px 14px; border-radius: 8px;
+      transform: skewX(-10deg); font-family: var(--num-font); font-variant-numeric: tabular-nums;
+      box-shadow: 3px 3px 0 rgba(20, 22, 30, 0.16);
+    }
+    .pts-badge > * { transform: skewX(10deg); }
+    .pts-badge small { font-size: 10px; font-weight: 900; color: var(--acid); }
+    .pts-badge strong { font-size: 20px; font-weight: 900; }
+
+    .zzz-bar-bezel {
+      height: 21px; background: #14161e; border: 3px solid #14161e; border-radius: 999px;
+      position: relative; overflow: hidden; box-shadow: 0 4px 12px rgba(20, 22, 30, 0.16);
+    }
+    .zzz-bar-preview {
+      position: absolute; inset: 0 auto 0 0; width: 0%; background: rgba(255, 255, 255, 0.92);
+      border-radius: 999px; transition: width 0.35s cubic-bezier(.22, 1, .36, 1); z-index: 1;
+    }
+    .zzz-bar-fill {
+      position: absolute; inset: 0 auto 0 0; width: 0%;
+      background: linear-gradient(90deg, #16cf7b 0%, #b8f200 60%, #ffdf2b 100%);
+      border-radius: 999px; transition: width 0.45s cubic-bezier(.22, 1, .36, 1); z-index: 2;
+    }
+    .zzz-bar-ticks {
+      position: absolute; inset: 0; z-index: 3; pointer-events: none;
+      background: repeating-linear-gradient(90deg, transparent, transparent 19.5%, rgba(20,22,30,0.25) 19.5%, rgba(20,22,30,0.25) 20%);
+    }
+
+    /* 悬挂在透底进度条下方的计分板 */
     .formula-hanging {
       display: inline-flex; align-items: center; gap: 12px;
       background: var(--panel); color: #fff; border: 3px solid #000;
       border-radius: 14px; padding: 6px 20px; transform: skewX(-6deg);
-      box-shadow: 5px 5px 0 rgba(20, 22, 30, 0.2);
+      box-shadow: 5px 5px 0 rgba(20, 22, 30, 0.22);
       font-family: var(--num-font); font-variant-numeric: tabular-nums;
       transition: transform 0.18s;
     }
@@ -283,7 +257,40 @@
     }
     .fc-total strong { font-size: 27px; line-height: 1; }
 
-    /* 5 张角色卡（舒适中段留白） */
+    /* 独立靠右的敌方框（紧贴进度条右端，不融合为一个容器） */
+    .enemy-heavy-card {
+      position: relative; background: var(--panel); color: #fff;
+      border: 2.5px solid #000; border-radius: 13px; padding: 9px 11px;
+      box-shadow: 0 10px 22px rgba(20, 22, 30, 0.18); display: flex; flex-direction: column; gap: 7px;
+      cursor: help;
+    }
+    .eh-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .eh-name { font-size: 13.5px; font-weight: 900; }
+    .eh-tier { font-size: 9.5px; font-weight: 900; padding: 1px 7px; border-radius: 999px; background: var(--red); }
+    .eh-trait { font-size: 11px; font-weight: 700; color: var(--acid); }
+    .eh-portrait-box {
+      height: 82px; border-radius: 8px; border: 2px solid #000;
+      background: radial-gradient(circle at 50% 45%, #343c52, #1b1f2b);
+      display: flex; align-items: center; justify-content: center; color: #94a3b8; font-size: 11.5px; font-weight: 900;
+    }
+    .enemy-heavy-card .ep-tip {
+      display: none; position: absolute; top: 106%; right: 0; width: 260px; z-index: 95;
+      background: var(--panel); color: #fff; border: 2px solid var(--acid); border-radius: 10px;
+      padding: 9px 11px; font-size: 11.5px; line-height: 1.45; box-shadow: 0 10px 24px rgba(0,0,0,0.3);
+    }
+    .enemy-heavy-card:hover .ep-tip { display: block; }
+
+    /* 下半部：中央角色/放大手牌 + 右下偏上 LIVE! 与右下牌堆 */
+    .lower-stage-row {
+      flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 252px;
+      gap: 4px; align-items: stretch;
+    }
+    .center-stage-col {
+      display: flex; flex-direction: column; justify-content: space-between; align-items: center;
+      min-width: 0; min-height: 0;
+    }
+
+    /* 5 张角色卡 */
     .members-arch {
       display: grid; grid-template-columns: repeat(5, minmax(108px, 142px));
       gap: 14px; justify-content: center; align-items: end; margin: auto 0; padding-top: 8px;
@@ -298,7 +305,7 @@
       transform: rotate(-2.5deg); z-index: 0; pointer-events: none;
     }
     .album-card {
-      position: relative; z-index: 1; width: 100%; height: clamp(174px, 24vh, 214px);
+      position: relative; z-index: 1; width: 100%; height: clamp(170px, 23.5vh, 212px);
       background: #fff; border: 2.5px solid #000; border-radius: 12px; padding: 5px;
       display: flex; flex-direction: column; cursor: grab;
       box-shadow: 0 8px 18px rgba(20, 22, 30, 0.14); transition: transform 0.16s, box-shadow 0.16s;
@@ -382,13 +389,13 @@
     }
     .member-pop.show { opacity: 1; transform: translateY(0); }
 
-    /* 放大版扇形手牌（更宽、更高、更清晰易读） */
+    /* 放大版扇形手牌 */
     .hand-fan {
       display: flex; align-items: flex-end; justify-content: center;
-      height: clamp(202px, 26.5vh, 232px); width: 100%; min-width: 0;
+      height: clamp(200px, 26vh, 232px); width: 100%; min-width: 0;
     }
     .play-card {
-      position: relative; width: 154px; height: clamp(194px, 25vh, 224px); flex: 0 0 auto;
+      position: relative; width: 154px; height: clamp(192px, 24.5vh, 224px); flex: 0 0 auto;
       background: #fff; color: var(--ink); border: 2.5px solid #000; border-radius: 13px;
       display: flex; flex-direction: column; overflow: hidden; cursor: grab;
       transform-origin: bottom center; box-shadow: 0 8px 18px rgba(20, 22, 30, 0.17);
@@ -415,25 +422,19 @@
     .rarity-gem.rare { background: var(--acid); }
     .pc-body { padding: 7px 9px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
     .pc-art {
-      height: 60px; border: 1.5px solid rgba(20,22,30,0.2); border-radius: 8px;
+      height: 58px; border: 1.5px solid rgba(20,22,30,0.2); border-radius: 8px;
       background: rgba(255, 255, 255, 0.88); display: flex; align-items: center; justify-content: center;
     }
     .pc-text { margin: 0; font-size: 11.8px; line-height: 1.38; font-weight: 700; color: #242938; }
     .pc-text .num { font-weight: 900; color: var(--red); }
 
-    /* 右列：对称配重（Live 控制台块 + 右下放大版 DISCARD / EXHAUST） */
-    .right-col { display: flex; flex-direction: column; justify-content: space-between; align-items: stretch; min-height: 0; }
-    .live-console {
-      margin: auto 0; display: flex; flex-direction: column; gap: 10px;
-      background: rgba(255, 255, 255, 0.72); border: 2px solid rgba(20, 22, 30, 0.2);
-      border-radius: 16px; padding: 14px 12px; box-shadow: 0 8px 20px rgba(20, 22, 30, 0.08);
+    /* 右下翼：恢复独立干净 LIVE! 按钮，置于右下偏上舒适手位 + 底部 DISCARD/EXHAUST */
+    .right-lower-col {
+      display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-end;
+      gap: 44px; padding-left: 16px;
     }
-    .vu-bars { display: flex; align-items: flex-end; justify-content: space-between; height: 24px; gap: 4px; padding: 0 4px; }
-    .vu-bar { flex: 1; background: var(--ink); border-radius: 3px; opacity: 0.22; }
-    .vu-bar.hot { background: var(--red); opacity: 0.85; }
-    .vu-bar.mid { background: var(--blue); opacity: 0.75; }
     .btn-live {
-      height: 94px; border: 3px solid #000; border-radius: 15px;
+      width: 100%; height: 92px; border: 3px solid #000; border-radius: 16px;
       background: var(--acid); color: var(--ink);
       font-size: 27px; font-weight: 900; letter-spacing: 0.05em;
       box-shadow: 6px 6px 0 var(--ink); transform: skewX(-6deg); cursor: pointer;
@@ -512,34 +513,6 @@
       <div class="relic-icon-btn" id="relic-2"><span class="relic-dot"></span>⚡<div class="tip"><b>超频功放</b><br/>每回合首次角色能力值乘算至少 ×2。</div></div>
     </div>
 
-    <!-- 顶部一体化遇敌横条：拉长版进度条 + 嵌入式敌方信息 -->
-    <section class="encounter-unified">
-      <div class="eu-meter-side">
-        <div class="zzz-meter-head">
-          <span class="beat-pill">BEAT 2 / 6</span>
-          <div class="pts-badge"><small>PTS</small><strong id="score-prog">196 / 750</strong></div>
-        </div>
-        <div class="zzz-bar-bezel">
-          <div class="zzz-bar-preview" id="score-preview"></div>
-          <div class="zzz-bar-fill" id="score-fill"></div>
-          <div class="zzz-bar-ticks"></div>
-        </div>
-      </div>
-
-      <div class="eu-enemy-side">
-        <div class="eu-enemy-avatar">🕶️</div>
-        <div class="eu-enemy-info">
-          <div class="eu-enemy-top">
-            <span class="eu-name">严苛的唱片星探</span>
-            <span class="eu-tier">ELITE</span>
-          </div>
-          <div class="eu-trait">⚡ 偏见聚光灯：3 号位禁指红牌</div>
-        </div>
-        <div class="ep-tip"><b>偏见聚光灯</b><br/>3 号位角色无法被指定为红牌目标（仍可正常拖拽换位与参与演奏结算）。</div>
-      </div>
-    </section>
-
-    <!-- 对称平衡三列主舞台 -->
     <div class="workspace">
       <aside class="left-col">
         <div class="cassette-rack">
@@ -552,39 +525,57 @@
         <div><button class="tape-pile"><span>DRAW</span><b>11</b></button></div>
       </aside>
 
-      <main class="center-col">
-        <div class="formula-hanging" id="scoreboard-bar">
-          <div class="fc-pill base"><small>基础</small><strong id="f-base">115</strong></div>
-          <span class="fc-op">×</span>
-          <div class="fc-pill mult"><small>倍率</small><strong id="f-mult">2.10</strong><div class="mult-tip" id="f-mult-tip">基础 ×1.40 · 独立 ×1.50</div></div>
-          <span class="fc-op">=</span>
-          <div class="fc-total"><strong id="f-total">241</strong></div>
-        </div>
+      <div class="main-right-area">
+        <!-- 透底拉长进度条 + 悬挂计分板，右端贴靠独立靠右的敌方框 -->
+        <div class="top-encounter-row">
+          <div class="meter-and-formula">
+            <div class="zzz-meter-wrap">
+              <div class="zzz-meter-head">
+                <span class="beat-pill">BEAT 2 / 6</span>
+                <div class="pts-badge"><small>PTS</small><strong id="score-prog">196 / 750</strong></div>
+              </div>
+              <div class="zzz-bar-bezel">
+                <div class="zzz-bar-preview" id="score-preview"></div>
+                <div class="zzz-bar-fill" id="score-fill"></div>
+                <div class="zzz-bar-ticks"></div>
+              </div>
+            </div>
 
-        <section class="members-arch" id="members-stage"></section>
-        <section class="hand-fan" id="hand-fan"></section>
-      </main>
-
-      <aside class="right-col">
-        <div class="live-console">
-          <div class="vu-bars">
-            <span class="vu-bar" style="height:40%"></span>
-            <span class="vu-bar mid" style="height:75%"></span>
-            <span class="vu-bar hot" style="height:95%"></span>
-            <span class="vu-bar mid" style="height:60%"></span>
-            <span class="vu-bar" style="height:48%"></span>
-            <span class="vu-bar hot" style="height:88%"></span>
-            <span class="vu-bar mid" style="height:68%"></span>
-            <span class="vu-bar" style="height:35%"></span>
+            <div class="formula-hanging" id="scoreboard-bar">
+              <div class="fc-pill base"><small>基础</small><strong id="f-base">115</strong></div>
+              <span class="fc-op">×</span>
+              <div class="fc-pill mult"><small>倍率</small><strong id="f-mult">2.10</strong><div class="mult-tip" id="f-mult-tip">基础 ×1.40 · 独立 ×1.50</div></div>
+              <span class="fc-op">=</span>
+              <div class="fc-total"><strong id="f-total">241</strong></div>
+            </div>
           </div>
-          <button class="btn-live" id="btn-perform">▶ LIVE!</button>
+
+          <div class="enemy-heavy-card">
+            <div class="eh-head">
+              <span class="eh-name">严苛的唱片星探</span>
+              <span class="eh-tier">ELITE</span>
+            </div>
+            <div class="eh-trait">⚡ 3 号位禁指红牌</div>
+            <div class="eh-portrait-box">敌人立绘预留区</div>
+            <div class="ep-tip"><b>偏见聚光灯</b><br/>3 号位角色无法被指定为红牌目标（仍可正常拖拽换位与参与演奏结算）。</div>
+          </div>
         </div>
 
-        <div class="pile-row-right">
-          <button class="tape-pile"><span>DISCARD</span><b>4</b></button>
-          <button class="tape-pile"><span>EXHAUST</span><b>1</b></button>
+        <div class="lower-stage-row">
+          <main class="center-stage-col">
+            <section class="members-arch" id="members-stage"></section>
+            <section class="hand-fan" id="hand-fan"></section>
+          </main>
+
+          <aside class="right-lower-col">
+            <button class="btn-live" id="btn-perform">▶ LIVE!</button>
+            <div class="pile-row-right">
+              <button class="tape-pile"><span>DISCARD</span><b>4</b></button>
+              <button class="tape-pile"><span>EXHAUST</span><b>1</b></button>
+            </div>
+          </aside>
         </div>
-      </aside>
+      </div>
     </div>
   </div>
 
