@@ -1,0 +1,916 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>U-0 融合原型：亮底潮酷杂志 × 绝区零控件 × 卡夹挂袋</title>
+  <style>
+    :root {
+      --bg-a: #f4f5f8;
+      --bg-b: #e6e9f0;
+      --ink: #14161e;
+      --panel: #191c26;
+      --panel-2: #242938;
+      --acid: #d9f926;
+      --yellow: #ffdf2b;
+      --red: #ff335c;
+      --blue: #1890ff;
+      --green: #12c978;
+      --purple: #9254ff;
+      --muted: #68738d;
+      --num-font: 'Segoe UI', 'DIN Alternate', 'Arial Narrow', sans-serif;
+    }
+    * { box-sizing: border-box; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100vw; height: 100vh; overflow: hidden;
+      background:
+        radial-gradient(ellipse 65% 48% at 52% 28%, rgba(255, 255, 255, 0.95), transparent 70%),
+        radial-gradient(ellipse 45% 40% at 85% 75%, rgba(217, 249, 38, 0.14), transparent 72%),
+        linear-gradient(160deg, var(--bg-a) 0%, var(--bg-b) 100%);
+      color: var(--ink);
+      font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    }
+    /* 极淡杂志网点与舞台大字水印（去碧蓝冰晶感，建立潮酷摄影棚亮底） */
+    body::before {
+      content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background-image: radial-gradient(rgba(20, 22, 30, 0.055) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    .bg-watermark {
+      position: fixed; top: 14%; left: 50%; transform: translateX(-50%) rotate(-3deg);
+      font-size: clamp(64px, 9vw, 132px); font-weight: 900; letter-spacing: 0.08em;
+      color: rgba(20, 22, 30, 0.032); white-space: nowrap; pointer-events: none; z-index: 0;
+    }
+
+    .app {
+      position: relative; z-index: 1;
+      height: 100vh; width: 100vw;
+      display: grid;
+      grid-template-rows: 44px 32px auto minmax(0, 1fr) auto;
+      padding: 8px 22px 12px;
+      gap: 6px;
+    }
+
+    /* ===== 1. 杀戮尖塔式极简顶栏（高频直达 + 齿轮收纳） ===== */
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      background: rgba(255, 255, 255, 0.78); backdrop-filter: blur(10px);
+      border: 2px solid var(--ink); border-radius: 10px;
+      padding: 0 12px; box-shadow: 0 4px 14px rgba(20, 22, 30, 0.06);
+    }
+    .top-left, .top-right { display: flex; align-items: center; gap: 10px; }
+    .brand-tag {
+      background: var(--ink); color: var(--acid); font-weight: 900; font-size: 11.5px;
+      padding: 3px 10px; border-radius: 6px; letter-spacing: 0.05em;
+    }
+    .hud-chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 12.5px; font-weight: 900; padding: 3px 10px;
+      background: #fff; border: 1.5px solid rgba(20, 22, 30, 0.22); border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+    }
+    .hud-chip.gold { background: #fff9d6; border-color: #d8b200; }
+    .hud-chip.pts { background: #e8f4ff; border-color: #5ea8ff; }
+
+    .icon-btn {
+      height: 30px; padding: 0 10px; border-radius: 8px;
+      border: 1.5px solid var(--ink); background: #fff; color: var(--ink);
+      font-size: 12px; font-weight: 900; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 5px;
+      transition: transform 0.12s, background 0.12s;
+    }
+    .icon-btn:hover { transform: translateY(-1px); background: var(--acid); }
+
+    /* ===== 2. 遗物悬挂条（极简质感 + 就绪呼吸点） ===== */
+    .relic-bar { display: flex; align-items: center; justify-content: space-between; padding: 0 4px; }
+    .relic-row { display: flex; align-items: center; gap: 8px; }
+    .relic-chip {
+      position: relative; display: inline-flex; align-items: center; gap: 6px;
+      padding: 3px 10px; border-radius: 8px;
+      background: rgba(255, 255, 255, 0.85); border: 1.5px solid rgba(20, 22, 30, 0.2);
+      font-size: 12px; font-weight: 800; cursor: help; transition: transform 0.14s, border-color 0.14s;
+    }
+    .relic-chip:hover { transform: translateY(-2px); border-color: var(--ink); }
+    .relic-dot {
+      width: 7px; height: 7px; border-radius: 50%; background: var(--green);
+      box-shadow: 0 0 8px var(--green); animation: pulseDot 1.8s infinite;
+    }
+    @keyframes pulseDot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.8); } }
+    .relic-chip.is-triggered { animation: relicPop 0.45s ease; border-color: var(--red); }
+    @keyframes relicPop { 0% { transform: scale(1); } 45% { transform: scale(1.16); background: var(--acid); } 100% { transform: scale(1); } }
+    .relic-chip .tip {
+      display: none; position: absolute; top: 120%; left: 0; width: 220px; z-index: 90;
+      background: var(--panel); color: #fff; border: 2px solid #000; border-radius: 8px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.22); padding: 8px 10px; font-size: 11.5px; line-height: 1.4;
+    }
+    .relic-chip:hover .tip { display: block; }
+
+    /* ===== 3. 顶部遇敌区：绝区零胶囊进度条（白条预增） + 敌方信息卡 ===== */
+    .encounter-strip {
+      display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 16px;
+      width: min(980px, calc(100% - 90px)); justify-self: center; align-items: center;
+    }
+    .zzz-meter-wrap { display: flex; flex-direction: column; gap: 5px; }
+    .zzz-meter-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .beat-pill {
+      background: var(--ink); color: var(--acid); font-size: 11px; font-weight: 900;
+      padding: 2px 10px; border-radius: 999px; letter-spacing: 0.06em;
+    }
+    .pts-badge {
+      display: inline-flex; align-items: baseline; gap: 6px;
+      background: var(--ink); color: var(--yellow);
+      padding: 2px 14px; border-radius: 8px; transform: skewX(-10deg);
+      box-shadow: 3px 3px 0 rgba(20, 22, 30, 0.18);
+      font-family: var(--num-font); font-variant-numeric: tabular-nums;
+    }
+    .pts-badge > * { transform: skewX(10deg); }
+    .pts-badge small { font-size: 10px; font-weight: 900; color: var(--acid); }
+    .pts-badge strong { font-size: 20px; font-weight: 900; letter-spacing: 0.02em; }
+
+    /* 绝区零黑框胶囊槽 + 白条预增层 + 霓虹主进度条 */
+    .zzz-bar-bezel {
+      height: 22px; background: #14161e; border: 3.5px solid #14161e;
+      border-radius: 999px; position: relative; overflow: hidden;
+      box-shadow: 0 4px 12px rgba(20, 22, 30, 0.16);
+    }
+    .zzz-bar-preview {
+      position: absolute; inset: 0 auto 0 0; width: 0%;
+      background: rgba(255, 255, 255, 0.92);
+      border-radius: 999px; transition: width 0.35s cubic-bezier(.22, 1, .36, 1);
+      z-index: 1;
+    }
+    .zzz-bar-fill {
+      position: absolute; inset: 0 auto 0 0; width: 0%;
+      background: linear-gradient(90deg, #16cf7b 0%, #b8f200 60%, #ffdf2b 100%);
+      border-radius: 999px; transition: width 0.45s cubic-bezier(.22, 1, .36, 1);
+      z-index: 2; box-shadow: 0 0 12px rgba(184, 242, 0, 0.5);
+    }
+    .zzz-bar-ticks {
+      position: absolute; inset: 0; z-index: 3; pointer-events: none;
+      background: repeating-linear-gradient(90deg, transparent, transparent 24%, rgba(20,22,30,0.22) 24%, rgba(20,22,30,0.22) 25%);
+    }
+
+    /* 紧凑敌方卡（深色硬件风对比亮底） */
+    .enemy-pill-card {
+      position: relative; background: var(--panel); color: #fff;
+      border: 2.5px solid #000; border-radius: 12px; padding: 7px 12px;
+      box-shadow: 0 6px 16px rgba(20, 22, 30, 0.15); cursor: help;
+    }
+    .ep-top { display: flex; justify-content: space-between; align-items: center; }
+    .ep-name { font-size: 13.5px; font-weight: 900; }
+    .ep-tier {
+      font-size: 9.5px; font-weight: 900; padding: 1px 7px; border-radius: 999px;
+      background: var(--red); color: #fff;
+    }
+    .ep-trait {
+      margin-top: 3px; font-size: 11px; font-weight: 700; color: var(--acid);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .enemy-pill-card .ep-tip {
+      display: none; position: absolute; top: 110%; right: 0; width: 270px; z-index: 95;
+      background: var(--panel); color: #fff; border: 2px solid var(--acid); border-radius: 10px;
+      padding: 9px 11px; font-size: 11.5px; line-height: 1.45; box-shadow: 0 10px 24px rgba(0,0,0,0.3);
+    }
+    .enemy-pill-card:hover .ep-tip { display: block; }
+
+    /* ===== 4. 中段主舞台：左卡夹挂袋(214) · 中拱形舞台(1fr) · 右触发翼(168) ===== */
+    .mid-stage-grid {
+      display: grid;
+      grid-template-columns: 214px minmax(0, 1fr) 168px;
+      gap: 18px; min-height: 0; min-width: 0; align-items: center;
+    }
+
+    /* 左侧：图 2 卡夹挂袋式后台（栈顶突出 + 图 1 侧边彩色耳标） */
+    .cassette-rack {
+      align-self: stretch; max-height: 368px; margin: auto 0;
+      background: var(--panel); border: 2.5px solid #000; border-radius: 14px;
+      padding: 10px 10px 12px; display: flex; flex-direction: column; gap: 8px;
+      box-shadow: 0 10px 24px rgba(20, 22, 30, 0.16);
+      position: relative;
+    }
+    .rack-head { display: flex; justify-content: space-between; align-items: center; color: #fff; }
+    .rack-title { font-size: 12px; font-weight: 900; letter-spacing: 0.08em; color: #cbd5e1; }
+    .rack-cap {
+      font-size: 11px; font-weight: 900; padding: 1px 8px; border-radius: 999px;
+      background: var(--blue); color: #fff; font-variant-numeric: tabular-nums;
+    }
+    .rack-cap.full { background: var(--red); }
+
+    .pocket-stack {
+      flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px;
+      min-height: 0; padding-top: 8px;
+    }
+    .pocket-slot {
+      position: relative; height: 42px; border-radius: 8px;
+      transition: transform 0.2s cubic-bezier(.22, 1, .36, 1), box-shadow 0.2s;
+    }
+    .pocket-slot.is-empty {
+      border: 1.5px dashed rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.03);
+    }
+    .pocket-slot.is-enter-hint {
+      border-color: var(--acid); background: rgba(217, 249, 38, 0.16);
+      box-shadow: 0 0 12px rgba(217, 249, 38, 0.35);
+    }
+    /* 实体插卡 + 栈顶明显抽出一半突出 + 侧边彩色耳标 */
+    .pocket-card {
+      position: relative; width: 100%; height: 100%;
+      background: #f8f9fc; color: var(--ink); border: 2px solid #000; border-radius: 8px;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 8px 0 10px; cursor: help;
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
+      transition: transform 0.2s cubic-bezier(.22, 1, .36, 1), box-shadow 0.2s;
+    }
+    /* 栈顶天然略微抽出突出（图 2 核心物理直觉） */
+    .pocket-slot.is-top .pocket-card {
+      transform: translate(6px, -6px) rotate(-1.2deg);
+      box-shadow: -4px 6px 0 rgba(0, 0, 0, 0.5), 0 0 0 2px var(--acid);
+    }
+    .pocket-slot.is-lib-target .pocket-card {
+      transform: translate(14px, -11px) rotate(-2deg) scale(1.03);
+      background: #fff8c9;
+      box-shadow: -4px 8px 0 #000, 0 0 0 2.5px var(--red);
+    }
+    .pocket-slot.is-bs-performing .pocket-card {
+      transform: translate(16px, -6px) scale(1.06);
+      box-shadow: 0 0 0 3px var(--acid), 0 0 18px var(--acid);
+    }
+    .pocket-stripe {
+      position: absolute; left: 0; top: 0; bottom: 0; width: 6px; border-radius: 6px 0 0 6px;
+    }
+    .c-prism .pocket-stripe { background: linear-gradient(180deg, var(--red), var(--yellow), var(--blue)); }
+    .c-green .pocket-stripe { background: var(--green); }
+    .c-purple .pocket-stripe { background: var(--purple); }
+    .c-yellow .pocket-stripe { background: var(--yellow); }
+    .c-blue .pocket-stripe { background: var(--blue); }
+    .c-white .pocket-stripe { background: #94a3b8; }
+
+    .pocket-name { font-size: 12px; font-weight: 900; padding-left: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    /* 图 1 侧边彩色小耳标 */
+    .pocket-ear {
+      position: relative; right: -12px;
+      font-size: 9.5px; font-weight: 900; padding: 2px 7px; border-radius: 5px;
+      border: 1.5px solid #000; background: var(--ink); color: #fff; flex-shrink: 0;
+      box-shadow: 2px 2px 0 rgba(0,0,0,0.35);
+    }
+    .c-prism .pocket-ear { background: var(--red); }
+    .c-green .pocket-ear { background: var(--green); color: #000; }
+    .c-purple .pocket-ear { background: var(--purple); }
+    .c-yellow .pocket-ear { background: var(--yellow); color: #000; }
+    .c-blue .pocket-ear { background: var(--blue); }
+
+    /* 中央舞台：算分胶囊 + 5 张拱形高低差专辑封面卡 */
+    .stage-center {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 20px; min-width: 0; min-height: 0;
+    }
+    .formula-capsule {
+      display: inline-flex; align-items: center; gap: 10px;
+      background: var(--panel); color: #fff; border: 2.5px solid #000;
+      border-radius: 999px; padding: 5px 16px;
+      box-shadow: 0 6px 18px rgba(20, 22, 30, 0.14);
+      font-family: var(--num-font); font-variant-numeric: tabular-nums;
+      transition: transform 0.18s;
+    }
+    .formula-capsule.is-pulse { transform: scale(1.08); }
+    .fc-pill {
+      display: inline-flex; align-items: baseline; gap: 5px;
+      padding: 3px 11px; border-radius: 999px; font-weight: 900;
+    }
+    .fc-pill small { font-size: 10px; opacity: 0.9; }
+    .fc-pill strong { font-size: 20px; line-height: 1; }
+    .fc-pill.base { background: var(--red); }
+    .fc-pill.mult { background: var(--blue); position: relative; cursor: help; }
+    .fc-pill.mult .mult-tip {
+      display: none; position: absolute; top: 125%; left: 50%; transform: translateX(-50%);
+      white-space: nowrap; background: #000; color: var(--acid); border-radius: 6px;
+      padding: 3px 8px; font-size: 11px; z-index: 60;
+    }
+    .fc-pill.mult:hover .mult-tip { display: block; }
+    .fc-op { font-size: 16px; font-weight: 900; color: var(--acid); }
+    .fc-total {
+      display: inline-flex; align-items: baseline; gap: 5px;
+      background: var(--acid); color: var(--ink); padding: 3px 13px; border-radius: 999px;
+      font-weight: 900;
+    }
+    .fc-total strong { font-size: 22px; line-height: 1; }
+
+    /* 5 张角色卡：图 2 拱形高低差 + 图 6 绝区零专辑封面风 */
+    .members-arch {
+      display: grid; grid-template-columns: repeat(5, minmax(108px, 142px));
+      gap: 14px; justify-content: center; align-items: end; padding-top: 12px;
+    }
+    .member-col {
+      position: relative; display: flex; flex-direction: column; align-items: center;
+      transition: transform 0.2s cubic-bezier(.22, 1, .36, 1);
+    }
+    /* 站位拱形高低差（无文字也能直觉认出 C 位核心） */
+    .member-col[data-slot="0"], .member-col[data-slot="4"] { transform: translateY(8px); }
+    .member-col[data-slot="1"], .member-col[data-slot="3"] { transform: translateY(-6px); }
+    .member-col[data-slot="2"] { transform: translateY(-20px); z-index: 4; }
+
+    /* 3号 C位背后的潮流杂志错位衬底 */
+    .member-col[data-slot="2"]::before {
+      content: ''; position: absolute; inset: -7px -6px 14px;
+      background: var(--acid); border: 2px solid #000; border-radius: 14px;
+      transform: rotate(-2.5deg); z-index: 0; pointer-events: none;
+    }
+
+    .album-card {
+      position: relative; z-index: 1; width: 100%; height: clamp(192px, 26vh, 236px);
+      background: #fff; border: 2.5px solid #000; border-radius: 12px; padding: 5px;
+      display: flex; flex-direction: column; cursor: grab;
+      box-shadow: 0 8px 18px rgba(20, 22, 30, 0.14);
+      transition: transform 0.16s, box-shadow 0.16s;
+    }
+    .album-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 14px 26px rgba(20, 22, 30, 0.22), 0 0 0 2px var(--m-color);
+    }
+    .album-card.is-spotlit {
+      transform: translateY(-14px) scale(1.06) !important;
+      box-shadow: 0 0 0 3px var(--acid), 0 16px 28px rgba(0, 0, 0, 0.28) !important;
+    }
+    .album-card.is-aim-valid { box-shadow: 0 0 0 3px var(--green), 0 8px 18px rgba(0,0,0,0.2); }
+    .album-card.is-aim-blocked { opacity: 0.42; filter: grayscale(0.75); }
+
+    .ac-art {
+      position: relative; flex: 1; border-radius: 7px; overflow: hidden;
+      background: linear-gradient(155deg, var(--m-color), color-mix(in srgb, var(--m-color) 62%, #111));
+      display: flex; align-items: flex-end; justify-content: center;
+    }
+    /* 绝区零专辑封面：背后巨大英文名 */
+    .ac-bg-type {
+      position: absolute; top: 8px; left: -4px; right: -4px;
+      font-size: 28px; font-weight: 900; line-height: 0.88; letter-spacing: -0.02em;
+      color: rgba(255, 255, 255, 0.34); text-align: center; pointer-events: none;
+      word-break: break-all;
+    }
+    .ac-portrait { width: 84%; height: 86%; position: relative; z-index: 1; }
+
+    /* 左上：吉他拨片形状费用档位（1-5 块） */
+    .ac-pick-cost {
+      position: absolute; top: 5px; left: 5px; z-index: 3;
+      width: 22px; height: 24px; background: var(--panel); color: var(--acid);
+      border: 1.5px solid #fff; border-radius: 50% 50% 50% 50% / 35% 35% 65% 65%;
+      display: grid; place-items: center; font-size: 11px; font-weight: 900;
+    }
+    /* 右上：等级星标 + 锁位标志 */
+    .ac-top-right {
+      position: absolute; top: 5px; right: 5px; z-index: 3;
+      display: flex; flex-direction: column; align-items: flex-end; gap: 3px;
+    }
+    .ac-stars {
+      background: rgba(20, 22, 30, 0.78); color: var(--yellow);
+      padding: 1px 5px; border-radius: 999px; font-size: 9px; letter-spacing: 1px;
+    }
+    .ac-lock {
+      background: var(--red); color: #fff; font-size: 10px;
+      width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center;
+      border: 1.5px solid #fff;
+    }
+
+    /* 杂志底条：角色名 + 能力分胶囊 */
+    .ac-footer {
+      height: 36px; margin-top: 4px; padding: 0 5px;
+      background: var(--panel); color: #fff; border-radius: 6px;
+      display: flex; align-items: center; justify-content: space-between; gap: 4px;
+    }
+    .ac-name { font-size: 12px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ac-score {
+      font-family: var(--num-font); font-variant-numeric: tabular-nums;
+      font-size: 17px; font-weight: 900; line-height: 1;
+      background: var(--acid); color: var(--ink); padding: 2px 6px; border-radius: 5px;
+      flex-shrink: 0;
+    }
+    .ac-score.is-compact { font-size: 14px; }
+
+    /* 悬停出现的换位小箭头（平时完全隐藏，不添文字） */
+    .arch-swap-bar {
+      display: flex; gap: 8px; margin-top: 6px; height: 20px; opacity: 0; transition: opacity 0.14s;
+    }
+    .member-col:hover .arch-swap-bar { opacity: 1; }
+    .swap-mini {
+      width: 24px; height: 20px; border-radius: 6px; border: 1.5px solid #000;
+      background: #fff; color: var(--ink); font-size: 10px; font-weight: 900; cursor: pointer;
+    }
+    .swap-mini:hover:not(:disabled) { background: var(--acid); }
+    .swap-mini:disabled { opacity: 0.25; cursor: not-allowed; }
+
+    /* 角色悬停技能浮窗 */
+    .skill-popover {
+      display: none; position: absolute; bottom: 104%; left: 50%; transform: translateX(-50%);
+      width: 200px; z-index: 80; background: var(--panel); color: #fff;
+      border: 2px solid var(--acid); border-radius: 10px; padding: 8px 10px;
+      font-size: 11px; line-height: 1.4; box-shadow: 0 10px 24px rgba(0,0,0,0.28);
+      pointer-events: none;
+    }
+    .member-col:hover .skill-popover { display: block; }
+
+    .member-pop {
+      position: absolute; top: -12px; right: 6px; z-index: 15;
+      background: var(--red); color: #fff; font-size: 13px; font-weight: 900;
+      padding: 2px 8px; border-radius: 999px; border: 2px solid #000;
+      opacity: 0; transform: translateY(6px); transition: all 0.2s; pointer-events: none;
+    }
+    .member-pop.show { opacity: 1; transform: translateY(0); }
+
+    /* 右翼：LIVE! 演奏主按钮 */
+    .right-wing { display: flex; flex-direction: column; align-items: stretch; justify-content: center; padding-top: 30px; }
+    .btn-live {
+      height: 74px; border: 3px solid #000; border-radius: 14px;
+      background: var(--acid); color: var(--ink);
+      font-size: 22px; font-weight: 900; letter-spacing: 0.04em;
+      box-shadow: 5px 5px 0 var(--ink); transform: skewX(-6deg); cursor: pointer;
+      transition: transform 0.12s, background 0.12s;
+    }
+    .btn-live:hover { transform: skewX(-6deg) translate(-2px, -3px); background: var(--yellow); }
+    .btn-live:active { transform: skewX(-6deg) translate(2px, 2px); box-shadow: 2px 2px 0 var(--ink); }
+
+    /* ===== 5. 底部手牌（极简 5 要素，去一切文字角标） + 胶带贴纸牌堆 ===== */
+    .bottom-dock {
+      display: grid; grid-template-columns: 214px minmax(0, 1fr) 168px;
+      gap: 18px; align-items: end; min-height: 0;
+    }
+    .pile-wing-left { display: flex; justify-content: flex-start; padding-bottom: 6px; }
+    .pile-wing-right { display: flex; justify-content: flex-end; gap: 8px; padding-bottom: 6px; }
+
+    /* 图 2 撕裂胶带贴纸风牌堆角标 */
+    .tape-pile {
+      position: relative; background: #ece2c6; color: var(--ink);
+      border: 2px solid #000; padding: 6px 12px; min-width: 76px;
+      transform: rotate(-2deg); cursor: pointer; text-align: center;
+      box-shadow: 3px 3px 0 rgba(20,22,30,0.22); transition: transform 0.14s;
+    }
+    .tape-pile:hover { transform: rotate(0deg) translateY(-3px); background: var(--acid); }
+    .tape-pile span { display: block; font-size: 10px; font-weight: 900; letter-spacing: 0.05em; }
+    .tape-pile b { display: block; font-size: 18px; font-weight: 900; font-variant-numeric: tabular-nums; }
+
+    /* 极简 5 要素手牌：稀有度宝石 + 卡色 + 卡名 + 卡图 + 短正文 */
+    .hand-fan {
+      display: flex; align-items: flex-end; justify-content: center;
+      height: clamp(188px, 23vh, 212px); width: 100%; min-width: 0;
+    }
+    .play-card {
+      position: relative; width: 138px; height: clamp(180px, 22vh, 204px); flex: 0 0 auto;
+      background: #fff; color: var(--ink); border: 2.5px solid #000; border-radius: 12px;
+      display: flex; flex-direction: column; overflow: hidden; cursor: grab;
+      transform-origin: bottom center; box-shadow: 0 6px 14px rgba(20, 22, 30, 0.16);
+      /* 仅用 transform 过渡，杜绝改 margin 造成的满手牌悬停抖动 */
+      transition: transform 0.16s cubic-bezier(.2, .85, .25, 1), box-shadow 0.16s;
+    }
+    .play-card.has-glow { box-shadow: 0 0 0 2.5px var(--acid), 0 8px 18px rgba(217, 249, 38, 0.45); }
+    .play-card.has-glow::before {
+      content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 3;
+      background: linear-gradient(125deg, transparent 38%, rgba(255,255,255,0.65) 50%, transparent 62%);
+      background-size: 240% 240%; animation: shine 2.6s ease-in-out infinite;
+    }
+    @keyframes shine { 0%, 15% { background-position: 120% 120%; } 85%, 100% { background-position: -20% -20%; } }
+    .play-card.is-unplayable { filter: grayscale(0.8) brightness(0.8); cursor: not-allowed; }
+    .play-card:hover {
+      transform: translateY(-28px) rotate(0deg) scale(1.1) !important;
+      z-index: 65 !important;
+      box-shadow: 0 16px 28px rgba(20, 22, 30, 0.28), 0 0 0 3px var(--acid);
+    }
+
+    .pc-band {
+      height: 22px; padding: 0 8px; display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 2px solid #000; color: #fff; font-size: 11px; font-weight: 900;
+    }
+    .play-card.c-red { background: #fff5f7; }
+    .play-card.c-red .pc-band { background: var(--red); }
+    .play-card.c-blue { background: #f2f8ff; }
+    .play-card.c-blue .pc-band { background: var(--blue); }
+    .play-card.c-yellow { background: #fffdf0; }
+    .play-card.c-yellow .pc-band { background: var(--yellow); color: var(--ink); }
+
+    .rarity-gem {
+      width: 9px; height: 9px; transform: rotate(45deg); border: 1.5px solid #000; background: #fff;
+    }
+    .rarity-gem.uncommon { background: #4ee29b; }
+    .rarity-gem.rare { background: var(--acid); }
+
+    .pc-body { padding: 6px 8px; display: flex; flex-direction: column; gap: 5px; flex: 1; }
+    .pc-art {
+      height: 54px; border: 1.5px solid rgba(20,22,30,0.2); border-radius: 7px;
+      background: rgba(255, 255, 255, 0.85); display: flex; align-items: center; justify-content: center;
+    }
+    .pc-text { margin: 0; font-size: 11px; line-height: 1.35; font-weight: 700; color: #242938; }
+    .pc-text .num { font-weight: 900; color: var(--red); }
+
+    /* ===== 炉石式打牌居中悬停动画 + 音游判定 + 设置弹窗 ===== */
+    .play-flight-clone {
+      position: fixed; left: 50%; top: 46%; width: 156px; height: 226px;
+      transform: translate(-50%, -50%) scale(1.22); z-index: 120; pointer-events: none;
+      animation: playZoom 0.36s cubic-bezier(.2, 1.2, .4, 1) forwards;
+    }
+    @keyframes playZoom {
+      0% { transform: translate(-50%, 30%) scale(0.85); opacity: 0.9; }
+      55% { transform: translate(-50%, -50%) scale(1.26); opacity: 1; }
+      100% { transform: translate(-50%, -62%) scale(0.9); opacity: 0; }
+    }
+
+    .judge-banner {
+      position: fixed; top: 36%; left: 50%; transform: translate(-50%, -50%) scale(0.75) rotate(-5deg);
+      font-size: 48px; font-weight: 900; color: var(--acid);
+      text-shadow: 4px 4px 0 #000; -webkit-text-stroke: 2px #000;
+      opacity: 0; pointer-events: none; z-index: 130; transition: all 0.22s cubic-bezier(.2, 1.4, .4, 1);
+    }
+    .judge-banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1.08) rotate(-5deg); }
+
+    .modal-mask {
+      display: none; position: fixed; inset: 0; background: rgba(20, 22, 30, 0.48);
+      backdrop-filter: blur(4px); z-index: 150; place-items: center;
+    }
+    .modal-mask.open { display: grid; }
+    .settings-modal {
+      width: 340px; background: #fff; border: 3px solid #000; border-radius: 14px;
+      padding: 16px; box-shadow: 8px 8px 0 #000; display: flex; flex-direction: column; gap: 12px;
+    }
+    .sm-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 800; }
+    .sm-btn {
+      padding: 5px 10px; border: 2px solid #000; border-radius: 7px; background: #f1f3f7;
+      font-size: 12px; font-weight: 900; cursor: pointer;
+    }
+    .sm-btn.on { background: var(--acid); }
+
+    #proto-aim-svg { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 110; }
+    .proto-toast {
+      position: fixed; top: 56px; left: 50%; transform: translateX(-50%);
+      background: var(--panel); color: #fff; border: 2px solid var(--acid); border-radius: 999px;
+      padding: 5px 16px; font-size: 12.5px; font-weight: 900; z-index: 140; opacity: 0; transition: opacity 0.2s;
+      pointer-events: none;
+    }
+    .proto-toast.show { opacity: 1; }
+    .proto-toast.err { border-color: var(--red); color: #ffb4c4; }
+  </style>
+</head>
+<body>
+  <div class="bg-watermark">MYGO!!!!! // LIVE 04</div>
+  <div class="app">
+    <!-- 1. 杀戮尖塔式极简顶栏 -->
+    <header class="topbar">
+      <div class="top-left">
+        <span class="brand-tag">U-0 FUSION</span>
+        <span class="hud-chip">第一幕 · 4/10</span>
+        <span class="hud-chip gold">💰 145</span>
+        <span class="hud-chip pts">★ 2</span>
+      </div>
+      <div class="top-right">
+        <button class="icon-btn" id="btn-map">🗺 地图</button>
+        <button class="icon-btn" id="btn-deck">🃏 卡组 (16)</button>
+        <button class="icon-btn" id="btn-settings">⚙ 设置</button>
+      </div>
+    </header>
+
+    <!-- 2. 遗物条 -->
+    <div class="relic-bar">
+      <div class="relic-row">
+        <div class="relic-chip" id="relic-0"><span class="relic-dot"></span>🔌 备用拨片<div class="tip"><b>备用拨片</b><br/>战斗开始时生成 1 张「空白筹备」投入后台。</div></div>
+        <div class="relic-chip" id="relic-1"><span class="relic-dot"></span>🎭 神秘假面残片<div class="tip"><b>神秘假面残片</b><br/>解放后台状态牌时，抽 1 牌且倍率 +0.3。</div></div>
+        <div class="relic-chip" id="relic-2"><span class="relic-dot"></span>⚡ 超频功放<div class="tip"><b>超频功放</b><br/>每回合首次角色能力值乘算至少 ×2。</div></div>
+      </div>
+    </div>
+
+    <!-- 3. 绝区零胶囊目标进度条（白条预增） + 敌方卡 -->
+    <section class="encounter-strip">
+      <div class="zzz-meter-wrap">
+        <div class="zzz-meter-head">
+          <span class="beat-pill">BEAT 2 / 6</span>
+          <div class="pts-badge">
+            <small>PTS</small>
+            <strong id="score-prog">196 / 750</strong>
+          </div>
+        </div>
+        <div class="zzz-bar-bezel">
+          <div class="zzz-bar-preview" id="score-preview"></div>
+          <div class="zzz-bar-fill" id="score-fill"></div>
+          <div class="zzz-bar-ticks"></div>
+        </div>
+      </div>
+
+      <div class="enemy-pill-card">
+        <div class="ep-top">
+          <span class="ep-name">严苛的唱片星探</span>
+          <span class="ep-tier">ELITE</span>
+        </div>
+        <div class="ep-trait">⚡ 3 号位禁指红牌</div>
+        <div class="ep-tip"><b>偏见聚光灯</b><br/>3 号位角色无法被指定为红牌目标（可换位与正常结算）。</div>
+      </div>
+    </section>
+
+    <!-- 4. 中段主舞台：左卡夹挂袋 · 中拱形专辑角色卡 · 右演奏 -->
+    <main class="mid-stage-grid">
+      <aside class="cassette-rack">
+        <div class="rack-head">
+          <span class="rack-title">BACKSTAGE</span>
+          <span class="rack-cap" id="bs-cap">4 / 6</span>
+        </div>
+        <div class="pocket-stack" id="bs-list"></div>
+      </aside>
+
+      <section class="stage-center">
+        <div class="formula-capsule" id="scoreboard-bar">
+          <div class="fc-pill base"><small>基础</small><strong id="f-base">115</strong></div>
+          <span class="fc-op">×</span>
+          <div class="fc-pill mult">
+            <small>倍率</small><strong id="f-mult">2.10</strong>
+            <div class="mult-tip" id="f-mult-tip">基础 ×1.40 · 独立 ×1.50</div>
+          </div>
+          <span class="fc-op">=</span>
+          <div class="fc-total"><strong id="f-total">241</strong></div>
+        </div>
+
+        <div class="members-arch" id="members-stage"></div>
+      </section>
+
+      <aside class="right-wing">
+        <button class="btn-live" id="btn-perform">▶ LIVE!</button>
+      </aside>
+    </main>
+
+    <!-- 5. 底部极简手牌 + 胶带牌堆 -->
+    <footer class="bottom-dock">
+      <div class="pile-wing-left">
+        <button class="tape-pile"><span>DRAW</span><b>11</b></button>
+      </div>
+      <div class="hand-fan" id="hand-fan"></div>
+      <div class="pile-wing-right">
+        <button class="tape-pile"><span>DISCARD</span><b>4</b></button>
+        <button class="tape-pile"><span>EXHAUST</span><b>1</b></button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- 设置弹窗（收纳倍速/音效/原型测试开关） -->
+  <div class="modal-mask" id="settings-mask">
+    <div class="settings-modal">
+      <div class="sm-row"><span style="font-size:15px">⚙ 游戏设置 & 原型校验</span><button class="sm-btn" id="close-settings">✕</button></div>
+      <div class="sm-row"><span>演出倍速</span><div><button class="sm-btn on">1x</button> <button class="sm-btn">2x</button> <button class="sm-btn">极速</button></div></div>
+      <div class="sm-row"><span>手牌数量测试</span><button class="sm-btn" id="toggle-hand">当前：5张</button></div>
+      <div class="sm-row"><span>后台容量测试</span><button class="sm-btn" id="toggle-bs">当前：4/6</button></div>
+      <div class="sm-row"><span>大数字/科学计数法</span><button class="sm-btn" id="toggle-bignum">当前：普通</button></div>
+    </div>
+  </div>
+
+  <svg id="proto-aim-svg"></svg>
+  <div class="judge-banner" id="proto-judge">PERFECT!</div>
+  <div class="proto-toast" id="proto-toast"></div>
+
+  <script src="./proto-sim.js"></script>
+  <script>
+    const createProtoApp = window.createProtoApp;
+    let toastTimer = null;
+    let bigNumMode = 0; // 0: normal, 1: 12.5K, 2: 1.42e6
+
+    function formatBigNum(val) {
+      if (val >= 1_000_000) return val.toExponential(2).replace('+', '');
+      if (val >= 10_000) return `${(val / 1000).toFixed(1).replace(/\.0$/, '')}K`;
+      return String(val);
+    }
+
+    const app = createProtoApp({
+      render,
+      onToast(msg, isErr) {
+        const el = document.getElementById('proto-toast');
+        el.textContent = msg;
+        el.className = `proto-toast show ${isErr ? 'err' : ''}`;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
+      },
+    });
+
+    function portraitSvg(accent) {
+      return `<svg viewBox="0 0 100 120" class="ac-portrait">
+        <ellipse cx="50" cy="40" rx="18" ry="20" fill="rgba(255,255,255,0.88)" stroke="#000" stroke-width="2.5"/>
+        <path d="M22 120 C24 82 35 68 50 68 C65 68 76 82 78 120 Z" fill="rgba(20,22,30,0.86)" stroke="#000" stroke-width="2.5"/>
+        <circle cx="50" cy="88" r="10" fill="${accent}" stroke="#000" stroke-width="2"/>
+      </svg>`;
+    }
+
+    function cardArtSvg(card) {
+      if (card.color === 'red') return `<svg viewBox="0 0 64 44" width="40" height="32"><polygon points="34,4 16,24 29,24 24,40 48,18 34,18" fill="#ff335c" stroke="#000" stroke-width="2.2"/></svg>`;
+      if (card.color === 'blue') return `<svg viewBox="0 0 64 44" width="40" height="32"><rect x="14" y="8" width="20" height="26" rx="3" fill="#fff" stroke="#000" stroke-width="2.2"/><rect x="28" y="5" width="20" height="26" rx="3" fill="#1890ff" stroke="#000" stroke-width="2.2"/></svg>`;
+      return `<svg viewBox="0 0 64 44" width="40" height="32"><polygon points="32,3 38,16 52,18 42,27 45,40 32,33 19,40 22,27 12,18 26,16" fill="#ffdf2b" stroke="#000" stroke-width="2.2"/></svg>`;
+    }
+
+    function spawnPlayFlight(cardEl) {
+      const clone = cardEl.cloneNode(true);
+      clone.className = `play-card c-${cardEl.classList.contains('c-red') ? 'red' : cardEl.classList.contains('c-blue') ? 'blue' : 'yellow'} play-flight-clone`;
+      clone.style.marginLeft = '0';
+      document.body.appendChild(clone);
+      setTimeout(() => clone.remove(), 380);
+    }
+
+    function showJudge(text) {
+      const j = document.getElementById('proto-judge');
+      j.textContent = text;
+      j.classList.add('show');
+      setTimeout(() => j.classList.remove('show'), 460);
+    }
+
+    async function runPerform() {
+      if (app.state.performing) return;
+      app.state.performing = true;
+      const cards = [...document.querySelectorAll('.album-card')];
+      for (let i = 0; i < cards.length; i++) {
+        cards.forEach((c) => c.classList.remove('is-spotlit'));
+        cards[i].classList.add('is-spotlit');
+        const pop = cards[i].querySelector('.member-pop');
+        if (pop) { pop.textContent = `+${formatBigNum(app.state.members[i].score)}`; pop.classList.add('show'); }
+        await new Promise((r) => setTimeout(r, 180));
+      }
+      cards.forEach((c) => c.classList.remove('is-spotlit'));
+
+      const pockets = [...document.querySelectorAll('.pocket-slot.is-filled')];
+      for (let i = 0; i < Math.min(2, pockets.length); i++) {
+        pockets[i].classList.add('is-bs-performing');
+        await new Promise((r) => setTimeout(r, 180));
+        pockets[i].classList.remove('is-bs-performing');
+      }
+
+      document.getElementById('relic-2').classList.add('is-triggered');
+      setTimeout(() => document.getElementById('relic-2').classList.remove('is-triggered'), 500);
+
+      const f = app.getFormula();
+      app.state.totalScore = Math.min(app.state.targetScore, app.state.totalScore + f.projected);
+      document.getElementById('scoreboard-bar').classList.add('is-pulse');
+      showJudge(f.projected >= 220 ? 'ALL PERFECT!!' : 'PERFECT!');
+      await new Promise((r) => setTimeout(r, 520));
+      document.getElementById('scoreboard-bar').classList.remove('is-pulse');
+      app.state.performing = false;
+      render();
+    }
+
+    function render() {
+      const bs = app.activeBackstage();
+      const cap = document.getElementById('bs-cap');
+      cap.textContent = `${bs.length} / 6`;
+      cap.className = `rack-cap ${bs.length >= 6 ? 'full' : ''}`;
+
+      /* 6 格卡夹挂袋：上空下满，栈顶天然抽出一半突出 */
+      const bsList = document.getElementById('bs-list');
+      const emptyCount = 6 - bs.length;
+      const rows = [];
+      for (let row = 0; row < 6; row++) {
+        if (row < emptyCount) {
+          const isNext = row === emptyCount - 1;
+          rows.push(`<div class="pocket-slot is-empty ${isNext ? 'bs-slot-empty' : ''}"></div>`);
+        } else {
+          const idx = row - emptyCount;
+          const item = bs[idx];
+          rows.push(`
+            <div class="pocket-slot is-filled c-${item.color} ${idx === 0 ? 'is-top' : ''}" title="${item.desc}">
+              <div class="pocket-card">
+                <span class="pocket-stripe"></span>
+                <span class="pocket-name">${item.name}</span>
+                <span class="pocket-ear">${item.count ?? item.tag}</span>
+              </div>
+            </div>
+          `);
+        }
+      }
+      bsList.innerHTML = rows.join('');
+
+      /* 5 张拱形高低差专辑角色卡 */
+      const stage = document.getElementById('members-stage');
+      stage.innerHTML = app.state.members.map((m, idx) => {
+        const displayScore = bigNumMode === 1 ? m.score * 480 : bigNumMode === 2 ? m.score * 62000 : m.score;
+        const formatted = formatBigNum(displayScore);
+        const stars = '★'.repeat(m.lv) + '☆'.repeat(3 - m.lv);
+        return `
+          <div class="member-col" data-slot="${idx}">
+            <div class="skill-popover"><b>${m.name} · LV${m.lv}</b><br/>${m.passive}</div>
+            <div class="album-card" data-idx="${idx}" style="--m-color: ${m.color}">
+              <div class="member-pop"></div>
+              <div class="ac-art">
+                <div class="ac-bg-type">${m.enName || m.role}</div>
+                <span class="ac-pick-cost">${m.cost || 3}</span>
+                <div class="ac-top-right">
+                  <span class="ac-stars">${stars}</span>
+                  ${m.locked ? '<span class="ac-lock">🔒</span>' : ''}
+                </div>
+                ${portraitSvg(m.color)}
+              </div>
+              <div class="ac-footer">
+                <span class="ac-name">${m.name}</span>
+                <span class="ac-score ${formatted.length >= 4 ? 'is-compact' : ''}">${formatted}</span>
+              </div>
+            </div>
+            <div class="arch-swap-bar">
+              <button class="swap-mini" data-idx="${idx}" data-dir="-1" ${idx === 0 || m.locked ? 'disabled' : ''}>◀</button>
+              <button class="swap-mini" data-idx="${idx}" data-dir="1" ${idx === 4 || m.locked ? 'disabled' : ''}>▶</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      stage.querySelectorAll('.swap-mini').forEach((btn) => {
+        btn.onclick = (e) => { e.stopPropagation(); app.swapMember(Number(btn.dataset.idx), Number(btn.dataset.dir)); };
+      });
+
+      /* 极简 5 要素手牌：零多余角标 */
+      const hand = app.activeHand();
+      const fan = document.getElementById('hand-fan');
+      const n = hand.length;
+      const cardW = 138;
+      const maxW = Math.max(460, (fan.clientWidth || 720) - 16);
+      const overlap = n <= 1 ? 0 : n * cardW > maxW ? -Math.ceil((n * cardW - maxW) / (n - 1)) : -8;
+      fan.innerHTML = hand.map((card, i) => {
+        const offset = i - (n - 1) / 2;
+        const rot = offset * (n > 6 ? 1.4 : 2.2);
+        const y = Math.abs(offset) * Math.abs(offset) * (n > 6 ? 0.8 : 1.4);
+        const check = app.isPlayable(card);
+        const gemCls = card.glow ? 'rare' : card.retain ? 'uncommon' : '';
+        const textHtml = card.text.replace(/([+×]\d+(?:\.\d+)?)/g, '<span class="num">$1</span>');
+        return `
+          <article class="play-card c-${card.color} ${card.glow ? 'has-glow' : ''} ${check.ok ? '' : 'is-unplayable'}"
+            data-uid="${card.uid}"
+            style="margin-left:${i === 0 ? 0 : overlap}px; transform: translateY(${y}px) rotate(${rot}deg); z-index:${10 + i};"
+            title="${check.ok ? '' : check.reason}">
+            <div class="pc-band">
+              <span>${card.name}</span>
+              <span class="rarity-gem ${gemCls}"></span>
+            </div>
+            <div class="pc-body">
+              <div class="pc-art">${cardArtSvg(card)}</div>
+              <p class="pc-text">${textHtml}</p>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      fan.querySelectorAll('.play-card').forEach((el) => {
+        const card = hand.find((c) => c.uid === el.dataset.uid);
+        el.addEventListener('pointerenter', () => {
+          const filled = [...document.querySelectorAll('.pocket-slot.is-filled')];
+          const nextEmpty = document.querySelector('.bs-slot-empty');
+          filled.forEach((s) => s.classList.remove('is-lib-target'));
+          nextEmpty?.classList.remove('is-enter-hint');
+          const lib = Math.min(card.libCount || 0, filled.length);
+          for (let i = 0; i < lib; i++) filled[i]?.classList.add('is-lib-target');
+          if (card.enterBs && (card.libCount > 0 || app.activeBackstage().length < 6)) nextEmpty?.classList.add('is-enter-hint');
+        });
+        el.addEventListener('pointerleave', () => {
+          document.querySelectorAll('.pocket-slot').forEach((s) => s.classList.remove('is-lib-target', 'is-enter-hint'));
+        });
+        el.addEventListener('pointerdown', () => {
+          const isRed = card.deltaType === 'add' || card.deltaType === 'mul';
+          const memberEls = [...document.querySelectorAll('.album-card')];
+          if (isRed) memberEls.forEach((m, i) => m.classList.add(i === 2 ? 'is-aim-blocked' : 'is-aim-valid'));
+          const onMove = (ev) => { if (isRed) app.showAimLine(el, ev.clientX, ev.clientY, true); };
+          const onUp = (ev) => {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+            app.clearAimLine();
+            memberEls.forEach((m) => m.classList.remove('is-aim-valid', 'is-aim-blocked'));
+            const hit = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.album-card');
+            if (isRed && hit) {
+              if (Number(hit.dataset.idx) !== 2) { spawnPlayFlight(el); showJudge('GREAT!'); }
+              app.playCardOn(card, Number(hit.dataset.idx));
+            } else if (!isRed && ev.clientY < fan.getBoundingClientRect().top) {
+              spawnPlayFlight(el);
+              showJudge('PERFECT!');
+              app.playCardOn(card);
+            }
+          };
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup', onUp);
+        });
+      });
+
+      /* 算分与白条预增进度条 */
+      const f = app.getFormula();
+      const multScale = bigNumMode === 1 ? 480 : bigNumMode === 2 ? 62000 : 1;
+      document.getElementById('f-base').textContent = formatBigNum(f.baseScore * multScale);
+      document.getElementById('f-mult').textContent = `×${(f.baseMult * f.indepMult).toFixed(2)}`;
+      document.getElementById('f-mult-tip').textContent = `基础 ×${f.baseMult.toFixed(2)} · 独立 ×${f.indepMult.toFixed(2)}`;
+      document.getElementById('f-total').textContent = formatBigNum(f.projected * multScale);
+
+      const curPct = Math.min(100, (app.state.totalScore / app.state.targetScore) * 100);
+      const prevPct = Math.min(100, ((app.state.totalScore + f.projected) / app.state.targetScore) * 100);
+      document.getElementById('score-fill').style.width = `${curPct}%`;
+      document.getElementById('score-preview').style.width = `${prevPct}%`;
+      document.getElementById('score-prog').textContent = `${formatBigNum(app.state.totalScore)} / ${formatBigNum(app.state.targetScore)}`;
+
+      document.getElementById('toggle-hand').textContent = app.state.denseHand ? '当前：10张' : '当前：5张';
+      document.getElementById('toggle-hand').classList.toggle('on', app.state.denseHand);
+      document.getElementById('toggle-bs').textContent = app.state.fullBackstage ? '当前：6/6' : '当前：4/6';
+      document.getElementById('toggle-bs').classList.toggle('on', app.state.fullBackstage);
+      const bnLabels = ['当前：普通', '当前：万级(K)', '当前：科学计数(e)'];
+      document.getElementById('toggle-bignum').textContent = bnLabels[bigNumMode];
+      document.getElementById('toggle-bignum').classList.toggle('on', bigNumMode > 0);
+    }
+
+    document.getElementById('btn-settings').onclick = () => document.getElementById('settings-mask').classList.add('open');
+    document.getElementById('close-settings').onclick = () => document.getElementById('settings-mask').classList.remove('open');
+    document.getElementById('btn-map').onclick = () => app.state.performing || document.getElementById('proto-toast') && (document.getElementById('proto-toast').textContent = '🗺 独立地图浮层（杀戮尖塔式）', document.getElementById('proto-toast').className = 'proto-toast show', setTimeout(() => document.getElementById('proto-toast').classList.remove('show'), 1400));
+    document.getElementById('btn-deck').onclick = () => app.state.performing || document.getElementById('proto-toast') && (document.getElementById('proto-toast').textContent = '🃏 独立卡组查看弹窗（16张）', document.getElementById('proto-toast').className = 'proto-toast show', setTimeout(() => document.getElementById('proto-toast').classList.remove('show'), 1400));
+    document.getElementById('toggle-hand').onclick = () => { app.state.denseHand = !app.state.denseHand; render(); };
+    document.getElementById('toggle-bs').onclick = () => { app.state.fullBackstage = !app.state.fullBackstage; render(); };
+    document.getElementById('toggle-bignum').onclick = () => { bigNumMode = (bigNumMode + 1) % 3; render(); };
+    document.getElementById('btn-perform').onclick = () => runPerform();
+    render();
+  </script>
+</body>
+</html>
