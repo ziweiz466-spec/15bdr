@@ -125,12 +125,14 @@ function renderBossBanner(map: RunMapState): string {
   `;
 }
 
-function renderLegendBar(map: RunMapState, selectableCount: number): string {
-  const guideText = !map.currentNodeId
-    ? `请从底部第 1 层的 ${selectableCount} 个起点中任选 1 个出发`
-    : selectableCount > 0
-      ? `请点击上方高亮的下一层节点继续巡演（可选 ${selectableCount} 个分支）`
-      : '本幕路线已到达终点！';
+function renderLegendBar(map: RunMapState, selectableCount: number, readOnly = false): string {
+  const guideText = readOnly
+    ? '当前巡演路线图总览（仅预览 · 按 ESC 或点击关闭返回）'
+    : !map.currentNodeId
+      ? `请从底部第 1 层的 ${selectableCount} 个起点中任选 1 个出发`
+      : selectableCount > 0
+        ? `请点击上方高亮的下一层节点继续巡演（可选 ${selectableCount} 个分支）`
+        : '本幕路线已到达终点！';
 
   const legendKinds: RunNodeKind[] = [
     'battle_easy',
@@ -261,14 +263,15 @@ export function renderActMapView(
   container: HTMLElement,
   map: RunMapState,
   onSelectNode: (nodeId: string) => void,
+  readOnly = false,
 ): void {
-  const selectableIds = getSelectableNodeIds(map);
+  const selectableIds = readOnly ? [] : getSelectableNodeIds(map);
   const selectableSet = new Set(selectableIds);
 
   container.innerHTML = `
     <div class="map-view" data-testid="act-map-view">
       ${renderBossBanner(map)}
-      ${renderLegendBar(map, selectableIds.length)}
+      ${renderLegendBar(map, selectableIds.length, readOnly)}
       <div class="map-canvas-scroll">
         <div class="map-board" style="aspect-ratio: ${BOARD_W} / ${BOARD_H};">
           ${renderFloorRuler()}
@@ -281,6 +284,7 @@ export function renderActMapView(
     </div>
   `;
 
+  if (readOnly) return;
   const clickableNodes = container.querySelectorAll<HTMLButtonElement>('.map-node.is-selectable');
   for (const btn of clickableNodes) {
     btn.addEventListener('click', () => {
@@ -290,4 +294,40 @@ export function renderActMapView(
       }
     });
   }
+}
+
+/** 局内任意节点打开只读路线图弹窗（杀戮尖塔式随时查看地图） */
+export function openMapViewerModal(hostRoot: HTMLElement, map: RunMapState): void {
+  hostRoot.querySelector('.map-viewer-overlay')?.remove();
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay map-viewer-overlay';
+  overlay.dataset.testid = 'map-viewer-modal';
+
+  const close = () => {
+    window.removeEventListener('keydown', onKeyDown);
+    overlay.remove();
+  };
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') close();
+  };
+
+  overlay.innerHTML = `
+    <div class="modal-card wide" role="dialog" aria-modal="true" aria-label="巡演路线图">
+      <div class="modal-head">
+        <h3>🗺 第 ${map.act} 幕 · 巡演路线图</h3>
+        <button type="button" class="shell-btn shell-btn-ghost" id="btn-close-map-modal">关闭</button>
+      </div>
+      <div id="map-modal-body"></div>
+    </div>
+  `;
+
+  const body = overlay.querySelector<HTMLElement>('#map-modal-body');
+  if (body) renderActMapView(body, map, () => {}, true);
+
+  overlay.querySelector('#btn-close-map-modal')?.addEventListener('click', close);
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) close();
+  });
+  window.addEventListener('keydown', onKeyDown);
+  hostRoot.appendChild(overlay);
 }

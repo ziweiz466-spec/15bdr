@@ -1,160 +1,210 @@
-/* 后台 6 格双端堆栈样式 */
+/* 黑塑卡夹挂袋后台（P2-3a：栈顶突出 + 侧耳标 + 无废话图例） */
 
-.backstage-column {
-  background: var(--panel);
-  border: 1px solid var(--border);
+.cassette-rack {
+  margin: auto 0;
+  width: 100%;
+  background: linear-gradient(180deg, #222632 0%, #141720 100%);
+  border: 2.5px solid #000;
   border-radius: 12px;
-  padding: 11px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-
-.panel-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 6px;
-}
-
-.panel-header h3 { margin: 0; font-size: 14px; }
-.panel-sub { font-size: 11px; color: var(--muted); }
-
-.cap-pill {
-  font-size: 12px;
-  font-weight: 700;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: rgba(75, 163, 247, 0.16);
-  border: 1px solid rgba(75, 163, 247, 0.4);
-}
-
-.cap-pill.is-full {
-  background: rgba(255, 107, 107, 0.2);
-  border-color: var(--danger);
-  color: #ffb1b1;
-}
-
-.bs-direction-hint {
-  font-size: 10px;
-  color: var(--muted);
-  text-align: center;
-  letter-spacing: 0.03em;
-}
-
-.bs-stack {
+  padding: 10px 10px 12px;
   display: flex;
   flex-direction: column;
   gap: 6px;
-  flex: 1;
-}
-
-.bs-slot {
+  box-shadow: 0 12px 26px rgba(20, 22, 30, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.14);
   position: relative;
-  border-radius: 8px;
-  padding: 7px 9px;
-  border: 1px solid var(--border);
-  background: rgba(12, 16, 24, 0.55);
-  min-height: 40px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
 }
 
-.bs-slot.is-empty {
-  border-style: dashed;
-  opacity: 0.6;
-  flex-direction: row;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.bs-slot-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-}
-
-.bs-idx { font-size: 10px; color: var(--muted); min-width: 38px; }
-.bs-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-.bs-tag {
-  font-size: 10px;
-  padding: 1px 6px;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.08);
-}
-
-.bs-tag.tag-support { color: #ffd97d; background: rgba(240, 190, 89, 0.18); }
-.bs-tag.tag-perform { color: #9ad1ff; background: rgba(75, 163, 247, 0.2); }
-.bs-tag.tag-status { color: #a7f08e; background: rgba(143, 209, 117, 0.2); }
-
-.bs-slot.is-filled.color-red {
-  background: linear-gradient(90deg, rgba(168, 44, 58, 0.36) 0%, rgba(44, 20, 28, 0.88) 100%);
-  border-color: rgba(232, 93, 104, 0.48);
-  border-left: 3px solid var(--red);
-}
-.bs-slot.is-filled.color-blue {
-  background: linear-gradient(90deg, rgba(42, 104, 182, 0.36) 0%, rgba(20, 32, 54, 0.88) 100%);
-  border-color: rgba(75, 163, 247, 0.48);
-  border-left: 3px solid var(--blue);
-}
-.bs-slot.is-filled.color-yellow {
-  background: linear-gradient(90deg, rgba(176, 126, 32, 0.34) 0%, rgba(44, 34, 18, 0.88) 100%);
-  border-color: rgba(240, 190, 89, 0.48);
-  border-left: 3px solid var(--yellow);
-}
-.bs-slot.is-filled.color-status,
-.bs-slot.is-filled.color-green {
-  background: linear-gradient(90deg, rgba(72, 142, 64, 0.34) 0%, rgba(22, 40, 24, 0.88) 100%);
-  border-color: rgba(143, 209, 117, 0.48);
-  border-left: 3px solid var(--status);
-}
-.bs-slot.is-filled.color-purple {
-  background: linear-gradient(90deg, rgba(139, 92, 246, 0.34) 0%, rgba(36, 22, 52, 0.88) 100%);
-  border-color: rgba(167, 139, 250, 0.5);
-  border-left: 3px solid #a78bfa;
-}
-
-.bs-slot.has-condition-glow {
-  overflow: hidden;
-  box-shadow: 0 0 12px rgba(240, 190, 89, 0.25);
-}
-.bs-slot.has-condition-glow::before {
+.cassette-rack::before {
   content: '';
   position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  z-index: 1;
-  background-image: linear-gradient(
-    125deg,
-    transparent 42%,
-    rgba(255, 232, 154, 0.16) 47%,
-    rgba(255, 248, 214, 0.34) 50%,
-    rgba(255, 232, 154, 0.16) 53%,
-    transparent 58%
-  );
-  background-repeat: no-repeat;
-  background-size: 320% 320%;
-  background-position: 100% 100%;
-  animation: dora-sweep 3.4s cubic-bezier(0.35, 0, 0.25, 1) infinite;
-}
-.bs-slot-row {
-  position: relative;
-  z-index: 2;
+  top: -8px;
+  left: 32px;
+  right: 32px;
+  height: 8px;
+  border: 2px solid #000;
+  border-bottom: none;
+  border-radius: 6px 6px 0 0;
+  background: linear-gradient(180deg, #94a3b8, #475569);
 }
 
-.bs-slot.is-evict-warning {
-  border-color: var(--danger);
-  box-shadow: 0 0 0 2px rgba(255, 107, 107, 0.35);
-  background: rgba(255, 107, 107, 0.14);
+.rack-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #fff;
 }
 
-.bs-evict-banner {
-  margin-top: 3px;
+.rack-title {
   font-size: 11px;
-  font-weight: 700;
-  color: #ffb0b0;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  color: #94a3b8;
 }
+
+.rack-cap {
+  font-size: 11px;
+  font-weight: 900;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #1890ff;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+.rack-cap.full {
+  background: #ff335c;
+}
+
+.pocket-stack {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding-top: 10px;
+}
+
+.pocket-slot {
+  position: relative;
+  height: 46px;
+  margin-top: -4px;
+}
+
+.pocket-slot.is-empty { z-index: 1; }
+.pocket-slot.is-filled { z-index: 3; }
+.pocket-slot.is-top { z-index: 4; }
+
+.pocket-card {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 2px;
+  height: 38px;
+  z-index: 1;
+  background: #f8f9fc;
+  color: #14161e;
+  border: 2px solid #000;
+  border-radius: 7px 7px 4px 4px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 4px 8px 0 10px;
+  cursor: help;
+  box-shadow: 0 -2px 6px rgba(0, 0, 0, 0.28);
+  transition: transform 0.2s cubic-bezier(.22, 1, .36, 1), box-shadow 0.2s, background 0.2s;
+}
+
+.pocket-lip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 22px;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(180deg, #2b3040 0%, #191c26 100%);
+  border: 2px solid #000;
+  border-top: 1.5px solid rgba(255, 255, 255, 0.2);
+  border-radius: 4px 4px 8px 8px;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.45);
+}
+
+.pocket-lip::after {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 30px;
+  height: 6px;
+  background: #141720;
+  border-radius: 0 0 6px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-top: none;
+}
+
+.pocket-slot.is-empty .pocket-lip {
+  background: rgba(25, 28, 38, 0.42);
+  border: 1.5px dashed rgba(255, 255, 255, 0.22);
+  box-shadow: none;
+}
+
+.pocket-slot.is-enter-hint .pocket-lip {
+  border-color: var(--acid, #d9f926);
+  border-style: solid;
+  box-shadow: 0 0 12px rgba(217, 249, 38, 0.52);
+}
+
+.pocket-slot.is-top .pocket-card {
+  transform: translateY(-10px) rotate(-1deg);
+  box-shadow: 0 -4px 10px rgba(0, 0, 0, 0.45), 0 0 0 2px var(--acid, #d9f926);
+}
+
+.pocket-slot.is-lib-target .pocket-card {
+  transform: translateY(-17px) rotate(-1.8deg) scale(1.03);
+  background: #fff8c9;
+  box-shadow: 0 -6px 14px rgba(0, 0, 0, 0.5), 0 0 0 2.5px #ff335c;
+}
+
+.pocket-slot.is-evict-warning .pocket-card {
+  transform: translateY(6px);
+  background: #ffe4e8;
+  box-shadow: 0 0 0 2.5px #ff335c;
+}
+
+.pocket-slot.is-performing-pop .pocket-card {
+  transform: translateY(-15px) scale(1.05);
+  box-shadow: 0 0 0 3px var(--acid, #d9f926), 0 0 18px var(--acid, #d9f926);
+}
+
+.pocket-slot.has-condition-glow .pocket-card {
+  box-shadow: 0 -2px 8px rgba(217, 249, 38, 0.35), 0 0 0 1.5px var(--acid, #d9f926);
+}
+
+.pocket-stripe {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  border-radius: 5px 0 0 3px;
+}
+
+.c-red .pocket-stripe { background: #ff335c; }
+.c-blue .pocket-stripe { background: #1890ff; }
+.c-yellow .pocket-stripe { background: #ffdf2b; }
+.c-green .pocket-stripe { background: #12c978; }
+.c-purple .pocket-stripe { background: #9254ff; }
+.c-black .pocket-stripe { background: #1e293b; }
+.c-gray .pocket-stripe { background: #64748b; }
+.c-white .pocket-stripe { background: #94a3b8; }
+.c-prism .pocket-stripe { background: linear-gradient(180deg, #ff335c, #ffdf2b, #1890ff); }
+
+.pocket-name {
+  font-size: 11.5px;
+  font-weight: 900;
+  padding-left: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pocket-ear {
+  position: relative;
+  right: -12px;
+  font-size: 9px;
+  font-weight: 900;
+  padding: 2px 7px;
+  border-radius: 5px;
+  border: 1.5px solid #000;
+  background: #14161e;
+  color: #fff;
+  flex-shrink: 0;
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.35);
+}
+
+.c-red .pocket-ear { background: #ff335c; }
+.c-blue .pocket-ear { background: #1890ff; }
+.c-yellow .pocket-ear { background: #ffdf2b; color: #000; }
+.c-green .pocket-ear { background: #12c978; color: #000; }
+.c-purple .pocket-ear { background: #9254ff; }
+.c-prism .pocket-ear { background: #ff335c; }
+.c-white .pocket-ear { background: #e2e8f0; color: #000; }

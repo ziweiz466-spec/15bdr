@@ -1,4 +1,6 @@
 import './ui/styles.css';
+import './ui/battle-theme.css';
+import './ui/battle-panels.css';
 import './ui/shell.css';
 import './ui/run-hud.css';
 import './ui/depart.css';

@@ -20,6 +20,9 @@ export interface BattleRunConfig {
   onRunStateUpdated: () => void;
   onBattleWin: (turnsUsed: number, maxTurns: number, scoreEarned: number) => void;
   onBattleLose: (turnsUsed: number, scoreEarned: number) => void;
+  onOpenDeck?: () => void;
+  onOpenMap?: () => void;
+  onReturnTitle?: () => void;
 }
 
 function resolveRunBattleEnemy(run: RunController): EnemyDef {
@@ -50,6 +53,11 @@ export function mountRunBattleRoom(
   run: RunController,
   onRoomChange: (msg: string, clearRecovered?: boolean) => void,
   onRunStateUpdated: () => void,
+  uiCallbacks?: {
+    onOpenDeck?: () => void;
+    onOpenMap?: () => void;
+    onReturnTitle?: () => void;
+  },
 ): void {
   const s = run.state;
   const enemy = resolveRunBattleEnemy(run);
@@ -82,6 +90,9 @@ export function mountRunBattleRoom(
       enterDefeatSummary(run, { turnsUsed, scoreEarned });
       onRoomChange('演出遗憾退场，已进入战绩结算', true);
     },
+    onOpenDeck: uiCallbacks?.onOpenDeck,
+    onOpenMap: uiCallbacks?.onOpenMap,
+    onReturnTitle: uiCallbacks?.onReturnTitle,
   };
 
   new BattleApp(target, `${s.seed}-F${s.floor}`, s.devMode, runConfig);

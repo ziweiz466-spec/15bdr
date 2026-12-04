@@ -5,6 +5,7 @@ import { MultiStreamRng } from '../src/core/rng';
 import { pushToBackstage } from '../src/game/backstage';
 import { BattleSession, createCardInstance, MOMENTUM_STATUS_ID } from '../src/game/battle';
 import { getCardDisplayInfo, getProjectedPerformSummary, previewCardBackstageEviction } from '../src/game/card-preview';
+import { formatCompactNumber, formatMultiplier } from '../src/ui/num-format';
 
 describe('Interactive Choices & Dynamic Card Preview (V4.5)', () => {
   it('supports interactive pendingChoice flow for 创可贴 and 走后门', () => {
@@ -102,5 +103,17 @@ describe('Interactive Choices & Dynamic Card Preview (V4.5)', () => {
     expect(proj.performFlatBonus).toBe(35);
     expect(proj.baseMult).toBe(2.0);
     expect(proj.projectedTurnScore).toBe(156);
+  });
+
+  it('formats compact numbers and scientific notation per D-018 thresholds', () => {
+    expect(formatCompactNumber(0)).toBe('0');
+    expect(formatCompactNumber(9999)).toBe('9999');
+    expect(formatCompactNumber(10_000)).toBe('10K');
+    expect(formatCompactNumber(12_400)).toBe('12.4K');
+    expect(formatCompactNumber(999_900)).toBe('999.9K');
+    expect(formatCompactNumber(1_420_000)).toBe('1.42e6');
+    expect(formatMultiplier(1.5)).toBe('1.50');
+    expect(formatMultiplier(12_400)).toBe('12.4K');
+    expect(formatMultiplier(2_500_000)).toBe('2.50e6');
   });
 });

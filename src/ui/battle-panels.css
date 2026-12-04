@@ -1,0 +1,219 @@
+/* P2-3a 遇敌进度条、悬挂算分板、独立敌方框、右下 LIVE/牌堆、分步横幅与设置弹窗 */
+
+/* ===== 4. 顶部遇敌行：透底拉长进度条 + 悬挂算分板 + 靠右敌方框 ===== */
+.top-encounter-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 254px;
+  align-items: start;
+  gap: 10px;
+  flex: 0 0 auto;
+}
+
+.meter-and-formula {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding-top: 2px;
+}
+
+.zzz-meter-wrap { width: 100%; display: flex; flex-direction: column; gap: 5px; }
+.zzz-meter-head { display: flex; align-items: center; justify-content: space-between; padding-right: 4px; }
+
+.beat-pill {
+  background: var(--ink);
+  color: var(--acid);
+  font-size: 11px;
+  font-weight: 900;
+  padding: 2px 11px;
+  border-radius: 999px;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+}
+
+.pts-badge {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  background: var(--ink);
+  color: var(--b-yellow);
+  padding: 2px 14px;
+  border-radius: 8px;
+  transform: skewX(-10deg);
+  font-family: var(--num-font);
+  font-variant-numeric: tabular-nums;
+  box-shadow: 3px 3px 0 rgba(20, 22, 30, 0.16);
+}
+.pts-badge > * { transform: skewX(10deg); }
+.pts-badge small { font-size: 10px; font-weight: 900; color: var(--acid); }
+.pts-badge strong { font-size: 19px; font-weight: 900; }
+
+.zzz-bar-bezel {
+  height: 21px;
+  background: #14161e;
+  border: 3px solid #14161e;
+  border-radius: 999px;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgba(20, 22, 30, 0.16);
+}
+.zzz-bar-preview {
+  position: absolute; inset: 0 auto 0 0; width: 0%;
+  background: rgba(255, 255, 255, 0.9);
+  border-radius: 999px; transition: width 0.35s cubic-bezier(.22, 1, .36, 1); z-index: 1;
+}
+.zzz-bar-fill {
+  position: absolute; inset: 0 auto 0 0; width: 0%;
+  background: linear-gradient(90deg, #16cf7b 0%, #b8f200 60%, #ffdf2b 100%);
+  border-radius: 999px; transition: width 0.45s cubic-bezier(.22, 1, .36, 1); z-index: 2;
+}
+.zzz-bar-ticks {
+  position: absolute; inset: 0; z-index: 3; pointer-events: none;
+  background: repeating-linear-gradient(90deg, transparent, transparent 19.5%, rgba(20,22,30,0.28) 19.5%, rgba(20,22,30,0.28) 20%);
+}
+
+/* 悬挂大尺寸算分板 */
+.formula-hanging {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--panel-dark);
+  color: #fff;
+  border: 3px solid #000;
+  border-radius: 14px;
+  padding: 6px 18px;
+  transform: skewX(-6deg);
+  box-shadow: 5px 5px 0 rgba(20, 22, 30, 0.22);
+  font-family: var(--num-font);
+  font-variant-numeric: tabular-nums;
+  transition: transform 0.18s;
+}
+.formula-hanging > * { transform: skewX(6deg); }
+.formula-hanging.is-animating { transform: skewX(-6deg) scale(1.06); }
+
+.fc-pill {
+  display: inline-flex; align-items: baseline; gap: 6px;
+  padding: 4px 12px; border-radius: 9px; border: 2px solid #000; font-weight: 900; color: #fff;
+}
+.fc-pill small { font-size: 11px; opacity: 0.92; }
+.fc-pill strong { font-size: 24px; line-height: 1; }
+.fc-pill.base { background: var(--b-red); }
+.fc-pill.mult { background: var(--b-blue); position: relative; cursor: help; }
+.fc-pill.mult .mult-tip {
+  display: none; position: absolute; top: 126%; left: 50%; transform: translateX(-50%);
+  white-space: nowrap; background: #000; color: var(--acid);
+  border: 1.5px solid var(--acid); border-radius: 6px; padding: 3px 9px; font-size: 11px; z-index: 60;
+}
+.fc-pill.mult:hover .mult-tip { display: block; }
+.fc-op { font-size: 19px; font-weight: 900; color: var(--acid); }
+.fc-total {
+  display: inline-flex; align-items: baseline; background: var(--acid); color: var(--ink);
+  padding: 4px 15px; border-radius: 9px; border: 2px solid #000; font-weight: 900;
+}
+.fc-total strong { font-size: 26px; line-height: 1; }
+.fc-lock-chip {
+  font-size: 10.5px; font-weight: 900; background: var(--b-red); color: #fff;
+  padding: 2px 7px; border-radius: 999px; border: 1.5px solid #000;
+}
+.step-ticker-pill {
+  font-size: 11.5px; font-weight: 800; color: var(--ink);
+  background: rgba(255, 255, 255, 0.92); border: 1.5px solid var(--ink);
+  border-radius: 999px; padding: 2px 12px; box-shadow: 2px 2px 0 rgba(20,22,30,0.18);
+}
+
+/* 独立靠右敌方信息框 */
+.enemy-heavy-card {
+  position: relative; background: var(--panel-dark); color: #fff;
+  border: 2.5px solid #000; border-radius: 13px; padding: 8px 11px;
+  box-shadow: 0 10px 22px rgba(20, 22, 30, 0.18);
+  display: flex; flex-direction: column; gap: 6px; cursor: help;
+}
+.eh-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.eh-name { font-size: 13.5px; font-weight: 900; }
+.eh-tier {
+  font-size: 9.5px; font-weight: 900; padding: 1px 7px; border-radius: 999px;
+  background: var(--b-blue); color: #fff; border: 1px solid #000;
+}
+.eh-tier.tier-elite { background: var(--b-yellow); color: var(--ink); }
+.eh-tier.tier-boss { background: var(--b-red); color: #fff; }
+.eh-trait { font-size: 11px; font-weight: 800; color: var(--acid); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.eh-portrait-box {
+  height: 74px; border-radius: 8px; border: 2px solid #000;
+  background: radial-gradient(circle at 50% 45%, #343c52, #1b1f2b);
+  display: flex; align-items: center; justify-content: center; overflow: hidden;
+}
+.enemy-heavy-card .ep-tip {
+  display: none; position: absolute; top: 105%; right: 0; width: 262px; z-index: 95;
+  background: var(--panel-dark); color: #fff; border: 2px solid var(--acid);
+  border-radius: 10px; padding: 9px 11px; font-size: 11.5px; line-height: 1.45;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.32); pointer-events: none;
+}
+.enemy-heavy-card:hover .ep-tip { display: block; }
+
+/* ===== 5. 下半部中央舞台 + 右下 LIVE & 牌堆 ===== */
+.lower-stage-row {
+  flex: 1; min-height: 0;
+  display: grid; grid-template-columns: minmax(0, 1fr) 244px;
+  gap: 8px; align-items: stretch;
+}
+.center-stage-col {
+  position: relative;
+  display: flex; flex-direction: column; justify-content: space-between; align-items: center;
+  min-width: 0; min-height: 0;
+}
+
+.step-action-banner {
+  position: absolute; bottom: clamp(202px, 25vh, 232px); left: 50%; transform: translateX(-50%);
+  z-index: 70; display: inline-flex; align-items: center; gap: 10px;
+  background: var(--panel-dark); color: #fff; border: 2px solid var(--acid);
+  border-radius: 999px; padding: 5px 14px; font-size: 12px; font-weight: 800;
+  box-shadow: 0 8px 22px rgba(20, 22, 30, 0.28); white-space: nowrap;
+}
+.step-banner-btn {
+  padding: 2px 10px; border-radius: 999px; border: 1.5px solid #000;
+  background: var(--acid); color: var(--ink); font-size: 11px; font-weight: 900; cursor: pointer;
+}
+.step-banner-btn.cancel { background: #334155; color: #fff; border-color: #64748b; }
+
+.right-lower-col {
+  display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-end;
+  gap: 32px; padding-left: 12px;
+}
+.btn-live {
+  width: 100%; height: 90px; border: 3px solid #000; border-radius: 16px;
+  background: var(--acid); color: var(--ink);
+  font-size: 26px; font-weight: 900; letter-spacing: 0.05em;
+  box-shadow: 6px 6px 0 var(--ink); transform: skewX(-6deg); cursor: pointer;
+  transition: transform 0.12s, background 0.12s;
+}
+.btn-live:hover:not(:disabled) { transform: skewX(-6deg) translate(-2px, -3px); background: var(--b-yellow); }
+.btn-live:active:not(:disabled) { transform: skewX(-6deg) translate(2px, 2px); box-shadow: 2px 2px 0 var(--ink); }
+.btn-live:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.pile-row-right { display: flex; justify-content: flex-end; gap: 10px; }
+.tape-pile {
+  background: #ece2c6; color: var(--ink); border: 2.5px solid #000;
+  padding: 7px 14px; min-width: 86px; transform: rotate(-2deg); cursor: pointer; text-align: center;
+  box-shadow: 4px 4px 0 rgba(20, 22, 30, 0.25); transition: transform 0.14s, background 0.14s;
+}
+.tape-pile:hover { transform: rotate(0deg) translateY(-3px); background: var(--acid); }
+.tape-pile span { display: block; font-size: 10.5px; font-weight: 900; letter-spacing: 0.05em; }
+.tape-pile b { display: block; font-size: 20px; font-weight: 900; font-variant-numeric: tabular-nums; }
+
+.settings-modal {
+  width: min(390px, 100%); background: #fff; color: var(--ink);
+  border: 3px solid #000; border-radius: 14px; padding: 16px;
+  box-shadow: 8px 8px 0 #000; display: flex; flex-direction: column; gap: 12px;
+}
+.sm-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; font-weight: 800; }
+.sm-btn {
+  padding: 5px 10px; border: 2px solid #000; border-radius: 7px;
+  background: #f1f3f7; color: var(--ink); font-size: 12px; font-weight: 900; cursor: pointer;
+}
+.sm-btn.on { background: var(--acid); }
+.sm-btn.danger { background: #ffe4e8; color: #b91c1c; }
+.sm-select {
+  max-width: 190px; padding: 4px 8px; border: 2px solid #000; border-radius: 7px;
+  background: #fff; color: var(--ink); font-size: 12px; font-weight: 700;
+}

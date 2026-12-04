@@ -13,7 +13,7 @@ import { corruptPrimarySaveForDev } from './browser-storage';
 import { mountChestRoom } from './chest-view';
 import { renderDepartView, swapDepartSlots } from './depart-view';
 import { mountEventRoom } from './event-view';
-import { NODE_KIND_META, renderActMapView } from './map-view';
+import { NODE_KIND_META, openMapViewerModal, renderActMapView } from './map-view';
 import { mountRehearsalRoom } from './rehearsal-view';
 import { mountRewardRoom } from './reward-view';
 import { mountRunBattleRoom } from './run-battle-bridge';
@@ -97,24 +97,15 @@ export class AppShell {
   private enterSandbox(): void {
     this.screen = 'sandbox';
     const seed = this.options.seed ?? 'MYGO-PHASE1';
-    this.root.innerHTML = `
-      <div class="sandbox-wrapper">
-        <div class="sandbox-return-bar">
-          <span>Phase 1 战斗试玩场（独立沙盒，不影响局内自动存档）</span>
-          <button type="button" class="shell-btn shell-btn-ghost" id="btn-back-title">返回主界面</button>
-        </div>
-        <div id="battle-mount"></div>
-      </div>
-    `;
+    this.root.innerHTML = `<div id="battle-mount"></div>`;
     const mount = this.root.querySelector<HTMLElement>('#battle-mount');
     if (mount) {
-      new BattleApp(mount, seed, this.options.devMode);
+      new BattleApp(mount, seed, this.options.devMode, undefined, () => {
+        this.screen = 'title';
+        this.toastMsg = null;
+        this.render();
+      });
     }
-    this.root.querySelector('#btn-back-title')?.addEventListener('click', () => {
-      this.screen = 'title';
-      this.toastMsg = null;
-      this.render();
-    });
   }
 
   private render(): void {
@@ -198,12 +189,15 @@ export class AppShell {
     }
     const s = run.state;
 
-    this.root.innerHTML = `
-      <div class="run-shell">
-        <div id="run-hud-slot">${renderRunHudHtml(s)}</div>
-        ${this.renderRunBody(s)}
-      </div>
-    `;
+    const isBattle = s.phase === 'battle';
+    this.root.innerHTML = isBattle
+      ? `<div class="run-shell is-battle">${this.renderRunBody(s)}</div>`
+      : `
+        <div class="run-shell">
+          <div id="run-hud-slot">${renderRunHudHtml(s)}</div>
+          ${this.renderRunBody(s)}
+        </div>
+      `;
 
     const bindHud = () => {
       bindRunHudEvents(this.root, s, {
@@ -215,9 +209,12 @@ export class AppShell {
         onOpenDeck: () => {
           openDeckViewerModal(this.root, s.deckCardIds);
         },
+        onOpenMap: () => {
+          if (s.map) openMapViewerModal(this.root, s.map);
+        },
       });
     };
-    bindHud();
+    if (!isBattle) bindHud();
 
     const refreshHudOnly = () => {
       const slot = this.root.querySelector<HTMLElement>('#run-hud-slot');
@@ -270,7 +267,19 @@ export class AppShell {
 
     if (s.phase === 'battle') {
       const mount = this.root.querySelector<HTMLElement>('#run-battle-mount');
-      if (mount) mountRunBattleRoom(mount, run, onRoomChange, refreshHudOnly);
+      if (mount) {
+        mountRunBattleRoom(mount, run, onRoomChange, refreshHudOnly, {
+          onOpenDeck: () => openDeckViewerModal(this.root, s.deckCardIds),
+          onOpenMap: () => {
+            if (s.map) openMapViewerModal(this.root, s.map);
+          },
+          onReturnTitle: () => {
+            this.screen = 'title';
+            this.toastMsg = null;
+            this.render();
+          },
+        });
+      }
       return;
     }
     if (s.phase === 'reward' && getActiveReward(s)) {

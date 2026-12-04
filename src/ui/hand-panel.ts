@@ -1,5 +1,5 @@
 /**
- * 手牌区组件（支持 10 张上限、动态卡面、条件亮边、前置代价置灰、拖拽出牌与点击出牌）
+ * 极简 5 要素扇形手牌组件（P2-3a：卡色 / 卡名 / 稀有度宝石 / 卡图 / 短正文；去除全部边角教学贴纸）
  */
 import type { BattleState, CardInstance } from '../game/battle-types';
 import {
@@ -9,6 +9,7 @@ import {
   previewCardBackstageEviction,
 } from '../game/card-preview';
 import { canTargetMemberSlot } from '../game/enemy-traits';
+import { renderCardArtSvg } from './battle-art';
 import { buildCardTooltipData } from './glossary';
 import { escapeHtml, type TooltipController } from './tooltip';
 
@@ -17,6 +18,7 @@ export interface HandPanelCallbacks {
   onPlayCard: (cardUid: string, memberSlot?: number) => void;
   onInvalidPlay: (reason: string) => void;
   onPreviewEviction: (preview: EvictionPreview | null) => void;
+  onHoverCard: (card: CardInstance | null) => void;
   onDragStateChange: (card: CardInstance | null) => void;
   tooltip: TooltipController;
 }
@@ -25,21 +27,8 @@ export interface HandRenderOptions {
   selectedCardUid: string | null;
   activeStepCardUid?: string;
   activeStepText?: string;
-  stageDropEl: HTMLElement | null;
   membersContainerEl: HTMLElement | null;
 }
-
-const COLOR_LABEL: Record<string, string> = {
-  red: '红 · 角色',
-  blue: '蓝 · 调度',
-  yellow: '黄 · 倍率',
-  green: '绿 · 增益状态',
-  purple: '紫 · 负面状态',
-  black: '黑 · 诅咒',
-  gray: '灰 · 杂音',
-  white: '白 · 中立',
-  prism: '彩 · 全色',
-};
 
 function renderDynamicTokens(tokens: DynamicTextToken[]): string {
   return tokens
@@ -58,14 +47,28 @@ export function renderHandPanel(
   opts: HandRenderOptions,
   cb: HandPanelCallbacks,
 ): void {
+  const n = state.hand.length;
+  if (n === 0) {
+    container.innerHTML = '<div class="hand-empty">本回合手牌已打空，点击右侧【▶ LIVE!】开始演奏</div>';
+    return;
+  }
+
+  const cardW = 152;
+  const maxW = Math.max(460, (container.clientWidth || 760) - 24);
+  const overlap = n <= 1 ? 0 : n * cardW > maxW ? -Math.ceil((n * cardW - maxW) / (n - 1)) : -8;
+
   const cardsHtml = state.hand
-    .map((card) => {
+    .map((card, i) => {
       const info = getCardDisplayInfo(state, card);
       const isSelected = opts.selectedCardUid === card.uid;
       const isPop = opts.activeStepCardUid === card.uid;
+      const offset = i - (n - 1) / 2;
+      const rot = offset * (n > 6 ? 1.3 : 2.0);
+      const y = Math.abs(offset) * Math.abs(offset) * (n > 6 ? 0.65 : 1.25);
+
       const classes = [
-        'hand-card',
-        `color-${card.color}`,
+        'play-card',
+        `c-${card.color}`,
         info.playable ? 'is-playable' : 'is-unplayable',
         info.conditionActive ? 'has-condition-glow' : '',
         isSelected ? 'is-selected' : '',
@@ -74,39 +77,27 @@ export function renderHandPanel(
         .filter(Boolean)
         .join(' ');
 
-      const costClass = info.costBadgeTone ? ` is-${info.costBadgeTone}` : '';
-      const tags = [
-        info.costBadge ? `<span class="card-pill cost${costClass}">${escapeHtml(info.costBadge)}</span>` : '',
-        card.retain ? '<span class="card-pill retain">保留</span>' : '',
-        card.exhaust ? '<span class="card-pill exhaust">消耗</span>' : '',
-        card.backstageSupport ? '<span class="card-pill support">后台支援</span>' : '',
-        card.backstagePerform ? '<span class="card-pill perform">后台演出</span>' : '',
-      ]
-        .filter(Boolean)
-        .join('');
+      const style = `margin-left:${i === 0 ? 0 : overlap}px; transform: translateY(${y}px) rotate(${rot}deg); z-index:${10 + i};`;
 
       return `
-        <article class="${classes}" data-card-uid="${escapeHtml(card.uid)}">
-          <div class="card-top">
-            <span class="card-color-tag">${COLOR_LABEL[card.color] ?? card.color}</span>
-            ${info.needsMemberTarget ? '<span class="card-target-dot">🎯 指定</span>' : ''}
-          </div>
-          <div class="card-name">${escapeHtml(card.name)}</div>
-          ${info.conditionBadge ? `<div class="card-cond-badge">${escapeHtml(info.conditionBadge)}</div>` : ''}
-          <p class="card-text">${renderDynamicTokens(info.dynamicTokens)}</p>
-          ${tags ? `<div class="card-tags">${tags}</div>` : ''}
-          ${!info.playable && info.unplayableReason ? `<div class="card-lock-reason">${escapeHtml(info.unplayableReason)}</div>` : ''}
+        <article class="${classes}" data-card-uid="${escapeHtml(card.uid)}" style="${style}">
           ${isPop && opts.activeStepText ? `<div class="step-float-pop">${escapeHtml(opts.activeStepText)}</div>` : ''}
+          <div class="pc-band">
+            <span>${escapeHtml(card.name)}</span>
+            <span class="rarity-gem ${card.rarity}"></span>
+          </div>
+          <div class="pc-body">
+            <div class="pc-art">${renderCardArtSvg(card.color)}</div>
+            <p class="pc-text">${renderDynamicTokens(info.dynamicTokens)}</p>
+          </div>
         </article>
       `;
     })
     .join('');
 
-  container.innerHTML = state.hand.length
-    ? `<div class="hand-fan">${cardsHtml}</div>`
-    : '<div class="hand-empty">本回合手牌已打空，点击【演奏】结算本回合演出！</div>';
+  container.innerHTML = `<div class="hand-fan">${cardsHtml}</div>`;
 
-  container.querySelectorAll<HTMLElement>('.hand-card').forEach((el) => {
+  container.querySelectorAll<HTMLElement>('.play-card').forEach((el) => {
     const uid = el.dataset.cardUid;
     const card = state.hand.find((c) => c.uid === uid);
     if (!card) return;
@@ -122,13 +113,17 @@ export function renderHandPanel(
     el.addEventListener('pointerenter', (e) => {
       cb.tooltip.show(tooltipPayload, e.clientX, e.clientY);
       cb.onPreviewEviction(info.playable ? eviction : null);
+      cb.onHoverCard(info.playable ? card : null);
     });
     el.addEventListener('pointermove', (e) => {
       cb.tooltip.show(tooltipPayload, e.clientX, e.clientY);
     });
     el.addEventListener('pointerleave', () => {
       cb.tooltip.hide();
-      if (!opts.selectedCardUid) cb.onPreviewEviction(null);
+      if (!opts.selectedCardUid) {
+        cb.onPreviewEviction(null);
+        cb.onHoverCard(null);
+      }
     });
 
     el.addEventListener('pointerdown', (e) => {
@@ -142,7 +137,6 @@ export function renderHandPanel(
       let overStage = false;
 
       const clearHighlights = () => {
-        opts.stageDropEl?.classList.remove('is-active', 'is-hover');
         opts.membersContainerEl?.querySelectorAll('.is-drop-hover').forEach((n) => n.classList.remove('is-drop-hover'));
       };
 
@@ -156,12 +150,11 @@ export function renderHandPanel(
           cb.onPreviewEviction(eviction);
           el.classList.add('is-dragging-source');
           ghost = el.cloneNode(true) as HTMLElement;
-          ghost.className = `hand-card color-${card.color} drag-ghost card-ghost`;
+          ghost.className = `play-card c-${card.color} drag-ghost`;
+          ghost.style.marginLeft = '0';
           ghost.style.width = `${el.offsetWidth}px`;
+          ghost.style.height = `${el.offsetHeight}px`;
           document.body.appendChild(ghost);
-          if (!info.needsMemberTarget) {
-            opts.stageDropEl?.classList.add('is-active');
-          }
         }
         if (!dragging || !ghost) return;
 
@@ -170,7 +163,7 @@ export function renderHandPanel(
 
         opts.membersContainerEl?.querySelectorAll('.is-drop-hover').forEach((n) => n.classList.remove('is-drop-hover'));
         if (info.needsMemberTarget) {
-          const underMember = document.elementFromPoint(ev.clientX, ev.clientY)?.closest<HTMLElement>('.member-card');
+          const underMember = document.elementFromPoint(ev.clientX, ev.clientY)?.closest<HTMLElement>('.album-card');
           const slot = underMember ? Number(underMember.dataset.slot) : NaN;
           if (!Number.isNaN(slot) && canTargetMemberSlot(state.enemy, card, slot)) {
             dropSlot = slot;
@@ -183,7 +176,6 @@ export function renderHandPanel(
         } else {
           const handRect = container.getBoundingClientRect();
           overStage = ev.clientY < handRect.top + 12;
-          opts.stageDropEl?.classList.toggle('is-hover', overStage);
         }
       };
 
@@ -198,6 +190,7 @@ export function renderHandPanel(
 
         if (dragging) {
           cb.onPreviewEviction(null);
+          cb.onHoverCard(null);
           if (info.needsMemberTarget) {
             if (dropSlot !== undefined) cb.onPlayCard(card.uid, dropSlot);
             else if (blockedDropSlot !== undefined) cb.onInvalidPlay('星探禁止指定 C 位红牌，请选择其他角色');

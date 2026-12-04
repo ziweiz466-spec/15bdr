@@ -21,6 +21,7 @@ export interface DeckSummary {
 export interface RunHudCallbacks {
   onReturnTitle: () => void;
   onOpenDeck?: () => void;
+  onOpenMap?: () => void;
 }
 
 const COLOR_ORDER: Record<CardColor, number> = {
@@ -154,6 +155,7 @@ export function renderRunHudHtml(state: RunState): string {
         </div>
 
         <div class="run-hud-right">
+          ${state.map ? `<button type="button" class="hud-deck-btn" id="btn-hud-map" data-testid="btn-hud-map" title="随时查看本幕路线图"><span>🗺 地图</span></button>` : ''}
           <span class="hud-seed" title="本局随机种子">🌱 ${escapeHtml(state.seed)}</span>
           <span class="hud-save-tag" title="每次进入房间自动写入主/备双槽存档">💾 自动存档</span>
           <button type="button" class="shell-btn shell-btn-ghost hud-back-btn" id="btn-return-title">返回主界面</button>
@@ -183,6 +185,10 @@ export function bindRunHudEvents(
     } else {
       openDeckViewerModal(container, state.deckCardIds);
     }
+  });
+
+  container.querySelector('#btn-hud-map')?.addEventListener('click', () => {
+    callbacks.onOpenMap?.();
   });
 }
 

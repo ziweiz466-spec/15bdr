@@ -1,43 +1,57 @@
 /**
- * 5 人站位角色区组件（支持拖拽换位、点击换位、目标指定与演奏跳字高亮）
+ * 5 人 TCG 拱形专辑角色卡组件（P2-3a：6层结构 / 拨片费用 / 星标 / 气泡技能 / 换位箭头与拖拽）
  */
 import { MEMBER_BY_ID } from '../content/catalog';
 import type { BattleState, CardInstance, MemberSlot } from '../game/battle-types';
 import { canTargetMemberSlot, CENTER_SLOT_INDEX } from '../game/enemy-traits';
-import { calcMemberSegment, getMemberCurrentScore } from '../game/scoring';
+import { isDualCenterActive } from '../game/perform-members';
+import { getMemberCurrentScore } from '../game/scoring';
+import { getMemberThemeColor, renderMemberPortraitSvg } from './battle-art';
 import { buildMemberTooltipData } from './glossary';
+import { formatCompactNumber } from './num-format';
 import { escapeHtml, type TooltipController } from './tooltip';
 
 export interface StageMembersCallbacks {
   onSwap: (slotA: number, slotB: number) => void;
   onSelectTargetMember: (slotIndex: number) => void;
+  onToggleSkillDialog: (memberDefId: string | null) => void;
   tooltip: TooltipController;
 }
 
 export interface StageRenderOptions {
   targetingCard: CardInstance | null;
   swapOriginSlot: number | null;
+  openSkillMemberId: string | null;
   onToggleSwapOrigin: (slot: number | null) => void;
   activeStepMemberId?: string;
   activeStepText?: string;
 }
 
-function getSlotLabel(slotIndex: number): string {
-  if (slotIndex === CENTER_SLOT_INDEX) return '3 · C位';
-  if (slotIndex === 0 || slotIndex === 4) return `${slotIndex + 1} · 边路`;
-  return `${slotIndex + 1} 号位`;
+function getSlotBadge(slotIndex: number, doubleCenter: boolean): string {
+  if (slotIndex === CENTER_SLOT_INDEX || (doubleCenter && slotIndex === 1)) return 'C位';
+  if (slotIndex === 0 || slotIndex === 4) return `${slotIndex + 1}·边`;
+  return `${slotIndex + 1}号`;
 }
 
-function getPassiveLine(slot: MemberSlot): string {
+function getSkillDialogBody(slot: MemberSlot): { title: string; body: string } {
   const def = MEMBER_BY_ID.get(slot.defId);
-  if (!def) return '';
-  if (slot.level === 0) return 'LV0 · 仅提供基础能力值';
-  const title = slot.level >= 3 ? def.lv3Title ?? def.lv1Title : def.lv1Title;
-  const activeHint =
-    (slot.defId === 'member_anon' || (slot.defId === 'member_tomori' && slot.level >= 3)) && slot.slotIndex !== CENTER_SLOT_INDEX
-      ? ' (需3号位)'
-      : '';
-  return `LV${slot.level} · ${title ?? ''}${activeHint}`;
+  if (!def) return { title: `${slot.name} · LV${slot.level}`, body: '暂无被动信息。' };
+  if (slot.level === 0) {
+    return {
+      title: `${slot.name} · LV0`,
+      body: `未解锁被动（排练点升至 LV1 解锁【${def.lv1Title ?? '基础被动'}】：${def.lv1Desc}）`,
+    };
+  }
+  if (slot.level >= 3) {
+    return {
+      title: `${slot.name} · LV3 · ${def.lv3Title ?? '觉醒'}`,
+      body: def.lv3Desc,
+    };
+  }
+  return {
+    title: `${slot.name} · LV${slot.level} · ${def.lv1Title ?? '被动'}`,
+    body: `${def.lv1Desc}${def.lv3Title ? `\nLV3【${def.lv3Title}】：${def.lv3Desc}` : ''}`,
+  };
 }
 
 export function renderStageMembers(
@@ -47,25 +61,24 @@ export function renderStageMembers(
   cb: StageMembersCallbacks,
 ): void {
   const ordered = [...state.members].sort((a, b) => a.slotIndex - b.slotIndex);
+  const doubleCenter = isDualCenterActive(state);
+
   container.innerHTML = ordered
     .map((m) => {
       const def = MEMBER_BY_ID.get(m.defId);
       const currentScore = getMemberCurrentScore(m);
-      const seg = calcMemberSegment(m);
-      const isCenter = m.slotIndex === CENTER_SLOT_INDEX;
-      const isEdge = m.slotIndex === 0 || m.slotIndex === 4;
-      const delta = m.permBonus + m.tempBonus;
-
+      const formattedScore = formatCompactNumber(currentScore);
+      const stars = m.level > 0 ? '★'.repeat(m.level) : '';
       const targeting = opts.targetingCard;
       const canTarget = targeting ? canTargetMemberSlot(state.enemy, targeting, m.slotIndex) && !m.absent : false;
       const blockedTarget = targeting ? !canTarget : false;
       const isSwapOrigin = opts.swapOriginSlot === m.slotIndex;
       const isPop = opts.activeStepMemberId === m.defId;
+      const isSkillOpen = opts.openSkillMemberId === m.defId;
+      const skillInfo = getSkillDialogBody(m);
 
-      const classes = [
-        'member-card',
-        isCenter ? 'is-center' : '',
-        isEdge ? 'is-edge' : '',
+      const cardClasses = [
+        'album-card',
         m.locked ? 'is-locked' : '',
         targeting && canTarget ? 'is-valid-target' : '',
         blockedTarget ? 'is-blocked-target' : '',
@@ -75,49 +88,105 @@ export function renderStageMembers(
         .filter(Boolean)
         .join(' ');
 
+      const colClasses = [
+        'member-col',
+        doubleCenter && m.slotIndex === 1 ? 'is-double-center' : '',
+      ]
+        .filter(Boolean)
+        .join(' ');
+
+      const leftPartner = ordered.find((o) => o.slotIndex === m.slotIndex - 1);
+      const rightPartner = ordered.find((o) => o.slotIndex === m.slotIndex + 1);
+      const disableLeft = m.slotIndex === 0 || m.locked || Boolean(leftPartner?.locked) || Boolean(targeting);
+      const disableRight = m.slotIndex === 4 || m.locked || Boolean(rightPartner?.locked) || Boolean(targeting);
+
       return `
-        <div class="${classes}" data-slot="${m.slotIndex}" data-member-id="${escapeHtml(m.defId)}">
-          <div class="member-slot-tag">${getSlotLabel(m.slotIndex)}${m.locked ? ' · 🔒锁位' : ''}</div>
-          <div class="member-head">
-            <span class="member-name">${escapeHtml(m.name)}</span>
-            <span class="member-lv lv-${m.level}">LV${m.level}</span>
+        <div class="${colClasses}" data-slot="${m.slotIndex}" data-member-id="${escapeHtml(m.defId)}">
+          <div class="skill-dialog ${isSkillOpen ? 'open' : ''}">
+            <div class="sd-head">
+              <span>${escapeHtml(skillInfo.title)}</span>
+              <button type="button" class="sd-close" data-close-skill="${escapeHtml(m.defId)}">✕</button>
+            </div>
+            <div>${escapeHtml(skillInfo.body).replace(/\n/g, '<br/>')}</div>
           </div>
-          <div class="member-stats">
-            <div class="stat-chip" title="基础 ${m.baseScore} + 永久 ${m.permBonus} + 临时 ${m.tempBonus}">
-              <span>能力值</span>
-              <strong>${currentScore}</strong>
-              ${delta !== 0 ? `<small>(${delta > 0 ? `+${delta}` : delta})</small>` : ''}
+          <div class="${cardClasses}" data-slot="${m.slotIndex}" style="--m-color: ${getMemberThemeColor(m.defId)}">
+            ${isPop && opts.activeStepText ? `<div class="step-float-pop">${escapeHtml(opts.activeStepText)}</div>` : ''}
+            <div class="ac-art">
+              <span class="ac-pick-cost">${def?.cost ?? 3}</span>
+              ${stars ? `<span class="ac-stars-top">${stars}</span>` : ''}
+              ${m.locked ? '<span class="ac-lock">🔒</span>' : ''}
+              ${renderMemberPortraitSvg(m.defId)}
+              <div class="ac-poster-name">${escapeHtml(m.name)}</div>
+              <button
+                type="button"
+                class="skill-bubble-btn ${m.level === 0 ? 'is-spent' : ''}"
+                data-skill-id="${escapeHtml(m.defId)}"
+                title="查看角色技能"
+              >💬<span class="skill-red-dot"></span></button>
+            </div>
+            <div class="ac-footer">
+              <span class="ac-role">${getSlotBadge(m.slotIndex, doubleCenter)}</span>
+              <span class="ac-score ${formattedScore.length >= 4 ? 'is-compact' : ''}">${formattedScore}</span>
             </div>
           </div>
-          <div class="member-segment">预计段分 <strong>${seg}</strong></div>
-          <div class="member-passive">${escapeHtml(getPassiveLine(m))}</div>
-          ${def ? `<div class="member-cost-dot">${def.cost}块</div>` : ''}
-          ${blockedTarget ? '<div class="member-blocked-mask">星探禁止指定C位红牌</div>' : ''}
-          ${isPop && opts.activeStepText ? `<div class="step-float-pop">${escapeHtml(opts.activeStepText)}</div>` : ''}
+          <div class="arch-swap-bar">
+            <button type="button" class="swap-mini" data-swap-slot="${m.slotIndex}" data-dir="-1" ${disableLeft ? 'disabled' : ''}>◀</button>
+            <button type="button" class="swap-mini" data-swap-slot="${m.slotIndex}" data-dir="1" ${disableRight ? 'disabled' : ''}>▶</button>
+          </div>
         </div>
       `;
     })
     .join('');
 
-  const cards = container.querySelectorAll<HTMLElement>('.member-card');
-  cards.forEach((el) => {
+  container.querySelectorAll<HTMLButtonElement>('[data-skill-id]').forEach((btn) => {
+    btn.addEventListener('pointerdown', (e) => e.stopPropagation());
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const id = btn.dataset.skillId ?? null;
+      cb.tooltip.hide();
+      cb.onToggleSkillDialog(opts.openSkillMemberId === id ? null : id);
+    });
+  });
+
+  container.querySelectorAll<HTMLButtonElement>('[data-close-skill]').forEach((btn) => {
+    btn.addEventListener('pointerdown', (e) => e.stopPropagation());
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      cb.onToggleSkillDialog(null);
+    });
+  });
+
+  container.querySelectorAll<HTMLButtonElement>('.swap-mini').forEach((btn) => {
+    btn.addEventListener('pointerdown', (e) => e.stopPropagation());
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const slot = Number(btn.dataset.swapSlot);
+      const dir = Number(btn.dataset.dir);
+      if (!Number.isNaN(slot) && !Number.isNaN(dir)) {
+        cb.onSwap(slot, slot + dir);
+      }
+    });
+  });
+
+  container.querySelectorAll<HTMLElement>('.album-card').forEach((el) => {
     const slot = Number(el.dataset.slot);
     const member = ordered.find((m) => m.slotIndex === slot);
     if (!member) return;
     const def = MEMBER_BY_ID.get(member.defId);
 
     el.addEventListener('pointerenter', (e) => {
+      if (opts.openSkillMemberId) return;
       cb.tooltip.show(buildMemberTooltipData(member, def), e.clientX, e.clientY);
     });
     el.addEventListener('pointermove', (e) => {
+      if (opts.openSkillMemberId) return;
       cb.tooltip.show(buildMemberTooltipData(member, def), e.clientX, e.clientY);
     });
     el.addEventListener('pointerleave', () => cb.tooltip.hide());
 
     el.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 || state.phase !== 'setup' || state.pendingChoice) return;
-      if (opts.targetingCard) return; // targeting handled on click
-      if (member.locked) return; // locked member cannot initiate drag swap
+      if (opts.targetingCard || member.locked) return;
 
       const startX = e.clientX;
       const startY = e.clientY;
@@ -132,15 +201,16 @@ export function renderStageMembers(
           cb.tooltip.setSuppressed(true);
           el.classList.add('is-dragging-source');
           ghost = el.cloneNode(true) as HTMLElement;
-          ghost.className = 'member-card drag-ghost member-ghost';
+          ghost.className = 'album-card drag-ghost';
           ghost.style.width = `${el.offsetWidth}px`;
+          ghost.style.height = `${el.offsetHeight}px`;
           document.body.appendChild(ghost);
         }
         if (dragging && ghost) {
           ghost.style.left = `${ev.clientX - el.offsetWidth / 2}px`;
           ghost.style.top = `${ev.clientY - el.offsetHeight / 2}px`;
           container.querySelectorAll('.is-swap-target').forEach((n) => n.classList.remove('is-swap-target'));
-          const under = document.elementFromPoint(ev.clientX, ev.clientY)?.closest<HTMLElement>('.member-card');
+          const under = document.elementFromPoint(ev.clientX, ev.clientY)?.closest<HTMLElement>('.album-card');
           const targetSlot = under ? Number(under.dataset.slot) : NaN;
           if (!Number.isNaN(targetSlot) && targetSlot !== slot) {
             hoveredSlot = targetSlot;
@@ -167,7 +237,6 @@ export function renderStageMembers(
           return;
         }
 
-        // Click fallback: swap two members by click
         if (opts.swapOriginSlot === null) {
           opts.onToggleSwapOrigin(slot);
         } else if (opts.swapOriginSlot === slot) {
