@@ -51,6 +51,9 @@ export function validateCards(cards: readonly CardDef[]): string[] {
     if (card.backstagePerform && (!card.performEffects || card.performEffects.length === 0)) {
       errors.push(`Card ${card.id} has backstagePerform=true without performEffects`);
     }
+    if (card.ownerMemberId && card.unlockLevel !== 2 && card.unlockLevel !== 3) {
+      errors.push(`Exclusive card ${card.id} must specify unlockLevel 2 or 3`);
+    }
   }
 
   return errors;

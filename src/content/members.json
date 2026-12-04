@@ -5,23 +5,23 @@
     "bandId": "mygo",
     "cost": 1,
     "baseScore": 4,
-    "starterCardId": "mygo_anon_pose",
+    "starterCardId": "mygo_anon_vanity",
     "lv1Title": "我要当 C 位",
-    "lv1Desc": "千早爱音位于 3 号位时，每回合你打出的第 1 张牌额外抽 1 张牌。",
+    "lv1Desc": "演奏时爱音在 3 号位，复制相邻较高的能力值。",
     "lv3Title": "圣爱音",
-    "lv3Desc": "千早爱音位于 3 号位时，演奏时其能力值 ×1.5；每回合首次打牌后若剩余手牌 ≤ 2 张，抽 1 张牌。"
+    "lv3Desc": "演奏时爱音在 3 号位，能力值变为左右相邻两人能力值之和。"
   },
   {
     "id": "member_tomori",
     "name": "高松灯",
     "bandId": "mygo",
-    "cost": 3,
-    "baseScore": 7,
-    "starterCardId": "mygo_tomori_notebook",
+    "cost": 4,
+    "baseScore": 10,
+    "starterCardId": "mygo_tomori_torn_lyrics",
     "lv1Title": "收集小石头",
-    "lv1Desc": "每回合首次有卡牌进入后台时，高松灯永久能力值 +1。",
+    "lv1Desc": "回合结束时，手牌每有 1 张「保留」牌，生成 1 张「小石头」投入后台。",
     "lv3Title": "一辈子的呐喊",
-    "lv3Desc": "每当卡牌进入后台时，高松灯永久能力值 +1；高松灯位于 3 号位时，所有红牌额外使其本回合能力值 +3。"
+    "lv3Desc": "回合结束时，每张「保留」牌生成 2 张「小石头」投入后台；「小石头」离场时全队永久能力值 +3。"
   },
   {
     "id": "member_soyo",
@@ -29,11 +29,11 @@
     "bandId": "mygo",
     "cost": 3,
     "baseScore": 8,
-    "starterCardId": "mygo_soyo_smile",
+    "starterCardId": "mygo_soyo_tea_invite",
     "lv1Title": "微笑面具",
-    "lv1Desc": "每回合首次解放或消耗后台卡牌时，长崎素世本回合能力值 +4。",
+    "lv1Desc": "演奏时，本回合后台每离开 1 张牌，全队基础倍率 +0.3。",
     "lv3Title": "为什么要演奏春日影",
-    "lv3Desc": "每回合首次解放或消耗后台卡牌时，长崎素世本回合能力值 +6；单回合累计解放或消耗后台 ≥ 2 张时，其本回合能力值 ×2。"
+    "lv3Desc": "演奏时，本回合后台每离开 1 张牌，全队独立倍率 ×1.3。"
   },
   {
     "id": "member_taki",
@@ -43,9 +43,9 @@
     "baseScore": 9,
     "starterCardId": "mygo_taki_huh",
     "lv1Title": "压力节奏",
-    "lv1Desc": "每当你通过打牌解放或消耗后台卡牌时，椎名立希与相邻角色本回合能力值各 +2。",
+    "lv1Desc": "每回合每打出第 3 张牌，抽 1 张牌。",
     "lv3Title": "曲子是我写的",
-    "lv3Desc": "每当你通过打牌解放或消耗后台卡牌时，椎名立希本回合能力值 +4，相邻角色各 +2；若本回合打牌数 ≥ 6，演奏阶段演奏倍率 +0.4。"
+    "lv3Desc": "每打出 3 张牌抽 1 张；打牌 ≥6 张，演奏时左侧角色额外结算 1 次。"
   },
   {
     "id": "member_rana",
@@ -53,10 +53,10 @@
     "bandId": "mygo",
     "cost": 4,
     "baseScore": 12,
-    "starterCardId": "mygo_rana_parfait",
-    "lv1Title": "有趣的女人",
-    "lv1Desc": "同一回合内，从你对要乐奈打出的第 2 张红牌起，每张红牌额外使其本回合能力值 ×1.25。",
+    "starterCardId": "mygo_rana_order",
+    "lv1Title": "路过的野猫",
+    "lv1Desc": "回合开始时乐奈随机占 1 格并锁位，生成 1 张「抹茶芭菲」。",
     "lv3Title": "野猫狂想",
-    "lv3Desc": "同一回合内对要乐奈打出的第 2 张红牌起，额外使其本回合能力值 ×1.4；演奏阶段若其能力值高于 3 号位角色，演奏倍率 ×1.25。"
+    "lv3Desc": "回合开始时随机锁位并生成 2 张「抹茶芭菲」；打出它 50% 概率再生成 1 张。"
   }
 ]

@@ -4,7 +4,6 @@
  */
 import type { CardColor } from '../content/types';
 import type { BattleState, CardInstance } from './battle-types';
-import { CENTER_SLOT_INDEX } from './enemy-traits';
 
 export const BACKSTAGE_CAPACITY = 6;
 
@@ -152,19 +151,15 @@ export function getCardBackstageBlockedReason(
   for (const eff of card.playEffects ?? []) {
     if (eff.type === 'put_self_backstage') {
       if (!canPushToBackstage(remaining, card, cap, Boolean(eff.allowOverflow) || globalAllowOverflow)) return fullReason;
-    } else if (eff.type === 'steal_spotlight_pose') {
-      const center = state.members[CENTER_SLOT_INDEX];
-      const centerCap = center ? Math.max(0, center.baseScore + center.permBonus + center.tempBonus) : 0;
-      if (centerCap > eff.centerCap && !canPushToBackstage(remaining, card, cap, globalAllowOverflow)) return fullReason;
     } else if (eff.type === 'add_status_backstage') {
       const color: CardColor = eff.statusId === 'status_nervous' ? 'purple' : 'green';
       if (!canPushToBackstage(remaining, { defId: eff.statusId, color }, cap, Boolean(eff.allowOverflow) || globalAllowOverflow)) {
         return fullReason;
       }
+    } else if (eff.type === 'generate_token_backstage') {
+      if (!eff.allowOverflow && !globalAllowOverflow && remaining.length >= cap) return fullReason;
     } else if (eff.type === 'bury_hand_card' || eff.type === 'put_hand_card_backstage') {
       if (!eff.allowOverflow && !globalAllowOverflow && remaining.length >= cap) return fullReason;
-    } else if (eff.type === 'gentle_smile') {
-      if (!globalAllowOverflow && remaining.length >= cap) return fullReason;
     }
   }
   return null;

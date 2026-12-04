@@ -165,19 +165,25 @@ describe('P2-1d 战后奖励结算流', () => {
       { defId: 'member_rana', level: 0, slotIndex: 4 },
     ];
 
-    // LV2 时绝不掉落 LV3 专属稀有卡
+    // LV2 时绝不掉落 LV3 专属稀有卡（使用真实 PHASE1_CARDS 中的高松灯 LV2/LV3 专属池验证）
+    const tomoriLv2Ids = PHASE1_CARDS.filter((c) => c.ownerMemberId === 'member_tomori' && c.unlockLevel === 2).map((c) => c.id);
+    const tomoriLv3Ids = PHASE1_CARDS.filter((c) => c.ownerMemberId === 'member_tomori' && c.unlockLevel === 3).map((c) => c.id);
+    expect(tomoriLv2Ids).toHaveLength(4);
+    expect(tomoriLv3Ids).toHaveLength(2);
+
     for (let i = 0; i < 30; i += 1) {
       const reward = generateBattleReward(
         { members: lv2Members, currentRoom: { nodeKind: 'boss', enemyId: 'enemy_rigged_jury' } },
         { turnsUsed: 4 },
         new MultiStreamRng(`LV2-CHECK-${i}`).stream('reward'),
-        MOCK_EXCLUSIVE_CARDS,
+        PHASE1_CARDS,
       );
       expect(reward.cardOptions[0]!.slotKind).toBe('general');
       expect(reward.cardOptions[1]!.slotKind).toBe('general');
       expect(reward.cardOptions[2]!.slotKind).toBe('exclusive');
       expect(reward.cardOptions[2]!.ownerMemberId).toBe('member_tomori');
-      expect(['ex_tomori_lv2_a', 'ex_tomori_lv2_b']).toContain(reward.cardOptions[2]!.cardId);
+      expect(tomoriLv2Ids).toContain(reward.cardOptions[2]!.cardId);
+      expect(tomoriLv3Ids).not.toContain(reward.cardOptions[2]!.cardId);
     }
 
     // 升到 LV3 后可掉落 LV3 专属稀有卡
@@ -190,9 +196,9 @@ describe('P2-1d 战后奖励结算流', () => {
         { members: lv3Members, currentRoom: { nodeKind: 'boss', enemyId: 'enemy_rigged_jury' } },
         { turnsUsed: 4 },
         new MultiStreamRng(`LV3-CHECK-${i}`).stream('reward'),
-        MOCK_EXCLUSIVE_CARDS,
+        PHASE1_CARDS,
       );
-      if (reward.cardOptions[2]!.cardId === 'ex_tomori_lv3_rare') {
+      if (tomoriLv3Ids.includes(reward.cardOptions[2]!.cardId)) {
         sawLv3Rare = true;
         break;
       }

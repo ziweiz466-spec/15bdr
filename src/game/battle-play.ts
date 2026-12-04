@@ -1,0 +1,165 @@
+/**
+ * V4.5 卡牌执行管线与免费打牌库顶（playTopDeckFree）辅助模块
+ * 从 battle.ts 拆分，严守单文件 350 行红线，严禁依赖 DOM 或浏览器 API。
+ */
+import { CARD_BY_ID } from '../content/catalog';
+import type { CardColor } from '../content/types';
+import type { MultiStreamRng } from '../core/rng';
+import { pushToBackstage } from './backstage';
+import { createCardInstance, type InteractiveHooks } from './battle-interactive';
+import type { BattleState, CardInstance, CardPlayTarget } from './battle-types';
+import { applyCardPlayEffect, type EffectContext } from './card-effects';
+import { canTargetMemberSlot } from './enemy-traits';
+import {
+  type MemberPassiveHooks,
+  onMemberPassivesBackstageEntered,
+} from './member-passives';
+import {
+  hasBackstageOverflowRelic,
+  notifyBackstageLeave,
+  onRelicsBackstageEntered,
+} from './relics';
+import { NERVOUS_STATUS_ID } from './scoring';
+
+export const MAX_FREE_PLAY_DEPTH = 10;
+
+export function createInteractiveHooks(
+  state: BattleState,
+  rng: MultiStreamRng,
+  drawCards: (count: number) => CardInstance[],
+): InteractiveHooks {
+  return {
+    drawCards,
+    reshuffleDrawPileIfEmpty: () => {
+      if (state.drawPile.length === 0 && state.discardPile.length > 0) {
+        state.drawPile = rng.stream('draw').shuffle(state.discardPile);
+        state.discardPile = [];
+      }
+    },
+    createStatusInstance: (id, name, stacks) => {
+      const def = CARD_BY_ID.get(id);
+      if (def) return createCardInstance(def, stacks);
+      const color: CardColor = id === NERVOUS_STATUS_ID ? 'purple' : 'green';
+      return createCardInstance({ id, name, color, rarity: 'status', text: `状态牌（层数：${stacks}）` }, stacks);
+    },
+    createCardById: (id) => {
+      const def = CARD_BY_ID.get(id);
+      return def ? createCardInstance(def) : null;
+    },
+    recordEnterBackstage: () => {
+      state.turnCounters.backstageEnteredThisTurn += 1;
+      onMemberPassivesBackstageEntered(state);
+      onRelicsBackstageEntered(state);
+    },
+  };
+}
+
+export function createMemberPassiveHooks(
+  state: BattleState,
+  rng: MultiStreamRng,
+  hooks: InteractiveHooks,
+): MemberPassiveHooks {
+  return {
+    drawCards: hooks.drawCards,
+    createCardById: hooks.createCardById,
+    pickRandomIndex: (len) => rng.stream('battle').int(0, Math.max(0, len - 1)),
+    nextRandom: () => rng.stream('battle').next(),
+    recordEnterBackstage: hooks.recordEnterBackstage,
+    hasOverflowRelic: () => hasBackstageOverflowRelic(state.relicIds),
+    onBackstageEvicted: (evicted) => notifyBackstageLeave(state, evicted, 'evict', { drawCards: hooks.drawCards }),
+  };
+}
+
+export function getCardPlayCountWeight(state: BattleState, card: CardInstance): number {
+  const base = card.playCountValue ?? 1;
+  return state.turnCounters.doubleCardPlayCount ? Math.max(2, base) : base;
+}
+
+export function buildCardEffectContext(
+  state: BattleState,
+  rng: MultiStreamRng,
+  hooks: InteractiveHooks,
+  card: CardInstance,
+  playTopDeckFreeFn: (nextDepth: number) => CardInstance | null,
+  consumedCards: CardInstance[] = [],
+  freePlayDepth = 0,
+): EffectContext {
+  return {
+    drawCards: hooks.drawCards,
+    reshuffleDrawPileIfEmpty: hooks.reshuffleDrawPileIfEmpty,
+    createInstance: hooks.createStatusInstance,
+    createCardById: hooks.createCardById,
+    pickRandomIndex: (len) => rng.stream('battle').int(0, Math.max(0, len - 1)),
+    onEnterBackstage: hooks.recordEnterBackstage,
+    playTopDeckFree: () => {
+      playTopDeckFreeFn(freePlayDepth + 1);
+    },
+    currentPlayWeight: getCardPlayCountWeight(state, card),
+    consumedCards,
+  };
+}
+
+export function executeCardPlayEffects(
+  state: BattleState,
+  rng: MultiStreamRng,
+  hooks: InteractiveHooks,
+  card: CardInstance,
+  target: CardPlayTarget | undefined,
+  consumedCards: CardInstance[],
+  playTopDeckFreeFn: (nextDepth: number) => CardInstance | null,
+  freePlayDepth = 0,
+): boolean {
+  const globalOverflow = hasBackstageOverflowRelic(state.relicIds);
+  const leaveHooks = { drawCards: hooks.drawCards };
+  const playCtx = buildCardEffectContext(
+    state,
+    rng,
+    hooks,
+    card,
+    playTopDeckFreeFn,
+    consumedCards,
+    freePlayDepth,
+  );
+  let movedToBackstage = false;
+
+  for (const eff of card.playEffects ?? []) {
+    if (eff.type === 'put_self_backstage') {
+      const res = pushToBackstage(
+        state.backstage,
+        card,
+        eff.position,
+        state.discardPile,
+        state.backstageCapacity,
+        { allowOverflow: Boolean(eff.allowOverflow) || globalOverflow },
+      );
+      if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict', leaveHooks);
+      if (res.pushed) {
+        hooks.recordEnterBackstage();
+        movedToBackstage = true;
+      }
+    } else {
+      applyCardPlayEffect(state, card, eff, playCtx, target);
+    }
+  }
+  return movedToBackstage;
+}
+
+/** 为免费打出的牌库顶卡牌构造合法随机目标（若需指定角色但无合法目标则标记跳过） */
+export function resolveAutoTargetForFreePlay(
+  state: BattleState,
+  card: CardInstance,
+  rng: MultiStreamRng,
+): { autoTarget?: CardPlayTarget; skipEffects: boolean } {
+  const needsTarget =
+    Boolean(card.requiresTarget) ||
+    Boolean(card.playEffects?.some((e) => 'target' in e && e.target === 'selected'));
+  if (!needsTarget) return { skipEffects: false };
+
+  const legalSlots = state.members
+    .filter((m) => !m.absent && canTargetMemberSlot(state.enemy, card, m.slotIndex))
+    .map((m) => m.slotIndex);
+  if (legalSlots.length === 0) return { skipEffects: true };
+
+  const pickIdx = rng.stream('battle').int(0, legalSlots.length - 1);
+  return { autoTarget: { memberSlot: legalSlots[pickIdx] }, skipEffects: false };
+}

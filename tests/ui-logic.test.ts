@@ -7,7 +7,7 @@ import { BattleSession, createCardInstance, MOMENTUM_STATUS_ID } from '../src/ga
 import { getCardDisplayInfo, getProjectedPerformSummary, previewCardBackstageEviction } from '../src/game/card-preview';
 
 describe('Interactive Choices & Dynamic Card Preview (V4.5)', () => {
-  it('supports interactive pendingChoice flow for 温柔的微笑 and 走后门', () => {
+  it('supports interactive pendingChoice flow for 创可贴 and 走后门', () => {
     const enemy = ENEMY_BY_ID.get('enemy_cold_crowd')!;
     const replay = new ReplayRecorder('INTERACTIVE-V45');
     const session = new BattleSession({
@@ -18,16 +18,18 @@ describe('Interactive Choices & Dynamic Card Preview (V4.5)', () => {
       replay,
     });
 
-    // 1. 温柔的微笑: discard 1 upfront, then pick from top 3 scry
-    const smile = createCardInstance(CARD_BY_ID.get('mygo_soyo_smile')!);
+    // 1. 创可贴: 交互选择 1 张其他手牌赋予本场「保留」并抽 1 张牌
+    const bandaid = createCardInstance(CARD_BY_ID.get('mygo_tomori_bandaid')!);
     const fodder = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
-    session.state.hand = [smile, fodder];
-    expect(session.playCard(smile.uid, { discardHandUid: fodder.uid }, true).ok).toBe(true);
-    expect(session.state.pendingChoice?.kind).toBe('scry_backstage');
+    session.state.hand = [bandaid, fodder];
+    session.state.drawPile = [createCardInstance(CARD_BY_ID.get('starter_backstage_prep')!)];
+    expect(session.playCard(bandaid.uid, undefined, true).ok).toBe(true);
+    expect(session.state.pendingChoice?.kind).toBe('grant_retain_hand');
     expect(session.swapMembers(0, 1).ok).toBe(false);
-    expect(session.resolvePendingChoice({ kind: 'scry_backstage', scryPickIndex: 1 }).ok).toBe(true);
+    expect(session.resolvePendingChoice({ kind: 'grant_retain_hand', retainHandUid: fodder.uid }).ok).toBe(true);
     expect(session.state.pendingChoice).toBeUndefined();
-    expect(session.state.backstage).toHaveLength(1);
+    expect(fodder.retain).toBe(true);
+    expect(session.state.hand).toHaveLength(2);
 
     // 2. 走后门: interactive choice puts selected hand card to backstage top
     const backdoor = createCardInstance(CARD_BY_ID.get('blue_backdoor')!);
@@ -44,7 +46,7 @@ describe('Interactive Choices & Dynamic Card Preview (V4.5)', () => {
     const session = new BattleSession({
       enemy: boss,
       members: PHASE1_MEMBERS,
-      memberLevels: [1, 1, 1, 1, 1],
+      memberLevels: [0, 0, 0, 0, 0],
       deck: buildStarterDeck(),
       rng: new MultiStreamRng('PREVIEW-V45'),
     });
@@ -94,11 +96,11 @@ describe('Interactive Choices & Dynamic Card Preview (V4.5)', () => {
     expect(evict?.evicted.defId).toBe(MOMENTUM_STATUS_ID);
     expect(evict?.destroysStatus).toBe(true);
 
-    // 预期演奏得分应包含全场打Call 的 +35 演奏固定分：(40 + 35) * (1.0 + 0.5 + 0.5) = 150
+    // 预期演奏得分应包含全场打Call 的 +35 演奏固定分：(43 + 35) * (1.0 + 0.5 + 0.5) = 156
     const proj = getProjectedPerformSummary(session.state);
-    expect(proj.sumMembers).toBe(40);
+    expect(proj.sumMembers).toBe(43);
     expect(proj.performFlatBonus).toBe(35);
     expect(proj.baseMult).toBe(2.0);
-    expect(proj.projectedTurnScore).toBe(150);
+    expect(proj.projectedTurnScore).toBe(156);
   });
 });

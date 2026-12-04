@@ -8,6 +8,7 @@ import type { SeededRngStream } from '../core/rng';
 import { cardMatchesColor, isStatusCard, pushToBackstage } from './backstage';
 import type { BackstageLeaveReason, BattleState, CardInstance, MemberSlot } from './battle-types';
 import { CENTER_SLOT_INDEX } from './enemy-traits';
+import { onBackstageCardLeftEffects } from './member-passives';
 import { getMemberCurrentScore, multiplyMemberScore } from './scoring';
 
 export interface RelicBattleHooks {
@@ -237,7 +238,7 @@ export function onRelicsBackstageLeft(
   }
 }
 
-/** 统一处理后台离场事件（记录离场标记/计数 + 遗物钩子） */
+/** 统一处理后台离场事件（记录离场标记/计数 + 角色被动/后台支援计数 + 遗物钩子） */
 export function notifyBackstageLeave(
   state: BattleState,
   leftCard: CardInstance,
@@ -246,6 +247,7 @@ export function notifyBackstageLeave(
 ): void {
   state.turnCounters.backstageLeftThisTurn = true;
   state.turnCounters.backstageLeftCount += 1;
+  onBackstageCardLeftEffects(state, leftCard, reason, hooks);
   onRelicsBackstageLeft(state, leftCard, reason, hooks);
 }
 

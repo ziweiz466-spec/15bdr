@@ -129,14 +129,15 @@ describe('P2-1f 排练室与乐器行商店', () => {
     const anonDef = MEMBER_BY_ID.get('member_anon')!;
     const deckCount0 = run.state.deckCardIds.length;
 
-    // LV0 -> LV1 (消耗 1 点，自动加入爱音初始卡)
+    // LV0 -> LV1 (消耗 1 点，自动加入爱音初始卡 ×2)
     const lv1Res = allocateRehearsalUpgrade(run, 'member_anon', MOCK_LV2_CARDS);
     expect(lv1Res.ok).toBe(true);
     expect(lv1Res.newLevel).toBe(1);
     expect(lv1Res.addedStarterCardId).toBe(anonDef.starterCardId);
+    expect(lv1Res.addedStarterCardCount).toBe(2);
     expect(run.state.rehearsalPoints).toBe(5);
-    expect(run.state.deckCardIds.length).toBe(deckCount0 + 1);
-    expect(run.state.deckCardIds).toContain(anonDef.starterCardId);
+    expect(run.state.deckCardIds.length).toBe(deckCount0 + 2);
+    expect(run.state.deckCardIds.filter((id) => id === anonDef.starterCardId)).toHaveLength(2);
 
     // LV1 -> LV2 (消耗 2 点，从 4 张 LV2 专属卡中抽 3 张三选一)
     const lv2Res = allocateRehearsalUpgrade(run, 'member_anon', MOCK_LV2_CARDS);
@@ -165,10 +166,12 @@ describe('P2-1f 排练室与乐器行商店', () => {
     expect(resumed.controller.state.rehearsalPoints).toBe(0);
     expect(allocateRehearsalUpgrade(resumed.controller, 'member_anon', MOCK_LV2_CARDS).ok).toBe(false);
 
-    // 跳过 LV2 选卡分支验证
+    // 跳过 LV2 选卡分支验证（现高松灯拥有真实 4 张 LV2 专属卡，升 LV2 触发三选一并支持跳过）
     resumed.controller.state.rehearsalPoints = 3;
-    allocateRehearsalUpgrade(resumed.controller, 'member_tomori', MOCK_LV2_CARDS);
-    expect(allocateRehearsalUpgrade(resumed.controller, 'member_tomori', MOCK_LV2_CARDS).lv2Choice).toBeNull();
+    allocateRehearsalUpgrade(resumed.controller, 'member_tomori');
+    const tomoriLv2 = allocateRehearsalUpgrade(resumed.controller, 'member_tomori');
+    expect(tomoriLv2.lv2Choice?.candidateCardIds).toHaveLength(3);
+    expect(skipLv2ExclusiveCard(resumed.controller).ok).toBe(true);
     expect(skipLv2ExclusiveCard(resumed.controller).ok).toBe(false);
   });
 

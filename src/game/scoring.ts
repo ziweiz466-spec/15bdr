@@ -1,10 +1,11 @@
 /**
- * V4 演出流计分引擎（小丑牌式：基础分 × 全队基础倍率 × 全队独立倍率乘积）
- * 严格按区块顺序结算：角色区(1→5) → 手牌区 → 牌库/弃牌堆 → 后台区(顶→底) → 敌人效果 → 总分区
+ * V4.5 演出流计分引擎（小丑牌式：基础分 × 全队基础倍率 × 全队独立倍率乘积）
+ * 严格按区块顺序结算：角色区(1→5 + 站位快照) → 手牌区 → 牌库/弃牌堆 → 后台区(顶→底) → 敌人效果 → 总分区
  */
 import type { CardEffectSpec } from '../content/types';
-import type { BattleState, MemberSlot, PerformResult, ScoreStep } from './battle-types';
-import { CENTER_SLOT_INDEX, isPerformMultLocked } from './enemy-traits';
+import type { BattleState, CardInstance, MemberSlot, PerformResult, ScoreStep } from './battle-types';
+import { isPerformMultLocked } from './enemy-traits';
+import { computeMemberPerformSnapshot, getMemberRawScore, isMemberInCenter } from './perform-members';
 import { collectRelicPerformModifiers, getRelicPostPerformStatusClear } from './relics';
 
 export const NERVOUS_STATUS_ID = 'status_nervous';
@@ -12,7 +13,7 @@ export const NERVOUS_PENALTY_PER_STACK = 6;
 
 /** 获取角色当前即时能力值（由基础分 + 永久成长 + 本回合即时加减/乘算构成，最低为 0） */
 export function getMemberCurrentScore(member: MemberSlot): number {
-  return Math.max(0, member.baseScore + member.permBonus + member.tempBonus);
+  return getMemberRawScore(member);
 }
 
 /** 立即对角色当前能力值乘以指定系数（向下取整，结果即时写回 tempBonus，凸显先加再乘） */
@@ -24,14 +25,9 @@ export function multiplyMemberScore(member: MemberSlot, factor: number): number 
   return next;
 }
 
-/** 计算单个角色的演奏结算段分（立即计算原则：直接取操作阶段演算后的能力值） */
+/** 计算单个角色的即时能力值段分（独立调用时直接返回其即时能力值） */
 export function calcMemberSegment(member: MemberSlot): number {
-  if (member.absent) return 0;
-  const current = getMemberCurrentScore(member);
-  if (member.defId === 'member_anon' && member.level >= 3 && member.slotIndex === CENTER_SLOT_INDEX) {
-    return Math.floor(current * 1.5);
-  }
-  return current;
+  return getMemberRawScore(member);
 }
 
 /** 计算全队独立倍率乘积（空列表返回 1） */
@@ -55,6 +51,7 @@ function addBaseMult(
   sourceId: string,
   sourceName: string,
   amount: number,
+  noteOverride?: string,
 ): void {
   state.teamBaseMult = Number((state.teamBaseMult + amount).toFixed(4));
   steps.push({
@@ -62,7 +59,7 @@ function addBaseMult(
     sourceId,
     sourceName,
     deltaBaseMult: amount,
-    note: `演奏倍率 +${amount}`,
+    note: noteOverride ?? `演奏倍率 +${amount}`,
   });
 }
 
@@ -73,6 +70,7 @@ function addIndepMult(
   sourceId: string,
   sourceName: string,
   amount: number,
+  noteOverride?: string,
 ): void {
   state.teamIndepMults.push(amount);
   steps.push({
@@ -80,7 +78,7 @@ function addIndepMult(
     sourceId,
     sourceName,
     indepMult: amount,
-    note: `演奏倍率 ×${amount}`,
+    note: noteOverride ?? `演奏倍率 ×${amount}`,
   });
 }
 
@@ -91,7 +89,7 @@ function applyPerformEffects(
   block: 'hand' | 'backstage',
   state: BattleState,
   steps: ScoreStep[],
-  acc: { flatBonus: number; nervousPenalty: number; backstageSnapshotLen: number },
+  acc: { flatBonus: number; nervousPenalty: number; backstageSnapshot: readonly CardInstance[] },
 ): void {
   if (!effects || effects.length === 0) return;
 
@@ -104,19 +102,38 @@ function applyPerformEffects(
       acc.flatBonus += eff.amount;
       steps.push({ block, sourceId, sourceName, deltaScore: eff.amount, note: `演出固定分 +${eff.amount}` });
     } else if (eff.type === 'perform_per_backstage_base_mult') {
-      const count = state.backstage.length;
+      const count = acc.backstageSnapshot.length;
       if (count > 0) {
         addBaseMult(state, steps, block, sourceId, sourceName, Number((eff.amount * count).toFixed(4)));
       }
     } else if (eff.type === 'perform_encore_frenzy') {
       addIndepMult(state, steps, block, sourceId, sourceName, eff.indepMult);
-      if (acc.backstageSnapshotLen === 1) {
+      if (acc.backstageSnapshot.length === 1) {
         addBaseMult(state, steps, block, sourceId, sourceName, eff.soloBaseMultBonus);
       }
-    } else if (eff.type === 'perform_matcha_parfait') {
-      const uniqueTargets = new Set(state.turnCounters.redTargetMemberIds);
-      const mult = uniqueTargets.size <= 1 ? eff.focusedMult : eff.fallbackMult;
-      addIndepMult(state, steps, block, sourceId, sourceName, mult);
+    } else if (eff.type === 'perform_if_member_center_base_mult') {
+      const member = state.members.find((m) => m.defId === eff.memberDefId && !m.absent);
+      if (member && isMemberInCenter(state, member)) {
+        addBaseMult(state, steps, block, sourceId, sourceName, eff.amount);
+      }
+    } else if (eff.type === 'perform_per_cards_played_base_mult') {
+      const groups = eff.every > 0 ? Math.floor(state.turnCounters.cardsPlayed / eff.every) : 0;
+      if (groups > 0) {
+        const gain = Number((groups * eff.amount).toFixed(4));
+        addBaseMult(state, steps, block, sourceId, sourceName, gain, `已打 ${state.turnCounters.cardsPlayed} 牌：演奏倍率 +${gain}`);
+      }
+    } else if (eff.type === 'perform_per_backstage_card_base_mult') {
+      const count = acc.backstageSnapshot.filter((c) => c.defId === eff.cardDefId).length;
+      if (count > 0) {
+        const gain = Number((count * eff.amount).toFixed(4));
+        addBaseMult(state, steps, block, sourceId, sourceName, gain, `后台 ${count} 张目标牌：演奏倍率 +${gain}`);
+      }
+    } else if (eff.type === 'perform_rule_dual_center') {
+      steps.push({ block, sourceId, sourceName, note: '双C位宣言生效：2 号位视为 3 号位' });
+    } else if (eff.type === 'perform_rule_anon_tokyo') {
+      steps.push({ block, sourceId, sourceName, note: 'Anon Tokyo 生效：1/5 号位复制 3 号位' });
+    } else if (eff.type === 'perform_rule_note') {
+      steps.push({ block, sourceId, sourceName, note: eff.note });
     }
   }
 }
@@ -124,39 +141,42 @@ function applyPerformEffects(
 /** 执行一次完整【演奏】结算，产出各区块跳字步骤与最终得分 */
 export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): PerformResult {
   const steps: ScoreStep[] = [];
-  const acc = { flatBonus: 0, nervousPenalty: 0, backstageSnapshotLen: state.backstage.length };
+  const backstageSnapshot = [...state.backstage];
+  const acc = { flatBonus: 0, nervousPenalty: 0, backstageSnapshot };
 
-  // 1. 角色区（1→5 号位从左到右依次结算）
+  // 1. 角色区（1→5 号位快照：双C位 → 爱音 C 位复制 → Anon Tokyo → 立希 LV3 额外结算 → 素世离场倍率）
+  const snapshot = computeMemberPerformSnapshot(state);
   let sumMemberSegments = 0;
-  const orderedMembers = [...state.members].sort((a, b) => a.slotIndex - b.slotIndex);
-  const memberRawByDefId = new Map<string, number>();
 
-  for (const member of orderedMembers) {
-    const seg = calcMemberSegment(member);
-    sumMemberSegments += seg;
-    memberRawByDefId.set(member.defId, getMemberCurrentScore(member));
+  for (const entry of snapshot.entries) {
+    sumMemberSegments += entry.score;
     steps.push({
       block: 'members',
-      sourceId: member.defId,
-      sourceName: member.name,
-      deltaScore: seg,
-      note: `${member.slotIndex + 1}号位 ${member.name}: ${seg}`,
+      sourceId: entry.member.defId,
+      sourceName: entry.member.name,
+      deltaScore: entry.score,
+      note: entry.note,
     });
   }
 
-  // 角色 LV3 演奏阶段被动（椎名立希 / 要乐奈）
-  const taki = orderedMembers.find((m) => m.defId === 'member_taki' && !m.absent);
-  if (taki && taki.level >= 3 && state.turnCounters.cardsPlayed >= 6) {
-    addBaseMult(state, steps, 'members', taki.defId, taki.name, 0.4);
+  if (snapshot.extraTrigger) {
+    sumMemberSegments += snapshot.extraTrigger.score;
+    steps.push({
+      block: 'members',
+      sourceId: snapshot.extraTrigger.sourceMember.defId,
+      sourceName: snapshot.extraTrigger.sourceMember.name,
+      deltaScore: snapshot.extraTrigger.score,
+      note: snapshot.extraTrigger.note,
+    });
   }
-  const rana = orderedMembers.find((m) => m.defId === 'member_rana' && !m.absent);
-  const center = orderedMembers[CENTER_SLOT_INDEX];
-  if (rana && rana.level >= 3 && center && !center.absent && rana.slotIndex !== CENTER_SLOT_INDEX) {
-    const ranaCap = memberRawByDefId.get(rana.defId) ?? 0;
-    const centerCap = memberRawByDefId.get(center.defId) ?? 0;
-    if (ranaCap > centerCap) {
-      addIndepMult(state, steps, 'members', rana.defId, rana.name, 1.25);
-    }
+
+  if (snapshot.soyoBaseMult) {
+    const { member, amount, leftCount } = snapshot.soyoBaseMult;
+    addBaseMult(state, steps, 'members', member.defId, member.name, amount, `【微笑面具】离场 ${leftCount} 牌：基础倍率 +${amount}`);
+  }
+  if (snapshot.soyoIndepMult) {
+    const { member, mult, leftCount } = snapshot.soyoIndepMult;
+    addIndepMult(state, steps, 'members', member.defId, member.name, mult, `【为什么要演奏春日影】离场 ${leftCount} 牌：独立倍率 ×${mult}`);
   }
 
   // 2. 手牌区（仅手牌演出/保留生效；后台支援/后台演出牌未入后台时不触发）
@@ -169,7 +189,6 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
   // 3. 牌库 / 弃牌堆（预留区块）
 
   // 4. 后台区（顶→底：后台支援保留，后台演出触发后自动移入弃牌堆，紫色「紧张」扣基础分并 -1 层）
-  const backstageSnapshot = [...state.backstage];
   const remainingBackstage: typeof state.backstage = [];
   for (const card of backstageSnapshot) {
     if (card.defId === NERVOUS_STATUS_ID && card.stacks > 0) {
@@ -201,7 +220,7 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
   state.backstage = remainingBackstage;
 
   // 遗物演奏阶段加成（后台区块结算后触发）
-  const relicMods = collectRelicPerformModifiers(state, acc.backstageSnapshotLen);
+  const relicMods = collectRelicPerformModifiers(state, backstageSnapshot.length);
   for (const mod of relicMods.baseMultBonuses) {
     addBaseMult(state, steps, 'backstage', mod.relic.id, mod.relic.name, mod.amount);
   }

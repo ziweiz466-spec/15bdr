@@ -44,7 +44,10 @@ export function buildStarterDeck(): CardDef[] {
   });
 }
 
-/** 根据成员等级，构建包含 LV1+ 成员初始卡的开局卡组 */
+/** LV1 升阶时加入主牌组的角色初始卡张数（V4.5 定稿：×2 枚） */
+export const MEMBER_STARTER_CARD_COPIES = 2;
+
+/** 根据成员等级，构建包含 LV1+ 成员初始卡（每人 ×2）的开局卡组 */
 export function buildDeckWithMemberStarters(
   members: readonly { def: MemberDef; level: 0 | 1 | 2 | 3 }[],
 ): CardDef[] {
@@ -55,7 +58,9 @@ export function buildDeckWithMemberStarters(
       if (!starter) {
         throw new Error(`Member starter card not found: ${m.def.starterCardId}`);
       }
-      deck.push(starter);
+      for (let i = 0; i < MEMBER_STARTER_CARD_COPIES; i += 1) {
+        deck.push(starter);
+      }
     }
   }
   return deck;

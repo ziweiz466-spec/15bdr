@@ -4,7 +4,7 @@
  * - 排练点分配：LV0→1（1 点，解锁被动与角色初始卡）、LV1→2（2 点，解锁 LV2 专属池并触发 4 抽 3 三选一）、LV2→3（3 点，质变被动与 LV3 稀有专属池）
  * - 全部操作幂等并触发房间级自动存档，支持刷新 SL 无损恢复
  */
-import { MEMBER_BY_ID, PHASE1_CARDS } from '../content/catalog';
+import { MEMBER_BY_ID, MEMBER_STARTER_CARD_COPIES, PHASE1_CARDS } from '../content/catalog';
 import type { CardDef } from '../content/types';
 import { MEMBER_UPGRADE_COSTS, type RunController } from './run-state';
 import type { RehearsalLv2Choice, RehearsalPayload, RunState } from './run-types';
@@ -18,6 +18,7 @@ export interface RehearsalUpgradeResult {
   newLevel?: 1 | 2 | 3;
   costSpent?: number;
   addedStarterCardId?: string;
+  addedStarterCardCount?: number;
   lv2Choice?: RehearsalLv2Choice | null;
 }
 
@@ -124,6 +125,7 @@ export function allocateRehearsalUpgrade(
 
   const def = MEMBER_BY_ID.get(memberDefId);
   const addedStarterCardId = res.newLevel === 1 ? def?.starterCardId : undefined;
+  const addedStarterCardCount = res.newLevel === 1 && addedStarterCardId ? MEMBER_STARTER_CARD_COPIES : undefined;
 
   let lv2Choice: RehearsalLv2Choice | null = null;
   if (res.newLevel === 2) {
@@ -149,6 +151,7 @@ export function allocateRehearsalUpgrade(
     newLevel: res.newLevel,
     costSpent,
     addedStarterCardId,
+    addedStarterCardCount,
     lv2Choice,
   };
 }

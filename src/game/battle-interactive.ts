@@ -1,5 +1,5 @@
 /**
- * V4.5 交互式选牌辅助（检视/弃牌/埋入/走后门投入后台）
+ * V4.5 交互式选牌辅助（检视/弃牌/埋入/投入后台/创可贴保留）
  * 纯逻辑模块，严禁依赖 DOM 或浏览器 API。
  */
 import type { CardDef } from '../content/types';
@@ -28,11 +28,14 @@ export function createCardInstance(def: CardDef, stacks = 1): CardInstance {
     backstageSupport: def.backstageSupport,
     backstagePerform: def.backstagePerform,
     destroyOnLeaveBackstage: def.destroyOnLeaveBackstage,
+    playCountValue: def.playCountValue,
+    backstageTrigger: def.backstageTrigger,
     costs: def.costs,
     playEffects: def.playEffects,
     onDiscarded: def.onDiscarded,
     performEffects: def.performEffects,
     stacks,
+    counter: def.initialCounter,
   };
 }
 
@@ -53,27 +56,6 @@ export function tryBeginInteractiveEffect(
 ): PendingBattleChoice | null {
   const eff = card.playEffects?.[0];
   if (!eff) return null;
-
-  if (eff.type === 'gentle_smile' && target?.scryPickIndex === undefined) {
-    const lookedCards: CardInstance[] = [];
-    for (let i = 0; i < eff.lookCount; i += 1) {
-      hooks.reshuffleDrawPileIfEmpty();
-      const top = state.drawPile.shift();
-      if (!top) break;
-      lookedCards.push(top);
-    }
-    if (lookedCards.length === 0) {
-      hooks.drawCards(eff.drawCount);
-      return null;
-    }
-    return {
-      kind: 'scry_backstage',
-      card,
-      target,
-      lookedCards,
-      drawAfterCount: eff.drawCount,
-    };
-  }
 
   if (eff.type === 'improv_arrange' && !target?.discardHandUids) {
     hooks.drawCards(eff.drawCount);
@@ -99,6 +81,19 @@ export function tryBeginInteractiveEffect(
     };
   }
 
+  if (eff.type === 'grant_retain_hand' && !target?.retainHandUid) {
+    if (state.hand.length === 0) {
+      if (eff.drawAfterCount && eff.drawAfterCount > 0) hooks.drawCards(eff.drawAfterCount);
+      return null;
+    }
+    return {
+      kind: 'grant_retain_hand',
+      card,
+      target,
+      drawAfterCount: eff.drawAfterCount ?? 0,
+    };
+  }
+
   return null;
 }
 
@@ -106,7 +101,8 @@ export type ResolveChoiceInput =
   | { kind: 'scry_backstage'; scryPickIndex: number }
   | { kind: 'discard_hand'; discardHandUids: string[] }
   | { kind: 'bury_hand'; buryHandUid: string }
-  | { kind: 'put_hand_backstage'; putBackstageHandUid: string };
+  | { kind: 'put_hand_backstage'; putBackstageHandUid: string }
+  | { kind: 'grant_retain_hand'; retainHandUid: string };
 
 /** 结算待处理交互选择，返回补全后的 CardPlayTarget（供回放记录） */
 export function applyPendingChoice(
@@ -124,9 +120,7 @@ export function applyPendingChoice(
   if (pending.kind === 'scry_backstage' && input.kind === 'scry_backstage') {
     const list = [...pending.lookedCards];
     const idx = input.scryPickIndex;
-    if (idx < 0 || idx >= list.length) {
-      return { ok: false, reason: '无效的检视卡牌索引' };
-    }
+    if (idx < 0 || idx >= list.length) return { ok: false, reason: '无效的检视卡牌索引' };
     const [picked] = list.splice(idx, 1);
     if (picked) {
       const res = pushToBackstage(state.backstage, picked, 'top', state.discardPile, state.backstageCapacity, {
@@ -147,9 +141,7 @@ export function applyPendingChoice(
       return { ok: false, reason: `请选择 ${pending.count} 张手牌弃置` };
     }
     for (const uid of uniqueUids) {
-      if (!state.hand.some((c) => c.uid === uid)) {
-        return { ok: false, reason: '所选弃置手牌不在手牌中' };
-      }
+      if (!state.hand.some((c) => c.uid === uid)) return { ok: false, reason: '所选弃置手牌不在手牌中' };
     }
     let redDiscarded = 0;
     for (const uid of uniqueUids) {
@@ -204,6 +196,18 @@ export function applyPendingChoice(
     return {
       ok: true,
       fullTarget: { ...(pending.target ?? {}), putBackstageHandUid: input.putBackstageHandUid },
+    };
+  }
+
+  if (pending.kind === 'grant_retain_hand' && input.kind === 'grant_retain_hand') {
+    const picked = state.hand.find((c) => c.uid === input.retainHandUid);
+    if (!picked) return { ok: false, reason: '所选手牌不在手牌中' };
+    picked.retain = true;
+    if (!picked.keywords.includes('保留')) picked.keywords.unshift('保留');
+    if (pending.drawAfterCount > 0) hooks.drawCards(pending.drawAfterCount);
+    return {
+      ok: true,
+      fullTarget: { ...(pending.target ?? {}), retainHandUid: input.retainHandUid },
     };
   }
 

@@ -19,7 +19,10 @@ function getBackstageRoleTag(card: CardInstance): { label: string; cls: string }
       ? { label: `负面 ×${card.stacks}`, cls: 'tag-nervous' }
       : { label: `状态 ×${card.stacks}`, cls: 'tag-status' };
   }
-  if (card.backstageSupport) return { label: '后台支援 · 常驻', cls: 'tag-support' };
+  if (card.backstageSupport) {
+    const label = card.counter !== undefined ? `后台支援 · 计数 ${card.counter}` : '后台支援 · 常驻';
+    return { label, cls: 'tag-support' };
+  }
   if (card.backstagePerform) return { label: '后台演出 · 演后回弃', cls: 'tag-perform' };
   return { label: '待命资源', cls: 'tag-idle' };
 }

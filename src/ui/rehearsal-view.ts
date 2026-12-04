@@ -51,7 +51,7 @@ function renderMemberCard(
     {
       lv: 1,
       cost: 1,
-      title: `LV1 · ${def.lv1Title ?? '基础被动'} + 初始卡「${starter?.name ?? def.starterCardId}」`,
+      title: `LV1 · ${def.lv1Title ?? '基础被动'} + 初始卡「${starter?.name ?? def.starterCardId}」×2`,
       desc: def.lv1Desc,
     },
     {
@@ -305,7 +305,8 @@ export function mountRehearsalRoom(
       }
       if (res.addedStarterCardId) {
         const cardName = CARD_BY_ID.get(res.addedStarterCardId)?.name ?? res.addedStarterCardId;
-        onChange(`${memberName} 升至 LV1！解锁被动并将初始卡「${cardName}」加入牌组`);
+        const copies = res.addedStarterCardCount ?? 2;
+        onChange(`${memberName} 升至 LV1！解锁被动并将初始卡「${cardName}」×${copies} 加入牌组`);
       } else {
         onChange(`${memberName} 升至 LV${res.newLevel}！`);
       }

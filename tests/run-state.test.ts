@@ -143,7 +143,7 @@ describe('RunState 状态机与房间级自动存档/SL', () => {
     expect(inspectSavedRun(storage)).toBeNull();
   });
 
-  it('角色升级消耗排练点，升至 LV1 时自动将角色初始卡加入主牌组', () => {
+  it('角色升级消耗排练点，升至 LV1 时自动将角色初始卡 ×2 加入主牌组', () => {
     const storage = createMemoryStorage();
     const run = RunController.startNew(storage, { seed: 'UPGRADE-TEST' });
     const firstMemberId = run.state.members[0]!.defId;
@@ -154,8 +154,8 @@ describe('RunState 状态机与房间级自动存档/SL', () => {
     expect(res1.ok).toBe(true);
     expect(res1.newLevel).toBe(1);
     expect(run.state.rehearsalPoints).toBe(0);
-    expect(run.state.deckCardIds.length).toBe(initialDeckSize + 1);
-    expect(run.state.deckCardIds[run.state.deckCardIds.length - 1]).toBe(starterCardId);
+    expect(run.state.deckCardIds.length).toBe(initialDeckSize + 2);
+    expect(run.state.deckCardIds.filter((id) => id === starterCardId)).toHaveLength(2);
 
     // 排练点不足时拒绝升 LV2
     const res2 = run.upgradeMember(firstMemberId);

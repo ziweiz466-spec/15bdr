@@ -11,9 +11,12 @@ import {
 } from './backstage';
 import type { BattleState, CardInstance } from './battle-types';
 import { MOMENTUM_BONUS_PER_STACK, MOMENTUM_STATUS_ID } from './card-effects';
-import { canTargetMemberSlot, CENTER_SLOT_INDEX, getBackstageCostDelta } from './enemy-traits';
+import { countCardsInExhaustById } from './card-effects-extra';
+import { canTargetMemberSlot, getBackstageCostDelta } from './enemy-traits';
+import { PARFAIT_CARD_ID, PEBBLE_CARD_ID } from './member-passives';
+import { isMemberInCenter } from './perform-members';
 import { hasBackstageOverflowRelic, resolveRelicMemberMultiplyFactor } from './relics';
-import { getMemberCurrentScore, NERVOUS_STATUS_ID } from './scoring';
+import { NERVOUS_STATUS_ID } from './scoring';
 
 export { getProjectedPerformSummary, type ProjectedPerformSummary } from './perform-preview';
 
@@ -49,15 +52,7 @@ export interface EvictionPreview {
 }
 
 const COLOR_ZH: Partial<Record<CardColor, string>> = {
-  red: '红',
-  blue: '蓝',
-  yellow: '黄',
-  green: '绿',
-  purple: '紫',
-  black: '黑',
-  gray: '灰',
-  white: '白',
-  prism: '彩',
+  red: '红', blue: '蓝', yellow: '黄', green: '绿', purple: '紫', black: '黑', gray: '灰', white: '白', prism: '彩',
 };
 
 function getEffectiveBackstageCost(state: BattleState, card: CardInstance, baseCount: number): number {
@@ -138,6 +133,11 @@ export function getCardDisplayInfo(state: BattleState, card: CardInstance): Card
       if (!unplayableReason && state.hand.length - 1 < cost.count) {
         unplayableReason = `需至少 ${cost.count} 张其他手牌`;
       }
+    } else if (cost.type === 'discard_random_other_hand') {
+      costBadges.push(`随机弃${cost.count}牌`);
+      if (!unplayableReason && state.hand.length - 1 < cost.count) {
+        unplayableReason = `需至少 ${cost.count} 张其他手牌`;
+      }
     } else if (cost.type === 'liberate_backstage' || cost.type === 'consume_backstage') {
       const label = cost.type === 'liberate_backstage' ? '解放' : '消耗';
       const need = getEffectiveBackstageCost(state, card, cost.count);
@@ -176,7 +176,8 @@ export function getCardDisplayInfo(state: BattleState, card: CardInstance): Card
     }
   }
 
-  if (!unplayableReason && card.playEffects?.some((e) => e.type === 'put_hand_card_backstage') && state.hand.length < 2) {
+  const retrievesBeforePut = Boolean(card.costs?.some((c) => c.type === 'retrieve_backstage_top'));
+  if (!unplayableReason && !retrievesBeforePut && card.playEffects?.some((e) => e.type === 'put_hand_card_backstage') && state.hand.length < 2) {
     unplayableReason = '需要至少 1 张其他手牌';
   }
   if (!unplayableReason) {
@@ -289,21 +290,32 @@ function evaluateConditionHighlight(
   card: CardInstance,
   skipYellow: boolean,
 ): { conditionActive: boolean; conditionBadge?: string } {
-  const center = state.members[CENTER_SLOT_INDEX];
-  const centerCap = center ? getMemberCurrentScore(center) : 0;
+  const nextPlayed = state.turnCounters.cardsPlayed + (state.turnCounters.doubleCardPlayCount ? Math.max(2, card.playCountValue ?? 1) : (card.playCountValue ?? 1));
 
   if (card.defId === 'yellow_deep_breath' && state.backstage.some((c) => c.color === 'purple')) {
     return { conditionActive: true, conditionBadge: '紫牌可解放 +1.2倍率' };
   }
-  if (card.defId === 'mygo_anon_pose' && centerCap <= 10) {
-    return { conditionActive: true, conditionBadge: 'C位≤10 再抽1张' };
+  if (card.defId === 'mygo_anon_vanity') {
+    const anon = state.members.find((m) => m.defId === 'member_anon' && !m.absent);
+    if (anon && isMemberInCenter(state, anon)) return { conditionActive: true, conditionBadge: '爱音C位 +0.8倍率' };
   }
-  if (card.defId === 'mygo_taki_huh' && state.turnCounters.backstageLeftThisTurn) {
-    return { conditionActive: true, conditionBadge: '已离场强化 +10再×1.3' };
+  if (card.defId === 'mygo_taki_offbeat' && nextPlayed >= 3) {
+    return { conditionActive: true, conditionBadge: '打牌≥3 +12' };
   }
-  if (card.defId === 'mygo_rana_parfait') {
-    const focused = new Set(state.turnCounters.redTargetMemberIds).size <= 1;
-    return { conditionActive: focused, conditionBadge: focused ? '聚焦单核 ×1.35' : '分散目标 ×1.1' };
+  if (card.defId === 'mygo_taki_leave_her_alone' && nextPlayed >= 6) {
+    return { conditionActive: true, conditionBadge: '打牌≥6 左侧×2' };
+  }
+  if (card.defId === 'mygo_soyo_cracked_smile' && state.turnCounters.backstageLeftCount > 0) {
+    const total = (state.turnCounters.backstageLeftCount + 1) * 6;
+    return { conditionActive: true, conditionBadge: `预计 +${total}` };
+  }
+  if (card.playEffects?.some((e) => e.type === 'consume_all_backstage_by_id' && e.cardDefId === PEBBLE_CARD_ID)) {
+    const pebbles = state.backstage.filter((c) => c.defId === PEBBLE_CARD_ID).length;
+    if (pebbles > 0) return { conditionActive: true, conditionBadge: `可消耗 ${pebbles} 颗小石头` };
+  }
+  if (card.defId === 'mygo_rana_lick_bowl' || card.defId === 'mygo_rana_guitar_monster') {
+    const exhausted = countCardsInExhaustById(state, PARFAIT_CARD_ID);
+    if (exhausted > 0) return { conditionActive: true, conditionBadge: `已消耗 ${exhausted} 杯芭菲` };
   }
   if (card.playEffects?.some((e) => e.type === 'multiply_member_score' && Math.abs(e.factor - 1.5) < 1e-6)) {
     const preview = resolveRelicMemberMultiplyFactor(state, 1.5, true);
@@ -321,5 +333,8 @@ export function getBackstageTriggerPreview(
   card: CardInstance,
 ): { willTrigger: boolean; badge?: string } {
   if (!card.backstageSupport && !card.backstagePerform) return { willTrigger: false };
+  if (card.backstageTrigger === 'tea_charge') {
+    return { willTrigger: true, badge: `计数: ${card.counter ?? 0}` };
+  }
   return { willTrigger: true, badge: card.backstagePerform ? '后台演出 · 演后回弃' : '后台支援 · 常驻' };
 }

@@ -1,5 +1,5 @@
 /**
- * V4 数据驱动基础类型定义（严格匹配 Phase 1 终版策划案与 GAME_SPEC.md）
+ * V4.5 数据驱动基础类型定义（严格匹配 GAME_SPEC.md 与议题 D-2C 定稿）
  * 预留卡牌颜色扩展枚举，禁止在数据层写函数或 eval。
  */
 
@@ -22,9 +22,23 @@ export type CardColor =
 
 export type CardRarity = 'starter' | 'common' | 'uncommon' | 'rare' | 'status' | 'token';
 
+export type MemberTargetMode =
+  | 'selected'
+  | 'all'
+  | 'leftmost'
+  | 'center'
+  | 'edge'
+  | 'flank_center'
+  | 'random'
+  | 'member_id'
+  | 'left_of_member';
+
+export type BackstageTriggerKind = 'pink_guitar' | 'tea_charge' | 'lifetime_treasure';
+
 /** 数据驱动的卡牌前置代价（无合法目标时禁止打出） */
 export type CardCostSpec =
   | { type: 'discard_other_hand'; count: number }
+  | { type: 'discard_random_other_hand'; count: number }
   | { type: 'liberate_backstage'; count: number }
   | { type: 'liberate_backstage_color'; color: CardColor; count: number }
   | { type: 'consume_backstage'; count: number }
@@ -33,22 +47,69 @@ export type CardCostSpec =
 
 /** 数据驱动的卡牌效果描述（严禁函数或 eval） */
 export type CardEffectSpec =
-  | { type: 'add_member_temp_score'; amount: number; target?: 'selected' | 'all' | 'leftmost' | 'center' | 'edge' | 'random' }
-  | { type: 'add_member_perm_score'; amount: number; target?: 'selected' | 'all' | 'leftmost' | 'center' | 'edge' | 'random' }
-  | { type: 'multiply_member_score'; factor: number; target?: 'selected' | 'all' | 'center' | 'edge' | 'member_id'; memberDefId?: string }
-  | { type: 'lock_member_position'; target?: 'selected' | 'all' | 'center' | 'edge' }
+  | { type: 'add_member_temp_score'; amount: number; target?: MemberTargetMode; memberDefId?: string }
+  | { type: 'add_member_perm_score'; amount: number; target?: MemberTargetMode; memberDefId?: string }
+  | { type: 'multiply_member_score'; factor: number; target?: MemberTargetMode; memberDefId?: string }
+  | { type: 'lock_member_position'; target?: MemberTargetMode; memberDefId?: string }
   | { type: 'draw_cards'; count: number }
   | { type: 'draw_until_hand_size'; targetSize: number }
   | { type: 'put_self_backstage'; position: 'top' | 'bottom'; allowOverflow?: boolean }
   | { type: 'put_hand_card_backstage'; position: 'top' | 'bottom'; allowOverflow?: boolean }
   | { type: 'retrieve_backstage_top'; count: number }
   | { type: 'add_status_backstage'; statusId: string; statusName: string; stacks: number; position?: 'top' | 'bottom'; allowOverflow?: boolean }
+  | { type: 'generate_card_to_hand'; cardDefId: string; count: number }
+  | { type: 'generate_token_backstage'; cardDefId: string; count: number; position?: 'top' | 'bottom'; allowOverflow?: boolean }
+  | {
+      type: 'consume_all_backstage_by_id';
+      cardDefId: string;
+      perCardMode: 'member_temp_score' | 'member_multiply';
+      amount?: number;
+      factor?: number;
+      target?: MemberTargetMode;
+      memberDefId?: string;
+    }
+  | { type: 'enable_dual_center' }
+  | { type: 'enable_double_card_count' }
+  | {
+      type: 'conditional_add_member_temp_score';
+      baseAmount: number;
+      boostedAmount: number;
+      minCardsPlayed: number;
+      target?: MemberTargetMode;
+      memberDefId?: string;
+    }
+  | {
+      type: 'conditional_multiply_member_score';
+      factor: number;
+      minCardsPlayed: number;
+      target?: MemberTargetMode;
+      memberDefId?: string;
+    }
+  | { type: 'add_member_temp_score_per_backstage_left'; amountPerLeave: number; target?: MemberTargetMode; memberDefId?: string }
+  | { type: 'liberate_all_backstage_draw'; drawPerCard: number }
+  | { type: 'grant_retain_hand'; drawAfterCount?: number }
+  | { type: 'add_member_temp_score_per_exhaust_id'; cardDefId: string; amountPerCard: number; target?: MemberTargetMode; memberDefId?: string }
+  | {
+      type: 'draw_and_if_color_generate';
+      drawCount: number;
+      matchColor: 'red' | 'blue' | 'yellow';
+      cardDefId: string;
+      generateCount: number;
+    }
+  | { type: 'play_top_deck_free'; count: number }
+  | { type: 'play_top_deck_free_per_exhaust'; cardDefId: string; divisor: number }
+  | { type: 'transform_hand_to_card'; cardDefId: string }
   | { type: 'perform_team_base_mult'; amount: number }
   | { type: 'perform_team_indep_mult'; amount: number }
   | { type: 'perform_flat_score'; amount: number }
   | { type: 'perform_per_backstage_base_mult'; amount: number }
   | { type: 'perform_encore_frenzy'; indepMult: number; soloBaseMultBonus: number }
-  | { type: 'perform_matcha_parfait'; focusedMult: number; fallbackMult: number }
+  | { type: 'perform_if_member_center_base_mult'; memberDefId: string; amount: number }
+  | { type: 'perform_per_cards_played_base_mult'; every: number; amount: number }
+  | { type: 'perform_per_backstage_card_base_mult'; cardDefId: string; amount: number }
+  | { type: 'perform_rule_dual_center' }
+  | { type: 'perform_rule_anon_tokyo' }
+  | { type: 'perform_rule_note'; note: string }
   | { type: 'spotlight_center'; threshold: number; tempScore: number; multiplyFactor: number }
   | { type: 'combo_red'; tempScore: number; multiplyFactor: number }
   | { type: 'edge_or_score'; tempScore: number; multiplyFactor: number }
@@ -56,11 +117,7 @@ export type CardEffectSpec =
   | { type: 'runaway_solo'; otherPenalty: number }
   | { type: 'bury_hand_card'; drawCount: number; allowOverflow?: boolean }
   | { type: 'improv_arrange'; drawCount: number; discardCount: number }
-  | { type: 'full_flood' }
-  | { type: 'steal_spotlight_pose'; centerCap: number }
-  | { type: 'dusty_notebook'; tempScore: number; centerPermScore: number }
-  | { type: 'gentle_smile'; lookCount: number; drawCount: number }
-  | { type: 'riki_huh'; baseScore: number; boostedScore: number; boostedFactor: number };
+  | { type: 'full_flood' };
 
 export interface CardDef {
   id: string;
@@ -76,15 +133,21 @@ export interface CardDef {
   retain?: boolean;
   /** 是否带有「消耗」（打出后本场移除出循环） */
   exhaust?: boolean;
-  /** 是否带有「后台支援」（在后台时于演奏阶段生效，结算后留驻后台） */
+  /** 是否带有「后台支援」（在后台时于演奏阶段或事件中生效，常驻后台） */
   backstageSupport?: boolean;
   /** 是否带有「后台演出」（在后台时于演奏阶段生效，结算后自动移入弃牌堆） */
   backstagePerform?: boolean;
   /** 是否在离开后台时直接销毁（不进手牌/弃牌堆/消耗堆，仍触发离场计数与钩子） */
   destroyOnLeaveBackstage?: boolean;
+  /** 单次打出计入本回合出牌数的权重（默认 1，如《双踩加速》为 2） */
+  playCountValue?: number;
+  /** 后台实体计数初始值（如《红茶蓄力》初始化为 0） */
+  initialCounter?: number;
+  /** 后台常驻事件触发器标识（粉红电吉他 / 红茶蓄力 / 一辈子的宝物） */
+  backstageTrigger?: BackstageTriggerKind;
   /** 角色专属卡归属（为空则为通用/初始/状态卡） */
   ownerMemberId?: string;
-  /** 专属卡解锁等级（LV2 解锁普通/罕见，LV3 解锁稀有） */
+  /** 专属卡解锁等级（LV2 解锁普通/进阶，LV3 解锁稀有） */
   unlockLevel?: 2 | 3;
   /** 前置代价（若无合法目标则禁止打出） */
   costs?: CardCostSpec[];

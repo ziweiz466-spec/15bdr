@@ -132,6 +132,24 @@ export function renderPendingChoiceModal(
     return;
   }
 
+  if (pending.kind === 'grant_retain_hand') {
+    overlay.innerHTML = `
+      <div class="modal-card">
+        <div class="modal-head"><h3>${escapeHtml(pending.card.name)} · 赋予本场「保留」</h3></div>
+        <p class="modal-desc">请选择 1 张手牌赋予本场<strong>「保留」</strong>${pending.drawAfterCount > 0 ? `，随后抽 ${pending.drawAfterCount} 张牌` : ''}：</p>
+        <div class="choice-card-grid">
+          ${state.hand.map((c) => renderMiniChoiceCard(c)).join('')}
+        </div>
+      </div>
+    `;
+    overlay.querySelectorAll<HTMLElement>('.choice-mini-card').forEach((el) => {
+      el.addEventListener('click', () => {
+        if (el.dataset.uid) onResolve({ kind: 'grant_retain_hand', retainHandUid: el.dataset.uid });
+      });
+    });
+    return;
+  }
+
   // discard_hand (即兴编排：选 count 张)
   const picked = new Set<string>();
   const momentumBlocked = !canPushToBackstage(

@@ -52,6 +52,10 @@ export function validateCardPlayable(
           return { ok: false, reason: '指定的弃置手牌无效' };
         }
       }
+    } else if (cost.type === 'discard_random_other_hand') {
+      if (state.hand.length - 1 < cost.count) {
+        return { ok: false, reason: `其他手牌不足 ${cost.count} 张，无法支付随机弃置代价` };
+      }
     } else if (cost.type === 'liberate_backstage' || cost.type === 'consume_backstage') {
       if (!skipBackstageCost && state.backstage.length < cost.count + costDelta) {
         return { ok: false, reason: `需要后台至少 ${cost.count + costDelta} 张牌` };
@@ -72,8 +76,9 @@ export function validateCardPlayable(
     }
   }
 
+  const retrievesBeforePut = Boolean(card.costs?.some((c) => c.type === 'retrieve_backstage_top'));
   if (card.playEffects?.some((e) => e.type === 'put_hand_card_backstage')) {
-    if (state.hand.length < 2) {
+    if (!retrievesBeforePut && state.hand.length < 2) {
       return { ok: false, reason: '需要至少 1 张其他手牌才能投入后台' };
     }
     if (
@@ -130,6 +135,22 @@ export function payCardCosts(
         const wantedUid = explicitQueue[i];
         const idx = wantedUid ? state.hand.findIndex((c) => c.uid === wantedUid) : 0;
         const [discarded] = state.hand.splice(idx >= 0 ? idx : 0, 1);
+        if (discarded) {
+          state.discardPile.push(discarded);
+          discardedList.push(discarded);
+        }
+      }
+      for (const discarded of discardedList) {
+        applyOnDiscardedEffects(state, discarded, ctx);
+      }
+      if (discardedList.length > 0) {
+        onRelicsDiscardCostPaid(state, ctx.drawCards);
+      }
+    } else if (cost.type === 'discard_random_other_hand') {
+      const discardedList: CardInstance[] = [];
+      for (let i = 0; i < cost.count && state.hand.length > 0; i += 1) {
+        const idx = ctx.pickRandomIndex(state.hand.length);
+        const [discarded] = state.hand.splice(Math.min(state.hand.length - 1, Math.max(0, idx)), 1);
         if (discarded) {
           state.discardPile.push(discarded);
           discardedList.push(discarded);

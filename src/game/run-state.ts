@@ -2,7 +2,13 @@
  * 全局 RunState 状态机与房间级自动存档/SL 控制器
  * 纯逻辑层：通过 StorageAdapter 注入持久化介质，严禁直接访问浏览器 API。
  */
-import { CARD_BY_ID, MEMBER_BY_ID, PHASE1_MEMBERS, STARTER_DECK_IDS } from '../content/catalog';
+import {
+  CARD_BY_ID,
+  MEMBER_BY_ID,
+  MEMBER_STARTER_CARD_COPIES,
+  PHASE1_MEMBERS,
+  STARTER_DECK_IDS,
+} from '../content/catalog';
 import { ReplayRecorder } from '../core/replay';
 import { MultiStreamRng } from '../core/rng';
 import {
@@ -278,7 +284,7 @@ export class RunController {
     return null;
   }
 
-  /** 消耗排练点升级角色；升至 LV1 时自动将角色初始卡加入主牌组 */
+  /** 消耗排练点升级角色；升至 LV1 时自动将角色初始卡（×2 枚）加入主牌组 */
   upgradeMember(memberDefId: string): { ok: boolean; reason?: string; newLevel?: 1 | 2 | 3 } {
     const member = this.state.members.find((m) => m.defId === memberDefId);
     if (!member) return { ok: false, reason: '未找到该角色' };
@@ -295,7 +301,9 @@ export class RunController {
     if (member.level === 1) {
       const def = MEMBER_BY_ID.get(member.defId);
       if (def) {
-        this.addCardToDeck(def.starterCardId);
+        for (let i = 0; i < MEMBER_STARTER_CARD_COPIES; i += 1) {
+          this.addCardToDeck(def.starterCardId);
+        }
       }
     }
 

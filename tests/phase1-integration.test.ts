@@ -51,17 +51,17 @@ describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
     ).toBe(true);
     expect(getMemberCurrentScore(session.state.members[4]!)).toBe(34);
 
-    // 慢热前两回合锁定倍率 ×1.0；基础 40 - 12 + 34 = 62
+    // 慢热前两回合锁定倍率 ×1.0；基础 43 - 12 + 34 = 65
     const t1 = session.perform();
     expect(t1.teamBaseMult).toBe(1.0);
-    expect(t1.turnScore).toBe(62);
+    expect(t1.turnScore).toBe(65);
     expect(session.state.backstage).toHaveLength(0);
 
     // Turn 2: 依然锁定 ×1.0
     const t2 = session.perform();
     expect(t2.teamBaseMult).toBe(1.0);
 
-    // Turn 3: 慢热结束；后台筹备 + 后台打光(+0.4) + 全力弹奏(slot 4) + 全力一击(×2 -> 34) => 62 * 1.4 = 86
+    // Turn 3: 慢热结束；后台筹备 + 后台打光(+0.4) + 全力弹奏(slot 4) + 全力一击(×2 -> 34) => 65 * 1.4 = 91
     const fodder3 = createCardInstance(card('starter_full_play'));
     session.state.hand = [
       createCardInstance(card('starter_backstage_prep')),
@@ -81,7 +81,7 @@ describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
     ).toBe(true);
     const t3 = session.perform();
     expect(t3.teamBaseMult).toBeCloseTo(1.4, 4);
-    expect(t3.turnScore).toBe(Math.floor(62 * 1.4));
+    expect(t3.turnScore).toBe(Math.floor(65 * 1.4));
 
     // Turn 4: 灯光拉满 (×1.5) + 全力弹奏 + 王炸破音 (×3) 收尾击破 280
     const d1 = createCardInstance(card('starter_full_play'));

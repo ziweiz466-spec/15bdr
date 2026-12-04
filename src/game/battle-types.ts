@@ -1,7 +1,14 @@
 /**
  * V4 战斗核心类型定义（纯逻辑，严禁依赖 DOM 或浏览器 API）
  */
-import type { CardColor, CardCostSpec, CardEffectSpec, CardRarity, EnemyDef } from '../content/types';
+import type {
+  BackstageTriggerKind,
+  CardColor,
+  CardCostSpec,
+  CardEffectSpec,
+  CardRarity,
+  EnemyDef,
+} from '../content/types';
 
 export type BattlePhase = 'setup' | 'perform' | 'victory' | 'defeat';
 
@@ -45,6 +52,8 @@ export interface CardInstance {
   backstageSupport?: boolean;
   backstagePerform?: boolean;
   destroyOnLeaveBackstage?: boolean;
+  playCountValue?: number;
+  backstageTrigger?: BackstageTriggerKind;
   costs?: CardCostSpec[];
   playEffects?: CardEffectSpec[];
   onDiscarded?: CardEffectSpec[];
@@ -65,8 +74,10 @@ export interface CardPlayTarget {
   preCostDiscardUids?: string[];
   /** 《暗度陈仓》等：指定埋入后台的手牌 uid */
   buryHandUid?: string;
-  /** 《走后门》等：指定投入后台顶部的手牌 uid */
+  /** 《走后门》/《温柔提醒》等：指定投入后台顶部的手牌 uid */
   putBackstageHandUid?: string;
+  /** 《创可贴》等：指定赋予本场「保留」的手牌 uid */
+  retainHandUid?: string;
   /** 《即兴编排》等：指定弃置的手牌 uid 列表 */
   discardHandUids?: string[];
   /** 《温柔的微笑》等：检视牌堆顶时选择投入后台的索引（默认 0） */
@@ -110,6 +121,12 @@ export interface BattleTurnCounters {
   relicLeaveTriggered: boolean;
   yellowPlayedThisTurn: boolean;
   overclockAmpUsedThisTurn: boolean;
+  /** 《双C位宣言》：本回合 2 号位也视为 3 号位 */
+  dualCenterActive: boolean;
+  /** 《曲速拉满》：本回合每张牌计为打出 2 张 */
+  doubleCardPlayCount: boolean;
+  /** 本回合已打出的非《粉红电吉他》红牌数（用于每回合首张红牌额外抽 1） */
+  nonGuitarRedPlayed: number;
 }
 
 export function createEmptyTurnCounters(): BattleTurnCounters {
@@ -126,6 +143,9 @@ export function createEmptyTurnCounters(): BattleTurnCounters {
     relicLeaveTriggered: false,
     yellowPlayedThisTurn: false,
     overclockAmpUsedThisTurn: false,
+    dualCenterActive: false,
+    doubleCardPlayCount: false,
+    nonGuitarRedPlayed: 0,
   };
 }
 
@@ -194,4 +214,10 @@ export type PendingBattleChoice =
       target?: CardPlayTarget;
       position: 'top' | 'bottom';
       allowOverflow?: boolean;
+    }
+  | {
+      kind: 'grant_retain_hand';
+      card: CardInstance;
+      target?: CardPlayTarget;
+      drawAfterCount: number;
     };

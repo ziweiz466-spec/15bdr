@@ -4,12 +4,11 @@
  */
 import { getStatusStacks } from './backstage';
 import type { BattleState, CardInstance } from './battle-types';
-import { CENTER_SLOT_INDEX, isPerformMultLocked } from './enemy-traits';
+import { isPerformMultLocked } from './enemy-traits';
+import { computeMemberPerformSnapshot, isMemberInCenter } from './perform-members';
 import { collectRelicPerformModifiers } from './relics';
 import {
-  calcMemberSegment,
   calcTeamIndepMultProduct,
-  getMemberCurrentScore,
   NERVOUS_PENALTY_PER_STACK,
   NERVOUS_STATUS_ID,
 } from './scoring';
@@ -26,26 +25,16 @@ export interface ProjectedPerformSummary {
 
 /** 预览当前场面的预期演奏总分（不修改任何状态） */
 export function getProjectedPerformSummary(state: BattleState): ProjectedPerformSummary {
-  let sumMembers = 0;
+  const snapshot = computeMemberPerformSnapshot(state);
+  let sumMembers = snapshot.entries.reduce((sum, e) => sum + e.score, 0);
+  if (snapshot.extraTrigger) sumMembers += snapshot.extraTrigger.score;
   let performFlatBonus = 0;
-  const ordered = [...state.members].sort((a, b) => a.slotIndex - b.slotIndex);
-  const rawByDef = new Map<string, number>();
-  for (const m of ordered) {
-    sumMembers += calcMemberSegment(m);
-    rawByDef.set(m.defId, getMemberCurrentScore(m));
-  }
 
   let baseMult = state.teamBaseMult;
   const indepMults = [...state.teamIndepMults];
 
-  const taki = ordered.find((m) => m.defId === 'member_taki' && !m.absent);
-  if (taki && taki.level >= 3 && state.turnCounters.cardsPlayed >= 6) baseMult += 0.4;
-
-  const rana = ordered.find((m) => m.defId === 'member_rana' && !m.absent);
-  const center = ordered[CENTER_SLOT_INDEX];
-  if (rana && rana.level >= 3 && center && !center.absent && rana.slotIndex !== CENTER_SLOT_INDEX) {
-    if ((rawByDef.get(rana.defId) ?? 0) > (rawByDef.get(center.defId) ?? 0)) indepMults.push(1.25);
-  }
+  if (snapshot.soyoBaseMult) baseMult += snapshot.soyoBaseMult.amount;
+  if (snapshot.soyoIndepMult) indepMults.push(snapshot.soyoIndepMult.mult);
 
   const scanPerform = (effects: CardInstance['performEffects']) => {
     for (const eff of effects ?? []) {
@@ -56,9 +45,15 @@ export function getProjectedPerformSummary(state: BattleState): ProjectedPerform
       else if (eff.type === 'perform_encore_frenzy') {
         indepMults.push(eff.indepMult);
         if (state.backstage.length === 1) baseMult += eff.soloBaseMultBonus;
-      } else if (eff.type === 'perform_matcha_parfait') {
-        const focused = new Set(state.turnCounters.redTargetMemberIds).size <= 1;
-        indepMults.push(focused ? eff.focusedMult : eff.fallbackMult);
+      } else if (eff.type === 'perform_if_member_center_base_mult') {
+        const member = state.members.find((m) => m.defId === eff.memberDefId && !m.absent);
+        if (member && isMemberInCenter(state, member)) baseMult += eff.amount;
+      } else if (eff.type === 'perform_per_cards_played_base_mult') {
+        const groups = eff.every > 0 ? Math.floor(state.turnCounters.cardsPlayed / eff.every) : 0;
+        if (groups > 0) baseMult += groups * eff.amount;
+      } else if (eff.type === 'perform_per_backstage_card_base_mult') {
+        const count = state.backstage.filter((c) => c.defId === eff.cardDefId).length;
+        if (count > 0) baseMult += count * eff.amount;
       }
     }
   };
