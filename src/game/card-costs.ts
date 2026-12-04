@@ -47,6 +47,9 @@ export function validateCardPlayable(
         return { ok: false, reason: `其他手牌不足 ${cost.count} 张，无法支付弃置代价` };
       }
       const explicitUids = target?.preCostDiscardUids ?? (target?.discardHandUid ? [target.discardHandUid] : []);
+      if (new Set(explicitUids).size !== explicitUids.length) {
+        return { ok: false, reason: '不能重复弃置同一张手牌' };
+      }
       for (const uid of explicitUids) {
         if (!state.hand.some((c) => c.uid === uid && c.uid !== card.uid)) {
           return { ok: false, reason: '指定的弃置手牌无效' };

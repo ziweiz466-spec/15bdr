@@ -104,9 +104,9 @@
     "rarity": "rare",
     "act": 1,
     "icon": "⚡",
-    "text": "每回合你首次使角色能力值 ×1.5 的效果，改为 ×2。",
+    "text": "每回合你首次使角色能力值乘算的效果，改为至少 ×2。",
     "effects": [
-      { "type": "override_first_member_mult", "fromFactor": 1.5, "toFactor": 2 }
+      { "type": "override_first_member_mult", "toFactor": 2 }
     ]
   }
 ]

@@ -208,14 +208,14 @@ export function getCardDisplayInfo(state: BattleState, card: CardInstance): Card
     }
   }
 
-  // 超频功放动态预览：本回合首次 ×1.5 角色乘算改为 ×2
+  // 超频功放动态预览：本回合首次角色乘算（低于 ×2）改为 ×2
   const multEff = card.playEffects?.find((e) => e.type === 'multiply_member_score');
   if (multEff?.type === 'multiply_member_score') {
     const previewMult = resolveRelicMemberMultiplyFactor(state, multEff.factor, true);
     if (previewMult.overriddenBy && previewMult.factor !== multEff.factor) {
       modifierNotes.push({
         label: previewMult.overriddenBy.name,
-        detail: `本回合首次角色 ×${multEff.factor} 强化为 ×${previewMult.factor}`,
+        detail: `本回合首次角色乘算（×${multEff.factor}）强化为 ×${previewMult.factor}`,
       });
       const fromText = `×${multEff.factor}`;
       const toText = `×${previewMult.factor}`;
@@ -317,9 +317,10 @@ function evaluateConditionHighlight(
     const exhausted = countCardsInExhaustById(state, PARFAIT_CARD_ID);
     if (exhausted > 0) return { conditionActive: true, conditionBadge: `已消耗 ${exhausted} 杯芭菲` };
   }
-  if (card.playEffects?.some((e) => e.type === 'multiply_member_score' && Math.abs(e.factor - 1.5) < 1e-6)) {
-    const preview = resolveRelicMemberMultiplyFactor(state, 1.5, true);
-    if (preview.overriddenBy) return { conditionActive: true, conditionBadge: `${preview.overriddenBy.name} ×2` };
+  const multPlayEff = card.playEffects?.find((e) => e.type === 'multiply_member_score');
+  if (multPlayEff?.type === 'multiply_member_score') {
+    const preview = resolveRelicMemberMultiplyFactor(state, multPlayEff.factor, true);
+    if (preview.overriddenBy) return { conditionActive: true, conditionBadge: `${preview.overriddenBy.name} ×${preview.factor}` };
   }
   if (skipYellow && card.costs?.some((c) => c.type === 'liberate_backstage' || c.type === 'consume_backstage')) {
     return { conditionActive: true, conditionBadge: '免后台代价' };

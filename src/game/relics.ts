@@ -72,7 +72,12 @@ export function resolveRelicMemberMultiplyFactor(
   if (state.turnCounters.overclockAmpUsedThisTurn) return { factor };
   for (const relic of getOwnedRelicDefs(state.relicIds)) {
     for (const eff of relic.effects ?? []) {
-      if (eff.type === 'override_first_member_mult' && Math.abs(factor - eff.fromFactor) < 1e-6) {
+      if (eff.type !== 'override_first_member_mult') continue;
+      const matches =
+        eff.fromFactor !== undefined
+          ? Math.abs(factor - eff.fromFactor) < 1e-6
+          : factor > 1 && factor < eff.toFactor;
+      if (matches) {
         if (!previewOnly) state.turnCounters.overclockAmpUsedThisTurn = true;
         return { factor: eff.toFactor, overriddenBy: relic };
       }

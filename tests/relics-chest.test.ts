@@ -162,16 +162,24 @@ describe('V4.5 9色枚举、新版10件第一幕遗物钩子与赞助宝箱', ()
     expect(session.state.backstage).toHaveLength(7);
     expect(session.state.discardPile.some((c) => c.uid === bottomCard.uid)).toBe(true);
 
-    // 3. 超频功放：每回合首次 ×1.5 角色乘算改为 ×2，且卡面预览绿字显示 ×2；第二次恢复 ×1.5
+    // 3. 超频功放：每回合首次低于 ×2 的角色乘算改为 ×2（不降低 ×3，不白费在 ×2/×3 上）；第二次恢复原倍率
+    const scream = createCardInstance(CARD_BY_ID.get('red_overdrive_scream')!);
+    const d1 = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
+    const d2 = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
     const hb1 = createCardInstance(CARD_BY_ID.get('red_headbang')!);
     const hb2 = createCardInstance(CARD_BY_ID.get('red_headbang')!);
-    session.state.hand = [hb1, hb2];
+    session.state.hand = [scream, d1, d2, hb1, hb2];
+
+    // 先打王炸破音 (×3)：slot 0 base 4 -> ×3 = 12（不应降为 ×2，也不消耗超频功放次数）
+    expect(session.playCard(scream.uid, { memberSlot: 0, preCostDiscardUids: [d1.uid, d2.uid] }).ok).toBe(true);
+    expect(getMemberCurrentScore(session.state.members[0]!)).toBe(12);
+    expect(session.state.turnCounters.overclockAmpUsedThisTurn).toBe(false);
 
     const preview1 = getCardDisplayInfo(session.state, hb1);
     expect(preview1.dynamicText).toContain('×2');
     expect(preview1.dynamicTokens.some((t) => t.text === '×2' && t.tone === 'buff')).toBe(true);
 
-    // slot 4 要乐奈 base 12 -> 首次 ×1.5 改 ×2 = 24；第二次正常 ×1.5 = 36
+    // slot 4 要乐奈 base 12 -> 首次乘算 ×1.5 改 ×2 = 24；第二次正常 ×1.5 = 36
     expect(session.playCard(hb1.uid, { memberSlot: 4 }).ok).toBe(true);
     expect(getMemberCurrentScore(session.state.members[4]!)).toBe(24);
     expect(getCardDisplayInfo(session.state, hb2).dynamicText).toContain('×1.5');

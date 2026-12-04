@@ -198,7 +198,7 @@ export type RelicEffectSpec =
   | { type: 'on_liberate_status_bonus'; drawCount: number; teamBaseMult: number }
   | { type: 'backstage_capacity_bonus'; amount: number }
   | { type: 'backstage_allow_overflow' }
-  | { type: 'override_first_member_mult'; fromFactor: number; toFactor: number }
+  | { type: 'override_first_member_mult'; fromFactor?: number; toFactor: number }
   | { type: 'turn_start_member_temp'; amount: number; target: 'all' | 'center' }
   | { type: 'turn_start_member_multiply'; factor: number; target: 'all' | 'center' }
   | { type: 'on_card_played_threshold'; every: number; reward: 'member_temp_all'; amount: number }

@@ -12,7 +12,18 @@ export type PileViewKind = 'draw' | 'discard' | 'exhaust';
 export interface PreCostPickerState {
   card: CardInstance;
   memberSlot?: number;
-  discardCount: number;
+  discardCount?: number;
+}
+
+function resolvePreCostDiscardCount(picker: PreCostPickerState): number {
+  if (typeof picker.discardCount === 'number' && Number.isFinite(picker.discardCount) && picker.discardCount > 0) {
+    return Math.floor(picker.discardCount);
+  }
+  const fromCosts = (picker.card.costs ?? []).reduce(
+    (sum, c) => (c.type === 'discard_other_hand' ? sum + c.count : sum),
+    0,
+  );
+  return Math.max(1, Math.floor(fromCosts || 1));
 }
 
 export function renderPreCostDiscardModal(
@@ -23,15 +34,15 @@ export function renderPreCostDiscardModal(
   onCancel: () => void,
 ): void {
   const candidates = state.hand.filter((c) => c.uid !== picker.card.uid);
-  const count = Math.max(1, picker.discardCount);
+  const count = resolvePreCostDiscardCount(picker);
   const picked = new Set<string>();
   overlay.classList.remove('hidden');
   overlay.innerHTML = `
-    <div class="modal-card">
+    <div class="modal-card" data-testid="pre-cost-discard-modal">
       <div class="modal-head">
         <h3>前置代价：弃置 ${count} 张其他手牌</h3>
         <div style="display:flex;gap:8px">
-          ${count > 1 ? `<button class="btn-primary" data-action="confirm" disabled>确认弃置 (0/${count})</button>` : ''}
+          ${count > 1 ? `<button class="btn-primary" data-action="confirm" data-testid="pre-cost-confirm" disabled>确认弃置 (0/${count})</button>` : ''}
           <button class="btn-ghost" data-action="cancel">取消打出</button>
         </div>
       </div>
