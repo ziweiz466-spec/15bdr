@@ -29,6 +29,13 @@ export function isStatusCard(card: Pick<CardInstance, 'color'>): boolean {
   return card.color === 'green' || card.color === 'purple';
 }
 
+/** 判定一张牌离开后台时是否直接销毁（状态牌或带「离场销毁」的衍生资源牌，如小石头/空白筹备） */
+export function isDestroyedOnBackstageLeave(
+  card: Pick<CardInstance, 'color' | 'destroyOnLeaveBackstage'>,
+): boolean {
+  return isStatusCard(card) || Boolean(card.destroyOnLeaveBackstage);
+}
+
 /** 判定卡牌颜色是否匹配目标三原色（彩/全色牌 prism 视为红/黄/蓝三色） */
 export function cardMatchesColor(color: CardColor, target: 'red' | 'blue' | 'yellow'): boolean {
   return color === target || color === 'prism';
@@ -100,7 +107,7 @@ export function pushToBackstage(
       return { pushed: false, merged: false, blocked: true, evicted: null };
     }
     evicted = position === 'top' ? (backstage.pop() ?? null) : (backstage.shift() ?? null);
-    if (evicted && !isStatusCard(evicted)) {
+    if (evicted && !isDestroyedOnBackstageLeave(evicted)) {
       discardPile.push(evicted);
     }
   }
@@ -123,43 +130,48 @@ export function getCardBackstageBlockedReason(
   card: CardInstance,
   skipBackstageCost: boolean,
   costDelta: number,
+  globalAllowOverflow = false,
 ): string | null {
-  let freedCount = 0;
+  const remaining = [...state.backstage];
   for (const cost of card.costs ?? []) {
     if ((cost.type === 'liberate_backstage' || cost.type === 'consume_backstage') && !skipBackstageCost) {
-      freedCount += cost.count + costDelta;
+      remaining.splice(0, cost.count + costDelta);
+    } else if (cost.type === 'liberate_backstage_color' && !skipBackstageCost) {
+      for (let i = 0; i < cost.count; i += 1) {
+        const idx = remaining.findIndex((item) => item.color === cost.color);
+        if (idx >= 0) remaining.splice(idx, 1);
+      }
     } else if (cost.type === 'retrieve_backstage_top') {
-      freedCount += cost.count;
+      remaining.splice(0, cost.count);
     }
   }
 
-  const remaining = state.backstage.slice(freedCount);
   const cap = state.backstageCapacity;
   const fullReason = `后台已满 ${cap}/${cap} 格，请先清理栈顶`;
 
   for (const eff of card.playEffects ?? []) {
     if (eff.type === 'put_self_backstage') {
-      if (!canPushToBackstage(remaining, card, cap, Boolean(eff.allowOverflow))) return fullReason;
+      if (!canPushToBackstage(remaining, card, cap, Boolean(eff.allowOverflow) || globalAllowOverflow)) return fullReason;
     } else if (eff.type === 'steal_spotlight_pose') {
       const center = state.members[CENTER_SLOT_INDEX];
       const centerCap = center ? Math.max(0, center.baseScore + center.permBonus + center.tempBonus) : 0;
-      if (centerCap > eff.centerCap && !canPushToBackstage(remaining, card, cap, false)) return fullReason;
+      if (centerCap > eff.centerCap && !canPushToBackstage(remaining, card, cap, globalAllowOverflow)) return fullReason;
     } else if (eff.type === 'add_status_backstage') {
       const color: CardColor = eff.statusId === 'status_nervous' ? 'purple' : 'green';
-      if (!canPushToBackstage(remaining, { defId: eff.statusId, color }, cap, Boolean(eff.allowOverflow))) {
+      if (!canPushToBackstage(remaining, { defId: eff.statusId, color }, cap, Boolean(eff.allowOverflow) || globalAllowOverflow)) {
         return fullReason;
       }
-    } else if (eff.type === 'bury_hand_card') {
-      if (!eff.allowOverflow && remaining.length >= cap) return fullReason;
+    } else if (eff.type === 'bury_hand_card' || eff.type === 'put_hand_card_backstage') {
+      if (!eff.allowOverflow && !globalAllowOverflow && remaining.length >= cap) return fullReason;
     } else if (eff.type === 'gentle_smile') {
-      if (remaining.length >= cap) return fullReason;
+      if (!globalAllowOverflow && remaining.length >= cap) return fullReason;
     }
   }
   return null;
 }
 
 /**
- * 从后台顶部解放（移出至弃牌堆，状态牌则直接销毁）、取回（移出至手牌）或消耗（本场移除）。
+ * 从后台顶部解放（移出至弃牌堆，状态牌/离场销毁牌则直接销毁）、取回（移出至手牌）或消耗（本场移除）。
  */
 export function popBackstageTop(
   backstage: CardInstance[],
@@ -171,8 +183,8 @@ export function popBackstageTop(
   const top = backstage.shift();
   if (!top) return null;
 
-  if (isStatusCard(top) || destination === 'exhaust') {
-    if (!isStatusCard(top) && destination === 'exhaust') {
+  if (isDestroyedOnBackstageLeave(top) || destination === 'exhaust') {
+    if (!isDestroyedOnBackstageLeave(top) && destination === 'exhaust') {
       exhaustPile.push(top);
     }
     return top;
@@ -184,6 +196,22 @@ export function popBackstageTop(
     discardPile.push(top);
   }
   return top;
+}
+
+/** 从后台优先解放最靠顶的指定颜色卡牌（如《深呼吸别慌》解放最靠顶的 1 张紫牌） */
+export function popBackstageByColor(
+  backstage: CardInstance[],
+  color: CardColor,
+  discardPile: CardInstance[],
+): CardInstance | null {
+  const idx = backstage.findIndex((item) => item.color === color);
+  if (idx < 0) return null;
+  const [picked] = backstage.splice(idx, 1);
+  if (!picked) return null;
+  if (!isDestroyedOnBackstageLeave(picked)) {
+    discardPile.push(picked);
+  }
+  return picked;
 }
 
 /** 获取后台中指定状态牌的总层数（如「气势」「紧张」） */

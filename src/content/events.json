@@ -189,7 +189,7 @@
         "requires": { "minGold": 50 },
         "effects": [
           { "type": "lose_gold", "amount": 50 },
-          { "type": "add_random_relic", "rarities": ["common", "rare"] }
+          { "type": "add_random_relic", "rarities": ["common", "uncommon", "rare"] }
         ]
       },
       {

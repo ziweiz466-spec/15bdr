@@ -4,6 +4,8 @@
 import { ACT1_RELICS, CARD_BY_ID, PHASE1_CARDS, PHASE1_ENEMIES, RELIC_BY_ID } from '../content/catalog';
 import { pushToBackstage } from '../game/backstage';
 import { type BattleSession, createCardInstance, MAX_HAND_SIZE } from '../game/battle';
+import { getBackstageCapacity } from '../game/enemy-traits';
+import { getRelicBackstageCapacityBonus } from '../game/relics';
 import type { GameEngine } from '../game/engine';
 import type { BattleRunConfig } from './run-battle-bridge';
 import { escapeHtml } from './tooltip';
@@ -112,6 +114,8 @@ export function renderDevPanel(container: HTMLElement, cb: DevPanelCallbacks): v
     const session = cb.getSession();
     if (!session.state.relicIds.includes(relic.id)) {
       session.state.relicIds.push(relic.id);
+      session.state.backstageCapacity =
+        getBackstageCapacity(session.state.enemy) + getRelicBackstageCapacityBonus(session.state.relicIds);
     }
     if (cb.runConfig) {
       cb.runConfig.run.addRelic(relic.id);

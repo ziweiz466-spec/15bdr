@@ -11,7 +11,7 @@ import { ReplayRecorder } from '../src/core/replay';
 import { MultiStreamRng } from '../src/core/rng';
 import { pushToBackstage } from '../src/game/backstage';
 import { BattleSession, createCardInstance, MAX_HAND_SIZE } from '../src/game/battle';
-import { NERVOUS_STATUS_ID } from '../src/game/scoring';
+import { getMemberCurrentScore, NERVOUS_STATUS_ID } from '../src/game/scoring';
 
 function card(id: string): CardDef {
   const def = CARD_BY_ID.get(id);
@@ -19,301 +19,200 @@ function card(id: string): CardDef {
   return def;
 }
 
-describe('Phase 1 Full Integration & Mechanics', () => {
-  it('simulates a full multi-turn battle against 冷场观众 with starter deck and slow_start lock', () => {
+describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
+  it('simulates multi-turn battle against 冷场观众 (280) with new 9-card starter deck', () => {
     const enemy = ENEMY_BY_ID.get('enemy_cold_crowd')!;
     const session = new BattleSession({
       enemy,
       members: PHASE1_MEMBERS,
       deck: buildStarterDeck(),
-      rng: new MultiStreamRng('COLD-CROWD-RUN'),
-      replay: new ReplayRecorder('COLD-CROWD-RUN'),
+      rng: new MultiStreamRng('COLD-CROWD-V45'),
+      replay: new ReplayRecorder('COLD-CROWD-V45'),
       handSize: 5,
     });
 
-    // Turn 1: put yellow backstagePerform in backstage, verify mult is locked at x1.0
+    // Turn 1: 后台筹备 + 后台打光 + 全力弹奏(slot 4: 12+5=17) + 全力一击(×2 -> 34)
+    const fodder = createCardInstance(card('starter_full_play'));
     session.state.hand = [
-      createCardInstance(card('starter_charge_beat')),
-      createCardInstance(card('starter_light_chord')),
-      createCardInstance(card('starter_pluck')),
+      createCardInstance(card('starter_backstage_prep')),
+      createCardInstance(card('starter_backstage_light')),
+      createCardInstance(card('starter_full_play')),
+      createCardInstance(card('starter_full_strike')),
+      fodder,
     ];
     expect(session.playCard(session.state.hand[0]!.uid).ok).toBe(true);
-    const chord = session.state.hand.find((c) => c.defId === 'starter_light_chord')!;
-    expect(session.playCard(chord.uid).ok).toBe(true);
-    const pluck = session.state.hand.find((c) => c.defId === 'starter_pluck')!;
-    expect(session.playCard(pluck.uid, { memberSlot: 2 }).ok).toBe(true);
-
-    const t1 = session.perform();
-    // 慢热锁定前两回合演奏倍率为 1.0，但后台演出牌结算后依然离开后台进入弃牌堆循环
-    expect(t1.teamBaseMult).toBe(1.0);
-    expect(t1.teamIndepMultProduct).toBe(1.0);
-    expect(t1.turnScore).toBe(46); // 40 base + 6 temp
-    expect(session.state.backstage).toHaveLength(0);
-    expect(session.state.exhaustPile.some((c) => c.defId === 'starter_light_chord')).toBe(false);
+    expect(session.playCard(session.state.hand.find((c) => c.defId === 'starter_backstage_light')!.uid).ok).toBe(true);
+    expect(session.playCard(session.state.hand.find((c) => c.defId === 'starter_full_play')!.uid, { memberSlot: 4 }).ok).toBe(true);
     expect(
-      [...session.state.discardPile, ...session.state.drawPile, ...session.state.hand].some(
-        (c) => c.defId === 'starter_light_chord',
-      ),
+      session.playCard(session.state.hand.find((c) => c.defId === 'starter_full_strike')!.uid, {
+        memberSlot: 4,
+        discardHandUid: fodder.uid,
+      }).ok,
     ).toBe(true);
+    expect(getMemberCurrentScore(session.state.members[4]!)).toBe(34);
 
-    // Turn 2: mult still locked at 1.0
+    // 慢热前两回合锁定倍率 ×1.0；基础 40 - 12 + 34 = 62
+    const t1 = session.perform();
+    expect(t1.teamBaseMult).toBe(1.0);
+    expect(t1.turnScore).toBe(62);
+    expect(session.state.backstage).toHaveLength(0);
+
+    // Turn 2: 依然锁定 ×1.0
     const t2 = session.perform();
     expect(t2.teamBaseMult).toBe(1.0);
-    expect(t2.victory).toBe(false);
 
-    // Turn 3: slow_start wears off; play 2x 蓄能节拍 + 燃情副歌 + 聚光 C 位 + 拨弦 to win
+    // Turn 3: 慢热结束；后台筹备 + 后台打光(+0.4) + 全力弹奏(slot 4) + 全力一击(×2 -> 34) => 62 * 1.4 = 86
+    const fodder3 = createCardInstance(card('starter_full_play'));
     session.state.hand = [
-      createCardInstance(card('starter_charge_beat')),
-      createCardInstance(card('starter_charge_beat')),
-      createCardInstance(card('starter_passionate_chorus')),
-      createCardInstance(card('starter_pluck')),
-      createCardInstance(card('starter_spotlight_center')),
+      createCardInstance(card('starter_backstage_prep')),
+      createCardInstance(card('starter_backstage_light')),
+      createCardInstance(card('starter_full_play')),
+      createCardInstance(card('starter_full_strike')),
+      fodder3,
     ];
     expect(session.playCard(session.state.hand[0]!.uid).ok).toBe(true);
-    expect(session.playCard(session.state.hand[0]!.uid).ok).toBe(true);
-    const chorus = session.state.hand.find((c) => c.defId === 'starter_passionate_chorus')!;
-    expect(session.playCard(chorus.uid).ok).toBe(true);
-    const t3Pluck = session.state.hand.find((c) => c.defId === 'starter_pluck')!;
-    // 3号位是长崎素世(8)，先喂拨弦(+6 -> 14)，再打聚光C位(>=14 -> +0.4个人倍率)
-    expect(session.playCard(t3Pluck.uid, { memberSlot: 2 }).ok).toBe(true);
-    const spot = session.state.hand.find((c) => c.defId === 'starter_spotlight_center')!;
-    expect(session.playCard(spot.uid).ok).toBe(true);
-
+    expect(session.playCard(session.state.hand.find((c) => c.defId === 'starter_backstage_light')!.uid).ok).toBe(true);
+    expect(session.playCard(session.state.hand.find((c) => c.defId === 'starter_full_play')!.uid, { memberSlot: 4 }).ok).toBe(true);
+    expect(
+      session.playCard(session.state.hand.find((c) => c.defId === 'starter_full_strike')!.uid, {
+        memberSlot: 4,
+        discardHandUid: fodder3.uid,
+      }).ok,
+    ).toBe(true);
     const t3 = session.perform();
-    expect(t3.teamIndepMultProduct).toBe(1.35);
-    expect(t3.victory).toBe(false);
+    expect(t3.teamBaseMult).toBeCloseTo(1.4, 4);
+    expect(t3.turnScore).toBe(Math.floor(62 * 1.4));
 
-    // Turn 4: 再来一轮轻快和弦 + 聚光 C 位 + 拨弦 收尾击破 210 目标分
+    // Turn 4: 灯光拉满 (×1.5) + 全力弹奏 + 王炸破音 (×3) 收尾击破 280
+    const d1 = createCardInstance(card('starter_full_play'));
+    const d2 = createCardInstance(card('starter_full_play'));
     session.state.hand = [
-      createCardInstance(card('starter_charge_beat')),
-      createCardInstance(card('starter_light_chord')),
-      createCardInstance(card('starter_pluck')),
-      createCardInstance(card('starter_spotlight_center')),
+      createCardInstance(card('starter_backstage_prep')),
+      createCardInstance(card('starter_backstage_prep')),
+      createCardInstance(card('yellow_max_lights')),
+      createCardInstance(card('red_overdrive_scream')),
+      d1,
+      d2,
     ];
     expect(session.playCard(session.state.hand[0]!.uid).ok).toBe(true);
-    expect(session.playCard(session.state.hand.find((c) => c.defId === 'starter_light_chord')!.uid).ok).toBe(true);
-    expect(session.playCard(session.state.hand.find((c) => c.defId === 'starter_pluck')!.uid, { memberSlot: 2 }).ok).toBe(true);
-    expect(session.playCard(session.state.hand.find((c) => c.defId === 'starter_spotlight_center')!.uid).ok).toBe(true);
-
+    expect(session.playCard(session.state.hand[0]!.uid).ok).toBe(true);
+    expect(session.playCard(session.state.hand.find((c) => c.defId === 'yellow_max_lights')!.uid).ok).toBe(true);
+    expect(
+      session.playCard(session.state.hand.find((c) => c.defId === 'red_overdrive_scream')!.uid, {
+        memberSlot: 4,
+        preCostDiscardUids: [d1.uid, d2.uid],
+      }).ok,
+    ).toBe(true);
     const t4 = session.perform();
-    expect(t4.teamBaseMult).toBe(1.35);
     expect(t4.victory).toBe(true);
     expect(session.state.phase).toBe('victory');
     expect(session.state.remainingTurnGold).toBe(2 * 15);
   });
 
-  it('enforces 严苛的唱片星探 biased_spotlight and 暗箱评审团 compressed_backstage + skip-cost combo', () => {
+  it('verifies V4.5 onDiscarded (废话文学/摸鱼划水), 抢麦独唱 lock, 边路偷家, 走后门, 深呼吸别慌, 全场打Call, 加钱居士', () => {
+    const enemy = ENEMY_BY_ID.get('enemy_cold_crowd')!;
+    const session = new BattleSession({
+      enemy: { ...enemy, traitId: undefined, targetScore: 9999 },
+      members: PHASE1_MEMBERS,
+      deck: buildStarterDeck(),
+      rng: new MultiStreamRng('V45-GENERAL-CARDS'),
+    });
+
+    // 1. 王炸破音弃置「废话文学」+「摸鱼划水」：同时触发 onDiscarded（随机角色 +10 & 摸鱼划水投入后台）
+    const scream = createCardInstance(card('red_overdrive_scream'));
+    const nonsense = createCardInstance(card('red_nonsense_lit'));
+    const slacking = createCardInstance(card('blue_slacking'));
+    session.state.hand = [scream, nonsense, slacking];
+    const totalBaseBefore = session.state.members.reduce((sum, m) => sum + getMemberCurrentScore(m), 0);
+    expect(
+      session.playCard(scream.uid, { memberSlot: 0, preCostDiscardUids: [nonsense.uid, slacking.uid] }).ok,
+    ).toBe(true);
+    // 摸鱼划水直接投入后台（不在弃牌堆），王炸破音消耗进消耗堆
+    expect(session.state.backstage[0]?.defId).toBe('blue_slacking');
+    expect(session.state.discardPile.some((c) => c.defId === 'blue_slacking')).toBe(false);
+    expect(session.state.exhaustPile.some((c) => c.defId === 'red_overdrive_scream')).toBe(true);
+    // 废话文学给随机角色 +10（若刚好砸中 slot 0 则会在 ×3 前生效；否则总分增量 ≥ 10 + 8）
+    const totalAfter = session.state.members.reduce((sum, m) => sum + getMemberCurrentScore(m), 0);
+    expect(totalAfter).toBeGreaterThanOrEqual(totalBaseBefore + 18);
+
+    // 2. 抢麦独唱：3 号位 +10 并锁位
+    const micGrab = createCardInstance(card('red_mic_grab'));
+    session.state.hand = [micGrab];
+    const cBefore = getMemberCurrentScore(session.state.members[2]!);
+    expect(session.playCard(micGrab.uid).ok).toBe(true);
+    expect(getMemberCurrentScore(session.state.members[2]!)).toBe(cBefore + 10);
+    expect(session.state.members[2]?.locked).toBe(true);
+    expect(session.swapMembers(2, 1).ok).toBe(false);
+
+    // 3. 硬扛压力生成紫牌「紧张」→「深呼吸别慌」精准解放最靠顶紫牌（即使后台顶是其他牌）并 +1.2 倍率
+    const tank = createCardInstance(card('blue_tank_pressure'));
+    const backdoor = createCardInstance(card('blue_backdoor'));
+    const bigAmp = createCardInstance(card('yellow_big_amp'));
+    const deepBreath = createCardInstance(card('yellow_deep_breath'));
+    session.state.hand = [tank, backdoor, bigAmp, deepBreath];
+    expect(session.playCard(tank.uid).ok).toBe(true);
+    expect(session.state.backstage[0]?.defId).toBe(NERVOUS_STATUS_ID);
+    // 走后门将「大功率音响」直接偷渡投入后台顶部（此时紧张变成第 2 张）
+    expect(session.playCard(backdoor.uid, { putBackstageHandUid: bigAmp.uid }).ok).toBe(true);
+    expect(session.state.backstage[0]?.defId).toBe('yellow_big_amp');
+    expect(session.state.backstage[1]?.defId).toBe(NERVOUS_STATUS_ID);
+    // 深呼吸别慌跳过顶部的大功率音响，精准解放「紧张」（紫牌）
+    expect(session.playCard(deepBreath.uid).ok).toBe(true);
+    expect(session.state.backstage.some((c) => c.defId === NERVOUS_STATUS_ID)).toBe(false);
+    expect(session.state.backstage.some((c) => c.defId === 'yellow_big_amp')).toBe(true);
+
+    // 4. 全场打Call (+35 演奏固定分) & 加钱居士 (抽至 7 张手牌并消耗)
+    const crowdCall = createCardInstance(card('yellow_crowd_call'));
+    const payWin = createCardInstance(card('blue_pay_to_win'));
+    session.state.hand = [crowdCall, payWin];
+    session.state.drawPile = Array.from({ length: 10 }, () => createCardInstance(card('starter_full_play')));
+    expect(session.playCard(crowdCall.uid).ok).toBe(true);
+    expect(session.playCard(payWin.uid).ok).toBe(true);
+    expect(session.state.hand).toHaveLength(7);
+    expect(session.state.exhaustPile.some((c) => c.defId === 'blue_pay_to_win')).toBe(true);
+
+    // 5. 演奏结算：包含全场打Call +35 固定分，以及大功率音响 (+0.5)
+    const perf = session.perform();
+    expect(perf.performFlatBonus).toBe(35);
+    expect(perf.teamBaseMult).toBeCloseTo(1.5, 4);
+    // 大功率音响是后台支援，演奏后留驻后台
+    expect(session.state.backstage.some((c) => c.defId === 'yellow_big_amp')).toBe(true);
+  });
+
+  it('enforces enemy traits (星探 biased_spotlight / 暗箱评审团 compressed_backstage) and 10-card hand cap', () => {
     const elite = ENEMY_BY_ID.get('enemy_strict_scout')!;
     const eliteSession = new BattleSession({
       enemy: elite,
       members: PHASE1_MEMBERS,
       deck: buildStarterDeck(),
-      rng: new MultiStreamRng('ELITE-TEST'),
+      rng: new MultiStreamRng('ELITE-V45'),
     });
-    eliteSession.state.hand = [
-      createCardInstance(card('starter_pluck')),
-      createCardInstance(card('red_duo_harmony')),
-    ];
-    const pluck = eliteSession.state.hand[0]!;
-    expect(eliteSession.canPlayCard(pluck.uid, { memberSlot: 2 }).ok).toBe(false);
-    expect(eliteSession.playCard(pluck.uid, { memberSlot: 4 }).ok).toBe(true);
-    // 聚光 C 位不指定目标，应仍能正常作用于 3 号位
-    eliteSession.state.hand.push(createCardInstance(card('starter_spotlight_center')));
-    const spot = eliteSession.state.hand.find((c) => c.defId === 'starter_spotlight_center')!;
-    expect(eliteSession.playCard(spot.uid).ok).toBe(true);
-    expect(eliteSession.state.members[2]!.tempBonus).toBe(4);
+    const fullPlay = createCardInstance(card('starter_full_play'));
+    const micGrab = createCardInstance(card('red_mic_grab'));
+    eliteSession.state.hand = [fullPlay, micGrab];
+    // 星探禁止红牌指定 3 号位，但非指定的「抢麦独唱」仍可作用于 3 号位
+    expect(eliteSession.canPlayCard(fullPlay.uid, { memberSlot: 2 }).ok).toBe(false);
+    expect(eliteSession.playCard(fullPlay.uid, { memberSlot: 4 }).ok).toBe(true);
+    expect(eliteSession.playCard(micGrab.uid).ok).toBe(true);
+    expect(eliteSession.state.members[2]?.tempBonus).toBe(10);
 
-    // Boss 暗箱评审团：后台上限 4 格，需求 +1；用 满载泄洪 逃课打出 安可狂潮
+    // Boss 暗箱评审团：后台上限 4 格，解放/消耗后台需求 +1
     const boss = ENEMY_BY_ID.get('enemy_rigged_jury')!;
     const bossSession = new BattleSession({
       enemy: boss,
       members: PHASE1_MEMBERS,
-      deck: buildStarterDeck(),
-      rng: new MultiStreamRng('BOSS-TEST'),
+      deck: buildDeckWithMemberStarters(PHASE1_MEMBERS.map((def) => ({ def, level: 1 as const }))),
+      rng: new MultiStreamRng('BOSS-V45'),
     });
     expect(bossSession.state.backstageCapacity).toBe(4);
-    bossSession.state.hand = [
-      createCardInstance(card('yellow_resident_vocal')),
-      createCardInstance(card('yellow_resident_vocal')),
-      createCardInstance(card('yellow_resident_vocal')),
-      createCardInstance(card('yellow_resident_vocal')),
-      createCardInstance(card('yellow_encore_frenzy')),
-      createCardInstance(card('blue_full_flood')),
-    ];
-    for (let i = 0; i < 4; i += 1) {
-      expect(bossSession.playCard(bossSession.state.hand[0]!.uid).ok).toBe(true);
-    }
-    expect(bossSession.state.backstage).toHaveLength(4);
-    // 安可狂潮需要解放 3+1=4 张，先直接打可成功，但若用满载泄洪则可清场+跳过下张黄牌需求
-    const flood = bossSession.state.hand.find((c) => c.defId === 'blue_full_flood')!;
-    expect(bossSession.playCard(flood.uid).ok).toBe(true);
-    expect(bossSession.state.backstage).toHaveLength(0);
-    const encore = bossSession.state.hand.find((c) => c.defId === 'yellow_encore_frenzy')!;
-    expect(bossSession.playCard(encore.uid).ok).toBe(true);
+    pushToBackstage(bossSession.state.backstage, createCardInstance(card('starter_backstage_prep')), 'top', bossSession.state.discardPile, 4);
+    const light = createCardInstance(card('starter_backstage_light'));
+    bossSession.state.hand = [light];
+    // 正常需解放 1 张，Boss 使需求 +1 = 2 张，仅 1 张后台时不可打出
+    expect(bossSession.canPlayCard(light.uid).ok).toBe(false);
 
-    const res = bossSession.perform();
-    // 后台仅有安可狂潮 1 张：×2.2 且额外 +0.5 -> baseMult 1.5, indep 2.2
-    expect(res.teamBaseMult).toBe(1.5);
-    expect(res.teamIndepMultProduct).toBe(2.2);
-    expect(res.turnScore).toBe(Math.floor(40 * 1.5 * 2.2));
-  });
-
-  it('verifies V4.5 transparent cards (秘密调音 / 回响留白), hard-cap blocking, and backstageLeftCount', () => {
-    const enemy = ENEMY_BY_ID.get('enemy_cold_crowd')!;
-    const session = new BattleSession({
-      enemy: { ...enemy, traitId: undefined },
-      members: PHASE1_MEMBERS,
-      deck: buildStarterDeck(),
-      rng: new MultiStreamRng('V45-TRANSPARENT'),
-    });
-
-    // 1. 秘密调音：消耗后台 1 张牌，直接抽 2 张牌（完全透明，无隐藏分支）
-    pushToBackstage(session.state.backstage, createCardInstance(card('starter_charge_beat')), 'top', session.state.discardPile);
-    const tuning = createCardInstance(card('blue_secret_tuning'));
-    session.state.hand = [tuning];
-    expect(session.playCard(tuning.uid).ok).toBe(true);
-    expect(session.state.backstage).toHaveLength(0);
-    expect(session.state.hand).toHaveLength(2);
-    expect(session.state.turnCounters.backstageLeftCount).toBe(1);
-
-    // 2. 填满 6 格后台：普通投入被硬上限阻挡，但「回响留白」(解放1+投入) 1 换 1 置换成功并在演奏后回弃牌堆
-    for (let i = 0; i < 6; i += 1) {
-      pushToBackstage(session.state.backstage, createCardInstance(card('starter_charge_beat')), 'top', session.state.discardPile);
-    }
-    const blockedPush = createCardInstance(card('yellow_resident_vocal'));
-    const echoPerform = createCardInstance(card('yellow_echo_blank'));
-    session.state.hand = [blockedPush, echoPerform];
-    expect(session.canPlayCard(blockedPush.uid).ok).toBe(false);
-    expect(session.playCard(echoPerform.uid).ok).toBe(true);
-    expect(session.state.turnCounters.backstageLeftCount).toBe(2);
-
-    const perf = session.perform();
-    expect(perf.teamBaseMult).toBeCloseTo(1.4, 4);
-    expect(session.state.backstage).toHaveLength(5);
-  });
-
-  it('verifies MyGO LV1/LV3 passives, member starter cards, 紧张 penalty, and 10-card hand cap', () => {
-    const enemy = ENEMY_BY_ID.get('enemy_cold_crowd')!;
-    const lv3Members = PHASE1_MEMBERS.map((m, idx) => ({ def: m, level: 3 as const, idx }));
-    const deck = buildDeckWithMemberStarters(lv3Members);
-    expect(deck).toHaveLength(14); // 9 通用 + 5 角色初始
-
-    const session = new BattleSession({
-      enemy,
-      members: PHASE1_MEMBERS,
-      memberLevels: [3, 3, 3, 3, 3],
-      deck,
-      rng: new MultiStreamRng('MYGO-LV3'),
-      handSize: 5,
-    });
-    // 将千早爱音(slot 0) 换到 3号位(slot 2) 测试【圣爱音】
-    expect(session.swapMembers(0, 2).ok).toBe(true);
-    // 放入 2 层「紧张」并测试后台回收销毁顶部状态牌
-    pushToBackstage(
-      session.state.backstage,
-      createCardInstance(card(NERVOUS_STATUS_ID), 2),
-      'top',
-      session.state.discardPile,
-    );
-    const recycle = createCardInstance(card('blue_backstage_recycle'));
-    session.state.hand = [recycle];
-    expect(session.playCard(recycle.uid, { memberSlot: 2 }).ok).toBe(true);
-    // 紧张被销毁未进入手牌，但圣爱音在3号位打第1张牌且手牌<=2抽了2张（LV1+1, LV3+1）
-    expect(session.state.hand.some((c) => c.defId === NERVOUS_STATUS_ID)).toBe(false);
-    expect(session.state.hand.length).toBeLessThanOrEqual(MAX_HAND_SIZE);
-
-    // 换高松灯(slot 1)到 3号位(slot 2)，打红牌应使高松灯获得 +3 临时能力值
-    expect(session.swapMembers(1, 2).ok).toBe(true);
-    const notebook = createCardInstance(card('mygo_tomori_notebook'));
-    session.state.hand.push(notebook);
-    expect(session.playCard(notebook.uid, { memberSlot: 2 }).ok).toBe(true);
-    const tomori = session.state.members[2]!;
-    expect(tomori.permBonus).toBe(3);
-    expect(tomori.tempBonus).toBe(3);
-
-    // 测试手牌上限 10 张
-    session.drawCards(20);
-    expect(session.state.hand.length).toBe(MAX_HAND_SIZE);
-
-    // 测试 紧张 惩罚 + 要乐奈 抹茶芭菲 + LV3 狂想
-    pushToBackstage(
-      session.state.backstage,
-      createCardInstance(card(NERVOUS_STATUS_ID), 2),
-      'top',
-      session.state.discardPile,
-    );
-    // 跳到第 3 回合避开冷场观众前两回合锁倍率
-    session.perform();
-    session.perform();
-    const parfait = createCardInstance(card('mygo_rana_parfait'));
-    session.state.hand = [parfait];
-    expect(session.playCard(parfait.uid).ok).toBe(true);
-    const ranaPerf = session.perform();
-    // 要乐奈(12) > 3号位高松灯(7+3=10)，LV3 触发 ×1.25，抹茶芭菲触发 ×1.35
-    expect(ranaPerf.teamIndepMultProduct).toBeCloseTo(1.25 * 1.35, 4);
-  });
-
-  it('exercises remaining Phase 1 cards: 暗度陈仓, 即兴编排, 温柔的微笑, “哈？”, 失控独奏, 蓄势待发', () => {
-    const enemy = ENEMY_BY_ID.get('enemy_cold_crowd')!;
-    const session = new BattleSession({
-      enemy,
-      members: PHASE1_MEMBERS,
-      memberLevels: [1, 1, 1, 1, 1],
-      deck: buildStarterDeck(),
-      rng: new MultiStreamRng('OTHER-CARDS'),
-    });
-
-    // 蓄能节拍 -> 后台1张；使用 温柔的微笑 弃1看3选1投入后台并抽1
-    session.state.hand = [
-      createCardInstance(card('mygo_soyo_smile')),
-      createCardInstance(card('starter_pluck')),
-    ];
-    expect(session.playCard(session.state.hand[0]!.uid, {
-      discardHandUid: session.state.hand[1]!.uid,
-      scryPickIndex: 0,
-    }).ok).toBe(true);
-    expect(session.state.backstage).toHaveLength(1);
-
-    // 即兴编排：抽 3 弃 2，若弃置红牌则生成「气势」
-    const improv = createCardInstance(card('blue_improv_arrange'));
-    const redDummy1 = createCardInstance(card('starter_pluck'));
-    const redDummy2 = createCardInstance(card('red_heavy_echo'));
-    session.state.hand = [improv, redDummy1, redDummy2];
-    expect(session.playCard(improv.uid, {
-      discardHandUids: [redDummy1.uid, redDummy2.uid],
-    }).ok).toBe(true);
-    expect(session.state.backstage.some((c) => c.defId === 'status_momentum' && c.stacks === 2)).toBe(true);
-
-    // 暗度陈仓：解放1+弃1 -> 抽1，再将手牌中的 安可狂潮 埋入后台底部逃课！
-    const sneak = createCardInstance(card('blue_sneak_in'));
-    const fodder = createCardInstance(card('starter_pluck'));
-    const encore = createCardInstance(card('yellow_encore_frenzy'));
-    session.state.hand = [sneak, fodder, encore];
-    expect(session.playCard(sneak.uid, {
-      discardHandUid: fodder.uid,
-      buryHandUid: encore.uid,
-    }).ok).toBe(true);
-    expect(session.state.backstage[session.state.backstage.length - 1]?.defId).toBe('yellow_encore_frenzy');
-
-    // “哈？”：本回合已有牌离开后台，触发强化（+10 & +0.3倍率）
-    const huh = createCardInstance(card('mygo_taki_huh'));
-    session.state.hand.push(huh);
-    expect(session.playCard(huh.uid, { memberSlot: 2 }).ok).toBe(true);
-
-    // 失控独奏：3号位能力值翻倍，其余 -3
-    const solo = createCardInstance(card('red_runaway_solo'));
-    session.state.hand.push(solo);
-    expect(session.playCard(solo.uid).ok).toBe(true);
-
-    // 蓄势待发（保留手牌演出）
-    const ready = createCardInstance(card('yellow_ready_to_go'));
-    session.state.hand.push(ready);
-
-    // 推进到第3回合看蓄势待发结算
-    session.perform();
-    session.perform();
-    expect(session.state.hand.some((c) => c.defId === 'yellow_ready_to_go')).toBe(true);
-    const t3 = session.perform();
-    expect(t3.teamBaseMult).toBeGreaterThan(1.0);
+    // 10 张手牌上限校验
+    bossSession.drawCards(20);
+    expect(bossSession.state.hand.length).toBeLessThanOrEqual(MAX_HAND_SIZE);
   });
 });

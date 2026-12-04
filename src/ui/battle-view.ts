@@ -251,14 +251,14 @@ export class BattleApp {
       return;
     }
     if (info.needsDiscardChoice) {
-      this.preCostPicker = { card, memberSlot };
+      this.preCostPicker = { card, memberSlot, discardCount: info.discardChoiceCount };
       this.renderOverlay(this.session.state);
       return;
     }
     this.commitPlayCard(cardUid, { memberSlot });
   }
 
-  private commitPlayCard(cardUid: string, target: { memberSlot?: number; discardHandUid?: string }): void {
+  private commitPlayCard(cardUid: string, target: { memberSlot?: number; discardHandUid?: string; preCostDiscardUids?: string[] }): void {
     const card = this.session.state.hand.find((c) => c.uid === cardUid);
     const hadEvict = card ? previewCardBackstageEviction(this.session.state, card) : null;
     const res = this.session.playCard(cardUid, target, true);
@@ -308,10 +308,10 @@ export class BattleApp {
       pileView: this.pileView,
       isAnimatingPerform: this.isAnimatingPerform,
       runMode: Boolean(this.runConfig),
-      onPickPreCost: (discardUid) => {
+      onPickPreCost: (discardUids) => {
         const picker = this.preCostPicker!;
         this.preCostPicker = null;
-        this.commitPlayCard(picker.card.uid, { memberSlot: picker.memberSlot, discardHandUid: discardUid });
+        this.commitPlayCard(picker.card.uid, { memberSlot: picker.memberSlot, preCostDiscardUids: discardUids });
       },
       onCancelPreCost: () => {
         this.preCostPicker = null;

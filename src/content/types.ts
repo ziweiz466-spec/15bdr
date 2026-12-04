@@ -20,24 +20,27 @@ export type CardColor =
   | 'white'
   | 'prism';
 
-export type CardRarity = 'starter' | 'common' | 'uncommon' | 'rare' | 'status';
+export type CardRarity = 'starter' | 'common' | 'uncommon' | 'rare' | 'status' | 'token';
 
 /** 数据驱动的卡牌前置代价（无合法目标时禁止打出） */
 export type CardCostSpec =
   | { type: 'discard_other_hand'; count: number }
   | { type: 'liberate_backstage'; count: number }
+  | { type: 'liberate_backstage_color'; color: CardColor; count: number }
   | { type: 'consume_backstage'; count: number }
   | { type: 'retrieve_backstage_top'; count: number }
   | { type: 'require_backstage_full' };
 
 /** 数据驱动的卡牌效果描述（严禁函数或 eval） */
 export type CardEffectSpec =
-  | { type: 'add_member_temp_score'; amount: number; target?: 'selected' | 'all' | 'leftmost' | 'center' }
-  | { type: 'add_member_perm_score'; amount: number; target?: 'selected' | 'all' | 'leftmost' | 'center' }
-  | { type: 'multiply_member_score'; factor: number; target?: 'selected' | 'all' | 'center' }
+  | { type: 'add_member_temp_score'; amount: number; target?: 'selected' | 'all' | 'leftmost' | 'center' | 'edge' | 'random' }
+  | { type: 'add_member_perm_score'; amount: number; target?: 'selected' | 'all' | 'leftmost' | 'center' | 'edge' | 'random' }
+  | { type: 'multiply_member_score'; factor: number; target?: 'selected' | 'all' | 'center' | 'edge' | 'member_id'; memberDefId?: string }
   | { type: 'lock_member_position'; target?: 'selected' | 'all' | 'center' | 'edge' }
   | { type: 'draw_cards'; count: number }
+  | { type: 'draw_until_hand_size'; targetSize: number }
   | { type: 'put_self_backstage'; position: 'top' | 'bottom'; allowOverflow?: boolean }
+  | { type: 'put_hand_card_backstage'; position: 'top' | 'bottom'; allowOverflow?: boolean }
   | { type: 'retrieve_backstage_top'; count: number }
   | { type: 'add_status_backstage'; statusId: string; statusName: string; stacks: number; position?: 'top' | 'bottom'; allowOverflow?: boolean }
   | { type: 'perform_team_base_mult'; amount: number }
@@ -77,6 +80,8 @@ export interface CardDef {
   backstageSupport?: boolean;
   /** 是否带有「后台演出」（在后台时于演奏阶段生效，结算后自动移入弃牌堆） */
   backstagePerform?: boolean;
+  /** 是否在离开后台时直接销毁（不进手牌/弃牌堆/消耗堆，仍触发离场计数与钩子） */
+  destroyOnLeaveBackstage?: boolean;
   /** 角色专属卡归属（为空则为通用/初始/状态卡） */
   ownerMemberId?: string;
   /** 专属卡解锁等级（LV2 解锁普通/罕见，LV3 解锁稀有） */
@@ -85,6 +90,8 @@ export interface CardDef {
   costs?: CardCostSpec[];
   /** 打出时立即结算的效果（角色区/调度/后台操作） */
   playEffects?: CardEffectSpec[];
+  /** 因其他牌的弃置代价被弃置时触发的效果 */
+  onDiscarded?: CardEffectSpec[];
   /** 演奏阶段触发的效果（手牌保留、后台支援或后台演出时结算） */
   performEffects?: CardEffectSpec[];
 }
@@ -114,12 +121,21 @@ export interface EnemyDef {
   traitText: string;
 }
 
-export type RelicRarity = 'common' | 'rare' | 'boss';
+export type RelicRarity = 'common' | 'uncommon' | 'rare' | 'boss';
 
 /** 数据驱动的遗物钩子效果（严禁函数或 eval） */
 export type RelicEffectSpec =
   | { type: 'battle_start_draw'; count: number }
   | { type: 'battle_start_status'; statusId: string; statusName: string; stacks: number; position?: 'top' | 'bottom' }
+  | { type: 'battle_start_token_backstage'; cardId: string; position?: 'top' | 'bottom' }
+  | { type: 'on_first_discard_cost_draw'; count: number }
+  | { type: 'on_first_yellow_played_status'; statusId: string; statusName: string; stacks: number; position?: 'top' | 'bottom' }
+  | { type: 'remaining_turn_bonus_gold'; amountPerTurn: number }
+  | { type: 'post_perform_clear_status'; statusId: string; stacks: number }
+  | { type: 'on_liberate_status_bonus'; drawCount: number; teamBaseMult: number }
+  | { type: 'backstage_capacity_bonus'; amount: number }
+  | { type: 'backstage_allow_overflow' }
+  | { type: 'override_first_member_mult'; fromFactor: number; toFactor: number }
   | { type: 'turn_start_member_temp'; amount: number; target: 'all' | 'center' }
   | { type: 'turn_start_member_multiply'; factor: number; target: 'all' | 'center' }
   | { type: 'on_card_played_threshold'; every: number; reward: 'member_temp_all'; amount: number }
@@ -145,7 +161,7 @@ export type EventEffectSpec =
   | { type: 'lose_gold'; amount: number }
   | { type: 'gain_rehearsal_points'; amount: number }
   | { type: 'add_random_card'; rarity?: 'common' | 'uncommon' | 'rare' }
-  | { type: 'add_random_relic'; rarities?: ('common' | 'rare')[] }
+  | { type: 'add_random_relic'; rarities?: ('common' | 'uncommon' | 'rare')[] }
   | { type: 'remove_deck_card'; count: number };
 
 export interface EventChoiceCondition {

@@ -8,7 +8,7 @@ import { ENEMY_BY_ID, PHASE1_CARDS } from '../content/catalog';
 import type { CardDef, CardRarity } from '../content/types';
 import type { SeededRngStream } from '../core/rng';
 import { isEliteKind } from './map-config';
-import { getRelicPostBattleGoldBonus, rollBattleRewardRelic } from './relics';
+import { getRelicPostBattleGoldBonus, getRelicRemainingTurnGoldBonus, rollBattleRewardRelic } from './relics';
 import type { RunController } from './run-state';
 import type { BattleRewardPayload, RewardCardOption, RunMemberState, RunNodeKind, RunState } from './run-types';
 
@@ -150,7 +150,8 @@ export function generateBattleReward(
   const ownedRelics = state.relicIds ?? [];
   const baseGold = getBaseGoldForNode(nodeKind);
   const turnBonusGold = remainingTurns * GOLD_PER_REMAINING_TURN;
-  const relicBonusGold = getRelicPostBattleGoldBonus(ownedRelics);
+  const relicBonusGold =
+    getRelicPostBattleGoldBonus(ownedRelics) + remainingTurns * getRelicRemainingTurnGoldBonus(ownedRelics);
   const totalGold = baseGold + turnBonusGold + relicBonusGold;
   const rehearsalPoints = getRehearsalRewardForNode(nodeKind);
 

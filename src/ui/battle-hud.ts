@@ -13,9 +13,9 @@ export type SpeedMode = 1 | 2 | 5;
 export type DeckPreset = 'showcase' | 'starter_lv1' | 'lv3_high';
 
 const SHOWCASE_EXTRA_IDS = [
-  'red_warmup_beat', 'red_spotlight_split', 'red_duo_harmony', 'red_burn_bridges',
-  'blue_double_beat', 'blue_improv_arrange', 'blue_secret_tuning', 'blue_sneak_in',
-  'yellow_resident_vocal', 'yellow_echo_blank', 'yellow_ready_to_go', 'yellow_steady_harmony',
+  'red_brute_force', 'red_mic_grab', 'red_nonsense_lit', 'red_headbang', 'red_full_momentum',
+  'blue_empty_promise', 'blue_backdoor', 'blue_slacking', 'blue_tank_pressure',
+  'yellow_full_mic', 'yellow_crowd_call', 'yellow_deep_breath', 'yellow_max_lights',
 ];
 
 export function buildPresetDeck(preset: DeckPreset): { deck: CardDef[]; levels: (0 | 1 | 2 | 3)[] } {
@@ -142,7 +142,7 @@ export function renderScoreBanner(
 ): void {
   const proj = getProjectedPerformSummary(state);
   const pct = Math.min(100, Math.round((state.totalScore / Math.max(1, state.targetScore)) * 100));
-  const baseVal = stepVisual ? (stepVisual.liveScore ?? 0) : Math.max(0, proj.sumMembers - proj.enemyPenalty);
+  const baseVal = stepVisual ? (stepVisual.liveScore ?? 0) : Math.max(0, proj.sumMembers + proj.performFlatBonus - proj.enemyPenalty);
   const bMult = stepVisual ? (stepVisual.liveBaseMult ?? 1) : proj.baseMult;
   const iMult = stepVisual ? (stepVisual.liveIndep ?? 1) : proj.indepMult;
   const turnPreview = stepVisual

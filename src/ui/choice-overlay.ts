@@ -12,35 +12,60 @@ export type PileViewKind = 'draw' | 'discard' | 'exhaust';
 export interface PreCostPickerState {
   card: CardInstance;
   memberSlot?: number;
+  discardCount: number;
 }
 
 export function renderPreCostDiscardModal(
   overlay: HTMLElement,
   state: BattleState,
   picker: PreCostPickerState,
-  onPick: (discardUid: string) => void,
+  onPick: (discardUids: string[]) => void,
   onCancel: () => void,
 ): void {
   const candidates = state.hand.filter((c) => c.uid !== picker.card.uid);
+  const count = Math.max(1, picker.discardCount);
+  const picked = new Set<string>();
   overlay.classList.remove('hidden');
   overlay.innerHTML = `
     <div class="modal-card">
       <div class="modal-head">
-        <h3>前置代价：弃置 1 张其他手牌</h3>
-        <button class="btn-ghost" data-action="cancel">取消打出</button>
+        <h3>前置代价：弃置 ${count} 张其他手牌</h3>
+        <div style="display:flex;gap:8px">
+          ${count > 1 ? `<button class="btn-primary" data-action="confirm" disabled>确认弃置 (0/${count})</button>` : ''}
+          <button class="btn-ghost" data-action="cancel">取消打出</button>
+        </div>
       </div>
-      <p class="modal-desc">打出【${escapeHtml(picker.card.name)}】前，请选择 1 张其他手牌弃置：</p>
+      <p class="modal-desc">打出【${escapeHtml(picker.card.name)}】前，请选择 ${count} 张其他手牌弃置：</p>
       <div class="choice-card-grid">
         ${candidates.map((c) => renderMiniChoiceCard(c)).join('')}
       </div>
     </div>
   `;
   overlay.querySelector('[data-action="cancel"]')?.addEventListener('click', onCancel);
+  const confirmBtn = overlay.querySelector<HTMLButtonElement>('[data-action="confirm"]');
   overlay.querySelectorAll<HTMLElement>('.choice-mini-card').forEach((el) => {
     el.addEventListener('click', () => {
       const uid = el.dataset.uid;
-      if (uid) onPick(uid);
+      if (!uid) return;
+      if (count === 1) {
+        onPick([uid]);
+        return;
+      }
+      if (picked.has(uid)) {
+        picked.delete(uid);
+        el.classList.remove('is-picked');
+      } else if (picked.size < count) {
+        picked.add(uid);
+        el.classList.add('is-picked');
+      }
+      if (confirmBtn) {
+        confirmBtn.disabled = picked.size !== count;
+        confirmBtn.textContent = `确认弃置 (${picked.size}/${count})`;
+      }
     });
+  });
+  confirmBtn?.addEventListener('click', () => {
+    if (picked.size === count) onPick(Array.from(picked));
   });
 }
 
@@ -84,6 +109,24 @@ export function renderPendingChoiceModal(
     overlay.querySelectorAll<HTMLElement>('.choice-mini-card').forEach((el) => {
       el.addEventListener('click', () => {
         if (el.dataset.uid) onResolve({ kind: 'bury_hand', buryHandUid: el.dataset.uid });
+      });
+    });
+    return;
+  }
+
+  if (pending.kind === 'put_hand_backstage') {
+    overlay.innerHTML = `
+      <div class="modal-card">
+        <div class="modal-head"><h3>${escapeHtml(pending.card.name)} · 投入后台</h3></div>
+        <p class="modal-desc">请选择 1 张手牌<strong>投入后台${pending.position === 'bottom' ? '底部' : '顶部'}</strong>：</p>
+        <div class="choice-card-grid">
+          ${state.hand.map((c) => renderMiniChoiceCard(c)).join('')}
+        </div>
+      </div>
+    `;
+    overlay.querySelectorAll<HTMLElement>('.choice-mini-card').forEach((el) => {
+      el.addEventListener('click', () => {
+        if (el.dataset.uid) onResolve({ kind: 'put_hand_backstage', putBackstageHandUid: el.dataset.uid });
       });
     });
     return;
@@ -225,7 +268,7 @@ export interface OverlayDispatch {
   pileView: PileViewKind | null;
   isAnimatingPerform: boolean;
   runMode?: boolean;
-  onPickPreCost: (discardUid: string) => void;
+  onPickPreCost: (discardUids: string[]) => void;
   onCancelPreCost: () => void;
   onResolvePending: (input: ResolveChoiceInput) => void;
   onClosePile: () => void;

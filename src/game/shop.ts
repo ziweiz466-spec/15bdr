@@ -24,8 +24,9 @@ export const SHOP_CARD_PRICES: Readonly<Record<'common' | 'uncommon' | 'rare', n
   rare: 130,
 };
 
-export const SHOP_RELIC_PRICES: Readonly<Record<'common' | 'rare', number>> = {
+export const SHOP_RELIC_PRICES: Readonly<Record<'common' | 'uncommon' | 'rare', number>> = {
   common: 140,
+  uncommon: 180,
   rare: 220,
 };
 
@@ -86,7 +87,9 @@ function resolveCardPrice(card: CardDef): number {
 }
 
 function resolveRelicPrice(relic: RelicDef): number {
-  return relic.rarity === 'rare' ? SHOP_RELIC_PRICES.rare : SHOP_RELIC_PRICES.common;
+  if (relic.rarity === 'rare') return SHOP_RELIC_PRICES.rare;
+  if (relic.rarity === 'uncommon') return SHOP_RELIC_PRICES.uncommon;
+  return SHOP_RELIC_PRICES.common;
 }
 
 /** 初始化或读取当前乐器行商品（首次进店时锁定货架并自动存档） */
@@ -121,7 +124,7 @@ export function ensureShopRoom(
   for (let i = 0; i < SHOP_RELIC_OFFER_COUNT; i += 1) {
     const rolled = rollRelicFromPool(
       pickedRelicIds,
-      { act: run.state.act, rarities: ['common', 'rare'] },
+      { act: run.state.act, rarities: ['common', 'uncommon', 'rare'] },
       rng,
       relicPool,
     );

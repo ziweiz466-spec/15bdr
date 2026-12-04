@@ -1,112 +1,112 @@
 [
   {
-    "id": "relic_metronome",
-    "name": "备用节拍器",
-    "rarity": "common",
-    "act": 1,
-    "icon": "🎵",
-    "text": "每回合开始时，全队所有角色本回合能力值 +1。",
-    "effects": [
-      { "type": "turn_start_member_temp", "amount": 1, "target": "all" }
-    ]
-  },
-  {
-    "id": "relic_guitar_pick",
-    "name": "磨损的拨片",
+    "id": "relic_spare_pick",
+    "name": "备用拨片",
     "rarity": "common",
     "act": 1,
     "icon": "🎸",
-    "text": "每场战斗开始时，向后台投入 2 层「气势」。",
+    "text": "每场战斗开始时，生成 1 张「空白筹备」投入后台。",
     "effects": [
-      { "type": "battle_start_status", "statusId": "status_momentum", "statusName": "气势", "stacks": 2, "position": "top" }
+      { "type": "battle_start_token_backstage", "cardId": "token_blank_prep", "position": "top" }
     ]
   },
   {
-    "id": "relic_c_spotlight",
-    "name": "聚光灯滤镜",
+    "id": "relic_eco_metronome",
+    "name": "节能节拍器",
     "rarity": "common",
     "act": 1,
-    "icon": "🔦",
-    "text": "每回合开始时，3 号位（C 位）角色本回合能力值 ×1.15。",
-    "effects": [
-      { "type": "turn_start_member_multiply", "factor": 1.15, "target": "center" }
-    ]
-  },
-  {
-    "id": "relic_spare_cable",
-    "name": "备用音频线",
-    "rarity": "common",
-    "act": 1,
-    "icon": "🔌",
-    "text": "演奏阶段若后台区非空，全队基础倍率 +0.15。",
-    "effects": [
-      { "type": "perform_bonus_base_mult", "amount": 0.15, "condition": "backstage_nonempty" }
-    ]
-  },
-  {
-    "id": "relic_ticket_stub",
-    "name": "LiveHouse 票根",
-    "rarity": "common",
-    "act": 1,
-    "icon": "🎫",
-    "text": "每场战斗胜利后，额外获得 +15 金币。",
-    "effects": [
-      { "type": "post_battle_bonus_gold", "amount": 15 }
-    ]
-  },
-  {
-    "id": "relic_score_clipboard",
-    "name": "标记谱夹",
-    "rarity": "common",
-    "act": 1,
-    "icon": "📋",
+    "icon": "🎵",
     "text": "每场战斗第 1 回合额外抽 2 张牌。",
     "effects": [
       { "type": "battle_start_draw", "count": 2 }
     ]
   },
   {
-    "id": "relic_amp_overdrive",
-    "name": "破音效果器",
-    "rarity": "rare",
+    "id": "relic_used_tuner",
+    "name": "二手调音器",
+    "rarity": "common",
     "act": 1,
     "icon": "🎛️",
-    "text": "每回合每打出第 4 张牌时，全队所有角色本回合能力值 +2。",
+    "text": "每场战斗首次通过弃牌代价弃置手牌时，抽 1 张牌。",
     "effects": [
-      { "type": "on_card_played_threshold", "every": 4, "reward": "member_temp_all", "amount": 2 }
+      { "type": "on_first_discard_cost_draw", "count": 1 }
     ]
   },
   {
-    "id": "relic_backstage_pass",
-    "name": "后台通行证",
+    "id": "relic_glowstick",
+    "name": "应援荧光棒",
+    "rarity": "common",
+    "act": 1,
+    "icon": "✨",
+    "text": "每回合首次打出黄牌时，生成 1 张「气势」（绿）投入后台。",
+    "effects": [
+      { "type": "on_first_yellow_played_status", "statusId": "status_momentum", "statusName": "气势", "stacks": 1, "position": "top" }
+    ]
+  },
+  {
+    "id": "relic_ticket_stub",
+    "name": "门票存根",
+    "rarity": "common",
+    "act": 1,
+    "icon": "🎫",
+    "text": "提前胜利时，每剩余 1 回合额外多得 10 金币（共 25 金/回合）。",
+    "effects": [
+      { "type": "remaining_turn_bonus_gold", "amountPerTurn": 10 }
+    ]
+  },
+  {
+    "id": "relic_earplugs",
+    "name": "隔音耳塞",
+    "rarity": "uncommon",
+    "act": 1,
+    "icon": "🎧",
+    "text": "每回合演奏结束后，若后台有「紧张」（紫），额外清除 1 层。",
+    "effects": [
+      { "type": "post_perform_clear_status", "statusId": "status_nervous", "stacks": 1 }
+    ]
+  },
+  {
+    "id": "relic_mask_shard",
+    "name": "神秘假面残片",
+    "rarity": "uncommon",
+    "act": 1,
+    "icon": "🎭",
+    "text": "当你解放后台的状态牌（绿/紫）时，抽 1 张牌且本回合演奏倍率 +0.3。",
+    "effects": [
+      { "type": "on_liberate_status_bonus", "drawCount": 1, "teamBaseMult": 0.3 }
+    ]
+  },
+  {
+    "id": "relic_power_strip",
+    "name": "加长插线板",
     "rarity": "rare",
     "act": 1,
-    "icon": "🪪",
-    "text": "每回合首次有卡牌进入后台时，3 号位（C 位）角色本回合能力值 +4。",
+    "icon": "🔌",
+    "text": "后台区上限永久 +1（变为 7 格）。",
     "effects": [
-      { "type": "on_backstage_enter_bonus", "target": "center", "amount": 4, "oncePerTurn": true }
+      { "type": "backstage_capacity_bonus", "amount": 1 }
     ]
   },
   {
-    "id": "relic_encore_bell",
-    "name": "安可摇铃",
+    "id": "relic_stack_chassis",
+    "name": "魔改堆叠机箱",
     "rarity": "rare",
     "act": 1,
-    "icon": "🔔",
-    "text": "每回合首次有卡牌离开后台时，本回合全队基础倍率 +0.15。",
+    "icon": "🖥️",
+    "text": "后台满格时仍可继续入场，并将最底部卡牌顶出至弃牌堆。",
     "effects": [
-      { "type": "on_backstage_leave_bonus", "reward": "team_base_mult", "amount": 0.15, "oncePerTurn": true }
+      { "type": "backstage_allow_overflow" }
     ]
   },
   {
-    "id": "relic_golden_microphone",
-    "name": "黄金麦克风",
-    "rarity": "boss",
+    "id": "relic_overclock_amp",
+    "name": "超频功放",
+    "rarity": "rare",
     "act": 1,
-    "icon": "🎙️",
-    "text": "演奏阶段若后台区已满或 3 号位能力值 ≥ 18，全队独立倍率 ×1.25。",
+    "icon": "⚡",
+    "text": "每回合你首次使角色能力值 ×1.5 的效果，改为 ×2。",
     "effects": [
-      { "type": "perform_bonus_indep_mult", "amount": 1.25, "condition": "backstage_full_or_center_cap", "centerThreshold": 18 }
+      { "type": "override_first_member_mult", "fromFactor": 1.5, "toFactor": 2 }
     ]
   }
 ]

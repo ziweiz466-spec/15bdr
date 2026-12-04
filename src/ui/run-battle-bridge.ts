@@ -24,12 +24,25 @@ export interface BattleRunConfig {
 
 function resolveRunBattleEnemy(run: RunController): EnemyDef {
   const room = run.state.currentRoom;
-  if (room?.enemyId && ENEMY_BY_ID.has(room.enemyId)) {
-    return ENEMY_BY_ID.get(room.enemyId)!;
-  }
   const kind = room?.nodeKind ?? 'battle_easy';
-  const tier = kind === 'boss' ? 'boss' : kind === 'elite' || kind === 'elite_headliner' ? 'elite' : 'normal';
-  return PHASE1_ENEMIES.find((e) => e.tier === tier) ?? PHASE1_ENEMIES[0]!;
+  const base =
+    (room?.enemyId && ENEMY_BY_ID.get(room.enemyId)) ||
+    PHASE1_ENEMIES.find(
+      (e) => e.tier === (kind === 'boss' ? 'boss' : kind === 'elite' || kind === 'elite_headliner' ? 'elite' : 'normal'),
+    ) ||
+    PHASE1_ENEMIES[0]!;
+
+  // V4.5 第一幕按层级与节点类型缩放目标分基线
+  const floor = run.state.floor;
+  let targetScore = base.targetScore;
+  if (run.state.act === 1) {
+    if (kind === 'battle_easy') targetScore = floor <= 1 ? 280 : floor === 2 ? 380 : 430;
+    else if (kind === 'battle_hard') targetScore = floor <= 5 ? 600 : floor <= 7 ? 680 : 760;
+    else if (kind === 'elite') targetScore = 750;
+    else if (kind === 'elite_headliner') targetScore = 850;
+    else if (kind === 'boss') targetScore = 1350;
+  }
+  return targetScore === base.targetScore ? base : { ...base, targetScore };
 }
 
 export function mountRunBattleRoom(

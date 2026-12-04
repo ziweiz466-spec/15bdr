@@ -1,17 +1,41 @@
 /**
- * V4 战斗核心状态机（纯逻辑，严禁依赖 DOM / 浏览器 API / Math.random）
+ * V4.5 战斗核心状态机（纯逻辑，严禁依赖 DOM / 浏览器 API / Math.random）
  */
 import { CARD_BY_ID } from '../content/catalog';
 import type { CardColor, CardDef, EnemyDef, MemberDef } from '../content/types';
 import type { ReplayRecorder } from '../core/replay';
 import type { MultiStreamRng } from '../core/rng';
-import { cardMatchesColor, getCardBackstageBlockedReason, pushToBackstage } from './backstage';
-import { applyPendingChoice, createCardInstance, type InteractiveHooks, type ResolveChoiceInput, tryBeginInteractiveEffect } from './battle-interactive';
-import { type BattleState, type CardInstance, type CardPlayTarget, createEmptyTurnCounters, type MemberSlot, type PerformResult } from './battle-types';
-import { applyCardPlayEffect, MOMENTUM_STATUS_ID, payCardCosts } from './card-effects';
-import { canTargetMemberSlot, getBackstageCapacity, getBackstageCostDelta } from './enemy-traits';
+import { cardMatchesColor, pushToBackstage } from './backstage';
+import {
+  applyPendingChoice,
+  createCardInstance,
+  type InteractiveHooks,
+  type ResolveChoiceInput,
+  tryBeginInteractiveEffect,
+} from './battle-interactive';
+import {
+  type BattleState,
+  type CardInstance,
+  type CardPlayTarget,
+  createEmptyBattleCounters,
+  createEmptyTurnCounters,
+  type MemberSlot,
+  type PerformResult,
+} from './battle-types';
+import { payCardCosts, validateCardPlayable } from './card-costs';
+import { applyCardPlayEffect, type EffectContext, MOMENTUM_STATUS_ID } from './card-effects';
+import { getBackstageCapacity } from './enemy-traits';
 import { onMemberPassivesBackstageEntered, onMemberPassivesCardPlayed } from './member-passives';
-import { applyRelicsBattleStart, applyRelicsTurnStart, notifyBackstageLeave, onRelicsBackstageEntered, onRelicsCardPlayed } from './relics';
+import {
+  applyRelicsBattleStart,
+  applyRelicsTurnStart,
+  getRelicBackstageCapacityBonus,
+  getRelicRemainingTurnGoldBonus,
+  hasBackstageOverflowRelic,
+  notifyBackstageLeave,
+  onRelicsBackstageEntered,
+  onRelicsCardPlayed,
+} from './relics';
 import { evaluatePerformance, NERVOUS_STATUS_ID, type PerformHooks } from './scoring';
 
 export { createCardInstance, MOMENTUM_STATUS_ID };
@@ -42,6 +66,7 @@ export class BattleSession {
     this.replay = params.replay;
     this.handSize = params.handSize ?? DEFAULT_HAND_SIZE;
 
+    const relicIds = [...(params.relicIds ?? [])];
     const memberSlots: MemberSlot[] = params.members.map((m, idx) => ({
       slotIndex: idx,
       defId: m.id,
@@ -61,8 +86,8 @@ export class BattleSession {
       maxTurns: params.enemy.maxTurns,
       phase: 'setup',
       enemy: params.enemy,
-      relicIds: [...(params.relicIds ?? [])],
-      backstageCapacity: getBackstageCapacity(params.enemy),
+      relicIds,
+      backstageCapacity: getBackstageCapacity(params.enemy) + getRelicBackstageCapacityBonus(relicIds),
       targetScore: params.enemy.targetScore,
       totalScore: 0,
       remainingTurnGold: 0,
@@ -75,6 +100,7 @@ export class BattleSession {
       teamBaseMult: 1.0,
       teamIndepMults: [],
       turnCounters: createEmptyTurnCounters(),
+      battleCounters: createEmptyBattleCounters(),
     };
 
     this.drawCards(this.handSize);
@@ -82,6 +108,7 @@ export class BattleSession {
     applyRelicsBattleStart(this.state, {
       drawCards: hooks.drawCards,
       createStatusInstance: hooks.createStatusInstance,
+      createCardById: hooks.createCardById,
       recordEnterBackstage: hooks.recordEnterBackstage,
     });
     applyRelicsTurnStart(this.state);
@@ -138,42 +165,7 @@ export class BattleSession {
     if (this.state.pendingChoice) return { ok: false, reason: '请先完成当前卡牌选择' };
     const card = this.state.hand.find((c) => c.uid === cardUid);
     if (!card) return { ok: false, reason: '手牌中不存在该卡牌' };
-
-    const skipBackstageCost = cardMatchesColor(card.color, 'yellow') && this.state.turnCounters.nextYellowSkipBackstageCost;
-    const costDelta = getBackstageCostDelta(this.state.enemy);
-
-    for (const cost of card.costs ?? []) {
-      if (cost.type === 'discard_other_hand') {
-        if (this.state.hand.length - 1 < cost.count) return { ok: false, reason: '其他手牌数量不足，无法支付弃置代价' };
-        if (target?.discardHandUid && !this.state.hand.some((c) => c.uid === target.discardHandUid && c.uid !== cardUid)) {
-          return { ok: false, reason: '指定的弃置手牌无效' };
-        }
-      } else if (cost.type === 'liberate_backstage' || cost.type === 'consume_backstage') {
-        if (!skipBackstageCost && this.state.backstage.length < cost.count + costDelta) {
-          return { ok: false, reason: `需要后台至少 ${cost.count + costDelta} 张牌` };
-        }
-      } else if (cost.type === 'retrieve_backstage_top') {
-        if (this.state.backstage.length < cost.count) return { ok: false, reason: '后台区为空，无法取回' };
-      } else if (cost.type === 'require_backstage_full') {
-        if (this.state.backstage.length < this.state.backstageCapacity) {
-          return { ok: false, reason: `后台区未满 ${this.state.backstageCapacity} 格` };
-        }
-      }
-    }
-
-    const backstageBlocked = getCardBackstageBlockedReason(this.state, card, skipBackstageCost, costDelta);
-    if (backstageBlocked) return { ok: false, reason: backstageBlocked };
-
-    const needsMember = Boolean(card.requiresTarget) || Boolean(card.playEffects?.some((e) => 'target' in e && e.target === 'selected'));
-    if (needsMember) {
-      const idx = target?.memberSlot;
-      const member = idx !== undefined ? this.state.members[idx] : undefined;
-      if (!member || member.absent) return { ok: false, reason: '需要指定一位在场角色作为目标' };
-      if (!canTargetMemberSlot(this.state.enemy, card, member.slotIndex)) {
-        return { ok: false, reason: `${this.state.enemy.name}：3 号位无法被指定为红牌目标` };
-      }
-    }
-    return { ok: true };
+    return validateCardPlayable(this.state, card, target);
   }
 
   private interactiveHooks(): InteractiveHooks {
@@ -191,11 +183,26 @@ export class BattleSession {
         const color: CardColor = id === NERVOUS_STATUS_ID ? 'purple' : 'green';
         return createCardInstance({ id, name, color, rarity: 'status', text: `状态牌（层数：${stacks}）` }, stacks);
       },
+      createCardById: (id) => {
+        const def = CARD_BY_ID.get(id);
+        return def ? createCardInstance(def) : null;
+      },
       recordEnterBackstage: () => {
         this.state.turnCounters.backstageEnteredThisTurn += 1;
         onMemberPassivesBackstageEntered(this.state);
         onRelicsBackstageEntered(this.state);
       },
+    };
+  }
+
+  private buildEffectContext(hooks: InteractiveHooks, consumedCards: CardInstance[] = []): EffectContext {
+    return {
+      drawCards: hooks.drawCards,
+      reshuffleDrawPileIfEmpty: hooks.reshuffleDrawPileIfEmpty,
+      createInstance: hooks.createStatusInstance,
+      pickRandomIndex: (len) => this.rng.stream('battle').int(0, Math.max(0, len - 1)),
+      onEnterBackstage: hooks.recordEnterBackstage,
+      consumedCards,
     };
   }
 
@@ -210,8 +217,9 @@ export class BattleSession {
     }
     this.state.turnCounters.cardsPlayed += 1;
     this.state.turnCounters.lastCardColor = card.color;
-    onMemberPassivesCardPlayed(this.state, card, target, (n) => this.drawCards(n));
-    onRelicsCardPlayed(this.state);
+    const hooks = this.interactiveHooks();
+    onMemberPassivesCardPlayed(this.state, card, target, hooks.drawCards);
+    onRelicsCardPlayed(this.state, card, hooks);
     this.replay?.record('PLAY_CARD', { cardId: card.defId, target }, this.state.turn);
   }
 
@@ -224,8 +232,9 @@ export class BattleSession {
     const [card] = this.state.hand.splice(handIdx, 1);
     if (!card) return { ok: false, reason: '手牌移除失败' };
 
-    const consumedCards = payCardCosts(this.state, card, target);
     const hooks = this.interactiveHooks();
+    const costCtx = this.buildEffectContext(hooks);
+    const consumedCards = payCardCosts(this.state, card, target, costCtx);
 
     if (interactive) {
       const pending = tryBeginInteractiveEffect(this.state, card, target, hooks);
@@ -235,13 +244,17 @@ export class BattleSession {
       }
     }
 
+    const globalOverflow = hasBackstageOverflowRelic(this.state.relicIds);
+    const leaveHooks = { drawCards: hooks.drawCards };
+    const playCtx = this.buildEffectContext(hooks, consumedCards);
     let movedToBackstage = false;
+
     for (const eff of card.playEffects ?? []) {
       if (eff.type === 'put_self_backstage') {
         const res = pushToBackstage(this.state.backstage, card, eff.position, this.state.discardPile, this.state.backstageCapacity, {
-          allowOverflow: eff.allowOverflow,
+          allowOverflow: Boolean(eff.allowOverflow) || globalOverflow,
         });
-        if (res.evicted) notifyBackstageLeave(this.state, res.evicted, 'evict');
+        if (res.evicted) notifyBackstageLeave(this.state, res.evicted, 'evict', leaveHooks);
         if (res.pushed) {
           hooks.recordEnterBackstage();
           movedToBackstage = true;
@@ -253,28 +266,17 @@ export class BattleSession {
         if (centerCap <= eff.centerCap) {
           this.drawCards(1);
         } else {
-          const res = pushToBackstage(this.state.backstage, card, 'top', this.state.discardPile, this.state.backstageCapacity);
-          if (res.evicted) notifyBackstageLeave(this.state, res.evicted, 'evict');
+          const res = pushToBackstage(this.state.backstage, card, 'top', this.state.discardPile, this.state.backstageCapacity, {
+            allowOverflow: globalOverflow,
+          });
+          if (res.evicted) notifyBackstageLeave(this.state, res.evicted, 'evict', leaveHooks);
           if (res.pushed) {
             hooks.recordEnterBackstage();
             movedToBackstage = true;
           }
         }
       } else {
-        applyCardPlayEffect(
-          this.state,
-          card,
-          eff,
-          {
-            drawCards: hooks.drawCards,
-            reshuffleDrawPileIfEmpty: hooks.reshuffleDrawPileIfEmpty,
-            createInstance: hooks.createStatusInstance,
-            pickRandomIndex: (len) => this.rng.stream('battle').int(0, Math.max(0, len - 1)),
-            onEnterBackstage: hooks.recordEnterBackstage,
-            consumedCards,
-          },
-          target,
-        );
+        applyCardPlayEffect(this.state, card, eff, playCtx, target);
       }
     }
 
@@ -282,7 +284,7 @@ export class BattleSession {
     return { ok: true };
   }
 
-  /** 结算交互式出牌后的抽牌选择 */
+  /** 结算交互式出牌后的抽牌/手牌选择 */
   resolvePendingChoice(input: ResolveChoiceInput): ActionResult {
     const pending = this.state.pendingChoice;
     if (!pending) return { ok: false, reason: '当前没有待处理的选牌操作' };
@@ -305,7 +307,9 @@ export class BattleSession {
 
     if (result.victory) {
       this.state.phase = 'victory';
-      this.state.remainingTurnGold = this.state.enemy.tier === 'boss' ? 0 : Math.max(0, this.state.maxTurns - this.state.turn) * 15;
+      const remaining = Math.max(0, this.state.maxTurns - this.state.turn);
+      const goldPerTurn = 15 + getRelicRemainingTurnGoldBonus(this.state.relicIds);
+      this.state.remainingTurnGold = this.state.enemy.tier === 'boss' ? 0 : remaining * goldPerTurn;
       return result;
     }
 

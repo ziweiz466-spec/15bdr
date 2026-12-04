@@ -42,9 +42,10 @@ const COLOR_LABELS: Record<CardColor, string> = {
 const RARITY_LABELS: Record<CardRarity, string> = {
   starter: '初始',
   common: '普通',
-  uncommon: '罕见',
+  uncommon: '进阶',
   rare: '稀有',
   status: '状态',
+  token: '衍生',
 };
 
 function escapeHtml(raw: string): string {

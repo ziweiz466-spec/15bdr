@@ -5,7 +5,7 @@
 import type { CardEffectSpec } from '../content/types';
 import type { BattleState, MemberSlot, PerformResult, ScoreStep } from './battle-types';
 import { CENTER_SLOT_INDEX, isPerformMultLocked } from './enemy-traits';
-import { collectRelicPerformModifiers } from './relics';
+import { collectRelicPerformModifiers, getRelicPostPerformStatusClear } from './relics';
 
 export const NERVOUS_STATUS_ID = 'status_nervous';
 export const NERVOUS_PENALTY_PER_STACK = 6;
@@ -174,15 +174,17 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
   for (const card of backstageSnapshot) {
     if (card.defId === NERVOUS_STATUS_ID && card.stacks > 0) {
       const penalty = card.stacks * NERVOUS_PENALTY_PER_STACK;
+      const extraClear = getRelicPostPerformStatusClear(state.relicIds, NERVOUS_STATUS_ID);
+      const decay = 1 + extraClear;
       acc.nervousPenalty += penalty;
       steps.push({
         block: 'backstage',
         sourceId: card.uid,
         sourceName: card.name,
         deltaScore: -penalty,
-        note: `「紧张」×${card.stacks} 层：基础分 -${penalty}（结算后 -1 层）`,
+        note: `「紧张」×${card.stacks} 层：基础分 -${penalty}（结算后 -${decay} 层）`,
       });
-      card.stacks -= 1;
+      card.stacks -= decay;
       if (card.stacks > 0) remainingBackstage.push(card);
       continue;
     }

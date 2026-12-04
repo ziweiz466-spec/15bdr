@@ -32,6 +32,7 @@ export interface ShopViewCallbacks {
 
 const RELIC_RARITY_LABELS: Record<string, string> = {
   common: '普通遗物',
+  uncommon: '进阶遗物',
   rare: '稀有遗物',
   boss: '首领遗物',
 };

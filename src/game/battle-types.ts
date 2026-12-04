@@ -44,8 +44,10 @@ export interface CardInstance {
   exhaust?: boolean;
   backstageSupport?: boolean;
   backstagePerform?: boolean;
+  destroyOnLeaveBackstage?: boolean;
   costs?: CardCostSpec[];
   playEffects?: CardEffectSpec[];
+  onDiscarded?: CardEffectSpec[];
   performEffects?: CardEffectSpec[];
   /** 状态牌叠层数（如「气势」「紧张」） */
   stacks: number;
@@ -57,10 +59,14 @@ export interface CardInstance {
 export interface CardPlayTarget {
   /** 目标角色站位索引 0..4 */
   memberSlot?: number;
-  /** 作为前置代价弃置的另一张手牌 uid */
+  /** 作为前置代价弃置的另一张手牌 uid（单张） */
   discardHandUid?: string;
+  /** 作为前置代价弃置的多张手牌 uid 列表（如《王炸破音》需弃 2 张） */
+  preCostDiscardUids?: string[];
   /** 《暗度陈仓》等：指定埋入后台的手牌 uid */
   buryHandUid?: string;
+  /** 《走后门》等：指定投入后台顶部的手牌 uid */
+  putBackstageHandUid?: string;
   /** 《即兴编排》等：指定弃置的手牌 uid 列表 */
   discardHandUids?: string[];
   /** 《温柔的微笑》等：检视牌堆顶时选择投入后台的索引（默认 0） */
@@ -102,6 +108,8 @@ export interface BattleTurnCounters {
   nextYellowSkipBackstageCost: boolean;
   relicEnterTriggered: boolean;
   relicLeaveTriggered: boolean;
+  yellowPlayedThisTurn: boolean;
+  overclockAmpUsedThisTurn: boolean;
 }
 
 export function createEmptyTurnCounters(): BattleTurnCounters {
@@ -116,6 +124,19 @@ export function createEmptyTurnCounters(): BattleTurnCounters {
     nextYellowSkipBackstageCost: false,
     relicEnterTriggered: false,
     relicLeaveTriggered: false,
+    yellowPlayedThisTurn: false,
+    overclockAmpUsedThisTurn: false,
+  };
+}
+
+export interface BattleLifetimeCounters {
+  /** 本场战斗是否已触发过「首次通过弃牌代价弃置手牌」（二手调音器） */
+  firstDiscardCostTriggered: boolean;
+}
+
+export function createEmptyBattleCounters(): BattleLifetimeCounters {
+  return {
+    firstDiscardCostTriggered: false,
   };
 }
 
@@ -143,6 +164,7 @@ export interface BattleState {
   /** 全队独立倍率列表（各来源相乘，不设上限） */
   teamIndepMults: number[];
   turnCounters: BattleTurnCounters;
+  battleCounters: BattleLifetimeCounters;
   pendingChoice?: PendingBattleChoice;
   lastPerform?: PerformResult;
 }
@@ -165,4 +187,11 @@ export type PendingBattleChoice =
       kind: 'bury_hand';
       card: CardInstance;
       target?: CardPlayTarget;
+    }
+  | {
+      kind: 'put_hand_backstage';
+      card: CardInstance;
+      target?: CardPlayTarget;
+      position: 'top' | 'bottom';
+      allowOverflow?: boolean;
     };

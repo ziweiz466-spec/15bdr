@@ -28,7 +28,7 @@ export function ensureChestRoom(
 
   const rolled = rollRelicFromPool(
     run.state.relicIds,
-    { act: run.state.act, rarities: ['common', 'rare'] },
+    { act: run.state.act, rarities: ['common', 'uncommon', 'rare'] },
     run.rng.stream('chest'),
     relicPool,
   );

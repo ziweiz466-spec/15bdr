@@ -1,8 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import { ACT1_EVENTS, ACT1_RELICS, CARD_BY_ID, PHASE1_CARDS, PHASE1_ENEMIES, PHASE1_MEMBERS, STARTER_DECK_IDS, buildStarterDeck } from '../src/content/catalog';
-import { validateCards, validateEnemies, validateEvents, validateMembers, validateMemberStarters, validateRelics, validateStarterDeck } from '../src/content/validate';
+import {
+  ACT1_EVENTS,
+  ACT1_RELICS,
+  CARD_BY_ID,
+  ENEMY_BY_ID,
+  PHASE1_CARDS,
+  PHASE1_ENEMIES,
+  PHASE1_MEMBERS,
+  STARTER_DECK_IDS,
+  buildStarterDeck,
+} from '../src/content/catalog';
+import {
+  validateCards,
+  validateEnemies,
+  validateEvents,
+  validateMembers,
+  validateMemberStarters,
+  validateRelics,
+  validateStarterDeck,
+} from '../src/content/validate';
+import { getGeneralRewardPool } from '../src/game/reward';
 
-describe('Phase 1 Data Validation', () => {
+describe('V4.5 Data Validation (P2-2b-1)', () => {
   it('all cards pass schema validation and enforce backstagePerform constraints', () => {
     expect(validateCards(PHASE1_CARDS)).toEqual([]);
     const invalidPerform = validateCards([
@@ -24,59 +43,62 @@ describe('Phase 1 Data Validation', () => {
     expect(conflictCard.length).toBeGreaterThan(0);
   });
 
-  it('all members pass schema validation', () => {
+  it('all members, enemies, starter deck, and member starters pass validation', () => {
     expect(validateMembers(PHASE1_MEMBERS)).toEqual([]);
-  });
-
-  it('all enemies pass schema validation', () => {
     expect(validateEnemies(PHASE1_ENEMIES)).toEqual([]);
-  });
-
-  it('starter deck references valid card IDs', () => {
     expect(validateStarterDeck(STARTER_DECK_IDS, PHASE1_CARDS)).toEqual([]);
-  });
-
-  it('member starter cards reference valid card IDs', () => {
     expect(validateMemberStarters(PHASE1_MEMBERS, PHASE1_CARDS)).toEqual([]);
   });
 
-  it('MyGO 5 人总费用 14 块 ≤ 15，总基础能力值 40', () => {
-    const totalCost = PHASE1_MEMBERS.reduce((sum, m) => sum + m.cost, 0);
-    const totalBase = PHASE1_MEMBERS.reduce((sum, m) => sum + m.baseScore, 0);
-    expect(totalCost).toBe(14);
-    expect(totalCost).toBeLessThanOrEqual(15);
-    expect(totalBase).toBe(40);
-  });
-
-  it('starter deck has exactly 9 cards', () => {
+  it('V4.5 9-card starter deck matches 3x全力弹奏 + 3x后台筹备 + 2x后台打光 + 1x全力一击', () => {
     expect(STARTER_DECK_IDS).toHaveLength(9);
     expect(buildStarterDeck()).toHaveLength(9);
+    expect(STARTER_DECK_IDS.filter((id) => id === 'starter_full_play')).toHaveLength(3);
+    expect(STARTER_DECK_IDS.filter((id) => id === 'starter_backstage_prep')).toHaveLength(3);
+    expect(STARTER_DECK_IDS.filter((id) => id === 'starter_backstage_light')).toHaveLength(2);
+    expect(STARTER_DECK_IDS.filter((id) => id === 'starter_full_strike')).toHaveLength(1);
   });
 
-  it('enemies include 1 normal, 1 elite, 1 boss, all 6 turns', () => {
-    expect(PHASE1_ENEMIES.find((e) => e.tier === 'normal')).toBeDefined();
-    expect(PHASE1_ENEMIES.find((e) => e.tier === 'elite')).toBeDefined();
-    expect(PHASE1_ENEMIES.find((e) => e.tier === 'boss')).toBeDefined();
-    for (const e of PHASE1_ENEMIES) {
-      expect(e.maxTurns).toBe(6);
+  it('V4.5 Act 1 general pool has 20 cards (7红/7蓝/6黄, 10普/7进/3稀) + 3 tokens excluded from rewards', () => {
+    const generalCards = getGeneralRewardPool(PHASE1_CARDS);
+    expect(generalCards).toHaveLength(20);
+    expect(generalCards.filter((c) => c.color === 'red')).toHaveLength(7);
+    expect(generalCards.filter((c) => c.color === 'blue')).toHaveLength(7);
+    expect(generalCards.filter((c) => c.color === 'yellow')).toHaveLength(6);
+    expect(generalCards.filter((c) => c.rarity === 'common')).toHaveLength(10);
+    expect(generalCards.filter((c) => c.rarity === 'uncommon')).toHaveLength(7);
+    expect(generalCards.filter((c) => c.rarity === 'rare')).toHaveLength(3);
+
+    const tokens = PHASE1_CARDS.filter((c) => c.rarity === 'token');
+    expect(tokens.map((t) => t.id).sort()).toEqual([
+      'token_blank_prep',
+      'token_matcha_parfait',
+      'token_pebble',
+    ]);
+    // 衍生卡永不进入常规奖励/商店通用池
+    for (const token of tokens) {
+      expect(generalCards.some((c) => c.id === token.id)).toBe(false);
     }
-  });
 
-  it('通用卡 21 张（红 7 / 蓝 7 / 黄 7）+ 状态 2（绿气势/紫紧张）+ 角色初始卡 5 + 通用初始卡 7 种', () => {
-    const generalCards = PHASE1_CARDS.filter((c) => !c.id.startsWith('mygo_') && !c.id.startsWith('starter_') && c.rarity !== 'status');
-    const reds = generalCards.filter((c) => c.color === 'red');
-    const blues = generalCards.filter((c) => c.color === 'blue');
-    const yellows = generalCards.filter((c) => c.color === 'yellow');
-    expect(reds).toHaveLength(7);
-    expect(blues).toHaveLength(7);
-    expect(yellows).toHaveLength(7);
     expect(CARD_BY_ID.get('status_momentum')?.color).toBe('green');
     expect(CARD_BY_ID.get('status_nervous')?.color).toBe('purple');
   });
 
-  it('Act 1 relics (~10) pass schema validation', () => {
-    expect(ACT1_RELICS.length).toBeGreaterThanOrEqual(10);
+  it('V4.5 Act 1 relics have 10 items (5 common / 2 uncommon / 3 rare) and pass validation', () => {
+    expect(ACT1_RELICS).toHaveLength(10);
+    expect(ACT1_RELICS.filter((r) => r.rarity === 'common')).toHaveLength(5);
+    expect(ACT1_RELICS.filter((r) => r.rarity === 'uncommon')).toHaveLength(2);
+    expect(ACT1_RELICS.filter((r) => r.rarity === 'rare')).toHaveLength(3);
     expect(validateRelics(ACT1_RELICS)).toEqual([]);
+  });
+
+  it('V4.5 enemies match anchor target scores (280 / 750 / 1350) and 6 turns', () => {
+    expect(ENEMY_BY_ID.get('enemy_cold_crowd')?.targetScore).toBe(280);
+    expect(ENEMY_BY_ID.get('enemy_strict_scout')?.targetScore).toBe(750);
+    expect(ENEMY_BY_ID.get('enemy_rigged_jury')?.targetScore).toBe(1350);
+    for (const e of PHASE1_ENEMIES) {
+      expect(e.maxTurns).toBe(6);
+    }
   });
 
   it('Act 1 events (6-8) pass schema validation', () => {

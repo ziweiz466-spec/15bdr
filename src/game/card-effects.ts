@@ -1,12 +1,16 @@
 /**
- * V4 卡牌前置代价支付与出牌即时效果结算（纯逻辑，严禁依赖 DOM 或浏览器 API）
+ * V4.5 卡牌出牌即时效果与弃牌触发（onDiscarded）结算（纯逻辑，严禁依赖 DOM 或浏览器 API）
  */
 import type { CardColor, CardEffectSpec } from '../content/types';
 import { cardMatchesColor, getStatusStacks, popBackstageTop, pushToBackstage } from './backstage';
 import type { BattleState, CardInstance, CardPlayTarget, MemberSlot } from './battle-types';
-import { CENTER_SLOT_INDEX, getBackstageCostDelta } from './enemy-traits';
+import { CENTER_SLOT_INDEX } from './enemy-traits';
 import { onMemberPassivesBackstagePaid } from './member-passives';
-import { notifyBackstageLeave } from './relics';
+import {
+  hasBackstageOverflowRelic,
+  notifyBackstageLeave,
+  resolveRelicMemberMultiplyFactor,
+} from './relics';
 import { getMemberCurrentScore, multiplyMemberScore } from './scoring';
 
 export const MOMENTUM_STATUS_ID = 'status_momentum';
@@ -21,29 +25,46 @@ export interface EffectContext {
   consumedCards: CardInstance[];
 }
 
-function resolveMemberTargets(
+export function resolveMemberTargets(
   state: BattleState,
-  mode: 'selected' | 'all' | 'leftmost' | 'center' | 'edge',
+  mode: 'selected' | 'all' | 'leftmost' | 'center' | 'edge' | 'random' | 'member_id',
   target?: CardPlayTarget,
+  pickRandomIndex?: (length: number) => number,
+  memberDefId?: string,
 ): MemberSlot[] {
-  if (mode === 'all') return state.members.filter((m) => !m.absent);
-  if (mode === 'leftmost') {
-    const first = state.members.find((m) => !m.absent);
-    return first ? [first] : [];
-  }
+  const active = state.members.filter((m) => !m.absent);
+  if (mode === 'all') return active;
+  if (mode === 'leftmost') return active[0] ? [active[0]] : [];
   if (mode === 'center') {
     const center = state.members[CENTER_SLOT_INDEX];
     return center && !center.absent ? [center] : [];
   }
   if (mode === 'edge') {
-    return state.members.filter((m) => !m.absent && (m.slotIndex === 0 || m.slotIndex === 4));
+    return active.filter((m) => m.slotIndex === 0 || m.slotIndex === 4);
+  }
+  if (mode === 'member_id') {
+    if (!memberDefId) return [];
+    const found = active.find((m) => m.defId === memberDefId);
+    return found ? [found] : [];
+  }
+  if (mode === 'random') {
+    if (active.length === 0) return [];
+    const rIdx = pickRandomIndex ? pickRandomIndex(active.length) : 0;
+    const picked = active[Math.min(active.length - 1, Math.max(0, rIdx))];
+    return picked ? [picked] : [];
   }
   const idx = target?.memberSlot ?? 0;
   const picked = state.members[idx];
   return picked && !picked.absent ? [picked] : [];
 }
 
-function addMemberScore(state: BattleState, member: MemberSlot, baseAmount: number, cardColor: CardColor, perm: boolean): void {
+function addMemberScore(
+  state: BattleState,
+  member: MemberSlot,
+  baseAmount: number,
+  cardColor: CardColor,
+  perm: boolean,
+): void {
   const momentumStacks = getStatusStacks(state.backstage, MOMENTUM_STATUS_ID);
   const momentumBonus = cardMatchesColor(cardColor, 'red') ? momentumStacks * MOMENTUM_BONUS_PER_STACK : 0;
   const total = baseAmount + momentumBonus;
@@ -51,61 +72,44 @@ function addMemberScore(state: BattleState, member: MemberSlot, baseAmount: numb
   else member.tempBonus += total;
 }
 
-/** 支付卡牌前置代价，并触发离场/被动联动 */
-export function payCardCosts(
-  state: BattleState,
-  card: CardInstance,
-  target: CardPlayTarget | undefined,
-): CardInstance[] {
-  const consumedCards: CardInstance[] = [];
-  const skipBackstageCost = cardMatchesColor(card.color, 'yellow') && state.turnCounters.nextYellowSkipBackstageCost;
-  let usedSkip = false;
-  let paidBackstageCount = 0;
-  const costDelta = getBackstageCostDelta(state.enemy);
+/** 带遗物钩子（超频功放）的角色能力值即时乘算 */
+export function applyMemberMultiply(state: BattleState, member: MemberSlot, factor: number): number {
+  const resolved = resolveRelicMemberMultiplyFactor(state, factor);
+  return multiplyMemberScore(member, resolved.factor);
+}
 
-  for (const cost of card.costs ?? []) {
-    if (cost.type === 'discard_other_hand') {
-      for (let i = 0; i < cost.count; i += 1) {
-        const idx = target?.discardHandUid ? state.hand.findIndex((c) => c.uid === target.discardHandUid) : 0;
-        const [discarded] = state.hand.splice(idx >= 0 ? idx : 0, 1);
-        if (discarded) state.discardPile.push(discarded);
+/** 当卡牌因其他牌的弃置代价被弃置时，触发其 onDiscarded 效果（如《废话文学》《摸鱼划水》） */
+export function applyOnDiscardedEffects(
+  state: BattleState,
+  discardedCard: CardInstance,
+  ctx: EffectContext,
+): void {
+  if (!discardedCard.onDiscarded || discardedCard.onDiscarded.length === 0) return;
+  const globalOverflow = hasBackstageOverflowRelic(state.relicIds);
+  const leaveHooks = { drawCards: ctx.drawCards };
+
+  for (const eff of discardedCard.onDiscarded) {
+    if (eff.type === 'put_self_backstage') {
+      const idx = state.discardPile.lastIndexOf(discardedCard);
+      if (idx >= 0) state.discardPile.splice(idx, 1);
+      const res = pushToBackstage(
+        state.backstage,
+        discardedCard,
+        eff.position,
+        state.discardPile,
+        state.backstageCapacity,
+        { allowOverflow: Boolean(eff.allowOverflow) || globalOverflow },
+      );
+      if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict', leaveHooks);
+      if (res.pushed) {
+        ctx.onEnterBackstage(discardedCard, eff.position);
+      } else {
+        state.discardPile.push(discardedCard);
       }
-    } else if (cost.type === 'liberate_backstage') {
-      if (skipBackstageCost) { usedSkip = true; continue; }
-      const total = cost.count + costDelta;
-      for (let i = 0; i < total; i += 1) {
-        const popped = popBackstageTop(state.backstage, 'discard', state.discardPile, state.hand, state.exhaustPile);
-        if (popped) {
-          state.turnCounters.liberatedCount += 1;
-          paidBackstageCount += 1;
-          notifyBackstageLeave(state, popped, 'liberate');
-        }
-      }
-    } else if (cost.type === 'consume_backstage') {
-      if (skipBackstageCost) { usedSkip = true; continue; }
-      const total = cost.count + costDelta;
-      for (let i = 0; i < total; i += 1) {
-        const popped = popBackstageTop(state.backstage, 'exhaust', state.discardPile, state.hand, state.exhaustPile);
-        if (popped) {
-          state.turnCounters.liberatedCount += 1;
-          paidBackstageCount += 1;
-          consumedCards.push(popped);
-          notifyBackstageLeave(state, popped, 'consume');
-        }
-      }
-    } else if (cost.type === 'retrieve_backstage_top') {
-      for (let i = 0; i < cost.count; i += 1) {
-        const popped = popBackstageTop(state.backstage, 'hand', state.discardPile, state.hand, state.exhaustPile);
-        if (popped) {
-          notifyBackstageLeave(state, popped, 'retrieve');
-        }
-      }
+    } else {
+      applyCardPlayEffect(state, discardedCard, eff, ctx);
     }
   }
-
-  if (usedSkip) state.turnCounters.nextYellowSkipBackstageCost = false;
-  if (paidBackstageCount > 0) onMemberPassivesBackstagePaid(state, paidBackstageCount);
-  return consumedCards;
 }
 
 /** 结算单条出牌即时效果 */
@@ -116,22 +120,26 @@ export function applyCardPlayEffect(
   ctx: EffectContext,
   target?: CardPlayTarget,
 ): void {
+  const globalOverflow = hasBackstageOverflowRelic(state.relicIds);
+  const leaveHooks = { drawCards: ctx.drawCards };
+
   switch (eff.type) {
     case 'add_member_temp_score':
     case 'add_member_perm_score': {
-      for (const m of resolveMemberTargets(state, eff.target ?? 'selected', target)) {
+      for (const m of resolveMemberTargets(state, eff.target ?? 'selected', target, ctx.pickRandomIndex)) {
         addMemberScore(state, m, eff.amount, card.color, eff.type === 'add_member_perm_score');
       }
       break;
     }
     case 'multiply_member_score': {
-      for (const m of resolveMemberTargets(state, eff.target ?? 'selected', target)) {
-        multiplyMemberScore(m, eff.factor);
+      const targets = resolveMemberTargets(state, eff.target ?? 'selected', target, ctx.pickRandomIndex, eff.memberDefId);
+      for (const m of targets) {
+        applyMemberMultiply(state, m, eff.factor);
       }
       break;
     }
     case 'lock_member_position': {
-      for (const m of resolveMemberTargets(state, eff.target ?? 'selected', target)) {
+      for (const m of resolveMemberTargets(state, eff.target ?? 'selected', target, ctx.pickRandomIndex)) {
         m.locked = true;
       }
       break;
@@ -139,6 +147,11 @@ export function applyCardPlayEffect(
     case 'draw_cards':
       ctx.drawCards(eff.count);
       break;
+    case 'draw_until_hand_size': {
+      const need = Math.max(0, eff.targetSize - state.hand.length);
+      if (need > 0) ctx.drawCards(need);
+      break;
+    }
     case 'add_status_backstage': {
       const statusCard = ctx.createInstance(eff.statusId, eff.statusName, eff.stacks);
       const res = pushToBackstage(
@@ -147,18 +160,38 @@ export function applyCardPlayEffect(
         eff.position ?? 'top',
         state.discardPile,
         state.backstageCapacity,
-        { allowOverflow: eff.allowOverflow },
+        { allowOverflow: Boolean(eff.allowOverflow) || globalOverflow },
       );
-      if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict');
+      if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict', leaveHooks);
       if (res.pushed) ctx.onEnterBackstage(statusCard, eff.position ?? 'top');
+      break;
+    }
+    case 'put_hand_card_backstage': {
+      if (state.hand.length === 0) break;
+      const idx = target?.putBackstageHandUid
+        ? state.hand.findIndex((c) => c.uid === target.putBackstageHandUid)
+        : 0;
+      const [picked] = state.hand.splice(idx >= 0 ? idx : 0, 1);
+      if (picked) {
+        const res = pushToBackstage(
+          state.backstage,
+          picked,
+          eff.position,
+          state.discardPile,
+          state.backstageCapacity,
+          { allowOverflow: Boolean(eff.allowOverflow) || globalOverflow },
+        );
+        if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict', leaveHooks);
+        if (res.pushed) ctx.onEnterBackstage(picked, eff.position);
+        else state.hand.splice(Math.max(0, idx), 0, picked);
+      }
       break;
     }
     case 'spotlight_center': {
       const center = state.members[CENTER_SLOT_INDEX];
       if (!center || center.absent) break;
-      const currentCap = getMemberCurrentScore(center);
-      if (currentCap >= eff.threshold) {
-        multiplyMemberScore(center, eff.multiplyFactor);
+      if (getMemberCurrentScore(center) >= eff.threshold) {
+        applyMemberMultiply(state, center, eff.multiplyFactor);
       } else {
         addMemberScore(state, center, eff.tempScore, card.color, false);
       }
@@ -168,18 +201,15 @@ export function applyCardPlayEffect(
       for (const m of resolveMemberTargets(state, 'selected', target)) {
         addMemberScore(state, m, eff.tempScore, card.color, false);
         if (state.turnCounters.lastCardColor && cardMatchesColor(state.turnCounters.lastCardColor, 'red')) {
-          multiplyMemberScore(m, eff.multiplyFactor);
+          applyMemberMultiply(state, m, eff.multiplyFactor);
         }
       }
       break;
     }
     case 'edge_or_score': {
       for (const m of resolveMemberTargets(state, 'selected', target)) {
-        if (m.slotIndex === 0 || m.slotIndex === 4) {
-          multiplyMemberScore(m, eff.multiplyFactor);
-        } else {
-          addMemberScore(state, m, eff.tempScore, card.color, false);
-        }
+        if (m.slotIndex === 0 || m.slotIndex === 4) applyMemberMultiply(state, m, eff.multiplyFactor);
+        else addMemberScore(state, m, eff.tempScore, card.color, false);
       }
       break;
     }
@@ -196,8 +226,7 @@ export function applyCardPlayEffect(
       for (const m of state.members) {
         if (m.absent) continue;
         if (m.slotIndex === CENTER_SLOT_INDEX) {
-          const currentCap = m.baseScore + m.permBonus + m.tempBonus;
-          m.tempBonus += currentCap;
+          m.tempBonus += getMemberCurrentScore(m);
         } else {
           const minTemp = -(m.baseScore + m.permBonus);
           m.tempBonus = Math.max(minTemp, m.tempBonus - eff.otherPenalty);
@@ -212,9 +241,9 @@ export function applyCardPlayEffect(
         const [buried] = state.hand.splice(idx >= 0 ? idx : 0, 1);
         if (buried) {
           const res = pushToBackstage(state.backstage, buried, 'bottom', state.discardPile, state.backstageCapacity, {
-            allowOverflow: eff.allowOverflow,
+            allowOverflow: Boolean(eff.allowOverflow) || globalOverflow,
           });
-          if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict');
+          if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict', leaveHooks);
           if (res.pushed) ctx.onEnterBackstage(buried, 'bottom');
           else state.hand.splice(Math.max(0, idx), 0, buried);
         }
@@ -235,8 +264,10 @@ export function applyCardPlayEffect(
       }
       if (redDiscarded > 0) {
         const momentum = ctx.createInstance(MOMENTUM_STATUS_ID, '气势', redDiscarded);
-        const res = pushToBackstage(state.backstage, momentum, 'top', state.discardPile, state.backstageCapacity);
-        if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict');
+        const res = pushToBackstage(state.backstage, momentum, 'top', state.discardPile, state.backstageCapacity, {
+          allowOverflow: globalOverflow,
+        });
+        if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict', leaveHooks);
         if (res.pushed) ctx.onEnterBackstage(momentum, 'top');
       }
       break;
@@ -248,7 +279,7 @@ export function applyCardPlayEffect(
         if (popped) {
           state.turnCounters.liberatedCount += 1;
           liberated += 1;
-          notifyBackstageLeave(state, popped, 'liberate');
+          notifyBackstageLeave(state, popped, 'liberate', leaveHooks);
         }
       }
       if (liberated > 0) onMemberPassivesBackstagePaid(state, liberated);
@@ -257,11 +288,7 @@ export function applyCardPlayEffect(
     }
     case 'dusty_notebook': {
       for (const m of resolveMemberTargets(state, 'selected', target)) {
-        if (m.slotIndex === CENTER_SLOT_INDEX) {
-          addMemberScore(state, m, eff.centerPermScore, card.color, true);
-        } else {
-          addMemberScore(state, m, eff.tempScore, card.color, false);
-        }
+        addMemberScore(state, m, m.slotIndex === CENTER_SLOT_INDEX ? eff.centerPermScore : eff.tempScore, card.color, m.slotIndex === CENTER_SLOT_INDEX);
       }
       break;
     }
@@ -277,8 +304,10 @@ export function applyCardPlayEffect(
         const pickIdx = Math.min(looked.length - 1, Math.max(0, target?.scryPickIndex ?? 0));
         const [picked] = looked.splice(pickIdx, 1);
         if (picked) {
-          const res = pushToBackstage(state.backstage, picked, 'top', state.discardPile, state.backstageCapacity);
-          if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict');
+          const res = pushToBackstage(state.backstage, picked, 'top', state.discardPile, state.backstageCapacity, {
+            allowOverflow: globalOverflow,
+          });
+          if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict', leaveHooks);
           if (res.pushed) ctx.onEnterBackstage(picked, 'top');
           else state.discardPile.push(picked);
         }
@@ -291,7 +320,7 @@ export function applyCardPlayEffect(
       for (const m of resolveMemberTargets(state, 'selected', target)) {
         if (state.turnCounters.backstageLeftThisTurn) {
           addMemberScore(state, m, eff.boostedScore, card.color, false);
-          multiplyMemberScore(m, eff.boostedFactor);
+          applyMemberMultiply(state, m, eff.boostedFactor);
         } else {
           addMemberScore(state, m, eff.baseScore, card.color, false);
         }

@@ -1,0 +1,199 @@
+/**
+ * V4.5 卡牌前置代价校验与支付（含多张弃牌、弃牌触发 onDiscarded、紫牌解放与遗物钩子）
+ * 纯逻辑模块，严禁依赖 DOM 或浏览器 API。
+ */
+import type { CardColor } from '../content/types';
+import {
+  cardMatchesColor,
+  getCardBackstageBlockedReason,
+  popBackstageByColor,
+  popBackstageTop,
+} from './backstage';
+import type { BattleState, CardInstance, CardPlayTarget } from './battle-types';
+import { applyOnDiscardedEffects, type EffectContext } from './card-effects';
+import { canTargetMemberSlot, getBackstageCostDelta } from './enemy-traits';
+import { onMemberPassivesBackstagePaid } from './member-passives';
+import {
+  hasBackstageOverflowRelic,
+  notifyBackstageLeave,
+  onRelicsDiscardCostPaid,
+} from './relics';
+
+const COLOR_ZH: Partial<Record<CardColor, string>> = {
+  red: '红',
+  blue: '蓝',
+  yellow: '黄',
+  green: '绿',
+  purple: '紫',
+  black: '黑',
+  gray: '灰',
+  white: '白',
+  prism: '彩',
+};
+
+/** 校验单张手牌当前是否满足所有前置代价、后台容量与目标约束（禁止空放） */
+export function validateCardPlayable(
+  state: BattleState,
+  card: CardInstance,
+  target?: CardPlayTarget,
+): { ok: true } | { ok: false; reason: string } {
+  const skipBackstageCost =
+    cardMatchesColor(card.color, 'yellow') && state.turnCounters.nextYellowSkipBackstageCost;
+  const costDelta = getBackstageCostDelta(state.enemy);
+
+  for (const cost of card.costs ?? []) {
+    if (cost.type === 'discard_other_hand') {
+      if (state.hand.length - 1 < cost.count) {
+        return { ok: false, reason: `其他手牌不足 ${cost.count} 张，无法支付弃置代价` };
+      }
+      const explicitUids = target?.preCostDiscardUids ?? (target?.discardHandUid ? [target.discardHandUid] : []);
+      for (const uid of explicitUids) {
+        if (!state.hand.some((c) => c.uid === uid && c.uid !== card.uid)) {
+          return { ok: false, reason: '指定的弃置手牌无效' };
+        }
+      }
+    } else if (cost.type === 'liberate_backstage' || cost.type === 'consume_backstage') {
+      if (!skipBackstageCost && state.backstage.length < cost.count + costDelta) {
+        return { ok: false, reason: `需要后台至少 ${cost.count + costDelta} 张牌` };
+      }
+    } else if (cost.type === 'liberate_backstage_color') {
+      if (!skipBackstageCost) {
+        const matchCount = state.backstage.filter((c) => c.color === cost.color).length;
+        if (matchCount < cost.count) {
+          return { ok: false, reason: `需要后台至少 ${cost.count} 张${COLOR_ZH[cost.color] ?? cost.color}牌` };
+        }
+      }
+    } else if (cost.type === 'retrieve_backstage_top') {
+      if (state.backstage.length < cost.count) return { ok: false, reason: '后台区为空，无法取回' };
+    } else if (cost.type === 'require_backstage_full') {
+      if (state.backstage.length < state.backstageCapacity) {
+        return { ok: false, reason: `后台区未满 ${state.backstageCapacity} 格` };
+      }
+    }
+  }
+
+  if (card.playEffects?.some((e) => e.type === 'put_hand_card_backstage')) {
+    if (state.hand.length < 2) {
+      return { ok: false, reason: '需要至少 1 张其他手牌才能投入后台' };
+    }
+    if (
+      target?.putBackstageHandUid &&
+      !state.hand.some((c) => c.uid === target.putBackstageHandUid && c.uid !== card.uid)
+    ) {
+      return { ok: false, reason: '指定投入后台的手牌无效' };
+    }
+  }
+
+  const globalOverflow = hasBackstageOverflowRelic(state.relicIds);
+  const backstageBlocked = getCardBackstageBlockedReason(state, card, skipBackstageCost, costDelta, globalOverflow);
+  if (backstageBlocked) return { ok: false, reason: backstageBlocked };
+
+  const needsMember =
+    Boolean(card.requiresTarget) ||
+    Boolean(card.playEffects?.some((e) => 'target' in e && e.target === 'selected'));
+  if (needsMember) {
+    const idx = target?.memberSlot;
+    const member = idx !== undefined ? state.members[idx] : undefined;
+    if (!member || member.absent) return { ok: false, reason: '需要指定一位在场角色作为目标' };
+    if (!canTargetMemberSlot(state.enemy, card, member.slotIndex)) {
+      return { ok: false, reason: `${state.enemy.name}：3 号位无法被指定为红牌目标` };
+    }
+  }
+
+  return { ok: true };
+}
+
+/** 支付卡牌前置代价，触发弃牌回调（onDiscarded）、二手调音器与离场/被动联动 */
+export function payCardCosts(
+  state: BattleState,
+  card: CardInstance,
+  target: CardPlayTarget | undefined,
+  ctx: EffectContext,
+): CardInstance[] {
+  const consumedCards: CardInstance[] = [];
+  const skipBackstageCost =
+    cardMatchesColor(card.color, 'yellow') && state.turnCounters.nextYellowSkipBackstageCost;
+  let usedSkip = false;
+  let paidBackstageCount = 0;
+  const costDelta = getBackstageCostDelta(state.enemy);
+  const leaveHooks = { drawCards: ctx.drawCards };
+
+  for (const cost of card.costs ?? []) {
+    if (cost.type === 'discard_other_hand') {
+      const explicitQueue = target?.preCostDiscardUids
+        ? [...target.preCostDiscardUids]
+        : target?.discardHandUid
+          ? [target.discardHandUid]
+          : [];
+      const discardedList: CardInstance[] = [];
+      for (let i = 0; i < cost.count; i += 1) {
+        const wantedUid = explicitQueue[i];
+        const idx = wantedUid ? state.hand.findIndex((c) => c.uid === wantedUid) : 0;
+        const [discarded] = state.hand.splice(idx >= 0 ? idx : 0, 1);
+        if (discarded) {
+          state.discardPile.push(discarded);
+          discardedList.push(discarded);
+        }
+      }
+      for (const discarded of discardedList) {
+        applyOnDiscardedEffects(state, discarded, ctx);
+      }
+      if (discardedList.length > 0) {
+        onRelicsDiscardCostPaid(state, ctx.drawCards);
+      }
+    } else if (cost.type === 'liberate_backstage') {
+      if (skipBackstageCost) {
+        usedSkip = true;
+        continue;
+      }
+      const total = cost.count + costDelta;
+      for (let i = 0; i < total; i += 1) {
+        const popped = popBackstageTop(state.backstage, 'discard', state.discardPile, state.hand, state.exhaustPile);
+        if (popped) {
+          state.turnCounters.liberatedCount += 1;
+          paidBackstageCount += 1;
+          notifyBackstageLeave(state, popped, 'liberate', leaveHooks);
+        }
+      }
+    } else if (cost.type === 'liberate_backstage_color') {
+      if (skipBackstageCost) {
+        usedSkip = true;
+        continue;
+      }
+      for (let i = 0; i < cost.count; i += 1) {
+        const popped = popBackstageByColor(state.backstage, cost.color, state.discardPile);
+        if (popped) {
+          state.turnCounters.liberatedCount += 1;
+          paidBackstageCount += 1;
+          notifyBackstageLeave(state, popped, 'liberate', leaveHooks);
+        }
+      }
+    } else if (cost.type === 'consume_backstage') {
+      if (skipBackstageCost) {
+        usedSkip = true;
+        continue;
+      }
+      const total = cost.count + costDelta;
+      for (let i = 0; i < total; i += 1) {
+        const popped = popBackstageTop(state.backstage, 'exhaust', state.discardPile, state.hand, state.exhaustPile);
+        if (popped) {
+          state.turnCounters.liberatedCount += 1;
+          paidBackstageCount += 1;
+          consumedCards.push(popped);
+          notifyBackstageLeave(state, popped, 'consume', leaveHooks);
+        }
+      }
+    } else if (cost.type === 'retrieve_backstage_top') {
+      for (let i = 0; i < cost.count; i += 1) {
+        const popped = popBackstageTop(state.backstage, 'hand', state.discardPile, state.hand, state.exhaustPile);
+        if (popped) {
+          notifyBackstageLeave(state, popped, 'retrieve', leaveHooks);
+        }
+      }
+    }
+  }
+
+  if (usedSkip) state.turnCounters.nextYellowSkipBackstageCost = false;
+  if (paidBackstageCount > 0) onMemberPassivesBackstagePaid(state, paidBackstageCount);
+  return consumedCards;
+}
