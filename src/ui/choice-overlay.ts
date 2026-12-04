@@ -1,7 +1,7 @@
 /**
  * 交互选牌弹窗 / 牌堆查看器 / 战果结算浮层
  */
-import { cardMatchesColor, isStatusCard, previewBackstageEviction } from '../game/backstage';
+import { canPushToBackstage, cardMatchesColor } from '../game/backstage';
 import type { ResolveChoiceInput } from '../game/battle-interactive';
 import type { BattleState, CardInstance, PendingBattleChoice } from '../game/battle-types';
 import { MOMENTUM_STATUS_ID } from '../game/card-effects';
@@ -75,7 +75,7 @@ export function renderPendingChoiceModal(
     overlay.innerHTML = `
       <div class="modal-card">
         <div class="modal-head"><h3>${escapeHtml(pending.card.name)} · 埋入后台底部</h3></div>
-        <p class="modal-desc">请选择 1 张手牌<strong>埋入后台底部</strong>（不占顶部、若满格将挤掉顶部卡牌）：</p>
+        <p class="modal-desc">请选择 1 张手牌<strong>埋入后台底部</strong>：</p>
         <div class="choice-card-grid">
           ${state.hand.map((c) => renderMiniChoiceCard(c)).join('')}
         </div>
@@ -91,11 +91,11 @@ export function renderPendingChoiceModal(
 
   // discard_hand (即兴编排：选 count 张)
   const picked = new Set<string>();
-  const momentumEvict = previewBackstageEviction(
+  const momentumBlocked = !canPushToBackstage(
     state.backstage,
     { defId: MOMENTUM_STATUS_ID, color: 'green' },
-    'top',
     state.backstageCapacity,
+    false,
   );
   overlay.innerHTML = `
     <div class="modal-card">
@@ -129,8 +129,8 @@ export function renderPendingChoiceModal(
       }
       if (evictWarn) {
         const pickedRed = state.hand.some((c) => picked.has(c.uid) && cardMatchesColor(c.color, 'red'));
-        if (pickedRed && momentumEvict) {
-          evictWarn.textContent = `⚠ 投入「气势」将顶出后台底部【${momentumEvict.name}】（→ ${isStatusCard(momentumEvict) ? '销毁' : '弃牌堆'}）`;
+        if (pickedRed && momentumBlocked) {
+          evictWarn.textContent = `⚠ 后台已满 ${state.backstageCapacity}/${state.backstageCapacity} 且无已有「气势」，弃红牌产生的「气势」将被硬上限阻挡`;
           evictWarn.classList.remove('hidden');
         } else {
           evictWarn.classList.add('hidden');

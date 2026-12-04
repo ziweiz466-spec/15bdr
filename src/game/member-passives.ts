@@ -5,6 +5,7 @@
 import { cardMatchesColor } from './backstage';
 import type { BattleState, CardInstance, CardPlayTarget, MemberSlot } from './battle-types';
 import { CENTER_SLOT_INDEX } from './enemy-traits';
+import { multiplyMemberScore } from './scoring';
 
 function findMemberById(state: BattleState, defId: string): MemberSlot | undefined {
   return state.members.find((m) => m.defId === defId && !m.absent);
@@ -46,8 +47,8 @@ export function onMemberPassivesCardPlayed(
       const nextHits = prevHits + 1;
       state.turnCounters.redHitsByMember[hitMember.defId] = nextHits;
       if (nextHits >= 2) {
-        const bonus = hitMember.level >= 3 ? 0.4 : 0.25;
-        hitMember.personalMult = Number((hitMember.personalMult + bonus).toFixed(4));
+        const factor = hitMember.level >= 3 ? 1.4 : 1.25;
+        multiplyMemberScore(hitMember, factor);
       }
     }
   }
@@ -80,7 +81,7 @@ export function onMemberPassivesBackstagePaid(state: BattleState, paidCount: num
       soyo.tempBonus += soyo.level >= 3 ? 6 : 4;
     }
     if (soyo.level >= 3 && prevPaid < 2 && state.turnCounters.liberatedCount >= 2) {
-      soyo.personalMult = Number((soyo.personalMult * 2).toFixed(4));
+      multiplyMemberScore(soyo, 2);
     }
   }
 
@@ -96,10 +97,18 @@ export function onMemberPassivesBackstagePaid(state: BattleState, paidCount: num
   }
 }
 
-/** 获取千早爱音 LV3 位于 3 号位时的个人能力倍率加成 */
-export function getAnonCenterMultBonus(member: MemberSlot): number {
-  if (member.defId === 'member_anon' && member.level >= 3 && member.slotIndex === CENTER_SLOT_INDEX) {
-    return 0.5;
+/** 强制将指定角色移动至目标站位并施加本回合「锁位」（用于角色被动/事件等系统级强占席位） */
+export function relocateAndLockMember(state: BattleState, memberDefId: string, targetSlot: number): boolean {
+  const member = findMemberById(state, memberDefId);
+  const occupant = state.members[targetSlot];
+  if (!member || !occupant) return false;
+  if (member.slotIndex !== targetSlot) {
+    const oldSlot = member.slotIndex;
+    state.members[targetSlot] = member;
+    state.members[oldSlot] = occupant;
+    member.slotIndex = targetSlot;
+    occupant.slotIndex = oldSlot;
   }
-  return 0;
+  member.locked = true;
+  return true;
 }

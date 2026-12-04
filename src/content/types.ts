@@ -34,30 +34,30 @@ export type CardCostSpec =
 export type CardEffectSpec =
   | { type: 'add_member_temp_score'; amount: number; target?: 'selected' | 'all' | 'leftmost' | 'center' }
   | { type: 'add_member_perm_score'; amount: number; target?: 'selected' | 'all' | 'leftmost' | 'center' }
-  | { type: 'add_member_personal_mult'; amount: number; mode?: 'add' | 'mul'; target?: 'selected' | 'all' | 'center' }
+  | { type: 'multiply_member_score'; factor: number; target?: 'selected' | 'all' | 'center' }
+  | { type: 'lock_member_position'; target?: 'selected' | 'all' | 'center' | 'edge' }
   | { type: 'draw_cards'; count: number }
-  | { type: 'put_self_backstage'; position: 'top' | 'bottom' }
+  | { type: 'put_self_backstage'; position: 'top' | 'bottom'; allowOverflow?: boolean }
   | { type: 'retrieve_backstage_top'; count: number }
-  | { type: 'add_status_backstage'; statusId: string; statusName: string; stacks: number; position?: 'top' | 'bottom' }
+  | { type: 'add_status_backstage'; statusId: string; statusName: string; stacks: number; position?: 'top' | 'bottom'; allowOverflow?: boolean }
   | { type: 'perform_team_base_mult'; amount: number }
   | { type: 'perform_team_indep_mult'; amount: number }
   | { type: 'perform_flat_score'; amount: number }
   | { type: 'perform_per_backstage_base_mult'; amount: number }
   | { type: 'perform_encore_frenzy'; indepMult: number; soloBaseMultBonus: number }
   | { type: 'perform_matcha_parfait'; focusedMult: number; fallbackMult: number }
-  | { type: 'spotlight_center'; threshold: number; tempScore: number; personalMultBonus: number }
-  | { type: 'combo_red'; tempScore: number; personalMultBonus: number }
-  | { type: 'edge_or_score'; tempScore: number; personalMultBonus: number }
+  | { type: 'spotlight_center'; threshold: number; tempScore: number; multiplyFactor: number }
+  | { type: 'combo_red'; tempScore: number; multiplyFactor: number }
+  | { type: 'edge_or_score'; tempScore: number; multiplyFactor: number }
   | { type: 'duo_harmony'; baseScore: number; blueComboBonus: number }
   | { type: 'runaway_solo'; otherPenalty: number }
-  | { type: 'bury_hand_card'; drawCount: number }
+  | { type: 'bury_hand_card'; drawCount: number; allowOverflow?: boolean }
   | { type: 'improv_arrange'; drawCount: number; discardCount: number }
-  | { type: 'secret_tuning' }
   | { type: 'full_flood' }
   | { type: 'steal_spotlight_pose'; centerCap: number }
   | { type: 'dusty_notebook'; tempScore: number; centerPermScore: number }
   | { type: 'gentle_smile'; lookCount: number; drawCount: number }
-  | { type: 'riki_huh'; baseScore: number; boostedScore: number; boostedMult: number };
+  | { type: 'riki_huh'; baseScore: number; boostedScore: number; boostedFactor: number };
 
 export interface CardDef {
   id: string;
@@ -77,10 +77,6 @@ export interface CardDef {
   backstageSupport?: boolean;
   /** 是否带有「后台演出」（在后台时于演奏阶段生效，结算后自动移入弃牌堆） */
   backstagePerform?: boolean;
-  /** 离开后台时触发的特殊机制标识 */
-  leaveBackstageTrigger?: 'echo_blank';
-  /** 可试探隐藏机制 ID */
-  hiddenMechanicId?: 'secret_tuning' | 'echo_blank';
   /** 角色专属卡归属（为空则为通用/初始/状态卡） */
   ownerMemberId?: string;
   /** 专属卡解锁等级（LV2 解锁普通/罕见，LV3 解锁稀有） */
@@ -125,7 +121,7 @@ export type RelicEffectSpec =
   | { type: 'battle_start_draw'; count: number }
   | { type: 'battle_start_status'; statusId: string; statusName: string; stacks: number; position?: 'top' | 'bottom' }
   | { type: 'turn_start_member_temp'; amount: number; target: 'all' | 'center' }
-  | { type: 'turn_start_member_personal_mult'; amount: number; target: 'all' | 'center' }
+  | { type: 'turn_start_member_multiply'; factor: number; target: 'all' | 'center' }
   | { type: 'on_card_played_threshold'; every: number; reward: 'member_temp_all'; amount: number }
   | { type: 'on_backstage_enter_bonus'; target: 'center' | 'all'; amount: number; oncePerTurn?: boolean }
   | { type: 'on_backstage_leave_bonus'; reward: 'team_base_mult'; amount: number; oncePerTurn?: boolean }

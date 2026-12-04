@@ -158,70 +158,38 @@ describe('Phase 1 Full Integration & Mechanics', () => {
     expect(res.turnScore).toBe(Math.floor(40 * 1.5 * 2.2));
   });
 
-  it('verifies hidden discoverable mechanics: 秘密调音 and 回响留白', () => {
+  it('verifies V4.5 transparent cards (秘密调音 / 回响留白), hard-cap blocking, and backstageLeftCount', () => {
     const enemy = ENEMY_BY_ID.get('enemy_cold_crowd')!;
     const session = new BattleSession({
-      enemy,
+      enemy: { ...enemy, traitId: undefined },
       members: PHASE1_MEMBERS,
       deck: buildStarterDeck(),
-      rng: new MultiStreamRng('HIDDEN-MECH'),
+      rng: new MultiStreamRng('V45-TRANSPARENT'),
     });
 
-    // 1. 秘密调音：消耗红 / 蓝 / 黄 / 状态
-    const redCard = createCardInstance(card('starter_pluck'));
-    const blueCard = createCardInstance(card('starter_charge_beat'));
-    const yellowCard = createCardInstance(card('yellow_resident_vocal'));
-    const statusCard = createCardInstance(card('status_momentum'), 1);
+    // 1. 秘密调音：消耗后台 1 张牌，直接抽 2 张牌（完全透明，无隐藏分支）
+    pushToBackstage(session.state.backstage, createCardInstance(card('starter_charge_beat')), 'top', session.state.discardPile);
+    const tuning = createCardInstance(card('blue_secret_tuning'));
+    session.state.hand = [tuning];
+    expect(session.playCard(tuning.uid).ok).toBe(true);
+    expect(session.state.backstage).toHaveLength(0);
+    expect(session.state.hand).toHaveLength(2);
+    expect(session.state.turnCounters.backstageLeftCount).toBe(1);
 
-    pushToBackstage(session.state.backstage, statusCard, 'top', session.state.discardPile);
-    pushToBackstage(session.state.backstage, yellowCard, 'top', session.state.discardPile);
-    pushToBackstage(session.state.backstage, blueCard, 'top', session.state.discardPile);
-    pushToBackstage(session.state.backstage, redCard, 'top', session.state.discardPile);
-
-    for (let i = 0; i < 4; i += 1) {
-      const tuning = createCardInstance(card('blue_secret_tuning'));
-      session.state.hand.push(tuning);
-      expect(session.playCard(tuning.uid).ok).toBe(true);
-    }
-    expect(session.state.discoveredMechanics).toEqual([
-      'secret_tuning:red',
-      'secret_tuning:blue',
-      'secret_tuning:yellow',
-      'secret_tuning:status',
-    ]);
-    expect(session.state.members[2]!.tempBonus).toBe(6);
-
-    // 2. 回响留白：被解放 / 被消耗 / 被挤出
-    session.state.backstage = [];
-    const echo1 = createCardInstance(card('yellow_echo_blank'));
-    const lib = createCardInstance(card('yellow_steady_harmony'));
-    session.state.hand.push(echo1, lib);
-    expect(session.playCard(echo1.uid).ok).toBe(true);
-    expect(session.playCard(lib.uid).ok).toBe(true);
-    expect(session.state.members[2]!.tempBonus).toBe(14); // 6 + 8
-
-    const echo2 = createCardInstance(card('yellow_echo_blank'));
-    const burn = createCardInstance(card('red_burn_bridges'));
-    session.state.hand.push(echo2, burn);
-    expect(session.playCard(echo2.uid).ok).toBe(true);
-    expect(session.playCard(burn.uid, { memberSlot: 0 }).ok).toBe(true);
-
-    // 放到底部并从顶部挤出
-    session.state.backstage = [];
-    const echo3 = createCardInstance(card('yellow_echo_blank'));
-    pushToBackstage(session.state.backstage, echo3, 'bottom', session.state.discardPile);
-    for (let i = 0; i < 5; i += 1) {
+    // 2. 填满 6 格后台：普通投入被硬上限阻挡，但「回响留白」(解放1+投入) 1 换 1 置换成功并在演奏后回弃牌堆
+    for (let i = 0; i < 6; i += 1) {
       pushToBackstage(session.state.backstage, createCardInstance(card('starter_charge_beat')), 'top', session.state.discardPile);
     }
-    const pushTop = createCardInstance(card('yellow_resident_vocal'));
-    session.state.hand.push(pushTop);
-    const handBefore = session.state.hand.length - 1;
-    expect(session.playCard(pushTop.uid).ok).toBe(true);
-    expect(session.state.hand.length).toBe(handBefore + 1); // 被挤出抽 1 张牌
+    const blockedPush = createCardInstance(card('yellow_resident_vocal'));
+    const echoPerform = createCardInstance(card('yellow_echo_blank'));
+    session.state.hand = [blockedPush, echoPerform];
+    expect(session.canPlayCard(blockedPush.uid).ok).toBe(false);
+    expect(session.playCard(echoPerform.uid).ok).toBe(true);
+    expect(session.state.turnCounters.backstageLeftCount).toBe(2);
 
-    expect(session.state.discoveredMechanics).toContain('echo_blank:liberate');
-    expect(session.state.discoveredMechanics).toContain('echo_blank:consume');
-    expect(session.state.discoveredMechanics).toContain('echo_blank:evict');
+    const perf = session.perform();
+    expect(perf.teamBaseMult).toBeCloseTo(1.4, 4);
+    expect(session.state.backstage).toHaveLength(5);
   });
 
   it('verifies MyGO LV1/LV3 passives, member starter cards, 紧张 penalty, and 10-card hand cap', () => {

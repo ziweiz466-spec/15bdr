@@ -86,11 +86,23 @@ describe('Interactive Choices & Dynamic Card Preview', () => {
     expect(lightInfo.dynamicText).not.toContain('(+1)');
     expect(lightInfo.dynamicTokens.some((t) => t.text === '2' && t.tone === 'nerf')).toBe(true);
     expect(lightInfo.modifierNotes.some((n) => n.label === '代价增加')).toBe(true);
+    expect(lightInfo.playable).toBe(true);
     expect(previewCardBackstageEviction(session.state, light)).toBeNull(); // pays liberation cost first
 
-    const chargeEvict = previewCardBackstageEviction(session.state, charge);
-    expect(chargeEvict?.evicted.defId).toBe(MOMENTUM_STATUS_ID);
-    expect(chargeEvict?.destroysStatus).toBe(true);
+    // V4.5 硬上限：4/4 满格时，直接投入后台的牌被阻挡，且默认不产生顶出预览
+    const chargeInfo = getCardDisplayInfo(session.state, charge);
+    expect(chargeInfo.playable).toBe(false);
+    expect(chargeInfo.unplayableReason).toContain('后台已满 4/4');
+    expect(previewCardBackstageEviction(session.state, charge)).toBeNull();
+
+    // 特化溢出动词 (allowOverflow: true) 仍可预览顶出另一端的卡牌
+    const overflowCard = createCardInstance({
+      ...CARD_BY_ID.get('starter_charge_beat')!,
+      playEffects: [{ type: 'put_self_backstage', position: 'top', allowOverflow: true }],
+    });
+    const overflowEvict = previewCardBackstageEviction(session.state, overflowCard);
+    expect(overflowEvict?.evicted.defId).toBe(MOMENTUM_STATUS_ID);
+    expect(overflowEvict?.destroysStatus).toBe(true);
 
     const floodInfo = getCardDisplayInfo(session.state, flood);
     expect(floodInfo.conditionActive).toBe(true);

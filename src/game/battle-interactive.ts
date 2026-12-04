@@ -6,8 +6,7 @@ import type { CardDef } from '../content/types';
 import { cardMatchesColor, pushToBackstage } from './backstage';
 import type { BattleState, CardInstance, CardPlayTarget, PendingBattleChoice } from './battle-types';
 import { MOMENTUM_STATUS_ID } from './card-effects';
-import { triggerEchoBlankOnLeave } from './hidden-mechanics';
-import { onRelicsBackstageLeft } from './relics';
+import { notifyBackstageLeave } from './relics';
 
 let nextUidCounter = 1;
 
@@ -28,8 +27,6 @@ export function createCardInstance(def: CardDef, stacks = 1): CardInstance {
     exhaust: def.exhaust,
     backstageSupport: def.backstageSupport,
     backstagePerform: def.backstagePerform,
-    leaveBackstageTrigger: def.leaveBackstageTrigger,
-    hiddenMechanicId: def.hiddenMechanicId,
     costs: def.costs,
     playEffects: def.playEffects,
     performEffects: def.performEffects,
@@ -116,12 +113,9 @@ export function applyPendingChoice(
     const [picked] = list.splice(idx, 1);
     if (picked) {
       const res = pushToBackstage(state.backstage, picked, 'top', state.discardPile, state.backstageCapacity);
-      if (res.evicted) {
-        state.turnCounters.backstageLeftThisTurn = true;
-        triggerEchoBlankOnLeave(state, res.evicted, 'evict', hooks.drawCards);
-        onRelicsBackstageLeft(state);
-      }
-      hooks.recordEnterBackstage();
+      if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict');
+      if (res.pushed) hooks.recordEnterBackstage();
+      else state.discardPile.push(picked);
     }
     state.discardPile.push(...list);
     hooks.drawCards(pending.drawAfterCount);
@@ -150,12 +144,8 @@ export function applyPendingChoice(
     if (redDiscarded > 0) {
       const momentum = hooks.createStatusInstance(MOMENTUM_STATUS_ID, '气势', redDiscarded);
       const res = pushToBackstage(state.backstage, momentum, 'top', state.discardPile, state.backstageCapacity);
-      if (res.evicted) {
-        state.turnCounters.backstageLeftThisTurn = true;
-        triggerEchoBlankOnLeave(state, res.evicted, 'evict', hooks.drawCards);
-        onRelicsBackstageLeft(state);
-      }
-      hooks.recordEnterBackstage();
+      if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict');
+      if (res.pushed) hooks.recordEnterBackstage();
     }
     return { ok: true, fullTarget: { ...(pending.target ?? {}), discardHandUids: uniqueUids } };
   }
@@ -165,13 +155,14 @@ export function applyPendingChoice(
     if (idx < 0) return { ok: false, reason: '所选埋入手牌不在手牌中' };
     const [buried] = state.hand.splice(idx, 1);
     if (buried) {
-      const res = pushToBackstage(state.backstage, buried, 'bottom', state.discardPile, state.backstageCapacity);
-      if (res.evicted) {
-        state.turnCounters.backstageLeftThisTurn = true;
-        triggerEchoBlankOnLeave(state, res.evicted, 'evict', hooks.drawCards);
-        onRelicsBackstageLeft(state);
-      }
-      hooks.recordEnterBackstage();
+      const buryEff = pending.card.playEffects?.find((e) => e.type === 'bury_hand_card');
+      const allowOverflow = buryEff?.type === 'bury_hand_card' ? buryEff.allowOverflow : false;
+      const res = pushToBackstage(state.backstage, buried, 'bottom', state.discardPile, state.backstageCapacity, {
+        allowOverflow,
+      });
+      if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict');
+      if (res.pushed) hooks.recordEnterBackstage();
+      else state.hand.splice(idx, 0, buried);
     }
     return { ok: true, fullTarget: { ...(pending.target ?? {}), buryHandUid: input.buryHandUid } };
   }

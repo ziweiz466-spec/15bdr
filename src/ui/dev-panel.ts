@@ -5,7 +5,6 @@ import { ACT1_RELICS, CARD_BY_ID, PHASE1_CARDS, PHASE1_ENEMIES, RELIC_BY_ID } fr
 import { pushToBackstage } from '../game/backstage';
 import { type BattleSession, createCardInstance, MAX_HAND_SIZE } from '../game/battle';
 import type { GameEngine } from '../game/engine';
-import { triggerEchoBlankOnLeave } from '../game/hidden-mechanics';
 import type { BattleRunConfig } from './run-battle-bridge';
 import { escapeHtml } from './tooltip';
 
@@ -151,8 +150,7 @@ export function renderDevPanel(container: HTMLElement, cb: DevPanelCallbacks): v
     const def = CARD_BY_ID.get(id);
     if (!def) return;
     const res = pushToBackstage(session.state.backstage, createCardInstance(def, 1), 'top', session.state.discardPile, session.state.backstageCapacity);
-    if (res.evicted) triggerEchoBlankOnLeave(session.state, res.evicted, 'evict', (n) => session.drawCards(n));
-    cb.onStateMutated(`已向后台投入 1 层「${name}」`);
+    cb.onStateMutated(res.pushed ? `已向后台投入 1 层「${name}」` : `后台已满，无法投入「${name}」`);
   };
 
   container.querySelector('[data-dev="add-momentum"]')?.addEventListener('click', () => pushStatus('status_momentum', '气势'));

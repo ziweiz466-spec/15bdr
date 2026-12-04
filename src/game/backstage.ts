@@ -1,16 +1,26 @@
 /**
- * V4 后台区双端堆栈与状态牌规则（方案 B：顶出另一端）
+ * V4.5 后台区双端堆栈与状态牌规则（默认 6 格硬上限不挤出；仅特化「顶出/溢出」动词支持溢出）
  * index 0 为顶部（投入/解放/取回），末尾为底部（埋入）。
  */
 import type { CardColor } from '../content/types';
-import type { CardInstance } from './battle-types';
+import type { BattleState, CardInstance } from './battle-types';
+import { CENTER_SLOT_INDEX } from './enemy-traits';
 
 export const BACKSTAGE_CAPACITY = 6;
 
+export interface PushBackstageOptions {
+  /** 是否允许满格时顶出另一端（仅特化「顶出/溢出」动词开启，默认 false 严格执行硬上限） */
+  allowOverflow?: boolean;
+}
+
 export interface PushBackstageResult {
+  /** 是否成功进入后台（含同名状态合并）；默认硬上限满格且无法合并时为 false */
+  pushed: boolean;
   /** 是否与已有同名状态牌合并叠层（未占新格） */
   merged: boolean;
-  /** 满格时被从另一端顶出的卡牌（若无则为 null） */
+  /** 是否因后台满格硬上限而被阻挡 */
+  blocked: boolean;
+  /** 开启 allowOverflow 时被从另一端顶出的卡牌（默认硬上限下始终为 null） */
   evicted: CardInstance | null;
 }
 
@@ -24,16 +34,32 @@ export function cardMatchesColor(color: CardColor, target: 'red' | 'blue' | 'yel
   return color === target || color === 'prism';
 }
 
+/** 判断某张牌当前是否能进入后台（同名状态合并豁免满格；特化 allowOverflow 豁免满格） */
+export function canPushToBackstage(
+  backstage: readonly CardInstance[],
+  incoming: Pick<CardInstance, 'defId' | 'color'>,
+  capacity = BACKSTAGE_CAPACITY,
+  allowOverflow = false,
+): boolean {
+  if (allowOverflow) return true;
+  if (isStatusCard(incoming) && backstage.some((item) => item.defId === incoming.defId)) {
+    return true;
+  }
+  return backstage.length < capacity;
+}
+
 /**
  * 预览将某张牌投入/埋入后台时，是否会触发满格顶出以及将被顶出的牌。
- * 供 UI 悬停高亮与逻辑判定复用。
+ * V4.5 默认硬上限不挤出，仅 allowOverflow=true 时才返回将被顶出的卡牌。
  */
 export function previewBackstageEviction(
   backstage: readonly CardInstance[],
   incoming: Pick<CardInstance, 'defId' | 'color'>,
   position: 'top' | 'bottom',
   capacity = BACKSTAGE_CAPACITY,
+  allowOverflow = false,
 ): CardInstance | null {
+  if (!allowOverflow) return null;
   if (isStatusCard(incoming) && backstage.some((item) => item.defId === incoming.defId)) {
     return null;
   }
@@ -47,8 +73,9 @@ export function previewBackstageEviction(
 
 /**
  * 将卡牌置入后台：
- * - 同名状态牌自动合并叠层数，不占新格子，不触发顶出。
- * - 满格时按方案 B 顶出另一端（顶部投入挤掉底部，底部埋入挤掉顶部）。
+ * - 同名状态牌自动合并叠层数，不占新格子，不受满格硬上限阻挡。
+ * - 默认（allowOverflow=false）：满格时严格阻挡入场，不挤出任何已有卡牌。
+ * - 特化溢出（allowOverflow=true）：满格时顶出另一端（顶部投入挤掉底部，底部埋入挤掉顶部）。
  * - 被顶出的状态牌直接销毁（不进弃牌堆），普通牌放入 discardPile。
  */
 export function pushToBackstage(
@@ -57,17 +84,21 @@ export function pushToBackstage(
   position: 'top' | 'bottom',
   discardPile: CardInstance[],
   capacity = BACKSTAGE_CAPACITY,
+  options?: PushBackstageOptions,
 ): PushBackstageResult {
   if (isStatusCard(card)) {
     const existing = backstage.find((item) => item.defId === card.defId);
     if (existing) {
       existing.stacks += Math.max(1, card.stacks);
-      return { merged: true, evicted: null };
+      return { pushed: true, merged: true, blocked: false, evicted: null };
     }
   }
 
   let evicted: CardInstance | null = null;
   if (backstage.length >= capacity) {
+    if (!options?.allowOverflow) {
+      return { pushed: false, merged: false, blocked: true, evicted: null };
+    }
     evicted = position === 'top' ? (backstage.pop() ?? null) : (backstage.shift() ?? null);
     if (evicted && !isStatusCard(evicted)) {
       discardPile.push(evicted);
@@ -80,7 +111,51 @@ export function pushToBackstage(
     backstage.push(card);
   }
 
-  return { merged: false, evicted };
+  return { pushed: true, merged: false, blocked: false, evicted };
+}
+
+/**
+ * 校验打出卡牌时是否会撞上后台硬上限（考虑先支付解放/消耗/取回代价后的剩余格子，支持 1 换 1 置换）。
+ * 若被阻挡返回中文原因，否则返回 null。
+ */
+export function getCardBackstageBlockedReason(
+  state: BattleState,
+  card: CardInstance,
+  skipBackstageCost: boolean,
+  costDelta: number,
+): string | null {
+  let freedCount = 0;
+  for (const cost of card.costs ?? []) {
+    if ((cost.type === 'liberate_backstage' || cost.type === 'consume_backstage') && !skipBackstageCost) {
+      freedCount += cost.count + costDelta;
+    } else if (cost.type === 'retrieve_backstage_top') {
+      freedCount += cost.count;
+    }
+  }
+
+  const remaining = state.backstage.slice(freedCount);
+  const cap = state.backstageCapacity;
+  const fullReason = `后台已满 ${cap}/${cap} 格，请先清理栈顶`;
+
+  for (const eff of card.playEffects ?? []) {
+    if (eff.type === 'put_self_backstage') {
+      if (!canPushToBackstage(remaining, card, cap, Boolean(eff.allowOverflow))) return fullReason;
+    } else if (eff.type === 'steal_spotlight_pose') {
+      const center = state.members[CENTER_SLOT_INDEX];
+      const centerCap = center ? Math.max(0, center.baseScore + center.permBonus + center.tempBonus) : 0;
+      if (centerCap > eff.centerCap && !canPushToBackstage(remaining, card, cap, false)) return fullReason;
+    } else if (eff.type === 'add_status_backstage') {
+      const color: CardColor = eff.statusId === 'status_nervous' ? 'purple' : 'green';
+      if (!canPushToBackstage(remaining, { defId: eff.statusId, color }, cap, Boolean(eff.allowOverflow))) {
+        return fullReason;
+      }
+    } else if (eff.type === 'bury_hand_card') {
+      if (!eff.allowOverflow && remaining.length >= cap) return fullReason;
+    } else if (eff.type === 'gentle_smile') {
+      if (remaining.length >= cap) return fullReason;
+    }
+  }
+  return null;
 }
 
 /**

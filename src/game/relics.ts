@@ -6,9 +6,9 @@ import { ACT1_RELICS, RELIC_BY_ID } from '../content/catalog';
 import type { RelicDef, RelicRarity } from '../content/types';
 import type { SeededRngStream } from '../core/rng';
 import { pushToBackstage } from './backstage';
-import type { BattleState, CardInstance, MemberSlot } from './battle-types';
+import type { BackstageLeaveReason, BattleState, CardInstance, MemberSlot } from './battle-types';
 import { CENTER_SLOT_INDEX } from './enemy-traits';
-import { type BackstageLeaveReason, triggerEchoBlankOnLeave } from './hidden-mechanics';
+import { getMemberCurrentScore, multiplyMemberScore } from './scoring';
 
 export interface RelicBattleHooks {
   drawCards: (count: number) => void;
@@ -79,8 +79,7 @@ export function applyRelicsBattleStart(state: BattleState, hooks: RelicBattleHoo
           state.discardPile,
           state.backstageCapacity,
         );
-        if (res.evicted) triggerEchoBlankOnLeave(state, res.evicted, 'evict', hooks.drawCards);
-        hooks.recordEnterBackstage();
+        if (res.pushed) hooks.recordEnterBackstage();
       }
     }
   }
@@ -94,9 +93,9 @@ export function applyRelicsTurnStart(state: BattleState): void {
         for (const m of resolveMemberTargets(state, eff.target)) {
           m.tempBonus += eff.amount;
         }
-      } else if (eff.type === 'turn_start_member_personal_mult') {
+      } else if (eff.type === 'turn_start_member_multiply') {
         for (const m of resolveMemberTargets(state, eff.target)) {
-          m.personalMult = Number((m.personalMult + eff.amount).toFixed(4));
+          multiplyMemberScore(m, eff.factor);
         }
       }
     }
@@ -148,15 +147,14 @@ export function onRelicsBackstageLeft(state: BattleState): void {
   }
 }
 
-/** 统一处理后台离场事件（记录标记 + 隐藏离场触发 + 遗物钩子） */
+/** 统一处理后台离场事件（记录离场标记/计数 + 遗物钩子） */
 export function notifyBackstageLeave(
   state: BattleState,
-  leftCard: CardInstance,
-  reason: BackstageLeaveReason,
-  drawCards: (count: number) => void,
+  _leftCard: CardInstance,
+  _reason: BackstageLeaveReason,
 ): void {
   state.turnCounters.backstageLeftThisTurn = true;
-  triggerEchoBlankOnLeave(state, leftCard, reason, drawCards);
+  state.turnCounters.backstageLeftCount += 1;
   onRelicsBackstageLeft(state);
 }
 
@@ -171,7 +169,7 @@ export function collectRelicPerformModifiers(
   const baseMultBonuses: { relic: RelicDef; amount: number }[] = [];
   const indepMultBonuses: { relic: RelicDef; amount: number }[] = [];
   const center = state.members[CENTER_SLOT_INDEX];
-  const centerCap = center && !center.absent ? center.baseScore + center.permBonus + center.tempBonus : 0;
+  const centerCap = center && !center.absent ? getMemberCurrentScore(center) : 0;
 
   for (const relic of getOwnedRelicDefs(state.relicIds)) {
     for (const eff of relic.effects ?? []) {

@@ -5,9 +5,9 @@ import { CARD_BY_ID } from '../content/catalog';
 import type { CardColor, CardDef, EnemyDef, MemberDef } from '../content/types';
 import type { ReplayRecorder } from '../core/replay';
 import type { MultiStreamRng } from '../core/rng';
-import { cardMatchesColor, pushToBackstage } from './backstage';
+import { cardMatchesColor, getCardBackstageBlockedReason, pushToBackstage } from './backstage';
 import { applyPendingChoice, createCardInstance, type InteractiveHooks, type ResolveChoiceInput, tryBeginInteractiveEffect } from './battle-interactive';
-import type { BattleState, CardInstance, CardPlayTarget, MemberSlot, PerformResult } from './battle-types';
+import { type BattleState, type CardInstance, type CardPlayTarget, createEmptyTurnCounters, type MemberSlot, type PerformResult } from './battle-types';
 import { applyCardPlayEffect, MOMENTUM_STATUS_ID, payCardCosts } from './card-effects';
 import { canTargetMemberSlot, getBackstageCapacity, getBackstageCostDelta } from './enemy-traits';
 import { onMemberPassivesBackstageEntered, onMemberPassivesCardPlayed } from './member-passives';
@@ -49,8 +49,8 @@ export class BattleSession {
       baseScore: m.baseScore,
       permBonus: 0,
       tempBonus: 0,
-      personalMult: 1.0,
       level: params.memberLevels?.[idx] ?? 0,
+      locked: false,
     }));
 
     const instances = params.deck.map((def) => createCardInstance(def));
@@ -74,18 +74,7 @@ export class BattleSession {
       backstage: [],
       teamBaseMult: 1.0,
       teamIndepMults: [],
-      turnCounters: {
-        cardsPlayed: 0,
-        liberatedCount: 0,
-        backstageLeftThisTurn: false,
-        backstageEnteredThisTurn: 0,
-        redTargetMemberIds: [],
-        redHitsByMember: {},
-        nextYellowSkipBackstageCost: false,
-        relicEnterTriggered: false,
-        relicLeaveTriggered: false,
-      },
-      discoveredMechanics: [],
+      turnCounters: createEmptyTurnCounters(),
     };
 
     this.drawCards(this.handSize);
@@ -116,18 +105,30 @@ export class BattleSession {
     return drawn;
   }
 
-  /** 操作阶段免费调整 1–5 号位站位 */
+  /** 操作阶段免费调整 1–5 号位站位（若任一目标处于「锁位」则拒绝换位） */
   swapMembers(slotA: number, slotB: number): ActionResult {
     if (this.state.phase !== 'setup') return { ok: false, reason: '只能在操作阶段调整站位' };
     if (this.state.pendingChoice) return { ok: false, reason: '请先完成当前卡牌选择' };
     const a = this.state.members[slotA];
     const b = this.state.members[slotB];
     if (!a || !b || slotA === slotB) return { ok: false, reason: '无效的角色站位索引' };
+    if (a.locked || b.locked) {
+      const lockedMember = a.locked ? a : b;
+      return { ok: false, reason: `${lockedMember.name} 本回合已锁位，无法换位` };
+    }
     this.state.members[slotA] = b;
     this.state.members[slotB] = a;
     b.slotIndex = slotA;
     a.slotIndex = slotB;
     this.replay?.record('SWAP_MEMBERS', { slotA, slotB }, this.state.turn);
+    return { ok: true };
+  }
+
+  /** 将指定站位角色施加本回合「锁位」 */
+  lockMemberSlot(slotIndex: number): ActionResult {
+    const member = this.state.members[slotIndex];
+    if (!member || member.absent) return { ok: false, reason: '无效的角色站位索引' };
+    member.locked = true;
     return { ok: true };
   }
 
@@ -159,6 +160,9 @@ export class BattleSession {
         }
       }
     }
+
+    const backstageBlocked = getCardBackstageBlockedReason(this.state, card, skipBackstageCost, costDelta);
+    if (backstageBlocked) return { ok: false, reason: backstageBlocked };
 
     const needsMember = Boolean(card.requiresTarget) || Boolean(card.playEffects?.some((e) => 'target' in e && e.target === 'selected'));
     if (needsMember) {
@@ -220,7 +224,7 @@ export class BattleSession {
     const [card] = this.state.hand.splice(handIdx, 1);
     if (!card) return { ok: false, reason: '手牌移除失败' };
 
-    const consumedCards = payCardCosts(this.state, card, target, (n) => this.drawCards(n));
+    const consumedCards = payCardCosts(this.state, card, target);
     const hooks = this.interactiveHooks();
 
     if (interactive) {
@@ -234,21 +238,27 @@ export class BattleSession {
     let movedToBackstage = false;
     for (const eff of card.playEffects ?? []) {
       if (eff.type === 'put_self_backstage') {
-        const res = pushToBackstage(this.state.backstage, card, eff.position, this.state.discardPile, this.state.backstageCapacity);
-        if (res.evicted) notifyBackstageLeave(this.state, res.evicted, 'evict', (n) => this.drawCards(n));
-        hooks.recordEnterBackstage();
-        movedToBackstage = true;
+        const res = pushToBackstage(this.state.backstage, card, eff.position, this.state.discardPile, this.state.backstageCapacity, {
+          allowOverflow: eff.allowOverflow,
+        });
+        if (res.evicted) notifyBackstageLeave(this.state, res.evicted, 'evict');
+        if (res.pushed) {
+          hooks.recordEnterBackstage();
+          movedToBackstage = true;
+        }
       } else if (eff.type === 'steal_spotlight_pose') {
         this.drawCards(1);
         const center = this.state.members[2];
-        const centerCap = center ? center.baseScore + center.permBonus + center.tempBonus : 0;
+        const centerCap = center ? Math.max(0, center.baseScore + center.permBonus + center.tempBonus) : 0;
         if (centerCap <= eff.centerCap) {
           this.drawCards(1);
         } else {
           const res = pushToBackstage(this.state.backstage, card, 'top', this.state.discardPile, this.state.backstageCapacity);
-          if (res.evicted) notifyBackstageLeave(this.state, res.evicted, 'evict', (n) => this.drawCards(n));
-          hooks.recordEnterBackstage();
-          movedToBackstage = true;
+          if (res.evicted) notifyBackstageLeave(this.state, res.evicted, 'evict');
+          if (res.pushed) {
+            hooks.recordEnterBackstage();
+            movedToBackstage = true;
+          }
         }
       } else {
         applyCardPlayEffect(
@@ -321,20 +331,10 @@ export class BattleSession {
     this.state.hand = retained;
     for (const m of this.state.members) {
       m.tempBonus = 0;
-      m.personalMult = 1.0;
+      m.locked = false;
     }
     this.state.teamBaseMult = 1.0;
     this.state.teamIndepMults = [];
-    this.state.turnCounters = {
-      cardsPlayed: 0,
-      liberatedCount: 0,
-      backstageLeftThisTurn: false,
-      backstageEnteredThisTurn: 0,
-      redTargetMemberIds: [],
-      redHitsByMember: {},
-      nextYellowSkipBackstageCost: false,
-      relicEnterTriggered: false,
-      relicLeaveTriggered: false,
-    };
+    this.state.turnCounters = createEmptyTurnCounters();
   }
 }

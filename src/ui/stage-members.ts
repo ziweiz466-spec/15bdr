@@ -4,8 +4,7 @@
 import { MEMBER_BY_ID } from '../content/catalog';
 import type { BattleState, CardInstance, MemberSlot } from '../game/battle-types';
 import { canTargetMemberSlot, CENTER_SLOT_INDEX } from '../game/enemy-traits';
-import { getAnonCenterMultBonus } from '../game/member-passives';
-import { calcMemberSegment } from '../game/scoring';
+import { calcMemberSegment, getMemberCurrentScore } from '../game/scoring';
 import { buildMemberTooltipData } from './glossary';
 import { escapeHtml, type TooltipController } from './tooltip';
 
@@ -51,11 +50,11 @@ export function renderStageMembers(
   container.innerHTML = ordered
     .map((m) => {
       const def = MEMBER_BY_ID.get(m.defId);
-      const effectiveMult = m.personalMult + getAnonCenterMultBonus(m);
-      const rawScore = m.baseScore + m.permBonus + m.tempBonus;
+      const currentScore = getMemberCurrentScore(m);
       const seg = calcMemberSegment(m);
       const isCenter = m.slotIndex === CENTER_SLOT_INDEX;
       const isEdge = m.slotIndex === 0 || m.slotIndex === 4;
+      const delta = m.permBonus + m.tempBonus;
 
       const targeting = opts.targetingCard;
       const canTarget = targeting ? canTargetMemberSlot(state.enemy, targeting, m.slotIndex) && !m.absent : false;
@@ -67,6 +66,7 @@ export function renderStageMembers(
         'member-card',
         isCenter ? 'is-center' : '',
         isEdge ? 'is-edge' : '',
+        m.locked ? 'is-locked' : '',
         targeting && canTarget ? 'is-valid-target' : '',
         blockedTarget ? 'is-blocked-target' : '',
         isSwapOrigin ? 'is-swap-origin' : '',
@@ -77,20 +77,16 @@ export function renderStageMembers(
 
       return `
         <div class="${classes}" data-slot="${m.slotIndex}" data-member-id="${escapeHtml(m.defId)}">
-          <div class="member-slot-tag">${getSlotLabel(m.slotIndex)}</div>
+          <div class="member-slot-tag">${getSlotLabel(m.slotIndex)}${m.locked ? ' · 🔒锁位' : ''}</div>
           <div class="member-head">
             <span class="member-name">${escapeHtml(m.name)}</span>
             <span class="member-lv lv-${m.level}">LV${m.level}</span>
           </div>
           <div class="member-stats">
             <div class="stat-chip" title="基础 ${m.baseScore} + 永久 ${m.permBonus} + 临时 ${m.tempBonus}">
-              <span>能力</span>
-              <strong>${rawScore}</strong>
-              ${m.permBonus > 0 || m.tempBonus !== 0 ? `<small>(+${m.permBonus + m.tempBonus})</small>` : ''}
-            </div>
-            <div class="stat-chip mult">
-              <span>倍率</span>
-              <strong>×${effectiveMult.toFixed(2)}</strong>
+              <span>能力值</span>
+              <strong>${currentScore}</strong>
+              ${delta !== 0 ? `<small>(${delta > 0 ? `+${delta}` : delta})</small>` : ''}
             </div>
           </div>
           <div class="member-segment">预计段分 <strong>${seg}</strong></div>
@@ -121,6 +117,7 @@ export function renderStageMembers(
     el.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 || state.phase !== 'setup' || state.pendingChoice) return;
       if (opts.targetingCard) return; // targeting handled on click
+      if (member.locked) return; // locked member cannot initiate drag swap
 
       const startX = e.clientX;
       const startY = e.clientY;

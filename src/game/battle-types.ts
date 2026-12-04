@@ -13,6 +13,8 @@ export type PerformBlock =
   | 'enemy'
   | 'total';
 
+export type BackstageLeaveReason = 'liberate' | 'consume' | 'evict' | 'retrieve' | 'perform_end';
+
 export interface MemberSlot {
   /** 站位索引 0..4（对应 1..5 号位，演奏时从左到右结算） */
   slotIndex: number;
@@ -20,10 +22,11 @@ export interface MemberSlot {
   name: string;
   baseScore: number;
   permBonus: number;
+  /** 本回合即时加减/乘算后的临时能力值增量（每次乘算立即折算进本字段，回合结束清零） */
   tempBonus: number;
-  /** 角色个人倍率（默认 1.0，可在操作阶段被卡牌调整） */
-  personalMult: number;
   level: 0 | 1 | 2 | 3;
+  /** 本回合是否处于「锁位」状态（锁定后不可拖动或换位，回合结束解除） */
+  locked?: boolean;
   absent?: boolean;
 }
 
@@ -41,8 +44,6 @@ export interface CardInstance {
   exhaust?: boolean;
   backstageSupport?: boolean;
   backstagePerform?: boolean;
-  leaveBackstageTrigger?: 'echo_blank';
-  hiddenMechanicId?: 'secret_tuning' | 'echo_blank';
   costs?: CardCostSpec[];
   playEffects?: CardEffectSpec[];
   performEffects?: CardEffectSpec[];
@@ -94,12 +95,28 @@ export interface BattleTurnCounters {
   liberatedCount: number;
   lastCardColor?: CardColor;
   backstageLeftThisTurn: boolean;
+  backstageLeftCount: number;
   backstageEnteredThisTurn: number;
   redTargetMemberIds: string[];
   redHitsByMember: Record<string, number>;
   nextYellowSkipBackstageCost: boolean;
   relicEnterTriggered: boolean;
   relicLeaveTriggered: boolean;
+}
+
+export function createEmptyTurnCounters(): BattleTurnCounters {
+  return {
+    cardsPlayed: 0,
+    liberatedCount: 0,
+    backstageLeftThisTurn: false,
+    backstageLeftCount: 0,
+    backstageEnteredThisTurn: 0,
+    redTargetMemberIds: [],
+    redHitsByMember: {},
+    nextYellowSkipBackstageCost: false,
+    relicEnterTriggered: false,
+    relicLeaveTriggered: false,
+  };
 }
 
 export interface BattleState {
@@ -126,8 +143,6 @@ export interface BattleState {
   /** 全队独立倍率列表（各来源相乘，不设上限） */
   teamIndepMults: number[];
   turnCounters: BattleTurnCounters;
-  /** 本场已触发解锁的可试探隐藏机制分支 */
-  discoveredMechanics: string[];
   pendingChoice?: PendingBattleChoice;
   lastPerform?: PerformResult;
 }

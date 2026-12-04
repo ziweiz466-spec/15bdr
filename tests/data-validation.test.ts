@@ -3,8 +3,25 @@ import { ACT1_EVENTS, ACT1_RELICS, CARD_BY_ID, PHASE1_CARDS, PHASE1_ENEMIES, PHA
 import { validateCards, validateEnemies, validateEvents, validateMembers, validateMemberStarters, validateRelics, validateStarterDeck } from '../src/content/validate';
 
 describe('Phase 1 Data Validation', () => {
-  it('all cards pass schema validation', () => {
+  it('all cards pass schema validation and enforce backstagePerform constraints', () => {
     expect(validateCards(PHASE1_CARDS)).toEqual([]);
+    const invalidPerform = validateCards([
+      { id: 'bad_perf', name: '空演出', color: 'yellow', rarity: 'common', text: '无效果', backstagePerform: true },
+    ]);
+    expect(invalidPerform.length).toBeGreaterThan(0);
+    const conflictCard = validateCards([
+      {
+        id: 'bad_both',
+        name: '冲突',
+        color: 'yellow',
+        rarity: 'common',
+        text: '冲突',
+        backstagePerform: true,
+        backstageSupport: true,
+        performEffects: [{ type: 'perform_team_base_mult', amount: 0.4 }],
+      },
+    ]);
+    expect(conflictCard.length).toBeGreaterThan(0);
   });
 
   it('all members pass schema validation', () => {

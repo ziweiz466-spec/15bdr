@@ -21,7 +21,6 @@ function getBackstageRoleTag(card: CardInstance): { label: string; cls: string }
   }
   if (card.backstageSupport) return { label: '后台支援 · 常驻', cls: 'tag-support' };
   if (card.backstagePerform) return { label: '后台演出 · 演后回弃', cls: 'tag-perform' };
-  if (card.leaveBackstageTrigger === 'echo_blank') return { label: '离场共鸣', cls: 'tag-echo' };
   return { label: '待命资源', cls: 'tag-idle' };
 }
 
@@ -82,7 +81,7 @@ export function renderBackstagePanel(
     </div>
     <div class="bs-direction-hint">▲ 顶部（优先解放 / 取回 · 先结算）</div>
     <div class="bs-stack">${slotsHtml}</div>
-    <div class="bs-direction-hint">▼ 底部（埋入落点 · 顶部满格顶出端）</div>
+    <div class="bs-direction-hint">▼ 底部（默认 ${cap} 格硬上限 · 满格需先清理栈顶）</div>
   `;
 
   container.querySelectorAll<HTMLElement>('.bs-slot.is-filled').forEach((el) => {

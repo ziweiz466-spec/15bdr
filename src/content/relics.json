@@ -27,9 +27,9 @@
     "rarity": "common",
     "act": 1,
     "icon": "🔦",
-    "text": "每回合开始时，3 号位（C 位）角色本回合能力倍率 +0.15。",
+    "text": "每回合开始时，3 号位（C 位）角色本回合能力值 ×1.15。",
     "effects": [
-      { "type": "turn_start_member_personal_mult", "amount": 0.15, "target": "center" }
+      { "type": "turn_start_member_multiply", "factor": 1.15, "target": "center" }
     ]
   },
   {

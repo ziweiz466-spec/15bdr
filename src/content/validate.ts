@@ -39,9 +39,12 @@ export function validateCards(cards: readonly CardDef[]): string[] {
     if (!card.text.trim()) {
       errors.push(`Card ${card.id} has empty text`);
     }
-    // 后台演出与后台支援互斥
+    // 后台演出与后台支援互斥，且后台演出必须包含演奏效果
     if (card.backstagePerform && card.backstageSupport) {
       errors.push(`Card ${card.id} cannot be both backstagePerform and backstageSupport`);
+    }
+    if (card.backstagePerform && (!card.performEffects || card.performEffects.length === 0)) {
+      errors.push(`Card ${card.id} has backstagePerform=true without performEffects`);
     }
   }
 

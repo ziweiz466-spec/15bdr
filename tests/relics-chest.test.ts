@@ -18,7 +18,7 @@ import {
 } from '../src/game/chest';
 import { claimRewardRelic, enterBattleReward, generateBattleReward, leaveRewardRoom } from '../src/game/reward';
 import { RunController } from '../src/game/run-state';
-import { NERVOUS_STATUS_ID } from '../src/game/scoring';
+import { getMemberCurrentScore, NERVOUS_STATUS_ID } from '../src/game/scoring';
 
 function createMemoryStorage(): StorageAdapter {
   const map = new Map<string, string>();
@@ -116,10 +116,9 @@ describe('P2-1e 9色枚举、新版紧张状态、遗物钩子引擎与赞助宝
     // 2. 磨损的拨片：开局 2 层气势入后台 -> 同时触发后台通行证（首次入后台 C位 +4）
     expect(session.state.backstage[0]?.defId).toBe('status_momentum');
     expect(session.state.backstage[0]?.stacks).toBe(2);
-    // 3. 备用节拍器（全队 +1）+ 聚光灯滤镜（C位倍率 +0.15）
+    // 3. 备用节拍器（全队 +1）+ 聚光灯滤镜（C位立即 ×1.15：floor((8+4+1)*1.15) = 14）
     expect(session.state.members[0]!.tempBonus).toBe(1);
-    expect(session.state.members[2]!.tempBonus).toBe(1 + 4);
-    expect(session.state.members[2]!.personalMult).toBeCloseTo(1.15, 4);
+    expect(getMemberCurrentScore(session.state.members[2]!)).toBe(14);
 
     // 4. 打出 4 张牌：含 1 张解放后台的「轻快和弦」触发安可摇铃（+0.15基础倍率）& 第 4 张触发破音效果器（全队 +2）
     const pluck1 = session.state.hand.find((c) => c.defId === 'starter_pluck')!;

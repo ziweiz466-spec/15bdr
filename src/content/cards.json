@@ -15,9 +15,9 @@
     "name": "聚光 C 位",
     "color": "red",
     "rarity": "starter",
-    "text": "使 3 号位角色本回合能力值 +4；若其当前能力值已 ≥ 14，改为使其本回合能力倍率 +0.4。",
+    "text": "使 3 号位角色本回合能力值 +4；若其当前能力值已 ≥ 14，改为使其本回合能力值 ×1.4。",
     "playEffects": [
-      { "type": "spotlight_center", "threshold": 14, "tempScore": 4, "personalMultBonus": 0.4 }
+      { "type": "spotlight_center", "threshold": 14, "tempScore": 4, "multiplyFactor": 1.4 }
     ]
   },
   {
@@ -25,10 +25,10 @@
     "name": "连奏",
     "color": "red",
     "rarity": "starter",
-    "text": "使 1 名角色本回合能力值 +5；若本回合上一张打出的牌为红牌，再使其本回合能力倍率 +0.25。",
+    "text": "使 1 名角色本回合能力值 +5；若本回合上一张打出的牌为红牌，再使其本回合能力值 ×1.25。",
     "requiresTarget": true,
     "playEffects": [
-      { "type": "combo_red", "tempScore": 5, "personalMultBonus": 0.25 }
+      { "type": "combo_red", "tempScore": 5, "multiplyFactor": 1.25 }
     ]
   },
   {
@@ -134,10 +134,10 @@
     "name": "“哈？”",
     "color": "red",
     "rarity": "starter",
-    "text": "使 1 名角色本回合能力值 +5；若本回合已有卡牌离开过后台，改为使其本回合能力值 +10 且能力倍率 +0.3。",
+    "text": "使 1 名角色本回合能力值 +5；若本回合已有卡牌离开过后台，改为使其本回合能力值先 +10 再 ×1.3。",
     "requiresTarget": true,
     "playEffects": [
-      { "type": "riki_huh", "baseScore": 5, "boostedScore": 10, "boostedMult": 0.3 }
+      { "type": "riki_huh", "baseScore": 5, "boostedScore": 10, "boostedFactor": 1.3 }
     ]
   },
   {
@@ -173,10 +173,10 @@
     "name": "聚光分流",
     "color": "red",
     "rarity": "common",
-    "text": "使 1 名角色本回合能力值 +8；若其位于 1 号位或 5 号位，改为使其本回合能力倍率 +0.3。",
+    "text": "使 1 名角色本回合能力值 +8；若其位于 1 号位或 5 号位，改为使其本回合能力值 ×1.3。",
     "requiresTarget": true,
     "playEffects": [
-      { "type": "edge_or_score", "tempScore": 8, "personalMultBonus": 0.3 }
+      { "type": "edge_or_score", "tempScore": 8, "multiplyFactor": 1.3 }
     ]
   },
   {
@@ -208,14 +208,14 @@
     "name": "破釜沉舟",
     "color": "red",
     "rarity": "uncommon",
-    "text": "消耗后台 1 张牌。使 1 名角色本回合能力倍率 ×1.5。",
+    "text": "消耗后台 1 张牌。使 1 名角色本回合能力值 ×1.5。",
     "keywords": ["前置需求"],
     "requiresTarget": true,
     "costs": [
       { "type": "consume_backstage", "count": 1 }
     ],
     "playEffects": [
-      { "type": "add_member_personal_mult", "amount": 1.5, "mode": "mul", "target": "selected" }
+      { "type": "multiply_member_score", "factor": 1.5, "target": "selected" }
     ]
   },
   {
@@ -317,15 +317,13 @@
     "name": "秘密调音",
     "color": "blue",
     "rarity": "uncommon",
-    "text": "消耗后台 1 张牌。根据被消耗牌的类型，触发对应颜色的未知共鸣效果。",
-    "tooltip": "尚待发掘的共鸣…",
-    "keywords": ["前置需求"],
-    "hiddenMechanicId": "secret_tuning",
+    "text": "消耗后台 1 张牌。抽 2 张牌。",
+    "keywords": ["前置需求", "消耗"],
     "costs": [
       { "type": "consume_backstage", "count": 1 }
     ],
     "playEffects": [
-      { "type": "secret_tuning" }
+      { "type": "draw_cards", "count": 2 }
     ]
   },
   {
@@ -362,13 +360,17 @@
     "name": "回响留白",
     "color": "yellow",
     "rarity": "common",
-    "text": "将此牌投入后台。离场时，根据离开后台的方式触发不同效果。",
-    "tooltip": "尚待发掘的共鸣…",
-    "keywords": ["投入"],
-    "leaveBackstageTrigger": "echo_blank",
-    "hiddenMechanicId": "echo_blank",
+    "text": "解放后台 1 张牌，将此牌投入后台。后台演出：演奏倍率 +0.4。",
+    "keywords": ["后台演出", "解放", "投入"],
+    "backstagePerform": true,
+    "costs": [
+      { "type": "liberate_backstage", "count": 1 }
+    ],
     "playEffects": [
       { "type": "put_self_backstage", "position": "top" }
+    ],
+    "performEffects": [
+      { "type": "perform_team_base_mult", "amount": 0.4 }
     ]
   },
   {

@@ -5,18 +5,33 @@
 import type { CardEffectSpec } from '../content/types';
 import type { BattleState, MemberSlot, PerformResult, ScoreStep } from './battle-types';
 import { CENTER_SLOT_INDEX, isPerformMultLocked } from './enemy-traits';
-import { getAnonCenterMultBonus } from './member-passives';
 import { collectRelicPerformModifiers } from './relics';
 
 export const NERVOUS_STATUS_ID = 'status_nervous';
 export const NERVOUS_PENALTY_PER_STACK = 6;
 
-/** 计算单个角色的结算段：floor((基础分 + 永久成长 + 临时成长) × 个人倍率) */
+/** 获取角色当前即时能力值（由基础分 + 永久成长 + 本回合即时加减/乘算构成，最低为 0） */
+export function getMemberCurrentScore(member: MemberSlot): number {
+  return Math.max(0, member.baseScore + member.permBonus + member.tempBonus);
+}
+
+/** 立即对角色当前能力值乘以指定系数（向下取整，结果即时写回 tempBonus，凸显先加再乘） */
+export function multiplyMemberScore(member: MemberSlot, factor: number): number {
+  if (member.absent) return 0;
+  const current = getMemberCurrentScore(member);
+  const next = Math.max(0, Math.floor(current * factor));
+  member.tempBonus += next - current;
+  return next;
+}
+
+/** 计算单个角色的演奏结算段分（立即计算原则：直接取操作阶段演算后的能力值） */
 export function calcMemberSegment(member: MemberSlot): number {
   if (member.absent) return 0;
-  const effectiveMult = member.personalMult + getAnonCenterMultBonus(member);
-  const raw = (member.baseScore + member.permBonus + member.tempBonus) * effectiveMult;
-  return Math.max(0, Math.floor(raw));
+  const current = getMemberCurrentScore(member);
+  if (member.defId === 'member_anon' && member.level >= 3 && member.slotIndex === CENTER_SLOT_INDEX) {
+    return Math.floor(current * 1.5);
+  }
+  return current;
 }
 
 /** 计算全队独立倍率乘积（空列表返回 1） */
@@ -119,7 +134,7 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
   for (const member of orderedMembers) {
     const seg = calcMemberSegment(member);
     sumMemberSegments += seg;
-    memberRawByDefId.set(member.defId, member.baseScore + member.permBonus + member.tempBonus);
+    memberRawByDefId.set(member.defId, getMemberCurrentScore(member));
     steps.push({
       block: 'members',
       sourceId: member.defId,
@@ -175,7 +190,8 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
       applyPerformEffects(card.performEffects, card.uid, card.name, 'backstage', state, steps, acc);
     }
     if (card.backstagePerform) {
-      state.discardPile.push(card);
+      if (card.exhaust) state.exhaustPile.push(card);
+      else state.discardPile.push(card);
     } else {
       remainingBackstage.push(card);
     }

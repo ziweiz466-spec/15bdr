@@ -5,9 +5,9 @@ import type { CardColor, CardEffectSpec } from '../content/types';
 import { cardMatchesColor, getStatusStacks, popBackstageTop, pushToBackstage } from './backstage';
 import type { BattleState, CardInstance, CardPlayTarget, MemberSlot } from './battle-types';
 import { CENTER_SLOT_INDEX, getBackstageCostDelta } from './enemy-traits';
-import { triggerSecretTuning } from './hidden-mechanics';
 import { onMemberPassivesBackstagePaid } from './member-passives';
 import { notifyBackstageLeave } from './relics';
+import { getMemberCurrentScore, multiplyMemberScore } from './scoring';
 
 export const MOMENTUM_STATUS_ID = 'status_momentum';
 export const MOMENTUM_BONUS_PER_STACK = 2;
@@ -23,7 +23,7 @@ export interface EffectContext {
 
 function resolveMemberTargets(
   state: BattleState,
-  mode: 'selected' | 'all' | 'leftmost' | 'center',
+  mode: 'selected' | 'all' | 'leftmost' | 'center' | 'edge',
   target?: CardPlayTarget,
 ): MemberSlot[] {
   if (mode === 'all') return state.members.filter((m) => !m.absent);
@@ -34,6 +34,9 @@ function resolveMemberTargets(
   if (mode === 'center') {
     const center = state.members[CENTER_SLOT_INDEX];
     return center && !center.absent ? [center] : [];
+  }
+  if (mode === 'edge') {
+    return state.members.filter((m) => !m.absent && (m.slotIndex === 0 || m.slotIndex === 4));
   }
   const idx = target?.memberSlot ?? 0;
   const picked = state.members[idx];
@@ -53,7 +56,6 @@ export function payCardCosts(
   state: BattleState,
   card: CardInstance,
   target: CardPlayTarget | undefined,
-  drawCards: (count: number) => void,
 ): CardInstance[] {
   const consumedCards: CardInstance[] = [];
   const skipBackstageCost = cardMatchesColor(card.color, 'yellow') && state.turnCounters.nextYellowSkipBackstageCost;
@@ -76,7 +78,7 @@ export function payCardCosts(
         if (popped) {
           state.turnCounters.liberatedCount += 1;
           paidBackstageCount += 1;
-          notifyBackstageLeave(state, popped, 'liberate', drawCards);
+          notifyBackstageLeave(state, popped, 'liberate');
         }
       }
     } else if (cost.type === 'consume_backstage') {
@@ -88,14 +90,14 @@ export function payCardCosts(
           state.turnCounters.liberatedCount += 1;
           paidBackstageCount += 1;
           consumedCards.push(popped);
-          notifyBackstageLeave(state, popped, 'consume', drawCards);
+          notifyBackstageLeave(state, popped, 'consume');
         }
       }
     } else if (cost.type === 'retrieve_backstage_top') {
       for (let i = 0; i < cost.count; i += 1) {
         const popped = popBackstageTop(state.backstage, 'hand', state.discardPile, state.hand, state.exhaustPile);
         if (popped) {
-          notifyBackstageLeave(state, popped, 'liberate', drawCards);
+          notifyBackstageLeave(state, popped, 'retrieve');
         }
       }
     }
@@ -122,10 +124,15 @@ export function applyCardPlayEffect(
       }
       break;
     }
-    case 'add_member_personal_mult': {
+    case 'multiply_member_score': {
       for (const m of resolveMemberTargets(state, eff.target ?? 'selected', target)) {
-        const next = eff.mode === 'mul' ? m.personalMult * eff.amount : m.personalMult + eff.amount;
-        m.personalMult = Number(next.toFixed(4));
+        multiplyMemberScore(m, eff.factor);
+      }
+      break;
+    }
+    case 'lock_member_position': {
+      for (const m of resolveMemberTargets(state, eff.target ?? 'selected', target)) {
+        m.locked = true;
       }
       break;
     }
@@ -134,17 +141,24 @@ export function applyCardPlayEffect(
       break;
     case 'add_status_backstage': {
       const statusCard = ctx.createInstance(eff.statusId, eff.statusName, eff.stacks);
-      const res = pushToBackstage(state.backstage, statusCard, eff.position ?? 'top', state.discardPile, state.backstageCapacity);
-      if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict', ctx.drawCards);
-      ctx.onEnterBackstage(statusCard, eff.position ?? 'top');
+      const res = pushToBackstage(
+        state.backstage,
+        statusCard,
+        eff.position ?? 'top',
+        state.discardPile,
+        state.backstageCapacity,
+        { allowOverflow: eff.allowOverflow },
+      );
+      if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict');
+      if (res.pushed) ctx.onEnterBackstage(statusCard, eff.position ?? 'top');
       break;
     }
     case 'spotlight_center': {
       const center = state.members[CENTER_SLOT_INDEX];
       if (!center || center.absent) break;
-      const currentCap = center.baseScore + center.permBonus + center.tempBonus;
+      const currentCap = getMemberCurrentScore(center);
       if (currentCap >= eff.threshold) {
-        center.personalMult = Number((center.personalMult + eff.personalMultBonus).toFixed(4));
+        multiplyMemberScore(center, eff.multiplyFactor);
       } else {
         addMemberScore(state, center, eff.tempScore, card.color, false);
       }
@@ -154,7 +168,7 @@ export function applyCardPlayEffect(
       for (const m of resolveMemberTargets(state, 'selected', target)) {
         addMemberScore(state, m, eff.tempScore, card.color, false);
         if (state.turnCounters.lastCardColor && cardMatchesColor(state.turnCounters.lastCardColor, 'red')) {
-          m.personalMult = Number((m.personalMult + eff.personalMultBonus).toFixed(4));
+          multiplyMemberScore(m, eff.multiplyFactor);
         }
       }
       break;
@@ -162,7 +176,7 @@ export function applyCardPlayEffect(
     case 'edge_or_score': {
       for (const m of resolveMemberTargets(state, 'selected', target)) {
         if (m.slotIndex === 0 || m.slotIndex === 4) {
-          m.personalMult = Number((m.personalMult + eff.personalMultBonus).toFixed(4));
+          multiplyMemberScore(m, eff.multiplyFactor);
         } else {
           addMemberScore(state, m, eff.tempScore, card.color, false);
         }
@@ -197,9 +211,12 @@ export function applyCardPlayEffect(
         const idx = target?.buryHandUid ? state.hand.findIndex((c) => c.uid === target.buryHandUid) : 0;
         const [buried] = state.hand.splice(idx >= 0 ? idx : 0, 1);
         if (buried) {
-          const res = pushToBackstage(state.backstage, buried, 'bottom', state.discardPile, state.backstageCapacity);
-          if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict', ctx.drawCards);
-          ctx.onEnterBackstage(buried, 'bottom');
+          const res = pushToBackstage(state.backstage, buried, 'bottom', state.discardPile, state.backstageCapacity, {
+            allowOverflow: eff.allowOverflow,
+          });
+          if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict');
+          if (res.pushed) ctx.onEnterBackstage(buried, 'bottom');
+          else state.hand.splice(Math.max(0, idx), 0, buried);
         }
       }
       break;
@@ -219,14 +236,11 @@ export function applyCardPlayEffect(
       if (redDiscarded > 0) {
         const momentum = ctx.createInstance(MOMENTUM_STATUS_ID, '气势', redDiscarded);
         const res = pushToBackstage(state.backstage, momentum, 'top', state.discardPile, state.backstageCapacity);
-        if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict', ctx.drawCards);
-        ctx.onEnterBackstage(momentum, 'top');
+        if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict');
+        if (res.pushed) ctx.onEnterBackstage(momentum, 'top');
       }
       break;
     }
-    case 'secret_tuning':
-      triggerSecretTuning(state, ctx.consumedCards[0] ?? null, ctx.drawCards, ctx.pickRandomIndex);
-      break;
     case 'full_flood': {
       let liberated = 0;
       while (state.backstage.length > 0) {
@@ -234,7 +248,7 @@ export function applyCardPlayEffect(
         if (popped) {
           state.turnCounters.liberatedCount += 1;
           liberated += 1;
-          notifyBackstageLeave(state, popped, 'liberate', ctx.drawCards);
+          notifyBackstageLeave(state, popped, 'liberate');
         }
       }
       if (liberated > 0) onMemberPassivesBackstagePaid(state, liberated);
@@ -264,8 +278,9 @@ export function applyCardPlayEffect(
         const [picked] = looked.splice(pickIdx, 1);
         if (picked) {
           const res = pushToBackstage(state.backstage, picked, 'top', state.discardPile, state.backstageCapacity);
-          if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict', ctx.drawCards);
-          ctx.onEnterBackstage(picked, 'top');
+          if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict');
+          if (res.pushed) ctx.onEnterBackstage(picked, 'top');
+          else state.discardPile.push(picked);
         }
         state.discardPile.push(...looked);
       }
@@ -276,7 +291,7 @@ export function applyCardPlayEffect(
       for (const m of resolveMemberTargets(state, 'selected', target)) {
         if (state.turnCounters.backstageLeftThisTurn) {
           addMemberScore(state, m, eff.boostedScore, card.color, false);
-          m.personalMult = Number((m.personalMult + eff.boostedMult).toFixed(4));
+          multiplyMemberScore(m, eff.boostedFactor);
         } else {
           addMemberScore(state, m, eff.baseScore, card.color, false);
         }
