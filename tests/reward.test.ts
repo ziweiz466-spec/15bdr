@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PHASE1_CARDS } from '../src/content/catalog';
-import type { CardDef } from '../src/content/types';
+import { CARD_BY_ID, PHASE1_CARDS, PHASE1_MEMBERS } from '../src/content/catalog';
 import { MultiStreamRng } from '../src/core/rng';
 import type { StorageAdapter } from '../src/core/save';
 
@@ -29,37 +28,6 @@ import {
 } from '../src/game/reward';
 import { RunController } from '../src/game/run-state';
 import type { RunMemberState } from '../src/game/run-types';
-
-const MOCK_EXCLUSIVE_CARDS: CardDef[] = [
-  ...PHASE1_CARDS,
-  {
-    id: 'ex_tomori_lv2_a',
-    name: '微光笔记',
-    color: 'red',
-    rarity: 'common',
-    text: '测试用高松灯 LV2 专属普通卡。',
-    ownerMemberId: 'member_tomori',
-    unlockLevel: 2,
-  },
-  {
-    id: 'ex_tomori_lv2_b',
-    name: '诗超绊前奏',
-    color: 'yellow',
-    rarity: 'uncommon',
-    text: '测试用高松灯 LV2 专属罕见卡。',
-    ownerMemberId: 'member_tomori',
-    unlockLevel: 2,
-  },
-  {
-    id: 'ex_tomori_lv3_rare',
-    name: '迷星叫终章',
-    color: 'yellow',
-    rarity: 'rare',
-    text: '测试用高松灯 LV3 专属稀有卡。',
-    ownerMemberId: 'member_tomori',
-    unlockLevel: 3,
-  },
-];
 
 function createRunAtBattle(seed = 'REWARD-SEED', nodeKind: 'battle_easy' | 'elite' | 'boss' = 'battle_easy') {
   const storage = createMemoryStorage();
@@ -138,7 +106,7 @@ describe('P2-1d 战后奖励结算流', () => {
       { members, currentRoom: { nodeKind: 'battle_easy', enemyId: 'enemy_cold_crowd' } },
       { turnsUsed: 4 },
       new MultiStreamRng('ISO-NO-LV2').stream('reward'),
-      MOCK_EXCLUSIVE_CARDS,
+      PHASE1_CARDS,
     );
 
     expect(reward.cardOptions).toHaveLength(3);
@@ -150,7 +118,7 @@ describe('P2-1d 战后奖励结算流', () => {
     const ids = reward.cardOptions.map((opt) => opt.cardId);
     expect(new Set(ids).size).toBe(3);
     for (const id of ids) {
-      const def = MOCK_EXCLUSIVE_CARDS.find((c) => c.id === id)!;
+      const def = CARD_BY_ID.get(id)!;
       expect(def.ownerMemberId).toBeUndefined();
       expect(['common', 'uncommon', 'rare']).toContain(def.rarity);
     }
@@ -204,6 +172,27 @@ describe('P2-1d 战后奖励结算流', () => {
       }
     }
     expect(sawLv3Rare).toBe(true);
+
+    // 校验所有 5 名 MyGO 成员单独 LV2/LV3 时均能命中各自专属池，且左 2 永不被专属/衍生/状态污染
+    for (const targetMember of PHASE1_MEMBERS) {
+      const singleLv3: RunMemberState[] = PHASE1_MEMBERS.map((m, idx) => ({
+        defId: m.id,
+        level: m.id === targetMember.id ? 3 : 0,
+        slotIndex: idx,
+      }));
+      const r = generateBattleReward(
+        { members: singleLv3, currentRoom: { nodeKind: 'elite', enemyId: 'enemy_strict_scout' } },
+        { turnsUsed: 4 },
+        new MultiStreamRng(`POOL-${targetMember.id}`).stream('reward'),
+        PHASE1_CARDS,
+      );
+      expect(r.cardOptions[0]!.slotKind).toBe('general');
+      expect(r.cardOptions[1]!.slotKind).toBe('general');
+      expect(CARD_BY_ID.get(r.cardOptions[0]!.cardId)?.ownerMemberId).toBeUndefined();
+      expect(CARD_BY_ID.get(r.cardOptions[1]!.cardId)?.ownerMemberId).toBeUndefined();
+      expect(r.cardOptions[2]!.slotKind).toBe('exclusive');
+      expect(r.cardOptions[2]!.ownerMemberId).toBe(targetMember.id);
+    }
   });
 
   it('领奖/选卡幂等、自动落盘存档，且刷新恢复后状态严格一致', () => {

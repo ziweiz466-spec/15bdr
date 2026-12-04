@@ -57,17 +57,43 @@ function simulateRoomStep(run: RunController): void {
     });
     expect(session.state.hand.length).toBeGreaterThan(0);
 
+    // 实际打出若干张合法 V4.5 手牌并执行至少 1 次完整演奏结算，验证引擎无异常且产分
+    let plays = 0;
+    for (const c of [...session.state.hand]) {
+      if (plays >= 2) break;
+      const target = c.requiresTarget ? { memberSlot: 4 } : undefined;
+      if (session.canPlayCard(c.uid, target).ok && session.playCard(c.uid, target).ok) {
+        plays += 1;
+      }
+    }
+    const perfRes = session.perform();
+    expect(perfRes.turnScore).toBeGreaterThan(0);
+
     const reward = enterBattleReward(run, {
       turnsUsed: 4,
       maxTurns: enemy.maxTurns,
-      scoreEarned: enemy.targetScore,
+      scoreEarned: Math.max(enemy.targetScore, perfRes.turnScore),
     });
+    // 校验战后 2+1 隔离：左 2 恒为通用卡池，右 1 根据 LV2+ 成员状态决定是否掉落专属卡
+    expect(reward.cardOptions).toHaveLength(3);
+    expect(reward.cardOptions[0]?.slotKind).toBe('general');
+    expect(reward.cardOptions[1]?.slotKind).toBe('general');
+    const hasLv2Plus = s.members.some((m) => m.level >= 2);
+    if (hasLv2Plus) {
+      expect(reward.cardOptions[2]?.slotKind).toBe('exclusive');
+      const exDef = CARD_BY_ID.get(reward.cardOptions[2]!.cardId);
+      expect(exDef?.ownerMemberId).toBeTruthy();
+    } else {
+      expect(reward.cardOptions[2]?.slotKind).toBe('exclusive_fallback');
+    }
+
     expect(reward.totalGold).toBeGreaterThan(0);
     claimRewardGold(run);
     if (reward.rehearsalPoints > 0) claimRewardRehearsal(run);
     if (reward.relicId) claimRewardRelic(run);
-    if (reward.cardOptions[0]) {
-      pickRewardCard(run, reward.cardOptions[0].cardId);
+    const preferredCard = reward.cardOptions[2] ?? reward.cardOptions[0];
+    if (preferredCard) {
+      pickRewardCard(run, preferredCard.cardId);
     } else {
       skipRewardCard(run);
     }
@@ -86,13 +112,16 @@ function simulateRoomStep(run: RunController): void {
   if (s.phase === 'rehearsal') {
     ensureRehearsalRoom(run);
     claimRehearsalPoints(run);
+    // 尽可能把首位成员一路升到 LV1 -> LV2 -> LV3，测试真实 4 抽 3 专属选卡与后续战后第 3 槽解锁
     const firstMember = s.members[0]!;
-    if (firstMember.level < 3) {
-      allocateRehearsalUpgrade(run, firstMember.defId);
-    }
-    const lv2Choice = s.currentRoom?.rehearsal?.pendingLv2Choice;
-    if (lv2Choice && lv2Choice.candidateCardIds[0]) {
-      pickLv2ExclusiveCard(run, lv2Choice.candidateCardIds[0]);
+    while (firstMember.level < 3) {
+      const up = allocateRehearsalUpgrade(run, firstMember.defId);
+      if (!up.ok) break;
+      const lv2Choice = s.currentRoom?.rehearsal?.pendingLv2Choice;
+      if (lv2Choice && lv2Choice.candidateCardIds[0]) {
+        expect(lv2Choice.candidateCardIds).toHaveLength(3);
+        expect(pickLv2ExclusiveCard(run, lv2Choice.candidateCardIds[0]).ok).toBe(true);
+      }
     }
     leaveRehearsalRoom(run);
     return;
@@ -120,7 +149,7 @@ function simulateRoomStep(run: RunController): void {
   }
 }
 
-describe('P2-1h 第一幕全闭环联调、战绩结算与 SL 回归自测', () => {
+describe('P2-2b-3 V4.5 第一幕全闭环联调、LV 成长 2+1 掉落与 SL 回归自测', () => {
   it('完整跑通第 1 层至第 10 层 Boss 胜利并生成准确战绩报告', () => {
     const storage = createMemoryStorage();
     let run = RunController.startNew(storage, { seed: 'ACT1-LOOP-WIN', devMode: false });

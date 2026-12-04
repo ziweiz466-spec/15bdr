@@ -81,12 +81,13 @@ describe('P2-1c Depart Roster & Persistent Run HUD', () => {
     state.floor = 4;
     state.gold = 75;
     state.rehearsalPoints = 3;
-    state.relicIds.push('relic_metronome');
+    state.relicIds.push('relic_eco_metronome');
 
     const mapHtml = renderRunHudHtml(state);
     expect(mapHtml).toContain('第 1 幕 · 第 4 / 10 层');
     expect(mapHtml).toContain('75');
-    expect(mapHtml).toContain('relic_metronome');
+    expect(mapHtml).toContain('relic_eco_metronome');
+    expect(mapHtml).toContain('节能节拍器');
     expect(mapHtml).toContain('遗物 1');
   });
 });

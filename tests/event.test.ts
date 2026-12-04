@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ACT1_EVENTS } from '../src/content/catalog';
+import { ACT1_EVENTS, ACT1_RELICS } from '../src/content/catalog';
 import { MultiStreamRng } from '../src/core/rng';
 import type { StorageAdapter } from '../src/core/save';
 import {
@@ -104,18 +104,30 @@ describe('P2-1g ? Pity Pool & Act 1 Events', () => {
     const storage = createMemoryStorage();
     const run = RunController.startNew(storage, { seed: 'EVENT-REWARDS' });
     run.addGold(50);
-    // 塞满所有遗物以验证保底逻辑
-    for (let i = 1; i <= 20; i += 1) {
-      run.addRelic(`dummy_${i}`);
+    // 持有全部 10 件第一幕遗物，验证事件抽遗物优雅降级为 +60 金币
+    for (const r of ACT1_RELICS) {
+      run.addRelic(r.id);
     }
     run.transitionTo('map');
     run.transitionTo('event', { room: { nodeKind: 'event' } });
 
+    const brokenString = ACT1_EVENTS.find((e) => e.id === 'event_broken_string')!;
+    ensureEventRoom(run, [brokenString]);
+    const fallbackRes = chooseEventOption(run, 'coated_strings', [brokenString]);
+    expect(fallbackRes.ok).toBe(true);
+    // -40 金币 + 60 遗物池空保底 = 50 - 40 + 60 = 70
+    expect(run.state.gold).toBe(70);
+    expect(fallbackRes.payload?.addedRelicIds).toEqual([]);
+    expect(fallbackRes.payload?.resolved).toBe(true);
+    expect(leaveEventRoom(run).ok).toBe(true);
+
+    // 再验证随机给卡事件（绝不给出衍生卡或专属卡）
+    run.transitionTo('event', { room: { nodeKind: 'event' } });
     const flyer = ACT1_EVENTS.find((e) => e.id === 'event_livehouse_flyer')!;
     ensureEventRoom(run, [flyer]);
     const res = chooseEventOption(run, 'treat_hot_drink', [flyer]);
     expect(res.ok).toBe(true);
-    expect(run.state.gold).toBe(20);
+    expect(run.state.gold).toBe(40);
     expect(res.payload?.addedCardIds).toHaveLength(1);
     expect(res.payload?.resolved).toBe(true);
     expect(leaveEventRoom(run).ok).toBe(true);

@@ -21,7 +21,7 @@ import {
 } from '../src/content/validate';
 import { getGeneralRewardPool } from '../src/game/reward';
 
-describe('V4.5 Data Validation (P2-2b-1)', () => {
+describe('V4.5 Data Validation (Full 64-Card / 10-Relic / 5-Member / 7-Event Suite)', () => {
   it('all cards pass schema validation and enforce backstagePerform constraints', () => {
     expect(validateCards(PHASE1_CARDS)).toEqual([]);
     const invalidPerform = validateCards([
@@ -43,11 +43,27 @@ describe('V4.5 Data Validation (P2-2b-1)', () => {
     expect(conflictCard.length).toBeGreaterThan(0);
   });
 
-  it('all members, enemies, starter deck, and member starters pass validation', () => {
+  it('all members, enemies, starter deck, member starters, and 30 exclusive cards pass validation', () => {
     expect(validateMembers(PHASE1_MEMBERS)).toEqual([]);
     expect(validateEnemies(PHASE1_ENEMIES)).toEqual([]);
     expect(validateStarterDeck(STARTER_DECK_IDS, PHASE1_CARDS)).toEqual([]);
     expect(validateMemberStarters(PHASE1_MEMBERS, PHASE1_CARDS)).toEqual([]);
+
+    // 64 张全量卡组成校验：9 starter (4 通用 + 5 角色) + 3 token + 20 general + 30 exclusive + 2 status
+    expect(PHASE1_CARDS).toHaveLength(64);
+    const memberIds = new Set(PHASE1_MEMBERS.map((m) => m.id));
+    expect(PHASE1_MEMBERS.reduce((s, m) => s + m.cost, 0)).toBe(15);
+    expect(PHASE1_MEMBERS.reduce((s, m) => s + m.baseScore, 0)).toBe(43);
+
+    const exclusives = PHASE1_CARDS.filter((c) => Boolean(c.ownerMemberId));
+    expect(exclusives).toHaveLength(30);
+    for (const c of exclusives) {
+      expect(memberIds.has(c.ownerMemberId!)).toBe(true);
+    }
+    // 机制文本严守精简宪法（无小作文，单卡正文 ≤ 40 字）
+    for (const c of PHASE1_CARDS) {
+      expect(c.text.length, `Card ${c.id} text too long: ${c.text}`).toBeLessThanOrEqual(40);
+    }
   });
 
   it('V4.5 9-card starter deck matches 3x全力弹奏 + 3x后台筹备 + 2x后台打光 + 1x全力一击', () => {

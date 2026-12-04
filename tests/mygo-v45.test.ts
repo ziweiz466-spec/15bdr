@@ -313,4 +313,119 @@ describe('P2-2b-2 MyGO!!!!! V4.5 Final Roster, Passives & 30 Exclusive Cards', (
     expect(session.state.hand[0]?.defId).toBe('token_matcha_parfait');
     expect(session.state.exhaustPile.some((c) => c.defId === 'mygo_rana_parfait_buffet')).toBe(true);
   });
+
+  it('covers remaining MyGO starters, LV1 passives, and LV2/LV3 exclusives across all 5 members', () => {
+    const session = new BattleSession({
+      enemy: makeCleanEnemy(),
+      members: PHASE1_MEMBERS,
+      memberLevels: [1, 1, 1, 1, 1], // 全员 LV1
+      deck: buildStarterDeck(),
+      rng: new MultiStreamRng('MYGO-LV1-REMAINING'),
+    });
+    session.state.drawPile = Array.from({ length: 16 }, () => createCardInstance(card('starter_full_play')));
+
+    // 要乐奈 LV1 回合初随机锁位并生成 1 张抹茶芭菲
+    expect(session.state.members.find((m) => m.defId === 'member_rana')?.locked).toBe(true);
+    expect(session.state.hand.filter((c) => c.defId === 'token_matcha_parfait')).toHaveLength(1);
+
+    // 1. 立希：哈？（弃 1 抽 2）、别偷懒！（抽 2 + 1 紧张）、双踩加速（弃 1 抽 2 且计为 2 张牌）
+    const huh = createCardInstance(card('mygo_taki_huh'));
+    const noSlack = createCardInstance(card('mygo_taki_no_slacking'));
+    const doubleKick = createCardInstance(card('mygo_taki_double_kick'));
+    const f1 = createCardInstance(card('starter_full_play'));
+    const f2 = createCardInstance(card('starter_full_play'));
+    session.state.hand = [huh, noSlack, doubleKick, f1, f2];
+    expect(session.playCard(huh.uid, { discardHandUid: f1.uid }).ok).toBe(true);
+    expect(session.state.turnCounters.cardsPlayed).toBe(1);
+    expect(session.playCard(noSlack.uid).ok).toBe(true);
+    expect(session.state.backstage.some((c) => c.defId === 'status_nervous')).toBe(true);
+    expect(session.playCard(doubleKick.uid, { discardHandUid: f2.uid }).ok).toBe(true);
+    // cardsPlayed: 1 + 1 + 2 = 4（跨越 3 时触发立希 LV1 抽 1）
+    expect(session.state.turnCounters.cardsPlayed).toBe(4);
+
+    // 2. 素世：红茶招待（取回后台顶）、温柔提醒（取回 1 再投入 1）、暗中操盘（解放 2 抽 2）、一辈子？才不要（解放 2 -> 独立倍率 ×1.8）
+    session.state.backstage = [
+      createCardInstance(card('starter_backstage_prep')),
+      createCardInstance(card('token_blank_prep')),
+      createCardInstance(card('token_blank_prep')),
+      createCardInstance(card('token_blank_prep')),
+      createCardInstance(card('token_blank_prep')),
+    ];
+    const teaInvite = createCardInstance(card('mygo_soyo_tea_invite'));
+    const reminder = createCardInstance(card('mygo_soyo_gentle_reminder'));
+    const puppet = createCardInstance(card('mygo_soyo_puppet_master'));
+    const neverLife = createCardInstance(card('mygo_soyo_never_lifetime'));
+    const putTarget = createCardInstance(card('starter_full_play'));
+    session.state.hand = [teaInvite, reminder, puppet, neverLife, putTarget];
+
+    expect(session.playCard(teaInvite.uid).ok).toBe(true);
+    expect(session.state.hand.some((c) => c.defId === 'starter_backstage_prep')).toBe(true);
+    expect(session.playCard(reminder.uid, { putBackstageHandUid: putTarget.uid }).ok).toBe(true);
+    expect(session.state.backstage[0]?.uid).toBe(putTarget.uid);
+    expect(session.playCard(puppet.uid).ok).toBe(true);
+    expect(session.playCard(neverLife.uid).ok).toBe(true);
+
+    // 3. 高松灯：捡到小石头（生成 2 小石头）、歌词笔记本（后台每张小石头倍率 +0.5）、撕碎的歌词（消耗全部小石头每张灯 +12）、羽丘的怪人（消耗全部小石头全队 +6）
+    const findPebble = createCardInstance(card('mygo_tomori_find_pebble'));
+    const notebook = createCardInstance(card('mygo_tomori_lyrics_notebook'));
+    const torn = createCardInstance(card('mygo_tomori_torn_lyrics'));
+    const weirdo = createCardInstance(card('mygo_tomori_haneoka_weirdo'));
+    session.state.hand = [findPebble, notebook, torn, weirdo];
+    expect(session.playCard(findPebble.uid).ok).toBe(true);
+    expect(session.state.backstage.filter((c) => c.defId === 'token_pebble')).toHaveLength(2);
+    // 垫 1 张空白筹备再拍歌词笔记本（免得解放掉小石头）
+    pushToBackstage(session.state.backstage, createCardInstance(card('token_blank_prep')), 'top', session.state.discardPile, 6);
+    expect(session.playCard(notebook.uid).ok).toBe(true);
+
+    const tomoriBefore = getMemberCurrentScore(session.state.members.find((m) => m.defId === 'member_tomori')!);
+    expect(session.playCard(torn.uid).ok).toBe(true);
+    expect(getMemberCurrentScore(session.state.members.find((m) => m.defId === 'member_tomori')!)).toBe(tomoriBefore + 24);
+    expect(session.state.backstage.filter((c) => c.defId === 'token_pebble')).toHaveLength(0);
+
+    // 再塞 2 颗小石头测羽丘的怪人（全队各 +12）
+    pushToBackstage(session.state.backstage, createCardInstance(card('token_pebble')), 'top', session.state.discardPile, 6);
+    pushToBackstage(session.state.backstage, createCardInstance(card('token_pebble')), 'top', session.state.discardPile, 6);
+    const teamSumBefore = session.state.members.reduce((s, m) => s + getMemberCurrentScore(m), 0);
+    expect(session.playCard(weirdo.uid).ok).toBe(true);
+    const teamSumAfter = session.state.members.reduce((s, m) => s + getMemberCurrentScore(m), 0);
+    expect(teamSumAfter).toBe(teamSumBefore + 5 * 12);
+
+    // 4. 要乐奈：猫猫点单（随机弃 1 生成 2 芭菲）、再来一杯！（生成 1 芭菲抽 1）、有趣的女人（抽 2 若含红牌生成 1 芭菲）、猫猫突袭（随机弃 1 免费打牌库顶）
+    const order = createCardInstance(card('mygo_rana_order'));
+    const anotherCup = createCardInstance(card('mygo_rana_another_cup'));
+    const interesting = createCardInstance(card('mygo_rana_interesting_woman'));
+    const ambush = createCardInstance(card('mygo_rana_cat_ambush'));
+    const discardFodder = createCardInstance(card('starter_full_play'));
+    session.state.hand = [order, discardFodder];
+    expect(session.playCard(order.uid).ok).toBe(true);
+    expect(session.state.hand.filter((c) => c.defId === 'token_matcha_parfait')).toHaveLength(2);
+
+    session.state.hand = [anotherCup, interesting];
+    session.state.drawPile = [
+      createCardInstance(card('starter_full_play')),
+      createCardInstance(card('starter_full_play')),
+      createCardInstance(card('starter_full_play')),
+    ];
+    expect(session.playCard(anotherCup.uid).ok).toBe(true);
+    expect(session.state.hand.filter((c) => c.defId === 'token_matcha_parfait')).toHaveLength(1);
+    expect(session.playCard(interesting.uid).ok).toBe(true);
+    // 抽到 2 张红牌「全力弹奏」，触发生成 1 张抹茶芭菲
+    expect(session.state.hand.filter((c) => c.defId === 'token_matcha_parfait')).toHaveLength(2);
+
+    session.state.hand = [ambush, createCardInstance(card('starter_full_play'))];
+    session.state.drawPile = [createCardInstance(card('red_full_momentum'))];
+    expect(session.playCard(ambush.uid).ok).toBe(true);
+    expect(session.state.backstage.some((c) => c.defId === 'status_momentum')).toBe(true);
+
+    // 5. 演奏结算：验证素世 LV1（本回合离场次数 × 0.3）与一辈子？才不要（×1.8）同时生效，且灯 LV1 回合结束按保留牌生 1 颗小石头
+    const retainHold = createCardInstance(card('mygo_tomori_torn_lyrics'));
+    session.state.hand = [retainHold];
+    const leftBeforePerform = session.state.turnCounters.backstageLeftCount;
+    expect(leftBeforePerform).toBeGreaterThanOrEqual(8);
+    const res = session.perform();
+    expect(res.teamIndepMultProduct).toBeCloseTo(1.8, 4);
+    expect(res.teamBaseMult).toBeCloseTo(1.0 + leftBeforePerform * 0.3, 3);
+    // 回合结束灯 LV1 按手里 1 张保留牌生成 1 颗小石头投入后台
+    expect(session.state.backstage.filter((c) => c.defId === 'token_pebble')).toHaveLength(1);
+  });
 });

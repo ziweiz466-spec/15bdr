@@ -215,4 +215,73 @@ describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
     bossSession.drawCards(20);
     expect(bossSession.state.hand.length).toBeLessThanOrEqual(MAX_HAND_SIZE);
   });
+
+  it('covers remaining Act 1 general cards: 大力出奇迹, 边路偷家, 气势拉满, 先画大饼, 拔掉电源, 一键清场, 安可返场', () => {
+    const enemy = ENEMY_BY_ID.get('enemy_cold_crowd')!;
+    const session = new BattleSession({
+      enemy: { ...enemy, traitId: undefined, targetScore: 9999 },
+      members: PHASE1_MEMBERS,
+      deck: buildStarterDeck(),
+      rng: new MultiStreamRng('V45-GENERAL-REMAINING'),
+    });
+    session.state.drawPile = Array.from({ length: 12 }, () => createCardInstance(card('starter_full_play')));
+
+    // 1. 气势拉满：生成 2 层气势投入后台
+    const fullMomentum = createCardInstance(card('red_full_momentum'));
+    const bruteForce = createCardInstance(card('red_brute_force'));
+    const sideSneak = createCardInstance(card('red_side_sneak'));
+    const emptyPromise = createCardInstance(card('blue_empty_promise'));
+    const f1 = createCardInstance(card('starter_full_play'));
+    const f2 = createCardInstance(card('starter_full_play'));
+    session.state.hand = [fullMomentum, bruteForce, sideSneak, emptyPromise, f1, f2];
+
+    expect(session.playCard(fullMomentum.uid).ok).toBe(true);
+    expect(session.state.backstage[0]?.defId).toBe('status_momentum');
+    expect(session.state.backstage[0]?.stacks).toBe(2);
+
+    // 2. 大力出奇迹：弃 1 牌，目标角色 +14（气势 2 层额外 +4 = +18 -> slot 1: 10+18=28）
+    expect(session.playCard(bruteForce.uid, { memberSlot: 1, discardHandUid: f1.uid }).ok).toBe(true);
+    expect(getMemberCurrentScore(session.state.members[1]!)).toBe(28);
+
+    // 3. 边路偷家：弃 1 牌，1/5 号位各 +10（气势 2 层各额外 +4 = +14 -> slot 0: 4+14=18, slot 4: 12+14=26）
+    expect(session.playCard(sideSneak.uid, { discardHandUid: f2.uid }).ok).toBe(true);
+    expect(getMemberCurrentScore(session.state.members[0]!)).toBe(18);
+    expect(getMemberCurrentScore(session.state.members[4]!)).toBe(26);
+
+    // 4. 先画大饼：带保留属性，打出抽 1 张并投入后台
+    expect(emptyPromise.retain).toBe(true);
+    const handBeforePromise = session.state.hand.length;
+    expect(session.playCard(emptyPromise.uid).ok).toBe(true);
+    expect(session.state.hand.length).toBe(handBeforePromise); // -1 +1
+    expect(session.state.backstage[0]?.defId).toBe('blue_empty_promise');
+
+    // 5. 拔掉电源：解放后台 1 张牌（先画大饼），抽 2 张
+    const unplug = createCardInstance(card('blue_unplug'));
+    session.state.hand = [unplug];
+    expect(session.playCard(unplug.uid).ok).toBe(true);
+    expect(session.state.hand).toHaveLength(2);
+    expect(session.state.discardPile.some((c) => c.defId === 'blue_empty_promise')).toBe(true);
+
+    // 6. 一键清场：消耗后台顶 2 张牌，抽 2 张
+    pushToBackstage(session.state.backstage, createCardInstance(card('starter_backstage_prep')), 'top', session.state.discardPile, 6);
+    pushToBackstage(session.state.backstage, createCardInstance(card('starter_backstage_prep')), 'top', session.state.discardPile, 6);
+    const clearField = createCardInstance(card('blue_clear_field'));
+    session.state.hand = [clearField];
+    expect(session.playCard(clearField.uid).ok).toBe(true);
+    expect(session.state.hand).toHaveLength(2);
+    expect(session.state.exhaustPile.filter((c) => c.defId === 'starter_backstage_prep')).toHaveLength(2);
+
+    // 7. 安可返场：消耗后台 2 张，投入后台作为常驻后台支援（独立倍率 ×1.6）
+    pushToBackstage(session.state.backstage, createCardInstance(card('token_blank_prep')), 'top', session.state.discardPile, 6);
+    pushToBackstage(session.state.backstage, createCardInstance(card('token_blank_prep')), 'top', session.state.discardPile, 6);
+    const encore = createCardInstance(card('yellow_encore_return'));
+    session.state.hand = [encore];
+    expect(session.playCard(encore.uid).ok).toBe(true);
+    expect(session.state.backstage[0]?.defId).toBe('yellow_encore_return');
+
+    const res = session.perform();
+    expect(res.teamIndepMultProduct).toBeCloseTo(1.6, 4);
+    // 后台支援在演奏后依然留驻后台
+    expect(session.state.backstage.some((c) => c.defId === 'yellow_encore_return')).toBe(true);
+  });
 });
