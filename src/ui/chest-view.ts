@@ -11,6 +11,7 @@ import {
 } from '../game/chest';
 import type { RunController } from '../game/run-state';
 import type { ChestPayload } from '../game/run-types';
+import { escapeHtml } from './tooltip';
 
 export interface ChestViewCallbacks {
   onOpenChest: () => void;
@@ -24,14 +25,6 @@ const RARITY_LABEL: Record<string, string> = {
   rare: '稀有遗物',
   boss: '首领遗物',
 };
-
-function escapeHtml(raw: string): string {
-  return raw
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
 
 export function renderChestView(
   mount: HTMLElement,

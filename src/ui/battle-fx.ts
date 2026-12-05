@@ -1,42 +1,33 @@
 /**
- * P2-3b 卡牌动效引擎（抽/弃飞行 · 炉石悬停打牌 · 后台插入/抽出 · 四维生效反馈）
+ * P2-3b 卡牌动效协调器（抽/弃飞行委派至 battle-fx-flights.ts · 四维生效反馈 · 演奏帧特效）
  */
 import type { BattleState, CardInstance } from '../game/battle-types';
-import { sound } from './audio';
 import type { SpeedMode } from './battle-hud';
 import {
-  clearFxLayer,
-  shouldShowcaseCenter,
-  spawnBackstageBadge,
-  spawnFlyingClone,
-  spawnPlayedCardShowcase,
-  spawnScoreOrbs,
-} from './card-flight';
-import { captureFourDimSnapshot, detectTriggeredVisualEvents, type FourDimSnapshot } from './four-dim-fx';
+  captureBattleUiSnapshot,
+  type CapturedUiSnapshot,
+  runInitialDrawFlight,
+  runPostMutationFlights,
+} from './battle-fx-flights';
+import { clearFxLayer, spawnScoreOrbs } from './card-flight';
+import { detectTriggeredVisualEvents } from './four-dim-fx';
 import { liveSynth } from './live-audio';
+import {
+  clearLiveFx,
+  clearLivePerformDock,
+  resolveCardHitAnchor,
+  spawnCardHitFx,
+  spawnJudgementStamp,
+  syncLiveEqDock,
+  syncStageLiveTracks,
+} from './live-fx';
 import { resolveBattleBgmPreset } from './live-presets';
-import { clearLiveFx, clearLivePerformDock, resolveCardHitAnchor, spawnCardHitFx, spawnJudgementStamp, syncLiveEqDock, syncStageLiveTracks } from './live-fx';
 import { resolveCardHitCue } from './live-rhythm';
 import { formatCompactNumber } from './num-format';
 import { getFxDuration, NumberTweenController, type TweenTargets } from './number-tween';
 import type { PerformFrame } from './perform-runner';
 
 export { extractMemberScoreMap, type TweenTargets } from './number-tween';
-
-interface CapturedUiSnapshot {
-  handRects: Map<string, DOMRect>;
-  handClones: Map<string, HTMLElement>;
-  bsRects: Map<string, DOMRect>;
-  bsClones: Map<string, HTMLElement>;
-  bsStacks: Map<string, number>;
-  memberRects: Map<string, DOMRect>;
-  drawRect: DOMRect | null;
-  discardRect: DOMRect | null;
-  exhaustRect: DOMRect | null;
-  playedCard: CardInstance | null;
-  targetSlot?: number;
-  fourDim: FourDimSnapshot;
-}
 
 export class BattleFxCoordinator {
   private readonly tweens = new NumberTweenController();
@@ -71,43 +62,7 @@ export class BattleFxCoordinator {
   }
 
   captureBefore(root: HTMLElement, state: BattleState, playedCard: CardInstance | null = null, targetSlot?: number): void {
-    const handRects = new Map<string, DOMRect>();
-    const handClones = new Map<string, HTMLElement>();
-    root.querySelectorAll<HTMLElement>('#hand-panel .play-card[data-card-uid]').forEach((el) => {
-      const uid = el.dataset.cardUid;
-      if (!uid) return;
-      handRects.set(uid, el.getBoundingClientRect());
-      const clone = el.cloneNode(true) as HTMLElement;
-      clone.classList.remove('is-selected', 'is-aiming', 'is-dragging-source', 'has-condition-glow');
-      handClones.set(uid, clone);
-    });
-
-    const bsRects = new Map<string, DOMRect>();
-    const bsClones = new Map<string, HTMLElement>();
-    const bsStacks = new Map<string, number>();
-    root.querySelectorAll<HTMLElement>('#backstage-panel .pocket-slot.is-filled[data-bs-uid]').forEach((el) => {
-      const uid = el.dataset.bsUid;
-      if (!uid) return;
-      bsRects.set(uid, el.getBoundingClientRect());
-      const cardEl = el.querySelector<HTMLElement>('.pocket-card');
-      if (cardEl) bsClones.set(uid, cardEl.cloneNode(true) as HTMLElement);
-    });
-    for (const c of state.backstage) bsStacks.set(c.uid, c.stacks);
-
-    const memberRects = new Map<string, DOMRect>();
-    root.querySelectorAll<HTMLElement>('#stage-members .member-col[data-member-id]').forEach((col) => {
-      const id = col.dataset.memberId;
-      const card = col.querySelector<HTMLElement>('.album-card');
-      if (id && card) memberRects.set(id, card.getBoundingClientRect());
-    });
-
-    this.pendingSnapshot = {
-      handRects, handClones, bsRects, bsClones, bsStacks, memberRects,
-      drawRect: root.querySelector<HTMLElement>('[data-pile="draw"]')?.getBoundingClientRect() ?? null,
-      discardRect: root.querySelector<HTMLElement>('[data-pile="discard"]')?.getBoundingClientRect() ?? null,
-      exhaustRect: root.querySelector<HTMLElement>('[data-pile="exhaust"]')?.getBoundingClientRect() ?? null,
-      playedCard, targetSlot, fourDim: captureFourDimSnapshot(state),
-    };
+    this.pendingSnapshot = captureBattleUiSnapshot(root, state, playedCard, targetSlot);
   }
 
   applyLiveTweens(root: HTMLElement, targets: TweenTargets, speed: SpeedMode): void {
@@ -115,20 +70,7 @@ export class BattleFxCoordinator {
   }
 
   playInitialDrawFlight(root: HTMLElement, state: BattleState, speed: SpeedMode): void {
-    const drawRect = root.querySelector<HTMLElement>('[data-pile="draw"]')?.getBoundingClientRect();
-    if (!drawRect) return;
-    const dur = getFxDuration(speed, 260);
-    const stepDelay = getFxDuration(speed, 45);
-    state.hand.forEach((card, i) => {
-      const destEl = root.querySelector<HTMLElement>(`#hand-panel [data-card-uid="${CSS.escape(card.uid)}"]`);
-      if (!destEl) return;
-      const clone = destEl.cloneNode(true) as HTMLElement;
-      destEl.style.opacity = '0';
-      spawnFlyingClone(clone, drawRect, destEl.getBoundingClientRect(), dur, i * stepDelay, {
-        endScale: 1, endOpacity: 1,
-        onFinish: () => { destEl.style.opacity = ''; destEl.classList.add('fx-card-landed'); },
-      });
-    });
+    runInitialDrawFlight(root, state, speed);
   }
 
   playPostMutationFx(
@@ -141,121 +83,16 @@ export class BattleFxCoordinator {
     this.pendingSnapshot = null;
     if (!snap) return;
 
-    const drawRect = root.querySelector<HTMLElement>('[data-pile="draw"]')?.getBoundingClientRect() ?? snap.drawRect;
-    const discardBtn = root.querySelector<HTMLElement>('[data-pile="discard"]');
-    const exhaustBtn = root.querySelector<HTMLElement>('[data-pile="exhaust"]');
-    const discardRect = discardBtn?.getBoundingClientRect() ?? snap.discardRect;
-    const exhaustRect = exhaustBtn?.getBoundingClientRect() ?? snap.exhaustRect;
-    const nextHandIds = new Set(state.hand.map((c) => c.uid));
-    const nextBsIds = new Set(state.backstage.map((c) => c.uid));
-    const nextExhaustIds = new Set(state.exhaustPile.map((c) => c.uid));
-
-    const bouncePile = (btn: HTMLElement | null) => {
-      if (!btn) return;
-      btn.classList.remove('fx-pile-bounce');
-      void btn.offsetWidth;
-      btn.classList.add('fx-pile-bounce');
-    };
+    const { nextBsIds } = runPostMutationFlights(
+      root,
+      state,
+      snap,
+      speed,
+      () => this.pulseStageShake(root),
+      skipBackstageLeaveUids,
+    );
 
     const played = snap.playedCard;
-    if (played) {
-      const fromRect = snap.handRects.get(played.uid);
-      const clone = snap.handClones.get(played.uid);
-      const targetRect = snap.targetSlot !== undefined
-        ? root.querySelector<HTMLElement>(`#stage-members .member-col[data-slot="${snap.targetSlot}"] .album-card`)?.getBoundingClientRect()
-        : undefined;
-      if (fromRect && clone) {
-        const inBs = nextBsIds.has(played.uid);
-        const destKind: 'backstage' | 'discard' | 'exhaust' = inBs ? 'backstage' : nextExhaustIds.has(played.uid) ? 'exhaust' : 'discard';
-        const bsEl = inBs ? root.querySelector<HTMLElement>(`[data-bs-uid="${CSS.escape(played.uid)}"]`) : null;
-        const destRect = bsEl?.getBoundingClientRect() ?? (destKind === 'exhaust' ? exhaustRect : discardRect);
-        const useShowcase = shouldShowcaseCenter(played, snap.targetSlot);
-        if (useShowcase && destRect) {
-          spawnPlayedCardShowcase(clone, fromRect, destRect, getFxDuration(speed, 620), destKind, () => {
-            if (destKind === 'discard') bouncePile(discardBtn);
-            else if (destKind === 'exhaust') bouncePile(exhaustBtn);
-          });
-        } else if (targetRect) {
-          spawnFlyingClone(clone, fromRect, targetRect, getFxDuration(speed, 320), 0, {
-            endScale: 0.55, endOpacity: 0.1, rotateDeg: 4,
-            onFinish: () => bouncePile(destKind === 'exhaust' ? exhaustBtn : discardBtn),
-          });
-        }
-      }
-      if (snap.targetSlot !== undefined) {
-        const targetCol = root.querySelector<HTMLElement>(`#stage-members .member-col[data-slot="${snap.targetSlot}"] .album-card`);
-        if (targetCol) {
-          targetCol.classList.remove('fx-target-hit');
-          void targetCol.offsetWidth;
-          targetCol.classList.add('fx-target-hit');
-        }
-        if (shouldShowcaseCenter(played, snap.targetSlot)) this.pulseStageShake(root);
-      }
-    }
-
-    let drawIdx = 0;
-    const drawDur = getFxDuration(speed, 260);
-    const drawStagger = getFxDuration(speed, 40);
-    for (const card of state.hand) {
-      if (snap.handRects.has(card.uid)) continue;
-      const destEl = root.querySelector<HTMLElement>(`#hand-panel [data-card-uid="${CSS.escape(card.uid)}"]`);
-      if (!destEl) continue;
-      const fromRect = snap.bsRects.get(card.uid) ?? (card.defId === 'token_matcha_parfait' ? snap.memberRects.get('member_rana') : undefined) ?? drawRect;
-      if (!fromRect) continue;
-      const clone = destEl.cloneNode(true) as HTMLElement;
-      destEl.style.opacity = '0';
-      spawnFlyingClone(clone, fromRect, destEl.getBoundingClientRect(), drawDur, drawIdx * drawStagger, {
-        endScale: 1, endOpacity: 1,
-        onFinish: () => { destEl.style.opacity = ''; destEl.classList.add('fx-card-landed'); },
-      });
-      drawIdx += 1;
-    }
-
-    const discardDur = getFxDuration(speed, 250);
-    for (const [uid, fromRect] of snap.handRects) {
-      if (uid === played?.uid || nextHandIds.has(uid)) continue;
-      const clone = snap.handClones.get(uid);
-      if (!clone) continue;
-      const inBs = nextBsIds.has(uid);
-      const bsDest = inBs ? root.querySelector<HTMLElement>(`[data-bs-uid="${CSS.escape(uid)}"]`)?.getBoundingClientRect() : null;
-      const destRect = bsDest ?? (nextExhaustIds.has(uid) ? exhaustRect : discardRect);
-      if (!destRect) continue;
-      spawnFlyingClone(clone, fromRect, destRect, discardDur, 0, {
-        endScale: inBs ? 0.55 : 0.28, endOpacity: 0.15, rotateDeg: inBs ? -4 : 12,
-        onFinish: () => { if (!inBs) bouncePile(nextExhaustIds.has(uid) ? exhaustBtn : discardBtn); },
-      });
-    }
-
-    let bsEntered = false;
-    for (const card of state.backstage) {
-      const prevStacks = snap.bsStacks.get(card.uid);
-      if (prevStacks === undefined || card.stacks > prevStacks) {
-        bsEntered = true;
-        const slotEl = root.querySelector<HTMLElement>(`#backstage-panel .pocket-slot[data-bs-uid="${CSS.escape(card.uid)}"]`);
-        slotEl?.classList.add('is-bs-entering');
-        spawnBackstageBadge(slotEl, prevStacks === undefined ? '▲ 入后台' : `+${card.stacks - prevStacks}层`, 'enter');
-      }
-    }
-    if (bsEntered) sound.playBackstageMove(true);
-
-    let bsLeft = false;
-    for (const [uid, fromRect] of snap.bsRects) {
-      if (nextBsIds.has(uid) || nextHandIds.has(uid) || skipBackstageLeaveUids?.has(uid)) continue;
-      bsLeft = true;
-      const clone = snap.bsClones.get(uid);
-      const destRect = nextExhaustIds.has(uid) ? exhaustRect : discardRect;
-      if (!clone || !destRect) continue;
-      clone.classList.add('fx-bs-leave-clone');
-      spawnFlyingClone(clone, fromRect, destRect, getFxDuration(speed, 410), 0, {
-        endScale: 0.65, endOpacity: 0, rotateDeg: -10,
-        onFinish: () => bouncePile(nextExhaustIds.has(uid) ? exhaustBtn : discardBtn),
-      });
-    }
-    if (bsLeft) {
-      sound.playBackstageMove(false);
-      spawnBackstageBadge(root.querySelector<HTMLElement>('#backstage-panel .rack-head'), '▼ 离场', 'leave');
-    }
-
     const events = detectTriggeredVisualEvents(snap.fourDim, state, played);
     if (played) {
       const cue = resolveCardHitCue(played, { multed: events.memberDeltas.some((d) => d.multed) });
@@ -268,7 +105,9 @@ export class BattleFxCoordinator {
       liveSynth.playCardHitCue(cue);
     }
     for (const deltaInfo of events.memberDeltas) {
-      const card = root.querySelector<HTMLElement>(`#stage-members .member-col[data-member-id="${CSS.escape(deltaInfo.defId)}"] .album-card`);
+      const card = root.querySelector<HTMLElement>(
+        `#stage-members .member-col[data-member-id="${CSS.escape(deltaInfo.defId)}"] .album-card`,
+      );
       if (card) {
         card.classList.add('is-member-activated');
         const pop = document.createElement('div');
@@ -279,7 +118,9 @@ export class BattleFxCoordinator {
     }
     for (const id of events.triggeredMemberIds) {
       if (!events.memberDeltas.some((d) => d.defId === id)) {
-        root.querySelector<HTMLElement>(`#stage-members .member-col[data-member-id="${CSS.escape(id)}"] .album-card`)?.classList.add('is-member-activated');
+        root
+          .querySelector<HTMLElement>(`#stage-members .member-col[data-member-id="${CSS.escape(id)}"] .album-card`)
+          ?.classList.add('is-member-activated');
       }
     }
     for (const relicId of events.triggeredRelicIds) this.pulseRelic(root, relicId);

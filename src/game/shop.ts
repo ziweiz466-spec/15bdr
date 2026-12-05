@@ -6,9 +6,9 @@
  */
 import { ACT1_RELICS, CARD_BY_ID, PHASE1_CARDS, RELIC_BY_ID } from '../content/catalog';
 import type { CardDef, RelicDef } from '../content/types';
-import type { SeededRngStream } from '../core/rng';
 import { rollRelicFromPool } from './relics';
 import { getGeneralRewardPool } from './reward';
+import { pickWeightedUniqueCard } from './reward-pool';
 import { recordHistoryNote, syncHistorySnapshot } from './run-history';
 import type { RunController } from './run-state';
 import type { RunState, ShopCardOffer, ShopPayload, ShopRelicOffer } from './run-types';
@@ -46,41 +46,6 @@ export function getActiveShop(state: RunState): ShopPayload | null {
   return state.currentRoom?.shop ?? null;
 }
 
-function pickWeightedShopCard(
-  pool: readonly CardDef[],
-  usedIds: ReadonlySet<string>,
-  rng: SeededRngStream,
-): CardDef | null {
-  const available = pool.filter((card) => !usedIds.has(card.id));
-  if (available.length === 0) return null;
-
-  const buckets: Record<'common' | 'uncommon' | 'rare', CardDef[]> = {
-    common: [],
-    uncommon: [],
-    rare: [],
-  };
-  for (const card of available) {
-    if (card.rarity === 'common' || card.rarity === 'uncommon' || card.rarity === 'rare') {
-      buckets[card.rarity].push(card);
-    }
-  }
-
-  const active = (['common', 'uncommon', 'rare'] as const).filter((r) => buckets[r].length > 0);
-  if (active.length === 0) return rng.pick(available);
-
-  const totalWeight = active.reduce((sum, r) => sum + SHOP_CARD_WEIGHTS[r], 0);
-  let roll = rng.next() * totalWeight;
-  let chosen: 'common' | 'uncommon' | 'rare' = active[active.length - 1]!;
-  for (const r of active) {
-    roll -= SHOP_CARD_WEIGHTS[r];
-    if (roll <= 0) {
-      chosen = r;
-      break;
-    }
-  }
-  return rng.pick(buckets[chosen]);
-}
-
 function resolveCardPrice(card: CardDef): number {
   if (card.rarity === 'rare') return SHOP_CARD_PRICES.rare;
   if (card.rarity === 'uncommon') return SHOP_CARD_PRICES.uncommon;
@@ -109,7 +74,7 @@ export function ensureShopRoom(
   const cards: ShopCardOffer[] = [];
 
   for (let i = 0; i < SHOP_CARD_OFFER_COUNT; i += 1) {
-    const picked = pickWeightedShopCard(generalPool, usedCardIds, rng);
+    const picked = pickWeightedUniqueCard(generalPool, usedCardIds, SHOP_CARD_WEIGHTS, rng);
     if (!picked) break;
     usedCardIds.add(picked.id);
     cards.push({

@@ -6,6 +6,7 @@
  *   SFX → sfxBus ────────────────────────────────────────┘
  */
 import { AMBIENT_BACKING_GAIN, SIDECHAIN_DUCK_AMOUNT } from './live-presets';
+import { loadUserPrefs, saveUserPrefs } from './user-prefs';
 
 export interface MasterBusDiagnostics {
   hasMasterBus: boolean;
@@ -24,7 +25,7 @@ class MasterAudioBus {
   private masterOut: GainNode | null = null;
   private unlockBound = false;
 
-  private _muted = false;
+  private _muted = loadUserPrefs().muted;
   private currentBgmLevel = AMBIENT_BACKING_GAIN;
   private lastDuckGain = 1.0;
   private readonly muteListeners = new Set<(muted: boolean) => void>();
@@ -35,6 +36,7 @@ class MasterAudioBus {
 
   set muted(val: boolean) {
     this._muted = val;
+    saveUserPrefs({ muted: val });
     if (this.masterOut && this.ctx) {
       const now = this.ctx.currentTime;
       this.masterOut.gain.cancelScheduledValues(now);

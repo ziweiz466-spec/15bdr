@@ -5,6 +5,7 @@
 import { CARD_BY_ID, MEMBER_BY_ID } from '../content/catalog';
 import type { CardDef, MemberDef } from '../content/types';
 import type { RunMemberState, RunState } from '../game/run-types';
+import { escapeHtml } from './tooltip';
 
 export const BAND_BUDGET_LIMIT = 15;
 
@@ -25,14 +26,6 @@ export interface DepartViewCallbacks {
   onConfirmDepart: () => void;
   onPreviewDeck: () => void;
   onSwapSlots: (indexA: number, indexB: number) => void;
-}
-
-function escapeHtml(raw: string): string {
-  return raw
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
 }
 
 /** 按 1–5 号位顺序汇总出发阵容、总预算与基础能力总分 */
@@ -138,7 +131,7 @@ export function renderDepartView(
           <div>
             <div class="depart-eyebrow">ACT ${state.act} · DEPARTURE BRIEFING</div>
             <h2 class="depart-title">出发整备 · MyGO!!!!! 巡演启程</h2>
-            <p class="depart-subtitle">全员以 LV0 登台提供基础分，开局自带通用 9 张初始卡组与 1 点排练点。</p>
+            <p class="depart-subtitle">全员以 LV0 登台提供基础分，开局自带通用 ${state.deck.length} 张初始卡组与 ${state.rehearsalPoints} 点排练点。</p>
           </div>
 
           <div class="depart-budget-box" data-testid="depart-budget">
@@ -168,7 +161,11 @@ export function renderDepartView(
               <span class="ai-manager-badge">Phase 2 固定乐队模式 · Phase 3 开放自由选人</span>
             </div>
             <p class="ai-manager-quote">
-              “这支 MyGO!!!!! 五人组只花了 14 块预算，性价比刚刚好！开局手里有 1 点排练点，建议先打完第 1 层热身演出，再根据路线图里的第 10 层 Boss 决定把谁先升到 LV1 解锁专属初始卡。出发前也可以直接点击下方角色卡微调 1–5 号位站位。”
+              “${
+                remainingBudget === 0
+                  ? `这支 MyGO!!!!! 五人组刚好花满 ${summary.totalCost} 块预算，性价比拉满！`
+                  : `这支 MyGO!!!!! 五人组花了 ${summary.totalCost} 块预算（结余 ${remainingBudget} 块），性价比刚刚好！`
+              }开局手里有 ${state.rehearsalPoints} 点排练点，建议先打完第 1 层热身演出，再根据路线图里的第 10 层 Boss 决定把谁先升到 LV1 解锁专属初始卡。出发前也可以直接点击下方角色卡微调 1–5 号位站位。”
             </p>
             <div class="ai-manager-footer">
               <button type="button" class="shell-btn shell-btn-ghost depart-placeholder-btn" disabled title="Phase 3 扩充至 4 支乐队后开放分段明选与一键随机组队">

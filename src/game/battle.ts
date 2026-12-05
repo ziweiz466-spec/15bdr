@@ -1,7 +1,6 @@
 /**
  * V4.5 战斗核心状态机（纯逻辑，严禁依赖 DOM / 浏览器 API / Math.random）
  */
-import { CARD_BY_ID } from '../content/catalog';
 import type { CardDef, EnemyDef, MemberDef } from '../content/types';
 import type { ReplayRecorder } from '../core/replay';
 import type { MultiStreamRng } from '../core/rng';
@@ -16,40 +15,31 @@ import {
 } from './battle-interactive';
 import {
   buildCardEffectContext,
+  createInitialBattleState,
   createInteractiveHooks,
   createMemberPassiveHooks,
   executeCardPlayEffects,
   getCardPlayCountWeight,
   MAX_FREE_PLAY_DEPTH,
   resolveAutoTargetForFreePlay,
+  runEndTurnCleanup,
 } from './battle-play';
-import {
-  type BattleState,
-  type CardInstance,
-  type CardPlayTarget,
-  createEmptyBattleCounters,
-  createEmptyTurnCounters,
-  type MemberSlot,
-  type PerformResult,
-} from './battle-types';
+import type { BattleState, CardInstance, CardPlayTarget, PerformResult } from './battle-types';
 import { payCardCosts, validateCardPlayable } from './card-costs';
 import { MOMENTUM_STATUS_ID } from './card-effects';
-import { getBackstageCapacity } from './enemy-traits';
 import {
   type MemberPassiveHooks,
   onMemberPassivesCardPlayed,
-  onMemberPassivesTurnEnd,
   onMemberPassivesTurnStart,
 } from './member-passives';
 import {
   applyRelicsBattleStart,
   applyRelicsTurnStart,
-  getRelicBackstageCapacityBonus,
   getRelicRemainingTurnGoldBonus,
   onRelicsCardPlayed,
 } from './relics';
-import { evaluatePerformance, type PerformHooks } from './scoring';
 import type { RunCardInstance } from './run-types';
+import { evaluatePerformance, type PerformHooks } from './scoring';
 
 export { createCardInstance, createCardInstanceFromRun, MOMENTUM_STATUS_ID };
 export const DEFAULT_HAND_SIZE = 5;
@@ -79,50 +69,7 @@ export class BattleSession {
     this.rng = params.rng;
     this.replay = params.replay;
     this.handSize = params.handSize ?? DEFAULT_HAND_SIZE;
-
-    const relicIds = [...(params.relicIds ?? [])];
-    const memberSlots: MemberSlot[] = params.members.map((m, idx) => ({
-      slotIndex: idx,
-      defId: m.id,
-      name: m.name,
-      baseScore: m.baseScore,
-      permBonus: 0,
-      tempBonus: 0,
-      level: params.memberLevels?.[idx] ?? 0,
-      locked: false,
-    }));
-
-    const instances: CardInstance[] = params.runDeck
-      ? params.runDeck
-          .map((rc) => {
-            const def = CARD_BY_ID.get(rc.defId);
-            return def ? createCardInstanceFromRun(rc, def) : null;
-          })
-          .filter((c): c is CardInstance => Boolean(c))
-      : (params.deck ?? []).map((def) => createCardInstance(def));
-    const shuffled = this.rng.stream('draw').shuffle(instances);
-
-    this.state = {
-      turn: 1,
-      maxTurns: params.enemy.maxTurns,
-      phase: 'setup',
-      enemy: params.enemy,
-      relicIds,
-      backstageCapacity: getBackstageCapacity(params.enemy) + getRelicBackstageCapacityBonus(relicIds),
-      targetScore: params.enemy.targetScore,
-      totalScore: 0,
-      remainingTurnGold: 0,
-      members: memberSlots,
-      drawPile: shuffled,
-      hand: [],
-      discardPile: [],
-      exhaustPile: [],
-      backstage: [],
-      teamBaseMult: 1.0,
-      teamIndepMults: [],
-      turnCounters: createEmptyTurnCounters(),
-      battleCounters: createEmptyBattleCounters(),
-    };
+    this.state = createInitialBattleState(params);
 
     this.drawCards(this.handSize);
     const hooks = this.interactiveHooks();
@@ -311,7 +258,7 @@ export class BattleSession {
       return result;
     }
 
-    this.endTurnCleanup();
+    runEndTurnCleanup(this.state, this.memberPassiveHooks());
     if (this.state.turn >= this.state.maxTurns) {
       this.state.phase = 'defeat';
       return result;
@@ -323,22 +270,5 @@ export class BattleSession {
     applyRelicsTurnStart(this.state);
     onMemberPassivesTurnStart(this.state, this.memberPassiveHooks());
     return result;
-  }
-
-  private endTurnCleanup(): void {
-    onMemberPassivesTurnEnd(this.state, this.memberPassiveHooks());
-    const retained: CardInstance[] = [];
-    for (const c of this.state.hand) {
-      if (c.retain) retained.push(c);
-      else this.state.discardPile.push(c);
-    }
-    this.state.hand = retained;
-    for (const m of this.state.members) {
-      m.tempBonus = 0;
-      m.locked = false;
-    }
-    this.state.teamBaseMult = 1.0;
-    this.state.teamIndepMults = [];
-    this.state.turnCounters = createEmptyTurnCounters();
   }
 }

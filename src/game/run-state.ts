@@ -266,6 +266,23 @@ export class RunController {
     }
   }
 
+  /** 按战斗结束时的 1–5 号位顺序同步全局阵容站位（仅当输入是当前阵容的合法全排列时生效） */
+  syncMemberOrder(orderedDefIds: readonly string[]): boolean {
+    if (orderedDefIds.length !== this.state.members.length) return false;
+    const byId = new Map(this.state.members.map((m) => [m.defId, m]));
+    const seen = new Set<string>();
+    for (const defId of orderedDefIds) {
+      if (!byId.has(defId) || seen.has(defId)) return false;
+      seen.add(defId);
+    }
+    orderedDefIds.forEach((defId, idx) => {
+      const m = byId.get(defId);
+      if (m) m.slotIndex = idx;
+    });
+    this.state.members.sort((a, b) => a.slotIndex - b.slotIndex);
+    return true;
+  }
+
   /** 结束或放弃当前演出，清除可继续存档 */
   clearSavedRun(): void {
     clearRoomSnapshots(this.storage);

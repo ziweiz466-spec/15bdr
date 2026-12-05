@@ -3,7 +3,6 @@
  * P2-1a 负责打通主界面、RunState 状态机与房间级自动存档/SL；
  * 后续 P2-1b ~ P2-1h 将依次把各阶段占位卡替换为地图/出发/奖励/排练室/商店/事件/结算视图。
  */
-import { MEMBER_BY_ID } from '../content/catalog';
 import { clearRoomSnapshots, type StorageAdapter } from '../core/save';
 import { getActiveReward } from '../game/reward';
 import { inspectSavedRun, RUN_PHASE_LABELS, RunController } from '../game/run-state';
@@ -22,6 +21,7 @@ import { bindRunHudEvents, openDeckViewerModal, renderRunHudHtml } from './run-h
 import { mountShopRoom } from './shop-view';
 import { renderSummaryView } from './summary-view';
 import { renderTitleScreen } from './title-screen';
+import { escapeHtml } from './tooltip';
 
 type AppScreen = 'title' | 'run' | 'sandbox';
 
@@ -29,14 +29,6 @@ export interface AppBootOptions {
   seed?: string;
   devMode: boolean;
   startSandbox?: boolean;
-}
-
-function escapeHtml(raw: string): string {
-  return raw
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
 }
 
 export class AppShell {
@@ -48,6 +40,8 @@ export class AppShell {
   private run: RunController | null = null;
   private recoveredNotice = false;
   private toastMsg: string | null = null;
+  private noticeFadeTimer: number | null = null;
+  private noticeClearTimer: number | null = null;
 
   constructor(root: HTMLElement, storage: StorageAdapter, options: AppBootOptions) {
     this.root = root;
@@ -109,7 +103,28 @@ export class AppShell {
     }
   }
 
+  private clearNoticeTimers(): void {
+    if (this.noticeFadeTimer !== null) window.clearTimeout(this.noticeFadeTimer);
+    if (this.noticeClearTimer !== null) window.clearTimeout(this.noticeClearTimer);
+    this.noticeFadeTimer = null;
+    this.noticeClearTimer = null;
+  }
+
+  private scheduleRunNoticeAutoDismiss(): void {
+    this.clearNoticeTimers();
+    const noticeEl = this.toastMsg ? this.root.querySelector<HTMLElement>('.run-shell .shell-notice') : null;
+    if (!noticeEl) return;
+    this.noticeFadeTimer = window.setTimeout(() => { if (noticeEl.isConnected) noticeEl.classList.add('is-leaving'); }, 2800);
+    this.noticeClearTimer = window.setTimeout(() => {
+      if (noticeEl.isConnected) noticeEl.remove();
+      this.toastMsg = null;
+      this.noticeFadeTimer = null;
+      this.noticeClearTimer = null;
+    }, 3050);
+  }
+
   private render(): void {
+    this.clearNoticeTimers();
     if (this.screen === 'sandbox') return;
     if (this.screen === 'title') {
       this.renderTitleScreen();
@@ -141,7 +156,10 @@ export class AppShell {
   }
 
   private renderRunBody(s: RunController['state']): string {
-    const notices = `
+    const notices =
+      s.phase === 'battle'
+        ? ''
+        : `
       ${this.toastMsg ? `<div class="shell-notice">${escapeHtml(this.toastMsg)}</div>` : ''}
       ${this.recoveredNotice ? '<div class="resume-warn">已通过防坏档备份槽恢复本次演出进度。</div>' : ''}
     `;
@@ -165,19 +183,11 @@ export class AppShell {
       return `<main class="${roomMeta.cls}">${notices}<div id="${roomMeta.mountId}"></div></main>`;
     }
 
-    const memberHtml = s.members
-      .map((m) => {
-        const def = MEMBER_BY_ID.get(m.defId);
-        return `<div class="run-member-chip"><span>${m.slotIndex + 1}号位</span><strong>${escapeHtml(def?.name ?? m.defId)}</strong><em>LV${m.level}</em></div>`;
-      })
-      .join('');
-
     return `
       <main class="run-stage-card">
         ${notices}
         <h2>${RUN_PHASE_LABELS[s.phase]}${s.currentRoom?.nodeKind ? ` · ${NODE_KIND_META[s.currentRoom.nodeKind].label}` : ''}</h2>
         <p class="run-desc">房间状态初始化中…</p>
-        <div class="run-members-row">${memberHtml}</div>
       </main>
     `;
   }
@@ -217,7 +227,10 @@ export class AppShell {
         },
       });
     };
-    if (!isBattle) bindHud();
+    if (!isBattle) {
+      bindHud();
+      this.scheduleRunNoticeAutoDismiss();
+    }
 
     const refreshHudOnly = () => {
       const slot = this.root.querySelector<HTMLElement>('#run-hud-slot');
@@ -271,7 +284,13 @@ export class AppShell {
     if (s.phase === 'battle') {
       const mount = this.root.querySelector<HTMLElement>('#run-battle-mount');
       if (mount) {
+        const battleNotice = this.recoveredNotice
+          ? '已通过防坏档备份槽恢复本场战斗进度'
+          : (this.toastMsg ?? undefined);
+        this.toastMsg = null;
+        this.recoveredNotice = false;
         mountRunBattleRoom(mount, run, onRoomChange, refreshHudOnly, {
+          initialToast: battleNotice,
           onOpenDeck: () => openDeckViewerModal(this.root, s.deck),
           onOpenMap: () => {
             if (s.map) openMapViewerModal(this.root, s.map);
@@ -285,29 +304,17 @@ export class AppShell {
       }
       return;
     }
-    if (s.phase === 'reward' && getActiveReward(s)) {
-      const mount = this.root.querySelector<HTMLElement>('#reward-view-mount');
-      if (mount) mountRewardRoom(mount, run, onRoomChange);
-      return;
-    }
-    if (s.phase === 'chest') {
-      const mount = this.root.querySelector<HTMLElement>('#chest-view-mount');
-      if (mount) mountChestRoom(mount, run, onRoomChange);
-      return;
-    }
-    if (s.phase === 'rehearsal') {
-      const mount = this.root.querySelector<HTMLElement>('#rehearsal-view-mount');
-      if (mount) mountRehearsalRoom(mount, run, onRoomChange);
-      return;
-    }
-    if (s.phase === 'shop') {
-      const mount = this.root.querySelector<HTMLElement>('#shop-view-mount');
-      if (mount) mountShopRoom(mount, run, onRoomChange);
-      return;
-    }
-    if (s.phase === 'event') {
-      const mount = this.root.querySelector<HTMLElement>('#event-view-mount');
-      if (mount) mountEventRoom(mount, run, onRoomChange);
+    const roomMounts: Partial<Record<RunPhase, { mount: (el: HTMLElement) => void; id: string }>> = {
+      reward: getActiveReward(s) ? { id: '#reward-view-mount', mount: (el) => mountRewardRoom(el, run, onRoomChange) } : undefined,
+      chest: { id: '#chest-view-mount', mount: (el) => mountChestRoom(el, run, onRoomChange) },
+      rehearsal: { id: '#rehearsal-view-mount', mount: (el) => mountRehearsalRoom(el, run, onRoomChange) },
+      shop: { id: '#shop-view-mount', mount: (el) => mountShopRoom(el, run, onRoomChange) },
+      event: { id: '#event-view-mount', mount: (el) => mountEventRoom(el, run, onRoomChange) },
+    };
+    const simpleRoom = roomMounts[s.phase];
+    if (simpleRoom) {
+      const mount = this.root.querySelector<HTMLElement>(simpleRoom.id);
+      if (mount) simpleRoom.mount(mount);
       return;
     }
     if (s.phase === 'summary') {

@@ -22,6 +22,7 @@ import {
   toReadonlyCardInstance,
 } from './card-renderer';
 import { NODE_KIND_META } from './map-view';
+import { escapeHtml } from './tooltip';
 
 export interface RewardViewCallbacks {
   onClaimGold: () => void;
@@ -30,14 +31,6 @@ export interface RewardViewCallbacks {
   onPickCard: (cardId: string) => void;
   onSkipCard: () => void;
   onContinue: () => void;
-}
-
-function escapeHtml(raw: string): string {
-  return raw
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
 }
 
 function formatSlotBadge(opt: RewardCardOption): { label: string; badgeClass: string; tip: string } {

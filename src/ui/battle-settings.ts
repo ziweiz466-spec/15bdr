@@ -6,7 +6,7 @@ import { BattleSession } from '../game/battle';
 import type { BattleState, CardInstance } from '../game/battle-types';
 import type { GameEngine } from '../game/engine';
 import { sound } from './audio';
-import { type DeckPreset, type SpeedMode } from './battle-hud';
+import { buildPresetDeck, type DeckPreset, type SpeedMode } from './battle-hud';
 import { type PileViewKind, renderBattleOverlay } from './choice-overlay';
 import { renderDevPanel } from './dev-panel';
 import type { BattleRunConfig } from './run-battle-bridge';
@@ -48,6 +48,10 @@ export function openBattleSettingsModal(host: HTMLElement, opts: SettingsModalOp
         })</option>`,
     ).join('');
 
+    const showcaseCount = buildPresetDeck('showcase').deck.length;
+    const starterCount = buildPresetDeck('starter_lv1').deck.length;
+    const lv3Count = buildPresetDeck('lv3_high').deck.length;
+
     const sandboxBlock = opts.runMode
       ? ''
       : `
@@ -58,9 +62,9 @@ export function openBattleSettingsModal(host: HTMLElement, opts: SettingsModalOp
         <div class="sm-row">
           <span>测试卡组</span>
           <select class="sm-select" id="sm-preset-picker">
-            <option value="showcase" ${opts.preset === 'showcase' ? 'selected' : ''}>切片体验 (LV1·26张)</option>
-            <option value="starter_lv1" ${opts.preset === 'starter_lv1' ? 'selected' : ''}>标准开局 (LV1·14张)</option>
-            <option value="lv3_high" ${opts.preset === 'lv3_high' ? 'selected' : ''}>LV3 高燃测试 (26张)</option>
+            <option value="showcase" ${opts.preset === 'showcase' ? 'selected' : ''}>切片体验 (LV1·${showcaseCount}张)</option>
+            <option value="starter_lv1" ${opts.preset === 'starter_lv1' ? 'selected' : ''}>标准开局 (LV1·${starterCount}张)</option>
+            <option value="lv3_high" ${opts.preset === 'lv3_high' ? 'selected' : ''}>LV3 高燃测试 (${lv3Count}张)</option>
           </select>
         </div>
         <div class="sm-row">
@@ -284,14 +288,23 @@ export function syncBattleOverlayModal(
     },
     onRestart: () => {
       if (opts.runConfig && state.phase === 'defeat') {
-        opts.runConfig.onBattleLose(state.turn, state.totalScore);
+        opts.runConfig.onBattleLose(
+          state.turn,
+          state.totalScore,
+          state.members.map((m) => m.defId),
+        );
         return;
       }
       opts.onRestartBattle(opts.enemyId, opts.preset);
     },
     onNextEnemy: () => {
       if (opts.runConfig && state.phase === 'victory') {
-        opts.runConfig.onBattleWin(state.turn, state.maxTurns, state.totalScore);
+        opts.runConfig.onBattleWin(
+          state.turn,
+          state.maxTurns,
+          state.totalScore,
+          state.members.map((m) => m.defId),
+        );
         return;
       }
       const idx = PHASE1_ENEMIES.findIndex((e) => e.id === opts.enemyId);

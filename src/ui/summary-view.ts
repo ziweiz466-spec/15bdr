@@ -9,6 +9,7 @@ import {
   type SummaryHistoryRow,
 } from '../game/summary';
 import type { RunState } from '../game/run-types';
+import { escapeHtml } from './tooltip';
 
 export interface SummaryViewCallbacks {
   onViewDeck: () => void;
@@ -17,14 +18,6 @@ export interface SummaryViewCallbacks {
 }
 
 type HistoryFilter = 'all' | SummaryHistoryCategory;
-
-function escapeHtml(raw: string): string {
-  return raw
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
 
 function renderHistoryItemsHtml(rows: readonly SummaryHistoryRow[], filter: HistoryFilter): string {
   const filtered = filter === 'all' ? rows : rows.filter((r) => r.category === filter);

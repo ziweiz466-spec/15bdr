@@ -21,8 +21,9 @@ export interface BattleRunConfig {
   deck: readonly CardDef[];
   runDeck: readonly RunCardInstance[];
   onRunStateUpdated: () => void;
-  onBattleWin: (turnsUsed: number, maxTurns: number, scoreEarned: number) => void;
-  onBattleLose: (turnsUsed: number, scoreEarned: number) => void;
+  onBattleWin: (turnsUsed: number, maxTurns: number, scoreEarned: number, memberOrder?: readonly string[]) => void;
+  onBattleLose: (turnsUsed: number, scoreEarned: number, memberOrder?: readonly string[]) => void;
+  initialToast?: string;
   onOpenDeck?: () => void;
   onOpenMap?: () => void;
   onReturnTitle?: () => void;
@@ -34,6 +35,7 @@ export function mountRunBattleRoom(
   onRoomChange: (msg: string, clearRecovered?: boolean) => void,
   onRunStateUpdated: () => void,
   uiCallbacks?: {
+    initialToast?: string;
     onOpenDeck?: () => void;
     onOpenMap?: () => void;
     onReturnTitle?: () => void;
@@ -63,11 +65,14 @@ export function mountRunBattleRoom(
     deck,
     runDeck: s.deck,
     onRunStateUpdated,
-    onBattleWin: (turnsUsed, maxTurns, scoreEarned) => {
+    initialToast: uiCallbacks?.initialToast,
+    onBattleWin: (turnsUsed, maxTurns, scoreEarned, memberOrder) => {
+      if (memberOrder) run.syncMemberOrder(memberOrder);
       const reward = enterBattleReward(run, { turnsUsed, maxTurns, scoreEarned });
       onRoomChange(`演出胜利！用时 ${reward.turnsUsed} 回合，生成 +${reward.totalGold} 金币与三选一奖励`, true);
     },
-    onBattleLose: (turnsUsed, scoreEarned) => {
+    onBattleLose: (turnsUsed, scoreEarned, memberOrder) => {
+      if (memberOrder) run.syncMemberOrder(memberOrder);
       enterDefeatSummary(run, { turnsUsed, scoreEarned });
       onRoomChange('演出遗憾退场，已进入战绩结算', true);
     },

@@ -3,25 +3,107 @@
  * 从 battle.ts 拆分，严守单文件 350 行红线，严禁依赖 DOM 或浏览器 API。
  */
 import { CARD_BY_ID } from '../content/catalog';
-import type { CardColor } from '../content/types';
+import type { CardColor, CardDef, EnemyDef, MemberDef } from '../content/types';
 import type { MultiStreamRng } from '../core/rng';
 import { pushToBackstage } from './backstage';
-import { createCardInstance, type InteractiveHooks } from './battle-interactive';
-import type { BattleState, CardInstance, CardPlayTarget } from './battle-types';
+import { createCardInstance, createCardInstanceFromRun, type InteractiveHooks } from './battle-interactive';
+import {
+  type BattleState,
+  type CardInstance,
+  type CardPlayTarget,
+  createEmptyBattleCounters,
+  createEmptyTurnCounters,
+  type MemberSlot,
+} from './battle-types';
 import { applyCardPlayEffect, type EffectContext } from './card-effects';
-import { canTargetMemberSlot } from './enemy-traits';
+import { canTargetMemberSlot, getBackstageCapacity } from './enemy-traits';
 import {
   type MemberPassiveHooks,
   onMemberPassivesBackstageEntered,
+  onMemberPassivesTurnEnd,
 } from './member-passives';
 import {
+  getRelicBackstageCapacityBonus,
   hasBackstageOverflowRelic,
   notifyBackstageLeave,
   onRelicsBackstageEntered,
 } from './relics';
+import type { RunCardInstance } from './run-types';
 import { NERVOUS_STATUS_ID } from './scoring';
 
 export const MAX_FREE_PLAY_DEPTH = 10;
+
+export interface BattleInitParams {
+  enemy: EnemyDef;
+  members: readonly MemberDef[];
+  memberLevels?: readonly (0 | 1 | 2 | 3)[];
+  relicIds?: readonly string[];
+  deck?: readonly CardDef[];
+  runDeck?: readonly RunCardInstance[];
+  rng: MultiStreamRng;
+}
+
+export function createInitialBattleState(params: BattleInitParams): BattleState {
+  const relicIds = [...(params.relicIds ?? [])];
+  const members: MemberSlot[] = params.members.map((m, idx) => ({
+    slotIndex: idx,
+    defId: m.id,
+    name: m.name,
+    baseScore: m.baseScore,
+    permBonus: 0,
+    tempBonus: 0,
+    level: params.memberLevels?.[idx] ?? 0,
+    locked: false,
+  }));
+
+  const instances: CardInstance[] = params.runDeck
+    ? params.runDeck
+        .map((rc) => {
+          const def = CARD_BY_ID.get(rc.defId);
+          return def ? createCardInstanceFromRun(rc, def) : null;
+        })
+        .filter((c): c is CardInstance => Boolean(c))
+    : (params.deck ?? []).map((def) => createCardInstance(def));
+
+  return {
+    turn: 1,
+    maxTurns: params.enemy.maxTurns,
+    phase: 'setup',
+    enemy: params.enemy,
+    relicIds,
+    backstageCapacity: getBackstageCapacity(params.enemy) + getRelicBackstageCapacityBonus(relicIds),
+    targetScore: params.enemy.targetScore,
+    totalScore: 0,
+    remainingTurnGold: 0,
+    members,
+    drawPile: params.rng.stream('draw').shuffle(instances),
+    hand: [],
+    discardPile: [],
+    exhaustPile: [],
+    backstage: [],
+    teamBaseMult: 1.0,
+    teamIndepMults: [],
+    turnCounters: createEmptyTurnCounters(),
+    battleCounters: createEmptyBattleCounters(),
+  };
+}
+
+export function runEndTurnCleanup(state: BattleState, passiveHooks: MemberPassiveHooks): void {
+  onMemberPassivesTurnEnd(state, passiveHooks);
+  const retained: CardInstance[] = [];
+  for (const c of state.hand) {
+    if (c.retain) retained.push(c);
+    else state.discardPile.push(c);
+  }
+  state.hand = retained;
+  for (const m of state.members) {
+    m.tempBonus = 0;
+    m.locked = false;
+  }
+  state.teamBaseMult = 1.0;
+  state.teamIndepMults = [];
+  state.turnCounters = createEmptyTurnCounters();
+}
 
 export function createInteractiveHooks(
   state: BattleState,

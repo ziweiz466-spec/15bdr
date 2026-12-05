@@ -5,6 +5,7 @@
 import { ENEMY_BY_ID } from '../content/catalog';
 import { getSelectableNodeIds, MAP_FLOORS } from '../game/map-gen';
 import type { RunMapNode, RunMapState, RunNodeKind } from '../game/run-types';
+import { escapeHtml } from './tooltip';
 
 const BOARD_W = 760;
 const BOARD_H = 740;
@@ -76,14 +77,6 @@ export const NODE_KIND_META: Readonly<Record<RunNodeKind, NodeVisualMeta>> = {
     cssClass: 'node-chest',
   },
 };
-
-function escapeHtml(raw: string): string {
-  return raw
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
 
 function getNodePos(node: RunMapNode): { x: number; y: number } {
   return {

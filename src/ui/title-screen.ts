@@ -3,6 +3,7 @@
  */
 import { RUN_PHASE_LABELS } from '../game/run-state';
 import type { RunSaveSummary } from '../game/run-types';
+import { escapeHtml } from './tooltip';
 
 export interface TitleScreenOptions {
   summary: RunSaveSummary | null;
@@ -13,14 +14,6 @@ export interface TitleScreenOptions {
   onOpenSandbox: () => void;
   onDevClear: () => void;
   onDevCorrupt: () => void;
-}
-
-function escapeHtml(raw: string): string {
-  return raw
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
 }
 
 function formatSavedTime(iso: string): string {
