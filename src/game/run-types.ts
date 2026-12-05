@@ -35,6 +35,27 @@ export interface RunMemberState {
   slotIndex: number;
 }
 
+/** 局内持久卡牌来源（为战绩日志、跨战改造与 Phase 3 图鉴打底） */
+export type RunCardOrigin =
+  | 'starter'
+  | 'member_starter'
+  | 'reward'
+  | 'shop'
+  | 'rehearsal_lv2'
+  | 'event'
+  | 'migrated';
+
+/** 局内持久卡牌实例（含唯一 uid、来源记录与跨战持久改造字段） */
+export interface RunCardInstance {
+  uid: string;
+  defId: string;
+  acquiredFloor?: number;
+  origin?: RunCardOrigin;
+  permRetain?: boolean;
+  permBonusScore?: number;
+  craft?: string;
+}
+
 export interface RunMapNode {
   id: string;
   floor: number;
@@ -189,7 +210,7 @@ export interface RunStats {
 }
 
 export interface RunState {
-  schemaVersion: 1;
+  schemaVersion: 2;
   runId: string;
   seed: string;
   devMode: boolean;
@@ -201,8 +222,10 @@ export interface RunState {
   /** 乐器行累计删牌次数（用于递增价计算） */
   shopRemoveCount: number;
   members: RunMemberState[];
-  /** 主牌组卡牌 defId 列表 */
-  deckCardIds: string[];
+  /** 主牌组持久卡牌实例列表（带唯一 uid 与局内持久状态） */
+  deck: RunCardInstance[];
+  /** 确定性卡牌实例自增序号 */
+  nextCardUidSeq: number;
   /** 已获得遗物 id 列表 */
   relicIds: string[];
   /** 当前幕地图状态（出发确认后由地图生成器填充） */

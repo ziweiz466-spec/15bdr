@@ -1,6 +1,7 @@
 /**
  * V4.5 战斗核心状态机（纯逻辑，严禁依赖 DOM / 浏览器 API / Math.random）
  */
+import { CARD_BY_ID } from '../content/catalog';
 import type { CardDef, EnemyDef, MemberDef } from '../content/types';
 import type { ReplayRecorder } from '../core/replay';
 import type { MultiStreamRng } from '../core/rng';
@@ -8,6 +9,7 @@ import { cardMatchesColor } from './backstage';
 import {
   applyPendingChoice,
   createCardInstance,
+  createCardInstanceFromRun,
   type InteractiveHooks,
   type ResolveChoiceInput,
   tryBeginInteractiveEffect,
@@ -47,8 +49,9 @@ import {
   onRelicsCardPlayed,
 } from './relics';
 import { evaluatePerformance, type PerformHooks } from './scoring';
+import type { RunCardInstance } from './run-types';
 
-export { createCardInstance, MOMENTUM_STATUS_ID };
+export { createCardInstance, createCardInstanceFromRun, MOMENTUM_STATUS_ID };
 export const DEFAULT_HAND_SIZE = 5;
 export const MAX_HAND_SIZE = 10;
 
@@ -57,7 +60,8 @@ export interface CreateBattleParams {
   members: readonly MemberDef[];
   memberLevels?: readonly (0 | 1 | 2 | 3)[];
   relicIds?: readonly string[];
-  deck: readonly CardDef[];
+  deck?: readonly CardDef[];
+  runDeck?: readonly RunCardInstance[];
   rng: MultiStreamRng;
   replay?: ReplayRecorder;
   handSize?: number;
@@ -88,7 +92,14 @@ export class BattleSession {
       locked: false,
     }));
 
-    const instances = params.deck.map((def) => createCardInstance(def));
+    const instances: CardInstance[] = params.runDeck
+      ? params.runDeck
+          .map((rc) => {
+            const def = CARD_BY_ID.get(rc.defId);
+            return def ? createCardInstanceFromRun(rc, def) : null;
+          })
+          .filter((c): c is CardInstance => Boolean(c))
+      : (params.deck ?? []).map((def) => createCardInstance(def));
     const shuffled = this.rng.stream('draw').shuffle(instances);
 
     this.state = {

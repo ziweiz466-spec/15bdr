@@ -151,7 +151,7 @@ export function canPickEventChoice(
   if (typeof req.minGold === 'number' && state.gold < req.minGold) {
     return { ok: false, reason: `金币不足（需要 ${req.minGold} 金币）` };
   }
-  if (typeof req.minDeckSize === 'number' && state.deckCardIds.length < req.minDeckSize) {
+  if (typeof req.minDeckSize === 'number' && state.deck.length < req.minDeckSize) {
     return { ok: false, reason: `主牌组至少需要 ${req.minDeckSize} 张牌` };
   }
   return { ok: true };
@@ -210,7 +210,7 @@ export function chooseEventOption(
         const pool = filtered.length > 0 ? filtered : generalPool;
         if (pool.length > 0) {
           const card = eventRng.pick(pool);
-          run.addCardToDeck(card.id);
+          run.addCardToDeck(card.id, { origin: 'event', acquiredFloor: run.state.floor });
           payload.addedCardIds.push(card.id);
           payload.resultLines.push(`获得卡牌【${card.name}】`);
         }
@@ -235,7 +235,7 @@ export function chooseEventOption(
         break;
       }
       case 'remove_deck_card': {
-        const removable = Math.max(0, run.state.deckCardIds.length - MIN_DECK_SIZE_FOR_EVENT_REMOVE);
+        const removable = Math.max(0, run.state.deck.length - MIN_DECK_SIZE_FOR_EVENT_REMOVE);
         const count = Math.min(eff.count, removable);
         payload.pendingRemoveCount += count;
         if (count === 0) {
@@ -261,25 +261,25 @@ export function removeCardAtEvent(
   if (!payload || payload.chosenId === null || payload.pendingRemoveCount <= 0) {
     return { ok: false, reason: '当前没有待执行的事件删牌' };
   }
-  if (run.state.deckCardIds.length <= MIN_DECK_SIZE_FOR_EVENT_REMOVE) {
+  if (run.state.deck.length <= MIN_DECK_SIZE_FOR_EVENT_REMOVE) {
     return { ok: false, reason: `主牌组至少需保留 ${MIN_DECK_SIZE_FOR_EVENT_REMOVE} 张牌` };
   }
 
-  const removedId = run.removeCardFromDeck(deckIndex);
-  if (!removedId) {
+  const removed = run.removeCardFromDeck(deckIndex);
+  if (!removed) {
     return { ok: false, reason: '无效的卡牌位置' };
   }
 
-  const card = CARD_BY_ID.get(removedId);
-  payload.removedCardIds.push(removedId);
+  const card = CARD_BY_ID.get(removed.defId);
+  payload.removedCardIds.push(removed.defId);
   payload.pendingRemoveCount -= 1;
-  payload.resultLines.push(`永久移除卡牌【${card?.name ?? removedId}】`);
+  payload.resultLines.push(`永久移除卡牌【${card?.name ?? removed.defId}】`);
   if (payload.pendingRemoveCount <= 0) {
     payload.pendingRemoveCount = 0;
     payload.resolved = true;
   }
   run.saveCheckpoint('EVENT_REMOVE_CARD');
-  return { ok: true, removedCardId: removedId };
+  return { ok: true, removedCardId: removed.defId };
 }
 
 /** 离开事件房间并返回路线图 */

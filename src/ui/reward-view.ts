@@ -3,7 +3,6 @@
  * 展示剩余回合 15 金币/回合折算、精英/Boss 排练点、以及【左 2 通用 + 右 1 LV2+ 专属】三选一卡池。
  */
 import { CARD_BY_ID, MEMBER_BY_ID, RELIC_BY_ID } from '../content/catalog';
-import type { CardColor, CardDef, CardRarity } from '../content/types';
 import {
   claimRewardGold,
   claimRewardRehearsal,
@@ -16,6 +15,12 @@ import {
 } from '../game/reward';
 import { RUN_PHASE_LABELS, type RunController } from '../game/run-state';
 import type { BattleRewardPayload, RewardCardOption } from '../game/run-types';
+import {
+  bindUnifiedCardTooltips,
+  hideSharedCardTooltip,
+  renderUnifiedCardHtml,
+  toReadonlyCardInstance,
+} from './card-renderer';
 import { NODE_KIND_META } from './map-view';
 
 export interface RewardViewCallbacks {
@@ -26,27 +31,6 @@ export interface RewardViewCallbacks {
   onSkipCard: () => void;
   onContinue: () => void;
 }
-
-const COLOR_LABELS: Record<CardColor, string> = {
-  red: '红 · 表现',
-  blue: '蓝 · 调度',
-  yellow: '黄 · 演出',
-  green: '绿 · 增益状态',
-  purple: '紫 · 负面状态',
-  black: '黑 · 诅咒',
-  gray: '灰 · 杂音',
-  white: '白 · 中立',
-  prism: '彩 · 全色',
-};
-
-const RARITY_LABELS: Record<CardRarity, string> = {
-  starter: '初始',
-  common: '普通',
-  uncommon: '进阶',
-  rare: '稀有',
-  status: '状态',
-  token: '衍生',
-};
 
 function escapeHtml(raw: string): string {
   return raw
@@ -83,16 +67,6 @@ function formatSlotBadge(opt: RewardCardOption): { label: string; badgeClass: st
   };
 }
 
-function renderCardTags(card: CardDef): string {
-  const tags: string[] = [];
-  if (card.retain) tags.push('保留');
-  if (card.exhaust) tags.push('消耗');
-  if (card.backstageSupport) tags.push('后台支援');
-  if (card.backstagePerform) tags.push('后台演出');
-  if (tags.length === 0) return '';
-  return `<div class="reward-card-tags">${tags.map((t) => `<span>${t}</span>`).join('')}</div>`;
-}
-
 function renderCardOption(opt: RewardCardOption, reward: BattleRewardPayload): string {
   const card = CARD_BY_ID.get(opt.cardId);
   if (!card) return '';
@@ -100,28 +74,28 @@ function renderCardOption(opt: RewardCardOption, reward: BattleRewardPayload): s
   const done = Boolean(reward.pickedCardId) || reward.skippedCard;
   const isPicked = reward.pickedCardId === opt.cardId;
   const stateClass = isPicked ? 'is-picked' : done ? 'is-dimmed' : 'is-selectable';
+  const footerCls = isPicked ? 'is-picked' : '';
+  const footerText = isPicked ? '✓ 已加入主牌组' : done ? '已结束选卡' : '点击收入卡组';
+
+  const cardHtml = renderUnifiedCardHtml(card, {
+    variant: 'display',
+    tagName: 'button',
+    disabled: done,
+    extraClasses: [
+      done ? '' : 'is-interactive',
+      isPicked ? 'is-picked' : done ? 'is-dimmed' : '',
+    ].filter(Boolean),
+    attrs: {
+      'data-pick-card': card.id,
+      'data-testid': `reward-pick-${card.id}`,
+    },
+    footerHtml: `<div class="pc-card-footer ${footerCls}"><span>${footerText}</span><span>+</span></div>`,
+  });
 
   return `
     <article class="reward-card-slot ${stateClass}" data-testid="reward-card-slot-${opt.slotIndex}">
       <div class="reward-slot-badge ${badge.badgeClass}" title="${escapeHtml(badge.tip)}">${escapeHtml(badge.label)}</div>
-      <button
-        type="button"
-        class="reward-card-btn color-${card.color} rarity-${card.rarity}"
-        data-pick-card="${escapeHtml(card.id)}"
-        data-testid="reward-pick-${escapeHtml(card.id)}"
-        ${done ? 'disabled' : ''}
-      >
-        <div class="reward-card-head">
-          <strong>${escapeHtml(card.name)}</strong>
-          <span class="reward-rarity-tag rarity-${card.rarity}">${RARITY_LABELS[card.rarity]}</span>
-        </div>
-        <div class="reward-card-color">${COLOR_LABELS[card.color]}</div>
-        <p class="reward-card-text">${escapeHtml(card.text)}</p>
-        ${renderCardTags(card)}
-        <div class="reward-card-cta">
-          ${isPicked ? '✓ 已加入主牌组' : done ? '已结束选卡' : '点击收入卡组'}
-        </div>
-      </button>
+      ${cardHtml}
     </article>
   `;
 }
@@ -233,7 +207,7 @@ export function renderRewardView(
           >${reward.skippedCard ? '已跳过选卡' : '跳过选卡（保持卡组精简）'}</button>
         </div>
 
-        <div class="reward-cards-grid" data-testid="reward-cards-grid">
+        <div class="reward-cards-grid is-unified-grid" data-testid="reward-cards-grid">
           ${reward.cardOptions.map((opt) => renderCardOption(opt, reward)).join('')}
         </div>
       </section>
@@ -258,13 +232,22 @@ export function renderRewardView(
     </section>
   `;
 
+  bindUnifiedCardTooltips(mount, (el) => toReadonlyCardInstance(el.dataset.pickCard ?? ''));
+
   mount.querySelector('#btn-claim-gold')?.addEventListener('click', () => callbacks.onClaimGold());
   mount.querySelector('#btn-claim-rehearsal')?.addEventListener('click', () => callbacks.onClaimRehearsal());
   mount.querySelector('#btn-claim-relic')?.addEventListener('click', () => callbacks.onClaimRelic());
-  mount.querySelector('#btn-skip-card')?.addEventListener('click', () => callbacks.onSkipCard());
-  mount.querySelector('#btn-reward-continue')?.addEventListener('click', () => callbacks.onContinue());
+  mount.querySelector('#btn-skip-card')?.addEventListener('click', () => {
+    hideSharedCardTooltip();
+    callbacks.onSkipCard();
+  });
+  mount.querySelector('#btn-reward-continue')?.addEventListener('click', () => {
+    hideSharedCardTooltip();
+    callbacks.onContinue();
+  });
   mount.querySelectorAll<HTMLButtonElement>('[data-pick-card]').forEach((btn) => {
     btn.addEventListener('click', () => {
+      hideSharedCardTooltip();
       const cardId = btn.dataset.pickCard;
       if (cardId) callbacks.onPickCard(cardId);
     });

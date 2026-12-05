@@ -7,6 +7,7 @@ import { CARD_BY_ID, ENEMY_BY_ID, MEMBER_BY_ID, PHASE1_ENEMIES } from '../conten
 import type { CardDef, EnemyDef, MemberDef } from '../content/types';
 import { enterBattleReward } from '../game/reward';
 import type { RunController } from '../game/run-state';
+import type { RunCardInstance } from '../game/run-types';
 import { enterDefeatSummary } from '../game/summary';
 import { BattleApp } from './battle-view';
 
@@ -17,6 +18,7 @@ export interface BattleRunConfig {
   memberLevels: readonly (0 | 1 | 2 | 3)[];
   relicIds: readonly string[];
   deck: readonly CardDef[];
+  runDeck: readonly RunCardInstance[];
   onRunStateUpdated: () => void;
   onBattleWin: (turnsUsed: number, maxTurns: number, scoreEarned: number) => void;
   onBattleLose: (turnsUsed: number, scoreEarned: number) => void;
@@ -66,8 +68,8 @@ export function mountRunBattleRoom(
     .map((m) => MEMBER_BY_ID.get(m.defId))
     .filter((m): m is MemberDef => Boolean(m));
   const memberLevels = sortedMembers.map((m) => m.level);
-  const deck: CardDef[] = s.deckCardIds
-    .map((id) => CARD_BY_ID.get(id))
+  const deck: CardDef[] = s.deck
+    .map((rc) => CARD_BY_ID.get(rc.defId))
     .filter((c): c is CardDef => Boolean(c));
 
   mount.innerHTML = `<div id="run-battle-app-mount"></div>`;
@@ -81,6 +83,7 @@ export function mountRunBattleRoom(
     memberLevels,
     relicIds: s.relicIds,
     deck,
+    runDeck: s.deck,
     onRunStateUpdated,
     onBattleWin: (turnsUsed, maxTurns, scoreEarned) => {
       const reward = enterBattleReward(run, { turnsUsed, maxTurns, scoreEarned });

@@ -35,7 +35,7 @@ export const KEYWORD_GLOSSARY: Record<string, string> = {
 };
 
 export function buildCardTooltipData(
-  _state: BattleState,
+  _state: BattleState | null,
   card: CardInstance,
   dynamicText: string,
   extra: {
@@ -43,6 +43,7 @@ export function buildCardTooltipData(
     conditionBadge?: string;
     eviction?: EvictionPreview | null;
     modifierNotes?: ModifierNote[];
+    originLabel?: string;
   },
 ): { title: string; subtitle: string; body: string; entries: GlossaryEntry[] } {
   const colorLabel: Record<string, string> = {

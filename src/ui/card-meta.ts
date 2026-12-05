@@ -1,8 +1,18 @@
 /**
- * 局内房间 UI 共用卡牌元信息与删牌选卡弹窗辅助
+ * 局内房间 UI 共用卡牌元信息与删牌选卡弹窗辅助（P2-3d：复用统一 5 要素卡面组件）
  */
-import { CARD_BY_ID } from '../content/catalog';
 import type { CardColor, CardDef, CardRarity } from '../content/types';
+import type { CardInstance } from '../game/battle-types';
+import type { RunCardInstance } from '../game/run-types';
+import {
+  bindUnifiedCardTooltips,
+  hideSharedCardTooltip,
+  renderUnifiedCardHtml,
+  toReadonlyCardInstance,
+} from './card-renderer';
+import { escapeHtml } from './tooltip';
+
+export { escapeHtml };
 
 export const CARD_COLOR_LABELS: Record<CardColor, string> = {
   red: '红 · 表现',
@@ -25,14 +35,6 @@ export const CARD_RARITY_LABELS: Record<CardRarity, string> = {
   token: '衍生',
 };
 
-export function escapeHtml(raw: string): string {
-  return raw
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
-
 export function renderCardTagsHtml(card: CardDef, className = 'room-card-tags'): string {
   const tags: string[] = [];
   if (card.retain) tags.push('保留');
@@ -43,10 +45,10 @@ export function renderCardTagsHtml(card: CardDef, className = 'room-card-tags'):
   return `<div class="${className}">${tags.map((t) => `<span>${t}</span>`).join('')}</div>`;
 }
 
-/** 打开选择移除卡牌弹窗（供排练室免费删牌与乐器行付费删牌共用） */
+/** 打开选择移除卡牌弹窗（供排练室、乐器行与突发事件共用，采用统一 5 要素卡面） */
 export function openRemoveCardModal(
   hostRoot: HTMLElement,
-  deckCardIds: readonly string[],
+  deck: readonly (RunCardInstance | string)[],
   options: {
     title: string;
     subtitle: string;
@@ -61,6 +63,7 @@ export function openRemoveCardModal(
   overlay.dataset.testid = 'remove-card-modal';
 
   const close = () => {
+    hideSharedCardTooltip();
     window.removeEventListener('keydown', onKeyDown);
     overlay.remove();
   };
@@ -69,30 +72,27 @@ export function openRemoveCardModal(
     if (e.key === 'Escape') close();
   };
 
-  const itemsHtml = deckCardIds
-    .map((cardId, idx) => {
-      const card = CARD_BY_ID.get(cardId);
+  const instanceByIdx = new Map<number, CardInstance>();
+  const itemsHtml = deck
+    .map((entry, idx) => {
+      const card = toReadonlyCardInstance(entry);
       if (!card) return '';
-      return `
-        <button
-          type="button"
-          class="deck-card-item remove-card-choice color-${card.color}"
-          data-remove-index="${idx}"
-          data-testid="remove-deck-idx-${idx}"
-        >
-          <div class="deck-card-head">
-            <strong>${escapeHtml(card.name)}</strong>
-            <span class="deck-card-qty">#${idx + 1}</span>
+      instanceByIdx.set(idx, card);
+      return renderUnifiedCardHtml(card, {
+        variant: 'display',
+        tagName: 'button',
+        extraClasses: ['is-interactive', 'remove-card-choice'],
+        attrs: {
+          'data-remove-index': idx,
+          'data-testid': `remove-deck-idx-${idx}`,
+        },
+        footerHtml: `
+          <div class="pc-card-footer is-danger">
+            <span>${escapeHtml(options.actionLabel)}</span>
+            <span class="pc-card-index">#${idx + 1}</span>
           </div>
-          <div class="deck-card-meta">
-            <span>${CARD_COLOR_LABELS[card.color]}</span>
-            <span>${CARD_RARITY_LABELS[card.rarity]}</span>
-          </div>
-          <p class="deck-card-text">${escapeHtml(card.text)}</p>
-          ${renderCardTagsHtml(card, 'deck-card-tags')}
-          <div class="remove-card-cta">${escapeHtml(options.actionLabel)}</div>
-        </button>
-      `;
+        `,
+      });
     })
     .join('');
 
@@ -105,9 +105,14 @@ export function openRemoveCardModal(
         </div>
         <button type="button" class="shell-btn shell-btn-ghost" id="btn-cancel-remove">取消</button>
       </div>
-      <div class="deck-card-grid">${itemsHtml}</div>
+      <div class="deck-card-grid is-unified-grid">${itemsHtml}</div>
     </div>
   `;
+
+  bindUnifiedCardTooltips(overlay, (el) => {
+    const idx = Number(el.dataset.removeIndex);
+    return Number.isNaN(idx) ? null : instanceByIdx.get(idx) ?? null;
+  });
 
   overlay.querySelector('#btn-cancel-remove')?.addEventListener('click', close);
   overlay.addEventListener('click', (e) => {

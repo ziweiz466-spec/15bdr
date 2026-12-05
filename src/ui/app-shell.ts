@@ -207,7 +207,7 @@ export class AppShell {
           this.render();
         },
         onOpenDeck: () => {
-          openDeckViewerModal(this.root, s.deckCardIds);
+          openDeckViewerModal(this.root, s.deck);
         },
         onOpenMap: () => {
           if (s.map) openMapViewerModal(this.root, s.map);
@@ -239,7 +239,7 @@ export class AppShell {
             onRoomChange(`已进入「${RUN_PHASE_LABELS.map}」，房间存档已自动更新`, true);
           },
           onPreviewDeck: () => {
-            openDeckViewerModal(this.root, s.deckCardIds);
+            openDeckViewerModal(this.root, s.deck);
           },
           onSwapSlots: (slotA, slotB) => {
             if (swapDepartSlots(s.members, slotA, slotB)) {
@@ -269,7 +269,7 @@ export class AppShell {
       const mount = this.root.querySelector<HTMLElement>('#run-battle-mount');
       if (mount) {
         mountRunBattleRoom(mount, run, onRoomChange, refreshHudOnly, {
-          onOpenDeck: () => openDeckViewerModal(this.root, s.deckCardIds),
+          onOpenDeck: () => openDeckViewerModal(this.root, s.deck),
           onOpenMap: () => {
             if (s.map) openMapViewerModal(this.root, s.map);
           },
@@ -311,7 +311,7 @@ export class AppShell {
       const mount = this.root.querySelector<HTMLElement>('#summary-view-mount');
       if (mount) {
         renderSummaryView(mount, s, {
-          onViewDeck: () => openDeckViewerModal(this.root, s.deckCardIds),
+          onViewDeck: () => openDeckViewerModal(this.root, s.deck),
           onPlayAgain: () => {
             run.clearSavedRun();
             this.startNewRun();

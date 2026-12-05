@@ -6,6 +6,8 @@ import { pushToBackstage } from '../src/game/backstage';
 import { BattleSession, createCardInstance, MOMENTUM_STATUS_ID } from '../src/game/battle';
 import { getCardDisplayInfo, getProjectedPerformSummary, previewCardBackstageEviction } from '../src/game/card-preview';
 import { formatCompactNumber, formatMultiplier } from '../src/ui/num-format';
+import { renderUnifiedCardHtml, toReadonlyCardInstance } from '../src/ui/card-renderer';
+import { summarizeRunDeck } from '../src/ui/run-hud';
 import {
   buildInPlaceChoiceView,
   detectPreCommitPicker,
@@ -349,5 +351,47 @@ describe('Interactive Choices & Dynamic Card Preview (V4.5)', () => {
     expect(evaluateLiveJudgement(120, 280, true).rank).toBe('PERFECT!');
     expect(evaluateLiveJudgement(160, 280, true).rank).toBe('ALL PERFECT!!');
     expect(evaluateLiveJudgement(300, 280, true).rank).toBe('ALL PERFECT!!');
+  });
+
+  it('renders unified 5-element card HTML for battle instances, run instances, and deck summaries', () => {
+    const enemy = ENEMY_BY_ID.get('enemy_cold_crowd')!;
+    const session = new BattleSession({
+      enemy,
+      members: PHASE1_MEMBERS,
+      deck: buildStarterDeck(),
+      rng: new MultiStreamRng('CARD-RENDER-P23D'),
+    });
+    pushToBackstage(
+      session.state.backstage,
+      createCardInstance(CARD_BY_ID.get(MOMENTUM_STATUS_ID)!, 2),
+      'top',
+      session.state.discardPile,
+      session.state.backstageCapacity,
+    );
+
+    const playCard = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
+    playCard.retain = true;
+    const battleCardHtml = renderUnifiedCardHtml(playCard, {
+      variant: 'display',
+      battleState: session.state,
+      badgeCount: 3,
+      attrs: { 'data-uid': playCard.uid },
+    });
+    expect(battleCardHtml).toContain('play-card c-red is-display-card');
+    expect(battleCardHtml).toContain('pc-band');
+    expect(battleCardHtml).toContain('rarity-gem starter');
+    expect(battleCardHtml).toContain('×3');
+    expect(battleCardHtml).toContain('📌 保留');
+    expect(battleCardHtml).toContain('+9');
+
+    // RunCardInstance with permRetain should remain separated in deck summary
+    const runSummary = summarizeRunDeck([
+      { uid: 'rc_1', defId: 'starter_full_play', origin: 'starter' },
+      { uid: 'rc_2', defId: 'starter_full_play', origin: 'starter' },
+      { uid: 'rc_3', defId: 'starter_full_play', origin: 'reward', permRetain: true },
+    ]);
+    expect(runSummary.total).toBe(3);
+    expect(runSummary.groups).toHaveLength(2);
+    expect(toReadonlyCardInstance({ uid: 'rc_3', defId: 'starter_full_play', permRetain: true })?.retain).toBe(true);
   });
 });

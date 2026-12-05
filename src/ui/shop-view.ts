@@ -16,12 +16,15 @@ import {
   removeCardAtShop,
 } from '../game/shop';
 import {
-  CARD_COLOR_LABELS,
-  CARD_RARITY_LABELS,
   escapeHtml,
   openRemoveCardModal,
-  renderCardTagsHtml,
 } from './card-meta';
+import {
+  bindUnifiedCardTooltips,
+  hideSharedCardTooltip,
+  renderUnifiedCardHtml,
+  toReadonlyCardInstance,
+} from './card-renderer';
 
 export interface ShopViewCallbacks {
   onBuyCard: (offerId: string) => void;
@@ -42,18 +45,15 @@ function renderShopCardOffer(offer: ShopCardOffer, gold: number): string {
   if (!card) return '';
   const affordable = gold >= offer.price;
   const disabled = offer.sold || !affordable;
+  const cardHtml = renderUnifiedCardHtml(card, {
+    variant: 'display',
+    extraClasses: ['shop-card-face', offer.sold ? 'is-dimmed' : ''],
+    attrs: { 'data-card-id': card.id },
+  });
 
   return `
     <article class="shop-card-slot ${offer.sold ? 'is-sold' : ''}" data-testid="shop-card-slot-${escapeHtml(offer.offerId)}">
-      <div class="reward-card-btn shop-card-face color-${card.color} rarity-${card.rarity}">
-        <div class="reward-card-head">
-          <strong>${escapeHtml(card.name)}</strong>
-          <span class="reward-rarity-tag rarity-${card.rarity}">${CARD_RARITY_LABELS[card.rarity]}</span>
-        </div>
-        <div class="reward-card-color">${CARD_COLOR_LABELS[card.color]}</div>
-        <p class="reward-card-text">${escapeHtml(card.text)}</p>
-        ${renderCardTagsHtml(card)}
-      </div>
+      ${cardHtml}
       <button
         type="button"
         class="shell-btn ${offer.sold ? 'shell-btn-ghost' : affordable ? 'shell-btn-primary' : 'shell-btn-ghost'} shop-buy-btn"
@@ -102,7 +102,7 @@ export function renderShopView(
 ): void {
   const removePrice = getShopRemovePrice(state.shopRemoveCount);
   const canAffordRemove = state.gold >= removePrice;
-  const canRemove = !shop.removeUsed && canAffordRemove && state.deckCardIds.length > MIN_DECK_SIZE_FOR_SHOP_REMOVE;
+  const canRemove = !shop.removeUsed && canAffordRemove && state.deck.length > MIN_DECK_SIZE_FOR_SHOP_REMOVE;
   const removedName = shop.removedCardId ? (CARD_BY_ID.get(shop.removedCardId)?.name ?? shop.removedCardId) : '';
 
   mount.innerHTML = `
@@ -124,7 +124,7 @@ export function renderShopView(
           <h3>🃏 精选乐谱货架（通用卡池）</h3>
           <span>共 ${shop.cards.length} 张 · 按稀有度明码标价</span>
         </div>
-        <div class="shop-cards-grid" data-testid="shop-cards-grid">
+        <div class="shop-cards-grid is-unified-grid" data-testid="shop-cards-grid">
           ${shop.cards.map((offer) => renderShopCardOffer(offer, state.gold)).join('')}
         </div>
       </section>
@@ -165,7 +165,7 @@ export function renderShopView(
           >${
             shop.removeUsed
               ? `✓ 本店已移除「${escapeHtml(removedName)}」`
-              : state.deckCardIds.length <= MIN_DECK_SIZE_FOR_SHOP_REMOVE
+              : state.deck.length <= MIN_DECK_SIZE_FOR_SHOP_REMOVE
                 ? '牌组已达下限'
                 : canAffordRemove
                   ? `💰 ${removePrice} 金币 · 选择卡牌移除`
@@ -186,8 +186,11 @@ export function renderShopView(
     </section>
   `;
 
+  bindUnifiedCardTooltips(mount, (el) => toReadonlyCardInstance(el.dataset.cardId ?? ''));
+
   mount.querySelectorAll<HTMLButtonElement>('[data-buy-card]').forEach((btn) => {
     btn.addEventListener('click', () => {
+      hideSharedCardTooltip();
       const offerId = btn.dataset.buyCard;
       if (offerId) callbacks.onBuyCard(offerId);
     });
@@ -201,7 +204,7 @@ export function renderShopView(
   });
 
   mount.querySelector('#btn-shop-open-remove')?.addEventListener('click', () => {
-    openRemoveCardModal(mount, state.deckCardIds, {
+    openRemoveCardModal(mount, state.deck, {
       title: `✂️ 乐器行调音修整（花费 ${removePrice} 金币）`,
       subtitle: `选择 1 张卡牌永久移除；本次完成后商店删牌将递增至 ${getShopRemovePrice(state.shopRemoveCount + 1)} 金币。`,
       actionLabel: `花费 ${removePrice} 金币移除`,
@@ -209,7 +212,10 @@ export function renderShopView(
     });
   });
 
-  mount.querySelector('#btn-shop-leave')?.addEventListener('click', () => callbacks.onLeave());
+  mount.querySelector('#btn-shop-leave')?.addEventListener('click', () => {
+    hideSharedCardTooltip();
+    callbacks.onLeave();
+  });
 }
 
 /** 绑定 RunController 到乐器行商店视图 */

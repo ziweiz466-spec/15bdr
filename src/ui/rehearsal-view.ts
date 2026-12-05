@@ -19,12 +19,15 @@ import {
 import { MEMBER_UPGRADE_COSTS, type RunController } from '../game/run-state';
 import type { RehearsalLv2Choice, RehearsalPayload, RunMemberState, RunState } from '../game/run-types';
 import {
-  CARD_COLOR_LABELS,
-  CARD_RARITY_LABELS,
   escapeHtml,
   openRemoveCardModal,
-  renderCardTagsHtml,
 } from './card-meta';
+import {
+  bindUnifiedCardTooltips,
+  hideSharedCardTooltip,
+  renderUnifiedCardHtml,
+  toReadonlyCardInstance,
+} from './card-renderer';
 
 export interface RehearsalViewCallbacks {
   onGainPoints: () => void;
@@ -125,23 +128,16 @@ function renderLv2ChoiceModal(choice: RehearsalLv2Choice): string {
     .map((id) => {
       const card = CARD_BY_ID.get(id);
       if (!card) return '';
-      return `
-        <button
-          type="button"
-          class="reward-card-btn color-${card.color} rarity-${card.rarity}"
-          data-lv2-pick="${escapeHtml(card.id)}"
-          data-testid="lv2-pick-${escapeHtml(card.id)}"
-        >
-          <div class="reward-card-head">
-            <strong>${escapeHtml(card.name)}</strong>
-            <span class="reward-rarity-tag rarity-${card.rarity}">${CARD_RARITY_LABELS[card.rarity]}</span>
-          </div>
-          <div class="reward-card-color">${CARD_COLOR_LABELS[card.color]}</div>
-          <p class="reward-card-text">${escapeHtml(card.text)}</p>
-          ${renderCardTagsHtml(card)}
-          <div class="reward-card-cta">选择加入主牌组</div>
-        </button>
-      `;
+      return renderUnifiedCardHtml(card, {
+        variant: 'display',
+        tagName: 'button',
+        extraClasses: ['is-interactive'],
+        attrs: {
+          'data-lv2-pick': card.id,
+          'data-testid': `lv2-pick-${card.id}`,
+        },
+        footerHtml: '<div class="pc-card-footer"><span>选择加入主牌组</span><span>+</span></div>',
+      });
     })
     .join('');
 
@@ -155,7 +151,7 @@ function renderLv2ChoiceModal(choice: RehearsalLv2Choice): string {
           </div>
           <button type="button" class="shell-btn shell-btn-ghost" id="btn-lv2-skip" data-testid="btn-lv2-skip">跳过选卡</button>
         </div>
-        <div class="reward-cards-grid">${cardsHtml}</div>
+        <div class="reward-cards-grid is-unified-grid">${cardsHtml}</div>
       </div>
     </div>
   `;
@@ -168,7 +164,7 @@ export function renderRehearsalView(
   callbacks: RehearsalViewCallbacks,
 ): void {
   const primaryDone = room.primaryAction !== null;
-  const canRemove = !primaryDone && state.deckCardIds.length > MIN_DECK_SIZE_FOR_REMOVE;
+  const canRemove = !primaryDone && state.deck.length > MIN_DECK_SIZE_FOR_REMOVE;
   const removedName = room.removedCardId ? (CARD_BY_ID.get(room.removedCardId)?.name ?? room.removedCardId) : '';
   const orderedMembers = [...state.members].sort((a, b) => a.slotIndex - b.slotIndex);
 
@@ -217,7 +213,7 @@ export function renderRehearsalView(
           >${
             room.primaryAction === 'remove_card'
               ? `✓ 已移除「${escapeHtml(removedName)}」`
-              : state.deckCardIds.length <= MIN_DECK_SIZE_FOR_REMOVE
+              : state.deck.length <= MIN_DECK_SIZE_FOR_REMOVE
                 ? '牌组已达下限'
                 : '选择：移除 1 张卡牌'
           }</button>
@@ -252,13 +248,15 @@ export function renderRehearsalView(
 
   mount.querySelector('#btn-rehearsal-gain')?.addEventListener('click', () => callbacks.onGainPoints());
   mount.querySelector('#btn-rehearsal-remove')?.addEventListener('click', () => {
-    openRemoveCardModal(mount, state.deckCardIds, {
+    openRemoveCardModal(mount, state.deck, {
       title: '✂️ 整理曲谱：选择 1 张永久移除的卡牌',
-      subtitle: `当前主牌组共 ${state.deckCardIds.length} 张；排练室删牌免费且不影响乐器行递增价。`,
+      subtitle: `当前主牌组共 ${state.deck.length} 张；排练室删牌免费且不影响乐器行递增价。`,
       actionLabel: '永久移除此卡',
       onPickIndex: (idx) => callbacks.onRemoveCard(idx),
     });
   });
+
+  bindUnifiedCardTooltips(mount, (el) => toReadonlyCardInstance(el.dataset.lv2Pick ?? ''));
 
   mount.querySelectorAll<HTMLButtonElement>('[data-upgrade-member]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -269,12 +267,19 @@ export function renderRehearsalView(
 
   mount.querySelectorAll<HTMLButtonElement>('[data-lv2-pick]').forEach((btn) => {
     btn.addEventListener('click', () => {
+      hideSharedCardTooltip();
       const cardId = btn.dataset.lv2Pick;
       if (cardId) callbacks.onPickLv2Card(cardId);
     });
   });
-  mount.querySelector('#btn-lv2-skip')?.addEventListener('click', () => callbacks.onSkipLv2Card());
-  mount.querySelector('#btn-rehearsal-leave')?.addEventListener('click', () => callbacks.onLeave());
+  mount.querySelector('#btn-lv2-skip')?.addEventListener('click', () => {
+    hideSharedCardTooltip();
+    callbacks.onSkipLv2Card();
+  });
+  mount.querySelector('#btn-rehearsal-leave')?.addEventListener('click', () => {
+    hideSharedCardTooltip();
+    callbacks.onLeave();
+  });
 }
 
 /** 绑定 RunController 到排练室视图 */

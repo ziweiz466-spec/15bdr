@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { MEMBER_BY_ID, STARTER_DECK_IDS } from '../src/content/catalog';
-import type { StorageAdapter } from '../src/core/save';
+import { ENEMY_BY_ID, MEMBER_BY_ID, PHASE1_MEMBERS, STARTER_DECK_IDS } from '../src/content/catalog';
+import { MultiStreamRng } from '../src/core/rng';
+import { saveRoomSnapshot, type StorageAdapter } from '../src/core/save';
+import { BattleSession } from '../src/game/battle';
 import {
   canTransitionRunPhase,
   inspectSavedRun,
@@ -33,7 +35,10 @@ describe('RunState 状态机与房间级自动存档/SL', () => {
     expect(run.state.rehearsalPoints).toBe(1);
     expect(run.state.members).toHaveLength(5);
     expect(run.state.members.every((m) => m.level === 0)).toBe(true);
-    expect(run.state.deckCardIds).toEqual([...STARTER_DECK_IDS]);
+    expect(run.state.schemaVersion).toBe(2);
+    expect(run.state.deck.map((c) => c.defId)).toEqual([...STARTER_DECK_IDS]);
+    expect(new Set(run.state.deck.map((c) => c.uid)).size).toBe(STARTER_DECK_IDS.length);
+    expect(run.state.deck.every((c) => c.origin === 'starter' && c.acquiredFloor === 0)).toBe(true);
 
     const summary = inspectSavedRun(storage);
     expect(summary).not.toBeNull();
@@ -149,17 +154,63 @@ describe('RunState 状态机与房间级自动存档/SL', () => {
     const firstMemberId = run.state.members[0]!.defId;
     const starterCardId = MEMBER_BY_ID.get(firstMemberId)!.starterCardId;
 
-    const initialDeckSize = run.state.deckCardIds.length;
+    const initialDeckSize = run.state.deck.length;
     const res1 = run.upgradeMember(firstMemberId);
     expect(res1.ok).toBe(true);
     expect(res1.newLevel).toBe(1);
     expect(run.state.rehearsalPoints).toBe(0);
-    expect(run.state.deckCardIds.length).toBe(initialDeckSize + 2);
-    expect(run.state.deckCardIds.filter((id) => id === starterCardId)).toHaveLength(2);
+    expect(run.state.deck.length).toBe(initialDeckSize + 2);
+    const added = run.state.deck.filter((c) => c.defId === starterCardId);
+    expect(added).toHaveLength(2);
+    expect(added.every((c) => c.origin === 'member_starter')).toBe(true);
+    expect(new Set(run.state.deck.map((c) => c.uid)).size).toBe(run.state.deck.length);
 
     // 排练点不足时拒绝升 LV2
     const res2 = run.upgradeMember(firstMemberId);
     expect(res2.ok).toBe(false);
     expect(res2.reason).toContain('排练点不足');
+  });
+
+  it('无损迁移 v1 旧存档（deckCardIds → RunCardInstance[]）并将持久状态带入战斗', () => {
+    const storage = createMemoryStorage();
+    const base = RunController.startNew(storage, { seed: 'MIGRATE-V1' }).state;
+    const legacyV1 = {
+      ...base,
+      schemaVersion: 1,
+      floor: 3,
+      phase: 'map',
+      deckCardIds: [...STARTER_DECK_IDS, 'red_brute_force'],
+    };
+    delete (legacyV1 as Record<string, unknown>).deck;
+    delete (legacyV1 as Record<string, unknown>).nextCardUidSeq;
+    saveRoomSnapshot(storage, legacyV1);
+
+    const summary = inspectSavedRun(storage);
+    expect(summary).not.toBeNull();
+    expect(summary!.deckSize).toBe(STARTER_DECK_IDS.length + 1);
+
+    const resumed = RunController.resume(storage)!;
+    const st = resumed.controller.state;
+    expect(st.schemaVersion).toBe(2);
+    expect(st.deck).toHaveLength(STARTER_DECK_IDS.length + 1);
+    expect(st.deck.every((c) => c.origin === 'migrated' && c.uid.startsWith('rc_'))).toBe(true);
+
+    // 模拟跨战持久改造（permRetain + permBonusScore）传入 BattleSession
+    const targetCard = st.deck.find((c) => c.defId === 'red_brute_force')!;
+    targetCard.permRetain = true;
+    targetCard.permBonusScore = 4;
+    const extra = resumed.controller.addCardToDeck('blue_backdoor', { origin: 'shop' });
+    expect(extra.uid).toBe(`rc_${STARTER_DECK_IDS.length + 2}`);
+
+    const session = new BattleSession({
+      enemy: ENEMY_BY_ID.get('enemy_cold_crowd')!,
+      members: PHASE1_MEMBERS,
+      runDeck: st.deck,
+      rng: new MultiStreamRng('MIGRATE-BATTLE'),
+    });
+    const allBattleCards = [...session.state.drawPile, ...session.state.hand];
+    const bruteBattle = allBattleCards.find((c) => c.runCardUid === targetCard.uid);
+    expect(bruteBattle?.retain).toBe(true);
+    expect(bruteBattle?.permBonusScore).toBe(4);
   });
 });

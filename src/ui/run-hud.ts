@@ -1,14 +1,24 @@
 /**
- * 局内持久顶部 HUD（金币 / 排练点 / 幕数层数 / 遗物栏 / 查看卡组）与查看卡组弹窗
- * 供 AppShell 在所有局内阶段顶部常驻渲染，并支持 P2-1e 遗物系统无缝接入。
+ * 局内持久顶部 HUD（金币 / 排练点 / 幕数层数 / 遗物栏 / 查看卡组）与统一 5 要素查看卡组弹窗
  */
-import { CARD_BY_ID, RELIC_BY_ID } from '../content/catalog';
-import type { CardColor, CardDef, CardRarity } from '../content/types';
+import { RELIC_BY_ID } from '../content/catalog';
+import type { CardColor, CardDef } from '../content/types';
+import { CARD_BY_ID } from '../content/catalog';
+import type { CardInstance } from '../game/battle-types';
 import { RUN_PHASE_LABELS } from '../game/run-state';
-import type { RunState } from '../game/run-types';
+import type { RunCardInstance, RunState } from '../game/run-types';
+import {
+  bindUnifiedCardTooltips,
+  hideSharedCardTooltip,
+  renderUnifiedCardHtml,
+  toReadonlyCardInstance,
+  type UnifiedCardInput,
+} from './card-renderer';
+import { escapeHtml } from './tooltip';
 
 export interface DeckCardGroup {
   card: CardDef;
+  sample: CardInstance;
   count: number;
 }
 
@@ -36,64 +46,47 @@ const COLOR_ORDER: Record<CardColor, number> = {
   black: 8,
 };
 
-const COLOR_LABELS: Record<CardColor, string> = {
-  red: '红 · 表现',
-  blue: '蓝 · 调度',
-  yellow: '黄 · 演出',
-  green: '绿 · 增益状态',
-  purple: '紫 · 负面状态',
-  black: '黑 · 诅咒',
-  gray: '灰 · 杂音',
-  white: '白 · 中立',
-  prism: '彩 · 全色',
-};
-
-const RARITY_LABELS: Record<CardRarity, string> = {
-  starter: '初始',
-  common: '普通',
-  uncommon: '进阶',
-  rare: '稀有',
-  status: '状态',
-  token: '衍生',
-};
-
-function escapeHtml(raw: string): string {
-  return raw
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+function buildInstanceSignature(sample: CardInstance, def: CardDef): string {
+  const permRetain = Boolean(sample.retain && !def.retain);
+  const permScore = sample.permBonusScore ?? 0;
+  const craft = sample.craft ?? '';
+  return `${def.id}::${permRetain ? 'R' : ''}::${permScore}::${craft}`;
 }
 
-/** 聚合统计主牌组，按颜色 → 稀有度 → 名称稳定排序，便于查看构筑结构 */
-export function summarizeRunDeck(deckCardIds: readonly string[]): DeckSummary {
-  const counts = new Map<string, number>();
+/** 聚合统计主牌组，按颜色 → 名称稳定排序；保留不同持久改造态以便区分展示 */
+export function summarizeRunDeck(deck: readonly UnifiedCardInput[]): DeckSummary {
+  const grouped = new Map<string, DeckCardGroup>();
   const byColor = { red: 0, blue: 0, yellow: 0, other: 0 };
 
-  for (const id of deckCardIds) {
-    const card = CARD_BY_ID.get(id);
-    if (!card) continue;
-    counts.set(id, (counts.get(id) ?? 0) + 1);
-    if (card.color === 'red' || card.color === 'blue' || card.color === 'yellow') {
-      byColor[card.color] += 1;
+  for (const entry of deck) {
+    const sample = toReadonlyCardInstance(entry);
+    if (!sample) continue;
+    const def = CARD_BY_ID.get(sample.defId);
+    if (!def) continue;
+
+    if (def.color === 'red' || def.color === 'blue' || def.color === 'yellow') {
+      byColor[def.color] += 1;
     } else {
       byColor.other += 1;
     }
+
+    const sig = buildInstanceSignature(sample, def);
+    const existing = grouped.get(sig);
+    if (existing) {
+      existing.count += 1;
+    } else {
+      grouped.set(sig, { card: def, sample, count: 1 });
+    }
   }
 
-  const groups: DeckCardGroup[] = [];
-  for (const [id, count] of counts.entries()) {
-    const card = CARD_BY_ID.get(id);
-    if (card) groups.push({ card, count });
-  }
-
+  const groups = [...grouped.values()];
   groups.sort((a, b) => {
     const cDiff = COLOR_ORDER[a.card.color] - COLOR_ORDER[b.card.color];
     if (cDiff !== 0) return cDiff;
     return a.card.name.localeCompare(b.card.name, 'zh-Hans-CN');
   });
 
-  return { total: deckCardIds.length, byColor, groups };
+  return { total: deck.length, byColor, groups };
 }
 
 function formatFloorLabel(state: RunState): string {
@@ -150,7 +143,7 @@ export function renderRunHudHtml(state: RunState): string {
           </div>
           <button type="button" class="hud-deck-btn" id="btn-hud-deck" data-testid="btn-hud-deck" title="查看当前完整主牌组">
             <span>🃏 卡组</span>
-            <strong class="hud-deck-count">${state.deckCardIds.length}</strong>
+            <strong class="hud-deck-count">${state.deck.length}</strong>
           </button>
         </div>
 
@@ -183,7 +176,7 @@ export function bindRunHudEvents(
     if (callbacks.onOpenDeck) {
       callbacks.onOpenDeck();
     } else {
-      openDeckViewerModal(container, state.deckCardIds);
+      openDeckViewerModal(container, state.deck);
     }
   });
 
@@ -200,21 +193,14 @@ function matchesFilter(color: CardColor, filter: DeckFilter): boolean {
   return color === filter;
 }
 
-function renderCardTags(card: CardDef): string {
-  const tags: string[] = [];
-  if (card.retain) tags.push('保留');
-  if (card.exhaust) tags.push('消耗');
-  if (card.backstageSupport) tags.push('后台支援');
-  if (card.backstagePerform) tags.push('后台演出');
-  if (tags.length === 0) return '';
-  return `<div class="deck-card-tags">${tags.map((t) => `<span>${t}</span>`).join('')}</div>`;
-}
-
-/** 打开局内查看卡组弹窗（支持颜色筛选与 ESC/遮罩关闭） */
-export function openDeckViewerModal(hostRoot: HTMLElement, deckCardIds: readonly string[]): void {
+/** 打开局内查看卡组弹窗（支持颜色筛选、统一 5 要素卡面与 ESC/遮罩关闭） */
+export function openDeckViewerModal(
+  hostRoot: HTMLElement,
+  deck: readonly (RunCardInstance | CardInstance | string)[],
+): void {
   hostRoot.querySelector('.deck-viewer-overlay')?.remove();
 
-  const summary = summarizeRunDeck(deckCardIds);
+  const summary = summarizeRunDeck(deck);
   let activeFilter: DeckFilter = 'all';
 
   const overlay = document.createElement('div');
@@ -222,6 +208,7 @@ export function openDeckViewerModal(hostRoot: HTMLElement, deckCardIds: readonly
   overlay.dataset.testid = 'deck-viewer-modal';
 
   const close = () => {
+    hideSharedCardTooltip();
     window.removeEventListener('keydown', onKeyDown);
     overlay.remove();
   };
@@ -235,21 +222,15 @@ export function openDeckViewerModal(hostRoot: HTMLElement, deckCardIds: readonly
     const cardsHtml =
       visible.length > 0
         ? visible
-            .map(
-              ({ card, count }) => `
-                <article class="deck-card-item color-${card.color}" data-card-id="${escapeHtml(card.id)}">
-                  <div class="deck-card-head">
-                    <strong>${escapeHtml(card.name)}</strong>
-                    ${count > 1 ? `<span class="deck-card-qty">×${count}</span>` : ''}
-                  </div>
-                  <div class="deck-card-meta">
-                    <span>${COLOR_LABELS[card.color]}</span>
-                    <span>${RARITY_LABELS[card.rarity]}</span>
-                  </div>
-                  <p class="deck-card-text">${escapeHtml(card.text)}</p>
-                  ${renderCardTags(card)}
-                </article>
-              `,
+            .map((g, idx) =>
+              renderUnifiedCardHtml(g.sample, {
+                variant: 'display',
+                badgeCount: g.count,
+                attrs: {
+                  'data-card-id': g.card.id,
+                  'data-group-idx': idx,
+                },
+              }),
             )
             .join('')
         : '<div class="deck-empty-tip">当前筛选条件下没有卡牌。</div>';
@@ -283,13 +264,19 @@ export function openDeckViewerModal(hostRoot: HTMLElement, deckCardIds: readonly
             .join('')}
         </div>
 
-        <div class="deck-card-grid">${cardsHtml}</div>
+        <div class="deck-card-grid is-unified-grid">${cardsHtml}</div>
       </div>
     `;
+
+    bindUnifiedCardTooltips(overlay, (el) => {
+      const idx = Number(el.dataset.groupIdx);
+      return Number.isNaN(idx) ? null : visible[idx]?.sample ?? null;
+    });
 
     overlay.querySelector('#btn-close-deck')?.addEventListener('click', close);
     overlay.querySelectorAll<HTMLButtonElement>('[data-filter]').forEach((btn) => {
       btn.addEventListener('click', () => {
+        hideSharedCardTooltip();
         activeFilter = (btn.dataset.filter as DeckFilter) ?? 'all';
         renderBody();
       });

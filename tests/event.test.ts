@@ -88,10 +88,10 @@ describe('P2-1g ? Pity Pool & Act 1 Events', () => {
     expect(resumedRun.state.phase).toBe('event');
     expect(resumedRun.state.currentRoom?.event?.pendingRemoveCount).toBe(1);
 
-    const beforeDeckLen = resumedRun.state.deckCardIds.length;
+    const beforeDeckLen = resumedRun.state.deck.length;
     const rm = removeCardAtEvent(resumedRun, 0);
     expect(rm.ok).toBe(true);
-    expect(resumedRun.state.deckCardIds).toHaveLength(beforeDeckLen - 1);
+    expect(resumedRun.state.deck).toHaveLength(beforeDeckLen - 1);
     expect(resumedRun.state.currentRoom?.event?.resolved).toBe(true);
 
     // 完成后可正常返回路线图

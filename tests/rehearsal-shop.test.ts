@@ -68,11 +68,11 @@ describe('P2-1f / V4.5 排练室与乐器行商店', () => {
 
     // 第二个排练室选择选项 B：免费永久删 1 张牌，且不增加 shopRemoveCount
     resumed.controller.transitionTo('rehearsal', { floor: 9, room: { nodeKind: 'rehearsal' } });
-    const deckBefore = resumed.controller.state.deckCardIds.length;
-    const targetCardId = resumed.controller.state.deckCardIds[0]!;
+    const deckBefore = resumed.controller.state.deck.length;
+    const targetCardId = resumed.controller.state.deck[0]!.defId;
     const removeRes = removeCardAtRehearsal(resumed.controller, 0);
     expect(removeRes).toEqual({ ok: true, removedCardId: targetCardId });
-    expect(resumed.controller.state.deckCardIds.length).toBe(deckBefore - 1);
+    expect(resumed.controller.state.deck.length).toBe(deckBefore - 1);
     expect(resumed.controller.state.shopRemoveCount).toBe(0);
     expect(getShopRemovePrice(resumed.controller.state.shopRemoveCount)).toBe(SHOP_REMOVE_BASE_PRICE);
   });
@@ -90,7 +90,7 @@ describe('P2-1f / V4.5 排练室与乐器行商店', () => {
     const anonLv3Ids = PHASE1_CARDS.filter((c) => c.ownerMemberId === 'member_anon' && c.unlockLevel === 3).map((c) => c.id);
     expect(anonLv2Ids).toHaveLength(4);
     expect(anonLv3Ids).toHaveLength(2);
-    const deckCount0 = run.state.deckCardIds.length;
+    const deckCount0 = run.state.deck.length;
 
     // LV0 -> LV1 (消耗 1 点，自动加入爱音初始卡 ×2)
     const lv1Res = allocateRehearsalUpgrade(run, 'member_anon');
@@ -99,8 +99,8 @@ describe('P2-1f / V4.5 排练室与乐器行商店', () => {
     expect(lv1Res.addedStarterCardId).toBe(anonDef.starterCardId);
     expect(lv1Res.addedStarterCardCount).toBe(2);
     expect(run.state.rehearsalPoints).toBe(5);
-    expect(run.state.deckCardIds.length).toBe(deckCount0 + 2);
-    expect(run.state.deckCardIds.filter((id) => id === anonDef.starterCardId)).toHaveLength(2);
+    expect(run.state.deck.length).toBe(deckCount0 + 2);
+    expect(run.state.deck.filter((c) => c.defId === anonDef.starterCardId)).toHaveLength(2);
 
     // LV1 -> LV2 (消耗 2 点，从真实 4 张爱音 LV2 专属卡中抽 3 张三选一，绝不混入 LV3 稀有)
     const lv2Res = allocateRehearsalUpgrade(run, 'member_anon');
@@ -124,7 +124,7 @@ describe('P2-1f / V4.5 排练室与乐器行商店', () => {
 
     const chosenId = pending!.candidateCardIds[1]!;
     expect(pickLv2ExclusiveCard(resumed.controller, chosenId).ok).toBe(true);
-    expect(resumed.controller.state.deckCardIds).toContain(chosenId);
+    expect(resumed.controller.state.deck.some((c) => c.defId === chosenId)).toBe(true);
     expect(getActiveRehearsal(resumed.controller.state)?.pendingLv2Choice).toBeNull();
 
     // LV2 -> LV3 (消耗 3 点，满级后再升失败)
@@ -137,12 +137,12 @@ describe('P2-1f / V4.5 排练室与乐器行商店', () => {
     // 其余 4 名 MyGO 成员逐一验证：LV1 加 ×2 初始卡、LV2 4 抽 3 均为真实专属卡、支持跳过
     for (const member of PHASE1_MEMBERS.filter((m) => m.id !== 'member_anon')) {
       resumed.controller.state.rehearsalPoints = 3;
-      const before = resumed.controller.state.deckCardIds.length;
+      const before = resumed.controller.state.deck.length;
       const mLv1 = allocateRehearsalUpgrade(resumed.controller, member.id);
       expect(mLv1.ok).toBe(true);
       expect(mLv1.addedStarterCardId).toBe(member.starterCardId);
       expect(mLv1.addedStarterCardCount).toBe(2);
-      expect(resumed.controller.state.deckCardIds.length).toBe(before + 2);
+      expect(resumed.controller.state.deck.length).toBe(before + 2);
 
       const mLv2 = allocateRehearsalUpgrade(resumed.controller, member.id);
       expect(mLv2.ok).toBe(true);
@@ -183,7 +183,7 @@ describe('P2-1f / V4.5 排练室与乐器行商店', () => {
     const firstCard = shop.cards[0]!;
     const firstRelic = shop.relics[0]!;
     const goldBefore = resumed1.controller.state.gold;
-    const deckBefore = resumed1.controller.state.deckCardIds.length;
+    const deckBefore = resumed1.controller.state.deck.length;
 
     expect(buyShopCard(resumed1.controller, firstCard.offerId)).toEqual({
       ok: true,
@@ -191,7 +191,7 @@ describe('P2-1f / V4.5 排练室与乐器行商店', () => {
       price: firstCard.price,
     });
     expect(buyShopCard(resumed1.controller, firstCard.offerId).ok).toBe(false); // 不可重复买
-    expect(resumed1.controller.state.deckCardIds.length).toBe(deckBefore + 1);
+    expect(resumed1.controller.state.deck.length).toBe(deckBefore + 1);
 
     expect(buyShopRelic(resumed1.controller, firstRelic.offerId)).toEqual({
       ok: true,

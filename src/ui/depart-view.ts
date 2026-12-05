@@ -154,7 +154,7 @@ export function renderDepartView(
             </div>
             <div class="budget-metric">
               <span>初始卡组</span>
-              <strong>${state.deckCardIds.length} 张</strong>
+              <strong>${state.deck.length} 张</strong>
               <small>通用基础盘</small>
             </div>
           </div>
@@ -187,7 +187,7 @@ export function renderDepartView(
 
         <div class="depart-actions">
           <button type="button" class="shell-btn shell-btn-secondary" id="btn-depart-preview-deck">
-            🃏 预览初始卡组（${state.deckCardIds.length} 张）
+            🃏 预览初始卡组（${state.deck.length} 张）
           </button>
           <button type="button" class="shell-btn shell-btn-primary depart-confirm-btn" id="btn-confirm-depart" data-testid="btn-confirm-depart">
             🎸 确认阵容，开启第 ${state.act} 幕巡演 →

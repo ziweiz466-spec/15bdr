@@ -114,7 +114,7 @@ export function buildRunSummaryReport(state: RunState): RunSummaryReport {
     seed: state.seed,
     goldRemaining: state.gold,
     rehearsalPointsRemaining: state.rehearsalPoints,
-    deckSize: state.deckCardIds.length,
+    deckSize: state.deck.length,
     relicCount: relics.length,
     stats: { ...state.stats },
     members,

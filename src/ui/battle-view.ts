@@ -15,7 +15,7 @@ import {
   renderBattleRelicBar, renderScoreAndEnemy, renderStepActionBanner, renderTopBar, type SpeedMode,
 } from './battle-hud';
 import {
-  bindBattleCancelShortcuts, createBattleSessionForView, getSandboxDeckIdsFromState,
+  bindBattleCancelShortcuts, createBattleSessionForView, getSandboxDeckCardsFromState,
   openBattleSettingsModal, renderBattleDevPanel, showBattleToast, syncBattleOverlayModal,
 } from './battle-settings';
 import type { PileViewKind } from './choice-overlay';
@@ -135,11 +135,11 @@ export class BattleApp {
       floor: runState?.floor ?? 0,
       gold: runState?.gold ?? this.engine.state.gold,
       rehearsalPoints: runState?.rehearsalPoints ?? this.engine.state.rehearsalPoints,
-      deckCount: runState ? runState.deckCardIds.length : getSandboxDeckIdsFromState(state).length,
+      deckCount: runState ? runState.deck.length : getSandboxDeckCardsFromState(state).length,
       runMode: Boolean(this.runConfig),
       hasMap: Boolean(runState?.map && this.runConfig?.onOpenMap),
       onOpenMap: () => this.runConfig?.onOpenMap?.(),
-      onOpenDeck: () => (this.runConfig?.onOpenDeck ? this.runConfig.onOpenDeck() : openDeckViewerModal(this.root, getSandboxDeckIdsFromState(this.session.state))),
+      onOpenDeck: () => (this.runConfig?.onOpenDeck ? this.runConfig.onOpenDeck() : openDeckViewerModal(this.root, getSandboxDeckCardsFromState(this.session.state))),
       onOpenSettings: () => this.openSettings(),
     });
     renderBattleRelicBar(this.root.querySelector('#battle-relic-bar')!, state, stepVisual?.activeStepRelicId);

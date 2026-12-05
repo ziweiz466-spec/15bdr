@@ -6,6 +6,7 @@
  */
 import { MEMBER_BY_ID, MEMBER_STARTER_CARD_COPIES, PHASE1_CARDS } from '../content/catalog';
 import type { CardDef } from '../content/types';
+import { allocateRunCardInstance } from './run-migration';
 import { MEMBER_UPGRADE_COSTS, type RunController } from './run-state';
 import type { RehearsalLv2Choice, RehearsalPayload, RunState } from './run-types';
 
@@ -74,19 +75,19 @@ export function removeCardAtRehearsal(
   if (room.primaryAction !== null) {
     return { ok: false, reason: '本排练室主休整行动已完成' };
   }
-  if (run.state.deckCardIds.length <= MIN_DECK_SIZE_FOR_REMOVE) {
+  if (run.state.deck.length <= MIN_DECK_SIZE_FOR_REMOVE) {
     return { ok: false, reason: `主牌组至少需保留 ${MIN_DECK_SIZE_FOR_REMOVE} 张卡牌` };
   }
 
-  const removedId = run.removeCardFromDeck(deckIndex);
-  if (!removedId) {
+  const removed = run.removeCardFromDeck(deckIndex);
+  if (!removed) {
     return { ok: false, reason: '无效的卡牌位置' };
   }
 
   room.primaryAction = 'remove_card';
-  room.removedCardId = removedId;
+  room.removedCardId = removed.defId;
   run.saveCheckpoint('REHEARSAL_REMOVE_CARD');
-  return { ok: true, removedCardId: removedId };
+  return { ok: true, removedCardId: removed.defId };
 }
 
 /** 获取指定角色在 LV2 解锁的专属卡牌（用于 4 抽 3 三选一） */
@@ -176,10 +177,15 @@ export function pickLv2ExclusiveCard(
   }
 
   if (cardPool) {
-    run.state.deckCardIds.push(cardId);
+    run.state.deck.push(
+      allocateRunCardInstance(run.state, cardId, {
+        origin: 'rehearsal_lv2',
+        acquiredFloor: run.state.floor,
+      }),
+    );
     run.state.stats.cardsAdded += 1;
   } else {
-    run.addCardToDeck(cardId);
+    run.addCardToDeck(cardId, { origin: 'rehearsal_lv2', acquiredFloor: run.state.floor });
   }
   room.pendingLv2Choice = null;
   run.saveCheckpoint('REHEARSAL_PICK_LV2_CARD');

@@ -1,14 +1,20 @@
 /**
- * 牌堆查看器 / 检视牌堆顶弹窗 / 战果结算浮层
+ * 牌堆查看器 / 检视牌堆顶弹窗 / 战果结算浮层（P2-3d：复用统一 5 要素卡面组件）
  */
 import type { ResolveChoiceInput } from '../game/battle-interactive';
 import type { BattleState, CardInstance, PendingBattleChoice } from '../game/battle-types';
+import {
+  bindUnifiedCardTooltips,
+  hideSharedCardTooltip,
+  renderUnifiedCardHtml,
+} from './card-renderer';
 import { escapeHtml } from './tooltip';
 
 export type PileViewKind = 'draw' | 'discard' | 'exhaust';
 
 export function renderScryChoiceModal(
   overlay: HTMLElement,
+  state: BattleState,
   pending: Extract<PendingBattleChoice, { kind: 'scry_backstage' }>,
   onResolve: (input: ResolveChoiceInput) => void,
 ): void {
@@ -17,13 +23,30 @@ export function renderScryChoiceModal(
     <div class="modal-card">
       <div class="modal-head"><h3>${escapeHtml(pending.card.name)} · 检视牌堆顶</h3></div>
       <p class="modal-desc">选择 1 张牌<strong>投入后台顶部</strong>，其余进入弃牌堆，随后抽 ${pending.drawAfterCount} 张牌：</p>
-      <div class="choice-card-grid">
-        ${pending.lookedCards.map((c, idx) => renderMiniChoiceCard(c, String(idx))).join('')}
+      <div class="choice-card-grid is-unified-grid">
+        ${pending.lookedCards
+          .map((c, idx) =>
+            renderUnifiedCardHtml(c, {
+              variant: 'display',
+              battleState: state,
+              tagName: 'button',
+              extraClasses: ['is-interactive'],
+              attrs: { 'data-uid': c.uid, 'data-idx': idx },
+              footerHtml: '<div class="pc-card-footer"><span>投入后台顶部</span><span>▲</span></div>',
+            }),
+          )
+          .join('')}
       </div>
     </div>
   `;
-  overlay.querySelectorAll<HTMLElement>('.choice-mini-card').forEach((el) => {
+  bindUnifiedCardTooltips(
+    overlay,
+    (el) => pending.lookedCards.find((c) => c.uid === el.dataset.uid) ?? null,
+    { battleState: state },
+  );
+  overlay.querySelectorAll<HTMLElement>('[data-idx]').forEach((el) => {
     el.addEventListener('click', () => {
+      hideSharedCardTooltip();
       const idx = Number(el.dataset.idx);
       if (!Number.isNaN(idx)) onResolve({ kind: 'scry_backstage', scryPickIndex: idx });
     });
@@ -41,7 +64,7 @@ export function renderPileViewerModal(
     discard: `弃牌堆（${state.discardPile.length} 张）`,
     exhaust: `消耗堆（${state.exhaustPile.length} 张）`,
   };
-  const cards =
+  const cards: CardInstance[] =
     kind === 'draw'
       ? [...state.drawPile].sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'))
       : kind === 'discard'
@@ -55,12 +78,32 @@ export function renderPileViewerModal(
         <h3>${titleMap[kind]}</h3>
         <button class="btn-ghost" data-action="close">关闭</button>
       </div>
-      <div class="choice-card-grid">
-        ${cards.length > 0 ? cards.map((c) => renderMiniChoiceCard(c)).join('') : '<p class="modal-desc">当前堆为空。</p>'}
+      <div class="choice-card-grid is-unified-grid">
+        ${
+          cards.length > 0
+            ? cards
+                .map((c) =>
+                  renderUnifiedCardHtml(c, {
+                    variant: 'display',
+                    battleState: state,
+                    attrs: { 'data-uid': c.uid },
+                  }),
+                )
+                .join('')
+            : '<p class="modal-desc">当前堆为空。</p>'
+        }
       </div>
     </div>
   `;
-  overlay.querySelector('[data-action="close"]')?.addEventListener('click', onClose);
+  bindUnifiedCardTooltips(
+    overlay,
+    (el) => cards.find((c) => c.uid === el.dataset.uid) ?? null,
+    { battleState: state },
+  );
+  overlay.querySelector('[data-action="close"]')?.addEventListener('click', () => {
+    hideSharedCardTooltip();
+    onClose();
+  });
 }
 
 export function renderResultModal(
@@ -96,15 +139,6 @@ export function renderResultModal(
   overlay.querySelector('[data-action="next"]')?.addEventListener('click', onNextEnemy);
 }
 
-function renderMiniChoiceCard(c: CardInstance, idxAttr?: string): string {
-  return `
-    <div class="choice-mini-card color-${c.color}" data-uid="${escapeHtml(c.uid)}" ${idxAttr !== undefined ? `data-idx="${idxAttr}"` : ''}>
-      <div class="mini-name">${escapeHtml(c.name)}</div>
-      <div class="mini-text">${escapeHtml(c.text)}</div>
-    </div>
-  `;
-}
-
 export interface OverlayDispatch {
   pileView: PileViewKind | null;
   isAnimatingPerform: boolean;
@@ -117,7 +151,7 @@ export interface OverlayDispatch {
 
 export function renderBattleOverlay(overlay: HTMLElement, state: BattleState, d: OverlayDispatch): void {
   if (state.pendingChoice?.kind === 'scry_backstage') {
-    renderScryChoiceModal(overlay, state.pendingChoice, d.onResolvePending);
+    renderScryChoiceModal(overlay, state, state.pendingChoice, d.onResolvePending);
     return;
   }
   if (d.pileView) {
@@ -128,6 +162,7 @@ export function renderBattleOverlay(overlay: HTMLElement, state: BattleState, d:
     renderResultModal(overlay, state, d.onRestart, d.onNextEnemy, Boolean(d.runMode));
     return;
   }
+  hideSharedCardTooltip();
   overlay.classList.add('hidden');
   overlay.innerHTML = '';
 }

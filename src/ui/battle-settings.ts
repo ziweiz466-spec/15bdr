@@ -3,7 +3,7 @@
  */
 import { PHASE1_ENEMIES, PHASE1_MEMBERS } from '../content/catalog';
 import { BattleSession } from '../game/battle';
-import type { BattleState } from '../game/battle-types';
+import type { BattleState, CardInstance } from '../game/battle-types';
 import type { GameEngine } from '../game/engine';
 import { sound } from './audio';
 import { type DeckPreset, type SpeedMode } from './battle-hud';
@@ -186,6 +186,7 @@ export function createBattleSessionForView(opts: {
     memberLevels: opts.runConfig?.memberLevels ?? opts.presetDeck!.levels,
     relicIds: opts.runConfig?.relicIds,
     deck: opts.runConfig?.deck ?? opts.presetDeck!.deck,
+    runDeck: opts.runConfig?.runDeck,
     rng: opts.engine.rng,
     replay: opts.engine.replay,
   });
@@ -195,6 +196,11 @@ export function getSandboxDeckIdsFromState(s: BattleState): string[] {
   return [...s.drawPile, ...s.hand, ...s.discardPile, ...s.backstage]
     .filter((c) => c.rarity !== 'status')
     .map((c) => c.defId);
+}
+
+export function getSandboxDeckCardsFromState(s: BattleState): CardInstance[] {
+  return [...s.drawPile, ...s.hand, ...s.discardPile, ...s.backstage]
+    .filter((c) => c.rarity !== 'status');
 }
 
 export function bindBattleCancelShortcuts(root: HTMLElement, onCancel: () => void): void {

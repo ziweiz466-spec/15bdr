@@ -292,7 +292,7 @@ export function claimRewardRelic(run: RunController): { ok: boolean; relicId: st
 
 function finishCardChoice(run: RunController, reward: BattleRewardPayload, pickedCardId: string | null): void {
   if (pickedCardId) {
-    run.addCardToDeck(pickedCardId);
+    run.addCardToDeck(pickedCardId, { origin: 'reward', acquiredFloor: run.state.floor });
     reward.pickedCardId = pickedCardId;
   } else {
     reward.skippedCard = true;

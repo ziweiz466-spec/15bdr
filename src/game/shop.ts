@@ -171,7 +171,7 @@ export function buyShopCard(
   }
 
   offer.sold = true;
-  run.addCardToDeck(offer.cardId);
+  run.addCardToDeck(offer.cardId, { origin: 'shop', acquiredFloor: run.state.floor });
   run.saveCheckpoint('SHOP_BUY_CARD');
   return { ok: true, cardId: offer.cardId, price: offer.price };
 }
@@ -209,10 +209,10 @@ export function removeCardAtShop(
   const shop = ensureShopRoom(run);
   if (!shop) return { ok: false, reason: '当前不在乐器行商店' };
   if (shop.removeUsed) return { ok: false, reason: '本店删牌服务已使用' };
-  if (run.state.deckCardIds.length <= MIN_DECK_SIZE_FOR_SHOP_REMOVE) {
+  if (run.state.deck.length <= MIN_DECK_SIZE_FOR_SHOP_REMOVE) {
     return { ok: false, reason: `主牌组至少需保留 ${MIN_DECK_SIZE_FOR_SHOP_REMOVE} 张卡牌` };
   }
-  if (deckIndex < 0 || deckIndex >= run.state.deckCardIds.length) {
+  if (deckIndex < 0 || deckIndex >= run.state.deck.length) {
     return { ok: false, reason: '无效的卡牌位置' };
   }
 
@@ -221,17 +221,17 @@ export function removeCardAtShop(
     return { ok: false, reason: `金币不足（当前删牌需 ${price} 金币）` };
   }
 
-  const removedId = run.removeCardFromDeck(deckIndex);
-  if (!removedId) {
+  const removed = run.removeCardFromDeck(deckIndex);
+  if (!removed) {
     run.addGold(price);
     return { ok: false, reason: '删牌失败' };
   }
 
   run.state.shopRemoveCount += 1;
   shop.removeUsed = true;
-  shop.removedCardId = removedId;
+  shop.removedCardId = removed.defId;
   run.saveCheckpoint('SHOP_REMOVE_CARD');
-  return { ok: true, removedCardId: removedId, price };
+  return { ok: true, removedCardId: removed.defId, price };
 }
 
 /** 离开乐器行商店并返回路线图 */

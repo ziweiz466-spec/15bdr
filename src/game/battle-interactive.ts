@@ -7,6 +7,7 @@ import { cardMatchesColor, pushToBackstage } from './backstage';
 import type { BattleState, CardInstance, CardPlayTarget, PendingBattleChoice } from './battle-types';
 import { MOMENTUM_STATUS_ID } from './card-effects';
 import { hasBackstageOverflowRelic, notifyBackstageLeave } from './relics';
+import type { RunCardInstance } from './run-types';
 
 let nextUidCounter = 1;
 
@@ -37,6 +38,18 @@ export function createCardInstance(def: CardDef, stacks = 1): CardInstance {
     stacks,
     counter: def.initialCounter,
   };
+}
+
+/** 从局内持久卡牌实例创建战斗卡牌实例（继承跨战保留/加成/工艺状态） */
+export function createCardInstanceFromRun(runCard: RunCardInstance, def: CardDef): CardInstance {
+  const inst = createCardInstance(def, 1);
+  inst.runCardUid = runCard.uid;
+  if (runCard.permRetain) inst.retain = true;
+  if (typeof runCard.permBonusScore === 'number' && runCard.permBonusScore !== 0) {
+    inst.permBonusScore = runCard.permBonusScore;
+  }
+  if (runCard.craft) inst.craft = runCard.craft;
+  return inst;
 }
 
 export interface InteractiveHooks {

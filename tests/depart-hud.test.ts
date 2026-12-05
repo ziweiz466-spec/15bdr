@@ -55,7 +55,7 @@ describe('P2-1c Depart Roster & Persistent Run HUD', () => {
 
   it('aggregates starter deck counts by card and color for the deck viewer', () => {
     const state = createInitialRunState({ seed: 'DECK-SUMMARY' });
-    const summary = summarizeRunDeck(state.deckCardIds);
+    const summary = summarizeRunDeck(state.deck);
 
     expect(summary.total).toBe(9);
     const totalFromGroups = summary.groups.reduce((acc, g) => acc + g.count, 0);

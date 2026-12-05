@@ -51,7 +51,7 @@ function simulateRoomStep(run: RunController): void {
       members: sortedMembers.map((m) => MEMBER_BY_ID.get(m.defId)!),
       memberLevels: sortedMembers.map((m) => m.level),
       relicIds: s.relicIds,
-      deck: s.deckCardIds.map((id) => CARD_BY_ID.get(id)!),
+      deck: s.deck.map((c) => CARD_BY_ID.get(c.defId)!),
       rng: run.rng,
       replay: run.replay,
     });
@@ -142,7 +142,7 @@ function simulateRoomStep(run: RunController): void {
     const def = EVENT_BY_ID.get(ev.eventId)!;
     const opt = def.choices[0]!;
     chooseEventOption(run, opt.id);
-    while ((run.state.currentRoom?.event?.pendingRemoveCount ?? 0) > 0 && run.state.deckCardIds.length > 0) {
+    while ((run.state.currentRoom?.event?.pendingRemoveCount ?? 0) > 0 && run.state.deck.length > 0) {
       removeCardAtEvent(run, 0);
     }
     leaveEventRoom(run);

@@ -197,7 +197,7 @@ describe('P2-1d 战后奖励结算流', () => {
 
   it('领奖/选卡幂等、自动落盘存档，且刷新恢复后状态严格一致', () => {
     const { storage, run } = createRunAtBattle('SL-REWARD', 'elite');
-    const deckBefore = run.state.deckCardIds.length;
+    const deckBefore = run.state.deck.length;
     const rpBefore = run.state.rehearsalPoints;
 
     const generated = enterBattleReward(run, { turnsUsed: 2, scoreEarned: 540 });
@@ -227,7 +227,7 @@ describe('P2-1d 战后奖励结算流', () => {
     expect(pickRewardCard(restored1!.controller, chosenId)).toEqual({ ok: true });
     expect(pickRewardCard(restored1!.controller, active1.cardOptions[1]!.cardId).ok).toBe(false);
     expect(skipRewardCard(restored1!.controller).ok).toBe(false);
-    expect(restored1!.controller.state.deckCardIds.length).toBe(deckBefore + 1);
+    expect(restored1!.controller.state.deck.length).toBe(deckBefore + 1);
 
     // 再次刷新恢复：金币、排练点、已选卡牌状态均已落盘
     const restored2 = RunController.resume(storage)!;
@@ -236,7 +236,7 @@ describe('P2-1d 战后奖励结算流', () => {
     expect(active2.rehearsalClaimed).toBe(true);
     expect(active2.pickedCardId).toBe(chosenId);
     expect(restored2.controller.state.gold).toBe(105);
-    expect(restored2.controller.state.deckCardIds.length).toBe(deckBefore + 1);
+    expect(restored2.controller.state.deck.length).toBe(deckBefore + 1);
 
     // 返回路线图
     const next = leaveRewardRoom(restored2.controller);

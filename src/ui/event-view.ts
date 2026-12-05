@@ -159,7 +159,7 @@ export function renderEventView(
   });
 
   const openRemove = () => {
-    openRemoveCardModal(document.body, state.deckCardIds, {
+    openRemoveCardModal(document.body, state.deck, {
       title: `${def.title} · 永久移除 1 张卡牌`,
       subtitle: '被移除的卡牌将在本局余下旅程中永久离开主牌组。',
       actionLabel: '永久移除',
@@ -191,7 +191,7 @@ export function mountEventRoom(
       if (res.payload && res.payload.pendingRemoveCount > 0) {
         onRoomChange('请选择要从主牌组永久移除的卡牌', true);
         const def = EVENT_BY_ID.get(res.payload.eventId);
-        openRemoveCardModal(document.body, run.state.deckCardIds, {
+        openRemoveCardModal(document.body, run.state.deck, {
           title: `${def?.title ?? '突发事件'} · 永久移除 1 张卡牌`,
           subtitle: '被移除的卡牌将在本局余下旅程中永久离开主牌组。',
           actionLabel: '永久移除',

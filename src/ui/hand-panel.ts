@@ -3,13 +3,13 @@
  */
 import type { BattleState, CardInstance } from '../game/battle-types';
 import {
-  type DynamicTextToken,
   type EvictionPreview,
   getCardDisplayInfo,
   previewCardBackstageEviction,
 } from '../game/card-preview';
 import { canTargetMemberSlot } from '../game/enemy-traits';
-import { clearAimLine, renderCardArtSvg, showAimLine } from './battle-art';
+import { clearAimLine, showAimLine } from './battle-art';
+import { renderUnifiedCardHtml } from './card-renderer';
 import type { HandChoiceMode } from './in-place-choice';
 import { buildCardTooltipData } from './glossary';
 import { escapeHtml, type TooltipController } from './tooltip';
@@ -32,17 +32,6 @@ export interface HandRenderOptions {
   activeStepCardUid?: string;
   activeStepText?: string;
   membersContainerEl: HTMLElement | null;
-}
-
-function renderDynamicTokens(tokens: DynamicTextToken[]): string {
-  return tokens
-    .map((t) => {
-      const safe = escapeHtml(t.text);
-      if (t.tone === 'buff') return `<span class="dyn-num is-buff">${safe}</span>`;
-      if (t.tone === 'nerf') return `<span class="dyn-num is-nerf">${safe}</span>`;
-      return safe;
-    })
-    .join('');
 }
 
 let activeAimCleanup: (() => void) | null = null;
@@ -86,38 +75,30 @@ export function renderHandPanel(
       const rot = offset * (n > 6 ? 1.3 : 2.0);
       const y = Math.abs(offset) * Math.abs(offset) * (n > 6 ? 0.65 : 1.25);
 
-      const classes = [
-        'play-card',
-        `c-${card.color}`,
+      const extraClasses = [
         !choice ? (info.playable ? 'is-playable' : 'is-unplayable') : '',
-        info.conditionActive ? 'has-condition-glow' : '',
         isSelected ? 'is-selected' : '',
         isPop ? 'is-performing-pop' : '',
         isChoiceSource ? 'is-choice-source' : '',
         isChoiceCandidate ? 'is-choice-candidate' : '',
         isChoicePicked ? 'is-choice-picked' : '',
         isChoiceDimmed ? 'is-choice-dimmed' : '',
-      ]
-        .filter(Boolean)
-        .join(' ');
+      ].filter(Boolean);
 
-      const style = `margin-left:${i === 0 ? 0 : overlap}px; transform: translateY(${y}px) rotate(${rot}deg); z-index:${10 + i};`;
+      const overlayTopHtml = [
+        isPop && opts.activeStepText ? `<div class="step-float-pop">${escapeHtml(opts.activeStepText)}</div>` : '',
+        isChoicePicked ? '<div class="choice-pick-tag">✓ 已选</div>' : '',
+        isChoiceSource ? '<div class="choice-source-tag">打出中</div>' : '',
+      ].filter(Boolean).join('');
 
-      return `
-        <article class="${classes}" data-card-uid="${escapeHtml(card.uid)}" style="${style}">
-          ${isPop && opts.activeStepText ? `<div class="step-float-pop">${escapeHtml(opts.activeStepText)}</div>` : ''}
-          ${isChoicePicked ? '<div class="choice-pick-tag">✓ 已选</div>' : ''}
-          ${isChoiceSource ? '<div class="choice-source-tag">打出中</div>' : ''}
-          <div class="pc-band">
-            <span>${escapeHtml(card.name)}</span>
-            <span class="rarity-gem ${card.rarity}"></span>
-          </div>
-          <div class="pc-body">
-            <div class="pc-art">${renderCardArtSvg(card.color)}</div>
-            <p class="pc-text">${renderDynamicTokens(info.dynamicTokens)}</p>
-          </div>
-        </article>
-      `;
+      return renderUnifiedCardHtml(card, {
+        variant: 'hand',
+        battleState: state,
+        extraClasses,
+        attrs: { 'data-card-uid': card.uid },
+        style: `margin-left:${i === 0 ? 0 : overlap}px; transform: translateY(${y}px) rotate(${rot}deg); z-index:${10 + i};`,
+        overlayTopHtml,
+      });
     })
     .join('');
 

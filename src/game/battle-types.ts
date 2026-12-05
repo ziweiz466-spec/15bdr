@@ -63,6 +63,10 @@ export interface CardInstance {
   /** 可选计数器/倒计时角标 */
   counter?: number;
   countdown?: number;
+  /** 局内持久实例标识与跨战改造字段（来自 RunCardInstance） */
+  runCardUid?: string;
+  permBonusScore?: number;
+  craft?: string;
 }
 
 export interface CardPlayTarget {

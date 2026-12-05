@@ -34,8 +34,8 @@
 - [x] **P2-3a-sts**：**类杀戮尖塔零遮挡出牌与原地选牌 UX 升级** — ① 指向牌拖拽取消 `drag-ghost` 跟随，改为卡牌原地上浮 + 仅二次贝塞尔曲线箭头瞄准；② 全面支持**右键取消**（取消选牌/拖拽瞄准/换位拖拽与选位/原地选牌/技能气泡）并放大醒目取消按钮；③ 抽离 `in-place-choice.ts`，取消前置弃牌与战斗内手牌/后台 `pendingChoice` 次级模态弹窗，改为直接在手牌区与后台挂袋内高亮/点选确认；④ 通过 `npm run check`（70/70，79 文件均 ≤350 行）与试玩沙盒/局内双模式 Playwright 交互回归。
 - [x] **P2-3b**：**卡牌动效引擎与四维反馈层（Game Feel）** — 抽/弃/消耗牌飞行轨迹、炉石式居中打牌悬停、后台插入/抽出/离场动画、角色与算分板 rAF 数字滚动、目标进度条白条预增+渐进填充，以及手牌（多层扫光+星芒）/遗物（就绪/已耗/触发跳动）/角色（就绪流光+加减跳字）/敌人（特质激活光环+干扰震动）四维可触发流光与生效动效，通过 `npm run check`（71/71，83 文件均 ≤350 行）与双模式 Playwright 回归。
 - [x] **P2-3c**：**音游化 Live 视听演出整合** — 新增纯逻辑层 `live-rhythm.ts`、6 轨同步 WebAudio 摇滚合奏合成器 `live-audio.ts`（底鼓伴奏 + 贝斯/鼓组/主唱/节奏吉他/主音吉他按 1→5 号位及三档能力值编曲密度实时切入 + 后台高潮和声轨 + 敌方干扰刮碟）与音游视觉层 `live-fx.ts`/`live-fx.css`（打牌音游判定光环与字标、演奏期 6 轨 Live EQ 波形条、角色聚光律动、终局判定印章 `GOOD`/`GREAT`/`PERFECT!`/`ALL PERFECT!!`），通过 `npm run check`（72/72，88 文件均 ≤350 行）与双模式 Playwright 回归。
-- [ ] **P2-3d（当前）**：**全局卡牌实例（`CardInstance`）与多场景通用卡面组件统一（P1）** — 详见 `IDEAS.md`：Step A 抽离统一 5 要素卡面渲染组件，覆盖卡组/抽牌堆/弃牌堆/消耗堆/删牌/商店/奖励弹窗；Step B 将 `RunState.deckCardIds` 升级为带 `uid` 与持久状态的 `RunCardInstance[]`（含旧存档迁移），为局内跨战改造与 Phase 3 图鉴打底。*推荐：Gemini 4 Hydrogen (`high`)。*
-- [ ] **P2-4**：**详细战绩历程日志 & AI 批量模拟数值校准** — 升级结算页记录完整节点/事件选择及金币/遗物/排练点/卡组变动明细，并接入千局模拟脚本校准 V4.5 第一幕数值与胜率曲线，随后开启 Phase 3。*推荐：Gemini 4 Neon (`medium`)。*
+- [x] **P2-3d**：**全局卡牌实例（`CardInstance`）与多场景通用卡面组件统一（P1）** — ① 抽离 `card-renderer.ts` / `card-renderer.css` 统一 5 要素卡面渲染与词条 Tooltip，覆盖手牌、卡组查看、抽/弃/消耗堆、检视牌堆顶、排练室/商店/事件删牌、乐器行货架、战后三选一与 LV2 专属三选一；② 新增 `run-migration.ts`，将 `RunState.deckCardIds` 升级为带确定性 `uid`、来源 `origin` 与跨战持久字段（`permRetain`/`permBonusScore`/`craft`）的 `RunCardInstance[]`（`schemaVersion: 2`），支持 v1 旧存档无损迁移并注入 `BattleSession`，通过 `npm run check`（74/74，91 文件均 ≤350 行）与 Playwright 浏览器回归。
+- [ ] **P2-4（当前）**：**详细战绩历程日志 & AI 批量模拟数值校准** — 升级结算页记录完整节点/事件选择及金币/遗物/排练点/卡组变动明细，并接入千局模拟脚本校准 V4.5 第一幕数值与胜率曲线，随后开启 Phase 3。*推荐：Gemini 4 Neon (`medium`)。*
 
 > **双端协作约定**：IDE 主程负责向用户派发网页端策划单；每轮 IDE 会话只做 1 个微任务（预计工具请求 ≤ 20 次），改完必跑 `npm run check` 并 `git commit`，结束时汇报工具请求消耗与推荐的下一会话模型及强度。
 

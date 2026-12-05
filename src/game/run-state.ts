@@ -23,6 +23,11 @@ import {
 } from './map-gen';
 import { resolveMapNodeEntry } from './event';
 import {
+  allocateRunCardInstance,
+  type CreateRunCardOptions,
+  migrateAndValidateRunState,
+} from './run-migration';
+import {
   ALLOWED_RUN_TRANSITIONS,
   canTransitionRunPhase,
   MEMBER_UPGRADE_COSTS,
@@ -30,6 +35,7 @@ import {
   VALID_RUN_PHASES,
   type CreateRunOptions,
   type EventPityState,
+  type RunCardInstance,
   type RunMapNode,
   type RunMemberState,
   type RunPhase,
@@ -66,8 +72,12 @@ export function createInitialRunState(options: CreateRunOptions): RunState {
   });
 
   const now = options.createdAt ?? new Date().toISOString();
+  const uidState = { nextCardUidSeq: 1 };
+  const deck: RunCardInstance[] = STARTER_DECK_IDS.map((defId) =>
+    allocateRunCardInstance(uidState, defId, { origin: 'starter', acquiredFloor: 0 }),
+  );
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     runId: `run_${seed}_${now.replace(/[^0-9]/g, '').slice(0, 14) || '0'}`,
     seed,
     devMode: Boolean(options.devMode),
@@ -78,7 +88,8 @@ export function createInitialRunState(options: CreateRunOptions): RunState {
     rehearsalPoints: 1,
     shopRemoveCount: 0,
     members,
-    deckCardIds: [...STARTER_DECK_IDS],
+    deck,
+    nextCardUidSeq: uidState.nextCardUidSeq,
     relicIds: [],
     map: null,
     eventPity: createDefaultEventPity(),
@@ -98,42 +109,27 @@ export function createInitialRunState(options: CreateRunOptions): RunState {
   };
 }
 
-/** 运行时防御性校验，防止旧版或畸形存档导致启动崩溃 */
+/** 运行时防御性校验（仅接受当前 v2 结构；旧版 v1 请经 migrateAndValidateRunState 迁移） */
 export function isValidRunState(candidate: unknown): candidate is RunState {
-  if (!candidate || typeof candidate !== 'object') return false;
-  const s = candidate as Partial<RunState>;
-  if (s.schemaVersion !== 1) return false;
-  if (typeof s.runId !== 'string' || typeof s.seed !== 'string') return false;
-  if (!s.phase || !VALID_RUN_PHASES.includes(s.phase)) return false;
-  if (s.act !== 1 && s.act !== 2 && s.act !== 3) return false;
-  if (typeof s.floor !== 'number' || typeof s.gold !== 'number' || typeof s.rehearsalPoints !== 'number') {
-    return false;
-  }
-  if (!Array.isArray(s.members) || s.members.length !== 5) return false;
-  if (!Array.isArray(s.deckCardIds) || !Array.isArray(s.relicIds)) return false;
-  if (!s.rngSnapshot || typeof s.rngSnapshot.masterSeed !== 'string' || !s.rngSnapshot.streams) {
-    return false;
-  }
-  return true;
+  return migrateAndValidateRunState(candidate) !== null;
 }
 
-/** 从存储读取可继续的对局摘要（若无存档、已损坏或已进入 summary 终态则返回 null） */
+/** 从存储读取可继续的对局摘要（若无存档、已损坏或已进入 summary 终态则返回 null；自动兼容 v1 迁移） */
 export function inspectSavedRun(storage: StorageAdapter): RunSaveSummary | null {
-  const loaded = loadRoomSnapshot<RunState>(storage);
-  if (!loaded.data || !isValidRunState(loaded.data)) return null;
-  if (loaded.data.phase === 'summary') return null;
-  const s = loaded.data;
+  const loaded = loadRoomSnapshot<unknown>(storage);
+  const migrated = loaded.data ? migrateAndValidateRunState(loaded.data) : null;
+  if (!migrated || migrated.phase === 'summary') return null;
   return {
-    runId: s.runId,
-    seed: s.seed,
-    act: s.act,
-    floor: s.floor,
-    phase: s.phase,
-    gold: s.gold,
-    rehearsalPoints: s.rehearsalPoints,
-    deckSize: s.deckCardIds.length,
-    relicCount: s.relicIds.length,
-    updatedAt: s.updatedAt,
+    runId: migrated.runId,
+    seed: migrated.seed,
+    act: migrated.act,
+    floor: migrated.floor,
+    phase: migrated.phase,
+    gold: migrated.gold,
+    rehearsalPoints: migrated.rehearsalPoints,
+    deckSize: migrated.deck.length,
+    relicCount: migrated.relicIds.length,
+    updatedAt: migrated.updatedAt,
     recoveredFromBackup: loaded.recoveredFromBackup,
   };
 }
@@ -160,16 +156,16 @@ export class RunController {
     return controller;
   }
 
-  /** 从房间级存档（含自动防坏档回退）恢复对局 */
+  /** 从房间级存档（含自动防坏档回退与 v1→v2 旧存档迁移）恢复对局 */
   static resume(storage: StorageAdapter): { controller: RunController; recoveredFromBackup: boolean } | null {
-    const loaded = loadRoomSnapshot<RunState>(storage);
-    if (!loaded.data || !isValidRunState(loaded.data)) return null;
-    if (loaded.data.phase === 'summary') return null;
+    const loaded = loadRoomSnapshot<unknown>(storage);
+    const migrated = loaded.data ? migrateAndValidateRunState(loaded.data) : null;
+    if (!migrated || migrated.phase === 'summary') return null;
 
-    const controller = new RunController(loaded.data, storage);
+    const controller = new RunController(migrated, storage);
     controller.replay.record('RUN_RESUME', {
-      phase: loaded.data.phase,
-      floor: loaded.data.floor,
+      phase: migrated.phase,
+      floor: migrated.floor,
       recoveredFromBackup: loaded.recoveredFromBackup,
     });
     return { controller, recoveredFromBackup: loaded.recoveredFromBackup };
@@ -266,22 +262,36 @@ export class RunController {
     return true;
   }
 
-  addCardToDeck(cardId: string): void {
+  addCardToDeck(cardId: string, opts?: CreateRunCardOptions): RunCardInstance {
     if (!CARD_BY_ID.has(cardId)) {
       throw new Error(`Unknown card id: ${cardId}`);
     }
-    this.state.deckCardIds.push(cardId);
+    const instance = allocateRunCardInstance(this.state, cardId, {
+      acquiredFloor: this.state.floor,
+      ...opts,
+    });
+    this.state.deck.push(instance);
     this.state.stats.cardsAdded += 1;
+    return instance;
   }
 
-  removeCardFromDeck(deckIndex: number): string | null {
-    if (deckIndex < 0 || deckIndex >= this.state.deckCardIds.length) return null;
-    const [removed] = this.state.deckCardIds.splice(deckIndex, 1);
+  removeCardFromDeck(deckIndex: number): RunCardInstance | null {
+    if (deckIndex < 0 || deckIndex >= this.state.deck.length) return null;
+    const [removed] = this.state.deck.splice(deckIndex, 1);
     if (removed) {
       this.state.stats.cardsRemoved += 1;
       return removed;
     }
     return null;
+  }
+
+  removeCardByUid(uid: string): RunCardInstance | null {
+    const idx = this.state.deck.findIndex((c) => c.uid === uid);
+    return idx >= 0 ? this.removeCardFromDeck(idx) : null;
+  }
+
+  getDeckCardIds(): string[] {
+    return this.state.deck.map((c) => c.defId);
   }
 
   /** 消耗排练点升级角色；升至 LV1 时自动将角色初始卡（×2 枚）加入主牌组 */
@@ -302,7 +312,10 @@ export class RunController {
       const def = MEMBER_BY_ID.get(member.defId);
       if (def) {
         for (let i = 0; i < MEMBER_STARTER_CARD_COPIES; i += 1) {
-          this.addCardToDeck(def.starterCardId);
+          this.addCardToDeck(def.starterCardId, {
+            origin: 'member_starter',
+            acquiredFloor: this.state.floor,
+          });
         }
       }
     }
