@@ -27,6 +27,8 @@ body {
   border: 2.5px solid var(--u0-ink) !important;
   border-radius: 10px !important;
   font-weight: 900 !important;
+  white-space: nowrap;
+  flex-shrink: 0;
   box-shadow: 3px 3px 0 var(--u0-ink) !important;
 }
 .shell-btn:disabled { opacity: 0.48; box-shadow: none !important; cursor: not-allowed; }
@@ -200,3 +202,55 @@ body {
   background: #fff !important; color: var(--u0-ink) !important; border: 2px solid var(--u0-ink) !important; font-weight: 800;
 }
 .summary-filter-btn.is-active { background: var(--u0-ink) !important; color: var(--u0-acid) !important; }
+
+/* 全非战斗视图标题/人名/数值高对比修正（杜绝亮底浅字） */
+.depart-title, .map-title, .chest-title, .rehearsal-title, .shop-title, .event-title, .summary-title,
+.depart-member-head strong, .depart-score-row strong, .depart-unlock-title, .depart-agent-title,
+.budget-metric strong, .map-boss-name, .map-boss-trait-text, .map-legend-title,
+.rehearsal-member-head strong, .rehearsal-action-body h4, .rehearsal-tier-item strong,
+.shop-section-head h3, .shop-item-price, .chest-relic-name, .chest-crate-title,
+.event-narrative p, .event-choice-title, .event-result-box h3, .event-result-box p,
+.summary-stat-card strong, .summary-section h3, .summary-history-title, .summary-member-chip strong {
+  color: var(--u0-ink) !important;
+}
+.depart-score-row span, .depart-unlock-desc, .budget-metric span, .depart-agent-desc,
+.rehearsal-member-stats, .map-boss-tag, .map-legend-item, .summary-stat-card span, .summary-history-meta {
+  color: var(--u0-muted) !important;
+}
+.depart-budget-box, .depart-unlock-box {
+  background: #ffffff !important;
+  border: 2px solid var(--u0-ink) !important;
+  color: var(--u0-ink) !important;
+}
+.budget-metric, .depart-score-row {
+  background: #f8fafc !important;
+  border: 1.5px solid rgba(20, 22, 30, 0.2) !important;
+  color: var(--u0-ink) !important;
+}
+.depart-slot-tag, .rehearsal-slot-tag {
+  background: #e2e8f0 !important;
+  color: var(--u0-ink) !important;
+  border: 1.5px solid var(--u0-ink) !important;
+  font-weight: 900;
+}
+.depart-cost-tag {
+  background: #fef08a !important;
+  color: #854d0e !important;
+  border: 1.5px solid var(--u0-ink) !important;
+  font-weight: 900;
+}
+.depart-lv-tag {
+  background: var(--u0-ink) !important;
+  color: var(--u0-acid) !important;
+  font-weight: 900;
+}
+.depart-starter-card {
+  color: #1d4ed8 !important;
+  font-weight: 800;
+}
+.map-boss-score, .map-boss-trait-pill {
+  background: #fee2e2 !important;
+  color: #b91c1c !important;
+  border: 1.5px solid var(--u0-ink) !important;
+  font-weight: 900 !important;
+}

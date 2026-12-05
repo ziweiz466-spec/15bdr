@@ -189,8 +189,9 @@
 }
 .tcg-slot-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .tcg-decide-btn {
-  padding: 7px 6px; border-radius: 8px; border: 2px solid #14161e;
-  background: #fff; color: #14161e; font-size: 11.5px; font-weight: 900; cursor: pointer;
+  padding: 7px 4px; border-radius: 8px; border: 2px solid #14161e;
+  background: #fff; color: #14161e; font-size: 11px; font-weight: 900; cursor: pointer;
+  white-space: nowrap;
   box-shadow: 2px 2px 0 #14161e; transition: transform 0.1s ease, background 0.12s ease;
 }
 .tcg-decide-btn:hover { transform: translateY(-1px); }

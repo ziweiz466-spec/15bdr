@@ -55,7 +55,7 @@ export const NODE_KIND_META: Readonly<Record<RunNodeKind, NodeVisualMeta>> = {
   rehearsal: {
     icon: '🎵',
     label: '排练室',
-    desc: '休整节点：获得 +2 排练点（升级角色 LV）或永久移除 1 张牌',
+    desc: '成员休整节点：3 选 1（+2 排练点 / 指定成员永久基础分 +4 / 已解锁成员专属卡 3 选 1）',
     cssClass: 'node-rehearsal',
   },
   shop: {
