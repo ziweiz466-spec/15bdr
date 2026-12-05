@@ -5,6 +5,7 @@ import type { BattleState } from '../game/battle-types';
 import { getMemberCurrentScore } from '../game/scoring';
 import { sound } from './audio';
 import type { SpeedMode } from './battle-hud';
+import { calcSlotTickIntervalMs } from './live-presets';
 import { formatCompactNumber, formatMultiplier } from './num-format';
 
 export interface TweenTargets {
@@ -67,6 +68,11 @@ export class NumberTweenController {
     const dur = targets.instantBoard ? 0 : getFxDuration(speed, 360);
     const memberDur = targets.memberDurationMs ?? getFxDuration(speed, 320);
     const allowTicks = speed < 5 && !targets.suppressTicks && !targets.instantBoard;
+    const prevPts = this.displayedNums.get('pts');
+    if (allowTicks && prevPts !== undefined && Math.abs(prevPts - targets.totalScore) >= 0.5) {
+      sound.setSlotFocus('pts', dur + 180);
+      sound.duckBgm(0.3, Math.max(160, dur), 280);
+    }
     this.tweenEl(root.querySelector<HTMLElement>('[data-num-key="pts"]'), 'pts', targets.totalScore, dur, (v) => `${formatCompactNumber(v)} / ${formatCompactNumber(targets.targetScore)}`, false, allowTicks);
     this.tweenEl(root.querySelector<HTMLElement>('[data-num-key="base"]'), 'base', targets.baseVal, dur, formatCompactNumber, false, allowTicks);
     this.tweenEl(root.querySelector<HTMLElement>('[data-num-key="mult"]'), 'mult', targets.combinedMult, dur, formatMultiplier, true, false);
@@ -114,15 +120,16 @@ export class NumberTweenController {
       const eased = 1 - (1 - t) ** 3;
       const cur = prev + (nextVal - prev) * eased;
       el.textContent = formatter(isFloat ? cur : Math.round(cur));
-      if (playTicks && t < 0.94 && now - lastTickAt >= 62) {
+      if (playTicks && t < 0.94 && now - lastTickAt >= calcSlotTickIntervalMs(t)) {
         lastTickAt = now;
-        sound.playSlotRollTick(t);
+        sound.playSlotRollTick(t, key);
       }
       if (t < 1) this.activeTweens.set(key, window.requestAnimationFrame(tick));
       else {
         el.textContent = formatter(nextVal);
         el.classList.remove('is-rolling');
         el.classList.add('is-roll-land');
+        if (playTicks) sound.playSlotRollLand(key === 'pts' || key === 'total', key);
         this.activeTweens.delete(key);
       }
     };

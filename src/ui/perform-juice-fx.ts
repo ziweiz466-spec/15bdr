@@ -211,6 +211,7 @@ export async function playMultBurstFx(
   }
 
   if (kind === 'mul_mult' && hitStopMs > 0) {
+    sound.playSubBassHit(juiceTier >= 3 ? 'heavy' : 'medium', Math.max(130, hitStopMs + 100));
     const vp = root.querySelector<HTMLElement>('.battle-stage-viewport');
     vp?.classList.add('fx-hit-stop');
     spawnShockwaveRing(targetEl, juiceTier >= 3 ? '#e879f9' : '#ffdf2b');

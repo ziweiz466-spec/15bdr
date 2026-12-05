@@ -110,7 +110,7 @@ export async function playPerformAnimation(
     });
   };
 
-  liveSynth.startSession(speed);
+  liveSynth.enterLivePerform(speed);
   try {
     // ===== 阶段 1：起拍聚光（Count-in） =====
     sound.playPerformStep(0, false, false);
@@ -139,7 +139,10 @@ export async function playPerformAnimation(
       };
       const mixAdv = advanceLiveMixForStep(liveMix, memberStepObj, accBaseMult * accIndepMult, accBaseScore);
       liveMix = mixAdv.next;
-      if (mixAdv.cutInTrack && mixAdv.cutInTier) liveSynth.activateTrack(mixAdv.cutInTrack, mixAdv.cutInTier);
+      if (mixAdv.cutInTrack && mixAdv.cutInTier) {
+        const trackMeta = liveMix.tracks.find((t) => t.memberId === mStep.defId);
+        liveSynth.activateTrack(mixAdv.cutInTrack, mixAdv.cutInTier, trackMeta?.voiceVariant);
+      }
 
       const heat = calcBoardHeatTier(accBaseMult * accIndepMult, mStep.isSolo);
       emitFrame(memberStepObj, {
@@ -224,7 +227,7 @@ export async function playPerformAnimation(
     });
     await waitMs(timing.surgeFlightMs);
 
-    liveSynth.stopSession();
+    liveSynth.fadeToBacking(600);
     sound.playScoreSurge(true);
     liveSynth.playJudgementStinger(judgement.rank);
 
@@ -243,7 +246,7 @@ export async function playPerformAnimation(
     await waitMs(judgement.tierClass === 'all-perfect' ? timing.allPerfectHoldMs : timing.stampHoldMs);
   } finally {
     syncStageBackdropMode(root, 'idle');
-    liveSynth.stopSession();
+    liveSynth.fadeToBacking(600);
   }
 
   if (session.state.phase === 'victory') sound.play('victory');

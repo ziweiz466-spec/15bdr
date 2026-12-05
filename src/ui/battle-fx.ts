@@ -14,6 +14,7 @@ import {
 } from './card-flight';
 import { captureFourDimSnapshot, detectTriggeredVisualEvents, type FourDimSnapshot } from './four-dim-fx';
 import { liveSynth } from './live-audio';
+import { resolveBattleBgmPreset } from './live-presets';
 import { clearLiveFx, clearLivePerformDock, resolveCardHitAnchor, spawnCardHitFx, spawnJudgementStamp, syncLiveEqDock, syncStageLiveTracks } from './live-fx';
 import { resolveCardHitCue } from './live-rhythm';
 import { formatCompactNumber } from './num-format';
@@ -44,9 +45,17 @@ export class BattleFxCoordinator {
   resetForNewBattle(): void {
     this.tweens.reset();
     this.pendingSnapshot = null;
-    liveSynth.stopSession();
     clearLiveFx();
     clearFxLayer();
+  }
+
+  startBattleAudio(state: BattleState, speed: SpeedMode, act = 1, floor = 1): void {
+    const preset = resolveBattleBgmPreset({ act, enemyId: state.enemy.id, enemyTier: state.enemy.tier, floor });
+    liveSynth.startBattleBacking(preset, speed);
+  }
+
+  setAudioSpeed(speed: SpeedMode): void {
+    liveSynth.setSpeed(speed);
   }
 
   clearPerformLiveFx(root: HTMLElement): void {

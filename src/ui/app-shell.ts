@@ -10,6 +10,7 @@ import { inspectSavedRun, RUN_PHASE_LABELS, RunController } from '../game/run-st
 import type { RunPhase } from '../game/run-types';
 import { BattleApp } from './battle-view';
 import { corruptPrimarySaveForDev } from './browser-storage';
+import { liveSynth } from './live-audio';
 import { mountChestRoom } from './chest-view';
 import { renderDepartView, swapDepartSlots } from './depart-view';
 import { mountEventRoom } from './event-view';
@@ -118,6 +119,7 @@ export class AppShell {
   }
 
   private renderTitleScreen(): void {
+    liveSynth.stopBattleBacking(260);
     renderTitleScreen(this.root, {
       summary: inspectSavedRun(this.storage),
       toastMsg: this.toastMsg,
@@ -190,6 +192,7 @@ export class AppShell {
     const s = run.state;
 
     const isBattle = s.phase === 'battle';
+    if (!isBattle) liveSynth.stopBattleBacking(260);
     this.root.innerHTML = isBattle
       ? `<div class="run-shell is-battle">${this.renderRunBody(s)}</div>`
       : `

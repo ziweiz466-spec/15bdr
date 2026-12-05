@@ -3,6 +3,7 @@
  * 涵盖：三档能力值编曲密度分级、1→5 号位乐器轨映射、打牌音游判定特效、终局判定词
  */
 import type { BattleState, CardInstance, ScoreStep } from '../game/battle-types';
+import { deduplicateMemberTracks, type TrackVoiceVariant } from './live-presets';
 
 export type InstrumentTrackId =
   | 'bass'
@@ -37,6 +38,7 @@ export interface LiveTrackSlotState {
   tier: IntensityTier;
   justCutIn: boolean;
   color: string;
+  voiceVariant?: TrackVoiceVariant;
 }
 
 export interface LiveMixSnapshot {
@@ -112,11 +114,18 @@ export function calcBackstageIntensityTier(combinedMult: number, flatBonus = 0):
   return 1;
 }
 
-/** 构建演奏初始 6 轨清单（按 1→5 号位顺序 + 第 6 轨后台高潮轨） */
+/** 构建演奏初始 6 轨清单（按 1→5 号位顺序 + 同轨去重分流 + 第 6 轨后台高潮轨） */
 export function createInitialLiveMix(state: BattleState): LiveMixSnapshot {
   const ordered = [...state.members].sort((a, b) => a.slotIndex - b.slotIndex);
-  const tracks: LiveTrackSlotState[] = ordered.map((m) => {
-    const trackId = resolveMemberInstrument(m.defId, m.slotIndex);
+  const deduped = deduplicateMemberTracks(
+    ordered.map((m) => ({
+      memberId: m.defId,
+      preferredTrack: resolveMemberInstrument(m.defId, m.slotIndex),
+    })),
+  );
+  const tracks: LiveTrackSlotState[] = ordered.map((m, idx) => {
+    const assign = deduped[idx]!;
+    const trackId = assign.assignedTrack;
     const meta = TRACK_META[trackId];
     return {
       trackId,
@@ -129,6 +138,7 @@ export function createInitialLiveMix(state: BattleState): LiveMixSnapshot {
       tier: 1,
       justCutIn: false,
       color: MEMBER_ACCENT_MAP[m.defId] ?? meta.defaultColor,
+      voiceVariant: assign.voiceVariant,
     };
   });
   tracks.push({

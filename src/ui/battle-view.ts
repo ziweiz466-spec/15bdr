@@ -108,6 +108,7 @@ export class BattleApp {
       engine: this.engine,
     });
     this.renderAll();
+    this.fx.startBattleAudio(this.session.state, this.speed, this.runConfig?.run.state.act ?? 1, this.runConfig?.run.state.floor ?? 1);
     this.fx.playInitialDrawFlight(this.root, this.session.state, this.speed);
   }
 
@@ -174,7 +175,7 @@ export class BattleApp {
     openBattleSettingsModal(this.root, {
       seed: this.engine.state.seed, speed: this.speed, runMode: Boolean(this.runConfig),
       enemyId: this.enemyId, preset: this.preset,
-      onChangeSpeed: (s) => { this.speed = s; }, onToggleMute: () => { sound.muted = !sound.muted; },
+      onChangeSpeed: (s) => { this.speed = s; this.fx.setAudioSpeed(s); }, onToggleMute: () => { sound.muted = !sound.muted; },
       onChangeEnemy: (id) => this.startBattle(id, this.preset), onChangePreset: (p) => this.startBattle(this.enemyId, p),
       onRestart: () => this.startBattle(this.enemyId, this.preset), onReturnTitle: this.onReturnTitle,
     });
