@@ -22,11 +22,13 @@ export interface PerformTimingConfig {
   normalMember: MemberPhaseTiming;
   soloMember: MemberPhaseTiming;
   baseRollMs: number;
+  multRollMs: number;
   multAddStepMs: number;
   multMulStepMs: number;
   totalRollMs: number;
   stepBreathMs: number;
   hitStopMs: number;
+  collideMs: number;
   surgeFlightMs: number;
   ptsRollMinMs: number;
   ptsRollMaxMs: number;
@@ -40,24 +42,24 @@ const TIMING_BY_SPEED: Record<SpeedMode, PerformTimingConfig> = {
     scale: 1.6, countInMs: 400, zeroMemberMs: 95, orbFlightMs: 300,
     normalMember: { enterMs: 140, fireMs: 420, holdMs: 240 }, // 800ms（落在 750–850ms）
     soloMember: { enterMs: 180, fireMs: 760, holdMs: 320 }, // 1260ms
-    baseRollMs: 260, multAddStepMs: 380, multMulStepMs: 480, totalRollMs: 280, stepBreathMs: 150,
-    hitStopMs: 45, surgeFlightMs: 240,
+    baseRollMs: 260, multRollMs: 210, multAddStepMs: 380, multMulStepMs: 480, totalRollMs: 280, stepBreathMs: 150,
+    hitStopMs: 45, collideMs: 320, surgeFlightMs: 240,
     ptsRollMinMs: 500, ptsRollMaxMs: 900, stampHoldMs: 950, allPerfectHoldMs: 1100, allowRollTicks: true,
   },
   2: {
     scale: 0.85, countInMs: 220, zeroMemberMs: 50, orbFlightMs: 170,
     normalMember: { enterMs: 85, fireMs: 230, holdMs: 125 },
     soloMember: { enterMs: 100, fireMs: 410, holdMs: 170 },
-    baseRollMs: 160, multAddStepMs: 210, multMulStepMs: 270, totalRollMs: 170, stepBreathMs: 85,
-    hitStopMs: 25, surgeFlightMs: 140,
+    baseRollMs: 160, multRollMs: 130, multAddStepMs: 210, multMulStepMs: 270, totalRollMs: 170, stepBreathMs: 85,
+    hitStopMs: 25, collideMs: 190, surgeFlightMs: 140,
     ptsRollMinMs: 280, ptsRollMaxMs: 480, stampHoldMs: 520, allPerfectHoldMs: 620, allowRollTicks: true,
   },
   5: {
     scale: 0.25, countInMs: 55, zeroMemberMs: 18, orbFlightMs: 45,
     normalMember: { enterMs: 25, fireMs: 55, holdMs: 25 },
     soloMember: { enterMs: 35, fireMs: 90, holdMs: 35 },
-    baseRollMs: 0, multAddStepMs: 55, multMulStepMs: 70, totalRollMs: 0, stepBreathMs: 20,
-    hitStopMs: 0, surgeFlightMs: 45,
+    baseRollMs: 0, multRollMs: 0, multAddStepMs: 55, multMulStepMs: 70, totalRollMs: 0, stepBreathMs: 20,
+    hitStopMs: 0, collideMs: 45, surgeFlightMs: 45,
     ptsRollMinMs: 0, ptsRollMaxMs: 0, stampHoldMs: 160, allPerfectHoldMs: 190, allowRollTicks: false,
   },
 };
@@ -89,12 +91,16 @@ export interface MemberRosterRef {
   defId: string;
   slotIndex: number;
   name: string;
+  /** 演奏前角色面板上的即时能力值（用于判定演奏期快照跃升/乘算蓝域前奏） */
+  rawScore?: number;
 }
 
 export interface MemberPerformStep {
   defId: string;
   slotIndex: number;
   name: string;
+  preRawScore: number;
+  preBoostLabel: string | null;
   score: number;
   share: number;
   isZero: boolean;
@@ -138,6 +144,20 @@ export function calcBoardHeatTier(combinedMult: number, isSoloOrOverkill = false
   if (combinedMult >= 2.2) return 2;
   if (combinedMult > 1.01) return 1;
   return 0;
+}
+
+/** 纯函数：计算角色在演奏快照跃升时的蓝域前奏气泡文案（如 ×2 / ×1.5 / +14） */
+export function formatBlueBoostLabel(preRawScore: number, finalScore: number): string | null {
+  if (finalScore <= preRawScore) return null;
+  if (preRawScore > 0) {
+    const ratio = finalScore / preRawScore;
+    if (ratio >= 1.5 && Math.abs(ratio * 10 - Math.round(ratio * 10)) < 0.05) {
+      const clean = Number(ratio.toFixed(1));
+      return `×${clean}`;
+    }
+    return `+${finalScore - preRawScore}`;
+  }
+  return `+${finalScore}`;
 }
 
 /** 根据单角色得分与占比计算 2.2 爽快感层级与发弹数 */
@@ -217,15 +237,18 @@ export function buildPerformPlan(
   let maxSoloScore = 0;
   const memberSteps: MemberPerformStep[] = memberOrderIds.map((defId, idx) => {
     const score = Math.max(0, memberFinalScores.get(defId) ?? 0);
+    const rosterEntry = roster?.find((r) => r.defId === defId);
+    const preRawScore = rosterEntry?.rawScore ?? score;
+    const preBoostLabel = formatBlueBoostLabel(preRawScore, score);
     const share = totalMemberScore > 0 ? score / totalMemberScore : 0;
     const isZero = score <= 0;
     const { isSolo, juiceTier, orbCount } = calcMemberJuice(score, share, speed);
     if (isSolo && score > maxSoloScore) { maxSoloScore = score; soloMemberId = defId; }
     const phase = isSolo ? timing.soloMember : timing.normalMember;
     const name = memberNames.get(defId) ?? defId;
-    const slotIndex = roster?.find((r) => r.defId === defId)?.slotIndex ?? idx;
+    const slotIndex = rosterEntry?.slotIndex ?? idx;
     return {
-      defId, slotIndex, name, score, share: Number(share.toFixed(4)),
+      defId, slotIndex, name, preRawScore, preBoostLabel, score, share: Number(share.toFixed(4)),
       isZero, isSolo, juiceTier, orbCount,
       enterMs: isZero ? 0 : phase.enterMs,
       fireMs: isZero ? 0 : phase.fireMs,

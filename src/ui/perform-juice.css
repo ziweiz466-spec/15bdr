@@ -153,6 +153,18 @@
 .album-card.fx-card-recoil-heavy {
   animation: card-recoil-heavy 0.12s cubic-bezier(0.22, 1.5, 0.36, 1);
 }
+.album-card.is-blue-boost {
+  box-shadow:
+    0 0 0 4px #38bdf8,
+    0 0 32px rgba(24, 144, 255, 0.92),
+    0 16px 32px rgba(9, 88, 217, 0.45) !important;
+  animation: blue-boost-pop 0.24s cubic-bezier(0.22, 1.45, 0.36, 1);
+}
+@keyframes blue-boost-pop {
+  0% { transform: translateY(-10px) scale(1.06); filter: brightness(1); }
+  45% { transform: translateY(-18px) scale(1.16); filter: brightness(1.28); }
+  100% { transform: translateY(-14px) scale(1.12); filter: brightness(1); }
+}
 @keyframes card-recoil-kick {
   0% { transform: translateY(-14px) scale(1.12); }
   38% { transform: translateY(-6px) scale(1.06) rotate(-2deg); filter: brightness(1.22); }
@@ -251,19 +263,22 @@
   pointer-events: none;
   z-index: 8968;
 }
-.fx-mult-beam.is-add_mult,
 .fx-mult-beam.is-flat_bonus {
-  background: linear-gradient(90deg, rgba(56, 189, 248, 0.2), #38bdf8 55%, #ffffff 100%);
-  box-shadow: 0 0 14px rgba(56, 189, 248, 0.9);
+  background: linear-gradient(90deg, rgba(24, 144, 255, 0.24), #1890ff 55%, #38bdf8 85%, #ffffff 100%);
+  box-shadow: 0 0 16px rgba(24, 144, 255, 0.92);
+}
+.fx-mult-beam.is-add_mult {
+  background: linear-gradient(90deg, rgba(255, 51, 92, 0.24), #ff335c 58%, #ff6b8b 86%, #ffffff 100%);
+  box-shadow: 0 0 16px rgba(255, 51, 92, 0.92);
 }
 .fx-mult-beam.is-mul_mult {
   height: 14px;
-  background: linear-gradient(90deg, rgba(255, 223, 43, 0.25), #ffdf2b 45%, #e879f9 85%, #ffffff 100%);
-  box-shadow: 0 0 24px rgba(232, 121, 249, 0.95), 0 0 12px #ffdf2b;
+  background: linear-gradient(90deg, rgba(255, 51, 92, 0.3), #ff335c 42%, #d9f926 84%, #ffffff 100%);
+  box-shadow: 0 0 24px rgba(255, 51, 92, 0.95), 0 0 14px #d9f926;
 }
 .fx-mult-beam.is-enemy {
-  background: linear-gradient(90deg, rgba(255, 51, 92, 0.25), #ff335c 70%, #14161e 100%);
-  box-shadow: 0 0 14px rgba(255, 51, 92, 0.9);
+  background: linear-gradient(90deg, rgba(168, 85, 247, 0.28), #a855f7 60%, #ff335c 100%);
+  box-shadow: 0 0 14px rgba(168, 85, 247, 0.9);
 }
 
 .fx-shockwave-ring {

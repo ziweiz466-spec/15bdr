@@ -244,6 +244,47 @@ export function updateSourcesInPlace(
   }
 }
 
+/** 原地更新单个角色的能力值显示，并可选触发蓝域乘算/跃升闪光 */
+export function updateSingleMemberScoreInPlace(
+  root: HTMLElement,
+  memberId: string,
+  score: number,
+  isBlueBoost = false,
+): HTMLElement | null {
+  const card = root.querySelector<HTMLElement>(
+    `#stage-members .member-col[data-member-id="${CSS.escape(memberId)}"] .album-card`,
+  );
+  if (!card) return null;
+  const scoreEl = card.querySelector<HTMLElement>(`[data-member-score="${CSS.escape(memberId)}"]`);
+  if (scoreEl) {
+    const formatted = formatCompactNumber(score);
+    scoreEl.textContent = formatted;
+    scoreEl.classList.toggle('is-compact', formatted.length >= 4);
+  }
+  if (isBlueBoost) retrigger(card, 'is-blue-boost');
+  return card;
+}
+
+/** 解析阶段 3 非聚光步骤的源 DOM（手牌 / 角色 / 敌人 / 后台槽 / 遗物图标） */
+export function resolveScoreSourceElement(root: HTMLElement, step: ScoreStep, isRelic: boolean): HTMLElement | null {
+  if (isRelic) {
+    return root.querySelector<HTMLElement>(`#battle-relic-bar [data-relic-id="${CSS.escape(step.sourceId)}"]`);
+  }
+  if (step.block === 'hand') {
+    return root.querySelector<HTMLElement>(`#hand-panel .play-card[data-card-uid="${CSS.escape(step.sourceId)}"]`);
+  }
+  if (step.block === 'members') {
+    return root.querySelector<HTMLElement>(
+      `#stage-members .member-col[data-member-id="${CSS.escape(step.sourceId)}"] .album-card`,
+    );
+  }
+  if (step.block === 'enemy') return root.querySelector<HTMLElement>('#enemy-panel');
+  if (step.block === 'backstage') {
+    return root.querySelector<HTMLElement>(`#backstage-panel .pocket-slot[data-bs-uid="${CSS.escape(step.sourceId)}"]`);
+  }
+  return null;
+}
+
 /** 慢热前置挂锁弹开特效：铁锁震动 + 倍率格弹拒反馈（绝不先涨后清零） */
 export function triggerSlowStartLockBounce(root: HTMLElement): void {
   const multPill = root.querySelector<HTMLElement>('.fc-pill.mult');

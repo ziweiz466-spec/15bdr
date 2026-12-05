@@ -6,6 +6,7 @@ import {
   calcFinalPtsRollMs,
   calcFinalSurgeTier,
   calcMemberJuice,
+  formatBlueBoostLabel,
   getPerformTiming,
   getStepAccelFactor,
 } from '../src/ui/perform-timeline';
@@ -229,5 +230,48 @@ describe('V4.5 Live 视听 2.2 时间轴、老虎机长滚与慢热前置锁倍'
     expect(plan1x.multSteps[13]!.durationMs).toBe(Math.round(t1.multMulStepMs * 0.42));
     expect(plan1x.multSteps[13]!.hitStopMs).toBe(Math.round(t1.hitStopMs * 0.42));
     expect(plan1x.multSteps[14]!.breathMs).toBe(Math.round(t1.stepBreathMs * 0.42));
+  });
+
+  it('P2-6b-4 蓝域能力值跃升前奏标签与碰撞合算/红盒滚字节奏参数正确', () => {
+    expect(formatBlueBoostLabel(10, 10)).toBeNull();
+    expect(formatBlueBoostLabel(10, 8)).toBeNull();
+    expect(formatBlueBoostLabel(10, 20)).toBe('×2');
+    expect(formatBlueBoostLabel(10, 15)).toBe('×1.5');
+    expect(formatBlueBoostLabel(7, 26)).toBe('+19');
+    expect(formatBlueBoostLabel(0, 18)).toBe('+18');
+
+    const t1 = getPerformTiming(1);
+    const t2 = getPerformTiming(2);
+    const t5 = getPerformTiming(5);
+    expect(t1.collideMs).toBeGreaterThan(t2.collideMs);
+    expect(t2.collideMs).toBeGreaterThan(t5.collideMs);
+    expect(t1.multRollMs).toBeGreaterThan(t2.multRollMs);
+    expect(t5.multRollMs).toBe(0);
+
+    const rosterWithRaw = [
+      { defId: 'member_anon', slotIndex: 2, name: '千早爱音', rawScore: 10 },
+      { defId: 'member_rana', slotIndex: 4, name: '要乐奈', rawScore: 20 },
+    ];
+    const snapResult: PerformResult = {
+      turn: 1,
+      sumMemberSegments: 40,
+      performFlatBonus: 0,
+      enemyPenalty: 0,
+      teamBaseMult: 1.5,
+      teamIndepMultProduct: 1.5,
+      turnScore: 90,
+      newTotalScore: 90,
+      victory: false,
+      steps: [
+        { block: 'members', sourceId: 'member_anon', sourceName: '千早爱音', deltaScore: 20, note: '圣爱音复制' },
+        { block: 'members', sourceId: 'member_rana', sourceName: '要乐奈', deltaScore: 20, note: '20' },
+        { block: 'total', sourceId: 'total', sourceName: '总分区', note: 'total' },
+      ],
+    };
+    const plan = buildPerformPlan(snapResult, 1, rosterWithRaw);
+    expect(plan.memberSteps[0]!.preRawScore).toBe(10);
+    expect(plan.memberSteps[0]!.preBoostLabel).toBe('×2');
+    expect(plan.memberSteps[1]!.preRawScore).toBe(20);
+    expect(plan.memberSteps[1]!.preBoostLabel).toBeNull();
   });
 });

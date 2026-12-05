@@ -127,7 +127,7 @@ export async function playMemberVolleyFx(root: HTMLElement, opts: MemberVolleyOp
             retriggerPerformClass(basePill, 'fx-pill-absorb');
             retriggerPerformClass(boardEl, opts.isSolo ? 'fx-board-hit-heavy' : 'fx-board-hit');
             if (opts.speed < 5 && (landed === count || landed % (opts.isSolo ? 2 : 1) === 0)) {
-              spawnImpactSparks(tx, ty, opts.isSolo ? '#d9f926' : '#ffdf2b', opts.isSolo ? 6 : 4, opts.isSolo ? 48 : 34);
+              spawnImpactSparks(tx, ty, opts.isSolo ? '#d9f926' : '#38bdf8', opts.isSolo ? 6 : 4, opts.isSolo ? 48 : 34);
             }
           }
           resolve();
@@ -150,14 +150,20 @@ export async function playMultBurstFx(
   hitStopMs: number,
   speed: SpeedMode,
   onImpact: () => void,
-  opts?: { blockedBySlowStart?: boolean; isSkipped?: () => boolean },
+  opts?: {
+    blockedBySlowStart?: boolean;
+    isSkipped?: () => boolean;
+    sourceElOverride?: HTMLElement | null;
+    flightMsOverride?: number;
+  },
 ): Promise<void> {
   if (opts?.isSkipped?.()) { onImpact(); return; }
 
-  const fromEl = resolveStepSourceEl(root, step);
+  const fromEl = opts?.sourceElOverride ?? resolveStepSourceEl(root, step);
   const targetSel = kind === 'flat_bonus' || kind === 'enemy' ? '.fc-pill.base' : '.fc-pill.mult';
   const targetEl = root.querySelector<HTMLElement>(targetSel);
-  const flightMs = speed >= 5 ? 36 : speed === 2 ? 110 : 175;
+  const defaultFlightMs = speed >= 5 ? 36 : speed === 2 ? 110 : 175;
+  const flightMs = Math.max(24, Math.round(opts?.flightMsOverride ?? defaultFlightMs));
 
   if (fromEl && targetEl && typeof fromEl.animate === 'function') {
     const from = fromEl.getBoundingClientRect();
@@ -204,7 +210,7 @@ export async function playMultBurstFx(
     sound.playSubBassHit(juiceTier >= 3 ? 'heavy' : 'medium', Math.max(130, hitStopMs + 100));
     const vp = root.querySelector<HTMLElement>('.battle-stage-viewport');
     vp?.classList.add('fx-hit-stop');
-    spawnShockwaveRing(targetEl, juiceTier >= 3 ? '#e879f9' : '#ffdf2b');
+    spawnShockwaveRing(targetEl, juiceTier >= 3 ? '#d9f926' : '#ff335c');
     await waitMs(hitStopMs);
     vp?.classList.remove('fx-hit-stop');
   }
@@ -217,7 +223,14 @@ export async function playMultBurstFx(
   retriggerPerformClass(freshBoard, kind === 'mul_mult' ? 'fx-board-hit-heavy' : 'fx-board-hit');
   if (freshTarget && speed < 5 && !opts?.isSkipped?.()) {
     const r = freshTarget.getBoundingClientRect();
-    const color = kind === 'mul_mult' ? (juiceTier >= 3 ? '#f43f5e' : '#ffdf2b') : '#38bdf8';
+    const color =
+      kind === 'mul_mult'
+        ? '#d9f926'
+        : kind === 'add_mult'
+          ? '#ff335c'
+          : kind === 'enemy'
+            ? '#a855f7'
+            : '#1890ff';
     spawnImpactSparks(r.left + r.width / 2, r.top + r.height / 2, color, kind === 'mul_mult' ? 8 : 5, kind === 'mul_mult' ? 56 : 36);
   }
 }

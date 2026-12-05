@@ -1,19 +1,28 @@
 /**
  * P2-5c LIVE 演出快进控制器与终局结算段落（从 perform-runner.ts 拆分）
  */
-import type { BattleState, PerformResult, ScoreStep } from '../game/battle-types';
+import { RELIC_BY_ID } from '../content/catalog';
+import type { BattleState, CardInstance, PerformResult, ScoreStep } from '../game/battle-types';
 import { sound } from './audio';
 import type { SpeedMode } from './battle-hud';
 import { liveSynth } from './live-audio';
 import { evaluateLiveJudgement, type LiveJudgement, type LiveMixSnapshot } from './live-rhythm';
-import { formatCompactNumber } from './num-format';
+import { formatCompactNumber, formatMultiplier } from './num-format';
 import type { NumberTweenController } from './number-tween';
 import { updateScoreBoardInPlace } from './perform-dom';
 import {
   spawnFinalSurgeBeam,
+  spawnImpactSparks,
   syncStageBackdropMode,
   triggerOverkillCelebration,
 } from './perform-juice-fx';
+import {
+  openBackstageSpotlight,
+  openRelicSpotlight,
+  resolveBackstageExitMode,
+  type SpotlightExitMode,
+  type SpotlightHandle,
+} from './perform-spotlight-fx';
 import {
   calcFinalPtsRollMs,
   calcFinalSurgeTier,
@@ -91,7 +100,81 @@ export class LivePlaybackController {
   }
 }
 
-/** 阶段 4：光柱轰击进度条 + 单焦点 PTS 动态 500–900ms 减速长滚 + 判定印章定格 950–1100ms */
+/** 阶段 3 后台牌 / 遗物中心舞台聚光特写复用与退场分流器 */
+export class SpotlightStepTracker {
+  private active: {
+    sourceKey: string;
+    handle: SpotlightHandle;
+    exitMode?: SpotlightExitMode;
+    backstageUid?: string;
+  } | null = null;
+
+  constructor(
+    private readonly root: HTMLElement,
+    private readonly preState: BattleState,
+    private readonly backstageByUid: ReadonlyMap<string, CardInstance>,
+    private readonly remainingBackstageUids: ReadonlySet<string>,
+    private readonly ejectedBackstageUids: Set<string>,
+    private readonly speed: SpeedMode,
+    private readonly isSkipped: () => boolean,
+  ) {}
+
+  get currentHandle(): SpotlightHandle | null {
+    return this.active?.handle ?? null;
+  }
+
+  getSourceKey(step: ScoreStep | undefined): string {
+    if (!step) return '';
+    if (RELIC_BY_ID.has(step.sourceId)) return `relic:${step.sourceId}`;
+    if (step.block === 'backstage' && this.backstageByUid.has(step.sourceId)) return `bs:${step.sourceId}`;
+    return '';
+  }
+
+  async ensureForStep(step: ScoreStep, accelFactor: number): Promise<SpotlightHandle | null> {
+    const key = this.getSourceKey(step);
+    if (this.active && this.active.sourceKey !== key) await this.dismiss();
+    if (!key) return null;
+    if (this.active) return this.active.handle;
+
+    const relicDef = RELIC_BY_ID.get(step.sourceId);
+    if (relicDef) {
+      const handle = await openRelicSpotlight(this.root, relicDef, {
+        speed: this.speed, accelFactor, isSkipped: this.isSkipped,
+      });
+      this.active = { sourceKey: key, handle };
+      return handle;
+    }
+    const bsCard = this.backstageByUid.get(step.sourceId);
+    if (!bsCard) return null;
+    const handle = await openBackstageSpotlight(this.root, bsCard, {
+      battleState: this.preState, speed: this.speed, accelFactor, isSkipped: this.isSkipped,
+    });
+    const exitMode: SpotlightExitMode =
+      bsCard.color === 'purple' && !this.remainingBackstageUids.has(bsCard.uid)
+        ? 'destroy'
+        : resolveBackstageExitMode(bsCard);
+    this.active = { sourceKey: key, handle, exitMode, backstageUid: bsCard.uid };
+    return handle;
+  }
+
+  async dismissIfDifferentNext(nextStep: ScoreStep | undefined): Promise<void> {
+    if (this.active && this.getSourceKey(nextStep) !== this.active.sourceKey) {
+      await this.dismiss();
+    }
+  }
+
+  async dismiss(): Promise<void> {
+    if (!this.active) return;
+    const cur = this.active;
+    this.active = null;
+    if (cur.backstageUid && cur.exitMode && cur.exitMode !== 'return_slot') {
+      this.ejectedBackstageUids.add(cur.backstageUid);
+    }
+    await cur.handle.dismiss(cur.exitMode);
+  }
+}
+
+/** 阶段 4：蓝×红合算碰撞爆发 + 光柱轰击进度条 + 单焦点 PTS 动态 500–900ms 减速长滚 + 判定印章定格 */
 export async function runPerformFinalePhase(opts: {
   root: HTMLElement;
   preState: BattleState;
@@ -99,22 +182,63 @@ export async function runPerformFinalePhase(opts: {
   speed: SpeedMode;
   timing: PerformTimingConfig;
   isSlowStartLocked: boolean;
+  totalBaseFinal: number;
   liveMix: LiveMixSnapshot;
   tweens: NumberTweenController;
   ctrl: LivePlaybackController;
   onFxFrame: (frame: PerformFrame) => void;
 }): Promise<void> {
-  const { root, preState, result, speed, timing, isSlowStartLocked, liveMix, tweens, ctrl, onFxFrame } = opts;
+  const { root, preState, result, speed, timing, isSlowStartLocked, totalBaseFinal, liveMix, tweens, ctrl, onFxFrame } = opts;
   const judgement = evaluateLiveJudgement(result.turnScore, preState.targetScore, result.victory);
   const breaksTarget = result.victory || result.newTotalScore >= preState.targetScore;
   const finalTier = calcFinalSurgeTier(judgement.tierClass, breaksTarget);
+  const finalBaseMult = isSlowStartLocked ? 1 : result.teamBaseMult;
+  const finalIndepMult = isSlowStartLocked ? 1 : result.teamIndepMultProduct;
+  const finalCombined = finalBaseMult * finalIndepMult;
   const totalStep: ScoreStep = {
     block: 'total',
     sourceId: 'total',
     sourceName: '总分区',
-    note: `本回合得分 +${formatCompactNumber(result.turnScore)}`,
+    note: `${formatCompactNumber(totalBaseFinal)} × ${formatMultiplier(finalCombined)} = ${formatCompactNumber(result.turnScore)}`,
   };
 
+  // 4A. 阶段 3 末蓝×红双盒碰撞合算：炸出酸橙黄巨型回合总分印章 + 分幕合算碰撞和弦
+  tweens.syncDisplayedValue(root.querySelector<HTMLElement>('[data-num-key="base"]'), 'base', totalBaseFinal, formatCompactNumber);
+  tweens.syncDisplayedValue(root.querySelector<HTMLElement>('[data-num-key="mult"]'), 'mult', finalCombined, formatMultiplier);
+  tweens.syncDisplayedValue(root.querySelector<HTMLElement>('[data-num-key="total"]'), 'total', result.turnScore, formatCompactNumber);
+  updateScoreBoardInPlace(root, {
+    step: totalStep,
+    baseVal: totalBaseFinal,
+    baseMult: finalBaseMult,
+    indepMult: finalIndepMult,
+    turnScore: result.turnScore,
+    targetScore: preState.targetScore,
+    previewTotalScore: result.newTotalScore,
+    boardHeat: finalTier,
+    barNeonPulse: finalTier >= 3,
+    isColliding: true,
+    isTotalSurge: false,
+    isSlowStartLocked,
+    showSkipHint: speed < 5,
+    syncBaseText: true,
+    syncMultText: true,
+    syncTotalText: true,
+  });
+  if (!ctrl.skipped) {
+    liveSynth.playCollideChord(finalTier);
+    const boardEl = root.querySelector<HTMLElement>('.formula-hanging');
+    if (boardEl && speed < 5) {
+      const r = boardEl.getBoundingClientRect();
+      const cx = r.left + r.width * 0.5;
+      const cy = r.top + r.height * 0.5;
+      spawnImpactSparks(cx, cy, '#d9f926', finalTier >= 3 ? 10 : 6, finalTier >= 3 ? 68 : 48);
+      spawnImpactSparks(cx - 12, cy, '#1890ff', 4, 40);
+      spawnImpactSparks(cx + 12, cy, '#ff335c', 4, 40);
+    }
+    await ctrl.wait(timing.collideMs);
+  }
+
+  // 4B. 酸橙黄总分印章化作巨型光柱轰击进度条
   if (!ctrl.skipped) {
     sound.playScoreSurge(false);
     spawnFinalSurgeBeam(root, timing.surgeFlightMs, finalTier);
@@ -125,6 +249,7 @@ export async function runPerformFinalePhase(opts: {
     previewTotalScore: result.newTotalScore,
     boardHeat: finalTier,
     barNeonPulse: finalTier >= 3,
+    isColliding: false,
     isTotalSurge: true,
     isSlowStartLocked,
     showSkipHint: speed < 5,
