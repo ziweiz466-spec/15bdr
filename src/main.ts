@@ -20,6 +20,8 @@ import './ui/live-fx.css';
 import './ui/perform-juice.css';
 import './ui/perform-spotlight.css';
 import './ui/overlays.css';
+import './ui/crafts-and-packs.css';
+import './ui/u0-magazine-theme.css';
 import { AppShell } from './ui/app-shell';
 import { createBrowserStorage } from './ui/browser-storage';
 

@@ -17,26 +17,22 @@
 .fx-pile-bounce { animation: fx-pile-pop 0.32s cubic-bezier(0.22, 1.35, 0.36, 1); }
 @keyframes fx-pile-pop { 0% { transform: rotate(-2deg) scale(1); } 45% { transform: rotate(0deg) scale(1.12); background: var(--acid, #d9f926); } 100% { transform: rotate(-2deg) scale(1); } }
 
-/* ===== 1. 手牌：多层条件流光强化 + 角标星芒 ===== */
+/* ===== 1. 手牌：条件就绪描边 + 触发脉冲扩圈 .is-trigger-pop（对角流光独占让给闪膜工艺） ===== */
 .play-card.has-condition-glow {
   box-shadow:
     0 0 0 2.5px var(--acid, #d9f926),
-    0 0 18px rgba(217, 249, 38, 0.62),
+    0 0 16px rgba(217, 249, 38, 0.52),
     0 10px 22px rgba(20, 22, 30, 0.22);
   animation: card-aura-pulse 2.2s ease-in-out infinite;
 }
-.play-card.has-condition-glow::after {
-  content: '✦';
-  position: absolute;
-  top: 26px;
-  right: 7px;
-  z-index: 6;
-  font-size: 13px;
-  font-weight: 900;
-  color: #eab308;
-  text-shadow: 0 0 6px var(--acid, #d9f926), 1px 1px 0 #000;
-  pointer-events: none;
-  animation: sparkle-spin 2.4s ease-in-out infinite;
+.play-card.is-trigger-pop,
+.pocket-slot.is-trigger-pop .pocket-card {
+  animation: card-trigger-pop 0.28s cubic-bezier(0.22, 1.4, 0.36, 1) !important;
+}
+@keyframes card-trigger-pop {
+  0% { transform: translateY(0) scale(1); box-shadow: 0 0 0 0 rgba(217, 249, 38, 0.9); }
+  45% { transform: translateY(-7px) scale(1.045); box-shadow: 0 0 0 10px rgba(217, 249, 38, 0.45), 0 0 24px rgba(24, 144, 255, 0.5); }
+  100% { transform: translateY(0) scale(1); box-shadow: 0 0 0 18px rgba(217, 249, 38, 0); }
 }
 @keyframes card-aura-pulse {
   0%, 100% {

@@ -3,6 +3,7 @@
  */
 import { MEMBER_BY_ID } from '../content/catalog';
 import type { BattleState, CardInstance } from '../game/battle-types';
+import { MEMBER_CRAFT_META } from '../game/crafts';
 import { canTargetMemberSlot } from '../game/enemy-traits';
 import { isDualCenterActive } from '../game/perform-members';
 import { getMemberCurrentScore } from '../game/scoring';
@@ -61,6 +62,7 @@ export function renderStageMembers(
 
       const cardClasses = [
         'album-card',
+        m.craft ? `member-craft-${m.craft}` : '',
         m.locked ? 'is-locked' : '',
         memberFx.readyGlow ? 'has-member-ready' : '',
         targeting && canTarget ? 'is-valid-target' : '',
@@ -99,6 +101,7 @@ export function renderStageMembers(
             ${isPerforming ? '<span class="member-eq-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>' : ''}
             <div class="ac-art">
               ${m.locked ? '<span class="ac-lock">🔒</span>' : ''}
+              ${m.craft ? `<span class="ac-craft-badge is-${m.craft}">${escapeHtml(MEMBER_CRAFT_META[m.craft].badge)}</span>` : ''}
               ${renderMemberPortraitSvg(m.defId)}
               <div class="ac-poster-name">${escapeHtml(m.name)}</div>
               <span class="ac-score ${scoreToneClass} ${formattedScore.length >= 4 ? 'is-compact' : ''}" data-member-score="${escapeHtml(m.defId)}">${formattedScore}</span>

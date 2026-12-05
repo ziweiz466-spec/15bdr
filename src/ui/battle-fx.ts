@@ -95,6 +95,7 @@ export class BattleFxCoordinator {
     const played = snap.playedCard;
     const events = detectTriggeredVisualEvents(snap.fourDim, state, played);
     if (played) {
+      if (nextBsIds.has(played.uid)) this.pulseCardTrigger(root, played.uid);
       const cue = resolveCardHitCue(played, { multed: events.memberDeltas.some((d) => d.multed) });
       const anchor = resolveCardHitAnchor(root, {
         targetSlot: snap.targetSlot,
@@ -124,6 +125,15 @@ export class BattleFxCoordinator {
       }
     }
     for (const relicId of events.triggeredRelicIds) this.pulseRelic(root, relicId);
+  }
+
+  pulseCardTrigger(root: HTMLElement, uid: string): void {
+    const el = root.querySelector<HTMLElement>(`[data-uid="${CSS.escape(uid)}"]`);
+    if (!el) return;
+    el.classList.remove('is-trigger-pop');
+    void el.offsetWidth;
+    el.classList.add('is-trigger-pop');
+    window.setTimeout(() => el.classList.remove('is-trigger-pop'), 300);
   }
 
   pulseRelic(root: HTMLElement, relicId: string): void {

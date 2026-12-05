@@ -1,0 +1,271 @@
+/* D-026 4卡工艺 + 2角色轻工艺 + 3档TCG卡包包装 + 交互小游戏 + HUD随时排练胶囊 */
+
+/* ===== 1. 4 种卡牌工艺（对角斜向流光完全独占给 foil 闪膜） ===== */
+.play-card.craft-foil {
+  position: relative;
+  overflow: hidden;
+  border-color: #14161e;
+  box-shadow: 0 0 0 2px #38bdf8, 4px 4px 0 #14161e;
+}
+.play-card.craft-foil::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 4;
+  background-image: linear-gradient(
+    125deg,
+    transparent 34%,
+    rgba(255, 110, 199, 0.28) 43%,
+    rgba(255, 255, 255, 0.72) 50%,
+    rgba(56, 189, 248, 0.34) 57%,
+    transparent 66%
+  );
+  background-repeat: no-repeat;
+  background-size: 300% 300%;
+  animation: foil-rainbow-sweep 3.4s cubic-bezier(0.35, 0, 0.25, 1) infinite;
+}
+@keyframes foil-rainbow-sweep {
+  0%, 8% { background-position: 100% 100%; }
+  92%, 100% { background-position: 0% 0%; }
+}
+
+.play-card.craft-emboss {
+  border: 3px solid #ca8a04 !important;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 251, 214, 0.9),
+    inset 0 -3px 0 rgba(161, 98, 7, 0.55),
+    0 0 0 2px #14161e,
+    5px 5px 0 #14161e !important;
+}
+
+.play-card.craft-holo {
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 0 0 2.5px #a855f7, 0 0 14px rgba(168, 85, 247, 0.42), 4px 4px 0 #14161e;
+}
+.play-card.craft-holo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 4;
+  background:
+    repeating-linear-gradient(45deg, rgba(168, 85, 247, 0.14) 0 4px, transparent 4px 10px),
+    repeating-linear-gradient(-45deg, rgba(34, 211, 238, 0.16) 0 4px, transparent 4px 10px);
+  mix-blend-mode: screen;
+  animation: holo-grid-pulse 2.8s ease-in-out infinite;
+}
+@keyframes holo-grid-pulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 0.95; }
+}
+
+.play-card.craft-full_art {
+  position: relative;
+  border: 2.5px solid #14161e !important;
+  box-shadow: 0 0 0 2.5px #d9f926, 0 10px 22px rgba(20, 22, 30, 0.3), 5px 5px 0 #14161e !important;
+}
+.play-card.craft-full_art .pc-art {
+  flex: 1 1 54% !important;
+  height: auto !important;
+  border-bottom: none;
+}
+.play-card.craft-full_art .pc-body {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(4px);
+  border-top: 2px solid #14161e;
+}
+
+.pc-inst-pill.is-craft-foil { background: linear-gradient(90deg, #bae6fd, #fbcfe8); color: #14161e; }
+.pc-inst-pill.is-craft-emboss { background: #fef08a; color: #854d0e; }
+.pc-inst-pill.is-craft-holo { background: #e9d5ff; color: #581c87; }
+.pc-inst-pill.is-craft-full_art { background: #14161e; color: #d9f926; }
+
+/* ===== 2. 2 种角色轻工艺（流麻立牌 / 出框海报） ===== */
+.album-card.member-craft-prism_standee {
+  box-shadow: 0 0 0 3px #38bdf8, 0 0 18px rgba(56, 189, 248, 0.55), 5px 5px 0 #14161e !important;
+}
+.album-card.member-craft-prism_standee .ac-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle at 22% 28%, rgba(255, 255, 255, 0.85) 0 2px, transparent 3px),
+    radial-gradient(circle at 76% 42%, rgba(217, 249, 38, 0.8) 0 2.5px, transparent 3.5px),
+    radial-gradient(circle at 52% 72%, rgba(56, 189, 248, 0.85) 0 2px, transparent 3px);
+  animation: standee-glitter 3.2s ease-in-out infinite;
+}
+@keyframes standee-glitter {
+  0%, 100% { transform: translateY(0); opacity: 0.65; }
+  50% { transform: translateY(-6px); opacity: 1; }
+}
+.album-card.member-craft-full_art_stage {
+  box-shadow: 0 0 0 3px #d9f926, 0 12px 24px rgba(20, 22, 30, 0.34), 6px 6px 0 #14161e !important;
+}
+.album-card.member-craft-full_art_stage .ac-poster-name {
+  background: #d9f926 !important;
+  color: #14161e !important;
+  border-color: #14161e !important;
+}
+.ac-craft-badge {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 9;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 2px solid #14161e;
+  font-size: 9.5px;
+  font-weight: 900;
+  background: #fff;
+  color: #14161e;
+  box-shadow: 2px 2px 0 #14161e;
+}
+.ac-craft-badge.is-full_art_stage { background: #14161e; color: #d9f926; }
+
+/* ===== 3. 3 档 TCG 卡包包装 + 逐张分配 UI ===== */
+.tcg-pack-sealed {
+  max-width: 340px;
+  margin: 0 auto;
+  padding: 20px 18px;
+  border-radius: 16px;
+  border: 3px solid #14161e;
+  box-shadow: 6px 6px 0 #14161e;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.tcg-pack-sealed.tier-common, .tcg-pack-mini.tier-common {
+  background: repeating-linear-gradient(-45deg, #f3e8d2 0 10px, #efe1c4 10px 20px);
+  color: #14161e;
+}
+.tcg-pack-sealed.tier-select, .tcg-pack-mini.tier-select {
+  background: linear-gradient(135deg, #e0e7ff, #f3e8ff 50%, #dbeafe);
+  color: #14161e;
+}
+.tcg-pack-sealed.tier-master, .tcg-pack-mini.tier-master {
+  background: linear-gradient(145deg, #14161e, #25293a 60%, #181a24);
+  color: #f8fafc;
+  border-color: #d9f926;
+}
+.tcg-pack-foil-strip {
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 2px solid #14161e;
+  background: #d9f926;
+  color: #14161e;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+}
+.tcg-pack-emblem { font-size: 36px; line-height: 1; }
+.tcg-pack-name { margin: 0; font-size: 18px; font-weight: 900; }
+.tcg-pack-desc, .tcg-pack-meta { margin: 0; font-size: 12px; opacity: 0.86; }
+
+.tcg-pack-opened { display: flex; flex-direction: column; gap: 12px; }
+.tcg-pack-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+}
+.tcg-pack-bar-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tcg-tier-chip {
+  padding: 3px 10px; border-radius: 999px; border: 2px solid #14161e; font-size: 11px; font-weight: 900; background: #d9f926; color: #14161e;
+}
+.tcg-pack-summary { font-size: 12.5px; font-weight: 800; color: #525b70; }
+.tcg-pack-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
+  gap: 14px;
+}
+.tcg-pack-slot { display: flex; flex-direction: column; gap: 6px; }
+.pc-slot-tag {
+  text-align: center; font-size: 11px; font-weight: 900; color: #14161e;
+  background: #f1f5f9; border: 1.5px solid #14161e; border-radius: 999px; padding: 2px 8px;
+}
+.tcg-slot-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.tcg-decide-btn {
+  padding: 7px 6px; border-radius: 8px; border: 2px solid #14161e;
+  background: #fff; color: #14161e; font-size: 11.5px; font-weight: 900; cursor: pointer;
+  box-shadow: 2px 2px 0 #14161e; transition: transform 0.1s ease, background 0.12s ease;
+}
+.tcg-decide-btn:hover { transform: translateY(-1px); }
+.tcg-decide-btn.is-keep.is-active { background: #12c978; color: #fff; }
+.tcg-decide-btn.is-recycle.is-active { background: #f59e0b; color: #14161e; }
+.tcg-pack-confirm-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding-top: 8px; border-top: 2px dashed rgba(20, 22, 30, 0.2);
+}
+.tcg-pack-done {
+  padding: 12px 14px; border-radius: 12px; border: 2px solid #12c978; background: #ecfdf5; color: #065f46;
+  display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+
+.shop-packs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.shop-pack-slot { display: flex; flex-direction: column; gap: 8px; }
+.tcg-pack-mini {
+  padding: 12px; border-radius: 12px; border: 2.5px solid #14161e; box-shadow: 4px 4px 0 #14161e;
+  display: flex; flex-direction: column; gap: 5px;
+}
+.tcg-pack-mini p { margin: 0; font-size: 12px; color: #334155; }
+
+/* ===== 4. 交互事件小游戏样式 ===== */
+.mg-panel {
+  padding: 16px; border-radius: 14px; border: 2.5px solid #14161e; background: #ffffff;
+  box-shadow: 4px 4px 0 #14161e; display: flex; flex-direction: column; gap: 12px;
+}
+.mg-status-row, .mg-rhythm-hud {
+  display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 800; color: #14161e;
+}
+.mg-status-row .is-warn { color: #ff335c; }
+.mg-flip-grid { display: grid; grid-template-columns: repeat(5, minmax(90px, 1fr)); gap: 10px; }
+.mg-flip-tile {
+  min-height: 98px; border-radius: 12px; border: 2.5px solid #14161e; background: #14161e; color: #d9f926;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  font-size: 12px; font-weight: 900; cursor: pointer; box-shadow: 3px 3px 0 #14161e;
+}
+.mg-flip-tile.is-good { background: #ecfdf5; color: #065f46; }
+.mg-flip-tile.is-noise { background: #fff1f2; color: #be123c; }
+.mg-flip-icon { font-size: 24px; }
+.mg-rhythm-track {
+  position: relative; height: 34px; border-radius: 999px; border: 2.5px solid #14161e; background: #e2e8f0; overflow: hidden;
+}
+.mg-rhythm-zone {
+  position: absolute; top: 0; bottom: 0; background: #12c978; opacity: 0.55; border-left: 2px solid #14161e; border-right: 2px solid #14161e;
+}
+.mg-rhythm-cursor {
+  position: absolute; top: 2px; bottom: 2px; width: 10px; border-radius: 999px; background: #ff335c; border: 2px solid #14161e;
+}
+.mg-knob-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.mg-knob-step {
+  padding: 10px; border-radius: 10px; border: 2px solid #14161e; background: #f8fafc;
+  display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #14161e;
+}
+.mg-knob-step.is-passed { background: #ecfdf5; border-color: #12c978; }
+.mg-knob-step.is-next { background: #fef9c3; box-shadow: 3px 3px 0 #14161e; }
+.mg-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* ===== 5. HUD 随时排练引导胶囊 & 排练室 3 列 ===== */
+.hud-rehearsal-btn { cursor: pointer; position: relative; font: inherit; transition: transform 0.12s ease; }
+.hud-rehearsal-btn:hover { transform: translateY(-1px); }
+.hud-rehearsal-btn.has-points {
+  background: #d9f926 !important; color: #14161e !important; border-color: #14161e !important;
+  box-shadow: 0 0 0 2px #14161e, 0 0 14px rgba(217, 249, 38, 0.75);
+}
+.hud-guide-pill {
+  padding: 1px 7px; border-radius: 999px; background: #14161e; color: #d9f926;
+  font-size: 10px; font-weight: 900; animation: hud-guide-pulse 1.6s ease-in-out infinite;
+}
+@keyframes hud-guide-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+.rehearsal-primary-grid.is-three-col { grid-template-columns: repeat(3, minmax(220px, 1fr)); }
+.rehearsal-buff-picker { display: flex; flex-wrap: wrap; gap: 6px; }
+.rehearsal-buff-btn { padding: 5px 9px !important; font-size: 11.5px !important; }
+.hud-up-next-desc { margin: 4px 0 8px; font-size: 11.5px; color: #475569; min-height: 32px; }
+.hud-craft-tag {
+  padding: 1px 6px; border-radius: 999px; background: #d9f926; color: #14161e;
+  border: 1.5px solid #14161e; font-size: 10px; font-weight: 900;
+}

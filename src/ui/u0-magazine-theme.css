@@ -1,0 +1,202 @@
+/* U-0 亮底潮酷杂志风全局视觉统一层（覆盖 title / depart / map / chest / rehearsal / shop / event / summary / reward / HUD / modals） */
+
+:root {
+  --u0-bg: #f3f4ef;
+  --u0-surface: #ffffff;
+  --u0-surface-soft: #f8f9f5;
+  --u0-ink: #14161e;
+  --u0-muted: #525b70;
+  --u0-acid: #d9f926;
+  --u0-blue: #1890ff;
+  --u0-red: #ff335c;
+  --u0-green: #12c978;
+  --u0-shadow: 5px 5px 0 #14161e;
+}
+
+body {
+  background-color: var(--u0-bg) !important;
+  background-image:
+    radial-gradient(rgba(20, 22, 30, 0.085) 1px, transparent 1px),
+    linear-gradient(120deg, rgba(217, 249, 38, 0.12), transparent 36%, rgba(24, 144, 255, 0.07) 100%) !important;
+  background-size: 18px 18px, 100% 100% !important;
+  color: var(--u0-ink) !important;
+}
+
+/* ===== 公共按钮、通知与弹窗 ===== */
+.shell-btn {
+  border: 2.5px solid var(--u0-ink) !important;
+  border-radius: 10px !important;
+  font-weight: 900 !important;
+  box-shadow: 3px 3px 0 var(--u0-ink) !important;
+}
+.shell-btn:disabled { opacity: 0.48; box-shadow: none !important; cursor: not-allowed; }
+.shell-btn-primary { background: var(--u0-acid) !important; color: var(--u0-ink) !important; }
+.shell-btn-secondary { background: var(--u0-blue) !important; color: #fff !important; }
+.shell-btn-danger { background: var(--u0-red) !important; color: #fff !important; }
+.shell-btn-ghost { background: #fff !important; color: var(--u0-ink) !important; }
+
+.shell-notice {
+  background: var(--u0-ink) !important;
+  color: var(--u0-acid) !important;
+  border: 2px solid var(--u0-ink) !important;
+  box-shadow: 4px 4px 0 rgba(20, 22, 30, 0.25) !important;
+  font-weight: 800;
+}
+.resume-warn {
+  background: #fef9c3 !important;
+  color: #854d0e !important;
+  border: 2px solid var(--u0-ink) !important;
+}
+
+.modal-card {
+  background: var(--u0-surface) !important;
+  color: var(--u0-ink) !important;
+  border: 3px solid var(--u0-ink) !important;
+  box-shadow: 8px 8px 0 var(--u0-ink) !important;
+}
+.modal-head h3 { color: var(--u0-ink) !important; }
+.remove-modal-sub { color: var(--u0-muted) !important; }
+
+/* ===== 持久顶栏 HUD ===== */
+.run-hud {
+  background: rgba(255, 255, 255, 0.94) !important;
+  border-bottom: 3px solid var(--u0-ink) !important;
+  box-shadow: 0 4px 0 rgba(20, 22, 30, 0.12) !important;
+  color: var(--u0-ink) !important;
+}
+.hud-pill, .hud-stat, .hud-deck-btn {
+  background: var(--u0-surface-soft) !important;
+  color: var(--u0-ink) !important;
+  border: 2px solid var(--u0-ink) !important;
+  box-shadow: 2px 2px 0 var(--u0-ink) !important;
+  font-weight: 800 !important;
+}
+.hud-floor { background: var(--u0-ink) !important; color: var(--u0-acid) !important; }
+.hud-phase { background: #e0f2fe !important; color: #0369a1 !important; }
+.hud-stat-label, .hud-seed, .hud-save-tag, .hud-relic-label, .hud-relic-empty { color: var(--u0-muted) !important; }
+.hud-relic-strip {
+  background: #f1f5f9 !important;
+  border: 1.5px solid rgba(20, 22, 30, 0.2) !important;
+}
+.hud-relic-chip {
+  background: #fff !important; color: var(--u0-ink) !important; border: 1.5px solid var(--u0-ink) !important; font-weight: 800;
+}
+
+/* ===== 1. 主界面 title-screen ===== */
+.title-card {
+  background: var(--u0-surface) !important;
+  color: var(--u0-ink) !important;
+  border: 3px solid var(--u0-ink) !important;
+  box-shadow: 9px 9px 0 var(--u0-ink) !important;
+}
+.title-badge {
+  background: var(--u0-ink) !important;
+  color: var(--u0-acid) !important;
+  border: 2px solid var(--u0-ink) !important;
+  font-weight: 900;
+}
+.title-heading { color: var(--u0-ink) !important; font-weight: 900; }
+.title-subtitle, .resume-meta, .title-footnote { color: var(--u0-muted) !important; }
+.resume-summary-card {
+  background: #f8fafc !important;
+  border: 2.5px solid var(--u0-ink) !important;
+  box-shadow: 4px 4px 0 var(--u0-ink);
+}
+.resume-pill { background: var(--u0-green) !important; color: #fff !important; border: 1.5px solid var(--u0-ink) !important; font-weight: 900; }
+
+/* ===== 2~8. 全部 7 个局内非战斗视图容器统一亮底潮酷杂志风 ===== */
+.depart-view,
+.act-map-view,
+.reward-view,
+.chest-view,
+.rehearsal-view,
+.shop-view,
+.event-view,
+.summary-view,
+.run-stage-card {
+  background: var(--u0-surface) !important;
+  color: var(--u0-ink) !important;
+  border: 3px solid var(--u0-ink) !important;
+  border-radius: 18px !important;
+  box-shadow: 8px 8px 0 var(--u0-ink) !important;
+}
+
+.depart-eyebrow, .map-eyebrow, .reward-eyebrow, .chest-eyebrow,
+.rehearsal-eyebrow, .shop-eyebrow, .event-eyebrow, .summary-eyebrow {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--u0-ink) !important;
+  color: var(--u0-acid) !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.1em;
+}
+
+.depart-subtitle, .map-subtitle, .reward-subtitle, .chest-subtitle,
+.rehearsal-subtitle, .shop-subtitle, .summary-subtitle, .reward-footer-tip,
+.depart-member-desc, .shop-remove-desc, .chest-crate-desc, .rehearsal-action-body p,
+.rehearsal-tier-item p, .event-choice-hint, .summary-meta-sub {
+  color: var(--u0-muted) !important;
+}
+
+/* 卡片子块统一白纸+黑描边 */
+.depart-member-card, .depart-agent-box, .depart-budget-card,
+.map-boss-banner, .map-legend,
+.chest-stage, .chest-relic-card, .chest-gold-card,
+.rehearsal-action-card, .rehearsal-member-card, .rehearsal-points-pill,
+.shop-section, .shop-gold-pill, .shop-remove-status,
+.event-narrative, .event-choice-btn, .event-result-box, .event-pending-remove, .event-loot-chip,
+.reward-loot-card, .reward-cards-section, .reward-save-badge,
+.summary-stat-card, .summary-section, .summary-history-item, .summary-member-chip {
+  background: var(--u0-surface-soft) !important;
+  color: var(--u0-ink) !important;
+  border: 2.5px solid var(--u0-ink) !important;
+  box-shadow: 4px 4px 0 rgba(20, 22, 30, 0.9) !important;
+}
+
+.event-choice-btn:hover:not(:disabled) {
+  background: #fefce8 !important;
+  transform: translate(-1px, -1px);
+  box-shadow: 6px 6px 0 var(--u0-ink) !important;
+}
+.event-choice-arrow { color: var(--u0-blue) !important; font-weight: 900; }
+.event-choice-lock { color: var(--u0-red) !important; font-weight: 800; }
+
+/* 地图画布保持清晰亮纸网格与鲜明节点 */
+.map-canvas {
+  background: #ffffff !important;
+  border: 2.5px solid var(--u0-ink) !important;
+  background-image: radial-gradient(rgba(20, 22, 30, 0.12) 1px, transparent 1px) !important;
+  background-size: 16px 16px !important;
+}
+.map-node-btn {
+  background: #ffffff !important;
+  color: var(--u0-ink) !important;
+  border: 2.5px solid var(--u0-ink) !important;
+  box-shadow: 3px 3px 0 var(--u0-ink) !important;
+}
+.map-node-btn.is-selectable {
+  background: var(--u0-acid) !important;
+  color: var(--u0-ink) !important;
+  box-shadow: 0 0 0 3px var(--u0-ink), 0 0 16px rgba(217, 249, 38, 0.85) !important;
+}
+.map-node-btn.is-visited { background: #e2e8f0 !important; opacity: 0.78; }
+.map-node-btn.is-current { background: var(--u0-blue) !important; color: #fff !important; }
+.map-edge { stroke: rgba(20, 22, 30, 0.28) !important; }
+.map-edge.is-available { stroke: var(--u0-ink) !important; stroke-width: 3 !important; }
+.map-edge.is-traversed { stroke: var(--u0-blue) !important; stroke-width: 3 !important; }
+
+/* 排练室 / 商店 / 宝箱 / 结算高对比强调 */
+.rehearsal-action-card.is-chosen { background: #ecfdf5 !important; border-color: var(--u0-green) !important; }
+.rehearsal-lv-badge { background: var(--u0-ink) !important; color: var(--u0-acid) !important; font-weight: 900; }
+.rehearsal-tier-item.is-unlocked { background: #ecfdf5 !important; color: #065f46 !important; border-color: #12c978 !important; }
+.rehearsal-tier-item.is-next { background: #fef9c3 !important; color: var(--u0-ink) !important; border-color: var(--u0-ink) !important; }
+.shop-gold-pill strong, .rehearsal-points-pill strong, .chest-gold-val { color: var(--u0-ink) !important; }
+.deck-filter-btn {
+  background: #fff !important; color: var(--u0-ink) !important; border: 2px solid var(--u0-ink) !important; font-weight: 800;
+}
+.deck-filter-btn.is-active { background: var(--u0-ink) !important; color: var(--u0-acid) !important; }
+.summary-filter-btn {
+  background: #fff !important; color: var(--u0-ink) !important; border: 2px solid var(--u0-ink) !important; font-weight: 800;
+}
+.summary-filter-btn.is-active { background: var(--u0-ink) !important; color: var(--u0-acid) !important; }

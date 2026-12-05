@@ -6,6 +6,7 @@ import { CARD_BY_ID } from '../content/catalog';
 import type { CardDef } from '../content/types';
 import type { BattleState, CardInstance } from '../game/battle-types';
 import { type DynamicTextToken, getCardDisplayInfo } from '../game/card-preview';
+import { getCardCraftMeta } from '../game/crafts';
 import type { RunCardInstance } from '../game/run-types';
 import { renderCardArtSvg } from './battle-art';
 import { buildCardTooltipData } from './glossary';
@@ -144,6 +145,10 @@ function renderInstanceBadgesHtml(card: CardInstance): string {
     const sign = card.permBonusScore > 0 ? `+${card.permBonusScore}` : `${card.permBonusScore}`;
     pills.push(`<span class="pc-inst-pill is-perm">${sign} 持久</span>`);
   }
+  const craftMeta = getCardCraftMeta(card.craft);
+  if (craftMeta) {
+    pills.push(`<span class="pc-inst-pill is-craft-${craftMeta.id}">${escapeHtml(craftMeta.badge)}</span>`);
+  }
   if (pills.length === 0) return '';
   return `<div class="pc-inst-pills">${pills.join('')}</div>`;
 }
@@ -184,9 +189,11 @@ export function renderUnifiedCardHtml(
   const info = opts.battleState ? getCardDisplayInfo(opts.battleState, card) : null;
   const textHtml = info ? renderDynamicTokensHtml(info.dynamicTokens) : escapeHtml(card.text);
 
+  const craftMeta = getCardCraftMeta(card.craft);
   const classes = [
     'play-card',
     `c-${card.color}`,
+    craftMeta ? `craft-${craftMeta.id}` : '',
     variant === 'display' ? 'is-display-card' : '',
     info?.conditionActive ? 'has-condition-glow' : '',
     ...(opts.extraClasses ?? []),
