@@ -316,7 +316,6 @@ export class BattleApp {
       return;
     }
     if (hadEvict) sound.play('backstage_evict');
-    else sound.play(card?.color === 'red' ? 'play_red' : card?.color === 'blue' ? 'play_blue' : 'play_yellow');
     this.evictionPreview = null; this.hoverCard = null; this.pendingPickedUids = [];
     this.renderAll();
     this.fx.playPostMutationFx(this.root, this.session.state, this.speed);
@@ -330,6 +329,7 @@ export class BattleApp {
     this.tooltip.hide();
     this.fx.captureBefore(this.root, this.session.state, null);
     await playPerformAnimation(this.session, this.speed, (frame) => this.renderAll(frame));
+    this.fx.clearPerformLiveFx(this.root);
     this.isAnimatingPerform = false;
     this.renderAll();
     this.fx.playPostMutationFx(this.root, this.session.state, this.speed);

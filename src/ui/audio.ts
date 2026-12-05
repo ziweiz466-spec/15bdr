@@ -16,10 +16,29 @@ export type SfxKind =
 
 class SoundEngine {
   private ctx: AudioContext | null = null;
-  muted = false;
+  private _muted = false;
+  private readonly muteListeners = new Set<(muted: boolean) => void>();
+
+  get muted(): boolean {
+    return this._muted;
+  }
+
+  set muted(val: boolean) {
+    this._muted = val;
+    for (const fn of this.muteListeners) fn(val);
+  }
+
+  onMuteChange(fn: (muted: boolean) => void): () => void {
+    this.muteListeners.add(fn);
+    return () => this.muteListeners.delete(fn);
+  }
+
+  getContext(): AudioContext | null {
+    return this.ensureContext();
+  }
 
   private ensureContext(): AudioContext | null {
-    if (this.muted || typeof window === 'undefined') return null;
+    if (this._muted || typeof window === 'undefined') return null;
     const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtx) return null;
     if (!this.ctx) {

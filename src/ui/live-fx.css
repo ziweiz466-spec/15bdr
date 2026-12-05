@@ -1,0 +1,216 @@
+/* P2-3c 音游化 Live 演出：打牌击打光环、6 轨 EQ 波形条、角色聚光律动与终局判定印章 */
+
+/* ===== 1. 操作阶段打牌音游判定光环 ===== */
+.fx-rhythm-hit { position: fixed; transform: translate(-50%, -50%); pointer-events: none; z-index: 8960; }
+.fx-rhythm-ring {
+  position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; border-radius: 50%;
+  border: 3.5px solid var(--hit-accent, #ff335c); box-shadow: 0 0 18px var(--hit-accent, #ff335c);
+  transform: translate(-50%, -50%) scale(0.35);
+  animation: rhythm-ring-expand var(--hit-dur, 420ms) cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.fx-rhythm-ring.is-outer { border-color: #d9f926; border-width: 2.5px; animation-delay: 45ms; }
+@keyframes rhythm-ring-expand {
+  0% { opacity: 0.98; transform: translate(-50%, -50%) scale(0.35); }
+  55% { opacity: 0.85; transform: translate(-50%, -50%) scale(2.4); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(3.25); }
+}
+
+.fx-rhythm-diamond {
+  position: absolute; left: 50%; top: 50%; width: 24px; height: 24px;
+  border: 2.5px solid #14161e; background: var(--hit-accent, #ff335c); opacity: 0.88;
+  transform: translate(-50%, -50%) rotate(45deg) scale(0.4);
+  animation: rhythm-diamond-pop var(--hit-dur, 420ms) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes rhythm-diamond-pop {
+  0% { opacity: 0.92; transform: translate(-50%, -50%) rotate(45deg) scale(0.35); }
+  45% { opacity: 0.6; transform: translate(-50%, -50%) rotate(90deg) scale(1.65); }
+  100% { opacity: 0; transform: translate(-50%, -50%) rotate(135deg) scale(2.15); }
+}
+
+.fx-rhythm-spark {
+  position: absolute; left: 50%; top: 50%; width: 14px; height: 4px; border-radius: 999px;
+  background: var(--hit-accent, #ff335c); box-shadow: 0 0 8px #d9f926; transform-origin: left center;
+  animation: rhythm-spark-shoot var(--hit-dur, 420ms) cubic-bezier(0.18, 0.9, 0.3, 1) forwards;
+}
+@keyframes rhythm-spark-shoot {
+  0% { opacity: 1; transform: translate(0, -50%) rotate(var(--spark-rot, 0deg)) translateX(8px) scaleX(0.6); }
+  50% { opacity: 1; transform: translate(0, -50%) rotate(var(--spark-rot, 0deg)) translateX(46px) scaleX(1.3); }
+  100% { opacity: 0; transform: translate(0, -50%) rotate(var(--spark-rot, 0deg)) translateX(68px) scaleX(0.3); }
+}
+
+.fx-rhythm-word {
+  position: absolute; left: 50%; top: 50%; padding: 2px 10px; border: 2.5px solid #14161e;
+  background: #14161e; color: #d9f926; font-family: var(--num-font, Impact, sans-serif);
+  font-size: 14px; font-weight: 900; font-style: italic; letter-spacing: 0.06em; white-space: nowrap;
+  box-shadow: 3px 3px 0 var(--hit-accent, #ff335c);
+  animation: rhythm-word-pop var(--hit-dur, 420ms) cubic-bezier(0.2, 1.35, 0.36, 1) forwards;
+}
+.fx-rhythm-hit.is-heavy .fx-rhythm-word {
+  font-size: 17px; padding: 3px 13px; background: var(--hit-accent, #ff335c); color: #fff;
+  box-shadow: 4px 4px 0 #14161e, 0 0 18px rgba(217, 249, 38, 0.85);
+}
+@keyframes rhythm-word-pop {
+  0% { opacity: 0; transform: translate(-50%, -25%) skewX(-10deg) scale(0.55); }
+  24% { opacity: 1; transform: translate(-50%, -115%) skewX(-10deg) scale(1.18); }
+  72% { opacity: 1; transform: translate(-50%, -138%) skewX(-10deg) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -170%) skewX(-10deg) scale(0.92); }
+}
+
+/* ===== 2. 演奏期 6 轨 Live EQ 均衡器条 ===== */
+.live-eq-dock {
+  position: fixed; transform: translateX(-50%); z-index: 8880; display: flex; align-items: center;
+  gap: 8px; padding: 5px 10px; border-radius: 999px; background: rgba(20, 22, 30, 0.92);
+  border: 2px solid #000; box-shadow: 4px 4px 0 rgba(20, 22, 30, 0.45), 0 0 18px rgba(217, 249, 38, 0.28);
+  pointer-events: none; animation: live-dock-in 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes live-dock-in {
+  from { opacity: 0; transform: translate(-50%, -8px) scale(0.92); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+.live-eq-badge {
+  font-family: var(--num-font, sans-serif); font-size: 11px; font-weight: 900; letter-spacing: 0.06em;
+  color: #14161e; background: #d9f926; padding: 2px 8px; border-radius: 999px; white-space: nowrap;
+}
+.live-eq-tracks { display: flex; align-items: center; gap: 5px; }
+.live-eq-chip {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.42); font-size: 10px; font-weight: 800;
+  transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+}
+.live-eq-chip.is-active {
+  color: #fff; border-color: var(--trk-color, #d9f926); background: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--trk-color, #d9f926) 65%, transparent);
+}
+.live-eq-chip.is-active.tier-3 { border-color: #d9f926; box-shadow: 0 0 14px rgba(217, 249, 38, 0.78); }
+.live-eq-chip.is-cut-in { animation: eq-chip-cutin 0.34s cubic-bezier(0.22, 1.4, 0.36, 1); }
+@keyframes eq-chip-cutin {
+  0% { transform: scale(0.85); filter: brightness(1.5); }
+  45% { transform: scale(1.18); filter: brightness(1.3); }
+  100% { transform: scale(1); filter: brightness(1); }
+}
+
+.eq-bars { display: inline-flex; align-items: flex-end; gap: 1.5px; height: 11px; }
+.eq-bars i { display: block; width: 2.5px; height: 3px; border-radius: 1px; background: currentColor; }
+.live-eq-chip.is-active .eq-bars i { background: var(--trk-color, #d9f926); animation: eq-bar-bounce 0.48s ease-in-out infinite alternate; }
+.live-eq-chip.is-active.tier-2 .eq-bars i { animation-duration: 0.32s; }
+.live-eq-chip.is-active.tier-3 .eq-bars i { animation-duration: 0.2s; background: #d9f926; }
+.live-eq-chip.is-active .eq-bars i:nth-child(2) { animation-delay: 0.12s; }
+.live-eq-chip.is-active .eq-bars i:nth-child(3) { animation-delay: 0.22s; }
+@keyframes eq-bar-bounce { 0% { height: 3px; } 100% { height: 11px; } }
+.eq-dots { font-size: 8px; letter-spacing: -1px; color: var(--trk-color, #d9f926); }
+
+/* ===== 3. 演奏期舞台气氛 & 角色聚光律动 ===== */
+.battle-stage-viewport.is-live-performing::after {
+  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 2;
+  background: radial-gradient(circle at 50% 42%, rgba(217, 249, 38, 0.08), transparent 64%);
+  transition: opacity 0.25s ease;
+}
+.battle-stage-viewport.is-live-climax::after {
+  background: radial-gradient(circle at 50% 42%, rgba(217, 249, 38, 0.17), rgba(255, 51, 92, 0.06) 46%, transparent 72%);
+  animation: climax-stage-pulse 0.55s ease-in-out infinite alternate;
+}
+@keyframes climax-stage-pulse { from { opacity: 0.72; } to { opacity: 1; } }
+
+.album-card.is-track-active {
+  box-shadow: 0 0 0 2.5px var(--m-color, #d9f926), 0 10px 22px rgba(20, 22, 30, 0.22);
+  animation: member-groove-t1 0.55s ease-in-out infinite alternate;
+}
+.album-card.is-track-active.is-track-tier-2 {
+  box-shadow: 0 0 0 3px var(--m-color, #d9f926), 0 0 20px color-mix(in srgb, var(--m-color, #d9f926) 65%, transparent);
+  animation: member-groove-t2 0.36s ease-in-out infinite alternate;
+}
+.album-card.is-track-active.is-track-tier-3 {
+  box-shadow: 0 0 0 3.5px #d9f926, 0 0 28px rgba(217, 249, 38, 0.85), 0 12px 26px rgba(255, 51, 92, 0.35);
+  animation: member-groove-t3 0.24s ease-in-out infinite alternate;
+}
+.album-card.is-track-cutin { filter: brightness(1.16); }
+@keyframes member-groove-t1 { from { transform: translateY(0); } to { transform: translateY(-3px); } }
+@keyframes member-groove-t2 { from { transform: translateY(0) scale(1); } to { transform: translateY(-6px) scale(1.025); } }
+@keyframes member-groove-t3 { from { transform: translateY(-2px) scale(1.01); } to { transform: translateY(-9px) scale(1.045); } }
+
+.live-track-cutin-pill {
+  position: absolute; left: 50%; bottom: -11px; transform: translateX(-50%); z-index: 26;
+  padding: 2px 8px; border-radius: 999px; border: 2px solid #000; background: #14161e;
+  color: var(--trk-color, #d9f926); font-family: var(--num-font, sans-serif);
+  font-size: 10.5px; font-weight: 900; white-space: nowrap; pointer-events: none;
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.45);
+  animation: cutin-pill-rise 0.56s cubic-bezier(0.22, 1.35, 0.36, 1) forwards;
+}
+.live-track-cutin-pill.tier-3 { background: #d9f926; color: #14161e; }
+@keyframes cutin-pill-rise {
+  0% { opacity: 0; transform: translate(-50%, 8px) scale(0.75); }
+  30% { opacity: 1; transform: translate(-50%, -2px) scale(1.1); }
+  100% { opacity: 1; transform: translate(-50%, -4px) scale(1); }
+}
+
+/* ===== 4. 终局音游判定印章（GOOD / GREAT / PERFECT! / ALL PERFECT!!） ===== */
+.fx-judgement-wrap {
+  position: fixed; transform: translate(-50%, -50%); z-index: 8990;
+  pointer-events: none; display: flex; align-items: center; justify-content: center;
+}
+.fx-judge-beam {
+  position: absolute; width: 440px; height: 76px; transform: skewX(-14deg); opacity: 0;
+  animation: judge-beam-sweep var(--judge-dur, 780ms) cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.fx-judgement-wrap.is-good .fx-judge-beam { background: linear-gradient(90deg, transparent, rgba(18, 201, 120, 0.38), transparent); }
+.fx-judgement-wrap.is-great .fx-judge-beam { background: linear-gradient(90deg, transparent, rgba(24, 144, 255, 0.48), rgba(255, 51, 92, 0.35), transparent); }
+.fx-judgement-wrap.is-perfect .fx-judge-beam { background: linear-gradient(90deg, transparent, rgba(255, 223, 43, 0.65), rgba(217, 249, 38, 0.55), transparent); }
+.fx-judgement-wrap.is-all-perfect .fx-judge-beam {
+  width: 560px; height: 98px;
+  background: linear-gradient(90deg, transparent, rgba(217, 249, 38, 0.8), rgba(255, 51, 92, 0.72), rgba(24, 144, 255, 0.65), transparent);
+}
+@keyframes judge-beam-sweep {
+  0% { opacity: 0; transform: skewX(-14deg) scaleX(0.2); }
+  18% { opacity: 1; transform: skewX(-14deg) scaleX(1.12); }
+  76% { opacity: 0.92; transform: skewX(-14deg) scaleX(1); }
+  100% { opacity: 0; transform: skewX(-14deg) scaleX(1.25); }
+}
+
+.fx-judge-plate {
+  position: relative; padding: 10px 28px 8px; border: 3.5px solid #14161e; background: #14161e;
+  transform: skewX(-10deg); text-align: center;
+  box-shadow: 7px 7px 0 #14161e, 0 18px 42px rgba(20, 22, 30, 0.42);
+  animation: judge-stamp-slam var(--judge-dur, 780ms) cubic-bezier(0.18, 1.32, 0.32, 1) forwards;
+}
+.fx-judgement-wrap.is-good .fx-judge-plate { border-color: #12c978; box-shadow: 6px 6px 0 #14161e, 0 0 22px rgba(18, 201, 120, 0.5); }
+.fx-judgement-wrap.is-great .fx-judge-plate { border-color: #38bdf8; box-shadow: 6px 6px 0 #14161e, 0 0 26px rgba(56, 189, 248, 0.6); }
+.fx-judgement-wrap.is-perfect .fx-judge-plate { border-color: #ffdf2b; box-shadow: 7px 7px 0 #ff335c, 0 0 32px rgba(255, 223, 43, 0.75); }
+.fx-judgement-wrap.is-all-perfect .fx-judge-plate {
+  border-color: #d9f926; background: linear-gradient(120deg, #14161e 0%, #26162e 50%, #14161e 100%);
+  box-shadow: 8px 8px 0 #ff335c, -4px -4px 0 #d9f926, 0 0 42px rgba(217, 249, 38, 0.9);
+}
+
+.fx-judge-rank {
+  font-family: var(--num-font, Impact, sans-serif); font-size: 38px; font-weight: 900;
+  font-style: italic; line-height: 1; letter-spacing: 0.05em; white-space: nowrap;
+}
+.fx-judgement-wrap.is-good .fx-judge-rank { color: #34d399; }
+.fx-judgement-wrap.is-great .fx-judge-rank { color: #38bdf8; text-shadow: 2px 2px 0 #ff335c; }
+.fx-judgement-wrap.is-perfect .fx-judge-rank { color: #ffdf2b; text-shadow: 3px 3px 0 #ff335c; font-size: 42px; }
+.fx-judgement-wrap.is-all-perfect .fx-judge-rank {
+  font-size: 46px;
+  background: linear-gradient(90deg, #d9f926 0%, #ffdf2b 35%, #ff5c8a 70%, #38bdf8 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(3px 3px 0 #000);
+}
+.fx-judge-sub { margin-top: 4px; font-size: 11px; font-weight: 900; letter-spacing: 0.14em; color: rgba(255, 255, 255, 0.88); text-transform: uppercase; }
+@keyframes judge-stamp-slam {
+  0% { opacity: 0; transform: skewX(-10deg) scale(2.15); }
+  16% { opacity: 1; transform: skewX(-10deg) scale(0.94); }
+  26% { opacity: 1; transform: skewX(-10deg) scale(1.04); }
+  80% { opacity: 1; transform: skewX(-10deg) scale(1); }
+  100% { opacity: 0; transform: skewX(-10deg) scale(1.08) translateY(-16px); }
+}
+
+.fx-judge-spark {
+  position: absolute; width: 10px; height: 10px; border-radius: 2px; background: #d9f926; border: 1.5px solid #000;
+  animation: judge-spark-fly var(--judge-dur, 780ms) cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.fx-judgement-wrap.is-great .fx-judge-spark { background: #38bdf8; }
+.fx-judgement-wrap.is-perfect .fx-judge-spark { background: #ffdf2b; }
+.fx-judgement-wrap.is-all-perfect .fx-judge-spark:nth-child(odd) { background: #ff335c; }
+@keyframes judge-spark-fly {
+  0% { opacity: 1; transform: rotate(var(--ja, 0deg)) translateX(12px) scale(0.5); }
+  45% { opacity: 1; transform: rotate(var(--ja, 0deg)) translateX(var(--jd, 96px)) rotate(140deg) scale(1.15); }
+  100% { opacity: 0; transform: rotate(var(--ja, 0deg)) translateX(calc(var(--jd, 96px) * 1.45)) rotate(260deg) scale(0.3); }
+}

@@ -21,6 +21,15 @@ import {
   evaluateRelicVisualState,
 } from '../src/ui/four-dim-fx';
 import { calcOrbCount, shouldShowcaseCenter } from '../src/ui/card-flight';
+import {
+  advanceLiveMixForStep,
+  calcBackstageIntensityTier,
+  calcMemberIntensityTier,
+  createInitialLiveMix,
+  evaluateLiveJudgement,
+  resolveCardHitCue,
+  resolveMemberInstrument,
+} from '../src/ui/live-rhythm';
 
 describe('Interactive Choices & Dynamic Card Preview (V4.5)', () => {
   it('supports interactive pendingChoice flow for 创可贴 and 走后门', () => {
@@ -256,5 +265,89 @@ describe('Interactive Choices & Dynamic Card Preview (V4.5)', () => {
     expect(calcOrbCount(65, false)).toBe(14);
     expect(calcOrbCount(250, false)).toBe(18);
     expect(calcOrbCount(1.5, true)).toBe(6);
+  });
+
+  it('computes P2-3c live rhythm tiers, 6-track mix progression, card hit cues, and judgement ranks', () => {
+    // 1. Three-tier member & backstage intensity mapping
+    expect(calcMemberIntensityTier(8)).toBe(1);
+    expect(calcMemberIntensityTier(15)).toBe(2);
+    expect(calcMemberIntensityTier(34)).toBe(2);
+    expect(calcMemberIntensityTier(35)).toBe(3);
+    expect(calcBackstageIntensityTier(1.2, 0)).toBe(1);
+    expect(calcBackstageIntensityTier(1.5, 0)).toBe(2);
+    expect(calcBackstageIntensityTier(2.4, 0)).toBe(3);
+
+    // 2. Instrument mapping for MyGO members & fallback for future bands
+    expect(resolveMemberInstrument('member_soyo', 0)).toBe('bass');
+    expect(resolveMemberInstrument('member_taki', 1)).toBe('drums');
+    expect(resolveMemberInstrument('member_tomori', 2)).toBe('vocal');
+    expect(resolveMemberInstrument('member_anon', 3)).toBe('rhythm_guitar');
+    expect(resolveMemberInstrument('member_rana', 4)).toBe('lead_guitar');
+    expect(resolveMemberInstrument('member_future_guest', 2)).toBe('vocal');
+
+    // 3. 6-track mix progression across 1->5 members + backstage synth
+    const session = new BattleSession({
+      enemy: ENEMY_BY_ID.get('enemy_cold_crowd')!,
+      members: PHASE1_MEMBERS,
+      deck: buildStarterDeck(),
+      rng: new MultiStreamRng('LIVE-MIX-P23C'),
+    });
+    let mix = createInitialLiveMix(session.state);
+    expect(mix.tracks).toHaveLength(6);
+    expect(mix.activeCount).toBe(0);
+
+    const step1 = advanceLiveMixForStep(
+      mix,
+      { block: 'members', sourceId: 'member_tomori', sourceName: '高松灯', deltaScore: 10, note: '' },
+      1.0,
+      0,
+    );
+    mix = step1.next;
+    expect(step1.cutInTrack).toBe('vocal');
+    expect(step1.cutInTier).toBe(1);
+    expect(mix.activeCount).toBe(1);
+
+    const step2 = advanceLiveMixForStep(
+      mix,
+      { block: 'members', sourceId: 'member_rana', sourceName: '要乐奈', deltaScore: 42, note: '' },
+      1.0,
+      0,
+    );
+    mix = step2.next;
+    expect(step2.cutInTrack).toBe('lead_guitar');
+    expect(step2.cutInTier).toBe(3);
+    expect(mix.peakTier).toBe(3);
+
+    const step3 = advanceLiveMixForStep(
+      mix,
+      { block: 'backstage', sourceId: 'bs-1', sourceName: '灯光拉满', indepMult: 1.5, note: '' },
+      2.4,
+      0,
+    );
+    mix = step3.next;
+    expect(step3.cutInTrack).toBe('backstage_synth');
+    expect(step3.cutInTier).toBe(3);
+    expect(mix.backstageActive).toBe(true);
+    expect(mix.activeCount).toBe(3);
+
+    // 4. Card hit cues (no meaningless combo counter)
+    const fullPlay = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
+    const headbang = createCardInstance(CARD_BY_ID.get('red_headbang')!);
+    const prep = createCardInstance(CARD_BY_ID.get('starter_backstage_prep')!);
+    const light = createCardInstance(CARD_BY_ID.get('starter_backstage_light')!);
+    const encore = createCardInstance(CARD_BY_ID.get('yellow_encore_return')!);
+    expect(resolveCardHitCue(fullPlay).label).toBe('HIT!');
+    expect(resolveCardHitCue(headbang).label).toBe('CRITICAL!');
+    expect(resolveCardHitCue(prep).label).toBe('SYNC!');
+    expect(resolveCardHitCue(light).label).toBe('BOOST!');
+    expect(resolveCardHitCue(encore).label).toBe('MAX!!');
+
+    // 5. Final live judgement ranks by turnScore / targetScore & victory finisher
+    expect(evaluateLiveJudgement(45, 280, false).rank).toBe('GOOD');
+    expect(evaluateLiveJudgement(90, 280, false).rank).toBe('GREAT');
+    expect(evaluateLiveJudgement(150, 280, false).rank).toBe('PERFECT!');
+    expect(evaluateLiveJudgement(120, 280, true).rank).toBe('PERFECT!');
+    expect(evaluateLiveJudgement(160, 280, true).rank).toBe('ALL PERFECT!!');
+    expect(evaluateLiveJudgement(300, 280, true).rank).toBe('ALL PERFECT!!');
   });
 });

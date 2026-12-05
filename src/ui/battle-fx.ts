@@ -14,6 +14,9 @@ import {
   spawnScoreOrbs,
 } from './card-flight';
 import { captureFourDimSnapshot, detectTriggeredVisualEvents, type FourDimSnapshot } from './four-dim-fx';
+import { liveSynth } from './live-audio';
+import { clearLiveFx, clearLivePerformDock, resolveCardHitAnchor, spawnCardHitFx, spawnJudgementStamp, syncLiveEqDock, syncStageLiveTracks } from './live-fx';
+import { resolveCardHitCue } from './live-rhythm';
 import { formatCompactNumber } from './num-format';
 import { getFxDuration, NumberTweenController, type TweenTargets } from './number-tween';
 import type { PerformFrame } from './perform-runner';
@@ -42,7 +45,13 @@ export class BattleFxCoordinator {
   resetForNewBattle(): void {
     this.tweens.reset();
     this.pendingSnapshot = null;
+    liveSynth.stopSession();
+    clearLiveFx();
     clearFxLayer();
+  }
+
+  clearPerformLiveFx(root: HTMLElement): void {
+    clearLivePerformDock(root);
   }
 
   clearSnapshot(): void {
@@ -231,6 +240,12 @@ export class BattleFxCoordinator {
     }
 
     const events = detectTriggeredVisualEvents(snap.fourDim, state, played);
+    if (played) {
+      const cue = resolveCardHitCue(played, { multed: events.memberDeltas.some((d) => d.multed) });
+      const anchor = resolveCardHitAnchor(root, { targetSlot: snap.targetSlot, enteredBackstageUid: nextBsIds.has(played.uid) ? played.uid : undefined });
+      spawnCardHitFx(anchor, cue, speed);
+      liveSynth.playCardHitCue(cue);
+    }
     for (const deltaInfo of events.memberDeltas) {
       const card = root.querySelector<HTMLElement>(`#stage-members .member-col[data-member-id="${CSS.escape(deltaInfo.defId)}"] .album-card`);
       if (card) {
@@ -282,6 +297,10 @@ export class BattleFxCoordinator {
   }
 
   playPerformFrameFx(root: HTMLElement, frame: PerformFrame, speed: SpeedMode): void {
+    if (frame.liveMix) {
+      syncLiveEqDock(root, frame.liveMix);
+      syncStageLiveTracks(root, frame.liveMix);
+    }
     const board = root.querySelector<HTMLElement>('.formula-hanging');
     const bezel = root.querySelector<HTMLElement>('.zzz-bar-bezel');
     if (frame.drainToBar) {
@@ -299,6 +318,7 @@ export class BattleFxCoordinator {
     if (frame.landOnBar) {
       this.pulseHitImpact(bezel, 'fx-bar-jitter');
       this.pulseStageShake(root, true);
+      if (frame.judgement) spawnJudgementStamp(root, frame.judgement, speed);
       return;
     }
 
