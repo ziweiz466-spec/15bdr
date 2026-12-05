@@ -3,6 +3,7 @@
  */
 import type { ScoreStep } from '../game/battle-types';
 import { formatCompactNumber, formatMultiplier } from './num-format';
+import { resolveMultHeatTier } from './score-board-dom';
 
 export interface LiveBoardPatch {
   step?: ScoreStep;
@@ -15,6 +16,7 @@ export interface LiveBoardPatch {
   previewTotalScore?: number;
   boardHeat?: 0 | 1 | 2 | 3 | 4;
   barNeonPulse?: boolean;
+  isColliding?: boolean;
   isTotalSurge?: boolean;
   isSlowStartLocked?: boolean;
   activeStepEnemy?: boolean;
@@ -53,29 +55,26 @@ export function updateScoreBoardInPlace(root: HTMLElement, patch: LiveBoardPatch
   const fillBar = root.querySelector<HTMLElement>('.zzz-bar-fill');
   const ticker = root.querySelector<HTMLElement>('#step-ticker-pill');
   const lockChip = root.querySelector<HTMLElement>('#fc-lock-chip');
-  const multTip = root.querySelector<HTMLElement>('.mult-tip');
   const enemyEl = root.querySelector<HTMLElement>('#enemy-panel');
 
   if (board) {
-    board.classList.remove('is-standby', 'is-heat-1', 'is-heat-2', 'is-heat-3', 'is-heat-4');
+    board.classList.remove('is-standby', 'is-mult-heat-1', 'is-mult-heat-2', 'is-mult-heat-3');
     board.classList.add('is-animating');
     board.classList.toggle('is-total-surge', Boolean(patch.isTotalSurge));
-    if (patch.boardHeat && patch.boardHeat > 0) {
-      board.classList.add(`is-heat-${patch.boardHeat}`);
-    }
+    board.classList.toggle('is-colliding', Boolean(patch.isColliding));
     if (patch.isSlowStartLocked !== undefined) {
       board.classList.toggle('is-mult-locked', patch.isSlowStartLocked);
+    }
+    if (patch.baseMult !== undefined && patch.indepMult !== undefined) {
+      const locked = patch.isSlowStartLocked ?? board.classList.contains('is-mult-locked');
+      const heatTier = resolveMultHeatTier(patch.baseMult * patch.indepMult, locked);
+      if (heatTier > 0) board.classList.add(`is-mult-heat-${heatTier}`);
+      board.dataset.multHeat = String(heatTier);
     }
   }
 
   if (lockChip && patch.isSlowStartLocked !== undefined) {
     lockChip.classList.toggle('hidden', !patch.isSlowStartLocked);
-  }
-
-  if (multTip && patch.baseMult !== undefined && patch.indepMult !== undefined) {
-    const b = patch.isSlowStartLocked ? 1 : patch.baseMult;
-    const ind = patch.isSlowStartLocked ? 1 : patch.indepMult;
-    multTip.textContent = `基础 ×${b.toFixed(2)} · 独立 ×${ind.toFixed(2)}${patch.isSlowStartLocked ? ' · 慢热锁×1.0' : ''}`;
   }
 
   if (patch.syncBaseText && patch.baseVal !== undefined) {

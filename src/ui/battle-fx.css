@@ -188,21 +188,21 @@
   0% { transform: scale(1.28); filter: brightness(1.25); }
   100% { transform: scale(1); filter: brightness(1); }
 }
-.formula-hanging.is-standby { opacity: 0.92; }
-.formula-hanging.is-total-surge { transform: skewX(-6deg) scale(1.1) !important; box-shadow: 0 0 0 3px var(--acid, #d9f926), 0 0 28px rgba(217, 249, 38, 0.65); }
+.formula-hanging.is-standby { opacity: 0.96; }
+.formula-hanging.is-total-surge { transform: scale(1.06) !important; }
 .fx-score-orb { position: fixed; width: 17px; height: 17px; border-radius: 50%; border: 2px solid #000; pointer-events: none; z-index: 8950; }
-.fx-score-orb.is-base { background: radial-gradient(circle at 35% 35%, #fef08a, #ff335c); box-shadow: 0 0 14px rgba(255, 51, 92, 0.9); }
-.fx-score-orb.is-mult { background: radial-gradient(circle at 35% 35%, #d9f926, #1890ff); box-shadow: 0 0 14px rgba(24, 144, 255, 0.9); }
+.fx-score-orb.is-base { background: radial-gradient(circle at 35% 35%, #d9f926, #1890ff); box-shadow: 0 0 14px rgba(24, 144, 255, 0.9); }
+.fx-score-orb.is-mult { background: radial-gradient(circle at 35% 35%, #fef08a, #ff335c); box-shadow: 0 0 14px rgba(255, 51, 92, 0.9); }
 .fx-score-orb.is-drain { background: radial-gradient(circle at 35% 35%, #ffffff, #d9f926); box-shadow: 0 0 16px rgba(217, 249, 38, 0.95); }
 .fx-pill-absorb { animation: pill-absorb-pop 0.24s cubic-bezier(0.22, 1.4, 0.36, 1); }
-@keyframes pill-absorb-pop { 0% { transform: scale(1); } 45% { transform: scale(1.2); filter: brightness(1.3); } 100% { transform: scale(1); } }
+@keyframes pill-absorb-pop { 0% { transform: skewX(-6deg) scale(1); } 45% { transform: skewX(-6deg) scale(1.18); filter: brightness(1.25); } 100% { transform: skewX(-6deg) scale(1); } }
 
 .fx-hit-flash { filter: brightness(1.75) contrast(1.1); }
 .formula-hanging.fx-board-jitter { animation: board-jitter 0.22s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
 @keyframes board-jitter {
-  0%, 100% { transform: skewX(-6deg) translate3d(0, 0, 0); }
-  25% { transform: skewX(-6deg) translate3d(-5px, -3px, 0) scale(1.04); }
-  60% { transform: skewX(-6deg) translate3d(5px, 2px, 0) scale(1.02); }
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  25% { transform: translate3d(-5px, -3px, 0) scale(1.04); }
+  60% { transform: translate3d(5px, 2px, 0) scale(1.02); }
 }
 .zzz-bar-bezel.fx-bar-jitter { animation: bar-jitter 0.28s cubic-bezier(0.36, 0.07, 0.19, 0.97); box-shadow: 0 0 22px rgba(217, 249, 38, 0.85); }
 @keyframes bar-jitter {

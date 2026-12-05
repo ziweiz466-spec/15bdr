@@ -213,43 +213,24 @@
   100% { opacity: 0; transform: translate(-50%, -50%) rotate(var(--sp-rot, 0deg)) translateX(var(--sp-dist, 36px)) scaleX(0.25); }
 }
 
-/* ===== 4. 算分板挨打闪白 & 4 级热度膨胀变色 & 进度条白条霓虹闪烁 ===== */
+/* ===== 4. 算分板挨打闪白 & 进度条白条霓虹闪烁（双盒热度已迁至 battle-panels.css） ===== */
 .formula-hanging.fx-board-hit {
   animation: board-hit-bounce 0.16s cubic-bezier(0.22, 1.35, 0.36, 1);
-  border-color: #fff !important;
 }
 .formula-hanging.fx-board-hit-heavy {
   animation: board-hit-heavy 0.22s cubic-bezier(0.22, 1.5, 0.36, 1);
-  border-color: #d9f926 !important;
-  box-shadow: 0 0 0 3px #fff, 0 0 32px rgba(217, 249, 38, 0.9) !important;
 }
 @keyframes board-hit-bounce {
-  0% { transform: skewX(-6deg) scale(1.06); }
-  45% { transform: skewX(-6deg) translateY(-3px) scale(1.13); filter: brightness(1.32); }
-  100% { transform: skewX(-6deg) scale(1.06); filter: brightness(1); }
+  0% { transform: scale(1.04); }
+  45% { transform: translateY(-3px) scale(1.1); filter: brightness(1.18); }
+  100% { transform: scale(1.04); filter: brightness(1); }
 }
 @keyframes board-hit-heavy {
-  0% { transform: skewX(-6deg) scale(1.08); }
-  35% { transform: skewX(-6deg) translate(-4px, -4px) scale(1.18); filter: brightness(1.48); }
-  70% { transform: skewX(-6deg) translate(3px, 2px) scale(1.11); }
-  100% { transform: skewX(-6deg) scale(1.08); filter: brightness(1); }
+  0% { transform: scale(1.05); }
+  35% { transform: translate(-4px, -4px) scale(1.14); filter: brightness(1.28); }
+  70% { transform: translate(3px, 2px) scale(1.08); }
+  100% { transform: scale(1.05); filter: brightness(1); }
 }
-
-.formula-hanging.is-heat-1 .fc-total strong { color: #14161e; }
-.formula-hanging.is-heat-2 .fc-pill.mult { background: linear-gradient(135deg, #f59e0b, #ffdf2b); color: #14161e; }
-.formula-hanging.is-heat-2 .fc-total { background: #ffdf2b; transform: scale(1.06); }
-.formula-hanging.is-heat-3 {
-  border-color: #ff335c;
-  box-shadow: 5px 5px 0 #000, 0 0 24px rgba(255, 51, 92, 0.72);
-}
-.formula-hanging.is-heat-3 .fc-pill.mult { background: linear-gradient(135deg, #ff335c, #f97316); }
-.formula-hanging.is-heat-3 .fc-total { background: #ff335c; color: #fff; transform: scale(1.12); }
-.formula-hanging.is-heat-4 {
-  border-color: #e879f9;
-  box-shadow: 5px 5px 0 #000, 0 0 32px rgba(232, 121, 249, 0.88);
-}
-.formula-hanging.is-heat-4 .fc-pill.mult { background: linear-gradient(135deg, #c026d3, #ff335c); }
-.formula-hanging.is-heat-4 .fc-total { background: linear-gradient(135deg, #d9f926, #e879f9); color: #14161e; transform: scale(1.18); }
 
 .zzz-bar-bezel.is-bar-neon-pulse .zzz-bar-preview {
   background: linear-gradient(90deg, #ffffff 0%, #d9f926 55%, #ffdf2b 100%);

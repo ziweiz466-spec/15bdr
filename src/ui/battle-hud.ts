@@ -3,14 +3,15 @@
  */
 import { buildDeckWithMemberStarters, CARD_BY_ID, PHASE1_MEMBERS, RELIC_BY_ID } from '../content/catalog';
 import type { CardDef } from '../content/types';
-import type { BattleState, CardInstance, ScoreStep } from '../game/battle-types';
-import { getCardDisplayInfo, getProjectedPerformSummary } from '../game/card-preview';
+import type { BattleState, CardInstance } from '../game/battle-types';
+import { getCardDisplayInfo } from '../game/card-preview';
 import { renderEnemyEmblemSvg } from './battle-art';
 import type { PileViewKind } from './choice-overlay';
 import { evaluateEnemyVisualState, evaluateRelicVisualState } from './four-dim-fx';
 import type { InPlaceBannerModel } from './in-place-choice';
-import { formatCompactNumber, formatMultiplier } from './num-format';
+import { formatCompactNumber } from './num-format';
 import type { TweenTargets } from './number-tween';
+import { renderScoreBannerHtml, type ScoreVisualPatch } from './score-board-dom';
 import { escapeHtml } from './tooltip';
 
 export type SpeedMode = 1 | 2 | 5;
@@ -133,68 +134,11 @@ export function renderScoreAndEnemy(
   scoreEl: HTMLElement,
   enemyEl: HTMLElement,
   state: BattleState,
-  stepVisual?: {
-    step?: ScoreStep;
-    liveScore?: number;
-    liveBaseMult?: number;
-    liveIndep?: number;
-    liveTurnScore?: number;
-    liveTotalScore?: number;
-    livePreviewTotalScore?: number;
-    activeStepEnemy?: boolean;
-    boardHeat?: 0 | 1 | 2 | 3 | 4;
-    barNeonPulse?: boolean;
-  },
+  stepVisual?: ScoreVisualPatch,
   activeCard?: CardInstance | null,
 ): Omit<TweenTargets, 'memberScores'> {
-  const proj = getProjectedPerformSummary(state);
-  const target = Math.max(1, state.targetScore);
-  const totalScore = stepVisual?.liveTotalScore ?? state.totalScore;
-  const fillPct = Math.min(100, Math.round((totalScore / target) * 100));
-
-  const baseVal = stepVisual ? (stepVisual.liveScore ?? 0) : 0;
-  const bMult = stepVisual ? (stepVisual.liveBaseMult ?? 1) : 1;
-  const iMult = stepVisual ? (stepVisual.liveIndep ?? 1) : 1;
-  const turnPreview = stepVisual
-    ? (stepVisual.liveTurnScore ?? Math.floor(baseVal * bMult * iMult))
-    : 0;
-  const combinedMult = stepVisual ? (proj.multLocked ? 1 : bMult * iMult) : 1;
-  const previewTotalScore = stepVisual ? (stepVisual.livePreviewTotalScore ?? totalScore) : totalScore;
-  const previewPct = Math.min(100, Math.round((previewTotalScore / target) * 100));
-  const lethalPreview = Boolean(stepVisual) && previewTotalScore >= target;
-  const isTotalStep = stepVisual?.step?.block === 'total';
-  const heatCls = stepVisual?.boardHeat ? `is-heat-${stepVisual.boardHeat}` : '';
-  const neonBarCls = stepVisual?.barNeonPulse || lethalPreview ? 'is-bar-neon-pulse' : '';
-
-  scoreEl.innerHTML = `
-    <div class="zzz-meter-wrap">
-      <div class="zzz-meter-head">
-        <span class="beat-pill">BEAT ${state.turn} / ${state.maxTurns}</span>
-        <div class="pts-badge">
-          <small>PTS</small>
-          <strong data-num-key="pts">${formatCompactNumber(totalScore)} / ${formatCompactNumber(state.targetScore)}</strong>
-        </div>
-      </div>
-      <div class="zzz-bar-bezel ${lethalPreview ? 'is-lethal-preview' : ''} ${neonBarCls}">
-        <div class="zzz-bar-preview" style="width:${previewPct}%"></div>
-        <div class="zzz-bar-fill" style="width:${fillPct}%"></div>
-        <div class="zzz-bar-ticks"></div>
-      </div>
-    </div>
-    <div class="formula-hanging ${stepVisual ? 'is-animating' : 'is-standby'} ${isTotalStep ? 'is-total-surge' : ''} ${heatCls} ${proj.multLocked ? 'is-mult-locked' : ''}">
-      <div class="fc-pill base"><small>基础</small><strong data-num-key="base">${formatCompactNumber(baseVal)}</strong></div>
-      <span class="fc-op">×</span>
-      <div class="fc-pill mult">
-        <small>倍率</small>
-        <strong data-num-key="mult">${formatMultiplier(combinedMult)}</strong>
-        <div class="mult-tip">基础 ×${bMult.toFixed(2)} · 独立 ×${iMult.toFixed(2)}${proj.multLocked ? ' · 慢热锁×1.0' : ''}</div>
-      </div>
-      <span class="fc-op">=</span>
-      <div class="fc-total"><strong data-num-key="total">${formatCompactNumber(turnPreview)}</strong></div>
-      <span class="fc-lock-chip ${proj.multLocked ? '' : 'hidden'}" id="fc-lock-chip">🔒 慢热</span>
-    </div>
-    <div class="step-ticker-pill ${stepVisual?.step ? '' : 'hidden'}" id="step-ticker-pill">${stepVisual?.step ? escapeHtml(stepVisual.step.note) : ''}</div>
-  `;
+  const { html, metrics } = renderScoreBannerHtml(state, stepVisual);
+  scoreEl.innerHTML = html;
 
   const tierLabel = state.enemy.tier === 'normal' ? 'NORMAL' : state.enemy.tier === 'elite' ? 'ELITE' : 'BOSS';
   const enemyFx = evaluateEnemyVisualState(state, activeCard);
@@ -212,7 +156,7 @@ export function renderScoreAndEnemy(
       ${escapeHtml(state.enemy.traitText)}
     </div>
   `;
-  return { totalScore, targetScore: target, baseVal, combinedMult, turnPreview, fillPct, previewPct };
+  return metrics;
 }
 
 export function renderActionPiles(
