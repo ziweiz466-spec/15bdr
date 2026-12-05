@@ -159,6 +159,12 @@ export function renderBattleOverlay(overlay: HTMLElement, state: BattleState, d:
     return;
   }
   if ((state.phase === 'victory' || state.phase === 'defeat') && !d.isAnimatingPerform) {
+    if (d.runMode && state.phase === 'victory') {
+      hideSharedCardTooltip();
+      overlay.classList.add('hidden');
+      overlay.innerHTML = '';
+      return;
+    }
     renderResultModal(overlay, state, d.onRestart, d.onNextEnemy, Boolean(d.runMode));
     return;
   }

@@ -8,7 +8,7 @@ import type { CardDef, EnemyDef, MemberCraftKind, MemberDef } from '../content/t
 import { resolveRunBattleEnemy } from '../game/battle-scaling';
 import { enterBattleReward } from '../game/reward';
 import type { RunController } from '../game/run-state';
-import type { RunCardInstance } from '../game/run-types';
+import type { BattleMvpSummary, RunCardInstance } from '../game/run-types';
 import { enterDefeatSummary } from '../game/summary';
 import { BattleApp } from './battle-view';
 
@@ -25,7 +25,13 @@ export interface BattleRunConfig {
   deck: readonly CardDef[];
   runDeck: readonly RunCardInstance[];
   onRunStateUpdated: () => void;
-  onBattleWin: (turnsUsed: number, maxTurns: number, scoreEarned: number, memberOrder?: readonly string[]) => void;
+  onBattleWin: (
+    turnsUsed: number,
+    maxTurns: number,
+    scoreEarned: number,
+    memberOrder?: readonly string[],
+    mvp?: BattleMvpSummary,
+  ) => void;
   onBattleLose: (turnsUsed: number, scoreEarned: number, memberOrder?: readonly string[]) => void;
   initialToast?: string;
   onOpenDeck?: () => void;
@@ -81,10 +87,10 @@ export function mountRunBattleRoom(
     runDeck: s.deck,
     onRunStateUpdated,
     initialToast: uiCallbacks?.initialToast,
-    onBattleWin: (turnsUsed, maxTurns, scoreEarned, memberOrder) => {
+    onBattleWin: (turnsUsed, maxTurns, scoreEarned, memberOrder, mvp) => {
       if (memberOrder) run.syncMemberOrder(memberOrder);
-      const reward = enterBattleReward(run, { turnsUsed, maxTurns, scoreEarned });
-      onRoomChange(`演出胜利！用时 ${reward.turnsUsed} 回合，生成 +${reward.totalGold} 金币与三选一奖励`, true);
+      const reward = enterBattleReward(run, { turnsUsed, maxTurns, scoreEarned, mvp });
+      onRoomChange(`演出胜利！用时 ${reward.turnsUsed} 回合，已进入单页战利品结算`, true);
     },
     onBattleLose: (turnsUsed, scoreEarned, memberOrder) => {
       if (memberOrder) run.syncMemberOrder(memberOrder);

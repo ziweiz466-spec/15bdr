@@ -23,6 +23,8 @@ import {
 } from './live-fx';
 import { resolveBattleBgmPreset } from './live-presets';
 import { resolveCardHitCue } from './live-rhythm';
+import { getMemberThemeColor } from './battle-art';
+import { SpeechBubbleLimiter, spawnMemberSpeechBubble } from './mygo-bubbles';
 import { formatCompactNumber } from './num-format';
 import { getFxDuration, NumberTweenController, type TweenTargets } from './number-tween';
 import type { PerformFrame } from './perform-runner';
@@ -31,10 +33,12 @@ export { extractMemberScoreMap, type TweenTargets } from './number-tween';
 
 export class BattleFxCoordinator {
   private readonly tweens = new NumberTweenController();
+  private readonly bubbles = new SpeechBubbleLimiter();
   private pendingSnapshot: CapturedUiSnapshot | null = null;
 
   resetForNewBattle(): void {
     this.tweens.reset();
+    this.bubbles.reset();
     this.pendingSnapshot = null;
     clearLiveFx();
     clearFxLayer();
@@ -106,15 +110,20 @@ export class BattleFxCoordinator {
       liveSynth.playCardHitCue(cue);
     }
     for (const deltaInfo of events.memberDeltas) {
-      const card = root.querySelector<HTMLElement>(
-        `#stage-members .member-col[data-member-id="${CSS.escape(deltaInfo.defId)}"] .album-card`,
+      const col = root.querySelector<HTMLElement>(
+        `#stage-members .member-col[data-member-id="${CSS.escape(deltaInfo.defId)}"]`,
       );
+      const card = col?.querySelector<HTMLElement>('.album-card') ?? null;
       if (card) {
         card.classList.add('is-member-activated');
         const pop = document.createElement('div');
         pop.className = `member-delta-pop ${deltaInfo.delta >= 0 ? 'is-pos' : 'is-neg'}`;
         pop.textContent = `${deltaInfo.delta >= 0 ? '+' : ''}${formatCompactNumber(deltaInfo.delta)}${deltaInfo.multed ? ' ⚡' : ''}`;
         card.appendChild(pop);
+      }
+      if (col) {
+        const line = this.bubbles.tryPickLine(state.turn, deltaInfo.defId, deltaInfo);
+        if (line) spawnMemberSpeechBubble(col, line, getMemberThemeColor(deltaInfo.defId));
       }
     }
     for (const id of events.triggeredMemberIds) {

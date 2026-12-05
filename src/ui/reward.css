@@ -1,7 +1,7 @@
-/* 战后奖励结算页样式（P2-1d） */
+/* D-026 战后单页多级战利品 + MVP 高光结算页样式（U-0 明亮杂志海报风） */
 
 .run-reward-container {
-  width: min(1040px, 100%);
+  width: min(1160px, 100%);
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -9,294 +9,296 @@
 }
 
 .reward-view {
-  background: rgba(20, 26, 46, 0.95);
-  border: 1px solid rgba(135, 160, 240, 0.3);
+  background: #ffffff;
+  border: 2.5px solid #14161e;
   border-radius: 16px;
-  padding: 22px 24px;
+  padding: 20px 22px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
+  box-shadow: 6px 6px 0 #14161e;
 }
 
-.reward-header {
+.reward-singlepage-grid {
+  display: grid;
+  grid-template-columns: minmax(270px, 320px) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+@media (max-width: 920px) {
+  .reward-singlepage-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.reward-left-col,
+.reward-right-col {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: 14px;
+}
+
+/* 左侧：胜利摘要卡 */
+.reward-clear-card {
+  padding: 16px;
+  border-radius: 14px;
+  border: 2.5px solid #14161e;
+  background: linear-gradient(155deg, #f8fafc, #eff6ff);
+  box-shadow: 4px 4px 0 #14161e;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .reward-eyebrow {
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 900;
   letter-spacing: 0.14em;
-  color: #7ee2b8;
-  margin-bottom: 4px;
+  color: #059669;
 }
 
 .reward-title {
   margin: 0;
-  font-size: 24px;
-  color: #f8fafc;
+  font-size: 21px;
+  line-height: 1.25;
+  color: #14161e;
 }
 
-.reward-subtitle {
-  margin: 6px 0 0;
-  font-size: 13px;
-  color: #b4c2e0;
-  display: flex;
-  flex-wrap: wrap;
+.reward-node-chip {
+  align-self: flex-start;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 2px solid #14161e;
+  background: #d9f926;
+  color: #14161e;
+  font-size: 11.5px;
+  font-weight: 900;
+}
+
+.reward-battle-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
-  align-items: center;
 }
 
-.reward-subtitle strong {
-  color: #ffd97d;
+.reward-stat-box {
+  padding: 8px 6px;
+  border-radius: 10px;
+  border: 2px solid #14161e;
+  background: #ffffff;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.reward-stat-box span {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #525b70;
+}
+
+.reward-stat-box strong {
+  font-size: 13.5px;
+  font-weight: 900;
+  color: #14161e;
 }
 
 .reward-save-badge {
-  font-size: 12px;
-  color: #93c5fd;
-  background: rgba(59, 130, 246, 0.14);
-  border: 1px solid rgba(96, 165, 250, 0.32);
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #1d4ed8;
+  background: #dbeafe;
+  border: 1.5px solid #14161e;
   border-radius: 999px;
-  padding: 5px 12px;
+  padding: 4px 10px;
+  align-self: flex-start;
 }
 
-/* 金币与排练点奖励区 */
-.reward-loot-row {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+/* 左侧：MVP 高光卡 */
+.reward-mvp-card {
+  padding: 15px;
+  border-radius: 14px;
+  border: 2.5px solid #14161e;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--mvp-color, #ff77aa) 20%, #ffffff), #ffffff 68%);
+  box-shadow: 5px 5px 0 var(--mvp-color, #14161e);
+  display: flex;
+  flex-direction: column;
   gap: 12px;
+}
+
+.reward-mvp-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.reward-mvp-badge {
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 2px solid #14161e;
+  background: #14161e;
+  color: #d9f926;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+
+.reward-mvp-role {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #475569;
+}
+
+.reward-mvp-hero {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.reward-mvp-portrait {
+  width: 68px;
+  height: 68px;
+  border-radius: 14px;
+  border: 2.5px solid #14161e;
+  background: var(--mvp-color, #ff77aa);
+  box-shadow: 3px 3px 0 #14161e;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.reward-mvp-portrait svg {
+  width: 56px;
+  height: 56px;
+}
+
+.reward-mvp-name {
+  font-size: 19px;
+  font-weight: 900;
+  color: #14161e;
+}
+
+.reward-mvp-sub {
+  font-size: 12px;
+  font-weight: 700;
+  color: #525b70;
+  margin-top: 2px;
+}
+
+.reward-mvp-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.reward-mvp-metric {
+  padding: 7px 6px;
+  border-radius: 10px;
+  border: 2px solid #14161e;
+  background: #ffffff;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.reward-mvp-metric span {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #525b70;
+}
+
+.reward-mvp-metric strong {
+  font-size: 15px;
+  font-weight: 900;
+  color: #14161e;
+}
+
+.reward-mvp-fallback-text {
+  font-size: 13px;
+  font-weight: 700;
+  color: #334155;
+  line-height: 1.5;
+}
+
+/* 右侧：多级战利品行 + 卡包区 */
+.reward-loot-stack {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
 }
 
 .reward-loot-card {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 14px;
-  padding: 14px 16px;
+  gap: 10px;
+  padding: 12px 14px;
   border-radius: 12px;
-  background: linear-gradient(135deg, rgba(61, 47, 22, 0.45), rgba(20, 26, 46, 0.92));
-  border: 1px solid rgba(251, 191, 36, 0.36);
+  background: #fefce8;
+  border: 2.5px solid #14161e;
+  box-shadow: 3px 3px 0 #14161e;
 }
 
 .reward-loot-card.is-rehearsal {
-  background: linear-gradient(135deg, rgba(46, 32, 74, 0.52), rgba(20, 26, 46, 0.92));
-  border-color: rgba(167, 139, 250, 0.4);
+  background: #f5f3ff;
+}
+
+.reward-loot-card.is-relic {
+  background: #ecfeff;
 }
 
 .reward-loot-card.is-claimed {
   opacity: 0.72;
-  border-color: rgba(110, 231, 183, 0.35);
+  background: #f1f5f9;
 }
 
 .reward-loot-info {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
 }
 
 .reward-loot-title {
-  font-size: 12px;
-  color: #cbd5e1;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #475569;
 }
 
 .reward-loot-value {
-  font-size: 22px;
-  font-weight: 800;
-  color: #ffd97d;
-}
-
-.reward-loot-card.is-rehearsal .reward-loot-value {
-  color: #d8b4fe;
+  font-size: 18px;
+  font-weight: 900;
+  color: #14161e;
 }
 
 .reward-loot-formula {
-  font-size: 12px;
-  color: #96a5c6;
+  font-size: 11.5px;
+  color: #525b70;
 }
 
-/* 2+1 三选一选卡区 */
-.reward-cards-section {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+.reward-pack-section {
+  padding: 16px;
+  border-radius: 14px;
+  border: 2.5px solid #14161e;
+  background: #f8fafc;
+  box-shadow: 4px 4px 0 #14161e;
 }
 
 .reward-cards-head {
   display: flex;
   justify-content: space-between;
-  align-items: flex-end;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.reward-cards-head h3 {
-  margin: 0;
-  font-size: 16px;
-  color: #f1f5f9;
-}
-
-.reward-cards-head p {
-  margin: 4px 0 0;
-  font-size: 12px;
-  color: #96a5c6;
+  align-items: center;
+  margin-bottom: 10px;
 }
 
 .reward-cards-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-}
-
-@media (max-width: 780px) {
-  .reward-cards-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-.reward-card-slot {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.reward-slot-badge {
-  align-self: flex-start;
-  font-size: 11px;
-  font-weight: 700;
-  padding: 3px 10px;
-  border-radius: 999px;
-}
-
-.reward-slot-badge.slot-general {
-  background: rgba(96, 165, 250, 0.16);
-  color: #93c5fd;
-  border: 1px solid rgba(96, 165, 250, 0.34);
-}
-
-.reward-slot-badge.slot-exclusive {
-  background: rgba(244, 114, 182, 0.18);
-  color: #f9a8d4;
-  border: 1px solid rgba(244, 114, 182, 0.44);
-}
-
-.reward-slot-badge.slot-fallback {
-  background: rgba(148, 163, 184, 0.16);
-  color: #cbd5e1;
-  border: 1px dashed rgba(148, 163, 184, 0.45);
-}
-
-.reward-card-btn {
-  flex: 1;
-  text-align: left;
-  border-radius: 14px;
-  padding: 15px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  cursor: pointer;
-  color: #f8fafc;
-  border: 2px solid rgba(148, 163, 184, 0.3);
-  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
-}
-
-.reward-card-btn.color-red {
-  background: linear-gradient(160deg, rgba(136, 36, 52, 0.82), rgba(44, 18, 30, 0.94));
-  border-color: rgba(248, 113, 113, 0.5);
-}
-
-.reward-card-btn.color-blue {
-  background: linear-gradient(160deg, rgba(30, 74, 134, 0.82), rgba(16, 29, 58, 0.94));
-  border-color: rgba(96, 165, 250, 0.5);
-}
-
-.reward-card-btn.color-yellow {
-  background: linear-gradient(160deg, rgba(132, 92, 22, 0.82), rgba(44, 32, 14, 0.94));
-  border-color: rgba(251, 191, 36, 0.55);
-}
-
-.reward-card-slot.is-selectable .reward-card-btn:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.36);
-}
-
-.reward-card-slot.is-picked .reward-card-btn {
-  border-color: #4ade80;
-  box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.35);
-}
-
-.reward-card-slot.is-dimmed .reward-card-btn {
-  opacity: 0.45;
-  cursor: default;
-}
-
-.reward-card-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-}
-
-.reward-card-head strong {
-  font-size: 16px;
-}
-
-.reward-rarity-tag {
-  font-size: 11px;
-  padding: 2px 7px;
-  border-radius: 6px;
-  background: rgba(15, 23, 42, 0.55);
-}
-
-.reward-rarity-tag.rarity-uncommon {
-  color: #7dd3fc;
-}
-
-.reward-rarity-tag.rarity-rare {
-  color: #fde047;
-}
-
-.reward-card-color {
-  font-size: 11px;
-  color: rgba(241, 245, 249, 0.78);
-}
-
-.reward-card-text {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.55;
-  color: #f1f5f9;
-  flex: 1;
-}
-
-.reward-card-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.reward-card-tags span {
-  font-size: 11px;
-  padding: 2px 7px;
-  border-radius: 6px;
-  background: rgba(15, 23, 42, 0.55);
-  color: #e2e8f0;
-}
-
-.reward-card-cta {
-  margin-top: 4px;
-  padding-top: 8px;
-  border-top: 1px solid rgba(255, 255, 255, 0.14);
-  font-size: 12px;
-  font-weight: 700;
-  color: #fde68a;
-  text-align: center;
-}
-
-.reward-card-slot.is-picked .reward-card-cta {
-  color: #86efac;
+  gap: 12px;
 }
 
 .reward-footer {
@@ -305,15 +307,16 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 12px;
-  padding-top: 10px;
-  border-top: 1px solid rgba(135, 160, 240, 0.2);
+  padding-top: 12px;
+  border-top: 2px dashed rgba(20, 22, 30, 0.2);
 }
 
 .reward-footer-tip {
-  font-size: 12px;
-  color: #96a5c6;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #525b70;
 }
 
 .reward-continue-btn {
-  min-width: 210px;
+  min-width: 220px;
 }

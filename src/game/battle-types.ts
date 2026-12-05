@@ -184,12 +184,18 @@ export interface BattleLifetimeCounters {
   firstDiscardCostTriggered: boolean;
   /** 本场战斗是否已触发过「无线返听耳机」3 连同色 */
   iemMonitorTriggered: boolean;
+  /** 各成员本场战斗累计演出贡献分（供战后 MVP 结算） */
+  memberContribution: Record<string, number>;
+  /** 各成员单回合最高演出贡献分 */
+  memberPeakTurn: Record<string, number>;
 }
 
 export function createEmptyBattleCounters(): BattleLifetimeCounters {
   return {
     firstDiscardCostTriggered: false,
     iemMonitorTriggered: false,
+    memberContribution: {},
+    memberPeakTurn: {},
   };
 }
 

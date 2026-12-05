@@ -5,6 +5,7 @@ import { PHASE1_ENEMIES, PHASE1_MEMBERS } from '../content/catalog';
 import { BattleSession } from '../game/battle';
 import type { BattleState, CardInstance } from '../game/battle-types';
 import type { GameEngine } from '../game/engine';
+import { computeBattleMvp } from '../game/scoring';
 import { sound } from './audio';
 import { buildPresetDeck, type DeckPreset, type SpeedMode } from './battle-hud';
 import { type PileViewKind, renderBattleOverlay } from './choice-overlay';
@@ -308,6 +309,7 @@ export function syncBattleOverlayModal(
           state.maxTurns,
           state.totalScore,
           state.members.map((m) => m.defId),
+          computeBattleMvp(state),
         );
         return;
       }

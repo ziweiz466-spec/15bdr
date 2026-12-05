@@ -7,7 +7,9 @@ import { cardMatchesColor } from './backstage';
 import type { BattleState, CardInstance, MemberSlot, PerformResult, ScoreStep } from './battle-types';
 import { getCardCraftTriggerBonus } from './crafts';
 import { getEnemyPerformFlatPenalty, isPerformMultLocked } from './enemy-traits';
-import { computeMemberPerformSnapshot, getMemberRawScore, isMemberInCenter } from './perform-members';
+import { computeBattleMvp, computeMemberPerformSnapshot, getMemberRawScore, isMemberInCenter, recordMemberContribution } from './perform-members';
+
+export { computeBattleMvp };
 import {
   collectRelicPerformModifiers,
   getRelicPostPerformStatusClear,
@@ -138,6 +140,7 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
 
   // 1. 角色区（1→5 号位快照：双C位 → 爱音 C 位复制 → Anon Tokyo → 立希 LV3 额外结算 → 素世离场倍率）
   const snapshot = computeMemberPerformSnapshot(state);
+  recordMemberContribution(state, snapshot);
   let sumMemberSegments = 0;
 
   for (const entry of snapshot.entries) {

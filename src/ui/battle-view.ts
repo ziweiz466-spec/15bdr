@@ -6,6 +6,7 @@ import type { ResolveChoiceInput } from '../game/battle-interactive';
 import type { BattleState, CardInstance, CardPlayTarget } from '../game/battle-types';
 import { type EvictionPreview, getCardDisplayInfo, previewCardBackstageEviction } from '../game/card-preview';
 import { GameEngine } from '../game/engine';
+import { computeBattleMvp } from '../game/scoring';
 import { sound } from './audio';
 import { clearAimLine } from './battle-art';
 import { BattleFxCoordinator, extractMemberScoreMap } from './battle-fx';
@@ -39,6 +40,7 @@ export class BattleApp {
   private pendingPickedUids: string[] = [];
   private pileView: PileViewKind | null = null;
   private isAnimatingPerform = false;
+  private runVictoryDispatched = false;
   private toastTimer: number | null = null;
   private readonly fx = new BattleFxCoordinator();
 
@@ -72,7 +74,7 @@ export class BattleApp {
   private startBattle(enemyId: string, preset: DeckPreset): void {
     this.enemyId = enemyId; this.preset = preset;
     this.resetTransientSelection();
-    this.pendingPickedUids = []; this.pileView = null; this.isAnimatingPerform = false;
+    this.pendingPickedUids = []; this.pileView = null; this.isAnimatingPerform = false; this.runVictoryDispatched = false;
     this.fx.resetForNewBattle();
     this.engine = new GameEngine({ seed: `${this.engine.state.seed}`, devMode: this.engine.state.devMode });
     this.session = createBattleSessionForView({
@@ -97,7 +99,17 @@ export class BattleApp {
     );
   }
 
+  private tryAutoEnterRunReward(): boolean {
+    if (!this.runConfig || this.isAnimatingPerform || this.runVictoryDispatched) return false;
+    if (this.session.state.phase !== 'victory') return false;
+    this.runVictoryDispatched = true;
+    const s = this.session.state;
+    this.runConfig.onBattleWin(s.turn, s.maxTurns, s.totalScore, s.members.map((m) => m.defId), computeBattleMvp(s));
+    return true;
+  }
+
   private renderAll(): void {
+    if (this.tryAutoEnterRunReward()) return;
     const state = this.session.state;
     const scoreTargets = renderBattleChrome({
       root: this.root, state, engine: this.engine, session: this.session, runConfig: this.runConfig,
@@ -253,6 +265,7 @@ export class BattleApp {
     );
     this.fx.clearPerformLiveFx(this.root);
     this.isAnimatingPerform = false;
+    if (this.tryAutoEnterRunReward()) return;
     this.renderAll();
     this.fx.playPostMutationFx(this.root, this.session.state, this.speed, ejectedBackstageUids);
   }

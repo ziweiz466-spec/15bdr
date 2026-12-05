@@ -9,6 +9,7 @@
  */
 import type { BattleState, MemberSlot } from './battle-types';
 import { CENTER_SLOT_INDEX, getEnemyPerformMemberFactor } from './enemy-traits';
+import type { BattleMvpSummary } from './run-room-types';
 
 export const DUAL_CENTER_SLOT_INDEX = 1; // 2 号位（0-based index 1）
 
@@ -162,5 +163,55 @@ export function computeMemberPerformSnapshot(state: BattleState): MemberPerformS
     extraTrigger,
     soyoBaseMult,
     soyoIndepMult,
+  };
+}
+
+/** 每次演奏结算时累加各角色演出贡献分并刷新单回合峰值（供战后 MVP 展示） */
+export function recordMemberContribution(state: BattleState, snapshot: MemberPerformSnapshot): void {
+  const turnScores: Record<string, number> = {};
+  for (const entry of snapshot.entries) {
+    if (entry.score <= 0) continue;
+    turnScores[entry.member.defId] = (turnScores[entry.member.defId] ?? 0) + entry.score;
+  }
+  if (snapshot.extraTrigger && snapshot.extraTrigger.score > 0) {
+    const id = snapshot.extraTrigger.sourceMember.defId;
+    turnScores[id] = (turnScores[id] ?? 0) + snapshot.extraTrigger.score;
+  }
+  const contrib = state.battleCounters.memberContribution;
+  const peak = state.battleCounters.memberPeakTurn;
+  for (const [defId, score] of Object.entries(turnScores)) {
+    contrib[defId] = (contrib[defId] ?? 0) + score;
+    peak[defId] = Math.max(peak[defId] ?? 0, score);
+  }
+}
+
+/** 计算本场战斗的 MVP 成员与高光数据（若未发生演奏则按当前即时能力值回退） */
+export function computeBattleMvp(state: BattleState): BattleMvpSummary | undefined {
+  const members = [...state.members].filter((m) => !m.absent).sort((a, b) => a.slotIndex - b.slotIndex);
+  if (members.length === 0) return undefined;
+
+  const contrib = state.battleCounters.memberContribution;
+  const peak = state.battleCounters.memberPeakTurn;
+  const recordedTotal = members.reduce((sum, m) => sum + Math.max(0, contrib[m.defId] ?? 0), 0);
+
+  const scoreOf = (m: MemberSlot): number =>
+    recordedTotal > 0 ? Math.max(0, contrib[m.defId] ?? 0) : getMemberRawScore(m);
+  const peakOf = (m: MemberSlot): number =>
+    recordedTotal > 0 ? Math.max(0, peak[m.defId] ?? 0) : getMemberRawScore(m);
+
+  const total = members.reduce((sum, m) => sum + scoreOf(m), 0);
+  let best = members[0]!;
+  for (const m of members.slice(1)) {
+    const diff = scoreOf(m) - scoreOf(best);
+    if (diff > 0 || (diff === 0 && peakOf(m) > peakOf(best))) best = m;
+  }
+
+  const bestScore = scoreOf(best);
+  return {
+    memberDefId: best.defId,
+    memberName: best.name,
+    contributionScore: bestScore,
+    sharePercent: total > 0 ? Math.round((bestScore / total) * 100) : Math.round(100 / members.length),
+    peakSingleTurnScore: peakOf(best),
   };
 }
