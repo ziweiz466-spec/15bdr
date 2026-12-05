@@ -1,0 +1,271 @@
+/* D-2.6A（P2-6b-3）：中心舞台聚光特写（176px 后台完整卡 / 136×148px 遗物方卡）与蓝/红双域贴脸气泡 */
+
+/* ===== 1. 源槽位飞上舞台时的虚影占位 ===== */
+.pocket-slot.is-spotlight-lifted .pocket-card {
+  opacity: 0.22;
+  filter: grayscale(0.65);
+  border-style: dashed;
+  transition: opacity 0.14s ease, filter 0.14s ease;
+}
+.relic-icon-btn.is-spotlight-lifted {
+  opacity: 0.28;
+  transform: scale(0.88);
+  transition: opacity 0.14s ease, transform 0.14s ease;
+}
+
+/* ===== 2. 中心舞台聚光特写容器与光晕 ===== */
+.fx-spotlight-wrap {
+  position: fixed;
+  z-index: 8964;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  transform-origin: center center;
+  will-change: transform, opacity;
+}
+
+.fx-spotlight-aura {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 248px;
+  height: 296px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(217, 249, 38, 0.42) 0%,
+    rgba(255, 223, 43, 0.2) 42%,
+    rgba(24, 144, 255, 0.08) 68%,
+    transparent 100%
+  );
+  filter: blur(4px);
+  pointer-events: none;
+  animation: spotlight-aura-breathe 0.6s ease-in-out infinite alternate;
+}
+.fx-spotlight-aura.is-relic {
+  width: 204px;
+  height: 204px;
+  background: radial-gradient(
+    circle at center,
+    rgba(255, 223, 43, 0.5) 0%,
+    rgba(217, 249, 38, 0.24) 48%,
+    transparent 100%
+  );
+}
+@keyframes spotlight-aura-breathe {
+  from { opacity: 0.78; transform: translate(-50%, -50%) scale(0.95); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1.06); }
+}
+
+.fx-spotlight-stage {
+  position: relative;
+  z-index: 1;
+}
+.fx-spotlight-stage.is-spotlight-pulse {
+  animation: spotlight-card-pulse 0.22s cubic-bezier(0.22, 1.5, 0.36, 1);
+}
+@keyframes spotlight-card-pulse {
+  0% { transform: scale(1) rotate(0deg); filter: brightness(1); }
+  40% { transform: scale(1.09) rotate(-2.4deg); filter: brightness(1.22); }
+  100% { transform: scale(1) rotate(0deg); filter: brightness(1); }
+}
+
+/* ===== 3. 后台完整卡面（176px） ===== */
+.fx-spotlight-wrap.is-card .play-card.fx-spotlight-card {
+  width: 176px;
+  min-height: 224px;
+  margin: 0;
+  border-width: 3px;
+  border-color: #14161e;
+  box-shadow:
+    6px 6px 0 #14161e,
+    0 0 0 3px #d9f926,
+    0 18px 36px rgba(10, 12, 22, 0.52);
+  transform: none !important;
+  cursor: default;
+}
+.fx-spotlight-wrap.is-card .play-card.fx-spotlight-card .pc-title {
+  font-size: 13.5px;
+}
+.fx-spotlight-wrap.is-card .play-card.fx-spotlight-card .pc-text {
+  font-size: 12.5px;
+  line-height: 1.42;
+}
+
+/* ===== 4. 遗物方卡（136×148px） ===== */
+.fx-relic-card {
+  width: 136px;
+  height: 148px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 0 8px;
+  border-radius: 14px;
+  border: 3px solid #14161e;
+  background: linear-gradient(180deg, #fffdf8 0%, #f3efe6 100%);
+  color: #14161e;
+  box-shadow:
+    5px 5px 0 #14161e,
+    0 0 0 3px #d9f926,
+    0 16px 32px rgba(10, 12, 22, 0.48);
+  overflow: hidden;
+}
+
+.fx-relic-head {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 5px 8px 4px;
+  background: #14161e;
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  border-bottom: 2px solid #14161e;
+}
+.fx-relic-card.rarity-uncommon .fx-relic-head {
+  background: linear-gradient(90deg, #0958d9 0%, #1890ff 100%);
+}
+.fx-relic-card.rarity-rare .fx-relic-head {
+  background: linear-gradient(90deg, #c41d7f 0%, #ff335c 100%);
+}
+.fx-relic-card.rarity-boss .fx-relic-head {
+  background: linear-gradient(90deg, #14161e 0%, #7c3aed 100%);
+}
+
+.fx-relic-tag {
+  font-family: var(--num-font, sans-serif);
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #d9f926;
+  line-height: 1;
+}
+.fx-relic-name {
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1.15;
+  text-align: center;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fx-relic-emblem {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+  line-height: 1;
+  background: radial-gradient(circle at 35% 30%, #ffffff 0%, #fff4cc 70%, #ffe066 100%);
+  border: 2.5px solid #14161e;
+  box-shadow: 2px 2px 0 #14161e, 0 0 14px rgba(255, 223, 43, 0.55);
+}
+
+.fx-relic-desc {
+  margin: 0;
+  padding: 0 8px;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  color: #272a36;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ===== 5. 蓝/红双域贴脸气泡（视觉硬隔离） ===== */
+.fx-domain-bubble {
+  position: fixed;
+  z-index: 8985;
+  pointer-events: none;
+  padding: 5px 14px;
+  border-radius: 999px;
+  border: 3px solid #14161e;
+  font-family: var(--num-font, sans-serif);
+  font-variant-numeric: tabular-nums;
+  font-size: 20px;
+  font-weight: 900;
+  line-height: 1.08;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  color: #ffffff;
+  text-shadow: 1.5px 1.5px 0 rgba(20, 22, 30, 0.65);
+  box-shadow: 4px 4px 0 #14161e, 0 8px 20px rgba(10, 12, 22, 0.38);
+  animation: domain-bubble-pop var(--bubble-dur, 680ms) cubic-bezier(0.22, 1.38, 0.36, 1) forwards;
+}
+
+/* 蓝域：基本分 +N */
+.fx-domain-bubble.is-chips_add {
+  background: linear-gradient(180deg, #36a3ff 0%, #1890ff 100%);
+  box-shadow: 4px 4px 0 #14161e, 0 0 16px rgba(24, 144, 255, 0.72);
+}
+
+/* 蓝域乘算：角色能力值 ×N（深钴蓝 + 亮青边） */
+.fx-domain-bubble.is-chips_mul {
+  font-size: 23px;
+  background: linear-gradient(135deg, #0958d9 0%, #003eb3 100%);
+  border-color: #38bdf8;
+  box-shadow:
+    0 0 0 2.5px #14161e,
+    4px 4px 0 #14161e,
+    0 0 24px rgba(56, 189, 248, 0.92);
+}
+
+/* 红域：倍率 +N */
+.fx-domain-bubble.is-mult_add {
+  background: linear-gradient(180deg, #ff5478 0%, #ff335c 100%);
+  box-shadow: 4px 4px 0 #14161e, 0 0 18px rgba(255, 51, 92, 0.75);
+}
+
+/* 红域独立乘算：倍率 ×N（深赤红 + 酸橙高能边） */
+.fx-domain-bubble.is-mult_mul {
+  font-size: 25px;
+  background: linear-gradient(135deg, #c41d7f 0%, #ff335c 62%, #b91c1c 100%);
+  border-color: #d9f926;
+  box-shadow:
+    0 0 0 2.5px #14161e,
+    5px 5px 0 #14161e,
+    0 0 28px rgba(217, 249, 38, 0.9),
+    0 0 42px rgba(255, 51, 92, 0.72);
+}
+
+/* 敌方干扰 / 慢热锁倍 / 扣分 */
+.fx-domain-bubble.is-enemy_lock {
+  font-size: 18px;
+  background: linear-gradient(180deg, #272936 0%, #14161e 100%);
+  border-color: #a855f7;
+  color: #f8fafc;
+  box-shadow: 4px 4px 0 #14161e, 0 0 18px rgba(168, 85, 247, 0.78);
+}
+
+@keyframes domain-bubble-pop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -60%) scale(0.42) rotate(var(--bubble-tilt, 3deg));
+  }
+  22% {
+    opacity: 1;
+    transform: translate(-50%, -118%) scale(1.16) rotate(var(--bubble-tilt, 3deg));
+  }
+  42% {
+    opacity: 1;
+    transform: translate(-50%, -108%) scale(1) rotate(0deg);
+  }
+  78% {
+    opacity: 1;
+    transform: translate(-50%, -116%) scale(1) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -144%) scale(0.88) rotate(0deg);
+  }
+}
