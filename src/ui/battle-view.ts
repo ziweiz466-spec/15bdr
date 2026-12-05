@@ -33,7 +33,6 @@ export class BattleApp {
   private selectedCardUid: string | null = null;
   private hoverCard: CardInstance | null = null;
   private swapOriginSlot: number | null = null;
-  private openSkillMemberId: string | null = null;
   private evictionPreview: EvictionPreview | null = null;
   private dragCard: CardInstance | null = null;
   private preCostPicker: PreCostPickerState | null = null;
@@ -65,8 +64,6 @@ export class BattleApp {
     if (this.isAnimatingPerform) return;
     if (this.preCostPicker || this.selectedCardUid || this.swapOriginSlot !== null || this.evictionPreview) {
       this.resetTransientSelection(); sound.play('select'); this.renderAll();
-    } else if (this.openSkillMemberId !== null) {
-      this.openSkillMemberId = null; this.syncStageMembers(this.session.state);
     } else if (this.pileView !== null) {
       this.pileView = null; this.renderOverlay();
     }
@@ -75,7 +72,7 @@ export class BattleApp {
   private startBattle(enemyId: string, preset: DeckPreset): void {
     this.enemyId = enemyId; this.preset = preset;
     this.resetTransientSelection();
-    this.openSkillMemberId = null; this.pendingPickedUids = []; this.pileView = null; this.isAnimatingPerform = false;
+    this.pendingPickedUids = []; this.pileView = null; this.isAnimatingPerform = false;
     this.fx.resetForNewBattle();
     this.engine = new GameEngine({ seed: `${this.engine.state.seed}`, devMode: this.engine.state.devMode });
     this.session = createBattleSessionForView({
@@ -164,7 +161,7 @@ export class BattleApp {
     syncBattleStagePanel(this.root, state, {
       previewCard: this.getPreviewCard(state), preCostPicker: this.preCostPicker,
       isAnimatingPerform: this.isAnimatingPerform, swapOriginSlot: this.swapOriginSlot,
-      openSkillMemberId: this.openSkillMemberId, tooltip: this.tooltip,
+      tooltip: this.tooltip,
       onToggleSwapOrigin: (slot) => { this.swapOriginSlot = slot; if (slot !== null) sound.play('select'); this.renderAll(); },
       onSwap: (a, b) => {
         const res = this.session.swapMembers(a, b);
@@ -178,7 +175,6 @@ export class BattleApp {
         this.selectedCardUid = null;
         this.handlePlayCardAttempt(uid, slot);
       },
-      onToggleSkillDialog: (memberId) => { this.openSkillMemberId = memberId; this.syncStageMembers(this.session.state); },
     });
   }
 
@@ -248,7 +244,6 @@ export class BattleApp {
     if (this.isAnimatingPerform || this.session.state.phase !== 'setup' || this.session.state.pendingChoice || this.preCostPicker) return;
     this.isAnimatingPerform = true;
     this.resetTransientSelection();
-    this.openSkillMemberId = null;
     this.tooltip.hide();
     this.renderAll();
     this.fx.captureBefore(this.root, this.session.state, null);

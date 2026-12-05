@@ -129,11 +129,9 @@ export function syncBattleStagePanel(
     preCostPicker: PreCostPickerState | null;
     isAnimatingPerform: boolean;
     swapOriginSlot: number | null;
-    openSkillMemberId: string | null;
     onToggleSwapOrigin: (slot: number | null) => void;
     onSwap: (a: number, b: number) => void;
     onSelectTargetMember: (slot: number) => void;
-    onToggleSkillDialog: (memberId: string | null) => void;
     tooltip: TooltipController;
   },
 ): void {
@@ -146,13 +144,11 @@ export function syncBattleStagePanel(
       lockedTargetSlot: opts.preCostPicker?.memberSlot ?? null,
       interactionDisabled: Boolean(opts.isAnimatingPerform || opts.preCostPicker || state.pendingChoice),
       swapOriginSlot: opts.swapOriginSlot,
-      openSkillMemberId: opts.openSkillMemberId,
       onToggleSwapOrigin: opts.onToggleSwapOrigin,
     },
     {
       onSwap: opts.onSwap,
       onSelectTargetMember: opts.onSelectTargetMember,
-      onToggleSkillDialog: opts.onToggleSkillDialog,
       tooltip: opts.tooltip,
     },
   );

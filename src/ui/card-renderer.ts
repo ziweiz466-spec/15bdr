@@ -7,6 +7,7 @@ import type { CardDef } from '../content/types';
 import type { BattleState, CardInstance } from '../game/battle-types';
 import { type DynamicTextToken, getCardDisplayInfo } from '../game/card-preview';
 import type { RunCardInstance } from '../game/run-types';
+import { renderCardArtSvg } from './battle-art';
 import { buildCardTooltipData } from './glossary';
 import { escapeHtml, TooltipController } from './tooltip';
 
@@ -158,7 +159,19 @@ function formatAttrs(attrs: Record<string, string | number | boolean | undefined
   return parts.length > 0 ? ` ${parts.join(' ')}` : '';
 }
 
-/** 渲染符合 5 要素规范的统一卡面 HTML（复用 .play-card.c-* 外观） */
+/** 渲染深炭黑+酸橙斜纹标准卡背 HTML */
+export function renderCardBackHtml(options: { extraClasses?: readonly string[]; label?: string } = {}): string {
+  const classes = ['card-back', ...(options.extraClasses ?? [])].filter(Boolean).join(' ');
+  const label = options.label ?? '15G // LIVE';
+  return `
+    <span class="${classes}" aria-hidden="true">
+      <span class="card-back-stripe"></span>
+      <span class="card-back-logo">${escapeHtml(label)}</span>
+    </span>
+  `;
+}
+
+/** 渲染符合 6 件套规范的统一卡面 HTML（复用 .play-card.c-* 外观） */
 export function renderUnifiedCardHtml(
   input: UnifiedCardInput,
   opts: UnifiedCardRenderOptions = {},
@@ -203,6 +216,7 @@ export function renderUnifiedCardHtml(
           <span class="rarity-gem ${card.rarity}" aria-label="${escapeHtml(card.rarity)}"></span>
         </span>
       </div>
+      <div class="pc-art">${renderCardArtSvg(card.color)}</div>
       <div class="pc-body">
         <p class="pc-text">${textHtml}</p>
         ${badgeHtml}

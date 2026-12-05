@@ -10,6 +10,7 @@ import type { PileViewKind } from './choice-overlay';
 import { evaluateEnemyVisualState, evaluateRelicVisualState } from './four-dim-fx';
 import type { InPlaceBannerModel } from './in-place-choice';
 import { formatCompactNumber } from './num-format';
+import { renderCardBackHtml } from './card-renderer';
 import type { TweenTargets } from './number-tween';
 import { renderScoreBannerHtml, type ScoreVisualPatch } from './score-board-dom';
 import { escapeHtml } from './tooltip';
@@ -173,11 +174,8 @@ export function renderActionPiles(
   const canPerform = state.phase === 'setup' && !state.pendingChoice && !isBlocked;
   drawSlot.innerHTML = `
     <button type="button" class="draw-deck-btn" data-pile="draw" aria-label="抽牌堆 ${state.drawPile.length} 张">
-      <span class="draw-deck-back-layer" aria-hidden="true"></span>
-      <span class="draw-deck-card" aria-hidden="true">
-        <span class="draw-deck-stripe"></span>
-        <span class="draw-deck-logo">15G // LIVE</span>
-      </span>
+      ${state.drawPile.length > 1 ? renderCardBackHtml({ extraClasses: ['draw-deck-back-layer'] }) : ''}
+      ${renderCardBackHtml({ extraClasses: ['draw-deck-card'] })}
       <span class="draw-deck-meta">
         <span class="draw-deck-label">DRAW</span>
         <b class="draw-deck-count">${state.drawPile.length}</b>

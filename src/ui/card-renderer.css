@@ -30,15 +30,20 @@ button.play-card {
   width: 100%;
   min-width: 146px;
   height: auto;
-  min-height: 194px;
+  min-height: 212px;
   cursor: default;
   transform: none;
   box-shadow: 0 6px 16px rgba(10, 14, 24, 0.28);
 }
 
+.play-card.is-display-card .pc-art {
+  height: 74px;
+  flex: 0 0 74px;
+}
+
 .play-card.is-display-card .pc-body {
   justify-content: space-between;
-  gap: 7px;
+  gap: 6px;
 }
 
 .play-card.is-display-card .pc-text {
@@ -162,4 +167,43 @@ button.play-card {
   .reward-cards-grid.is-unified-grid {
     grid-template-columns: 1fr;
   }
+}
+
+/* 标准卡背（深炭黑 + 酸橙斜纹 15G // LIVE） */
+.card-back {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  border: 2.5px solid #000;
+  background: #14161e;
+  overflow: hidden;
+  box-shadow: 3px 3px 0 #14161e;
+}
+
+.card-back-stripe {
+  position: absolute;
+  inset: -30%;
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(217, 249, 38, 0.24) 0 6px,
+    transparent 6px 12px,
+    rgba(255, 255, 255, 0.12) 12px 15px,
+    transparent 15px 24px
+  );
+}
+
+.card-back-logo {
+  position: relative;
+  z-index: 1;
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: #14161e;
+  border: 1.5px solid var(--acid, #d9f926);
+  color: var(--acid, #d9f926);
+  font-size: 8.5px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
 }

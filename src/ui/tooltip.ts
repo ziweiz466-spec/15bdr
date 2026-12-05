@@ -23,7 +23,6 @@ const AVOID_SELECTORS = [
   '#step-action-banner:not(.hidden)',
   '[data-testid="step-cancel-btn"]',
   '[data-testid="in-place-confirm"]',
-  '.skill-dialog.open',
   '#toast-banner:not(.hidden)',
 ];
 
