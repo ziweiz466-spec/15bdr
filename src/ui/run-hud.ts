@@ -22,10 +22,16 @@ export interface DeckCardGroup {
   count: number;
 }
 
+export interface DeckCardItem {
+  card: CardDef;
+  sample: CardInstance;
+}
+
 export interface DeckSummary {
   total: number;
   byColor: Record<'red' | 'blue' | 'yellow' | 'other', number>;
   groups: DeckCardGroup[];
+  items: DeckCardItem[];
 }
 
 export interface RunHudCallbacks {
@@ -53,9 +59,10 @@ function buildInstanceSignature(sample: CardInstance, def: CardDef): string {
   return `${def.id}::${permRetain ? 'R' : ''}::${permScore}::${craft}`;
 }
 
-/** 聚合统计主牌组，按颜色 → 名称稳定排序；保留不同持久改造态以便区分展示 */
+/** 统计并按颜色 → 名称稳定排序主牌组（items 逐张一一列出，不合并收纳） */
 export function summarizeRunDeck(deck: readonly UnifiedCardInput[]): DeckSummary {
   const grouped = new Map<string, DeckCardGroup>();
+  const items: DeckCardItem[] = [];
   const byColor = { red: 0, blue: 0, yellow: 0, other: 0 };
 
   for (const entry of deck) {
@@ -70,6 +77,8 @@ export function summarizeRunDeck(deck: readonly UnifiedCardInput[]): DeckSummary
       byColor.other += 1;
     }
 
+    items.push({ card: def, sample });
+
     const sig = buildInstanceSignature(sample, def);
     const existing = grouped.get(sig);
     if (existing) {
@@ -79,14 +88,16 @@ export function summarizeRunDeck(deck: readonly UnifiedCardInput[]): DeckSummary
     }
   }
 
-  const groups = [...grouped.values()];
-  groups.sort((a, b) => {
+  const sortByColorName = (a: { card: CardDef }, b: { card: CardDef }) => {
     const cDiff = COLOR_ORDER[a.card.color] - COLOR_ORDER[b.card.color];
     if (cDiff !== 0) return cDiff;
     return a.card.name.localeCompare(b.card.name, 'zh-Hans-CN');
-  });
+  };
 
-  return { total: deck.length, byColor, groups };
+  items.sort(sortByColorName);
+  const groups = [...grouped.values()].sort(sortByColorName);
+
+  return { total: deck.length, byColor, groups, items };
 }
 
 function formatFloorLabel(state: RunState): string {
@@ -218,17 +229,17 @@ export function openDeckViewerModal(
   };
 
   const renderBody = () => {
-    const visible = summary.groups.filter((g) => matchesFilter(g.card.color, activeFilter));
+    const visible = summary.items.filter((item) => matchesFilter(item.card.color, activeFilter));
     const cardsHtml =
       visible.length > 0
         ? visible
-            .map((g, idx) =>
-              renderUnifiedCardHtml(g.sample, {
+            .map((item, idx) =>
+              renderUnifiedCardHtml(item.sample, {
                 variant: 'display',
-                badgeCount: g.count,
                 attrs: {
-                  'data-card-id': g.card.id,
-                  'data-group-idx': idx,
+                  'data-card-id': item.card.id,
+                  'data-card-uid': item.sample.uid,
+                  'data-item-idx': idx,
                 },
               }),
             )
@@ -269,7 +280,7 @@ export function openDeckViewerModal(
     `;
 
     bindUnifiedCardTooltips(overlay, (el) => {
-      const idx = Number(el.dataset.groupIdx);
+      const idx = Number(el.dataset.itemIdx);
       return Number.isNaN(idx) ? null : visible[idx]?.sample ?? null;
     });
 

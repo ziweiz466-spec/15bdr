@@ -384,14 +384,15 @@ describe('Interactive Choices & Dynamic Card Preview (V4.5)', () => {
     expect(battleCardHtml).toContain('📌 保留');
     expect(battleCardHtml).toContain('+9');
 
-    // RunCardInstance with permRetain should remain separated in deck summary
+    // RunCardInstance should list every card individually in items without collapsing
     const runSummary = summarizeRunDeck([
       { uid: 'rc_1', defId: 'starter_full_play', origin: 'starter' },
       { uid: 'rc_2', defId: 'starter_full_play', origin: 'starter' },
       { uid: 'rc_3', defId: 'starter_full_play', origin: 'reward', permRetain: true },
     ]);
     expect(runSummary.total).toBe(3);
-    expect(runSummary.groups).toHaveLength(2);
+    expect(runSummary.items).toHaveLength(3);
+    expect(runSummary.items.map((it) => it.sample.uid)).toEqual(['rc_1', 'rc_2', 'rc_3']);
     expect(toReadonlyCardInstance({ uid: 'rc_3', defId: 'starter_full_play', permRetain: true })?.retain).toBe(true);
   });
 });
