@@ -1,29 +1,25 @@
 /* V4.5 Live 视听 2.1：聚光压暗、出列声波与频谱、连发后坐力、4 级热度算分板、Hit-stop 与斩杀光柱 */
 
-/* ===== 1. 舞台背景压暗、聚光与 Tier 4 霓虹音浪边框 ===== */
+/* ===== 1. 舞台夜场压暗 40%、起拍聚光与 Tier 4 霓虹音浪边框 ===== */
+.battle-stage-viewport.is-live-night::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(ellipse 68% 52% at 50% 42%, rgba(16, 20, 34, 0.24) 0%, rgba(10, 12, 22, 0.44) 100%);
+  animation: countin-stage-focus 0.34s ease-out forwards;
+}
+.battle-stage-viewport.is-live-night .hand-zone {
+  opacity: 0.62;
+  filter: brightness(0.76) saturate(0.84);
+  transition: opacity 0.3s ease, filter 0.3s ease;
+}
 .battle-stage-viewport.is-live-countin::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  background: radial-gradient(ellipse 75% 48% at 50% 45%, rgba(255, 255, 255, 0.32), rgba(14, 17, 26, 0.18) 100%);
-  animation: countin-stage-focus 0.28s ease-out forwards;
+  background: radial-gradient(ellipse 72% 48% at 50% 44%, rgba(255, 240, 170, 0.14) 0%, rgba(10, 12, 22, 0.42) 100%);
 }
-@keyframes countin-stage-focus {
-  0% { opacity: 0; }
-  100% { opacity: 1; }
-}
-
-.battle-stage-viewport.is-solo-dim::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  background: radial-gradient(circle at 50% 46%, transparent 28%, rgba(12, 15, 24, 0.28) 100%);
-  transition: opacity 0.18s ease;
-}
+@keyframes countin-stage-focus { 0% { opacity: 0; } 100% { opacity: 1; } }
+.battle-stage-viewport.is-solo-dim::before { background: radial-gradient(circle at 50% 46%, rgba(14, 18, 30, 0.14) 24%, rgba(8, 10, 18, 0.54) 100%); transition: opacity 0.2s ease; }
 
 .battle-stage-viewport.is-overkill-neon {
   box-shadow:

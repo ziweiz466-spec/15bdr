@@ -1,6 +1,6 @@
 /**
- * V4.5 Live 视听 2.1 演出时间轴与 4 级爽快感矩阵纯逻辑（零 DOM 依赖，支持 Vitest 单测）
- * 顺序：1. 起拍聚光 → 2. 依次演奏吐分(→base) → 3. 倍率轰炸(→mult) → 4. 落地斩杀(→进度条) → 5. 并行恢复
+ * V4.5 Live 视听 2.2 演出时间轴与 4 级爽快感矩阵纯逻辑（零 DOM 依赖，支持 Vitest 单测）
+ * 顺序：1. 起拍夜场压暗 → 2. 依次演奏吐分(单焦点 base) → 3. 倍率/后台/敌人结算(单焦点 total) → 4. 光柱轰击与 PTS 长滚 + 印章定格
  */
 import type { PerformResult, ScoreStep } from '../game/battle-types';
 import type { SpeedMode } from './battle-hud';
@@ -18,45 +18,63 @@ export interface PerformTimingConfig {
   scale: number;
   countInMs: number;
   zeroMemberMs: number;
+  orbFlightMs: number;
   normalMember: MemberPhaseTiming;
   soloMember: MemberPhaseTiming;
+  baseRollMs: number;
   multAddStepMs: number;
   multMulStepMs: number;
+  totalRollMs: number;
+  stepBreathMs: number;
   hitStopMs: number;
   multMaxSteps: number;
   surgeFlightMs: number;
+  ptsRollMinMs: number;
+  ptsRollMaxMs: number;
   stampHoldMs: number;
   allPerfectHoldMs: number;
-  rollbackMs: number;
   allowRollTicks: boolean;
 }
 
 const TIMING_BY_SPEED: Record<SpeedMode, PerformTimingConfig> = {
   1: {
-    scale: 1.6, countInMs: 280, zeroMemberMs: 90,
-    normalMember: { enterMs: 140, fireMs: 320, holdMs: 160 },
-    soloMember: { enterMs: 160, fireMs: 700, holdMs: 240 },
-    multAddStepMs: 320, multMulStepMs: 420, hitStopMs: 45, multMaxSteps: 10,
-    surgeFlightMs: 220, stampHoldMs: 530, allPerfectHoldMs: 730, rollbackMs: 360, allowRollTicks: true,
+    scale: 1.6, countInMs: 400, zeroMemberMs: 95, orbFlightMs: 300,
+    normalMember: { enterMs: 140, fireMs: 420, holdMs: 240 }, // 800ms（落在 750–850ms）
+    soloMember: { enterMs: 180, fireMs: 760, holdMs: 320 }, // 1260ms
+    baseRollMs: 260, multAddStepMs: 380, multMulStepMs: 480, totalRollMs: 280, stepBreathMs: 150,
+    hitStopMs: 45, multMaxSteps: 10, surgeFlightMs: 240,
+    ptsRollMinMs: 500, ptsRollMaxMs: 900, stampHoldMs: 950, allPerfectHoldMs: 1100, allowRollTicks: true,
   },
   2: {
-    scale: 0.85, countInMs: 150, zeroMemberMs: 45,
-    normalMember: { enterMs: 80, fireMs: 170, holdMs: 80 },
-    soloMember: { enterMs: 90, fireMs: 350, holdMs: 120 },
-    multAddStepMs: 170, multMulStepMs: 230, hitStopMs: 25, multMaxSteps: 7,
-    surgeFlightMs: 120, stampHoldMs: 300, allPerfectHoldMs: 400, rollbackMs: 200, allowRollTicks: true,
+    scale: 0.85, countInMs: 220, zeroMemberMs: 50, orbFlightMs: 170,
+    normalMember: { enterMs: 85, fireMs: 230, holdMs: 125 },
+    soloMember: { enterMs: 100, fireMs: 410, holdMs: 170 },
+    baseRollMs: 160, multAddStepMs: 210, multMulStepMs: 270, totalRollMs: 170, stepBreathMs: 85,
+    hitStopMs: 25, multMaxSteps: 7, surgeFlightMs: 140,
+    ptsRollMinMs: 280, ptsRollMaxMs: 480, stampHoldMs: 520, allPerfectHoldMs: 620, allowRollTicks: true,
   },
   5: {
-    scale: 0.25, countInMs: 50, zeroMemberMs: 18,
-    normalMember: { enterMs: 25, fireMs: 50, holdMs: 20 },
-    soloMember: { enterMs: 35, fireMs: 85, holdMs: 30 },
-    multAddStepMs: 50, multMulStepMs: 65, hitStopMs: 0, multMaxSteps: 2,
-    surgeFlightMs: 45, stampHoldMs: 105, allPerfectHoldMs: 125, rollbackMs: 70, allowRollTicks: false,
+    scale: 0.25, countInMs: 55, zeroMemberMs: 18, orbFlightMs: 45,
+    normalMember: { enterMs: 25, fireMs: 55, holdMs: 25 },
+    soloMember: { enterMs: 35, fireMs: 90, holdMs: 35 },
+    baseRollMs: 0, multAddStepMs: 55, multMulStepMs: 70, totalRollMs: 0, stepBreathMs: 20,
+    hitStopMs: 0, multMaxSteps: 2, surgeFlightMs: 45,
+    ptsRollMinMs: 0, ptsRollMaxMs: 0, stampHoldMs: 160, allPerfectHoldMs: 190, allowRollTicks: false,
   },
 };
 
 export function getPerformTiming(speed: SpeedMode): PerformTimingConfig {
   return TIMING_BY_SPEED[speed];
+}
+
+/** 终结段 PTS 老虎机减速长滚时长（1x 按单回合得分动态落在 500–900ms） */
+export function calcFinalPtsRollMs(turnScore: number, targetScore: number, speed: SpeedMode): number {
+  const timing = getPerformTiming(speed);
+  if (turnScore <= 0 || timing.ptsRollMaxMs <= 0) return 0;
+  const ratio = Math.min(1, turnScore / Math.max(1, targetScore));
+  const magnitude = Math.min(1, Math.log10(Math.max(10, turnScore)) / 3.5);
+  const weight = Math.min(1, Math.max(0, ratio * 0.65 + magnitude * 0.35));
+  return Math.round(timing.ptsRollMinMs + (timing.ptsRollMaxMs - timing.ptsRollMinMs) * weight);
 }
 
 export interface MemberRosterRef {
@@ -88,6 +106,7 @@ export interface MultBurstStep {
   durationMs: number;
   hitStopMs: number;
   projectedCombinedMult: number;
+  blockedBySlowStart: boolean;
 }
 
 export interface PerformPlan {
@@ -95,6 +114,7 @@ export interface PerformPlan {
   memberSteps: MemberPerformStep[];
   multSteps: MultBurstStep[];
   soloMemberId: string | null;
+  isSlowStartLocked: boolean;
   totalBaseFinal: number;
   totalBaseMultFinal: number;
   totalIndepMultFinal: number;
@@ -110,7 +130,7 @@ export function calcBoardHeatTier(combinedMult: number, isSoloOrOverkill = false
   return 0;
 }
 
-/** 根据单角色得分与占比计算 2.1 爽快感层级与发弹数 */
+/** 根据单角色得分与占比计算 2.2 爽快感层级与发弹数 */
 export function calcMemberJuice(
   score: number,
   share: number,
@@ -142,19 +162,21 @@ export function calcFinalSurgeTier(
   return 1;
 }
 
-/** 将一次 PerformResult 编排为 V4.5 Live 2.1 顺序演出计划 */
+/** 将一次 PerformResult 编排为 V4.5 Live 2.2 顺序演出计划 */
 export function buildPerformPlan(
   result: PerformResult,
   speed: SpeedMode,
   roster?: MemberRosterRef[],
   initialBaseMult = 1,
   initialIndepMult = 1,
+  isSlowStartLocked = false,
 ): PerformPlan {
   const timing = getPerformTiming(speed);
   const memberFinalScores = new Map<string, number>();
   const memberNames = new Map<string, string>();
   const memberOrderIds: string[] = [];
   const rawMultSteps: ScoreStep[] = [];
+  let slowLocked = isSlowStartLocked;
 
   if (roster && roster.length > 0) {
     for (const m of [...roster].sort((a, b) => a.slotIndex - b.slotIndex)) {
@@ -166,6 +188,7 @@ export function buildPerformPlan(
 
   for (const step of result.steps) {
     if (step.block === 'total') continue;
+    if (step.block === 'enemy' && step.note.includes('锁定')) slowLocked = true;
     if (step.block === 'members' && step.deltaScore !== undefined && !step.deltaBaseMult && !step.indepMult) {
       if (!memberFinalScores.has(step.sourceId)) {
         memberOrderIds.push(step.sourceId);
@@ -187,10 +210,7 @@ export function buildPerformPlan(
     const share = totalMemberScore > 0 ? score / totalMemberScore : 0;
     const isZero = score <= 0;
     const { isSolo, juiceTier, orbCount } = calcMemberJuice(score, share, speed);
-    if (isSolo && score > maxSoloScore) {
-      maxSoloScore = score;
-      soloMemberId = defId;
-    }
+    if (isSolo && score > maxSoloScore) { maxSoloScore = score; soloMemberId = defId; }
     const phase = isSolo ? timing.soloMember : timing.normalMember;
     const name = memberNames.get(defId) ?? defId;
     const slotIndex = roster?.find((r) => r.defId === defId)?.slotIndex ?? idx;
@@ -205,36 +225,37 @@ export function buildPerformPlan(
   });
 
   const compactedMults = compactMultSteps(rawMultSteps, timing.multMaxSteps);
-  let accBase = initialBaseMult;
-  let accIndep = initialIndepMult;
+  let accBase = slowLocked ? 1 : initialBaseMult;
+  let accIndep = slowLocked ? 1 : initialIndepMult;
   const multSteps: MultBurstStep[] = compactedMults.map((step) => {
-    if (step.deltaBaseMult !== undefined) accBase = Number((accBase + step.deltaBaseMult).toFixed(2));
-    if (step.indepMult !== undefined) accIndep = Number((accIndep * step.indepMult).toFixed(4));
-    if (step.block === 'enemy' && step.note.includes('锁定')) {
-      accBase = 1;
-      accIndep = 1;
-    }
-    const combined = Number((accBase * accIndep).toFixed(4));
     const kind = classifyMultStep(step);
-    const isMul = kind === 'mul_mult';
-    const juiceTier: 1 | 2 | 3 = (isMul && (combined >= 5 || (step.indepMult ?? 1) >= 2)) || combined >= 5 ? 3 : isMul ? 2 : 1;
+    const blockedBySlowStart = slowLocked && (kind === 'add_mult' || kind === 'mul_mult');
+    if (!blockedBySlowStart) {
+      if (step.deltaBaseMult !== undefined) accBase = Number((accBase + step.deltaBaseMult).toFixed(2));
+      if (step.indepMult !== undefined) accIndep = Number((accIndep * step.indepMult).toFixed(4));
+    }
+    if (step.block === 'enemy' && step.note.includes('锁定')) { accBase = 1; accIndep = 1; }
+    const combined = Number((accBase * accIndep).toFixed(4));
+    const isMul = kind === 'mul_mult' && !blockedBySlowStart;
+    const juiceTier: 1 | 2 | 3 =
+      blockedBySlowStart ? 1 : (isMul && (combined >= 5 || (step.indepMult ?? 1) >= 2)) || combined >= 5 ? 3 : isMul ? 2 : 1;
     return {
       step, kind, juiceTier,
       durationMs: isMul ? timing.multMulStepMs : timing.multAddStepMs,
       hitStopMs: isMul ? timing.hitStopMs : 0,
-      projectedCombinedMult: combined,
+      projectedCombinedMult: combined, blockedBySlowStart,
     };
   });
 
   const totalBaseFinal = Math.max(0, result.sumMemberSegments + result.performFlatBonus - result.enemyPenalty);
   const memberTotalMs = memberSteps.reduce((acc, s) => acc + s.enterMs + s.fireMs + s.holdMs, 0);
   const multTotalMs = multSteps.reduce((acc, s) => acc + s.durationMs, 0);
-  const estimatedTotalMs = timing.countInMs + memberTotalMs + multTotalMs + timing.surgeFlightMs + timing.stampHoldMs;
+  const ptsRollEst = calcFinalPtsRollMs(result.turnScore, Math.max(1, result.newTotalScore), speed);
+  const estimatedTotalMs = timing.countInMs + memberTotalMs + multTotalMs + timing.surgeFlightMs + ptsRollEst + timing.stampHoldMs;
 
   return {
-    memberFinalScores, memberSteps, multSteps, soloMemberId,
-    totalBaseFinal, totalBaseMultFinal: result.teamBaseMult, totalIndepMultFinal: result.teamIndepMultProduct,
-    estimatedTotalMs,
+    memberFinalScores, memberSteps, multSteps, soloMemberId, isSlowStartLocked: slowLocked,
+    totalBaseFinal, totalBaseMultFinal: result.teamBaseMult, totalIndepMultFinal: result.teamIndepMultProduct, estimatedTotalMs,
   };
 }
 
@@ -259,14 +280,12 @@ function mergeStepsSummary(steps: ScoreStep[], note: string): ScoreStep {
   let deltaBaseMult = 0, hasBaseMult = false;
   let indepMult = 1, hasIndep = false;
   let hasEnemy = false;
-
   for (const s of steps) {
     if (s.deltaScore !== undefined) { deltaScore += s.deltaScore; hasScore = true; }
     if (s.deltaBaseMult !== undefined) { deltaBaseMult += s.deltaBaseMult; hasBaseMult = true; }
     if (s.indepMult !== undefined) { indepMult *= s.indepMult; hasIndep = true; }
     if (s.block === 'enemy') hasEnemy = true;
   }
-
   return {
     block: hasEnemy ? 'enemy' : steps[0]!.block,
     sourceId: steps[0]!.sourceId,

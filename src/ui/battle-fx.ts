@@ -62,6 +62,10 @@ export class BattleFxCoordinator {
     clearLivePerformDock(root);
   }
 
+  getTweenController(): NumberTweenController {
+    return this.tweens;
+  }
+
   clearSnapshot(): void {
     this.pendingSnapshot = null;
   }
@@ -127,7 +131,12 @@ export class BattleFxCoordinator {
     });
   }
 
-  playPostMutationFx(root: HTMLElement, state: BattleState, speed: SpeedMode): void {
+  playPostMutationFx(
+    root: HTMLElement,
+    state: BattleState,
+    speed: SpeedMode,
+    skipBackstageLeaveUids?: ReadonlySet<string>,
+  ): void {
     const snap = this.pendingSnapshot;
     this.pendingSnapshot = null;
     if (!snap) return;
@@ -231,7 +240,7 @@ export class BattleFxCoordinator {
 
     let bsLeft = false;
     for (const [uid, fromRect] of snap.bsRects) {
-      if (nextBsIds.has(uid) || nextHandIds.has(uid)) continue;
+      if (nextBsIds.has(uid) || nextHandIds.has(uid) || skipBackstageLeaveUids?.has(uid)) continue;
       bsLeft = true;
       const clone = snap.bsClones.get(uid);
       const destRect = nextExhaustIds.has(uid) ? exhaustRect : discardRect;
@@ -330,7 +339,7 @@ export class BattleFxCoordinator {
     if (frame.landOnBar) {
       this.pulseHitImpact(bezel, 'fx-bar-jitter');
       this.pulseStageShake(root, (frame.finalTier ?? 1) >= 3);
-      if (frame.judgement) spawnJudgementStamp(root, frame.judgement, speed);
+      if (frame.judgement) spawnJudgementStamp(root, frame.judgement, speed, frame.stampHoldMs);
     }
   }
 }

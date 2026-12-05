@@ -106,7 +106,12 @@
   animation: member-groove-t3 0.24s ease-in-out infinite alternate;
 }
 .album-card.is-track-cutin { filter: brightness(1.16); }
-.album-card.is-member-drained { opacity: 0.62; filter: saturate(0.65); transition: opacity 0.22s ease, filter 0.22s ease; }
+.album-card.is-member-performed {
+  opacity: 1;
+  filter: brightness(1.06) saturate(1.08);
+  box-shadow: 0 0 0 2.5px var(--m-color, #d9f926), 0 0 18px color-mix(in srgb, var(--m-color, #d9f926) 48%, transparent);
+  transition: box-shadow 0.22s ease, filter 0.22s ease;
+}
 .album-card.is-solo-spotlight {
   transform: translateY(-10px) scale(1.07) !important;
   box-shadow: 0 0 0 4px #d9f926, 0 0 36px rgba(217, 249, 38, 0.92), 0 16px 32px rgba(255, 51, 92, 0.42) !important;
@@ -185,4 +190,43 @@
   0% { opacity: 1; transform: rotate(var(--ja, 0deg)) translateX(12px) scale(0.5); }
   45% { opacity: 1; transform: rotate(var(--ja, 0deg)) translateX(var(--jd, 96px)) rotate(140deg) scale(1.15); }
   100% { opacity: 0; transform: rotate(var(--ja, 0deg)) translateX(calc(var(--jd, 96px) * 1.45)) rotate(260deg) scale(0.3); }
+}
+
+/* ===== 5. V4.5 Live 2.2：慢热前置挂锁弹开 & 一次性后台演出牌弹飞 ===== */
+.formula-hanging.is-mult-locked .fc-pill.mult {
+  position: relative;
+  background: repeating-linear-gradient(-45deg, #334155 0 8px, #1e293b 8px 16px) !important;
+  border: 2px solid #94a3b8;
+  color: #cbd5e1 !important;
+}
+.formula-hanging.is-mult-locked .fc-pill.mult strong { color: #e2e8f0 !important; }
+.fx-lock-bounce { animation: slow-lock-bounce 0.34s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+@keyframes slow-lock-bounce {
+  0%, 100% { transform: translateX(0) scale(1); }
+  22% { transform: translateX(-6px) rotate(-4deg) scale(1.12); box-shadow: 0 0 18px rgba(148, 163, 184, 0.95); }
+  52% { transform: translateX(6px) rotate(3deg) scale(1.08); }
+  78% { transform: translateX(-3px) scale(1.03); }
+}
+.lock-deflect-pop {
+  position: absolute; top: -22px; left: 50%; transform: translateX(-50%); z-index: 40;
+  padding: 2px 8px; border-radius: 999px; border: 2px solid #000; background: #cbd5e1; color: #0f172a;
+  font-size: 11px; font-weight: 900; white-space: nowrap; pointer-events: none;
+  animation: lock-deflect-float 0.62s ease-out forwards;
+}
+@keyframes lock-deflect-float {
+  0% { opacity: 0; transform: translate(-50%, 6px) scale(0.8); }
+  25% { opacity: 1; transform: translate(-50%, -4px) scale(1.1); }
+  100% { opacity: 0; transform: translate(-50%, -18px) scale(0.95); }
+}
+.fx-mult-beam.is-blocked {
+  background: linear-gradient(90deg, rgba(148, 163, 184, 0.2), #cbd5e1 70%, #ffffff 100%) !important;
+  box-shadow: 0 0 14px rgba(148, 163, 184, 0.9) !important;
+}
+
+.pocket-slot.is-bs-ejected .pocket-card {
+  opacity: 0.12; transform: translateY(-10px) scale(0.88);
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+.fx-bs-eject-clone {
+  box-shadow: 0 0 0 3px #d9f926, 0 14px 32px rgba(20, 22, 30, 0.58) !important;
 }

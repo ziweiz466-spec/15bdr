@@ -43,6 +43,7 @@ export function clearLivePerformDock(root?: HTMLElement): void {
       ?.classList.remove(
         'is-live-performing',
         'is-live-climax',
+        'is-live-night',
         'is-live-countin',
         'is-solo-dim',
         'is-overkill-neon',
@@ -192,16 +193,32 @@ export function syncStageLiveTracks(root: HTMLElement, mix: LiveMixSnapshot): vo
   }
 }
 
-/** 终局音游判定印章（GOOD / GREAT / PERFECT! / ALL PERFECT!!） */
-export function spawnJudgementStamp(root: HTMLElement, judgement: LiveJudgement, speed: SpeedMode): void {
+/** 终局音游判定印章（位于算分板与舞台之间，1x 定格 950–1100ms） */
+export function spawnJudgementStamp(
+  root: HTMLElement,
+  judgement: LiveJudgement,
+  speed: SpeedMode,
+  holdMsOverride?: number,
+): void {
   const layer = getOrCreateFxLayer();
   layer.querySelectorAll('.fx-judgement-wrap').forEach((el) => el.remove());
 
   const stage = root.querySelector<HTMLElement>('#stage-members');
-  const rect = stage?.getBoundingClientRect();
-  const cx = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
-  const cy = rect ? rect.top + rect.height * 0.42 : window.innerHeight * 0.44;
-  const holdMs = getFxDuration(speed, judgement.tierClass === 'all-perfect' ? 980 : 780);
+  const board = root.querySelector<HTMLElement>('.formula-hanging') ?? root.querySelector<HTMLElement>('#score-banner');
+  const stageRect = stage?.getBoundingClientRect();
+  const boardRect = board?.getBoundingClientRect();
+  const cx = stageRect
+    ? stageRect.left + stageRect.width / 2
+    : boardRect
+      ? boardRect.left + boardRect.width / 2
+      : window.innerWidth / 2;
+  const cy =
+    boardRect && stageRect
+      ? Math.round((boardRect.bottom + stageRect.top) / 2)
+      : stageRect
+        ? Math.round(stageRect.top - 10)
+        : Math.round(window.innerHeight * 0.3);
+  const holdMs = holdMsOverride ?? getFxDuration(speed, judgement.tierClass === 'all-perfect' ? 1100 : 950);
 
   const wrap = document.createElement('div');
   wrap.className = `fx-judgement-wrap is-${judgement.tierClass}`;

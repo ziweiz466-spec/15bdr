@@ -181,19 +181,19 @@ export function renderScoreAndEnemy(
         <div class="zzz-bar-ticks"></div>
       </div>
     </div>
-    <div class="formula-hanging ${stepVisual ? 'is-animating' : 'is-standby'} ${isTotalStep ? 'is-total-surge' : ''} ${heatCls}">
+    <div class="formula-hanging ${stepVisual ? 'is-animating' : 'is-standby'} ${isTotalStep ? 'is-total-surge' : ''} ${heatCls} ${proj.multLocked ? 'is-mult-locked' : ''}">
       <div class="fc-pill base"><small>基础</small><strong data-num-key="base">${formatCompactNumber(baseVal)}</strong></div>
       <span class="fc-op">×</span>
       <div class="fc-pill mult">
         <small>倍率</small>
         <strong data-num-key="mult">${formatMultiplier(combinedMult)}</strong>
-        <div class="mult-tip">基础 ×${bMult.toFixed(2)} · 独立 ×${iMult.toFixed(2)}${proj.multLocked && !stepVisual ? ' · 慢热锁×1.0' : ''}</div>
+        <div class="mult-tip">基础 ×${bMult.toFixed(2)} · 独立 ×${iMult.toFixed(2)}${proj.multLocked ? ' · 慢热锁×1.0' : ''}</div>
       </div>
       <span class="fc-op">=</span>
       <div class="fc-total"><strong data-num-key="total">${formatCompactNumber(turnPreview)}</strong></div>
-      ${proj.multLocked && !stepVisual ? '<span class="fc-lock-chip">🔒 慢热</span>' : ''}
+      <span class="fc-lock-chip ${proj.multLocked ? '' : 'hidden'}" id="fc-lock-chip">🔒 慢热</span>
     </div>
-    ${stepVisual?.step ? `<div class="step-ticker-pill">${escapeHtml(stepVisual.step.note)}</div>` : ''}
+    <div class="step-ticker-pill ${stepVisual?.step ? '' : 'hidden'}" id="step-ticker-pill">${stepVisual?.step ? escapeHtml(stepVisual.step.note) : ''}</div>
   `;
 
   const tierLabel = state.enemy.tier === 'normal' ? 'NORMAL' : state.enemy.tier === 'elite' ? 'ELITE' : 'BOSS';

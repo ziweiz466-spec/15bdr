@@ -3,13 +3,14 @@ import type { PerformResult } from '../src/game/battle-types';
 import {
   buildPerformPlan,
   calcBoardHeatTier,
+  calcFinalPtsRollMs,
   calcFinalSurgeTier,
   calcMemberJuice,
   getPerformTiming,
 } from '../src/ui/perform-timeline';
 
-describe('V4.5 Live 视听 2.1 时间轴与 4 级爽快感矩阵', () => {
-  it('三档倍速参数严格符合 2.1 定案表', () => {
+describe('V4.5 Live 视听 2.2 时间轴、老虎机长滚与慢热前置锁倍', () => {
+  it('三档倍速参数符合 Live 2.2 舒展 1x 定案（起拍400ms / 音符300ms / 单人800ms / 印章950-1100ms）', () => {
     const t1 = getPerformTiming(1);
     const t2 = getPerformTiming(2);
     const t5 = getPerformTiming(5);
@@ -18,26 +19,41 @@ describe('V4.5 Live 视听 2.1 时间轴与 4 级爽快感矩阵', () => {
     expect(t2.scale).toBe(0.85);
     expect(t5.scale).toBe(0.25);
 
-    expect(t1.countInMs).toBe(280);
-    expect(t2.countInMs).toBe(150);
-    expect(t5.countInMs).toBe(50);
+    expect(t1.countInMs).toBe(400);
+    expect(t2.countInMs).toBe(220);
+    expect(t5.countInMs).toBe(55);
 
-    expect(t1.normalMember.enterMs + t1.normalMember.fireMs + t1.normalMember.holdMs).toBe(620);
-    expect(t1.soloMember.enterMs + t1.soloMember.fireMs + t1.soloMember.holdMs).toBe(1100);
-    expect(t2.normalMember.enterMs + t2.normalMember.fireMs + t2.normalMember.holdMs).toBe(330);
-    expect(t2.soloMember.enterMs + t2.soloMember.fireMs + t2.soloMember.holdMs).toBe(560);
-    expect(t5.normalMember.enterMs + t5.normalMember.fireMs + t5.normalMember.holdMs).toBe(95);
-    expect(t5.soloMember.enterMs + t5.soloMember.fireMs + t5.soloMember.holdMs).toBe(150);
+    expect(t1.orbFlightMs).toBeGreaterThanOrEqual(280);
+    expect(t1.orbFlightMs).toBeLessThanOrEqual(320);
 
-    expect(t1.multAddStepMs).toBe(320);
-    expect(t1.multMulStepMs).toBe(420);
+    const normal1x = t1.normalMember.enterMs + t1.normalMember.fireMs + t1.normalMember.holdMs;
+    expect(normal1x).toBeGreaterThanOrEqual(750);
+    expect(normal1x).toBeLessThanOrEqual(850);
+    expect(t1.soloMember.enterMs + t1.soloMember.fireMs + t1.soloMember.holdMs).toBe(1260);
+
     expect(t1.hitStopMs).toBe(45);
     expect(t5.hitStopMs).toBe(0);
-    expect(t1.surgeFlightMs + t1.stampHoldMs).toBe(750);
-    expect(t1.surgeFlightMs + t1.allPerfectHoldMs).toBe(950);
-    expect(t2.surgeFlightMs + t2.stampHoldMs).toBe(420);
-    expect(t2.surgeFlightMs + t2.allPerfectHoldMs).toBe(520);
-    expect(t5.surgeFlightMs + t5.stampHoldMs).toBe(150);
+    expect(t1.stampHoldMs).toBe(950);
+    expect(t1.allPerfectHoldMs).toBe(1100);
+    expect(t1.ptsRollMinMs).toBe(500);
+    expect(t1.ptsRollMaxMs).toBe(900);
+  });
+
+  it('终结段 PTS 老虎机长滚时长在 1x 下按得分动态落在 500–900ms，5x 瞬落', () => {
+    expect(calcFinalPtsRollMs(0, 300, 1)).toBe(0);
+    const small = calcFinalPtsRollMs(40, 400, 1);
+    const mid = calcFinalPtsRollMs(180, 400, 1);
+    const big = calcFinalPtsRollMs(900, 400, 1);
+    expect(small).toBeGreaterThanOrEqual(500);
+    expect(small).toBeLessThan(mid);
+    expect(mid).toBeLessThan(big);
+    expect(big).toBeLessThanOrEqual(900);
+
+    const mid2x = calcFinalPtsRollMs(180, 400, 2);
+    expect(mid2x).toBeGreaterThanOrEqual(280);
+    expect(mid2x).toBeLessThanOrEqual(480);
+
+    expect(calcFinalPtsRollMs(500, 400, 5)).toBe(0);
   });
 
   it('4 级爽快感矩阵正确分级角色发弹、算分板热度与终局斩杀', () => {
@@ -72,7 +88,7 @@ describe('V4.5 Live 视听 2.1 时间轴与 4 级爽快感矩阵', () => {
     expect(calcFinalSurgeTier('great', false)).toBe(2);
   });
 
-  it('恢复“依次有分角色 → 先分后倍 → 轰击进度条”，0 分跳过且数值 100% 等价', () => {
+  it('依次有分角色 → 先分后倍 → 轰击进度条，0 分轻带过且慢热前置挂锁绝不先涨后清零', () => {
     const roster = [
       { defId: 'member_anon', slotIndex: 0, name: '千早爱音' },
       { defId: 'member_taki', slotIndex: 1, name: '椎名立希' },
@@ -93,7 +109,6 @@ describe('V4.5 Live 视听 2.1 时间轴与 4 级爽快感矩阵', () => {
       steps: [
         { block: 'members', sourceId: 'member_anon', sourceName: '千早爱音', deltaScore: 12, note: '12' },
         { block: 'members', sourceId: 'member_taki', sourceName: '椎名立希', deltaScore: 18, note: '18' },
-        // 立希 LV3 连锁再结算左侧爱音
         { block: 'members', sourceId: 'member_anon', sourceName: '千早爱音', deltaScore: 12, note: '再结算 +12' },
         { block: 'members', sourceId: 'member_soyo', sourceName: '长崎素世', deltaScore: 14, note: '14' },
         { block: 'members', sourceId: 'member_rana', sourceName: '要乐奈', deltaScore: 200, note: '200' },
@@ -107,7 +122,7 @@ describe('V4.5 Live 视听 2.1 时间轴与 4 级爽快感矩阵', () => {
     };
 
     const plan1x = buildPerformPlan(mockResult, 1, roster);
-    // 严格按站位 0→4 顺序
+    expect(plan1x.isSlowStartLocked).toBe(false);
     expect(plan1x.memberSteps.map((s) => s.defId)).toEqual([
       'member_anon',
       'member_taki',
@@ -115,39 +130,43 @@ describe('V4.5 Live 视听 2.1 时间轴与 4 级爽快感矩阵', () => {
       'member_soyo',
       'member_rana',
     ]);
-    // 爱音合并连锁分 12 + 12 = 24
     expect(plan1x.memberSteps[0]!.score).toBe(24);
-    // 高松灯 0 分 90ms 轻带过
     expect(plan1x.memberSteps[2]!.isZero).toBe(true);
-    expect(plan1x.memberSteps[2]!.holdMs).toBe(90);
-    // 要乐奈 200/256 >= 50% 触发大核 Solo 1100ms
+    expect(plan1x.memberSteps[2]!.holdMs).toBe(95);
     expect(plan1x.soloMemberId).toBe('member_rana');
     expect(plan1x.memberSteps[4]!.isSolo).toBe(true);
-    expect(plan1x.memberSteps[4]!.enterMs + plan1x.memberSteps[4]!.fireMs + plan1x.memberSteps[4]!.holdMs).toBe(1100);
 
-    // 阶段 3 倍率轰炸：×X 具备 45ms hitStop
     expect(plan1x.multSteps).toHaveLength(5);
     expect(plan1x.multSteps[1]!.kind).toBe('add_mult');
-    expect(plan1x.multSteps[1]!.hitStopMs).toBe(0);
+    expect(plan1x.multSteps[1]!.blockedBySlowStart).toBe(false);
     expect(plan1x.multSteps[2]!.kind).toBe('mul_mult');
     expect(plan1x.multSteps[2]!.hitStopMs).toBe(45);
 
-    // 数值等价校验
     expect(plan1x.totalBaseFinal).toBe(285);
     expect(plan1x.totalBaseMultFinal).toBe(1.8);
     expect(plan1x.totalIndepMultFinal).toBe(2.25);
 
-    // 三档耗时预期校验（1x: 4.5s~6.2s, 2x: 2.3s~3.2s, 5x: 0.70s~1.05s）
-    expect(plan1x.estimatedTotalMs).toBeGreaterThanOrEqual(4500);
-    expect(plan1x.estimatedTotalMs).toBeLessThanOrEqual(6200);
-
-    const plan2x = buildPerformPlan(mockResult, 2, roster);
-    expect(plan2x.estimatedTotalMs).toBeGreaterThanOrEqual(2300);
-    expect(plan2x.estimatedTotalMs).toBeLessThanOrEqual(3200);
-
-    const plan5x = buildPerformPlan(mockResult, 5, roster);
-    expect(plan5x.multSteps.length).toBeLessThanOrEqual(2);
-    expect(plan5x.estimatedTotalMs).toBeGreaterThanOrEqual(650);
-    expect(plan5x.estimatedTotalMs).toBeLessThanOrEqual(1050);
+    // 慢热锁倍校验：所有倍率步前置标记 blockedBySlowStart，projectedCombinedMult 始终锁死 1
+    const slowLockedResult: PerformResult = {
+      ...mockResult,
+      teamBaseMult: 1,
+      teamIndepMultProduct: 1,
+      turnScore: 285,
+      steps: [
+        ...mockResult.steps.slice(0, -1),
+        { block: 'enemy', sourceId: 'enemy_cold_crowd', sourceName: '冷场观众', note: '冷场观众【慢热】：前 2 回合演奏倍率锁定 ×1.0' },
+        { block: 'total', sourceId: 'total', sourceName: '总分区', note: 'total' },
+      ],
+    };
+    const lockedPlan = buildPerformPlan(slowLockedResult, 1, roster, 1, 1, true);
+    expect(lockedPlan.isSlowStartLocked).toBe(true);
+    const addStep = lockedPlan.multSteps.find((s) => s.kind === 'add_mult')!;
+    const mulStep = lockedPlan.multSteps.find((s) => s.kind === 'mul_mult')!;
+    expect(addStep.blockedBySlowStart).toBe(true);
+    expect(mulStep.blockedBySlowStart).toBe(true);
+    expect(mulStep.hitStopMs).toBe(0);
+    for (const ms of lockedPlan.multSteps) {
+      expect(ms.projectedCombinedMult).toBe(1);
+    }
   });
 });
