@@ -144,18 +144,18 @@
   display: flex; align-items: center; justify-content: center; overflow: hidden;
 }
 .enemy-heavy-card .ep-tip {
-  display: none; position: absolute; top: 105%; right: 0; width: 262px; z-index: 95;
+  display: none; position: absolute; top: 0; right: calc(100% + 10px); width: 256px; z-index: 95;
   background: var(--panel-dark); color: #fff; border: 2px solid var(--acid);
   border-radius: 10px; padding: 9px 11px; font-size: 11.5px; line-height: 1.45;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.32); pointer-events: none;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.36); pointer-events: none;
 }
 .enemy-heavy-card:hover .ep-tip { display: block; }
 
 /* ===== 5. 下半部中央舞台 + 右下 LIVE & 牌堆 ===== */
 .lower-stage-row {
   flex: 1; min-height: 0;
-  display: grid; grid-template-columns: minmax(0, 1fr) clamp(206px, 17vw, 240px);
-  gap: 8px; align-items: stretch;
+  display: grid; grid-template-columns: minmax(0, 1fr) clamp(192px, 15.5vw, 232px);
+  gap: clamp(10px, 1.2vw, 18px); align-items: stretch;
 }
 .center-stage-col {
   position: relative;
@@ -164,8 +164,8 @@
 }
 
 .step-action-banner {
-  position: absolute; bottom: clamp(208px, 26vh, 240px); left: 50%; transform: translateX(-50%);
-  z-index: 78; display: inline-flex; align-items: center; gap: 14px;
+  position: absolute; bottom: clamp(206px, 25.8vh, 238px); left: 50%; transform: translateX(-50%);
+  z-index: 82; display: inline-flex; align-items: center; gap: 14px;
   background: var(--panel-dark); color: #fff; border: 2.5px solid var(--acid);
   border-radius: 14px; padding: 8px 18px; font-size: 13.5px; font-weight: 800;
   box-shadow: 0 12px 28px rgba(20, 22, 30, 0.36); white-space: nowrap;

@@ -12,6 +12,7 @@ import { clearAimLine, showAimLine } from './battle-art';
 import { renderUnifiedCardHtml } from './card-renderer';
 import type { HandChoiceMode } from './in-place-choice';
 import { buildCardTooltipData } from './glossary';
+import { computeHandFanLayout } from './layout-math';
 import { escapeHtml, type TooltipController } from './tooltip';
 
 export interface HandPanelCallbacks {
@@ -36,7 +37,12 @@ export interface HandRenderOptions {
 
 let activeAimCleanup: (() => void) | null = null;
 let activeDragCleanup: (() => void) | null = null;
+let activeResizeObs: ResizeObserver | null = null;
 let lastPointer: { x: number; y: number } | null = null;
+
+function resolveCardWidth(): number {
+  return Math.min(150, Math.max(124, Math.round(window.innerWidth * 0.106)));
+}
 
 export function renderHandPanel(
   container: HTMLElement,
@@ -48,6 +54,8 @@ export function renderHandPanel(
   activeAimCleanup = null;
   activeDragCleanup?.();
   activeDragCleanup = null;
+  activeResizeObs?.disconnect();
+  activeResizeObs = null;
   clearAimLine();
 
   const n = state.hand.length;
@@ -56,9 +64,7 @@ export function renderHandPanel(
     return;
   }
 
-  const cardW = 152;
-  const maxW = Math.max(460, (container.clientWidth || 760) - 24);
-  const overlap = n <= 1 ? 0 : n * cardW > maxW ? -Math.ceil((n * cardW - maxW) / (n - 1)) : -8;
+  let layout = computeHandFanLayout(n, container.clientWidth || 720, resolveCardWidth());
   const choice = opts.choiceMode;
 
   const cardsHtml = state.hand
@@ -70,10 +76,7 @@ export function renderHandPanel(
       const isChoiceCandidate = Boolean(choice && choice.candidateUids.has(card.uid));
       const isChoicePicked = Boolean(choice && choice.pickedUids.has(card.uid));
       const isChoiceDimmed = Boolean(choice && !isChoiceSource && !isChoiceCandidate);
-
-      const offset = i - (n - 1) / 2;
-      const rot = offset * (n > 6 ? 1.3 : 2.0);
-      const y = Math.abs(offset) * Math.abs(offset) * (n > 6 ? 0.65 : 1.25);
+      const slotGeo = layout.cards[i]!;
 
       const extraClasses = [
         !choice ? (info.playable ? 'is-playable' : 'is-unplayable') : '',
@@ -95,16 +98,40 @@ export function renderHandPanel(
         variant: 'hand',
         battleState: state,
         extraClasses,
-        attrs: { 'data-card-uid': card.uid },
-        style: `margin-left:${i === 0 ? 0 : overlap}px; transform: translateY(${y}px) rotate(${rot}deg); z-index:${10 + i};`,
+        attrs: { 'data-card-uid': card.uid, 'data-hand-idx': i },
+        style: `margin-left:${slotGeo.marginLeft}px; --fan-y:${slotGeo.offsetY}px; --fan-rot:${slotGeo.rotDeg}deg; --fan-shift:0px; z-index:${10 + i};`,
         overlayTopHtml,
       });
     })
     .join('');
 
   container.innerHTML = `<div class="hand-fan">${cardsHtml}</div>`;
+  const cardEls = [...container.querySelectorAll<HTMLElement>('.play-card')];
 
-  container.querySelectorAll<HTMLElement>('.play-card').forEach((el) => {
+  const applyFanSpread = (hoverIdx: number | null) => {
+    const spread = layout.neighborSpreadPx;
+    cardEls.forEach((node, idx) => {
+      if (hoverIdx === null || spread <= 0 || idx === hoverIdx) {
+        node.style.setProperty('--fan-shift', '0px');
+        return;
+      }
+      const dist = Math.abs(idx - hoverIdx);
+      const shift = Math.round(spread / Math.sqrt(dist)) * (idx < hoverIdx ? -1 : 1);
+      node.style.setProperty('--fan-shift', `${shift}px`);
+    });
+  };
+
+  if (typeof ResizeObserver !== 'undefined') {
+    activeResizeObs = new ResizeObserver(() => {
+      layout = computeHandFanLayout(n, container.clientWidth || 720, resolveCardWidth());
+      cardEls.forEach((node, idx) => {
+        node.style.marginLeft = `${layout.cards[idx]?.marginLeft ?? 0}px`;
+      });
+    });
+    activeResizeObs.observe(container);
+  }
+
+  cardEls.forEach((el, idx) => {
     const uid = el.dataset.cardUid;
     const card = state.hand.find((c) => c.uid === uid);
     if (!card) return;
@@ -116,20 +143,19 @@ export function renderHandPanel(
       eviction: choice ? null : eviction,
       modifierNotes: info.modifierNotes,
     });
+    const preferSide = idx < n / 2 ? 'right' : 'left';
 
     el.addEventListener('pointerenter', (e) => {
       lastPointer = { x: e.clientX, y: e.clientY };
-      cb.tooltip.show(tooltipPayload, e.clientX, e.clientY);
+      applyFanSpread(idx);
+      cb.tooltip.show(tooltipPayload, e.clientX, e.clientY, { anchorEl: el, preferSide, padAnchorX: 10, padAnchorTop: 28 });
       if (!choice) {
         cb.onPreviewEviction(info.playable ? eviction : null);
         cb.onHoverCard(info.playable ? card : null);
       }
     });
-    el.addEventListener('pointermove', (e) => {
-      lastPointer = { x: e.clientX, y: e.clientY };
-      cb.tooltip.show(tooltipPayload, e.clientX, e.clientY);
-    });
     el.addEventListener('pointerleave', () => {
+      applyFanSpread(null);
       cb.tooltip.hide();
       if (!choice && !opts.selectedCardUid) {
         cb.onPreviewEviction(null);
@@ -163,19 +189,15 @@ export function renderHandPanel(
       const clearHighlights = () => {
         opts.membersContainerEl?.querySelectorAll('.is-drop-hover').forEach((n) => n.classList.remove('is-drop-hover'));
       };
-
       const cleanupVisuals = () => {
-        if (ghost) {
-          ghost.remove();
-          ghost = null;
-        }
+        if (ghost) { ghost.remove(); ghost = null; }
         clearAimLine();
         el.classList.remove('is-dragging-source', 'is-aiming');
         clearHighlights();
+        applyFanSpread(null);
         cb.tooltip.setSuppressed(false);
         cb.onDragStateChange(null);
       };
-
       const detachListeners = () => {
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', onUp);
@@ -183,7 +205,6 @@ export function renderHandPanel(
         window.removeEventListener('contextmenu', onContextSuppress, true);
         activeDragCleanup = null;
       };
-
       const cancelActiveDrag = () => {
         if (cancelled) return;
         cancelled = true;
@@ -245,16 +266,8 @@ export function renderHandPanel(
         }
       };
 
-      const onRightCancel = (ev: MouseEvent) => {
-        if (ev.button !== 2) return;
-        ev.preventDefault();
-        cancelActiveDrag();
-      };
-
-      const onContextSuppress = (ev: MouseEvent) => {
-        ev.preventDefault();
-        cancelActiveDrag();
-      };
+      const onRightCancel = (ev: MouseEvent) => { if (ev.button === 2) { ev.preventDefault(); cancelActiveDrag(); } };
+      const onContextSuppress = (ev: MouseEvent) => { ev.preventDefault(); cancelActiveDrag(); };
 
       const onUp = () => {
         detachListeners();
@@ -282,12 +295,8 @@ export function renderHandPanel(
         }
 
         if (opts.selectedCardUid === card.uid) {
-          if (!info.needsMemberTarget) {
-            cb.onSelectCard(null);
-            cb.onPlayCard(card.uid);
-          } else {
-            cb.onSelectCard(null);
-          }
+          cb.onSelectCard(null);
+          if (!info.needsMemberTarget) cb.onPlayCard(card.uid);
         } else {
           cb.onSelectCard(card.uid);
           cb.onPreviewEviction(eviction);

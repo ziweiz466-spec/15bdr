@@ -224,10 +224,32 @@ export function bindBattleCancelShortcuts(root: HTMLElement, onCancel: () => voi
 export function showBattleToast(root: HTMLElement, msg: string, isError: boolean, prevTimer: number | null): number | null {
   const el = root.querySelector<HTMLElement>('#toast-banner');
   if (!el) return prevTimer;
-  el.textContent = msg;
-  el.className = `toast-banner ${isError ? 'is-error' : ''}`;
   if (prevTimer) window.clearTimeout(prevTimer);
-  return window.setTimeout(() => el.classList.add('hidden'), 2400);
+  const fadePrev = Number(el.dataset.fadeTimer ?? 0);
+  if (fadePrev) window.clearTimeout(fadePrev);
+
+  const durationMs = isError ? 3000 : 2500;
+  const fadeMs = 220;
+  el.setAttribute('role', isError ? 'alert' : 'status');
+  el.setAttribute('aria-live', isError ? 'assertive' : 'polite');
+  el.style.setProperty('--toast-ms', `${durationMs}ms`);
+  el.innerHTML = `<span class="toast-icon" aria-hidden="true">${isError ? '!' : '✦'}</span><span>${escapeHtml(msg)}</span>`;
+  el.className = 'toast-banner hidden';
+  void el.offsetWidth;
+  el.className = `toast-banner ${isError ? 'is-error' : ''}`;
+
+  const fadeTimer = window.setTimeout(() => {
+    if (el.isConnected) el.classList.add('is-leaving');
+  }, Math.max(200, durationMs - fadeMs));
+  el.dataset.fadeTimer = String(fadeTimer);
+
+  return window.setTimeout(() => {
+    if (el.isConnected) {
+      el.classList.remove('is-leaving');
+      el.classList.add('hidden');
+    }
+    delete el.dataset.fadeTimer;
+  }, durationMs);
 }
 
 export function syncBattleOverlayModal(

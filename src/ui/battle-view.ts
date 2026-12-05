@@ -73,6 +73,7 @@ export class BattleApp {
     this.swapOriginSlot = null;
     this.evictionPreview = null;
     this.preCostPicker = null;
+    this.tooltip.hide();
     clearAimLine();
   }
 
@@ -266,6 +267,7 @@ export class BattleApp {
   }
 
   private commitPendingChoice(input: ResolveChoiceInput): void {
+    this.tooltip.hide();
     this.fx.captureBefore(this.root, this.session.state, null);
     const res = this.session.resolvePendingChoice(input);
     if (!res.ok) { this.fx.clearSnapshot(); sound.play('invalid'); this.showToast(res.reason, true); }
@@ -292,6 +294,7 @@ export class BattleApp {
   }
 
   private commitPlayCard(cardUid: string, target: CardPlayTarget): void {
+    this.tooltip.hide();
     const card = this.session.state.hand.find((c) => c.uid === cardUid);
     const hadEvict = card ? previewCardBackstageEviction(this.session.state, card) : null;
     this.fx.captureBefore(this.root, this.session.state, card ?? null, target.memberSlot);

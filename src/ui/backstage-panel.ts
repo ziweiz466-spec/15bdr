@@ -157,8 +157,9 @@ export function renderBackstagePanel(
     const payload = buildCardTooltipData(state, card, card.text, {
       eviction: card.uid === evictedUid ? opts.evictionPreview : null,
     });
-    el.addEventListener('pointerenter', (e) => tooltip.show(payload, e.clientX, e.clientY));
-    el.addEventListener('pointermove', (e) => tooltip.show(payload, e.clientX, e.clientY));
+    el.addEventListener('pointerenter', (e) =>
+      tooltip.show(payload, e.clientX, e.clientY, { anchorEl: el, preferSide: 'right', padAnchorX: 12 }),
+    );
     el.addEventListener('pointerleave', () => tooltip.hide());
     if (uid && candidateUids?.has(uid)) {
       el.addEventListener('click', () => opts.onPickCard?.(uid));

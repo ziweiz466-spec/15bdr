@@ -21,7 +21,7 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  padding: 8px 18px 12px;
+  padding: 8px clamp(12px, 1.4vw, 20px) 10px;
   gap: 6px;
   color: var(--ink);
   background:
@@ -221,24 +221,32 @@
   border-radius: 7px;
 }
 
-/* ===== 3. 主工作区：左列挂袋 + 中右主区 ===== */
+/* ===== 3. 主工作区：独立左列挂袋后台 + 中右舞台区 ===== */
 .battle-workspace {
   flex: 1;
   min-height: 0;
   min-width: 0;
   display: grid;
-  grid-template-columns: clamp(196px, 16vw, 224px) minmax(0, 1fr);
-  gap: clamp(10px, 1.2vw, 18px);
+  grid-template-columns: clamp(208px, 16.5vw, 240px) minmax(0, 1fr);
+  gap: clamp(14px, 1.5vw, 24px);
 }
 
 .battle-left-col {
+  position: relative;
+  z-index: 12;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  gap: 10px;
+  padding: 2px 12px 2px 0;
+  border-right: 1.5px dashed rgba(20, 22, 30, 0.14);
+  min-width: 0;
   min-height: 0;
 }
 
 .main-right-area {
+  position: relative;
+  z-index: 10;
   display: flex;
   flex-direction: column;
   min-width: 0;

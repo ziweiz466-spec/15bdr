@@ -201,11 +201,11 @@ export function renderStageMembers(
 
     el.addEventListener('pointerenter', (e) => {
       if (opts.openSkillMemberId) return;
-      cb.tooltip.show(buildMemberTooltipData(member, def), e.clientX, e.clientY);
-    });
-    el.addEventListener('pointermove', (e) => {
-      if (opts.openSkillMemberId) return;
-      cb.tooltip.show(buildMemberTooltipData(member, def), e.clientX, e.clientY);
+      cb.tooltip.show(buildMemberTooltipData(member, def), e.clientX, e.clientY, {
+        anchorEl: el,
+        preferSide: slot <= 2 ? 'right' : 'left',
+        padAnchorX: 6,
+      });
     });
     el.addEventListener('pointerleave', () => cb.tooltip.hide());
 

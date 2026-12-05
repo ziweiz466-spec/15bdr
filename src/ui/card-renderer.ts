@@ -235,8 +235,9 @@ export function bindUnifiedCardTooltips(
     const modifierNotes = battleState ? getCardDisplayInfo(battleState, card).modifierNotes : undefined;
     const payload = buildCardTooltipData(battleState, card, dynamicText, { modifierNotes });
 
-    el.addEventListener('pointerenter', (e) => tooltip.show(payload, e.clientX, e.clientY));
-    el.addEventListener('pointermove', (e) => tooltip.show(payload, e.clientX, e.clientY));
+    el.addEventListener('pointerenter', (e) =>
+      tooltip.show(payload, e.clientX, e.clientY, { anchorEl: el, preferSide: 'right', padAnchorX: 6 }),
+    );
     el.addEventListener('pointerleave', () => tooltip.hide());
   });
 }

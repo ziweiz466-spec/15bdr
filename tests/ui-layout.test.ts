@@ -1,0 +1,107 @@
+import { describe, expect, it } from 'vitest';
+import {
+  computeHandFanLayout,
+  computeTooltipPosition,
+  makeRect,
+  rectIntersectionArea,
+} from '../src/ui/layout-math';
+
+describe('P2-5d 扇形手牌动态间距计算', () => {
+  it('手牌少（1~4 张）且空间充足时采用正间距展开且不产生邻牌挤压', () => {
+    const one = computeHandFanLayout(1, 760, 148);
+    expect(one.cards).toHaveLength(1);
+    expect(one.cards[0]!.marginLeft).toBe(0);
+    expect(one.cards[0]!.rotDeg).toBe(0);
+
+    const three = computeHandFanLayout(3, 760, 148);
+    expect(three.overlapPx).toBeGreaterThan(0);
+    expect(three.neighborSpreadPx).toBe(0);
+    expect(three.cards[1]!.marginLeft).toBe(three.overlapPx);
+
+    const four = computeHandFanLayout(4, 760, 148);
+    expect(four.overlapPx).toBeGreaterThan(0);
+  });
+
+  it('手牌较多（8~10 张）时平滑收紧不超出容器宽度并开启悬停邻牌让位', () => {
+    const containerW = 740;
+    const cardW = 148;
+    const ten = computeHandFanLayout(10, containerW, cardW);
+    expect(ten.overlapPx).toBeLessThan(0);
+    expect(ten.neighborSpreadPx).toBeGreaterThan(0);
+
+    const totalWidth = cardW + 9 * (cardW + ten.overlapPx);
+    expect(totalWidth).toBeLessThanOrEqual(containerW - 36);
+    expect(Math.abs(ten.cards[0]!.rotDeg)).toBeLessThanOrEqual(7.5);
+    expect(ten.cards[0]!.offsetY).toBeLessThanOrEqual(15);
+  });
+});
+
+describe('P2-5d Tooltip 定位避让算法', () => {
+  it('悬停手牌时同时避开卡牌锚点与上方取消/确认横幅', () => {
+    const vw = 1280;
+    const vh = 720;
+    const handCard = makeRect(540, 490, 150, 210);
+    const cancelBanner = makeRect(390, 430, 500, 52);
+
+    const pos = computeTooltipPosition({
+      tipWidth: 312,
+      tipHeight: 160,
+      viewportWidth: vw,
+      viewportHeight: vh,
+      anchorRect: handCard,
+      avoidRects: [cancelBanner],
+      preferSide: 'right',
+    });
+
+    const tipRect = makeRect(pos.left, pos.top, 312, 160);
+    expect(rectIntersectionArea(tipRect, handCard)).toBe(0);
+    expect(rectIntersectionArea(tipRect, cancelBanner)).toBe(0);
+    expect(pos.left).toBeGreaterThanOrEqual(12);
+    expect(pos.left + 312).toBeLessThanOrEqual(vw - 12);
+    expect(pos.top).toBeGreaterThanOrEqual(12);
+    expect(pos.top + 160).toBeLessThanOrEqual(vh - 12);
+  });
+
+  it('悬停最右侧卡牌时自动向左翻折且不遮挡锚点与横幅', () => {
+    const vw = 1280;
+    const vh = 720;
+    const rightCard = makeRect(1080, 490, 150, 210);
+    const cancelBanner = makeRect(390, 430, 500, 52);
+
+    const pos = computeTooltipPosition({
+      tipWidth: 312,
+      tipHeight: 160,
+      viewportWidth: vw,
+      viewportHeight: vh,
+      anchorRect: rightCard,
+      avoidRects: [cancelBanner],
+      preferSide: 'right',
+    });
+
+    const tipRect = makeRect(pos.left, pos.top, 312, 160);
+    expect(pos.side).toBe('left');
+    expect(rectIntersectionArea(tipRect, rightCard)).toBe(0);
+    expect(rectIntersectionArea(tipRect, cancelBanner)).toBe(0);
+  });
+
+  it('悬停左侧后台挂袋槽位时稳定贴右侧展示且不遮挡后台槽', () => {
+    const vw = 1280;
+    const vh = 720;
+    const pocketSlot = makeRect(16, 260, 200, 44);
+
+    const pos = computeTooltipPosition({
+      tipWidth: 312,
+      tipHeight: 150,
+      viewportWidth: vw,
+      viewportHeight: vh,
+      anchorRect: pocketSlot,
+      avoidRects: [],
+      preferSide: 'right',
+    });
+
+    const tipRect = makeRect(pos.left, pos.top, 312, 150);
+    expect(pos.side).toBe('right');
+    expect(pos.left).toBeGreaterThanOrEqual(pocketSlot.right);
+    expect(rectIntersectionArea(tipRect, pocketSlot)).toBe(0);
+  });
+});

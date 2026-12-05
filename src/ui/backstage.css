@@ -64,7 +64,7 @@
 
 .pocket-slot {
   position: relative;
-  height: 46px;
+  height: clamp(38px, 5.4vh, 46px);
   margin-top: -4px;
 }
 
@@ -213,10 +213,10 @@
 
 .pocket-ear {
   position: relative;
-  right: -12px;
+  right: -8px;
   font-size: 9px;
   font-weight: 900;
-  padding: 2px 7px;
+  padding: 2px 6px;
   border-radius: 5px;
   border: 1.5px solid #000;
   background: #14161e;
