@@ -52,6 +52,28 @@
   white-space: nowrap;
   pointer-events: none;
   z-index: 0;
+  animation: watermark-breathe 8s ease-in-out infinite;
+}
+.battle-stage-viewport::after {
+  content: '';
+  position: absolute;
+  inset: -12% -8%;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    linear-gradient(118deg, transparent 22%, rgba(217, 249, 38, 0.11) 34%, transparent 46%),
+    linear-gradient(62deg, transparent 58%, rgba(24, 144, 255, 0.08) 68%, transparent 78%);
+  background-size: 140% 140%;
+  animation: stage-spot-drift 11s ease-in-out infinite alternate;
+}
+@keyframes stage-spot-drift {
+  0% { transform: translate3d(-2%, -1%, 0) scale(1); opacity: 0.72; }
+  50% { transform: translate3d(2%, 1.5%, 0) scale(1.03); opacity: 1; }
+  100% { transform: translate3d(-1%, 2%, 0) scale(1.01); opacity: 0.8; }
+}
+@keyframes watermark-breathe {
+  0%, 100% { transform: translateX(-50%) rotate(-3deg) scale(1); opacity: 0.9; }
+  50% { transform: translateX(-50%) rotate(-2.4deg) scale(1.025); opacity: 1; }
 }
 
 .battle-shell {

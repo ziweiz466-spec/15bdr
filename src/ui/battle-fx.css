@@ -1,4 +1,29 @@
-/* P2-3b 卡牌动效层、四维可触发流光与生效动效、数字滚动与进度条预增 */
+/* P2-3b 卡牌动效层、呼吸抖动、四维流光、老虎机滚字与进度条预增 */
+
+.btn-live:not(:disabled) {
+  animation: live-btn-breathe 2.2s ease-in-out infinite;
+}
+@keyframes live-btn-breathe {
+  0%, 100% { box-shadow: 6px 6px 0 var(--ink), 0 0 0 rgba(217, 249, 38, 0); }
+  50% { box-shadow: 6px 6px 0 var(--ink), 0 0 22px rgba(217, 249, 38, 0.65); }
+}
+.member-col[data-slot="2"]::before { animation: center-aura-breathe 3s ease-in-out infinite; }
+@keyframes center-aura-breathe {
+  0%, 100% { transform: rotate(-2.5deg) scale(1); }
+  50% { transform: rotate(-1.8deg) scale(1.02); }
+}
+.eh-portrait-box svg { animation: enemy-idle-float 3.4s ease-in-out infinite; }
+@keyframes enemy-idle-float {
+  0%, 100% { transform: translateY(0px) scale(1); }
+  50% { transform: translateY(-3px) scale(1.03); }
+}
+.battle-shell.fx-stage-shake { animation: stage-micro-shake 0.24s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+@keyframes stage-micro-shake {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  25% { transform: translate3d(-4px, 2px, 0); }
+  55% { transform: translate3d(4px, -2px, 0); }
+  80% { transform: translate3d(-2px, 1px, 0); }
+}
 
 .battle-fx-layer {
   position: fixed;
@@ -68,22 +93,50 @@
   50% { transform: scale(1.22) rotate(18deg); opacity: 1; }
 }
 
-/* ===== 2. 后台插槽进入动效 ===== */
+/* ===== 2. 后台插槽进入 / 离场动效 ===== */
 .pocket-slot.is-bs-entering .pocket-card {
-  animation: bs-slide-in 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: bs-slide-in 0.56s cubic-bezier(0.22, 1.25, 0.36, 1);
 }
 @keyframes bs-slide-in {
   0% {
-    transform: translateY(-28px) scale(1.06);
-    box-shadow: 0 0 0 3px var(--acid, #d9f926), 0 0 20px var(--acid, #d9f926);
+    transform: translateY(-42px) scale(1.1);
+    background: #fef08a;
+    box-shadow: 0 0 0 3.5px var(--acid, #d9f926), 0 0 26px var(--acid, #d9f926);
   }
-  65% {
-    transform: translateY(3px) scale(0.99);
-    box-shadow: 0 0 0 2px var(--acid, #d9f926);
+  58% {
+    transform: translateY(4px) scale(0.98);
+    box-shadow: 0 0 0 2.5px var(--acid, #d9f926);
   }
   100% {
     transform: translateY(0) scale(1);
   }
+}
+.fx-bs-leave-clone {
+  box-shadow: 0 0 0 3px #ffdf2b, 0 10px 26px rgba(0, 0, 0, 0.48) !important;
+  z-index: 8900;
+}
+.bs-fx-badge {
+  position: absolute;
+  right: -10px;
+  top: -12px;
+  z-index: 30;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 2px solid #000;
+  font-size: 10.5px;
+  font-weight: 900;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.45);
+  animation: bs-badge-pop 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.bs-fx-badge.is-enter { background: var(--acid, #d9f926); color: #14161e; }
+.bs-fx-badge.is-leave { background: #ffdf2b; color: #14161e; right: 4px; top: -8px; }
+@keyframes bs-badge-pop {
+  0% { opacity: 0; transform: translateY(8px) scale(0.75); }
+  25% { opacity: 1; transform: translateY(-4px) scale(1.12); }
+  75% { opacity: 1; transform: translateY(-10px) scale(1); }
+  100% { opacity: 0; transform: translateY(-18px) scale(0.92); }
 }
 
 /* ===== 3. 角色区：可触发流光 & 能力值生效跳字 ===== */
@@ -152,9 +205,37 @@
   100% { opacity: 0; transform: translate(-50%, -24px) scale(0.92); }
 }
 
-/* ===== 4. 数字滚动反馈 & 斩杀线流光 ===== */
+/* ===== 4. 老虎机数字滚动反馈 & 斩杀线流光 ===== */
+.is-rolling {
+  display: inline-block;
+  color: #fef08a !important;
+  text-shadow: 0 0 10px rgba(217, 249, 38, 0.75);
+  animation: slot-roll-jitter 0.09s linear infinite;
+}
+.ac-score.is-rolling {
+  color: #14161e !important;
+  background: #fef08a !important;
+  box-shadow: 0 0 12px var(--acid, #d9f926);
+}
+@keyframes slot-roll-jitter {
+  0% { transform: translateY(-1.5px) scale(1.08); }
+  50% { transform: translateY(1.5px) scale(1.12); }
+  100% { transform: translateY(-1.5px) scale(1.08); }
+}
+.is-roll-land {
+  display: inline-block;
+  animation: slot-roll-land 0.28s cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+@keyframes slot-roll-land {
+  0% { transform: scale(1.28); filter: brightness(1.25); }
+  100% { transform: scale(1); filter: brightness(1); }
+}
+.formula-hanging.is-total-surge {
+  transform: skewX(-6deg) scale(1.1) !important;
+  box-shadow: 0 0 0 3px var(--acid, #d9f926), 0 0 28px rgba(217, 249, 38, 0.65);
+}
 .is-num-up {
-  animation: num-bump-up 0.32s cubic-bezier(0.22, 1.35, 0.36, 1);
+  animation: num-bump-up 0.34s cubic-bezier(0.22, 1.35, 0.36, 1);
 }
 .is-num-down {
   animation: num-bump-down 0.32s ease-out;

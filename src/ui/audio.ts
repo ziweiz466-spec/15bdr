@@ -106,6 +106,35 @@ class SoundEngine {
     const freq = isMult ? base * 1.25 : base;
     this.tone(freq, isMult ? 0.16 : 0.1, isMult ? 'triangle' : 'sine', isMult ? 0.085 : 0.065);
   }
+
+  /** 老虎机数字滚动咔哒声（随进度轻微升调） */
+  playSlotRollTick(progress: number): void {
+    const freq = 520 + Math.min(1, Math.max(0, progress)) * 340;
+    this.tone(freq, 0.028, 'square', 0.022);
+  }
+
+  /** 进度条白条冲刺与总分落地冲击音 */
+  playScoreSurge(isLanding = false): void {
+    if (isLanding) {
+      this.tone(140, 0.14, 'triangle', 0.11, 0);
+      this.tone(587.33, 0.16, 'triangle', 0.08, 0.02);
+      this.tone(1174.66, 0.26, 'sine', 0.09, 0.06);
+      return;
+    }
+    this.tone(330, 0.1, 'sine', 0.06, 0);
+    this.tone(495, 0.14, 'triangle', 0.065, 0.04);
+  }
+
+  /** 后台卡夹插入 / 抽出咔嗒声 */
+  playBackstageMove(isEnter: boolean): void {
+    if (isEnter) {
+      this.tone(420, 0.055, 'triangle', 0.06, 0);
+      this.tone(640, 0.075, 'sine', 0.055, 0.035);
+    } else {
+      this.tone(620, 0.055, 'triangle', 0.055, 0);
+      this.tone(360, 0.085, 'sine', 0.055, 0.035);
+    }
+  }
 }
 
 export const sound = new SoundEngine();

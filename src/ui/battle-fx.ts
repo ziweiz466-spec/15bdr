@@ -2,7 +2,15 @@
  * P2-3b 卡牌动效引擎（抽/弃飞行 · 炉石悬停打牌 · 后台插入/抽出 · 四维生效反馈）
  */
 import type { BattleState, CardInstance } from '../game/battle-types';
+import { sound } from './audio';
 import type { SpeedMode } from './battle-hud';
+import {
+  clearFxLayer,
+  shouldShowcaseCenter,
+  spawnBackstageBadge,
+  spawnFlyingClone,
+  spawnPlayedCardShowcase,
+} from './card-flight';
 import { captureFourDimSnapshot, detectTriggeredVisualEvents, type FourDimSnapshot } from './four-dim-fx';
 import { formatCompactNumber } from './num-format';
 import { getFxDuration, NumberTweenController, type TweenTargets } from './number-tween';
@@ -24,96 +32,6 @@ interface CapturedUiSnapshot {
   fourDim: FourDimSnapshot;
 }
 
-function getOrCreateFxLayer(): HTMLElement {
-  let layer = document.getElementById('battle-fx-layer');
-  if (!layer) {
-    layer = document.createElement('div');
-    layer.id = 'battle-fx-layer';
-    layer.className = 'battle-fx-layer';
-    document.body.appendChild(layer);
-  }
-  return layer;
-}
-
-function spawnFlyingClone(
-  clone: HTMLElement,
-  from: DOMRect,
-  to: DOMRect,
-  durationMs: number,
-  delayMs = 0,
-  opts?: { endScale?: number; endOpacity?: number; rotateDeg?: number; onFinish?: () => void },
-): void {
-  const layer = getOrCreateFxLayer();
-  Object.assign(clone.style, {
-    position: 'fixed', left: `${from.left}px`, top: `${from.top}px`,
-    width: `${from.width}px`, height: `${from.height}px`,
-    margin: '0', transform: 'none', pointerEvents: 'none',
-  });
-  clone.classList.add('fx-flight-clone');
-  layer.appendChild(clone);
-
-  const dx = to.left + to.width / 2 - (from.left + from.width / 2);
-  const dy = to.top + to.height / 2 - (from.top + from.height / 2);
-  const endScale = opts?.endScale ?? Math.min(1, to.width / Math.max(1, from.width));
-  const endOpacity = opts?.endOpacity ?? 0.2;
-  const rot = opts?.rotateDeg ?? 0;
-
-  if (typeof clone.animate === 'function') {
-    const anim = clone.animate(
-      [
-        { transform: 'translate(0px, 0px) scale(0.86) rotate(-4deg)', opacity: 0.92 },
-        { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 26}px) scale(1.04) rotate(${rot * 0.5}deg)`, opacity: 1, offset: 0.45 },
-        { transform: `translate(${dx}px, ${dy}px) scale(${endScale}) rotate(${rot}deg)`, opacity: endOpacity },
-      ],
-      { duration: durationMs, delay: delayMs, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' },
-    );
-    anim.onfinish = () => { clone.remove(); opts?.onFinish?.(); };
-  } else {
-    clone.remove();
-    opts?.onFinish?.();
-  }
-}
-
-function spawnPlayedCardShowcase(
-  clone: HTMLElement,
-  from: DOMRect,
-  destRect: DOMRect,
-  durationMs: number,
-  destKind: 'backstage' | 'discard' | 'exhaust',
-  onArrive?: () => void,
-): void {
-  const layer = getOrCreateFxLayer();
-  Object.assign(clone.style, {
-    position: 'fixed', left: `${from.left}px`, top: `${from.top}px`,
-    width: `${from.width}px`, height: `${from.height}px`,
-    margin: '0', transform: 'none', pointerEvents: 'none',
-  });
-  clone.classList.add('fx-flight-clone', 'fx-showcase-clone');
-  layer.appendChild(clone);
-
-  const cx = window.innerWidth / 2 - (from.left + from.width / 2);
-  const cy = window.innerHeight * 0.43 - (from.top + from.height / 2);
-  const tx = destRect.left + destRect.width / 2 - (from.left + from.width / 2);
-  const ty = destRect.top + destRect.height / 2 - (from.top + from.height / 2);
-  const endScale = destKind === 'backstage' ? 0.52 : 0.28;
-
-  if (typeof clone.animate === 'function') {
-    const anim = clone.animate(
-      [
-        { transform: 'translate(0px, 0px) scale(1) rotate(0deg)', opacity: 1 },
-        { transform: `translate(${cx}px, ${cy}px) scale(1.18) rotate(0deg)`, opacity: 1, offset: 0.36 },
-        { transform: `translate(${cx}px, ${cy - 4}px) scale(1.18) rotate(0deg)`, opacity: 1, offset: 0.62 },
-        { transform: `translate(${tx}px, ${ty}px) scale(${endScale}) rotate(${destKind === 'backstage' ? -3 : 10}deg)`, opacity: 0.1 },
-      ],
-      { duration: durationMs, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' },
-    );
-    anim.onfinish = () => { clone.remove(); onArrive?.(); };
-  } else {
-    clone.remove();
-    onArrive?.();
-  }
-}
-
 export class BattleFxCoordinator {
   private readonly tweens = new NumberTweenController();
   private pendingSnapshot: CapturedUiSnapshot | null = null;
@@ -121,8 +39,7 @@ export class BattleFxCoordinator {
   resetForNewBattle(): void {
     this.tweens.reset();
     this.pendingSnapshot = null;
-    const layer = document.getElementById('battle-fx-layer');
-    if (layer) layer.innerHTML = '';
+    clearFxLayer();
   }
 
   clearSnapshot(): void {
@@ -215,15 +132,24 @@ export class BattleFxCoordinator {
     if (played) {
       const fromRect = snap.handRects.get(played.uid);
       const clone = snap.handClones.get(played.uid);
+      const targetRect = snap.targetSlot !== undefined
+        ? root.querySelector<HTMLElement>(`#stage-members .member-col[data-slot="${snap.targetSlot}"] .album-card`)?.getBoundingClientRect()
+        : undefined;
       if (fromRect && clone) {
         const inBs = nextBsIds.has(played.uid);
         const destKind: 'backstage' | 'discard' | 'exhaust' = inBs ? 'backstage' : nextExhaustIds.has(played.uid) ? 'exhaust' : 'discard';
         const bsEl = inBs ? root.querySelector<HTMLElement>(`[data-bs-uid="${CSS.escape(played.uid)}"]`) : null;
         const destRect = bsEl?.getBoundingClientRect() ?? (destKind === 'exhaust' ? exhaustRect : discardRect);
-        if (destRect) {
-          spawnPlayedCardShowcase(clone, fromRect, destRect, getFxDuration(speed, 410), destKind, () => {
+        const useShowcase = shouldShowcaseCenter(played, snap.targetSlot);
+        if (useShowcase && destRect) {
+          spawnPlayedCardShowcase(clone, fromRect, destRect, getFxDuration(speed, 620), destKind, () => {
             if (destKind === 'discard') bouncePile(discardBtn);
             else if (destKind === 'exhaust') bouncePile(exhaustBtn);
+          });
+        } else if (targetRect) {
+          spawnFlyingClone(clone, fromRect, targetRect, getFxDuration(speed, 320), 0, {
+            endScale: 0.55, endOpacity: 0.1, rotateDeg: 4,
+            onFinish: () => bouncePile(destKind === 'exhaust' ? exhaustBtn : discardBtn),
           });
         }
       }
@@ -234,6 +160,7 @@ export class BattleFxCoordinator {
           void targetCol.offsetWidth;
           targetCol.classList.add('fx-target-hit');
         }
+        if (shouldShowcaseCenter(played, snap.targetSlot)) this.pulseStageShake(root);
       }
     }
 
@@ -270,21 +197,34 @@ export class BattleFxCoordinator {
       });
     }
 
+    let bsEntered = false;
     for (const card of state.backstage) {
       const prevStacks = snap.bsStacks.get(card.uid);
       if (prevStacks === undefined || card.stacks > prevStacks) {
-        root.querySelector<HTMLElement>(`#backstage-panel .pocket-slot[data-bs-uid="${CSS.escape(card.uid)}"]`)?.classList.add('is-bs-entering');
+        bsEntered = true;
+        const slotEl = root.querySelector<HTMLElement>(`#backstage-panel .pocket-slot[data-bs-uid="${CSS.escape(card.uid)}"]`);
+        slotEl?.classList.add('is-bs-entering');
+        spawnBackstageBadge(slotEl, prevStacks === undefined ? '▲ 入后台' : `+${card.stacks - prevStacks}层`, 'enter');
       }
     }
+    if (bsEntered) sound.playBackstageMove(true);
+
+    let bsLeft = false;
     for (const [uid, fromRect] of snap.bsRects) {
       if (nextBsIds.has(uid) || nextHandIds.has(uid)) continue;
+      bsLeft = true;
       const clone = snap.bsClones.get(uid);
       const destRect = nextExhaustIds.has(uid) ? exhaustRect : discardRect;
       if (!clone || !destRect) continue;
-      spawnFlyingClone(clone, fromRect, destRect, getFxDuration(speed, 270), 0, {
-        endScale: 0.4, endOpacity: 0, rotateDeg: -8,
+      clone.classList.add('fx-bs-leave-clone');
+      spawnFlyingClone(clone, fromRect, destRect, getFxDuration(speed, 410), 0, {
+        endScale: 0.65, endOpacity: 0, rotateDeg: -10,
         onFinish: () => bouncePile(nextExhaustIds.has(uid) ? exhaustBtn : discardBtn),
       });
+    }
+    if (bsLeft) {
+      sound.playBackstageMove(false);
+      spawnBackstageBadge(root.querySelector<HTMLElement>('#backstage-panel .rack-head'), '▼ 离场', 'leave');
     }
 
     const events = detectTriggeredVisualEvents(snap.fourDim, state, played);
@@ -320,5 +260,13 @@ export class BattleFxCoordinator {
     el.classList.remove('is-enemy-triggered');
     void el.offsetWidth;
     el.classList.add('is-enemy-triggered');
+  }
+
+  pulseStageShake(root: HTMLElement): void {
+    const shell = root.querySelector<HTMLElement>('.battle-shell');
+    if (!shell) return;
+    shell.classList.remove('fx-stage-shake');
+    void shell.offsetWidth;
+    shell.classList.add('fx-stage-shake');
   }
 }

@@ -14,6 +14,7 @@ export interface PerformFrame {
   liveBaseMult: number;
   liveIndep: number;
   liveTotalScore?: number;
+  livePreviewTotalScore?: number;
   activeStepRelicId?: string;
   activeStepEnemy?: boolean;
 }
@@ -53,18 +54,45 @@ export async function playPerformAnimation(
       accBase = 1.0;
       accIndep = 1.0;
     }
-    sound.playPerformStep(i, Boolean(step.deltaBaseMult || step.indepMult), step.block === 'total');
+    if (step.block === 'total') {
+      sound.playScoreSurge(false);
+      onFrame({
+        state: preState,
+        step,
+        liveScore: result.turnScore,
+        liveBaseMult: result.teamBaseMult,
+        liveIndep: result.teamIndepMultProduct,
+        liveTotalScore: preState.totalScore,
+        livePreviewTotalScore: result.newTotalScore,
+      });
+      await new Promise((r) => window.setTimeout(r, Math.round(delayMs * 0.85)));
+      sound.playScoreSurge(true);
+      onFrame({
+        state: preState,
+        step,
+        liveScore: result.turnScore,
+        liveBaseMult: result.teamBaseMult,
+        liveIndep: result.teamIndepMultProduct,
+        liveTotalScore: result.newTotalScore,
+        livePreviewTotalScore: result.newTotalScore,
+      });
+      await new Promise((r) => window.setTimeout(r, Math.round(delayMs * 1.85)));
+      continue;
+    }
+
+    sound.playPerformStep(i, Boolean(step.deltaBaseMult || step.indepMult), false);
     onFrame({
       state: preState,
       step,
       liveScore: accScore,
       liveBaseMult: accBase,
       liveIndep: accIndep,
-      liveTotalScore: step.block === 'total' ? result.newTotalScore : undefined,
+      liveTotalScore: preState.totalScore,
+      livePreviewTotalScore: preState.totalScore,
       activeStepRelicId: RELIC_BY_ID.has(step.sourceId) ? step.sourceId : undefined,
       activeStepEnemy: step.block === 'enemy',
     });
-    await new Promise((r) => window.setTimeout(r, step.block === 'total' ? delayMs * 1.4 : delayMs));
+    await new Promise((r) => window.setTimeout(r, delayMs));
   }
 
   if (session.state.phase === 'victory') sound.play('victory');

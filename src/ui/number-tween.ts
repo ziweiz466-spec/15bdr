@@ -3,6 +3,7 @@
  */
 import type { BattleState } from '../game/battle-types';
 import { getMemberCurrentScore } from '../game/scoring';
+import { sound } from './audio';
 import type { SpeedMode } from './battle-hud';
 import { formatCompactNumber, formatMultiplier } from './num-format';
 
@@ -60,15 +61,17 @@ export class NumberTweenController {
       this.displayedPreviewPct = targets.previewPct;
     }
 
-    const dur = getFxDuration(speed, 240);
-    this.tweenEl(root.querySelector<HTMLElement>('[data-num-key="pts"]'), 'pts', targets.totalScore, dur, (v) => `${formatCompactNumber(v)} / ${formatCompactNumber(targets.targetScore)}`);
-    this.tweenEl(root.querySelector<HTMLElement>('[data-num-key="base"]'), 'base', targets.baseVal, dur, formatCompactNumber);
-    this.tweenEl(root.querySelector<HTMLElement>('[data-num-key="mult"]'), 'mult', targets.combinedMult, dur, formatMultiplier, true);
-    this.tweenEl(root.querySelector<HTMLElement>('[data-num-key="total"]'), 'total', targets.turnPreview, dur, formatCompactNumber);
+    const dur = getFxDuration(speed, 500);
+    const memberDur = getFxDuration(speed, 420);
+    const allowTicks = speed < 5;
+    this.tweenEl(root.querySelector<HTMLElement>('[data-num-key="pts"]'), 'pts', targets.totalScore, dur, (v) => `${formatCompactNumber(v)} / ${formatCompactNumber(targets.targetScore)}`, false, allowTicks);
+    this.tweenEl(root.querySelector<HTMLElement>('[data-num-key="base"]'), 'base', targets.baseVal, dur, formatCompactNumber, false, allowTicks);
+    this.tweenEl(root.querySelector<HTMLElement>('[data-num-key="mult"]'), 'mult', targets.combinedMult, dur, formatMultiplier, true, false);
+    this.tweenEl(root.querySelector<HTMLElement>('[data-num-key="total"]'), 'total', targets.turnPreview, dur, formatCompactNumber, false, allowTicks);
 
     for (const [defId, val] of targets.memberScores) {
       const el = root.querySelector<HTMLElement>(`[data-member-score="${CSS.escape(defId)}"]`);
-      this.tweenEl(el, `member:${defId}`, val, dur, formatCompactNumber);
+      this.tweenEl(el, `member:${defId}`, val, memberDur, formatCompactNumber, false, false);
     }
   }
 
@@ -79,6 +82,7 @@ export class NumberTweenController {
     durationMs: number,
     formatter: (v: number) => string,
     isFloat = false,
+    playTicks = false,
   ): void {
     if (!el) return;
     const prev = this.displayedNums.get(key);
@@ -91,19 +95,26 @@ export class NumberTweenController {
     const oldRaf = this.activeTweens.get(key);
     if (oldRaf !== undefined) window.cancelAnimationFrame(oldRaf);
 
-    el.classList.remove('is-num-up', 'is-num-down');
+    el.classList.remove('is-num-up', 'is-num-down', 'is-rolling', 'is-roll-land');
     void el.offsetWidth;
-    el.classList.add(nextVal >= prev ? 'is-num-up' : 'is-num-down');
+    el.classList.add(nextVal >= prev ? 'is-num-up' : 'is-num-down', 'is-rolling');
 
     const start = performance.now();
+    let lastTickAt = 0;
     const tick = (now: number) => {
       const t = Math.min(1, (now - start) / Math.max(16, durationMs));
       const eased = 1 - (1 - t) ** 3;
       const cur = prev + (nextVal - prev) * eased;
       el.textContent = formatter(isFloat ? cur : Math.round(cur));
+      if (playTicks && t < 0.94 && now - lastTickAt >= 62) {
+        lastTickAt = now;
+        sound.playSlotRollTick(t);
+      }
       if (t < 1) this.activeTweens.set(key, window.requestAnimationFrame(tick));
       else {
         el.textContent = formatter(nextVal);
+        el.classList.remove('is-rolling');
+        el.classList.add('is-roll-land');
         this.activeTweens.delete(key);
       }
     };

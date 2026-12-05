@@ -20,6 +20,7 @@ import {
   evaluateMemberVisualState,
   evaluateRelicVisualState,
 } from '../src/ui/four-dim-fx';
+import { shouldShowcaseCenter } from '../src/ui/card-flight';
 
 describe('Interactive Choices & Dynamic Card Preview (V4.5)', () => {
   it('supports interactive pendingChoice flow for 创可贴 and 走后门', () => {
@@ -241,5 +242,11 @@ describe('Interactive Choices & Dynamic Card Preview (V4.5)', () => {
     const ev2 = detectTriggeredVisualEvents(snap2, session.state, yellowLight);
     expect(ev2.triggeredRelicIds).toContain('relic_glowstick');
     expect(evaluateRelicVisualState(session.state, 'relic_glowstick')).toBe('spent');
+
+    // Differentiated showcase: common targeted red card skips center showcase; rare/multiply/non-targeted uses center showcase
+    expect(shouldShowcaseCenter(fullPlay, 0)).toBe(false);
+    expect(shouldShowcaseCenter(headbang, 0)).toBe(true);
+    expect(shouldShowcaseCenter(prep)).toBe(true);
+    expect(shouldShowcaseCenter(yellowLight)).toBe(true);
   });
 });

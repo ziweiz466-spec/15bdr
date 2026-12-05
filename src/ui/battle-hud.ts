@@ -133,7 +133,7 @@ export function renderScoreAndEnemy(
   scoreEl: HTMLElement,
   enemyEl: HTMLElement,
   state: BattleState,
-  stepVisual?: { step?: ScoreStep; liveScore?: number; liveBaseMult?: number; liveIndep?: number; liveTotalScore?: number; activeStepEnemy?: boolean },
+  stepVisual?: { step?: ScoreStep; liveScore?: number; liveBaseMult?: number; liveIndep?: number; liveTotalScore?: number; livePreviewTotalScore?: number; activeStepEnemy?: boolean },
   activeCard?: CardInstance | null,
 ): Omit<TweenTargets, 'memberScores'> {
   const proj = getProjectedPerformSummary(state);
@@ -152,10 +152,10 @@ export function renderScoreAndEnemy(
       : Math.floor(baseVal * bMult * iMult)
     : proj.projectedTurnScore;
   const combinedMult = proj.multLocked && !stepVisual ? 1 : bMult * iMult;
-  const previewPct = stepVisual?.liveTotalScore !== undefined
-    ? fillPct
-    : Math.min(100, Math.round(((totalScore + turnPreview) / target) * 100));
-  const lethalPreview = totalScore + turnPreview >= target;
+  const previewTotalScore = stepVisual ? (stepVisual.livePreviewTotalScore ?? totalScore) : totalScore;
+  const previewPct = Math.min(100, Math.round((previewTotalScore / target) * 100));
+  const lethalPreview = Boolean(stepVisual) && previewTotalScore >= target;
+  const isTotalStep = stepVisual?.step?.block === 'total';
 
   scoreEl.innerHTML = `
     <div class="zzz-meter-wrap">
@@ -172,7 +172,7 @@ export function renderScoreAndEnemy(
         <div class="zzz-bar-ticks"></div>
       </div>
     </div>
-    <div class="formula-hanging ${stepVisual ? 'is-animating' : ''}">
+    <div class="formula-hanging ${stepVisual ? 'is-animating' : ''} ${isTotalStep ? 'is-total-surge' : ''}">
       <div class="fc-pill base"><small>基础</small><strong data-num-key="base">${formatCompactNumber(baseVal)}</strong></div>
       <span class="fc-op">×</span>
       <div class="fc-pill mult">
