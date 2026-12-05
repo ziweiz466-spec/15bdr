@@ -62,3 +62,29 @@ export function renderEnemyEmblemSvg(tier: EnemyDef['tier']): string {
     </svg>
   `;
 }
+
+/** 绘制手牌指向目标角色的二次贝塞尔瞄准曲线 */
+export function showAimLine(fromEl: HTMLElement, toX: number, toY: number, valid = true): void {
+  const svg = document.getElementById('battle-aim-svg');
+  if (!svg) return;
+  const r = fromEl.getBoundingClientRect();
+  const sx = r.left + r.width / 2;
+  const sy = r.top + 18;
+  const cx = (sx + toX) / 2;
+  const cy = Math.min(sy, toY) - 90;
+  const stroke = valid ? '#ff335c' : '#94a3b8';
+  svg.innerHTML = `
+    <defs>
+      <marker id="aim-arrow" markerWidth="10" markerHeight="10" refX="7" refY="3.5" orient="auto">
+        <polygon points="0 0, 8 3.5, 0 7" fill="${stroke}" />
+      </marker>
+    </defs>
+    <path d="M ${sx} ${sy} Q ${cx} ${cy} ${toX} ${toY}" fill="none" stroke="${stroke}" stroke-width="5" stroke-dasharray="10 7" stroke-linecap="round" marker-end="url(#aim-arrow)" />
+  `;
+}
+
+/** 清除目标选择瞄准曲线 */
+export function clearAimLine(): void {
+  const svg = document.getElementById('battle-aim-svg');
+  if (svg) svg.innerHTML = '';
+}

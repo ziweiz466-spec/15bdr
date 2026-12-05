@@ -39,7 +39,7 @@ function getSkillDialogBody(slot: MemberSlot): { title: string; body: string } {
   if (slot.level === 0) {
     return {
       title: `${slot.name} · LV0`,
-      body: `未解锁被动（排练点升至 LV1 解锁【${def.lv1Title ?? '基础被动'}】：${def.lv1Desc}）`,
+      body: 'LV0 暂未解锁被动（在排练室升至 LV1 解锁）',
     };
   }
   if (slot.level >= 3) {
@@ -50,7 +50,7 @@ function getSkillDialogBody(slot: MemberSlot): { title: string; body: string } {
   }
   return {
     title: `${slot.name} · LV${slot.level} · ${def.lv1Title ?? '被动'}`,
-    body: `${def.lv1Desc}${def.lv3Title ? `\nLV3【${def.lv3Title}】：${def.lv3Desc}` : ''}`,
+    body: def.lv1Desc,
   };
 }
 

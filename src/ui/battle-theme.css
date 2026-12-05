@@ -1,6 +1,6 @@
 /* P2-3a 亮底潮酷杂志风战斗主界面 × 绝区零控件 × 杀戮尖塔式顶栏 */
 
-.battle-stage-viewport {
+:root {
   --studio-a: #f4f5f8;
   --studio-b: #e6e9f0;
   --ink: #14161e;
@@ -12,7 +12,9 @@
   --b-green: #12c978;
   --b-purple: #9254ff;
   --num-font: 'Segoe UI', 'DIN Alternate', 'Arial Narrow', sans-serif;
+}
 
+.battle-stage-viewport {
   position: relative;
   width: 100%;
   height: 100vh;
@@ -55,6 +57,10 @@
 .battle-shell {
   position: relative;
   z-index: 1;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -193,14 +199,14 @@
   border-radius: 7px;
 }
 
-/* ===== 3. 主工作区：左列挂袋(226px) + 中右主区(1fr) ===== */
+/* ===== 3. 主工作区：左列挂袋 + 中右主区 ===== */
 .battle-workspace {
   flex: 1;
   min-height: 0;
   min-width: 0;
   display: grid;
-  grid-template-columns: 226px minmax(0, 1fr);
-  gap: 16px;
+  grid-template-columns: clamp(196px, 16vw, 224px) minmax(0, 1fr);
+  gap: clamp(10px, 1.2vw, 18px);
 }
 
 .battle-left-col {

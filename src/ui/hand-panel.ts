@@ -9,7 +9,7 @@ import {
   previewCardBackstageEviction,
 } from '../game/card-preview';
 import { canTargetMemberSlot } from '../game/enemy-traits';
-import { renderCardArtSvg } from './battle-art';
+import { clearAimLine, renderCardArtSvg, showAimLine } from './battle-art';
 import { buildCardTooltipData } from './glossary';
 import { escapeHtml, type TooltipController } from './tooltip';
 
@@ -41,12 +41,18 @@ function renderDynamicTokens(tokens: DynamicTextToken[]): string {
     .join('');
 }
 
+let activeAimCleanup: (() => void) | null = null;
+
 export function renderHandPanel(
   container: HTMLElement,
   state: BattleState,
   opts: HandRenderOptions,
   cb: HandPanelCallbacks,
 ): void {
+  activeAimCleanup?.();
+  activeAimCleanup = null;
+  clearAimLine();
+
   const n = state.hand.length;
   if (n === 0) {
     container.innerHTML = '<div class="hand-empty">本回合手牌已打空，点击右侧【▶ LIVE!】开始演奏</div>';
@@ -173,6 +179,7 @@ export function renderHandPanel(
             dropSlot = undefined;
             blockedDropSlot = !Number.isNaN(slot) ? slot : undefined;
           }
+          showAimLine(el, ev.clientX, ev.clientY, blockedDropSlot === undefined);
         } else {
           const handRect = container.getBoundingClientRect();
           overStage = ev.clientY < handRect.top + 12;
@@ -183,6 +190,7 @@ export function renderHandPanel(
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', onUp);
         if (ghost) ghost.remove();
+        clearAimLine();
         el.classList.remove('is-dragging-source');
         clearHighlights();
         cb.tooltip.setSuppressed(false);
@@ -225,4 +233,19 @@ export function renderHandPanel(
       window.addEventListener('pointerup', onUp);
     });
   });
+
+  if (opts.selectedCardUid && state.phase === 'setup' && !state.pendingChoice) {
+    const selCard = state.hand.find((c) => c.uid === opts.selectedCardUid);
+    const selEl = selCard ? container.querySelector<HTMLElement>(`[data-card-uid="${CSS.escape(selCard.uid)}"]`) : null;
+    if (selCard && selEl && getCardDisplayInfo(state, selCard).needsMemberTarget) {
+      const onAimMove = (ev: PointerEvent) => {
+        const under = document.elementFromPoint(ev.clientX, ev.clientY)?.closest<HTMLElement>('.album-card');
+        const slot = under ? Number(under.dataset.slot) : NaN;
+        const valid = Number.isNaN(slot) || canTargetMemberSlot(state.enemy, selCard, slot);
+        showAimLine(selEl, ev.clientX, ev.clientY, valid);
+      };
+      window.addEventListener('pointermove', onAimMove);
+      activeAimCleanup = () => window.removeEventListener('pointermove', onAimMove);
+    }
+  }
 }

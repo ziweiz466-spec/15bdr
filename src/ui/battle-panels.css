@@ -3,7 +3,7 @@
 /* ===== 4. 顶部遇敌行：透底拉长进度条 + 悬挂算分板 + 靠右敌方框 ===== */
 .top-encounter-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 254px;
+  grid-template-columns: minmax(0, 1fr) clamp(220px, 18vw, 254px);
   align-items: start;
   gap: 10px;
   flex: 0 0 auto;
@@ -154,7 +154,7 @@
 /* ===== 5. 下半部中央舞台 + 右下 LIVE & 牌堆 ===== */
 .lower-stage-row {
   flex: 1; min-height: 0;
-  display: grid; grid-template-columns: minmax(0, 1fr) 244px;
+  display: grid; grid-template-columns: minmax(0, 1fr) clamp(206px, 17vw, 240px);
   gap: 8px; align-items: stretch;
 }
 .center-stage-col {
@@ -216,4 +216,8 @@
 .sm-select {
   max-width: 190px; padding: 4px 8px; border: 2px solid #000; border-radius: 7px;
   background: #fff; color: var(--ink); font-size: 12px; font-weight: 700;
+}
+.battle-aim-svg {
+  position: fixed; inset: 0; width: 100vw; height: 100vh;
+  pointer-events: none; z-index: 8900;
 }

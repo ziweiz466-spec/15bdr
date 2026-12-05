@@ -61,6 +61,7 @@ export function buildBattleShellHtml(): string {
           </div>
         </div>
       </div>
+      <svg class="battle-aim-svg" id="battle-aim-svg" aria-hidden="true"></svg>
       <div class="modal-overlay hidden" id="modal-overlay"></div>
       <div class="toast-banner hidden" id="toast-banner"></div>
     </div>
