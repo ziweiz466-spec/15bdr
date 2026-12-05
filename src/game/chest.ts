@@ -3,9 +3,10 @@
  * - 进入宝箱房间时按多种子流 `chest` 确定性生成 1 件未持有遗物（+20 赞助金币；池空时保底 +60 金币）
  * - 开箱 / 领取均幂等并写入房间级自动存档，支持刷新 SL 无损恢复
  */
-import { ACT1_RELICS } from '../content/catalog';
+import { ACT1_RELICS, RELIC_BY_ID } from '../content/catalog';
 import type { RelicDef } from '../content/types';
 import { rollRelicFromPool } from './relics';
+import { recordHistoryNote, syncHistorySnapshot } from './run-history';
 import type { RunController } from './run-state';
 import type { ChestPayload, RunState } from './run-types';
 
@@ -88,6 +89,10 @@ export function claimSponsorChest(
   chest.claimed = true;
   if (chest.relicId) {
     run.addRelic(chest.relicId);
+    const relicName = RELIC_BY_ID.get(chest.relicId)?.name ?? chest.relicId;
+    recordHistoryNote(run.state, `开启赞助宝箱：获得遗物【${relicName}】`, chest.nodeKind);
+  } else {
+    recordHistoryNote(run.state, `开启赞助宝箱：遗物池空保底 +${chest.bonusGold} 金币`, chest.nodeKind);
   }
   if (chest.bonusGold > 0) {
     run.addGold(chest.bonusGold);
@@ -101,13 +106,18 @@ export function leaveChestRoom(run: RunController): void {
   const chest = ensureChestRoom(run);
   run.transitionTo('map', {
     room: null,
-    mutate: () => {
+    mutate: (state) => {
       if (chest && !chest.claimed) {
         chest.opened = true;
         chest.claimed = true;
-        if (chest.relicId) run.addRelic(chest.relicId);
+        if (chest.relicId) {
+          run.addRelic(chest.relicId);
+          const relicName = RELIC_BY_ID.get(chest.relicId)?.name ?? chest.relicId;
+          recordHistoryNote(state, `开启赞助宝箱：获得遗物【${relicName}】`, chest.nodeKind);
+        }
         if (chest.bonusGold > 0) run.addGold(chest.bonusGold);
       }
+      syncHistorySnapshot(state);
     },
   });
 }

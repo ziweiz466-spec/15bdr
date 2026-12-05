@@ -4,13 +4,23 @@
  * - 战后【2 + 1】三选一卡池隔离：左 2 永远通用池，右 1 仅 LV2+ 角色专属池（无 LV2+ 或专属池为空时优雅降级为通用池）
  * - 所有领取与选卡操作均幂等并触发房间级自动存档，支持刷新 SL 无损恢复
  */
-import { ENEMY_BY_ID, PHASE1_CARDS } from '../content/catalog';
-import type { CardDef, CardRarity } from '../content/types';
+import { CARD_BY_ID, ENEMY_BY_ID, PHASE1_CARDS } from '../content/catalog';
+import type { CardDef } from '../content/types';
 import type { SeededRngStream } from '../core/rng';
+import { resolveRunBattleEnemy } from './battle-scaling';
 import { isEliteKind } from './map-config';
 import { getRelicPostBattleGoldBonus, getRelicRemainingTurnGoldBonus, rollBattleRewardRelic } from './relics';
+import {
+  getGeneralRewardPool,
+  getUnlockedExclusivePool,
+  pickWeightedUniqueCard,
+  type RewardRarity,
+} from './reward-pool';
+import { recordHistoryBattleOutcome, recordHistoryNote, syncHistorySnapshot } from './run-history';
 import type { RunController } from './run-state';
-import type { BattleRewardPayload, RewardCardOption, RunMemberState, RunNodeKind, RunState } from './run-types';
+import type { BattleRewardPayload, RewardCardOption, RunNodeKind, RunState } from './run-types';
+
+export { getGeneralRewardPool, getUnlockedExclusivePool };
 
 export const GOLD_PER_REMAINING_TURN = 15;
 export const DEFAULT_BATTLE_MAX_TURNS = 6;
@@ -22,8 +32,6 @@ const BASE_GOLD_BY_NODE: Readonly<Partial<Record<RunNodeKind, number>>> = {
   elite_headliner: 60,
   boss: 80,
 };
-
-type RewardRarity = 'common' | 'uncommon' | 'rare';
 
 const RARITY_WEIGHTS: Readonly<Record<'normal' | 'elite' | 'boss', Record<RewardRarity, number>>> = {
   normal: { common: 65, uncommon: 28, rare: 7 },
@@ -53,84 +61,6 @@ export function getRehearsalRewardForNode(nodeKind: RunNodeKind): number {
   if (nodeKind === 'boss') return 2;
   if (isEliteKind(nodeKind)) return 1;
   return 0;
-}
-
-function isRewardRarity(rarity: CardRarity): rarity is RewardRarity {
-  return rarity === 'common' || rarity === 'uncommon' || rarity === 'rare';
-}
-
-/** 通用战后掉落池（永不被角色专属卡污染） */
-export function getGeneralRewardPool(cards: readonly CardDef[] = PHASE1_CARDS): CardDef[] {
-  return cards.filter((card) => !card.ownerMemberId && isRewardRarity(card.rarity));
-}
-
-/** 根据队伍当前 LV2+ 成员筛选已解锁的角色专属掉落池 */
-export function getUnlockedExclusivePool(
-  members: readonly RunMemberState[],
-  cards: readonly CardDef[] = PHASE1_CARDS,
-): { hasLv2Member: boolean; pool: CardDef[] } {
-  const levelByMember = new Map<string, number>();
-  let hasLv2Member = false;
-  for (const member of members) {
-    if (member.level >= 2) {
-      hasLv2Member = true;
-      levelByMember.set(member.defId, member.level);
-    }
-  }
-  if (!hasLv2Member) {
-    return { hasLv2Member: false, pool: [] };
-  }
-
-  const pool = cards.filter((card) => {
-    if (!card.ownerMemberId || !isRewardRarity(card.rarity)) return false;
-    const memberLevel = levelByMember.get(card.ownerMemberId);
-    if (!memberLevel) return false;
-    const requiredLevel = card.unlockLevel ?? (card.rarity === 'rare' ? 3 : 2);
-    return memberLevel >= requiredLevel;
-  });
-
-  return { hasLv2Member: true, pool };
-}
-
-function pickWeightedUniqueCard(
-  pool: readonly CardDef[],
-  usedIds: ReadonlySet<string>,
-  weights: Readonly<Record<RewardRarity, number>>,
-  rng: SeededRngStream,
-): CardDef | null {
-  const available = pool.filter((card) => !usedIds.has(card.id));
-  if (available.length === 0) return null;
-
-  const buckets: Record<RewardRarity, CardDef[]> = {
-    common: [],
-    uncommon: [],
-    rare: [],
-  };
-  for (const card of available) {
-    if (isRewardRarity(card.rarity)) {
-      buckets[card.rarity].push(card);
-    }
-  }
-
-  const activeRarities = (['common', 'uncommon', 'rare'] as const).filter(
-    (rarity) => buckets[rarity].length > 0 && weights[rarity] > 0,
-  );
-  if (activeRarities.length === 0) {
-    return rng.pick(available);
-  }
-
-  const totalWeight = activeRarities.reduce((sum, r) => sum + weights[r], 0);
-  let roll = rng.next() * totalWeight;
-  let chosenRarity: RewardRarity = activeRarities[activeRarities.length - 1]!;
-  for (const rarity of activeRarities) {
-    roll -= weights[rarity];
-    if (roll <= 0) {
-      chosenRarity = rarity;
-      break;
-    }
-  }
-
-  return rng.pick(buckets[chosenRarity]);
 }
 
 /** 确定性生成战后奖励载荷（金币 + 排练点 + 精英/Boss遗物 + 左 2 通用 + 右 1 LV2+ 专属三选一） */
@@ -228,12 +158,14 @@ export function enterBattleReward(
   cardPool: readonly CardDef[] = PHASE1_CARDS,
 ): BattleRewardPayload {
   const prevRoom = run.state.currentRoom;
+  const enemyResolved = resolveRunBattleEnemy(run.state);
   const reward = generateBattleReward(run.state, input, run.rng.stream('reward'), cardPool);
 
   run.transitionTo('reward', {
     room: {
       nodeId: prevRoom?.nodeId,
       nodeKind: reward.nodeKind,
+      fromQuestionMark: prevRoom?.fromQuestionMark,
       enemyId: reward.enemyId,
       rewardGold: reward.totalGold,
       rewardCardIds: reward.cardOptions.map((opt) => opt.cardId),
@@ -245,9 +177,21 @@ export function enterBattleReward(
       if (isEliteKind(reward.nodeKind)) state.stats.elitesWon += 1;
       if (reward.nodeKind === 'boss') state.stats.bossesWon += 1;
       state.stats.turnsUsed += reward.turnsUsed;
-      if (typeof input.scoreEarned === 'number' && input.scoreEarned > 0) {
-        state.stats.totalScore += Math.floor(input.scoreEarned);
-      }
+      const earned = typeof input.scoreEarned === 'number' && input.scoreEarned > 0 ? Math.floor(input.scoreEarned) : 0;
+      if (earned > 0) state.stats.totalScore += earned;
+      recordHistoryBattleOutcome(
+        state,
+        {
+          enemyId: reward.enemyId,
+          enemyName: reward.enemyName,
+          targetScore: enemyResolved.targetScore,
+          scoreEarned: earned,
+          turnsUsed: reward.turnsUsed,
+          maxTurns: reward.maxTurns,
+          outcome: 'victory',
+        },
+        reward.nodeKind,
+      );
     },
   });
 
@@ -276,7 +220,7 @@ export function claimRewardRehearsal(run: RunController): { ok: boolean; amount:
     return { ok: false, amount: 0 };
   }
   reward.rehearsalClaimed = true;
-  run.state.rehearsalPoints += reward.rehearsalPoints;
+  run.addRehearsalPoints(reward.rehearsalPoints);
   run.saveCheckpoint('CLAIM_REWARD_REHEARSAL');
   return { ok: true, amount: reward.rehearsalPoints };
 }
@@ -294,14 +238,16 @@ function finishCardChoice(run: RunController, reward: BattleRewardPayload, picke
   if (pickedCardId) {
     run.addCardToDeck(pickedCardId, { origin: 'reward', acquiredFloor: run.state.floor });
     reward.pickedCardId = pickedCardId;
+    const name = CARD_BY_ID.get(pickedCardId)?.name ?? pickedCardId;
+    recordHistoryNote(run.state, `战后选卡【${name}】`, reward.nodeKind);
   } else {
     reward.skippedCard = true;
+    recordHistoryNote(run.state, '跳过战后三选一', reward.nodeKind);
   }
   if (run.state.currentRoom) run.state.currentRoom.rewardClaimedCard = true;
   run.saveCheckpoint(pickedCardId ? 'PICK_REWARD_CARD' : 'SKIP_REWARD_CARD');
 }
 
-/** 从战后三选一中选 1 张牌加入主牌组（幂等，自动落盘存档） */
 export function pickRewardCard(run: RunController, cardId: string): { ok: boolean; reason?: string } {
   const reward = getActiveReward(run.state);
   if (!reward) return { ok: false, reason: '当前不在战后奖励阶段' };
@@ -311,7 +257,6 @@ export function pickRewardCard(run: RunController, cardId: string): { ok: boolea
   return { ok: true };
 }
 
-/** 跳过战后选卡（不加入任何卡牌，自动落盘存档） */
 export function skipRewardCard(run: RunController): { ok: boolean; reason?: string } {
   const reward = getActiveReward(run.state);
   if (!reward) return { ok: false, reason: '当前不在战后奖励阶段' };
@@ -320,7 +265,6 @@ export function skipRewardCard(run: RunController): { ok: boolean; reason?: stri
   return { ok: true };
 }
 
-/** 离开奖励房间：自动补领尚未领取的金币/排练点，随后返回路线图（Boss 胜利则进入战绩结算） */
 export function leaveRewardRoom(run: RunController): 'map' | 'summary' {
   const reward = getActiveReward(run.state);
   const nextPhase: 'map' | 'summary' = reward?.isBossVictory ? 'summary' : 'map';
@@ -335,12 +279,13 @@ export function leaveRewardRoom(run: RunController): 'map' | 'summary' {
       }
       if (!reward.rehearsalClaimed && reward.rehearsalPoints > 0) {
         reward.rehearsalClaimed = true;
-        state.rehearsalPoints += reward.rehearsalPoints;
+        run.addRehearsalPoints(reward.rehearsalPoints);
       }
       if (reward.relicId && !reward.relicClaimed) {
         reward.relicClaimed = true;
         run.addRelic(reward.relicId);
       }
+      syncHistorySnapshot(state);
     },
   });
 

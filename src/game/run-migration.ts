@@ -2,9 +2,17 @@
  * 局内卡牌实例生成与 RunState v1 → v2（deckCardIds → RunCardInstance[]）无损存档迁移
  * 纯逻辑层：严禁依赖 DOM / 浏览器 API。
  */
+import { MEMBER_BY_ID, PHASE1_MEMBERS, STARTER_DECK_IDS } from '../content/catalog';
+import { MultiStreamRng } from '../core/rng';
+import { loadRoomSnapshot, type StorageAdapter } from '../core/save';
+import { normalizeHistoryList } from './run-history';
 import {
+  type CreateRunOptions,
+  type EventPityState,
   type RunCardInstance,
   type RunCardOrigin,
+  type RunMemberState,
+  type RunSaveSummary,
   type RunState,
   VALID_RUN_PHASES,
 } from './run-types';
@@ -96,6 +104,7 @@ export function migrateAndValidateRunState(candidate: unknown): RunState | null 
       shopRemoveCount: typeof raw.shopRemoveCount === 'number' ? raw.shopRemoveCount : 0,
       deck,
       nextCardUidSeq,
+      history: normalizeHistoryList(raw.history),
     };
   }
 
@@ -115,10 +124,99 @@ export function migrateAndValidateRunState(candidate: unknown): RunState | null 
   delete clone.deckCardIds;
 
   return {
-    ...(clone as unknown as Omit<RunState, 'schemaVersion' | 'deck' | 'nextCardUidSeq'>),
+    ...(clone as unknown as Omit<RunState, 'schemaVersion' | 'deck' | 'nextCardUidSeq' | 'history'>),
     schemaVersion: 2,
     shopRemoveCount: typeof raw.shopRemoveCount === 'number' ? raw.shopRemoveCount : 0,
     deck: migratedDeck,
     nextCardUidSeq: migratedDeck.length + 1,
+    history: normalizeHistoryList(raw.history),
+  };
+}
+
+export function createDefaultEventPity(): EventPityState {
+  return {
+    eventWeight: 85,
+    battleWeight: 10,
+    shopWeight: 3,
+    chestWeight: 2,
+    lastWasShop: false,
+  };
+}
+
+/** 创建一局全新的 RunState（默认 MyGO!!!!! 5 人 LV0 + 通用 9 张初始卡组 + 开局 1 排练点） */
+export function createInitialRunState(options: CreateRunOptions): RunState {
+  const seed = options.seed.trim() || 'MYGO-ACT1';
+  const rng = new MultiStreamRng(seed);
+  const ids =
+    options.memberIds && options.memberIds.length === 5
+      ? options.memberIds
+      : PHASE1_MEMBERS.map((m) => m.id);
+
+  const members: RunMemberState[] = ids.map((defId, slotIndex) => {
+    if (!MEMBER_BY_ID.has(defId)) throw new Error(`Unknown member id: ${defId}`);
+    return { defId, level: 0, slotIndex };
+  });
+
+  const now = options.createdAt ?? new Date().toISOString();
+  const uidState = { nextCardUidSeq: 1 };
+  const deck: RunCardInstance[] = STARTER_DECK_IDS.map((defId) =>
+    allocateRunCardInstance(uidState, defId, { origin: 'starter', acquiredFloor: 0 }),
+  );
+  return {
+    schemaVersion: 2,
+    runId: `run_${seed}_${now.replace(/[^0-9]/g, '').slice(0, 14) || '0'}`,
+    seed,
+    devMode: Boolean(options.devMode),
+    phase: 'depart',
+    act: 1,
+    floor: 0,
+    gold: 0,
+    rehearsalPoints: 1,
+    shopRemoveCount: 0,
+    members,
+    deck,
+    nextCardUidSeq: uidState.nextCardUidSeq,
+    relicIds: [],
+    map: null,
+    eventPity: createDefaultEventPity(),
+    currentRoom: null,
+    stats: {
+      battlesWon: 0,
+      elitesWon: 0,
+      bossesWon: 0,
+      cardsAdded: 0,
+      cardsRemoved: 0,
+      goldEarned: 0,
+      totalScore: 0,
+      turnsUsed: 0,
+    },
+    history: [],
+    rngSnapshot: rng.snapshot(),
+    updatedAt: now,
+  };
+}
+
+/** 运行时防御性校验（自动兼容 v1 迁移） */
+export function isValidRunState(candidate: unknown): candidate is RunState {
+  return migrateAndValidateRunState(candidate) !== null;
+}
+
+/** 从存储读取可继续的对局摘要（若无存档、已损坏或已进入 summary 终态则返回 null） */
+export function inspectSavedRun(storage: StorageAdapter): RunSaveSummary | null {
+  const loaded = loadRoomSnapshot<unknown>(storage);
+  const migrated = loaded.data ? migrateAndValidateRunState(loaded.data) : null;
+  if (!migrated || migrated.phase === 'summary') return null;
+  return {
+    runId: migrated.runId,
+    seed: migrated.seed,
+    act: migrated.act,
+    floor: migrated.floor,
+    phase: migrated.phase,
+    gold: migrated.gold,
+    rehearsalPoints: migrated.rehearsalPoints,
+    deckSize: migrated.deck.length,
+    relicCount: migrated.relicIds.length,
+    updatedAt: migrated.updatedAt,
+    recoveredFromBackup: loaded.recoveredFromBackup,
   };
 }

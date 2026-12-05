@@ -1,0 +1,202 @@
+/**
+ * 第一幕（Act 1）AI 模拟宏观策略模块（路线选择 / 卡牌评分 / 排练室 / 乐器行 / 事件决策）
+ * 纯逻辑模块，严禁依赖 DOM 或 Math.random()。
+ */
+import { CARD_BY_ID, EVENT_BY_ID } from '../content/catalog';
+import { canPickEventChoice, chooseEventOption, ensureEventRoom, leaveEventRoom, removeCardAtEvent } from './event';
+import {
+  allocateRehearsalUpgrade,
+  claimRehearsalPoints,
+  ensureRehearsalRoom,
+  leaveRehearsalRoom,
+  pickLv2ExclusiveCard,
+  removeCardAtRehearsal,
+  skipLv2ExclusiveCard,
+} from './rehearsal';
+import type { RunController } from './run-state';
+import type { RunMapNode, RunNodeKind } from './run-types';
+import { buyShopCard, buyShopRelic, ensureShopRoom, getShopRemovePrice, leaveShopRoom, removeCardAtShop } from './shop';
+
+export type SimPlayerProfile = 'casual' | 'balanced' | 'greedy_elite';
+
+const CARD_TIER_SCORE: Readonly<Record<string, number>> = {
+  yellow_encore_return: 96,
+  yellow_max_lights: 92,
+  yellow_big_amp: 90,
+  yellow_full_mic: 78,
+  yellow_crowd_call: 72,
+  yellow_deep_breath: 50,
+  red_overdrive_scream: 88,
+  red_headbang: 86,
+  red_full_momentum: 82,
+  red_brute_force: 76,
+  red_side_sneak: 70,
+  red_mic_grab: 66,
+  red_nonsense_lit: 64,
+  blue_pay_to_win: 90,
+  blue_empty_promise: 82,
+  blue_slacking: 78,
+  blue_unplug: 74,
+  blue_tank_pressure: 68,
+  blue_backdoor: 55,
+  blue_clear_field: 48,
+  starter_full_play: 20,
+  starter_backstage_prep: 55,
+  starter_backstage_light: 52,
+  starter_full_strike: 74,
+};
+
+export function evaluateCardForDeck(cardId: string, deckSize: number): number {
+  const def = CARD_BY_ID.get(cardId);
+  if (!def) return 0;
+  let score = CARD_TIER_SCORE[cardId] ?? (def.rarity === 'rare' ? 92 : def.rarity === 'uncommon' ? 84 : 74);
+  if (def.ownerMemberId) score += 10;
+  if (deckSize >= 17) score -= (deckSize - 16) * 10;
+  return score;
+}
+
+export function findWeakestDeckIndex(deckIds: readonly string[]): number {
+  let worstIdx = 0;
+  let worstScore = Infinity;
+  for (let i = 0; i < deckIds.length; i += 1) {
+    const s = CARD_TIER_SCORE[deckIds[i]!] ?? 60;
+    if (s < worstScore) {
+      worstScore = s;
+      worstIdx = i;
+    }
+  }
+  return worstIdx;
+}
+
+export function chooseNextMapNode(
+  nodes: readonly RunMapNode[],
+  selectableIds: readonly string[],
+  profile: SimPlayerProfile,
+): string {
+  const weights: Record<SimPlayerProfile, Record<RunNodeKind, number>> = {
+    casual: {
+      battle_easy: 70, battle_hard: 40, elite: 10, elite_headliner: 5, boss: 100,
+      rehearsal: 90, shop: 80, event: 75, chest: 95,
+    },
+    balanced: {
+      battle_easy: 65, battle_hard: 55, elite: 72, elite_headliner: 58, boss: 100,
+      rehearsal: 92, shop: 76, event: 70, chest: 95,
+    },
+    greedy_elite: {
+      battle_easy: 55, battle_hard: 62, elite: 96, elite_headliner: 90, boss: 100,
+      rehearsal: 88, shop: 74, event: 65, chest: 95,
+    },
+  };
+  let bestId = selectableIds[0]!;
+  let bestWeight = -1;
+  for (const id of selectableIds) {
+    const n = nodes.find((x) => x.id === id);
+    const w = n ? weights[profile][n.kind] : 0;
+    if (w > bestWeight) {
+      bestWeight = w;
+      bestId = id;
+    }
+  }
+  return bestId;
+}
+
+function getUpgradePriority(runIndex: number): string[] {
+  const presets = [
+    ['member_rana', 'member_anon', 'member_taki', 'member_tomori', 'member_soyo'],
+    ['member_tomori', 'member_soyo', 'member_anon', 'member_taki', 'member_rana'],
+    ['member_anon', 'member_rana', 'member_taki', 'member_tomori', 'member_soyo'],
+    ['member_taki', 'member_rana', 'member_anon', 'member_soyo', 'member_tomori'],
+  ];
+  return presets[runIndex % presets.length]!;
+}
+
+export function handleSimRehearsal(run: RunController, runIndex: number, profile: SimPlayerProfile): void {
+  ensureRehearsalRoom(run);
+  const s = run.state;
+  const totalLv = s.members.reduce((sum, m) => sum + m.level, 0);
+  if (s.deck.length >= 16 && totalLv >= 5 && profile !== 'casual') {
+    removeCardAtRehearsal(run, findWeakestDeckIndex(run.getDeckCardIds()));
+  } else {
+    claimRehearsalPoints(run);
+  }
+
+  const order = getUpgradePriority(runIndex);
+  const tryUpgrade = (memberId: string): boolean => {
+    const up = allocateRehearsalUpgrade(run, memberId);
+    if (!up.ok) return false;
+    const lv2 = s.currentRoom?.rehearsal?.pendingLv2Choice;
+    if (lv2 && lv2.candidateCardIds.length > 0) {
+      let bestCard = lv2.candidateCardIds[0]!;
+      let bestVal = -Infinity;
+      for (const cid of lv2.candidateCardIds) {
+        const val = evaluateCardForDeck(cid, s.deck.length);
+        if (val > bestVal) { bestVal = val; bestCard = cid; }
+      }
+      if (bestVal >= 40) pickLv2ExclusiveCard(run, bestCard);
+      else skipLv2ExclusiveCard(run);
+    }
+    return true;
+  };
+
+  for (const mid of order.slice(0, 3)) {
+    const m = s.members.find((x) => x.defId === mid);
+    if (m && m.level === 0) tryUpgrade(mid);
+  }
+  const carry = order[0]!;
+  while (s.rehearsalPoints > 0) {
+    const carryState = s.members.find((x) => x.defId === carry);
+    if (carryState && carryState.level < 3 && tryUpgrade(carry)) continue;
+    const second = order[1]!;
+    const secondState = s.members.find((x) => x.defId === second);
+    if (secondState && secondState.level < 2 && tryUpgrade(second)) continue;
+    let upgradedAny = false;
+    for (const mid of order) {
+      if (tryUpgrade(mid)) { upgradedAny = true; break; }
+    }
+    if (!upgradedAny) break;
+  }
+  leaveRehearsalRoom(run);
+}
+
+export function handleSimShop(run: RunController, profile: SimPlayerProfile): void {
+  const shop = ensureShopRoom(run);
+  if (!shop) { leaveShopRoom(run); return; }
+  const s = run.state;
+  if (profile !== 'casual') {
+    for (const rel of shop.relics) {
+      if (!rel.sold && rel.price <= s.gold) buyShopRelic(run, rel.offerId);
+    }
+    const rmPrice = getShopRemovePrice(s.shopRemoveCount);
+    if (!shop.removeUsed && s.gold >= rmPrice + 40 && s.deck.length >= 12) {
+      removeCardAtShop(run, findWeakestDeckIndex(run.getDeckCardIds()));
+    }
+  }
+  const sortedCards = [...shop.cards].sort(
+    (a, b) => evaluateCardForDeck(b.cardId, s.deck.length) - evaluateCardForDeck(a.cardId, s.deck.length),
+  );
+  for (const offer of sortedCards) {
+    if (!offer.sold && offer.price <= s.gold && evaluateCardForDeck(offer.cardId, s.deck.length) >= 72) {
+      buyShopCard(run, offer.offerId);
+    }
+  }
+  leaveShopRoom(run);
+}
+
+export function handleSimEvent(run: RunController, profile: SimPlayerProfile): void {
+  const ev = ensureEventRoom(run);
+  if (!ev) { leaveEventRoom(run); return; }
+  const def = EVENT_BY_ID.get(ev.eventId);
+  if (!def) { leaveEventRoom(run); return; }
+  const legal = def.choices.filter((c) => canPickEventChoice(run.state, c).ok);
+  const chosen =
+    profile === 'casual'
+      ? legal[legal.length - 1] ?? def.choices[0]!
+      : legal.find((c) => c.effects.some((e) => e.type === 'add_random_relic' || e.type === 'gain_rehearsal_points')) ??
+        legal[0] ??
+        def.choices[0]!;
+  chooseEventOption(run, chosen.id);
+  while ((run.state.currentRoom?.event?.pendingRemoveCount ?? 0) > 0 && run.state.deck.length > 1) {
+    removeCardAtEvent(run, findWeakestDeckIndex(run.getDeckCardIds()));
+  }
+  leaveEventRoom(run);
+}

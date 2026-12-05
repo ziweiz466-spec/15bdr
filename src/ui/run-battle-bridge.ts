@@ -3,8 +3,9 @@
  * 将全局 RunState（站位/LV/卡组/遗物/当前节点敌人）注入 BattleApp，
  * 并在战斗胜负结算后推进至战后奖励（reward）或局末战绩结算（summary）。
  */
-import { CARD_BY_ID, ENEMY_BY_ID, MEMBER_BY_ID, PHASE1_ENEMIES } from '../content/catalog';
+import { CARD_BY_ID, MEMBER_BY_ID } from '../content/catalog';
 import type { CardDef, EnemyDef, MemberDef } from '../content/types';
+import { resolveRunBattleEnemy } from '../game/battle-scaling';
 import { enterBattleReward } from '../game/reward';
 import type { RunController } from '../game/run-state';
 import type { RunCardInstance } from '../game/run-types';
@@ -27,29 +28,6 @@ export interface BattleRunConfig {
   onReturnTitle?: () => void;
 }
 
-function resolveRunBattleEnemy(run: RunController): EnemyDef {
-  const room = run.state.currentRoom;
-  const kind = room?.nodeKind ?? 'battle_easy';
-  const base =
-    (room?.enemyId && ENEMY_BY_ID.get(room.enemyId)) ||
-    PHASE1_ENEMIES.find(
-      (e) => e.tier === (kind === 'boss' ? 'boss' : kind === 'elite' || kind === 'elite_headliner' ? 'elite' : 'normal'),
-    ) ||
-    PHASE1_ENEMIES[0]!;
-
-  // V4.5 第一幕按层级与节点类型缩放目标分基线
-  const floor = run.state.floor;
-  let targetScore = base.targetScore;
-  if (run.state.act === 1) {
-    if (kind === 'battle_easy') targetScore = floor <= 1 ? 280 : floor === 2 ? 380 : 430;
-    else if (kind === 'battle_hard') targetScore = floor <= 5 ? 600 : floor <= 7 ? 680 : 760;
-    else if (kind === 'elite') targetScore = 750;
-    else if (kind === 'elite_headliner') targetScore = 850;
-    else if (kind === 'boss') targetScore = 1350;
-  }
-  return targetScore === base.targetScore ? base : { ...base, targetScore };
-}
-
 export function mountRunBattleRoom(
   mount: HTMLElement,
   run: RunController,
@@ -62,7 +40,7 @@ export function mountRunBattleRoom(
   },
 ): void {
   const s = run.state;
-  const enemy = resolveRunBattleEnemy(run);
+  const enemy = resolveRunBattleEnemy(s);
   const sortedMembers = [...s.members].sort((a, b) => a.slotIndex - b.slotIndex);
   const members: MemberDef[] = sortedMembers
     .map((m) => MEMBER_BY_ID.get(m.defId))

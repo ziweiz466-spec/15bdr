@@ -3,6 +3,7 @@
  * 纯逻辑层：严禁引入任何 DOM / 浏览器 API，所有字段均须可 JSON 序列化以支持房间级自动存档与 SL。
  */
 import type { RngSnapshot } from '../core/rng';
+import type { RunHistoryEntry } from './run-history';
 
 /** 全局局内阶段（不含仅存在于 UI 外壳的 title 主界面） */
 export type RunPhase =
@@ -233,6 +234,8 @@ export interface RunState {
   eventPity: EventPityState;
   currentRoom: RunRoomPayload | null;
   stats: RunStats;
+  /** 逐层巡演历程日志（支持 SL 同步与局末完整复盘） */
+  history: RunHistoryEntry[];
   /** 房间入口时的多流随机状态快照（SL 严格回到该快照） */
   rngSnapshot: RngSnapshot;
   updatedAt: string;

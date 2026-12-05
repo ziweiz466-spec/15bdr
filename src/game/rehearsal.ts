@@ -4,8 +4,9 @@
  * - 排练点分配：LV0→1（1 点，解锁被动与角色初始卡）、LV1→2（2 点，解锁 LV2 专属池并触发 4 抽 3 三选一）、LV2→3（3 点，质变被动与 LV3 稀有专属池）
  * - 全部操作幂等并触发房间级自动存档，支持刷新 SL 无损恢复
  */
-import { MEMBER_BY_ID, MEMBER_STARTER_CARD_COPIES, PHASE1_CARDS } from '../content/catalog';
+import { CARD_BY_ID, MEMBER_BY_ID, MEMBER_STARTER_CARD_COPIES, PHASE1_CARDS } from '../content/catalog';
 import type { CardDef } from '../content/types';
+import { recordHistoryCardAdded, recordHistoryNote, syncHistorySnapshot } from './run-history';
 import { allocateRunCardInstance } from './run-migration';
 import { MEMBER_UPGRADE_COSTS, type RunController } from './run-state';
 import type { RehearsalLv2Choice, RehearsalPayload, RunState } from './run-types';
@@ -60,7 +61,8 @@ export function claimRehearsalPoints(run: RunController): { ok: boolean; reason?
 
   room.primaryAction = 'gain_points';
   room.pointsGained = REHEARSAL_GAIN_POINTS;
-  run.state.rehearsalPoints += REHEARSAL_GAIN_POINTS;
+  run.addRehearsalPoints(REHEARSAL_GAIN_POINTS);
+  recordHistoryNote(run.state, `主休整：专注排练 +${REHEARSAL_GAIN_POINTS} 排练点`, room.nodeKind);
   run.saveCheckpoint('REHEARSAL_GAIN_POINTS');
   return { ok: true, points: REHEARSAL_GAIN_POINTS };
 }
@@ -86,6 +88,8 @@ export function removeCardAtRehearsal(
 
   room.primaryAction = 'remove_card';
   room.removedCardId = removed.defId;
+  const cardName = CARD_BY_ID.get(removed.defId)?.name ?? removed.defId;
+  recordHistoryNote(run.state, `主休整：免费移除【${cardName}】`, room.nodeKind);
   run.saveCheckpoint('REHEARSAL_REMOVE_CARD');
   return { ok: true, removedCardId: removed.defId };
 }
@@ -127,6 +131,11 @@ export function allocateRehearsalUpgrade(
   const def = MEMBER_BY_ID.get(memberDefId);
   const addedStarterCardId = res.newLevel === 1 ? def?.starterCardId : undefined;
   const addedStarterCardCount = res.newLevel === 1 && addedStarterCardId ? MEMBER_STARTER_CARD_COPIES : undefined;
+  recordHistoryNote(
+    run.state,
+    `排练升级：${def?.name ?? memberDefId} 升至 LV${res.newLevel}（-${costSpent} 排练点）`,
+    room?.nodeKind ?? 'rehearsal',
+  );
 
   let lv2Choice: RehearsalLv2Choice | null = null;
   if (res.newLevel === 2) {
@@ -184,9 +193,12 @@ export function pickLv2ExclusiveCard(
       }),
     );
     run.state.stats.cardsAdded += 1;
+    if (run.state.floor > 0) recordHistoryCardAdded(run.state, cardId, room.nodeKind);
   } else {
     run.addCardToDeck(cardId, { origin: 'rehearsal_lv2', acquiredFloor: run.state.floor });
   }
+  const pickedName = cardPool?.find((c) => c.id === cardId)?.name ?? CARD_BY_ID.get(cardId)?.name ?? cardId;
+  recordHistoryNote(run.state, `LV2 专属三选一：选取【${pickedName}】`, room.nodeKind);
   room.pendingLv2Choice = null;
   run.saveCheckpoint('REHEARSAL_PICK_LV2_CARD');
   return { ok: true };
@@ -199,6 +211,7 @@ export function skipLv2ExclusiveCard(run: RunController): { ok: boolean; reason?
     return { ok: false, reason: '当前没有待处理的 LV2 专属三选一' };
   }
 
+  recordHistoryNote(run.state, 'LV2 专属三选一：跳过', room.nodeKind);
   room.pendingLv2Choice = null;
   run.saveCheckpoint('REHEARSAL_SKIP_LV2_CARD');
   return { ok: true };
@@ -210,5 +223,5 @@ export function leaveRehearsalRoom(run: RunController): void {
   if (room) {
     room.pendingLv2Choice = null;
   }
-  run.transitionTo('map', { room: null });
+  run.transitionTo('map', { room: null, mutate: (state) => syncHistorySnapshot(state) });
 }

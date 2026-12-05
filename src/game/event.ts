@@ -10,6 +10,7 @@ import type { SeededRngStream } from '../core/rng';
 import { nodeKindToRunPhase, resolveNodeEnemyId } from './map-config';
 import { rollRelicFromPool } from './relics';
 import { getGeneralRewardPool } from './reward';
+import { recordHistoryEventChoice, recordHistoryNote, syncHistorySnapshot } from './run-history';
 import type { RunController } from './run-state';
 import type { EventPayload, EventPityState, RunMapState, RunNodeKind, RunPhase, RunState } from './run-types';
 
@@ -198,7 +199,7 @@ export function chooseEventOption(
         break;
       }
       case 'gain_rehearsal_points': {
-        run.state.rehearsalPoints += eff.amount;
+        run.addRehearsalPoints(eff.amount);
         payload.rehearsalPointsDelta += eff.amount;
         payload.resultLines.push(`获得 +${eff.amount} 排练点`);
         break;
@@ -248,6 +249,15 @@ export function chooseEventOption(
 
   payload.chosenId = choice.id;
   payload.resolved = payload.pendingRemoveCount === 0;
+  recordHistoryEventChoice(run.state, {
+    eventId: def.id,
+    eventTitle: def.title,
+    choiceId: choice.id,
+    choiceLabel: choice.label,
+  });
+  for (const line of payload.resultLines) {
+    recordHistoryNote(run.state, line, 'event');
+  }
   run.saveCheckpoint('EVENT_CHOOSE');
   return { ok: true, payload };
 }
@@ -273,7 +283,9 @@ export function removeCardAtEvent(
   const card = CARD_BY_ID.get(removed.defId);
   payload.removedCardIds.push(removed.defId);
   payload.pendingRemoveCount -= 1;
-  payload.resultLines.push(`永久移除卡牌【${card?.name ?? removed.defId}】`);
+  const line = `永久移除卡牌【${card?.name ?? removed.defId}】`;
+  payload.resultLines.push(line);
+  recordHistoryNote(run.state, line, 'event');
   if (payload.pendingRemoveCount <= 0) {
     payload.pendingRemoveCount = 0;
     payload.resolved = true;
@@ -288,6 +300,6 @@ export function leaveEventRoom(run: RunController): { ok: boolean; reason?: stri
   if (payload && !payload.resolved) {
     return { ok: false, reason: '请先完成当前事件的选择或删牌操作' };
   }
-  run.transitionTo('map', { room: null });
+  run.transitionTo('map', { room: null, mutate: (state) => syncHistorySnapshot(state) });
   return { ok: true };
 }

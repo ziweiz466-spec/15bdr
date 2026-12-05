@@ -9,6 +9,7 @@ import type { CardDef, RelicDef } from '../content/types';
 import type { SeededRngStream } from '../core/rng';
 import { rollRelicFromPool } from './relics';
 import { getGeneralRewardPool } from './reward';
+import { recordHistoryNote, syncHistorySnapshot } from './run-history';
 import type { RunController } from './run-state';
 import type { RunState, ShopCardOffer, ShopPayload, ShopRelicOffer } from './run-types';
 
@@ -172,6 +173,8 @@ export function buyShopCard(
 
   offer.sold = true;
   run.addCardToDeck(offer.cardId, { origin: 'shop', acquiredFloor: run.state.floor });
+  const cardName = CARD_BY_ID.get(offer.cardId)?.name ?? offer.cardId;
+  recordHistoryNote(run.state, `购入卡牌【${cardName}】（-${offer.price} 金）`, shop.nodeKind);
   run.saveCheckpoint('SHOP_BUY_CARD');
   return { ok: true, cardId: offer.cardId, price: offer.price };
 }
@@ -197,6 +200,8 @@ export function buyShopRelic(
 
   offer.sold = true;
   run.addRelic(offer.relicId);
+  const relicName = RELIC_BY_ID.get(offer.relicId)?.name ?? offer.relicId;
+  recordHistoryNote(run.state, `购入遗物【${relicName}】（-${offer.price} 金）`, shop.nodeKind);
   run.saveCheckpoint('SHOP_BUY_RELIC');
   return { ok: true, relicId: offer.relicId, price: offer.price };
 }
@@ -230,11 +235,13 @@ export function removeCardAtShop(
   run.state.shopRemoveCount += 1;
   shop.removeUsed = true;
   shop.removedCardId = removed.defId;
+  const cardName = CARD_BY_ID.get(removed.defId)?.name ?? removed.defId;
+  recordHistoryNote(run.state, `乐器行删牌【${cardName}】（-${price} 金）`, shop.nodeKind);
   run.saveCheckpoint('SHOP_REMOVE_CARD');
   return { ok: true, removedCardId: removed.defId, price };
 }
 
 /** 离开乐器行商店并返回路线图 */
 export function leaveShopRoom(run: RunController): void {
-  run.transitionTo('map', { room: null });
+  run.transitionTo('map', { room: null, mutate: (state) => syncHistorySnapshot(state) });
 }
