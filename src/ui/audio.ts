@@ -135,6 +135,14 @@ class SoundEngine {
       this.tone(360, 0.085, 'sine', 0.055, 0.035);
     }
   }
+
+  /** 吐币/能量球连发音效（数量越多音调越攀升） */
+  playCoinPop(index: number, total: number, isMult: boolean, delaySec = 0): void {
+    const ratio = total <= 1 ? 0.5 : index / (total - 1);
+    const base = isMult ? 520 : 420;
+    const freq = base + ratio * (isMult ? 620 : 540);
+    this.tone(freq, 0.055, isMult ? 'triangle' : 'sine', isMult ? 0.045 : 0.04, delaySec);
+  }
 }
 
 export const sound = new SoundEngine();

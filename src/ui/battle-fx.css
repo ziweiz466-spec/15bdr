@@ -1,63 +1,21 @@
 /* P2-3b 卡牌动效层、呼吸抖动、四维流光、老虎机滚字与进度条预增 */
 
-.btn-live:not(:disabled) {
-  animation: live-btn-breathe 2.2s ease-in-out infinite;
-}
-@keyframes live-btn-breathe {
-  0%, 100% { box-shadow: 6px 6px 0 var(--ink), 0 0 0 rgba(217, 249, 38, 0); }
-  50% { box-shadow: 6px 6px 0 var(--ink), 0 0 22px rgba(217, 249, 38, 0.65); }
-}
+.btn-live:not(:disabled) { animation: live-btn-breathe 2.2s ease-in-out infinite; }
+@keyframes live-btn-breathe { 0%, 100% { box-shadow: 6px 6px 0 var(--ink), 0 0 0 rgba(217, 249, 38, 0); } 50% { box-shadow: 6px 6px 0 var(--ink), 0 0 22px rgba(217, 249, 38, 0.65); } }
 .member-col[data-slot="2"]::before { animation: center-aura-breathe 3s ease-in-out infinite; }
-@keyframes center-aura-breathe {
-  0%, 100% { transform: rotate(-2.5deg) scale(1); }
-  50% { transform: rotate(-1.8deg) scale(1.02); }
-}
+@keyframes center-aura-breathe { 0%, 100% { transform: rotate(-2.5deg) scale(1); } 50% { transform: rotate(-1.8deg) scale(1.02); } }
 .eh-portrait-box svg { animation: enemy-idle-float 3.4s ease-in-out infinite; }
-@keyframes enemy-idle-float {
-  0%, 100% { transform: translateY(0px) scale(1); }
-  50% { transform: translateY(-3px) scale(1.03); }
-}
+@keyframes enemy-idle-float { 0%, 100% { transform: translateY(0px) scale(1); } 50% { transform: translateY(-3px) scale(1.03); } }
 .battle-shell.fx-stage-shake { animation: stage-micro-shake 0.24s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
-@keyframes stage-micro-shake {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  25% { transform: translate3d(-4px, 2px, 0); }
-  55% { transform: translate3d(4px, -2px, 0); }
-  80% { transform: translate3d(-2px, 1px, 0); }
-}
+@keyframes stage-micro-shake { 0%, 100% { transform: translate3d(0, 0, 0); } 25% { transform: translate3d(-4px, 2px, 0); } 55% { transform: translate3d(4px, -2px, 0); } 80% { transform: translate3d(-2px, 1px, 0); } }
 
-.battle-fx-layer {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 8800;
-  overflow: hidden;
-}
-
-.fx-flight-clone {
-  box-shadow: 0 18px 34px rgba(20, 22, 30, 0.34);
-  will-change: transform, opacity;
-}
-
-.fx-showcase-clone {
-  box-shadow: 0 22px 46px rgba(20, 22, 30, 0.44), 0 0 0 3.5px var(--acid, #d9f926) !important;
-}
-
-.fx-card-landed {
-  animation: fx-land-pop 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-}
-@keyframes fx-land-pop {
-  0% { filter: brightness(1.16); }
-  100% { filter: brightness(1); }
-}
-
-.fx-pile-bounce {
-  animation: fx-pile-pop 0.32s cubic-bezier(0.22, 1.35, 0.36, 1);
-}
-@keyframes fx-pile-pop {
-  0% { transform: rotate(-2deg) scale(1); }
-  45% { transform: rotate(0deg) scale(1.12); background: var(--acid, #d9f926); }
-  100% { transform: rotate(-2deg) scale(1); }
-}
+.battle-fx-layer { position: fixed; inset: 0; pointer-events: none; z-index: 8800; overflow: hidden; }
+.fx-flight-clone { box-shadow: 0 18px 34px rgba(20, 22, 30, 0.34); will-change: transform, opacity; }
+.fx-showcase-clone { box-shadow: 0 22px 46px rgba(20, 22, 30, 0.44), 0 0 0 3.5px var(--acid, #d9f926) !important; }
+.fx-card-landed { animation: fx-land-pop 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes fx-land-pop { 0% { filter: brightness(1.16); } 100% { filter: brightness(1); } }
+.fx-pile-bounce { animation: fx-pile-pop 0.32s cubic-bezier(0.22, 1.35, 0.36, 1); }
+@keyframes fx-pile-pop { 0% { transform: rotate(-2deg) scale(1); } 45% { transform: rotate(0deg) scale(1.12); background: var(--acid, #d9f926); } 100% { transform: rotate(-2deg) scale(1); } }
 
 /* ===== 1. 手牌：多层条件流光强化 + 角标星芒 ===== */
 .play-card.has-condition-glow {
@@ -232,10 +190,39 @@
 }
 .formula-hanging.is-standby { opacity: 0.92; }
 .formula-hanging.is-total-surge { transform: skewX(-6deg) scale(1.1) !important; box-shadow: 0 0 0 3px var(--acid, #d9f926), 0 0 28px rgba(217, 249, 38, 0.65); }
-.fx-score-orb { position: fixed; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #000; pointer-events: none; z-index: 8950; }
-.fx-score-orb.is-base { background: radial-gradient(circle at 35% 35%, #fef08a, #ff335c); box-shadow: 0 0 12px rgba(255, 51, 92, 0.85); }
-.fx-score-orb.is-mult { background: radial-gradient(circle at 35% 35%, #d9f926, #1890ff); box-shadow: 0 0 12px rgba(24, 144, 255, 0.85); }
+.fx-score-orb { position: fixed; width: 17px; height: 17px; border-radius: 50%; border: 2px solid #000; pointer-events: none; z-index: 8950; }
+.fx-score-orb.is-base { background: radial-gradient(circle at 35% 35%, #fef08a, #ff335c); box-shadow: 0 0 14px rgba(255, 51, 92, 0.9); }
+.fx-score-orb.is-mult { background: radial-gradient(circle at 35% 35%, #d9f926, #1890ff); box-shadow: 0 0 14px rgba(24, 144, 255, 0.9); }
+.fx-score-orb.is-drain { background: radial-gradient(circle at 35% 35%, #ffffff, #d9f926); box-shadow: 0 0 16px rgba(217, 249, 38, 0.95); }
 .fx-pill-absorb { animation: pill-absorb-pop 0.24s cubic-bezier(0.22, 1.4, 0.36, 1); }
+@keyframes pill-absorb-pop { 0% { transform: scale(1); } 45% { transform: scale(1.2); filter: brightness(1.3); } 100% { transform: scale(1); } }
+
+.fx-hit-flash { filter: brightness(1.75) contrast(1.1); }
+.formula-hanging.fx-board-jitter { animation: board-jitter 0.22s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+@keyframes board-jitter {
+  0%, 100% { transform: skewX(-6deg) translate3d(0, 0, 0); }
+  25% { transform: skewX(-6deg) translate3d(-5px, -3px, 0) scale(1.04); }
+  60% { transform: skewX(-6deg) translate3d(5px, 2px, 0) scale(1.02); }
+}
+.zzz-bar-bezel.fx-bar-jitter { animation: bar-jitter 0.28s cubic-bezier(0.36, 0.07, 0.19, 0.97); box-shadow: 0 0 22px rgba(217, 249, 38, 0.85); }
+@keyframes bar-jitter {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  25% { transform: translate3d(-4px, -3px, 0) scale(1.015); }
+  55% { transform: translate3d(4px, 3px, 0); }
+}
+.battle-stage-viewport.fx-window-shake { animation: win-shake-light 0.22s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+.battle-stage-viewport.fx-window-shake-heavy { animation: win-shake-heavy 0.34s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+@keyframes win-shake-light {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  30% { transform: translate3d(-3px, 2px, 0); }
+  70% { transform: translate3d(3px, -2px, 0); }
+}
+@keyframes win-shake-heavy {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  20% { transform: translate3d(-7px, 4px, 0); }
+  45% { transform: translate3d(7px, -4px, 0); }
+  70% { transform: translate3d(-4px, 3px, 0); }
+}
 @keyframes pill-absorb-pop {
   0% { transform: scale(1); }
   45% { transform: scale(1.16); filter: brightness(1.22); }

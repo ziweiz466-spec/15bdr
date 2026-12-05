@@ -1,10 +1,11 @@
 /**
  * P2-3b 卡牌动效引擎（抽/弃飞行 · 炉石悬停打牌 · 后台插入/抽出 · 四维生效反馈）
  */
-import type { BattleState, CardInstance, ScoreStep } from '../game/battle-types';
+import type { BattleState, CardInstance } from '../game/battle-types';
 import { sound } from './audio';
 import type { SpeedMode } from './battle-hud';
 import {
+  calcOrbCount,
   clearFxLayer,
   shouldShowcaseCenter,
   spawnBackstageBadge,
@@ -15,6 +16,7 @@ import {
 import { captureFourDimSnapshot, detectTriggeredVisualEvents, type FourDimSnapshot } from './four-dim-fx';
 import { formatCompactNumber } from './num-format';
 import { getFxDuration, NumberTweenController, type TweenTargets } from './number-tween';
+import type { PerformFrame } from './perform-runner';
 
 export { extractMemberScoreMap, type TweenTargets } from './number-tween';
 
@@ -263,19 +265,48 @@ export class BattleFxCoordinator {
     el.classList.add('is-enemy-triggered');
   }
 
-  pulseStageShake(root: HTMLElement): void {
-    const shell = root.querySelector<HTMLElement>('.battle-shell');
-    if (!shell) return;
-    shell.classList.remove('fx-stage-shake');
-    void shell.offsetWidth;
-    shell.classList.add('fx-stage-shake');
+  pulseStageShake(root: HTMLElement, heavy = false): void {
+    const vp = root.querySelector<HTMLElement>('.battle-stage-viewport');
+    if (!vp) return;
+    const cls = heavy ? 'fx-window-shake-heavy' : 'fx-window-shake';
+    vp.classList.remove('fx-window-shake', 'fx-window-shake-heavy');
+    void vp.offsetWidth;
+    vp.classList.add(cls);
   }
 
-  playPerformStepFx(root: HTMLElement, step: ScoreStep, speed: SpeedMode): void {
+  private pulseHitImpact(el: HTMLElement | null, cls: string): void {
+    if (!el) return;
+    el.classList.remove(cls, 'fx-hit-flash');
+    void el.offsetWidth;
+    el.classList.add(cls, 'fx-hit-flash');
+  }
+
+  playPerformFrameFx(root: HTMLElement, frame: PerformFrame, speed: SpeedMode): void {
+    const board = root.querySelector<HTMLElement>('.formula-hanging');
+    const bezel = root.querySelector<HTMLElement>('.zzz-bar-bezel');
+    if (frame.drainToBar) {
+      this.pulseHitImpact(board, 'fx-board-jitter');
+      spawnScoreOrbs(
+        root.querySelector<HTMLElement>('.fc-total') ?? board,
+        bezel,
+        'drain',
+        16,
+        getFxDuration(speed, 260),
+        getFxDuration(speed, 14),
+      );
+      return;
+    }
+    if (frame.landOnBar) {
+      this.pulseHitImpact(bezel, 'fx-bar-jitter');
+      this.pulseStageShake(root, true);
+      return;
+    }
+
+    const step = frame.step;
     if (step.block === 'total' || step.block === 'enemy') return;
     const isMult = Boolean(step.deltaBaseMult || step.indepMult);
-    const hasScore = step.deltaScore !== undefined && step.deltaScore > 0;
-    if (!isMult && !hasScore) return;
+    const amount = isMult ? (step.indepMult ?? step.deltaBaseMult ?? 1) : Math.max(0, step.deltaScore ?? 0);
+    if (amount <= 0) return;
 
     const fromEl =
       step.block === 'members'
@@ -285,7 +316,10 @@ export class BattleFxCoordinator {
           : root.querySelector<HTMLElement>(`#hand-panel [data-card-uid="${CSS.escape(step.sourceId)}"]`);
 
     const targetEl = root.querySelector<HTMLElement>(isMult ? '.fc-pill.mult' : '.fc-pill.base');
-    const count = isMult ? 4 : Math.min(6, Math.max(2, Math.ceil((step.deltaScore ?? 10) / 10)));
-    spawnScoreOrbs(fromEl, targetEl, isMult ? 'mult' : 'base', count, getFxDuration(speed, 280));
+    const count = calcOrbCount(amount, isMult);
+    spawnScoreOrbs(fromEl, targetEl, isMult ? 'mult' : 'base', count, getFxDuration(speed, 250), getFxDuration(speed, 24), () => {
+      this.pulseHitImpact(board, 'fx-board-jitter');
+      if (count >= 10 || isMult) this.pulseStageShake(root, isMult && (step.indepMult ?? 1) >= 1.5);
+    });
   }
 }

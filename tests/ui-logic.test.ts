@@ -20,7 +20,7 @@ import {
   evaluateMemberVisualState,
   evaluateRelicVisualState,
 } from '../src/ui/four-dim-fx';
-import { shouldShowcaseCenter } from '../src/ui/card-flight';
+import { calcOrbCount, shouldShowcaseCenter } from '../src/ui/card-flight';
 
 describe('Interactive Choices & Dynamic Card Preview (V4.5)', () => {
   it('supports interactive pendingChoice flow for 创可贴 and 走后门', () => {
@@ -248,5 +248,13 @@ describe('Interactive Choices & Dynamic Card Preview (V4.5)', () => {
     expect(shouldShowcaseCenter(headbang, 0)).toBe(true);
     expect(shouldShowcaseCenter(prep)).toBe(true);
     expect(shouldShowcaseCenter(yellowLight)).toBe(true);
+
+    // Orb counts scale with score/multiplier and clamp cleanly
+    expect(calcOrbCount(4, false)).toBe(3);
+    expect(calcOrbCount(18, false)).toBe(6);
+    expect(calcOrbCount(35, false)).toBe(10);
+    expect(calcOrbCount(65, false)).toBe(14);
+    expect(calcOrbCount(250, false)).toBe(18);
+    expect(calcOrbCount(1.5, true)).toBe(6);
   });
 });

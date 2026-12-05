@@ -2,6 +2,7 @@
  * 卡牌飞行轨迹、炉石式居中展示与后台进出角标生成
  */
 import type { CardInstance } from '../game/battle-types';
+import { sound } from './audio';
 
 function getOrCreateFxLayer(): HTMLElement {
   let layer = document.getElementById('battle-fx-layer');
@@ -120,12 +121,23 @@ export function spawnPlayedCardShowcase(
   }
 }
 
+export function calcOrbCount(amount: number, isMult: boolean): number {
+  if (isMult) return Math.min(12, Math.max(4, Math.round(amount * 4)));
+  if (amount >= 100) return 18;
+  if (amount >= 50) return 14;
+  if (amount >= 25) return 10;
+  if (amount >= 10) return 6;
+  return 3;
+}
+
 export function spawnScoreOrbs(
   fromEl: HTMLElement | null,
   toEl: HTMLElement | null,
-  kind: 'base' | 'mult',
+  kind: 'base' | 'mult' | 'drain',
   count: number,
   durationMs: number,
+  staggerMs = 28,
+  onImpact?: () => void,
 ): void {
   if (!fromEl || !toEl || typeof fromEl.animate !== 'function') return;
   const layer = getOrCreateFxLayer();
@@ -135,34 +147,38 @@ export function spawnScoreOrbs(
   const sy = from.top + from.height / 2;
   const tx = to.left + to.width / 2;
   const ty = to.top + to.height / 2;
-  const orbs = Math.max(2, Math.min(6, count));
+  const orbs = Math.max(2, Math.min(18, count));
+  const isMult = kind === 'mult';
 
   for (let i = 0; i < orbs; i += 1) {
     const orb = document.createElement('div');
     orb.className = `fx-score-orb is-${kind}`;
-    const spreadX = (i - (orbs - 1) / 2) * 14;
-    const spreadY = ((i % 2) * 2 - 1) * 10;
-    orb.style.left = `${sx - 7}px`;
-    orb.style.top = `${sy - 7}px`;
+    const fan = orbs <= 1 ? 0 : (i / (orbs - 1) - 0.5) * 64;
+    const arcLift = -42 - (i % 3) * 14;
+    orb.style.left = `${sx - 8}px`;
+    orb.style.top = `${sy - 8}px`;
     layer.appendChild(orb);
+
+    sound.playCoinPop(i, orbs, isMult || kind === 'drain', (i * staggerMs) / 1000);
 
     const dx = tx - sx;
     const dy = ty - sy;
     const anim = orb.animate(
       [
-        { transform: 'translate(0px, 0px) scale(0.5)', opacity: 0.95 },
-        { transform: `translate(${dx * 0.36 + spreadX}px, ${dy * 0.36 - 38 + spreadY}px) scale(1.25)`, opacity: 1, offset: 0.42 },
-        { transform: `translate(${dx}px, ${dy}px) scale(0.7)`, opacity: 0.25 },
+        { transform: 'translate(0px, 0px) scale(0.55)', opacity: 0.96 },
+        { transform: `translate(${dx * 0.34 + fan}px, ${dy * 0.34 + arcLift}px) scale(1.32)`, opacity: 1, offset: 0.4 },
+        { transform: `translate(${dx}px, ${dy}px) scale(0.75)`, opacity: 0.3 },
       ],
-      { duration: durationMs, delay: i * 32, easing: 'cubic-bezier(0.2, 0.85, 0.3, 1)', fill: 'forwards' },
+      { duration: durationMs, delay: i * staggerMs, easing: 'cubic-bezier(0.2, 0.85, 0.3, 1)', fill: 'forwards' },
     );
     anim.onfinish = () => {
       orb.remove();
-      if (i === orbs - 1) {
+      if (i === 0 || i === orbs - 1) {
         toEl.classList.remove('fx-pill-absorb');
         void toEl.offsetWidth;
         toEl.classList.add('fx-pill-absorb');
       }
+      if (i === orbs - 1) onImpact?.();
     };
   }
 }

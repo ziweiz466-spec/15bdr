@@ -6,6 +6,7 @@ import type { BattleSession } from '../game/battle';
 import type { BattleState, PerformResult, ScoreStep } from '../game/battle-types';
 import { sound } from './audio';
 import type { SpeedMode } from './battle-hud';
+import { calcOrbCount } from './card-flight';
 
 export interface PerformFrame {
   state: BattleState;
@@ -18,6 +19,8 @@ export interface PerformFrame {
   livePreviewTotalScore?: number;
   activeStepRelicId?: string;
   activeStepEnemy?: boolean;
+  drainToBar?: boolean;
+  landOnBar?: boolean;
 }
 
 export function formatStepPop(step: ScoreStep): string {
@@ -34,7 +37,7 @@ export async function playPerformAnimation(
 ): Promise<PerformResult> {
   const preState: BattleState = structuredClone(session.state);
   const result = session.perform();
-  const delayMs = speed === 1 ? 360 : speed === 2 ? 175 : 50;
+  const scale = speed === 1 ? 1 : speed === 2 ? 0.5 : 0.16;
 
   let accScore = 0;
   let accBase = preState.teamBaseMult;
@@ -43,30 +46,34 @@ export async function playPerformAnimation(
   for (let i = 0; i < result.steps.length; i += 1) {
     const step = result.steps[i]!;
     if (step.block === 'total') {
+      // 1. 顿帧停顿 + 白条冲出 + 计分板归零传输能量球至进度条
       sound.playScoreSurge(false);
       onFrame({
         state: preState,
         step,
-        liveScore: accScore,
-        liveBaseMult: result.teamBaseMult,
-        liveIndep: result.teamIndepMultProduct,
-        liveTurnScore: result.turnScore,
+        liveScore: 0,
+        liveBaseMult: 1,
+        liveIndep: 1,
+        liveTurnScore: 0,
         liveTotalScore: preState.totalScore,
         livePreviewTotalScore: result.newTotalScore,
+        drainToBar: true,
       });
-      await new Promise((r) => window.setTimeout(r, Math.round(delayMs * 0.85)));
+      await new Promise((r) => window.setTimeout(r, Math.round(360 * scale)));
+      // 2. 绿条暴涨追平 + 闪白 + 窗口重震
       sound.playScoreSurge(true);
       onFrame({
         state: preState,
         step,
-        liveScore: accScore,
-        liveBaseMult: result.teamBaseMult,
-        liveIndep: result.teamIndepMultProduct,
-        liveTurnScore: result.turnScore,
+        liveScore: 0,
+        liveBaseMult: 1,
+        liveIndep: 1,
+        liveTurnScore: 0,
         liveTotalScore: result.newTotalScore,
         livePreviewTotalScore: result.newTotalScore,
+        landOnBar: true,
       });
-      await new Promise((r) => window.setTimeout(r, Math.round(delayMs * 1.85)));
+      await new Promise((r) => window.setTimeout(r, Math.round(620 * scale)));
       continue;
     }
 
@@ -78,7 +85,12 @@ export async function playPerformAnimation(
       accIndep = 1.0;
     }
 
-    sound.playPerformStep(i, Boolean(step.deltaBaseMult || step.indepMult), false);
+    const isMult = Boolean(step.deltaBaseMult || step.indepMult);
+    const orbAmount = isMult ? (step.indepMult ?? step.deltaBaseMult ?? 1) : Math.max(0, step.deltaScore ?? 0);
+    const orbs = orbAmount > 0 ? calcOrbCount(orbAmount, isMult) : 0;
+    const stepMs = Math.min(720, 220 + orbs * 26) * scale;
+
+    sound.playPerformStep(i, isMult, false);
     onFrame({
       state: preState,
       step,
@@ -90,7 +102,7 @@ export async function playPerformAnimation(
       activeStepRelicId: RELIC_BY_ID.has(step.sourceId) ? step.sourceId : undefined,
       activeStepEnemy: step.block === 'enemy',
     });
-    await new Promise((r) => window.setTimeout(r, delayMs));
+    await new Promise((r) => window.setTimeout(r, Math.round(stepMs)));
   }
 
   if (session.state.phase === 'victory') sound.play('victory');
