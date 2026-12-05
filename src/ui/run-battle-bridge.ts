@@ -4,7 +4,7 @@
  * 并在战斗胜负结算后推进至战后奖励（reward）或局末战绩结算（summary）。
  */
 import { CARD_BY_ID, MEMBER_BY_ID } from '../content/catalog';
-import type { CardDef, EnemyDef, MemberDef } from '../content/types';
+import type { CardDef, EnemyDef, MemberCraftKind, MemberDef } from '../content/types';
 import { resolveRunBattleEnemy } from '../game/battle-scaling';
 import { enterBattleReward } from '../game/reward';
 import type { RunController } from '../game/run-state';
@@ -18,6 +18,7 @@ export interface BattleRunConfig {
   members: readonly MemberDef[];
   memberLevels: readonly (0 | 1 | 2 | 3)[];
   memberPermBonuses?: readonly number[];
+  memberCrafts?: readonly (MemberCraftKind | undefined)[];
   relicIds: readonly string[];
   relicCounters?: Readonly<Record<string, number>>;
   initialNervousStacks?: number;
@@ -52,6 +53,7 @@ export function mountRunBattleRoom(
     .filter((m): m is MemberDef => Boolean(m));
   const memberLevels = sortedMembers.map((m) => m.level);
   const memberPermBonuses = sortedMembers.map((m) => m.permBaseScoreBonus ?? 0);
+  const memberCrafts = sortedMembers.map((m) => m.craft);
   const deck: CardDef[] = s.deck
     .map((rc) => CARD_BY_ID.get(rc.defId))
     .filter((c): c is CardDef => Boolean(c));
@@ -71,6 +73,7 @@ export function mountRunBattleRoom(
     members,
     memberLevels,
     memberPermBonuses,
+    memberCrafts,
     relicIds: s.relicIds,
     relicCounters: s.relicCounters,
     initialNervousStacks,

@@ -8,6 +8,7 @@ import type {
   CardEffectSpec,
   CardRarity,
   EnemyDef,
+  MemberCraftKind,
 } from '../content/types';
 
 export type BattlePhase = 'setup' | 'perform' | 'victory' | 'defeat';
@@ -35,6 +36,8 @@ export interface MemberSlot {
   /** 本回合是否处于「锁位」状态（锁定后不可拖动或换位，回合结束解除） */
   locked?: boolean;
   absent?: boolean;
+  /** 角色轻工艺（流麻立牌 / 出框海报） */
+  craft?: MemberCraftKind;
 }
 
 export interface CardInstance {
@@ -48,6 +51,8 @@ export interface CardInstance {
   keywords: string[];
   requiresTarget?: boolean;
   retain?: boolean;
+  /** 卡牌原型是否天生自带「保留」（用于浮雕工艺区分赋予保留 vs +15 基本分） */
+  nativeRetain?: boolean;
   exhaust?: boolean;
   backstageSupport?: boolean;
   backstagePerform?: boolean;

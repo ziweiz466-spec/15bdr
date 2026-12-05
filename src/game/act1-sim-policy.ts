@@ -18,16 +18,29 @@ import {
 } from './event';
 import {
   allocateRehearsalUpgrade,
+  buffMemberBaseScoreAtRehearsal,
   claimRehearsalPoints,
   ensureRehearsalRoom,
   leaveRehearsalRoom,
   pickLv2ExclusiveCard,
-  removeCardAtRehearsal,
+  pickRehearsalExclusiveCard,
   skipLv2ExclusiveCard,
+  skipRehearsalExclusiveCard,
+  startRehearsalExclusiveChoice,
 } from './rehearsal';
 import type { RunController } from './run-state';
-import type { RunMapNode, RunNodeKind } from './run-types';
-import { buyShopCard, buyShopRelic, ensureShopRoom, getShopRemovePrice, leaveShopRoom, removeCardAtShop } from './shop';
+import type { CardPackPayload, RunMapNode, RunNodeKind } from './run-types';
+import {
+  buyShopCard,
+  buyShopPack,
+  buyShopRelic,
+  confirmShopPack,
+  decideShopPackCard,
+  ensureShopRoom,
+  getShopRemovePrice,
+  leaveShopRoom,
+  removeCardAtShop,
+} from './shop';
 
 export type SimPlayerProfile = 'casual' | 'balanced' | 'greedy_elite';
 
@@ -122,21 +135,19 @@ function getUpgradePriority(runIndex: number): string[] {
   return presets[runIndex % presets.length]!;
 }
 
-export function handleSimRehearsal(run: RunController, runIndex: number, profile: SimPlayerProfile): void {
-  ensureRehearsalRoom(run);
+/** 非战斗期间通过 HUD 随时分配可用排练点（D-026：含开局 1 点在 F1 前立刻升星） */
+export function spendSimRehearsalPointsAnytime(
+  run: RunController,
+  runIndex: number,
+  profile: SimPlayerProfile,
+): void {
+  if (profile === 'casual' && run.state.floor === 0) return;
   const s = run.state;
-  const totalLv = s.members.reduce((sum, m) => sum + m.level, 0);
-  if (s.deck.length >= 16 && totalLv >= 5 && profile !== 'casual') {
-    removeCardAtRehearsal(run, findWeakestDeckIndex(run.getDeckCardIds()));
-  } else {
-    claimRehearsalPoints(run);
-  }
-
   const order = getUpgradePriority(runIndex);
   const tryUpgrade = (memberId: string): boolean => {
     const up = allocateRehearsalUpgrade(run, memberId);
     if (!up.ok) return false;
-    const lv2 = s.currentRoom?.rehearsal?.pendingLv2Choice;
+    const lv2 = s.currentRoom?.rehearsal?.pendingLv2Choice ?? s.pendingGlobalLv2Choice;
     if (lv2 && lv2.candidateCardIds.length > 0) {
       let bestCard = lv2.candidateCardIds[0]!;
       let bestVal = -Infinity;
@@ -152,7 +163,7 @@ export function handleSimRehearsal(run: RunController, runIndex: number, profile
 
   for (const mid of order.slice(0, 3)) {
     const m = s.members.find((x) => x.defId === mid);
-    if (m && m.level === 0) tryUpgrade(mid);
+    if (m && m.level === 0 && s.rehearsalPoints >= 1) tryUpgrade(mid);
   }
   const carry = order[0]!;
   while (s.rehearsalPoints > 0) {
@@ -167,6 +178,50 @@ export function handleSimRehearsal(run: RunController, runIndex: number, profile
     }
     if (!upgradedAny) break;
   }
+}
+
+/** 模拟逐张决定卡包内卡牌：好卡或强工艺卡收入卡组，其余回收换金 */
+export function decideSimPackCards(
+  pack: CardPackPayload,
+  deckSize: number,
+  profile: SimPlayerProfile,
+  setDecision: (slotIndex: number, decision: 'keep' | 'recycle') => void,
+): void {
+  const threshold = profile === 'casual' ? 46 : deckSize >= 18 ? 78 : deckSize >= 15 ? 70 : 62;
+  let keptThisPack = 0;
+  const maxKeep = profile === 'casual' ? 2 : 1;
+  const ranked = [...pack.cards]
+    .map((card) => {
+      const baseVal = evaluateCardForDeck(card.cardId, deckSize);
+      const craftBonus = card.craft === 'full_art' ? 24 : card.craft === 'holo' ? 18 : card.craft ? 12 : 0;
+      return { card, score: baseVal + craftBonus };
+    })
+    .sort((a, b) => b.score - a.score);
+  for (const item of ranked) {
+    const keep = keptThisPack < maxKeep && item.score >= threshold;
+    if (keep) keptThisPack += 1;
+    setDecision(item.card.slotIndex, keep ? 'keep' : 'recycle');
+  }
+}
+
+export function handleSimRehearsal(run: RunController, runIndex: number, profile: SimPlayerProfile): void {
+  ensureRehearsalRoom(run);
+  const s = run.state;
+  const totalLv = s.members.reduce((sum, m) => sum + m.level, 0);
+  const order = getUpgradePriority(runIndex);
+  if (totalLv >= 5 && profile !== 'casual') {
+    buffMemberBaseScoreAtRehearsal(run, order[0]!);
+  } else if (totalLv >= 3 && s.deck.length < 18 && runIndex % 3 === 0) {
+    const res = startRehearsalExclusiveChoice(run);
+    if (res.candidateCardIds && res.candidateCardIds.length > 0) {
+      pickRehearsalExclusiveCard(run, res.candidateCardIds[0]!);
+    } else if (run.state.currentRoom?.rehearsal?.pendingExclusiveChoice) {
+      skipRehearsalExclusiveCard(run);
+    }
+  } else {
+    claimRehearsalPoints(run);
+  }
+  spendSimRehearsalPointsAnytime(run, runIndex, profile);
   leaveRehearsalRoom(run);
 }
 
@@ -179,8 +234,17 @@ export function handleSimShop(run: RunController, profile: SimPlayerProfile): vo
       if (!rel.sold && rel.price <= s.gold) buyShopRelic(run, rel.offerId);
     }
     const rmPrice = getShopRemovePrice(s.shopRemoveCount);
-    if (!shop.removeUsed && s.gold >= rmPrice + 40 && s.deck.length >= 12) {
+    if (!shop.removeUsed && s.gold >= rmPrice + 30 && s.deck.length >= 11) {
       removeCardAtShop(run, findWeakestDeckIndex(run.getDeckCardIds()));
+    }
+    // 精选巡演包高概率出进阶/工艺，金币充足时购入拆包
+    const selectPack = shop.packs?.find((p) => p.tier === 'select' && !p.sold);
+    if (selectPack && s.gold >= selectPack.price + 20) {
+      const bought = buyShopPack(run, selectPack.offerId);
+      if (bought.ok && shop.activePack) {
+        decideSimPackCards(shop.activePack, s.deck.length, profile, (slot, dec) => decideShopPackCard(run, slot, dec));
+        confirmShopPack(run);
+      }
     }
   }
   const sortedCards = [...shop.cards].sort(

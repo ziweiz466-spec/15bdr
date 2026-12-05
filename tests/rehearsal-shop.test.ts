@@ -3,14 +3,17 @@ import { ACT1_RELICS, CARD_BY_ID, MEMBER_BY_ID, PHASE1_CARDS, PHASE1_MEMBERS } f
 import type { StorageAdapter } from '../src/core/save';
 import {
   allocateRehearsalUpgrade,
+  buffMemberBaseScoreAtRehearsal,
   claimRehearsalPoints,
   ensureRehearsalRoom,
   getActiveRehearsal,
   leaveRehearsalRoom,
   pickLv2ExclusiveCard,
+  pickRehearsalExclusiveCard,
   REHEARSAL_GAIN_POINTS,
-  removeCardAtRehearsal,
+  REHEARSAL_MEMBER_BASE_BUFF,
   skipLv2ExclusiveCard,
+  startRehearsalExclusiveChoice,
 } from '../src/game/rehearsal';
 import { RunController } from '../src/game/run-state';
 import {
@@ -41,7 +44,7 @@ function createMemoryStorage(): StorageAdapter {
 }
 
 describe('P2-1f / V4.5 排练室与乐器行商店', () => {
-  it('supports rehearsal +2 points vs free card removal (without raising shop remove cost)', () => {
+  it('supports D-026 pure-member rehearsal 3-choose-1 (+2 points / member +4 perm base / 3-pick-1 exclusive)', () => {
     const storage = createMemoryStorage();
     const run = RunController.startNew(storage, { seed: 'REHEARSAL-1' });
     run.transitionTo('map');
@@ -51,12 +54,12 @@ describe('P2-1f / V4.5 排练室与乐器行商店', () => {
     expect(room.primaryAction).toBeNull();
     expect(run.state.rehearsalPoints).toBe(1);
 
-    // 选项 A：+2 排练点（幂等，不可再选删牌）
+    // 选项 A：+2 排练点（幂等，不可再选其他主行动）
     const gainRes = claimRehearsalPoints(run);
     expect(gainRes).toEqual({ ok: true, points: REHEARSAL_GAIN_POINTS });
     expect(run.state.rehearsalPoints).toBe(3);
     expect(claimRehearsalPoints(run).ok).toBe(false);
-    expect(removeCardAtRehearsal(run, 0).ok).toBe(false);
+    expect(buffMemberBaseScoreAtRehearsal(run, 'member_anon').ok).toBe(false);
 
     // 刷新 SL 恢复：排练点与已完成标记严格保留
     const resumed = RunController.resume(storage)!;
@@ -66,15 +69,23 @@ describe('P2-1f / V4.5 排练室与乐器行商店', () => {
     leaveRehearsalRoom(resumed.controller);
     expect(resumed.controller.state.phase).toBe('map');
 
-    // 第二个排练室选择选项 B：免费永久删 1 张牌，且不增加 shopRemoveCount
+    // 第二个排练室选择选项 B：基本功打磨（成员永久基础分 +4）
     resumed.controller.transitionTo('rehearsal', { floor: 9, room: { nodeKind: 'rehearsal' } });
-    const deckBefore = resumed.controller.state.deck.length;
-    const targetCardId = resumed.controller.state.deck[0]!.defId;
-    const removeRes = removeCardAtRehearsal(resumed.controller, 0);
-    expect(removeRes).toEqual({ ok: true, removedCardId: targetCardId });
-    expect(resumed.controller.state.deck.length).toBe(deckBefore - 1);
+    const buffRes = buffMemberBaseScoreAtRehearsal(resumed.controller, 'member_rana');
+    expect(buffRes.ok).toBe(true);
+    expect(resumed.controller.state.members.find((m) => m.defId === 'member_rana')?.permBaseScoreBonus).toBe(
+      REHEARSAL_MEMBER_BASE_BUFF,
+    );
     expect(resumed.controller.state.shopRemoveCount).toBe(0);
-    expect(getShopRemovePrice(resumed.controller.state.shopRemoveCount)).toBe(SHOP_REMOVE_BASE_PRICE);
+
+    // 第三个排练室选择选项 C：专属曲目排练（先升爱音到 LV1，获得 3 选 1 专属卡）
+    leaveRehearsalRoom(resumed.controller);
+    resumed.controller.upgradeMember('member_anon');
+    resumed.controller.transitionTo('rehearsal', { floor: 9, room: { nodeKind: 'rehearsal' } });
+    const excStart = startRehearsalExclusiveChoice(resumed.controller);
+    expect(excStart.ok).toBe(true);
+    expect(excStart.candidateCardIds?.length).toBe(3);
+    expect(pickRehearsalExclusiveCard(resumed.controller, excStart.candidateCardIds![0]!).ok).toBe(true);
   });
 
   it('allocates rehearsal points across LV1/LV2/LV3 with real V4.5 MyGO starter x2 & LV2 4-pick-3 pool', () => {

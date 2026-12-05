@@ -10,16 +10,16 @@ import type { RunNodeKind, RunState } from './run-types';
 /** 第一幕分节点目标分基线（V4.5 P2-4 千局模拟校准定稿） */
 export const ACT1_TARGET_SCORE_BASELINE = {
   easyF1: 280,
-  easyF2: 330,
-  easyF3Plus: 370,
-  hardEarly: 450,
-  hardMid: 520,
-  hardLate: 590,
-  eliteEarly: 470,
-  eliteLate: 570,
-  eliteHeadlinerEarly: 520,
-  eliteHeadlinerLate: 630,
-  boss: 1350,
+  easyF2: 340,
+  easyF3Plus: 380,
+  hardEarly: 490,
+  hardMid: 560,
+  hardLate: 620,
+  eliteEarly: 460,
+  eliteLate: 540,
+  eliteHeadlinerEarly: 500,
+  eliteHeadlinerLate: 600,
+  boss: 880,
 } as const;
 
 export function getAct1TargetScore(kind: RunNodeKind, floor: number): number | null {

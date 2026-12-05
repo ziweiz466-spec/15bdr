@@ -14,6 +14,7 @@ import { mountChestRoom } from './chest-view';
 import { renderDepartView, swapDepartSlots } from './depart-view';
 import { mountEventRoom } from './event-view';
 import { NODE_KIND_META, openMapViewerModal, renderActMapView } from './map-view';
+import { openRehearsalUpgradeModal } from './rehearsal-modal';
 import { mountRehearsalRoom } from './rehearsal-view';
 import { mountRewardRoom } from './reward-view';
 import { mountRunBattleRoom } from './run-battle-bridge';
@@ -224,6 +225,12 @@ export class AppShell {
         },
         onOpenMap: () => {
           if (s.map) openMapViewerModal(this.root, s.map);
+        },
+        onOpenRehearsal: () => {
+          openRehearsalUpgradeModal(this.root, run, (msg) => {
+            this.toastMsg = msg;
+            refreshHudOnly();
+          });
         },
       });
     };

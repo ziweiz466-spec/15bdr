@@ -2,7 +2,8 @@
  * 第 6 层赞助宝箱视图（P2-1e）
  * 展示未开箱占位态与开箱后遗物/金币掉落明细，全部操作触发房间级自动存档。
  */
-import { RELIC_BY_ID } from '../content/catalog';
+import { MEMBER_BY_ID, RELIC_BY_ID } from '../content/catalog';
+import { MEMBER_CRAFT_META } from '../game/crafts';
 import {
   claimSponsorChest,
   ensureChestRoom,
@@ -77,6 +78,26 @@ export function renderChestView(
             <div class="chest-gold-val">+${chest.bonusGold} 金币</div>
             <div class="reward-loot-formula">${chest.emptyPoolFallback ? '遗物池已满，改为高额金币补偿' : '第 6 层固定赞助补给'}</div>
           </article>
+          ${
+            chest.memberCraftReward
+              ? (() => {
+                  const mName = MEMBER_BY_ID.get(chest.memberCraftReward.memberDefId)?.name ?? chest.memberCraftReward.memberDefId;
+                  const cm = MEMBER_CRAFT_META[chest.memberCraftReward.craft];
+                  return `
+                    <article class="chest-relic-card rarity-rare" data-testid="chest-member-craft-card">
+                      <div class="chest-relic-icon">✨</div>
+                      <div class="chest-relic-body">
+                        <div class="chest-relic-head">
+                          <strong>${escapeHtml(mName)} · ${escapeHtml(cm.name)}</strong>
+                          <span class="chest-relic-rarity">角色工艺</span>
+                        </div>
+                        <p class="chest-relic-text">${escapeHtml(cm.desc)}</p>
+                      </div>
+                    </article>
+                  `;
+                })()
+              : ''
+          }
         </div>
       </div>
     `;

@@ -4,6 +4,7 @@
  */
 import { cardMatchesColor, getStatusStacks } from './backstage';
 import type { BattleState, CardInstance } from './battle-types';
+import { getCardCraftTriggerBonus } from './crafts';
 import { getEnemyPerformFlatPenalty, isPerformMultLocked } from './enemy-traits';
 import { computeMemberPerformSnapshot, isMemberInCenter } from './perform-members';
 import { collectRelicPerformModifiers, hasDoubleFirstYellowBackstageRelic } from './relics';
@@ -71,6 +72,11 @@ export function getProjectedPerformSummary(state: BattleState): ProjectedPerform
         condenserUsed = true;
         scanPerform(c.performEffects);
       }
+    }
+    const craftBonus = getCardCraftTriggerBonus(c);
+    if (craftBonus) {
+      performFlatBonus += craftBonus.flatScore;
+      baseMult += craftBonus.baseMult;
     }
   }
 

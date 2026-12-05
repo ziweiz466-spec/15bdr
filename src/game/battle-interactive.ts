@@ -25,6 +25,7 @@ export function createCardInstance(def: CardDef, stacks = 1): CardInstance {
     keywords: [...(def.keywords ?? [])],
     requiresTarget: def.requiresTarget,
     retain: def.retain,
+    nativeRetain: Boolean(def.retain),
     exhaust: def.exhaust,
     backstageSupport: def.backstageSupport,
     backstagePerform: def.backstagePerform,
@@ -49,7 +50,13 @@ export function createCardInstanceFromRun(runCard: RunCardInstance, def: CardDef
   if (typeof runCard.permBonusScore === 'number' && runCard.permBonusScore !== 0) {
     inst.permBonusScore = runCard.permBonusScore;
   }
-  if (runCard.craft) inst.craft = runCard.craft;
+  if (runCard.craft) {
+    inst.craft = runCard.craft;
+    if (runCard.craft === 'emboss' && !def.retain) {
+      inst.retain = true;
+      if (!inst.keywords.includes('保留')) inst.keywords.unshift('保留');
+    }
+  }
   return inst;
 }
 

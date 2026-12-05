@@ -1,10 +1,11 @@
 /**
  * V4.5 战斗核心状态机（纯逻辑，严禁依赖 DOM / 浏览器 API / Math.random）
  */
-import type { CardDef, EnemyDef, MemberDef } from '../content/types';
+import type { CardDef, EnemyDef, MemberCraftKind, MemberDef } from '../content/types';
 import type { ReplayRecorder } from '../core/replay';
 import type { MultiStreamRng } from '../core/rng';
 import { cardMatchesColor, pushToBackstage } from './backstage';
+import { getCardCraftTriggerBonus } from './crafts';
 import {
   applyEnemyCardPlayedTrait,
   applyEnemyTurnStartTrait,
@@ -57,6 +58,7 @@ export interface CreateBattleParams {
   members: readonly MemberDef[];
   memberLevels?: readonly (0 | 1 | 2 | 3)[];
   memberPermBonuses?: readonly number[];
+  memberCrafts?: readonly (MemberCraftKind | undefined)[];
   relicIds?: readonly string[];
   relicCounters?: Readonly<Record<string, number>>;
   /** 来自事件等惩罚的开场后台「紧张」层数 */
@@ -220,6 +222,15 @@ export class BattleSession {
     }
     if (card.permBonusScore && card.permBonusScore !== 0) {
       this.state.turnFlatBonus += card.permBonusScore;
+    }
+    if (!movedToBackstage) {
+      const craftBonus = getCardCraftTriggerBonus(card);
+      if (craftBonus) {
+        if (craftBonus.flatScore > 0) this.state.turnFlatBonus += craftBonus.flatScore;
+        if (craftBonus.baseMult > 0) {
+          this.state.teamBaseMult = Number((this.state.teamBaseMult + craftBonus.baseMult).toFixed(4));
+        }
+      }
     }
     const playWeight = getCardPlayCountWeight(this.state, card);
     this.state.turnCounters.cardsPlayed += playWeight;

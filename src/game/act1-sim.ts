@@ -7,10 +7,11 @@ import { CARD_BY_ID, MEMBER_BY_ID, RELIC_BY_ID } from '../content/catalog';
 import type { StorageAdapter } from '../core/save';
 import {
   chooseNextMapNode,
-  evaluateCardForDeck,
+  decideSimPackCards,
   handleSimEvent,
   handleSimRehearsal,
   handleSimShop,
+  spendSimRehearsalPointsAnytime,
   type SimPlayerProfile,
 } from './act1-sim-policy';
 import { runAutoBattle, type BattleBotSkill } from './ai-battle-bot';
@@ -22,10 +23,11 @@ import {
   claimRewardGold,
   claimRewardRehearsal,
   claimRewardRelic,
+  confirmRewardPack,
+  decideRewardPackCard,
   enterBattleReward,
   leaveRewardRoom,
-  pickRewardCard,
-  skipRewardCard,
+  openRewardPack,
 } from './reward';
 import { RunController } from './run-state';
 import type { RunNodeKind, RunPhase } from './run-types';
@@ -114,6 +116,7 @@ export function runAct1SimulationBatch(options: {
     let lastDeathKind = 'unknown';
     while (run.state.phase === 'map' && guard < 24) {
       guard += 1;
+      spendSimRehearsalPointsAnytime(run, i, profile);
       const map = run.state.map!;
       const selectable = getSelectableNodeIds(map);
       if (selectable.length === 0) break;
@@ -132,6 +135,7 @@ export function runAct1SimulationBatch(options: {
           members: sortedMembers.map((m) => MEMBER_BY_ID.get(m.defId)!),
           memberLevels: sortedMembers.map((m) => m.level),
           memberPermBonuses: sortedMembers.map((m) => m.permBaseScoreBonus ?? 0),
+          memberCrafts: sortedMembers.map((m) => m.craft),
           relicIds: s.relicIds,
           relicCounters: s.relicCounters,
           initialNervousStacks,
@@ -155,14 +159,11 @@ export function runAct1SimulationBatch(options: {
           claimRewardGold(run);
           if (reward.rehearsalPoints > 0) claimRewardRehearsal(run);
           if (reward.relicId) claimRewardRelic(run);
-          let bestCard: string | null = null;
-          let bestScore = 52;
-          for (const opt of reward.cardOptions) {
-            const val = evaluateCardForDeck(opt.cardId, s.deck.length);
-            if (val > bestScore) { bestScore = val; bestCard = opt.cardId; }
+          if (reward.pack) {
+            openRewardPack(run);
+            decideSimPackCards(reward.pack, s.deck.length, profile, (slot, dec) => decideRewardPackCard(run, slot, dec));
+            confirmRewardPack(run);
           }
-          if (bestCard) pickRewardCard(run, bestCard);
-          else skipRewardCard(run);
           leaveRewardRoom(run);
         } else {
           lastDeathKind = bKey;

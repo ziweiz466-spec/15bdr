@@ -38,6 +38,7 @@ export interface RunHudCallbacks {
   onReturnTitle: () => void;
   onOpenDeck?: () => void;
   onOpenMap?: () => void;
+  onOpenRehearsal?: () => void;
 }
 
 const COLOR_ORDER: Record<CardColor, number> = {
@@ -147,11 +148,18 @@ export function renderRunHudHtml(state: RunState): string {
             <span class="hud-stat-label">金币</span>
             <strong class="hud-stat-val">${state.gold}</strong>
           </div>
-          <div class="hud-stat hud-rehearsal" data-testid="hud-rehearsal" title="排练点用于升级角色等级：LV0→1 需 1 点，LV1→2 需 2 点，LV2→3 需 3 点">
+          <button
+            type="button"
+            class="hud-stat hud-rehearsal hud-rehearsal-btn ${state.rehearsalPoints > 0 ? 'has-points' : ''}"
+            id="btn-hud-rehearsal"
+            data-testid="hud-rehearsal"
+            title="非战斗随时点击分配排练点升级角色：LV0→1 需 1 点，LV1→2 需 2 点，LV2→3 需 3 点"
+          >
             <span class="hud-stat-icon">🎵</span>
             <span class="hud-stat-label">排练点</span>
             <strong class="hud-stat-val">${state.rehearsalPoints}</strong>
-          </div>
+            ${state.rehearsalPoints > 0 ? '<span class="hud-guide-pill" data-testid="hud-rehearsal-guide">点此升星</span>' : ''}
+          </button>
           <button type="button" class="hud-deck-btn" id="btn-hud-deck" data-testid="btn-hud-deck" title="查看当前完整主牌组">
             <span>🃏 卡组</span>
             <strong class="hud-deck-count">${state.deck.length}</strong>
@@ -193,6 +201,10 @@ export function bindRunHudEvents(
 
   container.querySelector('#btn-hud-map')?.addEventListener('click', () => {
     callbacks.onOpenMap?.();
+  });
+
+  container.querySelector('#btn-hud-rehearsal')?.addEventListener('click', () => {
+    callbacks.onOpenRehearsal?.();
   });
 }
 

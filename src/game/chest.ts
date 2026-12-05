@@ -3,8 +3,9 @@
  * - 进入宝箱房间时按多种子流 `chest` 确定性生成 1 件未持有遗物（+20 赞助金币；池空时保底 +60 金币）
  * - 开箱 / 领取均幂等并写入房间级自动存档，支持刷新 SL 无损恢复
  */
-import { ACT1_RELICS, RELIC_BY_ID } from '../content/catalog';
-import type { RelicDef } from '../content/types';
+import { ACT1_RELICS, MEMBER_BY_ID, RELIC_BY_ID } from '../content/catalog';
+import type { MemberCraftKind, RelicDef } from '../content/types';
+import { MEMBER_CRAFT_META } from './crafts';
 import { rollRelicFromPool } from './relics';
 import { recordHistoryNote, syncHistorySnapshot } from './run-history';
 import type { RunController } from './run-state';
@@ -27,17 +28,27 @@ export function ensureChestRoom(
   const existing = run.state.currentRoom?.chest;
   if (existing) return existing;
 
+  const rng = run.rng.stream('chest');
   const rolled = rollRelicFromPool(
     run.state.relicIds,
     { act: run.state.act, pools: ['common'], rarities: ['common', 'uncommon', 'rare'] },
-    run.rng.stream('chest'),
+    rng,
     relicPool,
   );
+  // 赞助宝箱额外掉落 1 件角色轻工艺（70% 流麻立牌 / 30% 出框海报）
+  const uncraftedMembers = run.state.members.filter((m) => !m.craft);
+  let memberCraftReward: { memberDefId: string; craft: MemberCraftKind } | null = null;
+  if (uncraftedMembers.length > 0 && rng.next() < 0.75) {
+    const pickedMember = rng.pick(uncraftedMembers);
+    const craft: MemberCraftKind = rng.next() < 0.7 ? 'prism_standee' : 'full_art_stage';
+    memberCraftReward = { memberDefId: pickedMember.defId, craft };
+  }
 
   const chest: ChestPayload = rolled
     ? {
         nodeKind: run.state.currentRoom?.nodeKind ?? 'chest',
         relicId: rolled.id,
+        memberCraftReward,
         bonusGold: CHEST_SPONSOR_BASE_GOLD,
         opened: false,
         claimed: false,
@@ -46,6 +57,7 @@ export function ensureChestRoom(
     : {
         nodeKind: run.state.currentRoom?.nodeKind ?? 'chest',
         relicId: null,
+        memberCraftReward,
         bonusGold: CHEST_FALLBACK_GOLD,
         opened: false,
         claimed: false,
@@ -93,6 +105,15 @@ export function claimSponsorChest(
     recordHistoryNote(run.state, `开启赞助宝箱：获得遗物【${relicName}】`, chest.nodeKind);
   } else {
     recordHistoryNote(run.state, `开启赞助宝箱：遗物池空保底 +${chest.bonusGold} 金币`, chest.nodeKind);
+  }
+  if (chest.memberCraftReward) {
+    const targetMember = run.state.members.find((m) => m.defId === chest.memberCraftReward!.memberDefId);
+    if (targetMember) {
+      targetMember.craft = chest.memberCraftReward.craft;
+      const mName = MEMBER_BY_ID.get(targetMember.defId)?.name ?? targetMember.defId;
+      const cMeta = MEMBER_CRAFT_META[chest.memberCraftReward.craft];
+      recordHistoryNote(run.state, `赞助宝箱附赠：${mName} 获得「${cMeta.name}」（永久基础分 +${cMeta.permBaseScore}）`, chest.nodeKind);
+    }
   }
   if (chest.bonusGold > 0) {
     run.addGold(chest.bonusGold);

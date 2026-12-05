@@ -3,9 +3,10 @@
  * 从 battle.ts 拆分，严守单文件 350 行红线，严禁依赖 DOM 或浏览器 API。
  */
 import { CARD_BY_ID } from '../content/catalog';
-import type { CardColor, CardDef, EnemyDef, MemberDef } from '../content/types';
+import type { CardColor, CardDef, EnemyDef, MemberCraftKind, MemberDef } from '../content/types';
 import type { MultiStreamRng } from '../core/rng';
 import { pushToBackstage } from './backstage';
+import { getMemberCraftBaseBonus } from './crafts';
 import { createCardInstance, createCardInstanceFromRun, type InteractiveHooks } from './battle-interactive';
 import {
   type BattleState,
@@ -45,6 +46,7 @@ export interface BattleInitParams {
   members: readonly MemberDef[];
   memberLevels?: readonly (0 | 1 | 2 | 3)[];
   memberPermBonuses?: readonly number[];
+  memberCrafts?: readonly (MemberCraftKind | undefined)[];
   relicIds?: readonly string[];
   relicCounters?: Readonly<Record<string, number>>;
   deck?: readonly CardDef[];
@@ -54,16 +56,20 @@ export interface BattleInitParams {
 
 export function createInitialBattleState(params: BattleInitParams): BattleState {
   const relicIds = [...(params.relicIds ?? [])];
-  const members: MemberSlot[] = params.members.map((m, idx) => ({
-    slotIndex: idx,
-    defId: m.id,
-    name: m.name,
-    baseScore: m.baseScore + (params.memberPermBonuses?.[idx] ?? 0),
-    permBonus: 0,
-    tempBonus: 0,
-    level: params.memberLevels?.[idx] ?? 0,
-    locked: false,
-  }));
+  const members: MemberSlot[] = params.members.map((m, idx) => {
+    const craft = params.memberCrafts?.[idx];
+    return {
+      slotIndex: idx,
+      defId: m.id,
+      name: m.name,
+      baseScore: m.baseScore + (params.memberPermBonuses?.[idx] ?? 0) + getMemberCraftBaseBonus(craft),
+      permBonus: 0,
+      tempBonus: 0,
+      level: params.memberLevels?.[idx] ?? 0,
+      locked: false,
+      craft,
+    };
+  });
 
   const instances: CardInstance[] = params.runDeck
     ? params.runDeck

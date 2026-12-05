@@ -189,6 +189,7 @@ export function createBattleSessionForView(opts: {
     members: opts.runConfig?.members ?? PHASE1_MEMBERS,
     memberLevels: opts.runConfig?.memberLevels ?? opts.presetDeck!.levels,
     memberPermBonuses: opts.runConfig?.memberPermBonuses,
+    memberCrafts: opts.runConfig?.memberCrafts,
     relicIds: opts.runConfig?.relicIds,
     relicCounters: opts.runConfig?.relicCounters,
     initialNervousStacks: opts.runConfig?.initialNervousStacks,
