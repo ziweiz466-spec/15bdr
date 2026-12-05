@@ -242,7 +242,11 @@ export class BattleFxCoordinator {
     const events = detectTriggeredVisualEvents(snap.fourDim, state, played);
     if (played) {
       const cue = resolveCardHitCue(played, { multed: events.memberDeltas.some((d) => d.multed) });
-      const anchor = resolveCardHitAnchor(root, { targetSlot: snap.targetSlot, enteredBackstageUid: nextBsIds.has(played.uid) ? played.uid : undefined });
+      const anchor = resolveCardHitAnchor(root, {
+        targetSlot: snap.targetSlot,
+        enteredBackstageUid: nextBsIds.has(played.uid) ? played.uid : undefined,
+        cardFromRect: snap.handRects.get(played.uid),
+      });
       spawnCardHitFx(anchor, cue, speed);
       liveSynth.playCardHitCue(cue);
     }

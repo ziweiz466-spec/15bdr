@@ -3,9 +3,25 @@
  * 负责：打牌音游判定光环与字标、演奏 6 轨 EQ 波形条、角色聚光律动、终局判定印章
  */
 import type { SpeedMode } from './battle-hud';
-import type { CardHitCue, IntensityTier, LiveJudgement, LiveMixSnapshot } from './live-rhythm';
+import type { CardHitCue, LiveJudgement, LiveMixSnapshot } from './live-rhythm';
 import { getFxDuration } from './number-tween';
 import { escapeHtml } from './tooltip';
+
+let lastPointerUp: { x: number; y: number; at: number } | null = null;
+let pointerBound = false;
+
+function ensurePointerTracker(): void {
+  if (pointerBound || typeof window === 'undefined') return;
+  pointerBound = true;
+  window.addEventListener(
+    'pointerup',
+    (ev) => {
+      lastPointerUp = { x: ev.clientX, y: ev.clientY, at: performance.now() };
+    },
+    true,
+  );
+}
+ensurePointerTracker();
 
 function getOrCreateFxLayer(): HTMLElement {
   let layer = document.getElementById('battle-fx-layer');
@@ -59,21 +75,29 @@ export function spawnCardHitFx(
     sparks += `<span class="fx-rhythm-spark" style="--spark-rot:${angle}deg"></span>`;
   }
 
-  wrap.innerHTML = `${rings}${sparks}<span class="fx-rhythm-word">${escapeHtml(cue.label)}</span>`;
+  wrap.innerHTML = `${rings}${sparks}`;
   layer.appendChild(wrap);
   window.setTimeout(() => wrap.remove(), dur + 120);
 }
 
-/** 根据打牌目标推算音游打击落点坐标 */
+/** 根据打牌释放落点推算音游光圈坐标（优先：指定目标角色 → 拖拽松手落点 → 卡牌原位/后台入槽） */
 export function resolveCardHitAnchor(
   root: HTMLElement,
-  opts: { targetSlot?: number; enteredBackstageUid?: string },
+  opts: { targetSlot?: number; enteredBackstageUid?: string; cardFromRect?: DOMRect },
 ): { x: number; y: number } {
   if (opts.targetSlot !== undefined) {
     const card = root.querySelector<HTMLElement>(`#stage-members .member-col[data-slot="${opts.targetSlot}"] .album-card`);
     if (card) {
       const r = card.getBoundingClientRect();
-      return { x: r.left + r.width / 2, y: r.top + r.height * 0.42 };
+      return { x: r.left + r.width / 2, y: r.top + r.height * 0.48 };
+    }
+  }
+  const now = typeof performance !== 'undefined' ? performance.now() : 0;
+  if (lastPointerUp && now - lastPointerUp.at < 450) {
+    const handRect = root.querySelector<HTMLElement>('#hand-panel')?.getBoundingClientRect();
+    // 拖拽到舞台或后台松手时，直接在松手释放点绽放光圈
+    if (!handRect || lastPointerUp.y < handRect.top + 12) {
+      return { x: lastPointerUp.x, y: lastPointerUp.y };
     }
   }
   if (opts.enteredBackstageUid) {
@@ -83,12 +107,10 @@ export function resolveCardHitAnchor(
       return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
     }
   }
-  const stage = root.querySelector<HTMLElement>('#stage-members');
-  if (stage) {
-    const r = stage.getBoundingClientRect();
-    return { x: r.left + r.width / 2, y: r.top + r.height * 0.48 };
+  if (opts.cardFromRect) {
+    return { x: opts.cardFromRect.left + opts.cardFromRect.width / 2, y: opts.cardFromRect.top + opts.cardFromRect.height * 0.35 };
   }
-  return { x: window.innerWidth / 2, y: window.innerHeight * 0.45 };
+  return { x: window.innerWidth / 2, y: window.innerHeight * 0.48 };
 }
 
 /** 渲染 / 更新演奏期 6 轨 Live EQ 均衡器条（浮于算分板下方，不占版面高度） */
@@ -156,18 +178,9 @@ export function syncStageLiveTracks(root: HTMLElement, mix: LiveMixSnapshot): vo
       card.classList.add(`is-track-tier-${t.tier}`);
       if (t.justCutIn) {
         card.classList.add('is-track-cutin');
-        spawnTrackCutInPill(card, t.shortLabel, t.tier, t.color);
       }
     }
   }
-}
-
-function spawnTrackCutInPill(card: HTMLElement, shortLabel: string, tier: IntensityTier, color: string): void {
-  const pill = document.createElement('div');
-  pill.className = `live-track-cutin-pill tier-${tier}`;
-  pill.style.setProperty('--trk-color', color);
-  pill.textContent = `♪ ${shortLabel} ${'★'.repeat(tier)}`;
-  card.appendChild(pill);
 }
 
 /** 终局音游判定印章（GOOD / GREAT / PERFECT! / ALL PERFECT!!） */
