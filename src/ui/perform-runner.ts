@@ -221,7 +221,7 @@ export async function playPerformAnimation(
             const mixAdv = advanceLiveMixForStep(liveMix, step, accBaseMult * accIndepMult, accBaseScore);
             liveMix = mixAdv.next;
             if (mixAdv.cutInTrack && mixAdv.cutInTier) liveSynth.activateTrack(mixAdv.cutInTrack, mixAdv.cutInTier);
-            else sound.playPerformStep(i + 1, mBurst.kind !== 'flat_bonus', false);
+            else liveSynth.playPerformBurstSfx(mBurst.kind, i, step.indepMult);
           }
 
           const combinedNow = plan.isSlowStartLocked ? 1 : accBaseMult * accIndepMult;
@@ -249,7 +249,7 @@ export async function playPerformAnimation(
           playTicks: timing.allowRollTicks && !ctrl.skipped, isHeavy: mBurst.kind === 'mul_mult', isSkipped,
         });
       }
-      await ctrl.wait(timing.stepBreathMs);
+      await ctrl.wait(mBurst.breathMs);
     }
 
     updateSourcesInPlace(root, {});

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { sound } from '../src/ui/audio';
 import { liveSynth } from '../src/ui/live-audio';
+import { calcScoreStepPitchHz } from '../src/ui/live-score-sfx';
 import {
   ALL_LIVE_PRESET_IDS,
   AMBIENT_BACKING_GAIN,
@@ -233,5 +234,44 @@ describe('P2-5b Live 视听 2.2 音频管线（常驻底衬 / Master 压限 / �
     // 6. 离开战斗房间时彻底停止底衬
     liveSynth.stopBattleBacking(0);
     expect(liveSynth.getPlaybackState().mode).toBe('stopped');
+  });
+
+  it('P2-6b-2 四层结算音效分层（+分 / +倍 / ×倍 / 蓝红合算和弦）与音高爬升', () => {
+    const spy = installMockAudioWindow();
+    liveSynth.startBattleBacking('jrock', 1);
+
+    // 1. 三层音区清晰分离（chips > add_mult > mul_mult）且随 stepIdx 单调爬升封顶
+    for (const layer of ['chips', 'add_mult', 'mul_mult'] as const) {
+      let prev = 0;
+      for (let i = 0; i < 12; i += 1) {
+        const hz = calcScoreStepPitchHz(layer, i);
+        expect(hz).toBeGreaterThanOrEqual(prev);
+        prev = hz;
+      }
+    }
+    expect(calcScoreStepPitchHz('chips', 0)).toBeGreaterThan(calcScoreStepPitchHz('add_mult', 0));
+    expect(calcScoreStepPitchHz('add_mult', 0)).toBeGreaterThan(calcScoreStepPitchHz('mul_mult', 0));
+
+    // 2. +分（蓝域）与 +倍（红域加法）分别合成不同声部，不强行触发 Sub-bass 侧链压场
+    const osc0 = spy.getOscillatorCount();
+    liveSynth.playPerformBurstSfx('flat_bonus', 0);
+    const oscAfterChips = spy.getOscillatorCount();
+    expect(oscAfterChips - osc0).toBe(2);
+
+    liveSynth.playPerformBurstSfx('add_mult', 2);
+    const oscAfterAdd = spy.getOscillatorCount();
+    expect(oscAfterAdd - oscAfterChips).toBe(2);
+
+    // 3. ×倍（红域乘算）触发 Sub-bass 30% 侧链退让 + 多层强力 FM 和弦
+    liveSynth.playPerformBurstSfx('mul_mult', 3, 2.0);
+    const oscAfterMul = spy.getOscillatorCount();
+    expect(oscAfterMul - oscAfterAdd).toBeGreaterThanOrEqual(5);
+    expect(sound.getBusDiagnostics().lastDuckGain).toBeCloseTo(1 - SIDECHAIN_DUCK_AMOUNT, 4);
+
+    // 4. 蓝×红合算碰撞和弦（高阶 tier >= 3）触发重低音 + 华丽多音和弦
+    liveSynth.playCollideChord(4);
+    const oscAfterCollide = spy.getOscillatorCount();
+    expect(oscAfterCollide - oscAfterMul).toBeGreaterThanOrEqual(7);
+    expect(sound.getBusDiagnostics().lastDuckGain).toBeCloseTo(1 - SIDECHAIN_DUCK_AMOUNT, 4);
   });
 });

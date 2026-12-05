@@ -17,6 +17,15 @@ import {
 } from './live-presets';
 import type { CardHitCue, InstrumentTrackId, IntensityTier, JudgementRank } from './live-rhythm';
 import {
+  playCardHitCueSfx,
+  playEnemyGlitchSfx,
+  playJudgementStingerSfx,
+  playScoreAddMultSfx,
+  playScoreChipsSfx,
+  playScoreCollideChordSfx,
+  playScoreMulMultSfx,
+} from './live-score-sfx';
+import {
   type ActiveTrackEntry,
   playFmTone,
   playKick,
@@ -25,6 +34,7 @@ import {
   renderLiveStep,
   type SynthOutputRouter,
 } from './live-voices';
+import type { JuiceTier, MultBurstKind } from './perform-timeline';
 
 export type LiveSynthMode = 'stopped' | 'backing' | 'perform' | 'fading_back';
 
@@ -276,60 +286,45 @@ class LiveBandSynth {
 
   playCardHitCue(cue: CardHitCue): void {
     const ctx = sound.getContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    if (cue.kind === 'critical') {
-      playKick(ctx, this.router, now, 0.12, true);
-      playSynthNote(ctx, this.router, 293.66, now, 0.14, 'sawtooth', 0.06, 2600, undefined, true);
-      playSynthNote(ctx, this.router, 880.0, now + 0.04, 0.18, 'triangle', 0.06, undefined, undefined, true);
-      playNoiseHit(ctx, this.router, now, 0.09, 4500, 0.038, true);
-    } else if (cue.kind === 'max') {
-      playNoiseHit(ctx, this.router, now, 0.11, 5200, 0.038, true);
-      playFmTone(ctx, this.router, 523.25, now, 0.12, 0.065, 2, true);
-      playFmTone(ctx, this.router, 1046.5, now + 0.06, 0.2, 0.07, 2, true);
-    } else if (cue.kind === 'sync') {
-      playNoiseHit(ctx, this.router, now, 0.04, 6500, 0.025, true);
-      playSynthNote(ctx, this.router, 523.25, now, 0.08, 'sine', 0.06, undefined, undefined, true);
-      playSynthNote(ctx, this.router, 783.99, now + 0.03, 0.11, 'triangle', 0.055, undefined, undefined, true);
-    } else if (cue.kind === 'boost') {
-      playSynthNote(ctx, this.router, 440.0, now, 0.09, 'triangle', 0.06, undefined, undefined, true);
-      playSynthNote(ctx, this.router, 659.25, now + 0.03, 0.12, 'triangle', 0.06, undefined, undefined, true);
-    } else {
-      playKick(ctx, this.router, now, 0.075, true);
-      playSynthNote(ctx, this.router, 329.63, now, 0.09, 'triangle', 0.065, undefined, undefined, true);
-    }
+    if (ctx) playCardHitCueSfx(ctx, this.router, cue);
+  }
+
+  /** P2-6b-2 四层结算音效：+分 / +倍 / ×倍 / 蓝红合算碰撞和弦 */
+  playChipsHit(stepIdx: number): void {
+    const ctx = sound.getContext();
+    if (ctx) playScoreChipsSfx(ctx, this.router, stepIdx);
+  }
+
+  playAddMultHit(stepIdx: number): void {
+    const ctx = sound.getContext();
+    if (ctx) playScoreAddMultSfx(ctx, this.router, stepIdx);
+  }
+
+  playMulMultHit(stepIdx: number, multValue = 1.5): void {
+    const ctx = sound.getContext();
+    if (ctx) playScoreMulMultSfx(ctx, this.router, stepIdx, multValue);
+  }
+
+  playCollideChord(tier: JuiceTier = 2): void {
+    const ctx = sound.getContext();
+    if (ctx) playScoreCollideChordSfx(ctx, this.router, this.presetId, tier);
+  }
+
+  playPerformBurstSfx(kind: MultBurstKind, stepIdx: number, multValue?: number): void {
+    if (kind === 'enemy') this.playEnemyGlitch();
+    else if (kind === 'mul_mult') this.playMulMultHit(stepIdx, multValue);
+    else if (kind === 'add_mult') this.playAddMultHit(stepIdx);
+    else this.playChipsHit(stepIdx);
   }
 
   playEnemyGlitch(): void {
     const ctx = sound.getContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    playSynthNote(ctx, this.router, 210, now, 0.16, 'sawtooth', 0.06, 900, 95, true);
-    playNoiseHit(ctx, this.router, now + 0.02, 0.12, 2200, 0.045, true);
+    if (ctx) playEnemyGlitchSfx(ctx, this.router);
   }
 
   playJudgementStinger(rank: JudgementRank): void {
     const ctx = sound.getContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const chord = LIVE_BGM_PRESETS[this.presetId].synthChords[0]!;
-    if (rank === 'ALL PERFECT!!') {
-      playNoiseHit(ctx, this.router, now, 0.34, 4200, 0.065, true);
-      [chord[0], chord[1], chord[2], chord[0] * 2, chord[2] * 2].forEach((f, idx) =>
-        playFmTone(ctx, this.router, f, now + idx * 0.028, 0.46, 0.06, 2, true),
-      );
-    } else if (rank === 'PERFECT!') {
-      playNoiseHit(ctx, this.router, now, 0.22, 4600, 0.05, true);
-      [chord[0], chord[1], chord[2], chord[0] * 2].forEach((f, idx) =>
-        playSynthNote(ctx, this.router, f, now + idx * 0.024, 0.34, 'triangle', 0.06, undefined, undefined, true),
-      );
-    } else if (rank === 'GREAT') {
-      playSynthNote(ctx, this.router, chord[1], now, 0.2, 'triangle', 0.06, undefined, undefined, true);
-      playSynthNote(ctx, this.router, chord[2], now + 0.03, 0.24, 'sine', 0.06, undefined, undefined, true);
-    } else {
-      playSynthNote(ctx, this.router, chord[0], now, 0.16, 'triangle', 0.055, undefined, undefined, true);
-      playSynthNote(ctx, this.router, chord[2], now + 0.04, 0.2, 'sine', 0.05, undefined, undefined, true);
-    }
+    if (ctx) playJudgementStingerSfx(ctx, this.router, this.presetId, rank);
   }
 }
 

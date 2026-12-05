@@ -1,6 +1,6 @@
 /**
- * V4.5 Live 视听 2.2 演出时间轴与 4 级爽快感矩阵纯逻辑（零 DOM 依赖，支持 Vitest 单测）
- * 顺序：1. 起拍夜场压暗 → 2. 依次演奏吐分(单焦点 base) → 3. 倍率/后台/敌人结算(单焦点 total) → 4. 光柱轰击与 PTS 长滚 + 印章定格
+ * V4.5 Live 视听 3.0 演出时间轴、全因果阶梯加速曲线与 4 级爽快感矩阵纯逻辑（零 DOM 依赖，支持 Vitest 单测）
+ * 顺序：1. 起拍夜场压暗 → 2. 依次演奏吐分(蓝盒) → 3. 倍率/后台/敌人全因果加速结算 → 4. 碰撞合算 + PTS 长滚 + 印章定格
  */
 import type { PerformResult, ScoreStep } from '../game/battle-types';
 import type { SpeedMode } from './battle-hud';
@@ -27,7 +27,6 @@ export interface PerformTimingConfig {
   totalRollMs: number;
   stepBreathMs: number;
   hitStopMs: number;
-  multMaxSteps: number;
   surgeFlightMs: number;
   ptsRollMinMs: number;
   ptsRollMaxMs: number;
@@ -42,7 +41,7 @@ const TIMING_BY_SPEED: Record<SpeedMode, PerformTimingConfig> = {
     normalMember: { enterMs: 140, fireMs: 420, holdMs: 240 }, // 800ms（落在 750–850ms）
     soloMember: { enterMs: 180, fireMs: 760, holdMs: 320 }, // 1260ms
     baseRollMs: 260, multAddStepMs: 380, multMulStepMs: 480, totalRollMs: 280, stepBreathMs: 150,
-    hitStopMs: 45, multMaxSteps: 10, surgeFlightMs: 240,
+    hitStopMs: 45, surgeFlightMs: 240,
     ptsRollMinMs: 500, ptsRollMaxMs: 900, stampHoldMs: 950, allPerfectHoldMs: 1100, allowRollTicks: true,
   },
   2: {
@@ -50,7 +49,7 @@ const TIMING_BY_SPEED: Record<SpeedMode, PerformTimingConfig> = {
     normalMember: { enterMs: 85, fireMs: 230, holdMs: 125 },
     soloMember: { enterMs: 100, fireMs: 410, holdMs: 170 },
     baseRollMs: 160, multAddStepMs: 210, multMulStepMs: 270, totalRollMs: 170, stepBreathMs: 85,
-    hitStopMs: 25, multMaxSteps: 7, surgeFlightMs: 140,
+    hitStopMs: 25, surgeFlightMs: 140,
     ptsRollMinMs: 280, ptsRollMaxMs: 480, stampHoldMs: 520, allPerfectHoldMs: 620, allowRollTicks: true,
   },
   5: {
@@ -58,13 +57,22 @@ const TIMING_BY_SPEED: Record<SpeedMode, PerformTimingConfig> = {
     normalMember: { enterMs: 25, fireMs: 55, holdMs: 25 },
     soloMember: { enterMs: 35, fireMs: 90, holdMs: 35 },
     baseRollMs: 0, multAddStepMs: 55, multMulStepMs: 70, totalRollMs: 0, stepBreathMs: 20,
-    hitStopMs: 0, multMaxSteps: 2, surgeFlightMs: 45,
+    hitStopMs: 0, surgeFlightMs: 45,
     ptsRollMinMs: 0, ptsRollMaxMs: 0, stampHoldMs: 160, allPerfectHoldMs: 190, allowRollTicks: false,
   },
 };
 
 export function getPerformTiming(speed: SpeedMode): PerformTimingConfig {
   return TIMING_BY_SPEED[speed];
+}
+
+/**
+ * 全因果阶梯加速曲线（D-023）：
+ * 前 5 步（idx 0–4）维持原速 1.0，第 6 步（idx 5）起每步递减 0.08，最低保底 0.42。
+ */
+export function getStepAccelFactor(idx: number): number {
+  if (idx < 5) return 1;
+  return Number(Math.max(0.42, 1 - (idx - 4) * 0.08).toFixed(4));
 }
 
 /** 终结段 PTS 老虎机减速长滚时长（1x 按单回合得分动态落在 500–900ms） */
@@ -103,7 +111,9 @@ export interface MultBurstStep {
   step: ScoreStep;
   kind: MultBurstKind;
   juiceTier: 1 | 2 | 3;
+  accelFactor: number;
   durationMs: number;
+  breathMs: number;
   hitStopMs: number;
   projectedCombinedMult: number;
   blockedBySlowStart: boolean;
@@ -224,10 +234,9 @@ export function buildPerformPlan(
     };
   });
 
-  const compactedMults = compactMultSteps(rawMultSteps, timing.multMaxSteps);
   let accBase = slowLocked ? 1 : initialBaseMult;
   let accIndep = slowLocked ? 1 : initialIndepMult;
-  const multSteps: MultBurstStep[] = compactedMults.map((step) => {
+  const multSteps: MultBurstStep[] = rawMultSteps.map((step, idx) => {
     const kind = classifyMultStep(step);
     const blockedBySlowStart = slowLocked && (kind === 'add_mult' || kind === 'mul_mult');
     if (!blockedBySlowStart) {
@@ -239,17 +248,20 @@ export function buildPerformPlan(
     const isMul = kind === 'mul_mult' && !blockedBySlowStart;
     const juiceTier: 1 | 2 | 3 =
       blockedBySlowStart ? 1 : (isMul && (combined >= 5 || (step.indepMult ?? 1) >= 2)) || combined >= 5 ? 3 : isMul ? 2 : 1;
+    const accelFactor = getStepAccelFactor(idx);
+    const baseDuration = isMul ? timing.multMulStepMs : timing.multAddStepMs;
     return {
-      step, kind, juiceTier,
-      durationMs: isMul ? timing.multMulStepMs : timing.multAddStepMs,
-      hitStopMs: isMul ? timing.hitStopMs : 0,
+      step, kind, juiceTier, accelFactor,
+      durationMs: Math.round(baseDuration * accelFactor),
+      breathMs: Math.round(timing.stepBreathMs * accelFactor),
+      hitStopMs: isMul ? Math.round(timing.hitStopMs * accelFactor) : 0,
       projectedCombinedMult: combined, blockedBySlowStart,
     };
   });
 
   const totalBaseFinal = Math.max(0, result.sumMemberSegments + result.performFlatBonus - result.enemyPenalty);
   const memberTotalMs = memberSteps.reduce((acc, s) => acc + s.enterMs + s.fireMs + s.holdMs, 0);
-  const multTotalMs = multSteps.reduce((acc, s) => acc + s.durationMs, 0);
+  const multTotalMs = multSteps.reduce((acc, s) => acc + s.durationMs + s.breathMs, 0);
   const ptsRollEst = calcFinalPtsRollMs(result.turnScore, Math.max(1, result.newTotalScore), speed);
   const estimatedTotalMs = timing.countInMs + memberTotalMs + multTotalMs + timing.surgeFlightMs + ptsRollEst + timing.stampHoldMs;
 
@@ -264,35 +276,4 @@ function classifyMultStep(step: ScoreStep): MultBurstKind {
   if (step.indepMult !== undefined && step.indepMult !== 1) return 'mul_mult';
   if (step.deltaBaseMult !== undefined && step.deltaBaseMult !== 0) return 'add_mult';
   return 'flat_bonus';
-}
-
-function compactMultSteps(steps: ScoreStep[], maxSteps: number): ScoreStep[] {
-  if (steps.length <= maxSteps) return steps;
-  const keepCount = Math.max(1, maxSteps - 1);
-  const head = steps.slice(0, keepCount);
-  const tail = steps.slice(keepCount);
-  head.push(mergeStepsSummary(tail, `其余 ${tail.length} 项倍率合并`));
-  return head;
-}
-
-function mergeStepsSummary(steps: ScoreStep[], note: string): ScoreStep {
-  let deltaScore = 0, hasScore = false;
-  let deltaBaseMult = 0, hasBaseMult = false;
-  let indepMult = 1, hasIndep = false;
-  let hasEnemy = false;
-  for (const s of steps) {
-    if (s.deltaScore !== undefined) { deltaScore += s.deltaScore; hasScore = true; }
-    if (s.deltaBaseMult !== undefined) { deltaBaseMult += s.deltaBaseMult; hasBaseMult = true; }
-    if (s.indepMult !== undefined) { indepMult *= s.indepMult; hasIndep = true; }
-    if (s.block === 'enemy') hasEnemy = true;
-  }
-  return {
-    block: hasEnemy ? 'enemy' : steps[0]!.block,
-    sourceId: steps[0]!.sourceId,
-    sourceName: steps[0]!.sourceName,
-    deltaScore: hasScore ? deltaScore : undefined,
-    deltaBaseMult: hasBaseMult ? Number(deltaBaseMult.toFixed(2)) : undefined,
-    indepMult: hasIndep ? Number(indepMult.toFixed(4)) : undefined,
-    note: steps.length === 1 ? steps[0]!.note : note,
-  };
 }

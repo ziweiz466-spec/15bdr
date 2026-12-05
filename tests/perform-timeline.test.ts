@@ -7,6 +7,7 @@ import {
   calcFinalSurgeTier,
   calcMemberJuice,
   getPerformTiming,
+  getStepAccelFactor,
 } from '../src/ui/perform-timeline';
 
 describe('V4.5 Live 视听 2.2 时间轴、老虎机长滚与慢热前置锁倍', () => {
@@ -168,5 +169,65 @@ describe('V4.5 Live 视听 2.2 时间轴、老虎机长滚与慢热前置锁倍'
     for (const ms of lockedPlan.multSteps) {
       expect(ms.projectedCombinedMult).toBe(1);
     }
+  });
+
+  it('P2-6b-2 废除 multMaxSteps 合并并启用全因果阶梯加速曲线 getStepAccelFactor', () => {
+    // 阶梯公式验证：前 5 步 1.0，第 6 步起每步 -0.08，最低 0.42
+    expect(getStepAccelFactor(0)).toBe(1);
+    expect(getStepAccelFactor(4)).toBe(1);
+    expect(getStepAccelFactor(5)).toBe(0.92);
+    expect(getStepAccelFactor(6)).toBe(0.84);
+    expect(getStepAccelFactor(11)).toBe(0.44);
+    expect(getStepAccelFactor(12)).toBe(0.42);
+    expect(getStepAccelFactor(30)).toBe(0.42);
+
+    // 构造 15 条独立倍率/加分步骤：在 1x / 2x / 5x 下均 100% 保留，不合并
+    const manySteps = Array.from({ length: 15 }, (_, idx) => ({
+      block: 'backstage' as const,
+      sourceId: `bs_${idx}`,
+      sourceName: `效果_${idx}`,
+      deltaBaseMult: idx % 3 === 0 ? 0.5 : undefined,
+      indepMult: idx % 3 === 1 ? 1.5 : undefined,
+      deltaScore: idx % 3 === 2 ? 20 : undefined,
+      note: `step ${idx}`,
+    }));
+    const bigResult: PerformResult = {
+      turn: 3,
+      sumMemberSegments: 50,
+      performFlatBonus: 100,
+      enemyPenalty: 0,
+      teamBaseMult: 3.5,
+      teamIndepMultProduct: 7.5938,
+      turnScore: 3986,
+      newTotalScore: 3986,
+      victory: true,
+      steps: [
+        { block: 'members', sourceId: 'member_anon', sourceName: '千早爱音', deltaScore: 50, note: '+50' },
+        ...manySteps,
+        { block: 'total', sourceId: 'total', sourceName: '总分区', note: 'total' },
+      ],
+    };
+
+    const plan1x = buildPerformPlan(bigResult, 1);
+    const plan2x = buildPerformPlan(bigResult, 2);
+    const plan5x = buildPerformPlan(bigResult, 5);
+
+    expect(plan1x.multSteps).toHaveLength(15);
+    expect(plan2x.multSteps).toHaveLength(15);
+    expect(plan5x.multSteps).toHaveLength(15);
+
+    // 前 5 步原速，第 6 步起阶梯加速至 0.42 封底
+    expect(plan1x.multSteps[0]!.accelFactor).toBe(1);
+    expect(plan1x.multSteps[4]!.accelFactor).toBe(1);
+    expect(plan1x.multSteps[5]!.accelFactor).toBe(0.92);
+    expect(plan1x.multSteps[14]!.accelFactor).toBe(0.42);
+
+    // 时长、呼吸间隔与顿帧随 accelFactor 同步缩放
+    const t1 = getPerformTiming(1);
+    expect(plan1x.multSteps[1]!.durationMs).toBe(t1.multMulStepMs);
+    expect(plan1x.multSteps[1]!.hitStopMs).toBe(t1.hitStopMs);
+    expect(plan1x.multSteps[13]!.durationMs).toBe(Math.round(t1.multMulStepMs * 0.42));
+    expect(plan1x.multSteps[13]!.hitStopMs).toBe(Math.round(t1.hitStopMs * 0.42));
+    expect(plan1x.multSteps[14]!.breathMs).toBe(Math.round(t1.stepBreathMs * 0.42));
   });
 });
