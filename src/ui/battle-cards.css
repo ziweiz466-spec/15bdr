@@ -167,6 +167,8 @@
 
 /* ===== 极简 5 要素扇形手牌 ===== */
 .hand-zone {
+  position: relative;
+  z-index: 60;
   width: 100%;
   min-width: 0;
   height: clamp(196px, 25.5vh, 228px);

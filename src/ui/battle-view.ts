@@ -3,7 +3,7 @@
  */
 import { BattleSession } from '../game/battle';
 import type { ResolveChoiceInput } from '../game/battle-interactive';
-import type { BattleState, CardInstance } from '../game/battle-types';
+import type { BattleState, CardInstance, CardPlayTarget } from '../game/battle-types';
 import { type EvictionPreview, getCardDisplayInfo, previewCardBackstageEviction } from '../game/card-preview';
 import { GameEngine } from '../game/engine';
 import { sound } from './audio';
@@ -22,7 +22,7 @@ import type { PileViewKind } from './choice-overlay';
 import { evaluateEnemyVisualState } from './four-dim-fx';
 import { renderHandPanel } from './hand-panel';
 import {
-  type BackstageChoiceMode, buildInPlaceChoiceView, type HandChoiceMode,
+  type BackstageChoiceMode, buildInPlaceChoiceView, detectPreCommitPicker, type HandChoiceMode,
   type InPlaceBannerModel, type InPlacePickOutcome, type PreCostPickerState,
   stepConfirmInPlace, stepPickInPlaceCard,
 } from './in-place-choice';
@@ -267,9 +267,9 @@ export class BattleApp {
   private applyInPlaceOutcome(outcome: InPlacePickOutcome): void {
     if (outcome.action === 'none') return;
     if (outcome.action === 'toggle') { sound.play('select'); this.renderAll(); return; }
-    if (outcome.action === 'commit_precost') {
+    if (outcome.action === 'commit_play') {
       this.preCostPicker = null;
-      this.commitPlayCard(outcome.cardUid, { memberSlot: outcome.memberSlot, preCostDiscardUids: outcome.discardUids });
+      this.commitPlayCard(outcome.cardUid, outcome.target);
       return;
     }
     this.pendingPickedUids = [];
@@ -291,8 +291,9 @@ export class BattleApp {
     const info = getCardDisplayInfo(this.session.state, card);
     if (!info.playable) { sound.play('invalid'); this.showToast(info.unplayableReason ?? '当前无法打出', true); return; }
     if (info.needsMemberTarget && memberSlot === undefined) { this.selectedCardUid = cardUid; this.renderAll(); return; }
-    if (info.needsDiscardChoice) {
-      this.preCostPicker = { card, memberSlot, discardCount: info.discardChoiceCount, pickedUids: [] };
+    const picker = detectPreCommitPicker(this.session.state, card, memberSlot);
+    if (picker) {
+      this.preCostPicker = picker;
       this.selectedCardUid = null; this.hoverCard = null; this.dragCard = null;
       sound.play('select');
       this.renderAll();
@@ -301,7 +302,7 @@ export class BattleApp {
     this.commitPlayCard(cardUid, { memberSlot });
   }
 
-  private commitPlayCard(cardUid: string, target: { memberSlot?: number; discardHandUid?: string; preCostDiscardUids?: string[] }): void {
+  private commitPlayCard(cardUid: string, target: CardPlayTarget): void {
     const card = this.session.state.hand.find((c) => c.uid === cardUid);
     const hadEvict = card ? previewCardBackstageEviction(this.session.state, card) : null;
     this.fx.captureBefore(this.root, this.session.state, card ?? null, target.memberSlot);

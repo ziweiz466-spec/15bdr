@@ -43,6 +43,7 @@ export function buildBattleShellHtml(): string {
         <header class="sts-topbar" id="top-bar" data-testid="run-hud"></header>
         <div class="battle-relic-bar" id="battle-relic-bar" data-testid="hud-relics"></div>
         <div id="dev-panel" class="dev-panel hidden"></div>
+        <div class="in-place-backdrop hidden" id="in-place-backdrop" data-testid="in-place-backdrop"></div>
         <div class="battle-workspace">
           <aside class="battle-left-col">
             <div class="cassette-rack" id="backstage-panel"></div>
@@ -242,6 +243,9 @@ export function renderStepActionBanner(
     onCancelSelection: () => void;
   },
 ): void {
+  const backdrop = banner.closest('.battle-shell')?.querySelector<HTMLElement>('#in-place-backdrop');
+  if (backdrop) backdrop.classList.toggle('hidden', !opts.inPlaceBanner);
+
   if (opts.inPlaceBanner) {
     const b = opts.inPlaceBanner;
     banner.classList.remove('hidden');

@@ -8,6 +8,7 @@ import { getCardDisplayInfo, getProjectedPerformSummary, previewCardBackstageEvi
 import { formatCompactNumber, formatMultiplier } from '../src/ui/num-format';
 import {
   buildInPlaceChoiceView,
+  detectPreCommitPicker,
   isInPlacePendingChoice,
   stepConfirmInPlace,
   stepPickInPlaceCard,
@@ -143,8 +144,10 @@ describe('Interactive Choices & Dynamic Card Preview (V4.5)', () => {
     const c2 = createCardInstance(CARD_BY_ID.get('starter_backstage_prep')!);
     session.state.hand = [scream, c1, c2];
 
-    const picker = { card: scream, memberSlot: 2, discardCount: 2, pickedUids: [] as string[] };
+    const picker = detectPreCommitPicker(session.state, scream, 2)!;
+    expect(picker?.mode).toBe('discard');
     const view0 = buildInPlaceChoiceView(session.state, picker, []);
+    expect(view0.showBackdrop).toBe(true);
     expect(view0.handChoice?.sourceCardUid).toBe(scream.uid);
     expect(view0.handChoice?.candidateUids.has(scream.uid)).toBe(false);
     expect(view0.handChoice?.candidateUids.size).toBe(2);
@@ -157,15 +160,27 @@ describe('Interactive Choices & Dynamic Card Preview (V4.5)', () => {
     expect(view2.banner?.canConfirm).toBe(true);
     const confirmOut = stepConfirmInPlace(picker, undefined, []);
     expect(confirmOut).toEqual({
-      action: 'commit_precost',
+      action: 'commit_play',
       cardUid: scream.uid,
-      memberSlot: 2,
-      discardUids: [c1.uid, c2.uid],
+      target: { memberSlot: 2, preCostDiscardUids: [c1.uid, c2.uid] },
     });
 
-    // Pending put_hand_backstage highlights backstage top and resolves on single click
+    // 走后门 (put_hand_backstage) uses identical pre-commit hand-pick + backdrop + cancellable UX
     const backdoor = createCardInstance(CARD_BY_ID.get('blue_backdoor')!);
     session.state.hand = [backdoor, c1, c2];
+    const bdPicker = detectPreCommitPicker(session.state, backdoor)!;
+    expect(bdPicker?.mode).toBe('put_backstage');
+    const bdView = buildInPlaceChoiceView(session.state, bdPicker, []);
+    expect(bdView.showBackdrop).toBe(true);
+    expect(bdView.handChoice?.sourceCardUid).toBe(backdoor.uid);
+    expect(bdView.banner?.cancellable).toBe(true);
+    expect(stepPickInPlaceCard(c1.uid, bdPicker, undefined, [])).toEqual({
+      action: 'commit_play',
+      cardUid: backdoor.uid,
+      target: { putBackstageHandUid: c1.uid },
+    });
+
+    // Engine pendingChoice fallback (e.g. 温柔提醒 after retrieve) also shows backdrop
     expect(session.playCard(backdoor.uid, undefined, true).ok).toBe(true);
     expect(isInPlacePendingChoice(session.state.pendingChoice)).toBe(true);
     const pendingView = buildInPlaceChoiceView(session.state, null, []);

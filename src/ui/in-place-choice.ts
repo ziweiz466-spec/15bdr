@@ -1,15 +1,19 @@
 /**
- * 战斗内原地选牌状态推导与选择处理（P2-3a-sts：手牌区 / 后台挂袋原地选牌，零遮挡交互）
+ * 战斗内原地选牌状态推导与选择处理（手牌区高亮 + 全页变暗遮罩，仅手牌区与引导横幅正常显示）
  */
 import { canPushToBackstage, cardMatchesColor } from '../game/backstage';
 import type { ResolveChoiceInput } from '../game/battle-interactive';
-import type { BattleState, CardInstance, PendingBattleChoice } from '../game/battle-types';
+import type { BattleState, CardInstance, CardPlayTarget, PendingBattleChoice } from '../game/battle-types';
 import { MOMENTUM_STATUS_ID } from '../game/card-effects';
 
+export type PreCommitPickerMode = 'discard' | 'put_backstage' | 'grant_retain';
+
 export interface PreCostPickerState {
+  mode: PreCommitPickerMode;
   card: CardInstance;
   memberSlot?: number;
   discardCount: number;
+  position?: 'top' | 'bottom';
   pickedUids: string[];
 }
 
@@ -35,6 +39,7 @@ export interface InPlaceBannerModel {
 }
 
 export function resolvePreCostDiscardCount(picker: PreCostPickerState): number {
+  if (picker.mode !== 'discard') return 1;
   if (typeof picker.discardCount === 'number' && Number.isFinite(picker.discardCount) && picker.discardCount > 0) {
     return Math.floor(picker.discardCount);
   }
@@ -43,6 +48,28 @@ export function resolvePreCostDiscardCount(picker: PreCostPickerState): number {
     0,
   );
   return Math.max(1, Math.floor(fromCosts || 1));
+}
+
+/** 识别出牌前即可在手牌原地完成的手牌选择（弃置代价 / 纯投入后台 / 创可贴赋予保留） */
+export function detectPreCommitPicker(
+  state: BattleState,
+  card: CardInstance,
+  memberSlot?: number,
+): PreCostPickerState | null {
+  const discardCost = card.costs?.find((c) => c.type === 'discard_other_hand');
+  if (discardCost?.type === 'discard_other_hand') {
+    return { mode: 'discard', card, memberSlot, discardCount: discardCost.count, pickedUids: [] };
+  }
+  const retrievesBeforePut = Boolean(card.costs?.some((c) => c.type === 'retrieve_backstage_top'));
+  const putEff = card.playEffects?.find((e) => e.type === 'put_hand_card_backstage');
+  if (putEff?.type === 'put_hand_card_backstage' && !retrievesBeforePut && state.hand.length >= 2) {
+    return { mode: 'put_backstage', card, memberSlot, discardCount: 1, position: putEff.position, pickedUids: [] };
+  }
+  const retainEff = card.playEffects?.find((e) => e.type === 'grant_retain_hand');
+  if (retainEff?.type === 'grant_retain_hand' && state.hand.length >= 2) {
+    return { mode: 'grant_retain', card, memberSlot, discardCount: 1, pickedUids: [] };
+  }
+  return null;
 }
 
 export function isInPlacePendingChoice(pending?: PendingBattleChoice): boolean {
@@ -55,6 +82,7 @@ export function buildInPlaceChoiceView(
   preCostPicker: PreCostPickerState | null,
   pendingPickedUids: readonly string[],
 ): {
+  showBackdrop?: boolean;
   handChoice?: HandChoiceMode;
   backstageChoice?: BackstageChoiceMode;
   banner?: InPlaceBannerModel;
@@ -63,11 +91,22 @@ export function buildInPlaceChoiceView(
     const count = resolvePreCostDiscardCount(preCostPicker);
     const candidateUids = new Set(state.hand.filter((c) => c.uid !== preCostPicker.card.uid).map((c) => c.uid));
     const pickedUids = new Set(preCostPicker.pickedUids.filter((uid) => candidateUids.has(uid)));
-    const prompt =
-      count === 1
-        ? `前置代价：请在手牌中点击 1 张牌弃置（打出【${preCostPicker.card.name}】 · 右键取消）`
-        : `前置代价：请在手牌中点选 ${count} 张牌弃置 (${pickedUids.size}/${count})（右键取消）`;
+
+    let prompt: string;
+    if (preCostPicker.mode === 'put_backstage') {
+      const posText = preCostPicker.position === 'bottom' ? '底部' : '顶部';
+      prompt = `【${preCostPicker.card.name}】· 请在手牌中点击 1 张牌投入后台${posText}（右键取消）`;
+    } else if (preCostPicker.mode === 'grant_retain') {
+      prompt = `【${preCostPicker.card.name}】· 请在手牌中点击 1 张牌赋予本场「保留」（右键取消）`;
+    } else {
+      prompt =
+        count === 1
+          ? `前置代价：请在手牌中点击 1 张牌弃置（打出【${preCostPicker.card.name}】 · 右键取消）`
+          : `前置代价：请在手牌中点选 ${count} 张牌弃置 (${pickedUids.size}/${count})（右键取消）`;
+    }
+
     return {
+      showBackdrop: true,
       handChoice: {
         sourceCardUid: preCostPicker.card.uid,
         candidateUids,
@@ -89,6 +128,7 @@ export function buildInPlaceChoiceView(
 
   if (pending.kind === 'bury_hand') {
     return {
+      showBackdrop: true,
       handChoice: { candidateUids: allHandUids, pickedUids: new Set(), multiSelect: false },
       backstageChoice: { candidateUids: new Set(), pickedUids: new Set(), insertHint: 'bottom' },
       banner: {
@@ -101,6 +141,7 @@ export function buildInPlaceChoiceView(
   if (pending.kind === 'put_hand_backstage') {
     const posText = pending.position === 'bottom' ? '底部' : '顶部';
     return {
+      showBackdrop: true,
       handChoice: { candidateUids: allHandUids, pickedUids: new Set(), multiSelect: false },
       backstageChoice: { candidateUids: new Set(), pickedUids: new Set(), insertHint: pending.position },
       banner: {
@@ -113,6 +154,7 @@ export function buildInPlaceChoiceView(
   if (pending.kind === 'grant_retain_hand') {
     const after = pending.drawAfterCount > 0 ? `，随后抽 ${pending.drawAfterCount} 张` : '';
     return {
+      showBackdrop: true,
       handChoice: { candidateUids: allHandUids, pickedUids: new Set(), multiSelect: false },
       banner: {
         prompt: `【${pending.card.name}】· 请在手牌中点击 1 张牌赋予本场「保留」${after}`,
@@ -137,6 +179,7 @@ export function buildInPlaceChoiceView(
       : undefined;
 
   return {
+    showBackdrop: true,
     handChoice: { candidateUids: allHandUids, pickedUids, multiSelect: true },
     banner: {
       prompt: `【${pending.card.name}】· 请在手牌中点选 ${pending.count} 张牌弃置 (${pickedUids.size}/${pending.count})`,
@@ -151,8 +194,17 @@ export function buildInPlaceChoiceView(
 export type InPlacePickOutcome =
   | { action: 'none' }
   | { action: 'toggle' }
-  | { action: 'commit_precost'; cardUid: string; memberSlot?: number; discardUids: string[] }
+  | { action: 'commit_play'; cardUid: string; target: CardPlayTarget }
   | { action: 'resolve_pending'; input: ResolveChoiceInput };
+
+function buildPreCommitTarget(picker: PreCostPickerState, uids: string[]): CardPlayTarget {
+  const target: CardPlayTarget = {};
+  if (picker.memberSlot !== undefined) target.memberSlot = picker.memberSlot;
+  if (picker.mode === 'put_backstage') target.putBackstageHandUid = uids[0];
+  else if (picker.mode === 'grant_retain') target.retainHandUid = uids[0];
+  else target.preCostDiscardUids = uids;
+  return target;
+}
 
 export function stepPickInPlaceCard(
   uid: string,
@@ -164,10 +216,9 @@ export function stepPickInPlaceCard(
     const count = resolvePreCostDiscardCount(preCostPicker);
     if (count === 1) {
       return {
-        action: 'commit_precost',
+        action: 'commit_play',
         cardUid: preCostPicker.card.uid,
-        memberSlot: preCostPicker.memberSlot,
-        discardUids: [uid],
+        target: buildPreCommitTarget(preCostPicker, [uid]),
       };
     }
     const idx = preCostPicker.pickedUids.indexOf(uid);
@@ -202,10 +253,9 @@ export function stepConfirmInPlace(
     const count = resolvePreCostDiscardCount(preCostPicker);
     if (preCostPicker.pickedUids.length !== count) return { action: 'none' };
     return {
-      action: 'commit_precost',
+      action: 'commit_play',
       cardUid: preCostPicker.card.uid,
-      memberSlot: preCostPicker.memberSlot,
-      discardUids: [...preCostPicker.pickedUids],
+      target: buildPreCommitTarget(preCostPicker, [...preCostPicker.pickedUids]),
     };
   }
   if (pending?.kind === 'discard_hand' && pendingPickedUids.length === pending.count) {
