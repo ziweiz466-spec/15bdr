@@ -4,6 +4,7 @@
 import { RELIC_BY_ID } from '../content/catalog';
 import type { BattleSession } from '../game/battle';
 import type { BattleState, PerformResult, ScoreStep } from '../game/battle-types';
+import { getMemberCurrentScore } from '../game/scoring';
 import { sound } from './audio';
 import type { SpeedMode } from './battle-hud';
 
@@ -13,6 +14,7 @@ export interface PerformFrame {
   liveScore: number;
   liveBaseMult: number;
   liveIndep: number;
+  liveTurnScore?: number;
   liveTotalScore?: number;
   livePreviewTotalScore?: number;
   activeStepRelicId?: string;
@@ -32,36 +34,32 @@ export async function playPerformAnimation(
   onFrame: (frame: PerformFrame) => void,
 ): Promise<PerformResult> {
   const preState: BattleState = structuredClone(session.state);
+  const setupRawByMember = new Map<string, number>();
+  let accScore = 0;
+  for (const m of preState.members) {
+    const raw = m.absent ? 0 : getMemberCurrentScore(m);
+    setupRawByMember.set(m.defId, raw);
+    accScore += raw;
+  }
+
   const result = session.perform();
   const delayMs = speed === 1 ? 340 : speed === 2 ? 160 : 45;
 
-  let accScore = 0;
-  let accBase = 1.0;
-  let accIndep = 1.0;
+  let accBase = preState.teamBaseMult;
+  let accIndep = preState.teamIndepMults.reduce((p, v) => p * v, 1);
+  const consumedSetupMember = new Set<string>();
 
   for (let i = 0; i < result.steps.length; i += 1) {
     const step = result.steps[i]!;
-    if (step.block !== 'total') {
-      if (step.deltaScore !== undefined) accScore = Math.max(0, accScore + step.deltaScore);
-      if (step.deltaBaseMult !== undefined) accBase = Number((accBase + step.deltaBaseMult).toFixed(2));
-      if (step.indepMult !== undefined) accIndep = Number((accIndep * step.indepMult).toFixed(2));
-    } else {
-      accScore = result.turnScore;
-      accBase = result.teamBaseMult;
-      accIndep = result.teamIndepMultProduct;
-    }
-    if (step.block === 'enemy' && step.note.includes('锁定')) {
-      accBase = 1.0;
-      accIndep = 1.0;
-    }
     if (step.block === 'total') {
       sound.playScoreSurge(false);
       onFrame({
         state: preState,
         step,
-        liveScore: result.turnScore,
+        liveScore: accScore,
         liveBaseMult: result.teamBaseMult,
         liveIndep: result.teamIndepMultProduct,
+        liveTurnScore: result.turnScore,
         liveTotalScore: preState.totalScore,
         livePreviewTotalScore: result.newTotalScore,
       });
@@ -70,14 +68,31 @@ export async function playPerformAnimation(
       onFrame({
         state: preState,
         step,
-        liveScore: result.turnScore,
+        liveScore: accScore,
         liveBaseMult: result.teamBaseMult,
         liveIndep: result.teamIndepMultProduct,
+        liveTurnScore: result.turnScore,
         liveTotalScore: result.newTotalScore,
         livePreviewTotalScore: result.newTotalScore,
       });
       await new Promise((r) => window.setTimeout(r, Math.round(delayMs * 1.85)));
       continue;
+    }
+
+    if (step.deltaScore !== undefined) {
+      if (step.block === 'members' && !consumedSetupMember.has(step.sourceId) && setupRawByMember.has(step.sourceId)) {
+        consumedSetupMember.add(step.sourceId);
+        const raw = setupRawByMember.get(step.sourceId) ?? 0;
+        accScore = Math.max(0, accScore + (step.deltaScore - raw));
+      } else {
+        accScore = Math.max(0, accScore + step.deltaScore);
+      }
+    }
+    if (step.deltaBaseMult !== undefined) accBase = Number((accBase + step.deltaBaseMult).toFixed(2));
+    if (step.indepMult !== undefined) accIndep = Number((accIndep * step.indepMult).toFixed(2));
+    if (step.block === 'enemy' && step.note.includes('锁定')) {
+      accBase = 1.0;
+      accIndep = 1.0;
     }
 
     sound.playPerformStep(i, Boolean(step.deltaBaseMult || step.indepMult), false);

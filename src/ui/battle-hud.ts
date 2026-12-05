@@ -133,7 +133,7 @@ export function renderScoreAndEnemy(
   scoreEl: HTMLElement,
   enemyEl: HTMLElement,
   state: BattleState,
-  stepVisual?: { step?: ScoreStep; liveScore?: number; liveBaseMult?: number; liveIndep?: number; liveTotalScore?: number; livePreviewTotalScore?: number; activeStepEnemy?: boolean },
+  stepVisual?: { step?: ScoreStep; liveScore?: number; liveBaseMult?: number; liveIndep?: number; liveTurnScore?: number; liveTotalScore?: number; livePreviewTotalScore?: number; activeStepEnemy?: boolean },
   activeCard?: CardInstance | null,
 ): Omit<TweenTargets, 'memberScores'> {
   const proj = getProjectedPerformSummary(state);
@@ -147,9 +147,7 @@ export function renderScoreAndEnemy(
   const bMult = stepVisual ? (stepVisual.liveBaseMult ?? 1) : proj.baseMult;
   const iMult = stepVisual ? (stepVisual.liveIndep ?? 1) : proj.indepMult;
   const turnPreview = stepVisual
-    ? stepVisual.step?.block === 'total'
-      ? (stepVisual.liveScore ?? 0)
-      : Math.floor(baseVal * bMult * iMult)
+    ? (stepVisual.liveTurnScore ?? Math.floor(baseVal * bMult * iMult))
     : proj.projectedTurnScore;
   const combinedMult = proj.multLocked && !stepVisual ? 1 : bMult * iMult;
   const previewTotalScore = stepVisual ? (stepVisual.livePreviewTotalScore ?? totalScore) : totalScore;
