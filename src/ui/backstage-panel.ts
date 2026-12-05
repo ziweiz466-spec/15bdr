@@ -5,12 +5,15 @@ import { cardMatchesColor, isDestroyedOnBackstageLeave, isStatusCard } from '../
 import type { BattleState, CardInstance } from '../game/battle-types';
 import { type EvictionPreview, getBackstageTriggerPreview } from '../game/card-preview';
 import { getBackstageCostDelta } from '../game/enemy-traits';
+import type { BackstageChoiceMode } from './in-place-choice';
 import { buildCardTooltipData } from './glossary';
 import { escapeHtml, type TooltipController } from './tooltip';
 
 export interface BackstageRenderOptions {
   evictionPreview: EvictionPreview | null;
   previewCard?: CardInstance | null;
+  choiceMode?: BackstageChoiceMode;
+  onPickCard?: (uid: string) => void;
   activeStepCardUid?: string;
   activeStepText?: string;
 }
@@ -78,13 +81,17 @@ export function renderBackstagePanel(
   const emptyCount = Math.max(0, cap - bs.length);
   const evictedUid = opts.evictionPreview?.evicted.uid;
   const { libIndices, showEnterHint } = computePreviewTargets(state, opts.previewCard);
+  const insertHint = opts.choiceMode?.insertHint;
+  const candidateUids = opts.choiceMode?.candidateUids;
+  const pickedUids = opts.choiceMode?.pickedUids;
 
   const slots: string[] = [];
   for (let row = 0; row < cap; row += 1) {
     if (row < emptyCount) {
       const isNextEmpty = row === emptyCount - 1;
+      const hintTop = (showEnterHint || insertHint === 'top') && isNextEmpty;
       slots.push(
-        `<div class="pocket-slot is-empty ${isNextEmpty && showEnterHint ? 'is-enter-hint' : ''}" data-bs-empty="${row}"><div class="pocket-lip"></div></div>`,
+        `<div class="pocket-slot is-empty ${hintTop ? 'is-enter-hint' : ''}" data-bs-empty="${row}"><div class="pocket-lip"></div></div>`,
       );
       continue;
     }
@@ -94,9 +101,14 @@ export function renderBackstagePanel(
 
     const trigger = getBackstageTriggerPreview(state, card);
     const isTop = idx === 0;
+    const isBottom = idx === bs.length - 1;
     const isLibTarget = libIndices.has(idx);
     const isEvicted = card.uid === evictedUid;
     const isPop = opts.activeStepCardUid === card.uid;
+    const isCandidate = Boolean(candidateUids?.has(card.uid));
+    const isPicked = Boolean(pickedUids?.has(card.uid));
+    const isBuryTarget = insertHint === 'bottom' && isBottom;
+    const isTopTarget = insertHint === 'top' && isTop && emptyCount === 0;
 
     const classes = [
       'pocket-slot',
@@ -107,6 +119,9 @@ export function renderBackstagePanel(
       isLibTarget ? 'is-lib-target' : '',
       isEvicted ? 'is-evict-warning' : '',
       isPop ? 'is-performing-pop' : '',
+      isCandidate ? 'is-choice-candidate' : '',
+      isPicked ? 'is-choice-picked' : '',
+      isBuryTarget || isTopTarget ? 'is-enter-hint' : '',
     ]
       .filter(Boolean)
       .join(' ');
@@ -116,7 +131,7 @@ export function renderBackstagePanel(
         <div class="pocket-card">
           <span class="pocket-stripe"></span>
           <span class="pocket-name">${escapeHtml(card.name)}</span>
-          <span class="pocket-ear">${escapeHtml(getPocketEarTag(card))}</span>
+          <span class="pocket-ear">${escapeHtml(isPicked ? '✓ 已选' : getPocketEarTag(card))}</span>
         </div>
         <div class="pocket-lip"></div>
         ${isPop && opts.activeStepText ? `<div class="step-float-pop">${escapeHtml(opts.activeStepText)}</div>` : ''}
@@ -124,9 +139,12 @@ export function renderBackstagePanel(
     `);
   }
 
+  const rackHint = insertHint ? `<span class="rack-hint-pill">${insertHint === 'bottom' ? '▼ 埋入底部' : '▲ 投入顶部'}</span>` : '';
+
   container.innerHTML = `
     <div class="rack-head">
       <span class="rack-title">BACKSTAGE</span>
+      ${rackHint}
       <span class="rack-cap ${bs.length >= cap ? 'full' : ''}">${bs.length} / ${cap}</span>
     </div>
     <div class="pocket-stack">${slots.join('')}</div>
@@ -142,5 +160,8 @@ export function renderBackstagePanel(
     el.addEventListener('pointerenter', (e) => tooltip.show(payload, e.clientX, e.clientY));
     el.addEventListener('pointermove', (e) => tooltip.show(payload, e.clientX, e.clientY));
     el.addEventListener('pointerleave', () => tooltip.hide());
+    if (uid && candidateUids?.has(uid)) {
+      el.addEventListener('click', () => opts.onPickCard?.(uid));
+    }
   });
 }

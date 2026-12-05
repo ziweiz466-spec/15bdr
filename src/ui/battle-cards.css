@@ -215,6 +215,42 @@
   z-index: 65 !important;
   box-shadow: 0 18px 30px rgba(20, 22, 30, 0.28), 0 0 0 3px var(--acid, #d9f926);
 }
+.play-card.is-aiming {
+  transform: translateY(-38px) rotate(0deg) scale(1.12) !important;
+  z-index: 75 !important;
+  cursor: crosshair;
+  box-shadow: 0 20px 36px rgba(20, 22, 30, 0.34), 0 0 0 3px #ff335c !important;
+  transition: transform 0.08s ease-out, box-shadow 0.1s !important;
+}
+.play-card.is-choice-source {
+  transform: translateY(-22px) rotate(0deg) scale(1.06) !important;
+  z-index: 62 !important;
+  cursor: default;
+  box-shadow: 0 0 0 3px #1890ff, 0 14px 26px rgba(24, 144, 255, 0.34) !important;
+}
+.play-card.is-choice-candidate {
+  cursor: pointer;
+  box-shadow: 0 0 0 2.5px var(--acid, #d9f926), 0 10px 22px rgba(20, 22, 30, 0.22);
+}
+.play-card.is-choice-candidate:hover {
+  transform: translateY(-30px) rotate(0deg) scale(1.1) !important;
+  z-index: 68 !important;
+  box-shadow: 0 18px 30px rgba(20, 22, 30, 0.3), 0 0 0 3px #12c978;
+}
+.play-card.is-choice-picked {
+  transform: translateY(-28px) rotate(0deg) scale(1.08) !important;
+  z-index: 66 !important;
+  box-shadow: 0 0 0 3.5px #12c978, 0 16px 28px rgba(18, 201, 120, 0.36) !important;
+}
+.play-card.is-choice-dimmed { opacity: 0.4; filter: grayscale(0.75); cursor: not-allowed; }
+.choice-pick-tag,
+.choice-source-tag {
+  position: absolute; top: 28px; right: 6px; z-index: 18;
+  padding: 2px 8px; border-radius: 999px; border: 2px solid #000;
+  font-size: 10.5px; font-weight: 900; box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.35);
+}
+.choice-pick-tag { background: #12c978; color: #fff; }
+.choice-source-tag { background: #1890ff; color: #fff; }
 .play-card.has-condition-glow {
   box-shadow: 0 0 0 2.5px var(--acid, #d9f926), 0 10px 20px rgba(217, 249, 38, 0.45);
 }

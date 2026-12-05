@@ -7,6 +7,7 @@ import type { BattleState, CardInstance, ScoreStep } from '../game/battle-types'
 import { getCardDisplayInfo, getProjectedPerformSummary } from '../game/card-preview';
 import { renderEnemyEmblemSvg } from './battle-art';
 import type { PileViewKind } from './choice-overlay';
+import type { InPlaceBannerModel } from './in-place-choice';
 import { formatCompactNumber, formatMultiplier } from './num-format';
 import { escapeHtml } from './tooltip';
 
@@ -195,11 +196,11 @@ export function renderActionPiles(
   drawSlot: HTMLElement,
   actionCol: HTMLElement,
   state: BattleState,
-  isAnimatingPerform: boolean,
+  isBlocked: boolean,
   onOpenPile: (kind: PileViewKind) => void,
   onPerform: () => void,
 ): void {
-  const canPerform = state.phase === 'setup' && !state.pendingChoice && !isAnimatingPerform;
+  const canPerform = state.phase === 'setup' && !state.pendingChoice && !isBlocked;
   drawSlot.innerHTML = `<button type="button" class="tape-pile" data-pile="draw"><span>DRAW</span><b>${state.drawPile.length}</b></button>`;
   actionCol.innerHTML = `
     <button type="button" class="btn-live" id="perform-btn" ${canPerform ? '' : 'disabled'}>▶ LIVE!</button>
@@ -222,21 +223,53 @@ export function renderStepActionBanner(
     selectedCardUid: string | null;
     dragCard: CardInstance | null;
     swapOriginSlot: number | null;
+    inPlaceBanner?: InPlaceBannerModel;
     onPlaySelectedNoTarget: (uid: string) => void;
+    onConfirmInPlace?: () => void;
     onCancelSelection: () => void;
   },
 ): void {
+  if (opts.inPlaceBanner) {
+    const b = opts.inPlaceBanner;
+    banner.classList.remove('hidden');
+    banner.innerHTML = `
+      <div class="step-banner-main">
+        <span class="step-banner-text">${escapeHtml(b.prompt)}</span>
+        ${b.warningText ? `<span class="step-banner-warn">⚠ ${escapeHtml(b.warningText)}</span>` : ''}
+      </div>
+      <div class="step-banner-actions">
+        ${
+          b.confirmLabel
+            ? `<button type="button" class="step-banner-btn confirm" id="step-confirm-btn" data-testid="in-place-confirm" ${b.canConfirm ? '' : 'disabled'}>${escapeHtml(b.confirmLabel)}</button>`
+            : ''
+        }
+        ${
+          b.cancellable
+            ? `<button type="button" class="step-banner-btn cancel" id="step-cancel-btn" data-testid="step-cancel-btn">✕ 取消打出</button>`
+            : ''
+        }
+      </div>
+    `;
+    banner.querySelector('#step-confirm-btn')?.addEventListener('click', () => opts.onConfirmInPlace?.());
+    banner.querySelector('#step-cancel-btn')?.addEventListener('click', opts.onCancelSelection);
+    return;
+  }
+
   const active = opts.dragCard ?? (opts.selectedCardUid ? state.hand.find((c) => c.uid === opts.selectedCardUid) ?? null : null);
   if (active) {
     const info = getCardDisplayInfo(state, active);
-    const prompt = info.needsMemberTarget
-      ? `已选【${active.name}】· 点击或拖至上方高亮角色`
-      : `已选【${active.name}】· 再次点击或拖向舞台打出`;
+    const prompt = opts.dragCard
+      ? info.needsMemberTarget
+        ? `瞄准【${active.name}】· 指向上方高亮角色松手（右键取消）`
+        : `打出【${active.name}】· 在舞台区松手立即打出（右键取消）`
+      : info.needsMemberTarget
+        ? `已选【${active.name}】· 点击上方高亮角色（右键取消）`
+        : `已选【${active.name}】· 再次点击或拖向舞台打出（右键取消）`;
     banner.classList.remove('hidden');
     banner.innerHTML = `
-      <span>${escapeHtml(prompt)}</span>
-      ${!info.needsMemberTarget && !opts.dragCard ? `<button type="button" class="step-banner-btn" id="step-play-btn">立即打出</button>` : ''}
-      ${!opts.dragCard ? `<button type="button" class="step-banner-btn cancel" id="step-cancel-btn">取消</button>` : ''}
+      <span class="step-banner-text">${escapeHtml(prompt)}</span>
+      ${!info.needsMemberTarget && !opts.dragCard ? `<button type="button" class="step-banner-btn confirm" id="step-play-btn">立即打出</button>` : ''}
+      ${!opts.dragCard ? `<button type="button" class="step-banner-btn cancel" id="step-cancel-btn" data-testid="step-cancel-btn">✕ 取消</button>` : ''}
     `;
     banner.querySelector('#step-play-btn')?.addEventListener('click', () => opts.onPlaySelectedNoTarget(active.uid));
     banner.querySelector('#step-cancel-btn')?.addEventListener('click', opts.onCancelSelection);
@@ -246,8 +279,8 @@ export function renderStepActionBanner(
   if (opts.swapOriginSlot !== null) {
     banner.classList.remove('hidden');
     banner.innerHTML = `
-      <span>换位中：已选 ${opts.swapOriginSlot + 1} 号位 · 请点击目标位置交换</span>
-      <button type="button" class="step-banner-btn cancel" id="step-cancel-btn">取消</button>
+      <span class="step-banner-text">换位中：已选 ${opts.swapOriginSlot + 1} 号位 · 请点击目标位置交换（右键取消）</span>
+      <button type="button" class="step-banner-btn cancel" id="step-cancel-btn" data-testid="step-cancel-btn">✕ 取消换位</button>
     `;
     banner.querySelector('#step-cancel-btn')?.addEventListener('click', opts.onCancelSelection);
     return;

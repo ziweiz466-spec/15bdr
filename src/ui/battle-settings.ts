@@ -7,7 +7,7 @@ import type { BattleState } from '../game/battle-types';
 import type { GameEngine } from '../game/engine';
 import { sound } from './audio';
 import { type DeckPreset, type SpeedMode } from './battle-hud';
-import { type PileViewKind, type PreCostPickerState, renderBattleOverlay } from './choice-overlay';
+import { type PileViewKind, renderBattleOverlay } from './choice-overlay';
 import { renderDevPanel } from './dev-panel';
 import type { BattleRunConfig } from './run-battle-bridge';
 import { escapeHtml } from './tooltip';
@@ -197,18 +197,42 @@ export function getSandboxDeckIdsFromState(s: BattleState): string[] {
     .map((c) => c.defId);
 }
 
+export function bindBattleCancelShortcuts(root: HTMLElement, onCancel: () => void): void {
+  root.addEventListener('contextmenu', (e) => {
+    if ((e.target as HTMLElement | null)?.closest('textarea, input, select')) return;
+    e.preventDefault();
+    onCancel();
+  });
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (!root.isConnected) {
+      window.removeEventListener('keydown', onKeyDown);
+      return;
+    }
+    if (e.key === 'Escape' && !root.querySelector('.battle-settings-overlay')) {
+      onCancel();
+    }
+  };
+  window.addEventListener('keydown', onKeyDown);
+}
+
+export function showBattleToast(root: HTMLElement, msg: string, isError: boolean, prevTimer: number | null): number | null {
+  const el = root.querySelector<HTMLElement>('#toast-banner');
+  if (!el) return prevTimer;
+  el.textContent = msg;
+  el.className = `toast-banner ${isError ? 'is-error' : ''}`;
+  if (prevTimer) window.clearTimeout(prevTimer);
+  return window.setTimeout(() => el.classList.add('hidden'), 2400);
+}
+
 export function syncBattleOverlayModal(
   overlay: HTMLElement,
   opts: {
     session: BattleSession;
-    preCostPicker: PreCostPickerState | null;
     pileView: PileViewKind | null;
     isAnimatingPerform: boolean;
     runConfig?: BattleRunConfig;
     enemyId: string;
     preset: DeckPreset;
-    onClearPreCost: () => void;
-    onCommitPreCost: (picker: PreCostPickerState, discardUids: string[]) => void;
     onClosePile: () => void;
     onRestartBattle: (enemyId: string, preset: DeckPreset) => void;
     onToast: (msg: string, isErr?: boolean) => void;
@@ -217,19 +241,9 @@ export function syncBattleOverlayModal(
 ): void {
   const state = opts.session.state;
   renderBattleOverlay(overlay, state, {
-    preCostPicker: opts.preCostPicker,
     pileView: opts.pileView,
     isAnimatingPerform: opts.isAnimatingPerform,
     runMode: Boolean(opts.runConfig),
-    onPickPreCost: (discardUids) => {
-      const picker = opts.preCostPicker!;
-      opts.onClearPreCost();
-      opts.onCommitPreCost(picker, discardUids);
-    },
-    onCancelPreCost: () => {
-      opts.onClearPreCost();
-      syncBattleOverlayModal(overlay, { ...opts, preCostPicker: null });
-    },
     onResolvePending: (input) => {
       const res = opts.session.resolvePendingChoice(input);
       if (!res.ok) opts.onToast(res.reason, true);

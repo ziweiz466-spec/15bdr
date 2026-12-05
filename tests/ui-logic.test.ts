@@ -6,6 +6,12 @@ import { pushToBackstage } from '../src/game/backstage';
 import { BattleSession, createCardInstance, MOMENTUM_STATUS_ID } from '../src/game/battle';
 import { getCardDisplayInfo, getProjectedPerformSummary, previewCardBackstageEviction } from '../src/game/card-preview';
 import { formatCompactNumber, formatMultiplier } from '../src/ui/num-format';
+import {
+  buildInPlaceChoiceView,
+  isInPlacePendingChoice,
+  stepConfirmInPlace,
+  stepPickInPlaceCard,
+} from '../src/ui/in-place-choice';
 
 describe('Interactive Choices & Dynamic Card Preview (V4.5)', () => {
   it('supports interactive pendingChoice flow for 创可贴 and 走后门', () => {
@@ -115,5 +121,52 @@ describe('Interactive Choices & Dynamic Card Preview (V4.5)', () => {
     expect(formatMultiplier(1.5)).toBe('1.50');
     expect(formatMultiplier(12_400)).toBe('12.4K');
     expect(formatMultiplier(2_500_000)).toBe('2.50e6');
+  });
+
+  it('builds in-place choice states for pre-cost discard (single/multi) and pendingChoice', () => {
+    const enemy = ENEMY_BY_ID.get('enemy_cold_crowd')!;
+    const session = new BattleSession({
+      enemy,
+      members: PHASE1_MEMBERS,
+      deck: buildStarterDeck(),
+      rng: new MultiStreamRng('INPLACE-UI'),
+    });
+    const scream = createCardInstance(CARD_BY_ID.get('red_overdrive_scream')!); // 需弃2牌
+    const c1 = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
+    const c2 = createCardInstance(CARD_BY_ID.get('starter_backstage_prep')!);
+    session.state.hand = [scream, c1, c2];
+
+    const picker = { card: scream, memberSlot: 2, discardCount: 2, pickedUids: [] as string[] };
+    const view0 = buildInPlaceChoiceView(session.state, picker, []);
+    expect(view0.handChoice?.sourceCardUid).toBe(scream.uid);
+    expect(view0.handChoice?.candidateUids.has(scream.uid)).toBe(false);
+    expect(view0.handChoice?.candidateUids.size).toBe(2);
+    expect(view0.banner?.cancellable).toBe(true);
+    expect(view0.banner?.canConfirm).toBe(false);
+
+    expect(stepPickInPlaceCard(c1.uid, picker, undefined, []).action).toBe('toggle');
+    expect(stepPickInPlaceCard(c2.uid, picker, undefined, []).action).toBe('toggle');
+    const view2 = buildInPlaceChoiceView(session.state, picker, []);
+    expect(view2.banner?.canConfirm).toBe(true);
+    const confirmOut = stepConfirmInPlace(picker, undefined, []);
+    expect(confirmOut).toEqual({
+      action: 'commit_precost',
+      cardUid: scream.uid,
+      memberSlot: 2,
+      discardUids: [c1.uid, c2.uid],
+    });
+
+    // Pending put_hand_backstage highlights backstage top and resolves on single click
+    const backdoor = createCardInstance(CARD_BY_ID.get('blue_backdoor')!);
+    session.state.hand = [backdoor, c1, c2];
+    expect(session.playCard(backdoor.uid, undefined, true).ok).toBe(true);
+    expect(isInPlacePendingChoice(session.state.pendingChoice)).toBe(true);
+    const pendingView = buildInPlaceChoiceView(session.state, null, []);
+    expect(pendingView.backstageChoice?.insertHint).toBe('top');
+    expect(pendingView.banner?.cancellable).toBe(false);
+    expect(stepPickInPlaceCard(c1.uid, null, session.state.pendingChoice, [])).toEqual({
+      action: 'resolve_pending',
+      input: { kind: 'put_hand_backstage', putBackstageHandUid: c1.uid },
+    });
   });
 });

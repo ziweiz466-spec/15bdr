@@ -20,6 +20,8 @@ export interface StageMembersCallbacks {
 
 export interface StageRenderOptions {
   targetingCard: CardInstance | null;
+  lockedTargetSlot?: number | null;
+  interactionDisabled?: boolean;
   swapOriginSlot: number | null;
   openSkillMemberId: string | null;
   onToggleSwapOrigin: (slot: number | null) => void;
@@ -73,6 +75,7 @@ export function renderStageMembers(
       const canTarget = targeting ? canTargetMemberSlot(state.enemy, targeting, m.slotIndex) && !m.absent : false;
       const blockedTarget = targeting ? !canTarget : false;
       const isSwapOrigin = opts.swapOriginSlot === m.slotIndex;
+      const isLockedTarget = opts.lockedTargetSlot === m.slotIndex;
       const isPop = opts.activeStepMemberId === m.defId;
       const isSkillOpen = opts.openSkillMemberId === m.defId;
       const skillInfo = getSkillDialogBody(m);
@@ -82,6 +85,7 @@ export function renderStageMembers(
         m.locked ? 'is-locked' : '',
         targeting && canTarget ? 'is-valid-target' : '',
         blockedTarget ? 'is-blocked-target' : '',
+        isLockedTarget ? 'is-drop-hover' : '',
         isSwapOrigin ? 'is-swap-origin' : '',
         isPop ? 'is-performing-pop' : '',
       ]
@@ -97,8 +101,10 @@ export function renderStageMembers(
 
       const leftPartner = ordered.find((o) => o.slotIndex === m.slotIndex - 1);
       const rightPartner = ordered.find((o) => o.slotIndex === m.slotIndex + 1);
-      const disableLeft = m.slotIndex === 0 || m.locked || Boolean(leftPartner?.locked) || Boolean(targeting);
-      const disableRight = m.slotIndex === 4 || m.locked || Boolean(rightPartner?.locked) || Boolean(targeting);
+      const disableLeft =
+        m.slotIndex === 0 || m.locked || Boolean(leftPartner?.locked) || Boolean(targeting) || Boolean(opts.interactionDisabled);
+      const disableRight =
+        m.slotIndex === 4 || m.locked || Boolean(rightPartner?.locked) || Boolean(targeting) || Boolean(opts.interactionDisabled);
 
       return `
         <div class="${colClasses}" data-slot="${m.slotIndex}" data-member-id="${escapeHtml(m.defId)}">
@@ -185,16 +191,39 @@ export function renderStageMembers(
     el.addEventListener('pointerleave', () => cb.tooltip.hide());
 
     el.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0 || state.phase !== 'setup' || state.pendingChoice) return;
+      if (e.button !== 0 || state.phase !== 'setup' || state.pendingChoice || opts.interactionDisabled) return;
       if (opts.targetingCard || member.locked) return;
 
       const startX = e.clientX;
       const startY = e.clientY;
       let dragging = false;
+      let cancelled = false;
       let ghost: HTMLElement | null = null;
       let hoveredSlot: number | null = null;
 
+      const cleanupDragVisuals = () => {
+        if (ghost) {
+          ghost.remove();
+          ghost = null;
+        }
+        el.classList.remove('is-dragging-source');
+        container.querySelectorAll('.is-swap-target').forEach((n) => n.classList.remove('is-swap-target'));
+        cb.tooltip.setSuppressed(false);
+      };
+
+      const cancelSwapDrag = () => {
+        if (cancelled) return;
+        cancelled = true;
+        cleanupDragVisuals();
+        if (opts.swapOriginSlot !== null) opts.onToggleSwapOrigin(null);
+      };
+
       const onMove = (ev: PointerEvent) => {
+        if (cancelled) return;
+        if ((ev.buttons & 2) !== 0) {
+          cancelSwapDrag();
+          return;
+        }
         const dist = Math.hypot(ev.clientX - startX, ev.clientY - startY);
         if (!dragging && dist > 8) {
           dragging = true;
@@ -221,13 +250,24 @@ export function renderStageMembers(
         }
       };
 
+      const onRightCancel = (ev: MouseEvent) => {
+        if (ev.button !== 2) return;
+        ev.preventDefault();
+        cancelSwapDrag();
+      };
+
+      const onContextSuppress = (ev: MouseEvent) => {
+        ev.preventDefault();
+        cancelSwapDrag();
+      };
+
       const onUp = () => {
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', onUp);
-        if (ghost) ghost.remove();
-        el.classList.remove('is-dragging-source');
-        container.querySelectorAll('.is-swap-target').forEach((n) => n.classList.remove('is-swap-target'));
-        cb.tooltip.setSuppressed(false);
+        window.removeEventListener('mousedown', onRightCancel, true);
+        window.removeEventListener('contextmenu', onContextSuppress, true);
+        cleanupDragVisuals();
+        if (cancelled) return;
 
         if (dragging) {
           if (hoveredSlot !== null && hoveredSlot !== slot) {
@@ -250,6 +290,8 @@ export function renderStageMembers(
 
       window.addEventListener('pointermove', onMove);
       window.addEventListener('pointerup', onUp);
+      window.addEventListener('mousedown', onRightCancel, true);
+      window.addEventListener('contextmenu', onContextSuppress, true);
     });
 
     el.addEventListener('click', () => {

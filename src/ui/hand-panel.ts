@@ -1,5 +1,5 @@
 /**
- * 极简 5 要素扇形手牌组件（P2-3a：卡色 / 卡名 / 稀有度宝石 / 卡图 / 短正文；去除全部边角教学贴纸）
+ * 极简 5 要素扇形手牌组件（P2-3a-sts：指向牌原地/上浮仅箭头瞄准 + 右键取消拖拽 + 原地选牌）
  */
 import type { BattleState, CardInstance } from '../game/battle-types';
 import {
@@ -10,6 +10,7 @@ import {
 } from '../game/card-preview';
 import { canTargetMemberSlot } from '../game/enemy-traits';
 import { clearAimLine, renderCardArtSvg, showAimLine } from './battle-art';
+import type { HandChoiceMode } from './in-place-choice';
 import { buildCardTooltipData } from './glossary';
 import { escapeHtml, type TooltipController } from './tooltip';
 
@@ -20,11 +21,14 @@ export interface HandPanelCallbacks {
   onPreviewEviction: (preview: EvictionPreview | null) => void;
   onHoverCard: (card: CardInstance | null) => void;
   onDragStateChange: (card: CardInstance | null) => void;
+  onPickChoiceCard?: (cardUid: string) => void;
+  onCancelSelection?: () => void;
   tooltip: TooltipController;
 }
 
 export interface HandRenderOptions {
   selectedCardUid: string | null;
+  choiceMode?: HandChoiceMode;
   activeStepCardUid?: string;
   activeStepText?: string;
   membersContainerEl: HTMLElement | null;
@@ -42,6 +46,8 @@ function renderDynamicTokens(tokens: DynamicTextToken[]): string {
 }
 
 let activeAimCleanup: (() => void) | null = null;
+let activeDragCleanup: (() => void) | null = null;
+let lastPointer: { x: number; y: number } | null = null;
 
 export function renderHandPanel(
   container: HTMLElement,
@@ -51,6 +57,8 @@ export function renderHandPanel(
 ): void {
   activeAimCleanup?.();
   activeAimCleanup = null;
+  activeDragCleanup?.();
+  activeDragCleanup = null;
   clearAimLine();
 
   const n = state.hand.length;
@@ -62,12 +70,18 @@ export function renderHandPanel(
   const cardW = 152;
   const maxW = Math.max(460, (container.clientWidth || 760) - 24);
   const overlap = n <= 1 ? 0 : n * cardW > maxW ? -Math.ceil((n * cardW - maxW) / (n - 1)) : -8;
+  const choice = opts.choiceMode;
 
   const cardsHtml = state.hand
     .map((card, i) => {
       const info = getCardDisplayInfo(state, card);
-      const isSelected = opts.selectedCardUid === card.uid;
+      const isSelected = !choice && opts.selectedCardUid === card.uid;
       const isPop = opts.activeStepCardUid === card.uid;
+      const isChoiceSource = Boolean(choice && choice.sourceCardUid === card.uid);
+      const isChoiceCandidate = Boolean(choice && choice.candidateUids.has(card.uid));
+      const isChoicePicked = Boolean(choice && choice.pickedUids.has(card.uid));
+      const isChoiceDimmed = Boolean(choice && !isChoiceSource && !isChoiceCandidate);
+
       const offset = i - (n - 1) / 2;
       const rot = offset * (n > 6 ? 1.3 : 2.0);
       const y = Math.abs(offset) * Math.abs(offset) * (n > 6 ? 0.65 : 1.25);
@@ -75,10 +89,14 @@ export function renderHandPanel(
       const classes = [
         'play-card',
         `c-${card.color}`,
-        info.playable ? 'is-playable' : 'is-unplayable',
+        !choice ? (info.playable ? 'is-playable' : 'is-unplayable') : '',
         info.conditionActive ? 'has-condition-glow' : '',
         isSelected ? 'is-selected' : '',
         isPop ? 'is-performing-pop' : '',
+        isChoiceSource ? 'is-choice-source' : '',
+        isChoiceCandidate ? 'is-choice-candidate' : '',
+        isChoicePicked ? 'is-choice-picked' : '',
+        isChoiceDimmed ? 'is-choice-dimmed' : '',
       ]
         .filter(Boolean)
         .join(' ');
@@ -88,6 +106,8 @@ export function renderHandPanel(
       return `
         <article class="${classes}" data-card-uid="${escapeHtml(card.uid)}" style="${style}">
           ${isPop && opts.activeStepText ? `<div class="step-float-pop">${escapeHtml(opts.activeStepText)}</div>` : ''}
+          ${isChoicePicked ? '<div class="choice-pick-tag">✓ 已选</div>' : ''}
+          ${isChoiceSource ? '<div class="choice-source-tag">打出中</div>' : ''}
           <div class="pc-band">
             <span>${escapeHtml(card.name)}</span>
             <span class="rarity-gem ${card.rarity}"></span>
@@ -110,33 +130,50 @@ export function renderHandPanel(
     const info = getCardDisplayInfo(state, card);
     const eviction = previewCardBackstageEviction(state, card);
     const tooltipPayload = buildCardTooltipData(state, card, info.dynamicText, {
-      unplayableReason: info.unplayableReason,
+      unplayableReason: choice ? undefined : info.unplayableReason,
       conditionBadge: info.conditionBadge,
-      eviction,
+      eviction: choice ? null : eviction,
       modifierNotes: info.modifierNotes,
     });
 
     el.addEventListener('pointerenter', (e) => {
+      lastPointer = { x: e.clientX, y: e.clientY };
       cb.tooltip.show(tooltipPayload, e.clientX, e.clientY);
-      cb.onPreviewEviction(info.playable ? eviction : null);
-      cb.onHoverCard(info.playable ? card : null);
+      if (!choice) {
+        cb.onPreviewEviction(info.playable ? eviction : null);
+        cb.onHoverCard(info.playable ? card : null);
+      }
     });
     el.addEventListener('pointermove', (e) => {
+      lastPointer = { x: e.clientX, y: e.clientY };
       cb.tooltip.show(tooltipPayload, e.clientX, e.clientY);
     });
     el.addEventListener('pointerleave', () => {
       cb.tooltip.hide();
-      if (!opts.selectedCardUid) {
+      if (!choice && !opts.selectedCardUid) {
         cb.onPreviewEviction(null);
         cb.onHoverCard(null);
       }
     });
 
+    if (choice) {
+      if (choice.candidateUids.has(card.uid)) {
+        el.addEventListener('click', (e) => {
+          if (e.button !== 0) return;
+          cb.tooltip.hide();
+          cb.onPickChoiceCard?.(card.uid);
+        });
+      }
+      return;
+    }
+
     el.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 || state.phase !== 'setup' || state.pendingChoice) return;
+      lastPointer = { x: e.clientX, y: e.clientY };
       const startX = e.clientX;
       const startY = e.clientY;
       let dragging = false;
+      let cancelled = false;
       let ghost: HTMLElement | null = null;
       let dropSlot: number | undefined;
       let blockedDropSlot: number | undefined;
@@ -146,7 +183,42 @@ export function renderHandPanel(
         opts.membersContainerEl?.querySelectorAll('.is-drop-hover').forEach((n) => n.classList.remove('is-drop-hover'));
       };
 
+      const cleanupVisuals = () => {
+        if (ghost) {
+          ghost.remove();
+          ghost = null;
+        }
+        clearAimLine();
+        el.classList.remove('is-dragging-source', 'is-aiming');
+        clearHighlights();
+        cb.tooltip.setSuppressed(false);
+        cb.onDragStateChange(null);
+      };
+
+      const detachListeners = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('mousedown', onRightCancel, true);
+        window.removeEventListener('contextmenu', onContextSuppress, true);
+        activeDragCleanup = null;
+      };
+
+      const cancelActiveDrag = () => {
+        if (cancelled) return;
+        cancelled = true;
+        cleanupVisuals();
+        cb.onPreviewEviction(null);
+        cb.onHoverCard(null);
+        cb.onCancelSelection?.();
+      };
+
       const onMove = (ev: PointerEvent) => {
+        if (cancelled) return;
+        if ((ev.buttons & 2) !== 0) {
+          cancelActiveDrag();
+          return;
+        }
+        lastPointer = { x: ev.clientX, y: ev.clientY };
         const dist = Math.hypot(ev.clientX - startX, ev.clientY - startY);
         if (!dragging && dist > 10) {
           if (!info.playable) return;
@@ -154,20 +226,26 @@ export function renderHandPanel(
           cb.tooltip.setSuppressed(true);
           cb.onDragStateChange(card);
           cb.onPreviewEviction(eviction);
-          el.classList.add('is-dragging-source');
-          ghost = el.cloneNode(true) as HTMLElement;
-          ghost.className = `play-card c-${card.color} drag-ghost`;
-          ghost.style.marginLeft = '0';
-          ghost.style.width = `${el.offsetWidth}px`;
-          ghost.style.height = `${el.offsetHeight}px`;
-          document.body.appendChild(ghost);
+          if (info.needsMemberTarget) {
+            el.classList.add('is-aiming');
+          } else {
+            el.classList.add('is-dragging-source');
+            ghost = el.cloneNode(true) as HTMLElement;
+            ghost.className = `play-card c-${card.color} drag-ghost`;
+            ghost.style.marginLeft = '0';
+            ghost.style.width = `${el.offsetWidth}px`;
+            ghost.style.height = `${el.offsetHeight}px`;
+            document.body.appendChild(ghost);
+          }
         }
-        if (!dragging || !ghost) return;
+        if (!dragging) return;
 
-        ghost.style.left = `${ev.clientX - el.offsetWidth / 2}px`;
-        ghost.style.top = `${ev.clientY - el.offsetHeight / 2}px`;
+        if (ghost) {
+          ghost.style.left = `${ev.clientX - el.offsetWidth / 2}px`;
+          ghost.style.top = `${ev.clientY - el.offsetHeight / 2}px`;
+        }
 
-        opts.membersContainerEl?.querySelectorAll('.is-drop-hover').forEach((n) => n.classList.remove('is-drop-hover'));
+        clearHighlights();
         if (info.needsMemberTarget) {
           const underMember = document.elementFromPoint(ev.clientX, ev.clientY)?.closest<HTMLElement>('.album-card');
           const slot = underMember ? Number(underMember.dataset.slot) : NaN;
@@ -186,15 +264,21 @@ export function renderHandPanel(
         }
       };
 
+      const onRightCancel = (ev: MouseEvent) => {
+        if (ev.button !== 2) return;
+        ev.preventDefault();
+        cancelActiveDrag();
+      };
+
+      const onContextSuppress = (ev: MouseEvent) => {
+        ev.preventDefault();
+        cancelActiveDrag();
+      };
+
       const onUp = () => {
-        window.removeEventListener('pointermove', onMove);
-        window.removeEventListener('pointerup', onUp);
-        if (ghost) ghost.remove();
-        clearAimLine();
-        el.classList.remove('is-dragging-source');
-        clearHighlights();
-        cb.tooltip.setSuppressed(false);
-        cb.onDragStateChange(null);
+        detachListeners();
+        cleanupVisuals();
+        if (cancelled) return;
 
         if (dragging) {
           cb.onPreviewEviction(null);
@@ -229,20 +313,31 @@ export function renderHandPanel(
         }
       };
 
+      activeDragCleanup = () => {
+        detachListeners();
+        cleanupVisuals();
+      };
       window.addEventListener('pointermove', onMove);
       window.addEventListener('pointerup', onUp);
+      window.addEventListener('mousedown', onRightCancel, true);
+      window.addEventListener('contextmenu', onContextSuppress, true);
     });
   });
 
-  if (opts.selectedCardUid && state.phase === 'setup' && !state.pendingChoice) {
+  if (!choice && opts.selectedCardUid && state.phase === 'setup' && !state.pendingChoice) {
     const selCard = state.hand.find((c) => c.uid === opts.selectedCardUid);
     const selEl = selCard ? container.querySelector<HTMLElement>(`[data-card-uid="${CSS.escape(selCard.uid)}"]`) : null;
     if (selCard && selEl && getCardDisplayInfo(state, selCard).needsMemberTarget) {
-      const onAimMove = (ev: PointerEvent) => {
-        const under = document.elementFromPoint(ev.clientX, ev.clientY)?.closest<HTMLElement>('.album-card');
+      const updateAim = (x: number, y: number) => {
+        const under = document.elementFromPoint(x, y)?.closest<HTMLElement>('.album-card');
         const slot = under ? Number(under.dataset.slot) : NaN;
         const valid = Number.isNaN(slot) || canTargetMemberSlot(state.enemy, selCard, slot);
-        showAimLine(selEl, ev.clientX, ev.clientY, valid);
+        showAimLine(selEl, x, y, valid);
+      };
+      if (lastPointer) updateAim(lastPointer.x, lastPointer.y);
+      const onAimMove = (ev: PointerEvent) => {
+        lastPointer = { x: ev.clientX, y: ev.clientY };
+        updateAim(ev.clientX, ev.clientY);
       };
       window.addEventListener('pointermove', onAimMove);
       activeAimCleanup = () => window.removeEventListener('pointermove', onAimMove);

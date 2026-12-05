@@ -80,6 +80,7 @@ export function showAimLine(fromEl: HTMLElement, toX: number, toY: number, valid
       </marker>
     </defs>
     <path d="M ${sx} ${sy} Q ${cx} ${cy} ${toX} ${toY}" fill="none" stroke="${stroke}" stroke-width="5" stroke-dasharray="10 7" stroke-linecap="round" marker-end="url(#aim-arrow)" />
+    <circle cx="${sx}" cy="${sy}" r="5.5" fill="${stroke}" stroke="#000" stroke-width="2" />
   `;
 }
 
