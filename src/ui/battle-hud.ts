@@ -141,15 +141,13 @@ export function renderScoreAndEnemy(
   const totalScore = stepVisual?.liveTotalScore ?? state.totalScore;
   const fillPct = Math.min(100, Math.round((totalScore / target) * 100));
 
-  const baseVal = stepVisual
-    ? (stepVisual.liveScore ?? 0)
-    : Math.max(0, proj.sumMembers + proj.performFlatBonus - proj.enemyPenalty);
-  const bMult = stepVisual ? (stepVisual.liveBaseMult ?? 1) : proj.baseMult;
-  const iMult = stepVisual ? (stepVisual.liveIndep ?? 1) : proj.indepMult;
+  const baseVal = stepVisual ? (stepVisual.liveScore ?? 0) : 0;
+  const bMult = stepVisual ? (stepVisual.liveBaseMult ?? 1) : 1;
+  const iMult = stepVisual ? (stepVisual.liveIndep ?? 1) : 1;
   const turnPreview = stepVisual
     ? (stepVisual.liveTurnScore ?? Math.floor(baseVal * bMult * iMult))
-    : proj.projectedTurnScore;
-  const combinedMult = proj.multLocked && !stepVisual ? 1 : bMult * iMult;
+    : 0;
+  const combinedMult = stepVisual ? (proj.multLocked ? 1 : bMult * iMult) : 1;
   const previewTotalScore = stepVisual ? (stepVisual.livePreviewTotalScore ?? totalScore) : totalScore;
   const previewPct = Math.min(100, Math.round((previewTotalScore / target) * 100));
   const lethalPreview = Boolean(stepVisual) && previewTotalScore >= target;
@@ -170,7 +168,7 @@ export function renderScoreAndEnemy(
         <div class="zzz-bar-ticks"></div>
       </div>
     </div>
-    <div class="formula-hanging ${stepVisual ? 'is-animating' : ''} ${isTotalStep ? 'is-total-surge' : ''}">
+    <div class="formula-hanging ${stepVisual ? 'is-animating' : 'is-standby'} ${isTotalStep ? 'is-total-surge' : ''}">
       <div class="fc-pill base"><small>基础</small><strong data-num-key="base">${formatCompactNumber(baseVal)}</strong></div>
       <span class="fc-op">×</span>
       <div class="fc-pill mult">

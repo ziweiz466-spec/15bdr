@@ -165,6 +165,7 @@ export class BattleApp {
     this.syncStepBanner(state, inPlace.banner);
     this.syncHandPanel(state, stepVisual, inPlace.handChoice);
     this.fx.applyLiveTweens(this.root, { ...scoreTargets, memberScores: extractMemberScoreMap(state) }, this.speed);
+    if (stepVisual?.step) this.fx.playPerformStepFx(this.root, stepVisual.step, this.speed);
     renderBattleDevPanel(this.root.querySelector('#dev-panel')!, {
       getEngine: () => this.engine, getSession: () => this.session, runConfig: this.runConfig,
       onSwitchEnemy: (id) => this.startBattle(id, this.preset), onRender: () => this.renderAll(), onToast: (msg) => this.showToast(msg),

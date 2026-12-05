@@ -119,3 +119,50 @@ export function spawnPlayedCardShowcase(
     onArrive?.();
   }
 }
+
+export function spawnScoreOrbs(
+  fromEl: HTMLElement | null,
+  toEl: HTMLElement | null,
+  kind: 'base' | 'mult',
+  count: number,
+  durationMs: number,
+): void {
+  if (!fromEl || !toEl || typeof fromEl.animate !== 'function') return;
+  const layer = getOrCreateFxLayer();
+  const from = fromEl.getBoundingClientRect();
+  const to = toEl.getBoundingClientRect();
+  const sx = from.left + from.width / 2;
+  const sy = from.top + from.height / 2;
+  const tx = to.left + to.width / 2;
+  const ty = to.top + to.height / 2;
+  const orbs = Math.max(2, Math.min(6, count));
+
+  for (let i = 0; i < orbs; i += 1) {
+    const orb = document.createElement('div');
+    orb.className = `fx-score-orb is-${kind}`;
+    const spreadX = (i - (orbs - 1) / 2) * 14;
+    const spreadY = ((i % 2) * 2 - 1) * 10;
+    orb.style.left = `${sx - 7}px`;
+    orb.style.top = `${sy - 7}px`;
+    layer.appendChild(orb);
+
+    const dx = tx - sx;
+    const dy = ty - sy;
+    const anim = orb.animate(
+      [
+        { transform: 'translate(0px, 0px) scale(0.5)', opacity: 0.95 },
+        { transform: `translate(${dx * 0.36 + spreadX}px, ${dy * 0.36 - 38 + spreadY}px) scale(1.25)`, opacity: 1, offset: 0.42 },
+        { transform: `translate(${dx}px, ${dy}px) scale(0.7)`, opacity: 0.25 },
+      ],
+      { duration: durationMs, delay: i * 32, easing: 'cubic-bezier(0.2, 0.85, 0.3, 1)', fill: 'forwards' },
+    );
+    anim.onfinish = () => {
+      orb.remove();
+      if (i === orbs - 1) {
+        toEl.classList.remove('fx-pill-absorb');
+        void toEl.offsetWidth;
+        toEl.classList.add('fx-pill-absorb');
+      }
+    };
+  }
+}

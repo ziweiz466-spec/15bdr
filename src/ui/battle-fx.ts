@@ -1,7 +1,7 @@
 /**
  * P2-3b 卡牌动效引擎（抽/弃飞行 · 炉石悬停打牌 · 后台插入/抽出 · 四维生效反馈）
  */
-import type { BattleState, CardInstance } from '../game/battle-types';
+import type { BattleState, CardInstance, ScoreStep } from '../game/battle-types';
 import { sound } from './audio';
 import type { SpeedMode } from './battle-hud';
 import {
@@ -10,6 +10,7 @@ import {
   spawnBackstageBadge,
   spawnFlyingClone,
   spawnPlayedCardShowcase,
+  spawnScoreOrbs,
 } from './card-flight';
 import { captureFourDimSnapshot, detectTriggeredVisualEvents, type FourDimSnapshot } from './four-dim-fx';
 import { formatCompactNumber } from './num-format';
@@ -268,5 +269,23 @@ export class BattleFxCoordinator {
     shell.classList.remove('fx-stage-shake');
     void shell.offsetWidth;
     shell.classList.add('fx-stage-shake');
+  }
+
+  playPerformStepFx(root: HTMLElement, step: ScoreStep, speed: SpeedMode): void {
+    if (step.block === 'total' || step.block === 'enemy') return;
+    const isMult = Boolean(step.deltaBaseMult || step.indepMult);
+    const hasScore = step.deltaScore !== undefined && step.deltaScore > 0;
+    if (!isMult && !hasScore) return;
+
+    const fromEl =
+      step.block === 'members'
+        ? root.querySelector<HTMLElement>(`#stage-members .member-col[data-member-id="${CSS.escape(step.sourceId)}"] .album-card`)
+        : step.block === 'backstage'
+          ? root.querySelector<HTMLElement>(`#backstage-panel [data-bs-uid="${CSS.escape(step.sourceId)}"] .pocket-card`)
+          : root.querySelector<HTMLElement>(`#hand-panel [data-card-uid="${CSS.escape(step.sourceId)}"]`);
+
+    const targetEl = root.querySelector<HTMLElement>(isMult ? '.fc-pill.mult' : '.fc-pill.base');
+    const count = isMult ? 4 : Math.min(6, Math.max(2, Math.ceil((step.deltaScore ?? 10) / 10)));
+    spawnScoreOrbs(fromEl, targetEl, isMult ? 'mult' : 'base', count, getFxDuration(speed, 280));
   }
 }
