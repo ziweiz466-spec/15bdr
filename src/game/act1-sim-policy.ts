@@ -3,7 +3,19 @@
  * 纯逻辑模块，严禁依赖 DOM 或 Math.random()。
  */
 import { CARD_BY_ID, EVENT_BY_ID } from '../content/catalog';
-import { canPickEventChoice, chooseEventOption, ensureEventRoom, leaveEventRoom, removeCardAtEvent } from './event';
+import {
+  applyCraftAtEvent,
+  canPickEventChoice,
+  cashOutFlipMinigame,
+  chooseEventOption,
+  ensureEventRoom,
+  flipMinigameTile,
+  leaveEventRoom,
+  removeCardAtEvent,
+  resolveRhythmMinigame,
+  stopKnobMinigame,
+  turnKnobMinigame,
+} from './event';
 import {
   allocateRehearsalUpgrade,
   claimRehearsalPoints,
@@ -187,14 +199,42 @@ export function handleSimEvent(run: RunController, profile: SimPlayerProfile): v
   if (!ev) { leaveEventRoom(run); return; }
   const def = EVENT_BY_ID.get(ev.eventId);
   if (!def) { leaveEventRoom(run); return; }
-  const legal = def.choices.filter((c) => canPickEventChoice(run.state, c).ok);
-  const chosen =
-    profile === 'casual'
-      ? legal[legal.length - 1] ?? def.choices[0]!
-      : legal.find((c) => c.effects.some((e) => e.type === 'add_random_relic' || e.type === 'gain_rehearsal_points')) ??
-        legal[0] ??
-        def.choices[0]!;
-  chooseEventOption(run, chosen.id);
+
+  if (ev.minigame?.kind === 'flip') {
+    const flips = profile === 'casual' ? 1 : 2;
+    for (let i = 0; i < flips && !ev.resolved; i += 1) flipMinigameTile(run, i);
+    if (!ev.resolved) cashOutFlipMinigame(run);
+  } else if (ev.minigame?.kind === 'rhythm') {
+    if (profile === 'casual') resolveRhythmMinigame(run, 1, false);
+    else resolveRhythmMinigame(run, run.rng.stream('event').next() < 0.45 ? 3 : 2, false);
+  } else if (ev.minigame?.kind === 'knob') {
+    turnKnobMinigame(run);
+    if (!ev.resolved && profile === 'greedy_elite') turnKnobMinigame(run);
+    if (!ev.resolved) stopKnobMinigame(run);
+  } else if (ev.dynamicChoices && ev.dynamicChoices.length > 0) {
+    chooseEventOption(run, ev.dynamicChoices[0]!.id);
+  } else {
+    const legal = def.choices.filter((c) => canPickEventChoice(run.state, c).ok);
+    const chosen =
+      profile === 'casual'
+        ? legal[legal.length - 1] ?? def.choices[0]!
+        : legal.find((c) =>
+            c.effects.some(
+              (e) =>
+                e.type === 'add_random_relic' ||
+                e.type === 'add_relic_by_id' ||
+                e.type === 'gain_rehearsal_points' ||
+                e.type === 'set_flag',
+            ),
+          ) ??
+          legal[0] ??
+          def.choices[0]!;
+    chooseEventOption(run, chosen.id);
+  }
+
+  if (run.state.currentRoom?.event?.pendingCraftPool && run.state.deck.length > 0) {
+    applyCraftAtEvent(run, 0);
+  }
   while ((run.state.currentRoom?.event?.pendingRemoveCount ?? 0) > 0 && run.state.deck.length > 1) {
     removeCardAtEvent(run, findWeakestDeckIndex(run.getDeckCardIds()));
   }

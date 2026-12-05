@@ -147,6 +147,8 @@ export interface CardDef {
   backstagePerform?: boolean;
   /** 是否在离开后台时直接销毁（不进手牌/弃牌堆/消耗堆，仍触发离场计数与钩子） */
   destroyOnLeaveBackstage?: boolean;
+  /** 是否为无法打出的永久诅咒牌（如黑牌「高音啸叫」） */
+  unplayable?: boolean;
   /** 单次打出计入本回合出牌数的权重（默认 1，如《双踩加速》为 2） */
   playCountValue?: number;
   /** 后台实体计数初始值（如《红茶蓄力》初始化为 0） */
@@ -180,6 +182,16 @@ export interface MemberDef {
   lv3Desc: string;
 }
 
+export type EnemyTraitId =
+  | 'slow_start'
+  | 'mic_feedback'
+  | 'edge_lock_hand_7'
+  | 'strict_opener'
+  | 'biased_spotlight'
+  | 'noise_pressure'
+  | 'compressed_backstage'
+  | 'capital_kpi';
+
 export interface EnemyDef {
   id: string;
   name: string;
@@ -187,7 +199,7 @@ export interface EnemyDef {
   act: 1 | 2 | 3;
   targetScore: number;
   maxTurns: number;
-  traitId?: 'slow_start' | 'biased_spotlight' | 'compressed_backstage';
+  traitId?: EnemyTraitId;
   traitTitle?: string;
   traitText: string;
 }
@@ -245,14 +257,25 @@ export interface RelicDef {
   effects?: RelicEffectSpec[];
 }
 
+export type CardCraftKind = 'foil' | 'emboss' | 'holo' | 'full_art';
+export type MemberCraftKind = 'prism_standee' | 'full_art_stage';
+export type CardPackTier = 'common' | 'select' | 'master';
+
 /** 数据驱动的突发事件效果原语（严禁函数或 eval） */
 export type EventEffectSpec =
   | { type: 'gain_gold'; amount: number }
   | { type: 'lose_gold'; amount: number }
   | { type: 'gain_rehearsal_points'; amount: number }
   | { type: 'add_random_card'; rarity?: 'common' | 'uncommon' | 'rare' }
+  | { type: 'add_card_by_id'; cardId: string; craft?: CardCraftKind }
   | { type: 'add_random_relic'; rarities?: ('common' | 'uncommon' | 'rare')[] }
-  | { type: 'remove_deck_card'; count: number };
+  | { type: 'add_relic_by_id'; relicId: string }
+  | { type: 'remove_deck_card'; count: number }
+  | { type: 'add_next_battle_nervous'; stacks: number }
+  | { type: 'apply_random_card_craft'; craft: CardCraftKind }
+  | { type: 'pick_card_craft'; crafts: CardCraftKind[] }
+  | { type: 'grant_pack_reward'; tier: 'common' | 'select' }
+  | { type: 'set_flag'; key: string; value: string | number | boolean };
 
 export interface EventChoiceCondition {
   minGold?: number;
@@ -267,10 +290,23 @@ export interface EventChoiceDef {
   effects: EventEffectSpec[];
 }
 
+export type EventKind =
+  | 'standard'
+  | 'minigame_flip'
+  | 'minigame_rhythm'
+  | 'minigame_knob'
+  | 'dynamic_ring'
+  | 'chain_bassist_2'
+  | 'chain_letter_2';
+
 export interface EventDef {
   id: string;
   title: string;
   act: 1 | 2 | 3;
+  kind?: EventKind;
+  minFloor?: number;
+  maxFloor?: number;
+  requiresFlag?: string;
   icon?: string;
   narrative: string;
   choices: EventChoiceDef[];

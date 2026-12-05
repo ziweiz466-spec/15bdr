@@ -16,7 +16,12 @@ import {
   type MemberSlot,
 } from './battle-types';
 import { applyCardPlayEffect, type EffectContext } from './card-effects';
-import { canTargetMemberSlot, getBackstageCapacity } from './enemy-traits';
+import {
+  applyEnemyTurnEndTrait,
+  canTargetMemberSlot,
+  getBackstageCapacity,
+  getEnemyBaseHandLimit,
+} from './enemy-traits';
 import {
   type MemberPassiveHooks,
   onMemberPassivesBackstageEntered,
@@ -30,7 +35,6 @@ import {
   notifyBackstageLeave,
   onRelicsBackstageEntered,
 } from './relics';
-import { MAX_HAND_LIMIT } from './member-passives';
 import type { RunCardInstance } from './run-types';
 import { NERVOUS_STATUS_ID } from './scoring';
 
@@ -78,8 +82,10 @@ export function createInitialBattleState(params: BattleInitParams): BattleState 
     relicIds,
     relicCounters: params.relicCounters ? { ...params.relicCounters } : undefined,
     backstageCapacity: getBackstageCapacity(params.enemy) + getRelicBackstageCapacityBonus(relicIds),
-    handLimit: MAX_HAND_LIMIT + getRelicHandLimitBonus(relicIds),
+    handLimit: getEnemyBaseHandLimit(params.enemy) + getRelicHandLimitBonus(relicIds),
     turnFlatBonus: 0,
+    turnCursePenalty: 0,
+    nextTurnCursePenalty: 0,
     targetScore: params.enemy.targetScore,
     totalScore: 0,
     remainingTurnGold: 0,
@@ -96,8 +102,19 @@ export function createInitialBattleState(params: BattleInitParams): BattleState 
   };
 }
 
-export function runEndTurnCleanup(state: BattleState, passiveHooks: MemberPassiveHooks): void {
+export function runEndTurnCleanup(state: BattleState, passiveHooks: MemberPassiveHooks, hooks?: InteractiveHooks): void {
+  if (hooks) {
+    applyEnemyTurnEndTrait(state, {
+      createStatusInstance: hooks.createStatusInstance,
+      createCardById: hooks.createCardById,
+      pickRandomIndex: passiveHooks.pickRandomIndex,
+      hasOverflowRelic: passiveHooks.hasOverflowRelic,
+      onBackstageEvicted: passiveHooks.onBackstageEvicted,
+      recordEnterBackstage: hooks.recordEnterBackstage,
+    });
+  }
   onMemberPassivesTurnEnd(state, passiveHooks);
+  const curseInHand = state.hand.filter((c) => c.defId === 'curse_high_pitch').length;
   const retained: CardInstance[] = [];
   const toDiscard: CardInstance[] = [];
   for (const c of state.hand) {
@@ -114,6 +131,8 @@ export function runEndTurnCleanup(state: BattleState, passiveHooks: MemberPassiv
   state.teamBaseMult = 1.0;
   state.teamIndepMults = [];
   state.turnFlatBonus = 0;
+  state.turnCursePenalty = state.nextTurnCursePenalty + curseInHand * 12;
+  state.nextTurnCursePenalty = 0;
   state.turnCounters = createEmptyTurnCounters();
 }
 

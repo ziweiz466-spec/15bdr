@@ -1,6 +1,7 @@
 /**
  * 三幕通用地图配置（ActMapConfig）与地图节点导航辅助函数（纯逻辑层）
  */
+import type { SeededRngStream } from '../core/rng';
 import type { RunMapState, RunNodeKind, RunPhase } from './run-types';
 
 export const MAP_COLS = 5;
@@ -38,7 +39,7 @@ export const ACT_MAP_CONFIGS: Readonly<Record<1 | 2 | 3, ActMapConfig>> = {
     minPaths: 4,
     maxPaths: 5,
     headlinerCount: 1,
-    bossPool: ['enemy_rigged_jury'],
+    bossPool: ['enemy_rigged_jury', 'enemy_capital_producer'],
     earlyWeights: { battle_easy: 42, event: 40, shop: 18 },
     midWeights: { battle_easy: 20, battle_hard: 18, elite: 20, rehearsal: 16, event: 18, shop: 8 },
     lateWeights: { battle_hard: 28, elite: 24, shop: 16, event: 20, rehearsal: 12 },
@@ -104,15 +105,27 @@ export function nodeKindToRunPhase(kind: RunNodeKind): RunPhase {
   }
 }
 
-/** 根据地图节点解析战斗敌人 ID（Phase 2 第一幕先复用现有 3 档敌人，后续按幕扩展） */
-export function resolveNodeEnemyId(kind: RunNodeKind, map: RunMapState): string | undefined {
+const ACT1_EASY_F1_POOL = ['enemy_cold_crowd', 'enemy_feedback_tester'] as const;
+const ACT1_EASY_LATE_POOL = ['enemy_cold_crowd', 'enemy_feedback_tester', 'enemy_front_row_scalper'] as const;
+const ACT1_HARD_POOL = ['enemy_feedback_tester', 'enemy_front_row_scalper', 'enemy_picky_blogger'] as const;
+const ACT1_ELITE_POOL = ['enemy_strict_scout', 'enemy_encore_hecklers'] as const;
+
+/** 根据地图节点与层级解析第一幕 8 敌分层出怪池 */
+export function resolveNodeEnemyId(
+  kind: RunNodeKind,
+  map: RunMapState,
+  floor = 1,
+  rng?: SeededRngStream,
+): string | undefined {
+  const pick = <T,>(pool: readonly T[]): T => (rng ? rng.pick(pool) : pool[0]!);
   switch (kind) {
     case 'battle_easy':
+      return floor <= 1 ? pick(ACT1_EASY_F1_POOL) : pick(ACT1_EASY_LATE_POOL);
     case 'battle_hard':
-      return 'enemy_cold_crowd';
+      return pick(ACT1_HARD_POOL);
     case 'elite':
     case 'elite_headliner':
-      return 'enemy_strict_scout';
+      return pick(ACT1_ELITE_POOL);
     case 'boss':
       return map.bossEnemyId;
     default:

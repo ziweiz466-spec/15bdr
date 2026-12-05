@@ -125,6 +125,8 @@ export function runAct1SimulationBatch(options: {
         const kind = s.currentRoom?.nodeKind ?? 'battle_easy';
         const enemy = resolveRunBattleEnemy(s);
         const sortedMembers = [...s.members].sort((a, b) => a.slotIndex - b.slotIndex);
+        const initialNervousStacks = Number(s.eventFlags?.nextBattleNervous ?? 0);
+        if (initialNervousStacks > 0 && s.eventFlags) s.eventFlags.nextBattleNervous = 0;
         const session = new BattleSession({
           enemy,
           members: sortedMembers.map((m) => MEMBER_BY_ID.get(m.defId)!),
@@ -132,6 +134,7 @@ export function runAct1SimulationBatch(options: {
           memberPermBonuses: sortedMembers.map((m) => m.permBaseScoreBonus ?? 0),
           relicIds: s.relicIds,
           relicCounters: s.relicCounters,
+          initialNervousStacks,
           runDeck: s.deck,
           rng: run.rng,
         });

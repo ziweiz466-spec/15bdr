@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { CARD_BY_ID, ENEMY_BY_ID, EVENT_BY_ID, MEMBER_BY_ID, PHASE1_ENEMIES } from '../src/content/catalog';
+import { CARD_BY_ID, ENEMY_BY_ID, MEMBER_BY_ID, PHASE1_ENEMIES } from '../src/content/catalog';
 import { saveRoomSnapshot, type StorageAdapter } from '../src/core/save';
+import { handleSimEvent } from '../src/game/act1-sim-policy';
 import { BattleSession } from '../src/game/battle';
 import { claimSponsorChest, ensureChestRoom, leaveChestRoom, openSponsorChest } from '../src/game/chest';
-import { chooseEventOption, ensureEventRoom, leaveEventRoom, removeCardAtEvent } from '../src/game/event';
 import { getSelectableNodeIds } from '../src/game/map-gen';
 import {
   allocateRehearsalUpgrade,
@@ -138,14 +138,7 @@ function simulateRoomStep(run: RunController): void {
   }
 
   if (s.phase === 'event') {
-    const ev = ensureEventRoom(run)!;
-    const def = EVENT_BY_ID.get(ev.eventId)!;
-    const opt = def.choices[0]!;
-    chooseEventOption(run, opt.id);
-    while ((run.state.currentRoom?.event?.pendingRemoveCount ?? 0) > 0 && run.state.deck.length > 0) {
-      removeCardAtEvent(run, 0);
-    }
-    leaveEventRoom(run);
+    handleSimEvent(run, 'balanced');
   }
 }
 

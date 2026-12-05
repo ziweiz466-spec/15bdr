@@ -19,7 +19,16 @@ const VALID_COLORS = new Set<CardColor>([
 const VALID_CARD_RARITIES = new Set(['starter', 'common', 'uncommon', 'rare', 'status', 'token']);
 const VALID_RELIC_RARITIES = new Set(['common', 'uncommon', 'rare', 'boss']);
 const VALID_RELIC_POOLS = new Set(['common', 'elite', 'boss', 'event']);
-const VALID_TRAITS = new Set(['slow_start', 'biased_spotlight', 'compressed_backstage']);
+const VALID_TRAITS = new Set([
+  'slow_start',
+  'mic_feedback',
+  'edge_lock_hand_7',
+  'strict_opener',
+  'biased_spotlight',
+  'noise_pressure',
+  'compressed_backstage',
+  'capital_kpi',
+]);
 
 export function validateCards(cards: readonly CardDef[]): string[] {
   const errors: string[] = [];
@@ -181,13 +190,14 @@ export function validateEvents(events: readonly EventDef[]): string[] {
     if (!ev.narrative.trim()) {
       errors.push(`Event ${ev.id} has empty narrative`);
     }
-    if (!Array.isArray(ev.choices) || ev.choices.length < 2) {
+    const isInteractiveOrDynamic = Boolean(ev.kind && ev.kind !== 'standard');
+    if (!isInteractiveOrDynamic && (!Array.isArray(ev.choices) || ev.choices.length < 2)) {
       errors.push(`Event ${ev.id} must have at least 2 choices`);
       continue;
     }
 
     const choiceIds = new Set<string>();
-    for (const c of ev.choices) {
+    for (const c of ev.choices ?? []) {
       if (!c.id.trim() || choiceIds.has(c.id)) {
         errors.push(`Event ${ev.id} has invalid or duplicate choice id: ${c.id}`);
       }

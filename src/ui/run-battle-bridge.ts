@@ -20,6 +20,7 @@ export interface BattleRunConfig {
   memberPermBonuses?: readonly number[];
   relicIds: readonly string[];
   relicCounters?: Readonly<Record<string, number>>;
+  initialNervousStacks?: number;
   deck: readonly CardDef[];
   runDeck: readonly RunCardInstance[];
   onRunStateUpdated: () => void;
@@ -59,6 +60,11 @@ export function mountRunBattleRoom(
   const target = mount.querySelector<HTMLElement>('#run-battle-app-mount');
   if (!target) return;
 
+  const initialNervousStacks = Number(s.eventFlags?.nextBattleNervous ?? 0);
+  if (initialNervousStacks > 0 && s.eventFlags) {
+    s.eventFlags.nextBattleNervous = 0;
+  }
+
   const runConfig: BattleRunConfig = {
     run,
     enemy,
@@ -67,6 +73,7 @@ export function mountRunBattleRoom(
     memberPermBonuses,
     relicIds: s.relicIds,
     relicCounters: s.relicCounters,
+    initialNervousStacks,
     deck,
     runDeck: s.deck,
     onRunStateUpdated,

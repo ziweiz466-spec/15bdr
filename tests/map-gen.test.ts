@@ -162,7 +162,7 @@ describe('三幕通用 5×10 随机拓扑地图引擎', () => {
     expect(resumed).not.toBeNull();
     expect(resumed!.controller.state.phase).toBe('battle');
     expect(resumed!.controller.state.map?.currentNodeId).toBe(chosenId);
-    expect(resumed!.controller.state.map?.bossEnemyId).toBe('enemy_rigged_jury');
+    expect(['enemy_rigged_jury', 'enemy_capital_producer']).toContain(resumed!.controller.state.map?.bossEnemyId);
 
     // 打完战斗返回地图后，可选节点应精确推进至该起点的下一层后继
     resumed!.controller.transitionTo('reward');

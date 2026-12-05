@@ -52,6 +52,7 @@ export interface CardInstance {
   backstageSupport?: boolean;
   backstagePerform?: boolean;
   destroyOnLeaveBackstage?: boolean;
+  unplayable?: boolean;
   playCountValue?: number;
   backstageTrigger?: BackstageTriggerKind;
   costs?: CardCostSpec[];
@@ -113,6 +114,9 @@ export interface PerformResult {
 
 export interface BattleTurnCounters {
   cardsPlayed: number;
+  /** 本回合实际打出的卡牌张数（不受双踩加速/曲速拉满翻倍影响，用于敌人限牌/噪点压迫） */
+  actualCardsPlayed: number;
+  enemyYellowFeedbackTriggered: boolean;
   liberatedCount: number;
   lastCardColor?: CardColor;
   backstageLeftThisTurn: boolean;
@@ -146,6 +150,8 @@ export interface BattleTurnCounters {
 export function createEmptyTurnCounters(): BattleTurnCounters {
   return {
     cardsPlayed: 0,
+    actualCardsPlayed: 0,
+    enemyYellowFeedbackTriggered: false,
     liberatedCount: 0,
     backstageLeftThisTurn: false,
     backstageLeftCount: 0,
@@ -193,6 +199,10 @@ export interface BattleState {
   handLimit: number;
   /** 本回合已打出卡牌附带的永久/工艺基本分增量（回合末清零） */
   turnFlatBonus: number;
+  /** 本回合生效的诅咒扣分（如上回合末留手的「高音啸叫」） */
+  turnCursePenalty: number;
+  /** 下回合将生效的诅咒扣分 */
+  nextTurnCursePenalty: number;
   targetScore: number;
   totalScore: number;
   /** 剩余回合折算金币（提前达标时结算） */

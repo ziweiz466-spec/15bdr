@@ -994,5 +994,54 @@
     "rarity": "status",
     "text": "演奏到后台区块时，每层使本次基础分 -6（最低扣至 0），结算后自动 -1 层。",
     "keywords": ["状态"]
+  },
+  {
+    "id": "event_late_bento",
+    "name": "深夜便当",
+    "color": "white",
+    "rarity": "token",
+    "text": "保留。消耗。抽 1 张牌，使全队本回合能力值 +4。",
+    "keywords": ["保留", "消耗", "抽取"],
+    "retain": true,
+    "exhaust": true,
+    "playEffects": [
+      { "type": "draw_cards", "count": 1 },
+      { "type": "add_member_temp_score", "amount": 4, "target": "all" }
+    ]
+  },
+  {
+    "id": "event_faded_lyrics",
+    "name": "老旧歌词纸",
+    "color": "white",
+    "rarity": "token",
+    "text": "投入后台。演奏时若仍在后台，本回合基本分 +18。",
+    "keywords": ["投入", "后台演出"],
+    "backstagePerform": true,
+    "playEffects": [
+      { "type": "put_self_backstage", "position": "top" }
+    ],
+    "performEffects": [
+      { "type": "perform_flat_score", "amount": 18 }
+    ]
+  },
+  {
+    "id": "curse_high_pitch",
+    "name": "高音啸叫",
+    "color": "black",
+    "rarity": "token",
+    "text": "无法打出；回合结束时若在手牌，下回合基本分 -12。",
+    "keywords": ["诅咒"],
+    "unplayable": true
+  },
+  {
+    "id": "gray_scratched_disc",
+    "name": "划伤唱片",
+    "color": "gray",
+    "rarity": "token",
+    "text": "投入后台。（无效果占位废牌，可被删牌）",
+    "keywords": ["投入", "杂音"],
+    "playEffects": [
+      { "type": "put_self_backstage", "position": "top" }
+    ]
   }
 ]

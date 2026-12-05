@@ -12,7 +12,7 @@ import {
 import type { BattleState, CardInstance } from './battle-types';
 import { MOMENTUM_BONUS_PER_STACK, MOMENTUM_STATUS_ID } from './card-effects';
 import { countCardsInExhaustById } from './card-effects-extra';
-import { canTargetMemberSlot, getBackstageCostDelta } from './enemy-traits';
+import { canTargetMemberSlot, getBackstageCostDelta, getEnemyMaxPlaysPerTurn } from './enemy-traits';
 import { PARFAIT_CARD_ID, PEBBLE_CARD_ID } from './member-passives';
 import { isMemberInCenter } from './perform-members';
 import { hasBackstageOverflowRelic, resolveRelicMemberMultiplyFactor } from './relics';
@@ -120,8 +120,11 @@ export function getCardDisplayInfo(state: BattleState, card: CardInstance): Card
   const globalOverflow = hasBackstageOverflowRelic(state.relicIds);
 
   let unplayableReason: string | undefined;
+  const maxPlays = getEnemyMaxPlaysPerTurn(state.enemy);
   if (state.phase !== 'setup') unplayableReason = '当前不在操作阶段';
   else if (state.pendingChoice) unplayableReason = '请先完成当前选牌';
+  else if (card.unplayable || card.color === 'black') unplayableReason = '诅咒牌无法打出';
+  else if (state.turnCounters.actualCardsPlayed >= maxPlays) unplayableReason = `已达本回合出牌上限（${maxPlays} 张）`;
 
   const costBadges: string[] = [];
   let costBadgeTone: 'buff' | 'nerf' | undefined;

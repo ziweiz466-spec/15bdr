@@ -11,7 +11,7 @@ import {
 } from './backstage';
 import type { BattleState, CardInstance, CardPlayTarget } from './battle-types';
 import { applyOnDiscardedEffects, type EffectContext } from './card-effects';
-import { canTargetMemberSlot, getBackstageCostDelta } from './enemy-traits';
+import { canTargetMemberSlot, getBackstageCostDelta, getEnemyMaxPlaysPerTurn } from './enemy-traits';
 import { onMemberPassivesBackstagePaid } from './member-passives';
 import {
   hasBackstageOverflowRelic,
@@ -37,6 +37,13 @@ export function validateCardPlayable(
   card: CardInstance,
   target?: CardPlayTarget,
 ): { ok: true } | { ok: false; reason: string } {
+  if (card.unplayable || card.color === 'black') {
+    return { ok: false, reason: '诅咒牌无法打出' };
+  }
+  const maxPlays = getEnemyMaxPlaysPerTurn(state.enemy);
+  if (state.turnCounters.actualCardsPlayed >= maxPlays) {
+    return { ok: false, reason: `${state.enemy.name}：本回合已达出牌上限（${maxPlays} 张）` };
+  }
   const skipBackstageCost =
     cardMatchesColor(card.color, 'yellow') && state.turnCounters.nextYellowSkipBackstageCost;
   const costDelta = getBackstageCostDelta(state.enemy);

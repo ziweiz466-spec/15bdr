@@ -29,6 +29,7 @@ export function createCardInstance(def: CardDef, stacks = 1): CardInstance {
     backstageSupport: def.backstageSupport,
     backstagePerform: def.backstagePerform,
     destroyOnLeaveBackstage: def.destroyOnLeaveBackstage,
+    unplayable: def.unplayable,
     playCountValue: def.playCountValue,
     backstageTrigger: def.backstageTrigger,
     costs: def.costs,

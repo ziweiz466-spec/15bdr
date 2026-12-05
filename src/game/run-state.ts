@@ -145,6 +145,7 @@ export class RunController {
       this.state.map,
       this.state.eventPity,
       this.rng.stream('event'),
+      node.floor,
     );
 
     this.transitionTo(entry.nextPhase, {

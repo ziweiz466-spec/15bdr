@@ -49,8 +49,8 @@ describe('V4.5 Data Validation (Full 64-Card / 10-Relic / 5-Member / 7-Event Sui
     expect(validateStarterDeck(STARTER_DECK_IDS, PHASE1_CARDS)).toEqual([]);
     expect(validateMemberStarters(PHASE1_MEMBERS, PHASE1_CARDS)).toEqual([]);
 
-    // 64 张全量卡组成校验：9 starter (4 通用 + 5 角色) + 3 token + 20 general + 30 exclusive + 2 status
-    expect(PHASE1_CARDS).toHaveLength(64);
+    // 68 张全量卡组成校验：9 starter + 3 token + 4 event/curse + 20 general + 30 exclusive + 2 status
+    expect(PHASE1_CARDS).toHaveLength(68);
     const memberIds = new Set(PHASE1_MEMBERS.map((m) => m.id));
     expect(PHASE1_MEMBERS.reduce((s, m) => s + m.cost, 0)).toBe(15);
     expect(PHASE1_MEMBERS.reduce((s, m) => s + m.baseScore, 0)).toBe(43);
@@ -87,6 +87,10 @@ describe('V4.5 Data Validation (Full 64-Card / 10-Relic / 5-Member / 7-Event Sui
 
     const tokens = PHASE1_CARDS.filter((c) => c.rarity === 'token');
     expect(tokens.map((t) => t.id).sort()).toEqual([
+      'curse_high_pitch',
+      'event_faded_lyrics',
+      'event_late_bento',
+      'gray_scratched_disc',
       'token_blank_prep',
       'token_matcha_parfait',
       'token_pebble',
@@ -109,18 +113,22 @@ describe('V4.5 Data Validation (Full 64-Card / 10-Relic / 5-Member / 7-Event Sui
     expect(validateRelics(ACT1_RELICS)).toEqual([]);
   });
 
-  it('V4.5 enemies match anchor target scores (280 / 750 / 1350) and 6 turns', () => {
+  it('D-025 Act 1 enemies have 8 entries (4 normal / 2 elite / 2 boss) with 6 turns', () => {
+    expect(PHASE1_ENEMIES).toHaveLength(8);
+    expect(PHASE1_ENEMIES.filter((e) => e.tier === 'normal')).toHaveLength(4);
+    expect(PHASE1_ENEMIES.filter((e) => e.tier === 'elite')).toHaveLength(2);
+    expect(PHASE1_ENEMIES.filter((e) => e.tier === 'boss')).toHaveLength(2);
     expect(ENEMY_BY_ID.get('enemy_cold_crowd')?.targetScore).toBe(280);
     expect(ENEMY_BY_ID.get('enemy_strict_scout')?.targetScore).toBe(750);
     expect(ENEMY_BY_ID.get('enemy_rigged_jury')?.targetScore).toBe(1350);
+    expect(ENEMY_BY_ID.get('enemy_capital_producer')?.targetScore).toBe(1350);
     for (const e of PHASE1_ENEMIES) {
       expect(e.maxTurns).toBe(6);
     }
   });
 
-  it('Act 1 events (6-8) pass schema validation', () => {
-    expect(ACT1_EVENTS.length).toBeGreaterThanOrEqual(6);
-    expect(ACT1_EVENTS.length).toBeLessThanOrEqual(8);
+  it('D-025 Act 1 events (11 non-template events) pass schema validation', () => {
+    expect(ACT1_EVENTS).toHaveLength(11);
     expect(validateEvents(ACT1_EVENTS)).toEqual([]);
   });
 });

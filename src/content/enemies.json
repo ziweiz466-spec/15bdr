@@ -8,7 +8,40 @@
     "maxTurns": 6,
     "traitId": "slow_start",
     "traitTitle": "慢热",
-    "traitText": "第 1、2 回合的演奏阶段，演奏倍率锁定为 ×1.0（任何演奏倍率加成均不生效）。"
+    "traitText": "第 1、2 回合演奏倍率锁定 ×1.0。"
+  },
+  {
+    "id": "enemy_feedback_tester",
+    "name": "音响破音测试员",
+    "tier": "normal",
+    "act": 1,
+    "targetScore": 310,
+    "maxTurns": 6,
+    "traitId": "mic_feedback",
+    "traitTitle": "麦克风啸叫",
+    "traitText": "每回合首次打出黄牌时，生成 1 张「紧张」投入后台。"
+  },
+  {
+    "id": "enemy_front_row_scalper",
+    "name": "前排占位黄牛",
+    "tier": "normal",
+    "act": 1,
+    "targetScore": 340,
+    "maxTurns": 6,
+    "traitId": "edge_lock_hand_7",
+    "traitTitle": "死守边栏",
+    "traitText": "每回合初 1 号位与 5 号位自动锁位；手牌上限降为 7 张。"
+  },
+  {
+    "id": "enemy_picky_blogger",
+    "name": "挑剔的乐评博主",
+    "tier": "normal",
+    "act": 1,
+    "targetScore": 540,
+    "maxTurns": 6,
+    "traitId": "strict_opener",
+    "traitTitle": "苛刻开场白",
+    "traitText": "每回合首张牌若不是蓝牌，生成 1 张「紧张」入后台；演奏时后台 ≥5 张基本分 -25。"
   },
   {
     "id": "enemy_strict_scout",
@@ -19,7 +52,18 @@
     "maxTurns": 6,
     "traitId": "biased_spotlight",
     "traitTitle": "偏见聚光灯",
-    "traitText": "3 号位角色无法被指定为红牌的目标（仍可正常拖拽站位、触发被动与参与演奏结算）。"
+    "traitText": "3 号位角色无法被指定为红牌的目标。"
+  },
+  {
+    "id": "enemy_encore_hecklers",
+    "name": "安可起哄团",
+    "tier": "elite",
+    "act": 1,
+    "targetScore": 720,
+    "maxTurns": 6,
+    "traitId": "noise_pressure",
+    "traitTitle": "噪点压迫",
+    "traitText": "回合初牌库顶洗入 1 张「空白筹备」并随机锁 1 人站位；第 5 张起出牌额外塞 1 张「紧张」。"
   },
   {
     "id": "enemy_rigged_jury",
@@ -30,6 +74,17 @@
     "maxTurns": 6,
     "traitId": "compressed_backstage",
     "traitTitle": "压缩后台",
-    "traitText": "你的后台上限降为 4 格；所有卡牌的「解放后台」与「消耗后台」所需张数均 +1。"
+    "traitText": "后台上限降为 4 格；解放与消耗后台所需张数 +1。"
+  },
+  {
+    "id": "enemy_capital_producer",
+    "name": "资本对赌制作人",
+    "tier": "boss",
+    "act": 1,
+    "targetScore": 1350,
+    "maxTurns": 6,
+    "traitId": "capital_kpi",
+    "traitTitle": "商业 KPI 协议",
+    "traitText": "每回合至多打出 6 张牌；偶数回合演奏时 2/4 号位能力值减半，回合末后台未满塞 1 张「紧张」。"
   }
 ]

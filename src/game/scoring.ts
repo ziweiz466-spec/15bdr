@@ -5,7 +5,7 @@
 import type { CardEffectSpec } from '../content/types';
 import { cardMatchesColor } from './backstage';
 import type { BattleState, CardInstance, MemberSlot, PerformResult, ScoreStep } from './battle-types';
-import { isPerformMultLocked } from './enemy-traits';
+import { getEnemyPerformFlatPenalty, isPerformMultLocked } from './enemy-traits';
 import { computeMemberPerformSnapshot, getMemberRawScore, isMemberInCenter } from './perform-members';
 import {
   collectRelicPerformModifiers,
@@ -266,8 +266,10 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
     addIndepMult(state, steps, 'backstage', mod.relic.id, mod.relic.name, mod.amount);
   }
 
-  // 5. 敌人效果（外部干扰扣分与「慢热」锁定倍率）
+  // 5. 敌人效果（外部干扰扣分、敌人演奏扣分、诅咒留手扣分与「慢热」锁定倍率）
   const hookPenalty = Math.max(0, hooks?.enemyPenalty ?? 0);
+  const traitFlatPenalty = getEnemyPerformFlatPenalty(state.enemy, backstageSnapshot.length);
+  const cursePenalty = Math.max(0, state.turnCursePenalty ?? 0);
   if (hookPenalty > 0) {
     steps.push({
       block: 'enemy',
@@ -277,7 +279,25 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
       note: `${state.enemy.name} 干扰扣分 -${hookPenalty}`,
     });
   }
-  const enemyPenalty = hookPenalty + acc.nervousPenalty;
+  if (traitFlatPenalty > 0) {
+    steps.push({
+      block: 'enemy',
+      sourceId: state.enemy.id,
+      sourceName: state.enemy.name,
+      deltaScore: -traitFlatPenalty,
+      note: `${state.enemy.name} 后台拥挤扣分 -${traitFlatPenalty}`,
+    });
+  }
+  if (cursePenalty > 0) {
+    steps.push({
+      block: 'enemy',
+      sourceId: 'curse_high_pitch',
+      sourceName: '高音啸叫',
+      deltaScore: -cursePenalty,
+      note: `诅咒留手惩罚 -${cursePenalty}`,
+    });
+  }
+  const enemyPenalty = hookPenalty + traitFlatPenalty + cursePenalty + acc.nervousPenalty;
 
   const locked = isPerformMultLocked(state.enemy, state.turn);
   const finalBaseMult = locked ? 1.0 : state.teamBaseMult;

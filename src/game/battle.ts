@@ -4,7 +4,12 @@
 import type { CardDef, EnemyDef, MemberDef } from '../content/types';
 import type { ReplayRecorder } from '../core/replay';
 import type { MultiStreamRng } from '../core/rng';
-import { cardMatchesColor } from './backstage';
+import { cardMatchesColor, pushToBackstage } from './backstage';
+import {
+  applyEnemyCardPlayedTrait,
+  applyEnemyTurnStartTrait,
+  type EnemyTraitHooks,
+} from './enemy-traits';
 import {
   applyPendingChoice,
   createCardInstance,
@@ -54,6 +59,8 @@ export interface CreateBattleParams {
   memberPermBonuses?: readonly number[];
   relicIds?: readonly string[];
   relicCounters?: Readonly<Record<string, number>>;
+  /** 来自事件等惩罚的开场后台「紧张」层数 */
+  initialNervousStacks?: number;
   deck?: readonly CardDef[];
   runDeck?: readonly RunCardInstance[];
   rng: MultiStreamRng;
@@ -77,6 +84,10 @@ export class BattleSession {
 
     this.drawCards(this.getTurnDrawCount());
     const hooks = this.interactiveHooks();
+    if (params.initialNervousStacks && params.initialNervousStacks > 0) {
+      const nervous = hooks.createStatusInstance('status_nervous', '紧张', params.initialNervousStacks);
+      pushToBackstage(this.state.backstage, nervous, 'top', this.state.discardPile, this.state.backstageCapacity, { allowOverflow: false });
+    }
     applyRelicsBattleStart(this.state, {
       drawCards: hooks.drawCards,
       createStatusInstance: hooks.createStatusInstance,
@@ -88,7 +99,21 @@ export class BattleSession {
       },
     });
     applyRelicsTurnStart(this.state);
+    applyEnemyTurnStartTrait(this.state, this.enemyTraitHooks());
     onMemberPassivesTurnStart(this.state, this.memberPassiveHooks());
+  }
+
+  private enemyTraitHooks(): EnemyTraitHooks {
+    const ih = this.interactiveHooks();
+    const mph = this.memberPassiveHooks();
+    return {
+      createStatusInstance: ih.createStatusInstance,
+      createCardById: ih.createCardById,
+      pickRandomIndex: mph.pickRandomIndex,
+      hasOverflowRelic: mph.hasOverflowRelic,
+      onBackstageEvicted: mph.onBackstageEvicted,
+      recordEnterBackstage: ih.recordEnterBackstage,
+    };
   }
 
   private getTurnDrawCount(): number {
@@ -198,8 +223,10 @@ export class BattleSession {
     }
     const playWeight = getCardPlayCountWeight(this.state, card);
     this.state.turnCounters.cardsPlayed += playWeight;
+    this.state.turnCounters.actualCardsPlayed += 1;
     this.state.turnCounters.lastCardColor = card.color;
     const hooks = this.interactiveHooks();
+    applyEnemyCardPlayedTrait(this.state, card, this.enemyTraitHooks());
     onMemberPassivesCardPlayed(this.state, card, playWeight, this.memberPassiveHooks());
     onRelicsCardPlayed(this.state, card, hooks);
     this.replay?.record('PLAY_CARD', { cardId: card.defId, target }, this.state.turn);
@@ -275,7 +302,7 @@ export class BattleSession {
       return result;
     }
 
-    runEndTurnCleanup(this.state, this.memberPassiveHooks());
+    runEndTurnCleanup(this.state, this.memberPassiveHooks(), this.interactiveHooks());
     if (this.state.turn >= this.state.maxTurns) {
       this.state.phase = 'defeat';
       return result;
@@ -285,6 +312,7 @@ export class BattleSession {
     this.state.phase = 'setup';
     this.drawCards(this.getTurnDrawCount());
     applyRelicsTurnStart(this.state);
+    applyEnemyTurnStartTrait(this.state, this.enemyTraitHooks());
     onMemberPassivesTurnStart(this.state, this.memberPassiveHooks());
     return result;
   }

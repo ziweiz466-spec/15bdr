@@ -68,6 +68,23 @@ function optimizeStagePositions(session: BattleSession, skill: BattleBotSkill): 
       }
     }
   }
+
+  // 4. 若面对「资本对赌制作人」偶数回合（2/4号位减半），将高分输出移出 2/4 号位
+  if (state.enemy.traitId === 'capital_kpi' && state.turn % 2 === 0) {
+    for (const badIdx of [1, 3]) {
+      if (members[badIdx]?.locked) continue;
+      let swapIdx = -1;
+      let lowest = getMemberScore(members[badIdx]!);
+      for (const safeIdx of [0, 2, 4]) {
+        const cand = members[safeIdx]!;
+        if (!cand.locked && getMemberScore(cand) < lowest) {
+          lowest = getMemberScore(cand);
+          swapIdx = safeIdx;
+        }
+      }
+      if (swapIdx >= 0) session.swapMembers(badIdx, swapIdx);
+    }
+  }
 }
 
 /** 选出红牌最值得喂分/乘算的角色站位索引 */

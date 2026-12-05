@@ -64,16 +64,12 @@ describe('P2-1g ? Pity Pool & Act 1 Events', () => {
     run.transitionTo('map');
     run.transitionTo('event', { room: { nodeKind: 'event' } });
 
-    const brokenString = ACT1_EVENTS.find((e) => e.id === 'event_broken_string')!;
-    const payload = ensureEventRoom(run, [brokenString]);
-    expect(payload?.eventId).toBe('event_broken_string');
-
-    // 金币不足时不能选择需 40 金币的选项
-    const blocked = chooseEventOption(run, 'coated_strings', [brokenString]);
-    expect(blocked.ok).toBe(false);
+    const interview = ACT1_EVENTS.find((e) => e.id === 'event_backstage_interview')!;
+    const payload = ensureEventRoom(run, [interview]);
+    expect(payload?.eventId).toBe('event_backstage_interview');
 
     // 选择永久删牌选项，进入待删牌状态
-    const pickRemove = chooseEventOption(run, 'clean_old_scores', [brokenString]);
+    const pickRemove = chooseEventOption(run, 'no_comment', [interview]);
     expect(pickRemove.ok).toBe(true);
     expect(pickRemove.payload?.pendingRemoveCount).toBe(1);
     expect(pickRemove.payload?.resolved).toBe(false);
@@ -111,24 +107,24 @@ describe('P2-1g ? Pity Pool & Act 1 Events', () => {
     run.transitionTo('map');
     run.transitionTo('event', { room: { nodeKind: 'event' } });
 
-    const brokenString = ACT1_EVENTS.find((e) => e.id === 'event_broken_string')!;
-    ensureEventRoom(run, [brokenString]);
-    const fallbackRes = chooseEventOption(run, 'coated_strings', [brokenString]);
+    const crate = ACT1_EVENTS.find((e) => e.id === 'event_secondhand_crate')!;
+    ensureEventRoom(run, [crate]);
+    const fallbackRes = chooseEventOption(run, 'buy_crate_pick', [crate]);
     expect(fallbackRes.ok).toBe(true);
-    // -40 金币 + 60 遗物池空保底 = 50 - 40 + 60 = 70
-    expect(run.state.gold).toBe(70);
+    // -50 金币 + 60 遗物池空保底 = 50 - 50 + 60 = 60
+    expect(run.state.gold).toBe(60);
     expect(fallbackRes.payload?.addedRelicIds).toEqual([]);
     expect(fallbackRes.payload?.resolved).toBe(true);
     expect(leaveEventRoom(run).ok).toBe(true);
 
-    // 再验证随机给卡事件（绝不给出衍生卡或专属卡）
+    // 再验证事件奖励卡（便利店深夜便当）
     run.transitionTo('event', { room: { nodeKind: 'event' } });
-    const flyer = ACT1_EVENTS.find((e) => e.id === 'event_livehouse_flyer')!;
-    ensureEventRoom(run, [flyer]);
-    const res = chooseEventOption(run, 'treat_hot_drink', [flyer]);
+    const konbini = ACT1_EVENTS.find((e) => e.id === 'event_konbini_night')!;
+    ensureEventRoom(run, [konbini]);
+    const res = chooseEventOption(run, 'konbini_bento', [konbini]);
     expect(res.ok).toBe(true);
-    expect(run.state.gold).toBe(40);
-    expect(res.payload?.addedCardIds).toHaveLength(1);
+    expect(run.state.gold).toBe(80);
+    expect(res.payload?.addedCardIds).toEqual(['event_late_bento']);
     expect(res.payload?.resolved).toBe(true);
     expect(leaveEventRoom(run).ok).toBe(true);
   });

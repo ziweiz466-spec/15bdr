@@ -1,191 +1,175 @@
 [
   {
-    "id": "event_livehouse_flyer",
-    "title": "深夜发传单",
+    "id": "event_push_luck_flip",
+    "title": "深夜即兴翻牌局",
     "act": 1,
-    "icon": "📄",
-    "narrative": "LiveHouse 门口冷冷清清，你们在寒风中举着演出传单。路过一位看起来很懂行的乐评人，正盯着你们的琴箱看。",
+    "kind": "minigame_flip",
+    "icon": "🃏",
+    "narrative": "后台休息室的桌上扣着 5 张泛黄的黑胶封套。驻场调音师笑着推了推眼镜：“里面藏着 3 份真家伙和 2 张冷场杂音。见好就收随时带走；翻出第 2 张杂音就全盘作废，还得收下我的划伤唱片！”",
+    "choices": []
+  },
+  {
+    "id": "event_rhythm_timing",
+    "title": "LiveHouse 节拍校准",
+    "act": 1,
+    "kind": "minigame_rhythm",
+    "icon": "🥁",
+    "narrative": "主舞台灯光尚未全开，调音台正在跑 3 拍节拍校准脉冲。“要不要上台试一下音？3 拍全踩中绿区，我把压箱底的高阶贴膜和精选包都送你们；不想冒险的话拿点车马费先走也行。”",
+    "choices": []
+  },
+  {
+    "id": "event_chain_bassist_1",
+    "title": "落魄的地下贝斯手",
+    "act": 1,
+    "kind": "standard",
+    "minFloor": 1,
+    "maxFloor": 4,
+    "icon": "🎸",
+    "narrative": "小巷口蹲着一位背着破旧琴包的流浪贝斯手，她的 G 弦刚断成两截，离试音只剩十分钟。",
     "choices": [
       {
-        "id": "sing_on_spot",
-        "label": "热情递上传单并现场清唱两句",
-        "resultHint": "获得 +35 金币",
-        "effects": [
-          { "type": "gain_gold", "amount": 35 }
-        ]
-      },
-      {
-        "id": "treat_hot_drink",
-        "label": "花 30 金币请路人喝热饮换取宣传",
-        "resultHint": "失去 30 金币，获得 1 张随机通用卡",
+        "id": "bassist_pay",
+        "label": "借她 30 金币去隔壁琴行买新弦",
+        "resultHint": "失去 30 金币（留下伏笔，后续层数可能重逢）",
         "requires": { "minGold": 30 },
         "effects": [
           { "type": "lose_gold", "amount": 30 },
-          { "type": "add_random_card" }
+          { "type": "set_flag", "key": "helpedBassist", "value": "paid" }
         ]
       },
       {
-        "id": "pack_and_practice",
-        "label": "默默收好传单回去加练",
-        "resultHint": "获得 +1 排练点",
+        "id": "bassist_tune",
+        "label": "拿出自己的备品帮她现场应急调音",
+        "resultHint": "随机 1 张卡贴「闪膜」工艺，下场战斗初后台 +2 层「紧张」（留下伏笔）",
         "effects": [
-          { "type": "gain_rehearsal_points", "amount": 1 }
+          { "type": "apply_random_card_craft", "craft": "foil" },
+          { "type": "add_next_battle_nervous", "stacks": 2 },
+          { "type": "set_flag", "key": "helpedBassist", "value": "tuned" }
+        ]
+      },
+      {
+        "id": "bassist_ignore",
+        "label": "赶时间演下一场，匆匆绕开",
+        "resultHint": "无事发生（留下伏笔）",
+        "effects": [
+          { "type": "set_flag", "key": "helpedBassist", "value": "ignored" }
         ]
       }
     ]
   },
   {
-    "id": "event_broken_string",
-    "title": "断掉的吉他弦",
+    "id": "event_chain_bassist_2",
+    "title": "地下Live的谢礼",
     "act": 1,
-    "icon": "🎸",
-    "narrative": "排练到一半，吉他手的一弦“啪”地崩断。琴行老板说可以帮忙顺手修修，或者趁机把冗余的旧谱子处理掉。",
+    "kind": "chain_bassist_2",
+    "minFloor": 5,
+    "maxFloor": 9,
+    "requiresFlag": "helpedBassist",
+    "icon": "🎁",
+    "narrative": "后台走廊迎面走来一位光彩照人的当红场助演贝斯手——正是此前小巷口遇见的断弦乐手！",
+    "choices": []
+  },
+  {
+    "id": "event_chain_letter_1",
+    "title": "牛皮纸粉丝信",
+    "act": 1,
+    "kind": "standard",
+    "minFloor": 1,
+    "maxFloor": 5,
+    "icon": "✉️",
+    "narrative": "琴箱夹缝里塞着一封未署名的牛皮纸信封，里面是一页写满涂改痕迹的手写歌词纸。",
     "choices": [
       {
-        "id": "coated_strings",
-        "label": "花 40 金币换一套进口镀膜琴弦",
-        "resultHint": "失去 40 金币，获得 1 件随机普通遗物",
+        "id": "letter_keep",
+        "label": "小心收好信封里的【老旧歌词纸】",
+        "resultHint": "获得剧情卡【老旧歌词纸】（携带过战将触发后续大奖）",
+        "effects": [
+          { "type": "add_card_by_id", "cardId": "event_faded_lyrics" },
+          { "type": "set_flag", "key": "keptLetter", "value": true }
+        ]
+      },
+      {
+        "id": "letter_discard",
+        "label": "折成纸飞机丢掉，专心排练释放压力",
+        "resultHint": "获得 +1 排练点",
+        "effects": [
+          { "type": "gain_rehearsal_points", "amount": 1 },
+          { "type": "set_flag", "key": "keptLetter", "value": false }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "event_chain_letter_2",
+    "title": "后台门外的应援花篮",
+    "act": 1,
+    "kind": "chain_letter_2",
+    "minFloor": 5,
+    "maxFloor": 9,
+    "requiresFlag": "keptLetter",
+    "icon": "💐",
+    "narrative": "演出间隙，一位戴着鸭舌帽的观众在后台门口探头张望，似乎在确认你们是否还留着那页手写歌词。",
+    "choices": []
+  },
+  {
+    "id": "event_knob_gamble",
+    "title": "废弃器材室的禁断旋钮",
+    "act": 1,
+    "kind": "minigame_knob",
+    "icon": "🎛️",
+    "narrative": "蒙尘的复古功放机箱上贴着“严禁超频”的黄黑封条，主旋钮共有 3 档刻度。越往右拧音色越狂野，但也随时可能过载炸管……",
+    "choices": []
+  },
+  {
+    "id": "event_konbini_night",
+    "title": "便利店深夜收银台",
+    "act": 1,
+    "kind": "standard",
+    "icon": "🏪",
+    "narrative": "排练结束已近午夜。便利店里刚下班的兼职生正对着差额账单急得满头大汗，旁边保温柜里还剩最后一份临期便当。",
+    "choices": [
+      {
+        "id": "konbini_bento",
+        "label": "拿走暖胃的临期限定便当并领走找零",
+        "resultHint": "获得限定卡【深夜便当】+ 20 金币",
+        "effects": [
+          { "type": "add_card_by_id", "cardId": "event_late_bento" },
+          { "type": "gain_gold", "amount": 20 }
+        ]
+      },
+      {
+        "id": "konbini_help",
+        "label": "花 40 金币帮慌张的店员补齐账款",
+        "resultHint": "失去 40 金币，获得事件专属遗物【便利店集点卡】",
         "requires": { "minGold": 40 },
         "effects": [
           { "type": "lose_gold", "amount": 40 },
-          { "type": "add_random_relic", "rarities": ["common"] }
-        ]
-      },
-      {
-        "id": "clean_old_scores",
-        "label": "趁停电整理谱架，丢掉废谱",
-        "resultHint": "从主牌组永久移除 1 张牌",
-        "requires": { "minDeckSize": 2 },
-        "effects": [
-          { "type": "remove_deck_card", "count": 1 }
-        ]
-      },
-      {
-        "id": "spare_old_string",
-        "label": "用备用旧弦将就顶上",
-        "resultHint": "获得 +20 金币",
-        "effects": [
-          { "type": "gain_gold", "amount": 20 }
+          { "type": "add_relic_by_id", "relicId": "relic_konbini_stamp" }
         ]
       }
     ]
   },
   {
-    "id": "event_street_busking",
-    "title": "天桥下的临时路演",
+    "id": "event_ring_confrontation",
+    "title": "Ring 门口的暗流对峙",
     "act": 1,
-    "icon": "🎤",
-    "narrative": "过街天桥旁正好有一套闲置的便携音箱。围观的路人越来越多，甚至有人举起了手机录像。",
-    "choices": [
-      {
-        "id": "improv_encore",
-        "label": "全员即兴来一首炸场曲！",
-        "resultHint": "获得 +55 金币，并将 1 张随机普通通用卡加入牌库",
-        "effects": [
-          { "type": "gain_gold", "amount": 55 },
-          { "type": "add_random_card", "rarity": "common" }
-        ]
-      },
-      {
-        "id": "quiet_soundcheck",
-        "label": "低调调音试麦，专心磨合",
-        "resultHint": "获得 +1 排练点",
-        "effects": [
-          { "type": "gain_rehearsal_points", "amount": 1 }
-        ]
-      },
-      {
-        "id": "walk_past",
-        "label": "礼貌借过，不凑热闹",
-        "resultHint": "获得 +15 金币",
-        "effects": [
-          { "type": "gain_gold", "amount": 15 }
-        ]
-      }
-    ]
-  },
-  {
-    "id": "event_stray_cat_parfait",
-    "title": "野猫与抹茶芭菲",
-    "act": 1,
-    "icon": "🍨",
-    "narrative": "乐器行隔壁甜品店门口，一只三花猫正对着限定版抹茶芭菲流口水。店员表示只要帮忙拍张宣传照，就能任选一份特典。",
-    "choices": [
-      {
-        "id": "feed_parfait",
-        "label": "花 25 金币买下限定芭菲投喂野猫",
-        "resultHint": "失去 25 金币，获得 1 张稀有（Rare）通用卡",
-        "requires": { "minGold": 25 },
-        "effects": [
-          { "type": "lose_gold", "amount": 25 },
-          { "type": "add_random_card", "rarity": "rare" }
-        ]
-      },
-      {
-        "id": "promo_photo",
-        "label": "免费帮忙举牌合影",
-        "resultHint": "获得 1 张随机通用卡",
-        "effects": [
-          { "type": "add_random_card" }
-        ]
-      },
-      {
-        "id": "pet_cat",
-        "label": "撸两把猫就走",
-        "resultHint": "获得 +15 金币",
-        "effects": [
-          { "type": "gain_gold", "amount": 15 }
-        ]
-      }
-    ]
-  },
-  {
-    "id": "event_midnight_studio",
-    "title": "深夜录音棚的免费时段",
-    "act": 1,
-    "icon": "🎧",
-    "narrative": "相熟的录音师临时被放了鸽子，把凌晨两点的棚免费让给你们两小时。大家虽然有点困，但设备好得惊人。",
-    "choices": [
-      {
-        "id": "all_nighter_arrange",
-        "label": "买咖啡通宵死磕编曲细节",
-        "resultHint": "失去 20 金币，获得 +2 排练点",
-        "requires": { "minGold": 20 },
-        "effects": [
-          { "type": "lose_gold", "amount": 20 },
-          { "type": "gain_rehearsal_points", "amount": 2 }
-        ]
-      },
-      {
-        "id": "trim_tracks",
-        "label": "只录核心伴奏，精简掉多余段落",
-        "resultHint": "从主牌组永久移除 1 张牌",
-        "requires": { "minDeckSize": 2 },
-        "effects": [
-          { "type": "remove_deck_card", "count": 1 }
-        ]
-      },
-      {
-        "id": "nap_on_sofa",
-        "label": "在沙发上眯半小时再走",
-        "resultHint": "获得 +1 排练点",
-        "effects": [
-          { "type": "gain_rehearsal_points", "amount": 1 }
-        ]
-      }
-    ]
+    "kind": "dynamic_ring",
+    "icon": "⚡",
+    "narrative": "LiveHouse「RiNG」的玻璃门外空气骤然凝固。乐队成员们的目光各自落向不同方向，谁先开口将决定今晚的走向。",
+    "choices": []
   },
   {
     "id": "event_secondhand_crate",
     "title": "二手器材箱里的宝藏",
     "act": 1,
+    "kind": "standard",
     "icon": "🧰",
     "narrative": "储藏室角落堆着一个贴满贴纸的旧航空箱，老板说“里面东西挑一件拿走，剩下的帮我扔了就行”。",
     "choices": [
       {
         "id": "buy_crate_pick",
         "label": "花 50 金币买下整箱挑拣权",
-        "resultHint": "失去 50 金币，获得 1 件随机遗物",
+        "resultHint": "失去 50 金币，获得 1 件随机通用池遗物",
         "requires": { "minGold": 50 },
         "effects": [
           { "type": "lose_gold", "amount": 50 },
@@ -194,10 +178,10 @@
       },
       {
         "id": "take_top_score",
-        "label": "只拿走箱子最上层的旧歌谱",
-        "resultHint": "获得 1 张随机进阶（Uncommon）通用卡",
+        "label": "拿走箱子最上层密封的演出卡包",
+        "resultHint": "获得 1 个普通演出包",
         "effects": [
-          { "type": "add_random_card", "rarity": "uncommon" }
+          { "type": "grant_pack_reward", "tier": "common" }
         ]
       },
       {
@@ -214,6 +198,7 @@
     "id": "event_backstage_interview",
     "title": "独立音乐志的突击采访",
     "act": 1,
+    "kind": "standard",
     "icon": "📰",
     "narrative": "一家小众独立音乐杂志的编辑突然堵在后台门口：“能聊聊你们乐队最近的磨合情况吗？稿费和曝光都好说！”",
     "choices": [

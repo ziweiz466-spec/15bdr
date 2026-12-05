@@ -4,7 +4,7 @@
  */
 import { cardMatchesColor, getStatusStacks } from './backstage';
 import type { BattleState, CardInstance } from './battle-types';
-import { isPerformMultLocked } from './enemy-traits';
+import { getEnemyPerformFlatPenalty, isPerformMultLocked } from './enemy-traits';
 import { computeMemberPerformSnapshot, isMemberInCenter } from './perform-members';
 import { collectRelicPerformModifiers, hasDoubleFirstYellowBackstageRelic } from './relics';
 import {
@@ -74,9 +74,13 @@ export function getProjectedPerformSummary(state: BattleState): ProjectedPerform
     }
   }
 
-  const enemyPenalty = getStatusStacks(state.backstage, NERVOUS_STATUS_ID) * NERVOUS_PENALTY_PER_STACK;
+  const nervousPenalty = getStatusStacks(state.backstage, NERVOUS_STATUS_ID) * NERVOUS_PENALTY_PER_STACK;
+  const enemyPenalty =
+    nervousPenalty +
+    getEnemyPerformFlatPenalty(state.enemy, state.backstage.length) +
+    Math.max(0, state.turnCursePenalty ?? 0);
   const relicMods = collectRelicPerformModifiers(state, state.backstage.length, {
-    nervousPenalty: enemyPenalty,
+    nervousPenalty,
     backstageCards: state.backstage,
   });
   for (const mod of relicMods.flatScoreBonuses) performFlatBonus += mod.amount;

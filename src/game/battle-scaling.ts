@@ -10,15 +10,15 @@ import type { RunNodeKind, RunState } from './run-types';
 /** 第一幕分节点目标分基线（V4.5 P2-4 千局模拟校准定稿） */
 export const ACT1_TARGET_SCORE_BASELINE = {
   easyF1: 280,
-  easyF2: 350,
-  easyF3Plus: 390,
-  hardEarly: 500,
-  hardMid: 600,
-  hardLate: 680,
-  eliteEarly: 560,
-  eliteLate: 680,
-  eliteHeadlinerEarly: 640,
-  eliteHeadlinerLate: 760,
+  easyF2: 330,
+  easyF3Plus: 370,
+  hardEarly: 450,
+  hardMid: 520,
+  hardLate: 590,
+  eliteEarly: 470,
+  eliteLate: 570,
+  eliteHeadlinerEarly: 520,
+  eliteHeadlinerLate: 630,
   boss: 1350,
 } as const;
 
