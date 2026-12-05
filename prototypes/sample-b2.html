@@ -1,0 +1,813 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>样本 B2：ANIME GIG 呼吸感与大立绘进化版</title>
+  <style>
+    :root {
+      --bg: #14161f;
+      --ink: #0c0d12;
+      --paper: #f7f1de;
+      --paper-2: #ebe2c6;
+      --yellow: #ffdf2b;
+      --red: #ff2e55;
+      --blue: #1892ff;
+      --green: #14cf7a;
+      --purple: #8e54ff;
+      --shadow: 4px 4px 0 #000;
+      --shadow-lg: 6px 6px 0 #000;
+    }
+    * { box-sizing: border-box; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100vw; height: 100vh; overflow: hidden;
+      background:
+        radial-gradient(ellipse 55% 42% at 50% 34%, rgba(255, 223, 43, 0.08), transparent 72%),
+        linear-gradient(135deg, #191b26 0%, #101219 65%, #20131b 100%);
+      color: #f8f6ee;
+      font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    }
+    body::before {
+      content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background-image: radial-gradient(rgba(255,223,43,0.065) 1.5px, transparent 1.5px);
+      background-size: 18px 18px;
+    }
+
+    .app {
+      position: relative; z-index: 1;
+      display: grid;
+      grid-template-rows: 42px 32px minmax(0, 1fr);
+      height: 100vh; width: 100vw;
+      padding: 8px 18px 12px;
+      gap: 6px;
+    }
+
+    /* 1. 极净顶栏 */
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--paper); color: var(--ink);
+      border: 2.5px solid #000; box-shadow: var(--shadow);
+      padding: 0 12px;
+    }
+    .top-left, .top-right { display: flex; align-items: center; gap: 8px; }
+    .zine-logo {
+      background: var(--red); color: #fff; font-weight: 900; font-size: 12.5px;
+      padding: 3px 10px; border: 2px solid #000; transform: skewX(-12deg);
+      box-shadow: 2px 2px 0 #000;
+    }
+    .zine-logo span { display: inline-block; transform: skewX(12deg); }
+    .hud-chip {
+      font-size: 12px; font-weight: 900; padding: 2px 9px;
+      background: #fff; border: 2px solid #000; box-shadow: 2px 2px 0 #000;
+    }
+    .hud-chip.gold { background: var(--yellow); }
+    .hud-chip.pts { background: #c2e5ff; }
+    .proto-btn {
+      font-size: 11px; font-weight: 900; padding: 3px 9px;
+      background: #fff; color: #000; border: 2px solid #000; box-shadow: 2px 2px 0 #000;
+      cursor: pointer;
+    }
+    .proto-btn.is-on { background: var(--red); color: #fff; }
+    .proto-btn:hover { transform: translate(-1px, -1px); }
+
+    /* 2. 独立透明悬挂遗物栏（类杀戮尖塔，无外框重底） */
+    .relic-hanging-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 4px; background: transparent;
+    }
+    .relic-row { display: flex; align-items: center; gap: 10px; }
+    .relic-item {
+      position: relative;
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 2px 8px; border-radius: 999px;
+      background: rgba(16, 18, 25, 0.52);
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      color: #f4efe0; font-size: 11.5px; font-weight: 800;
+      cursor: help; transition: transform 0.14s, border-color 0.14s, background 0.14s;
+    }
+    .relic-item:hover {
+      transform: translateY(-2px);
+      background: rgba(16, 18, 25, 0.9);
+      border-color: var(--yellow);
+    }
+    .relic-item .tip {
+      display: none; position: absolute; top: 115%; left: 0; width: 210px;
+      background: #0d0e13; color: #f8f6ee; border: 2px solid var(--yellow);
+      padding: 6px 8px; font-size: 11px; line-height: 1.35; box-shadow: 3px 3px 0 #000; z-index: 80;
+    }
+    .relic-item:hover .tip { display: block; }
+    .stage-deck-hint { font-size: 11px; font-weight: 800; color: #8c96b2; letter-spacing: 0.04em; }
+
+    /* 3. 主舞台：宽呼吸感三栏（左后台不顶死 · 中央绝对重心 · 右敌情+不压底演奏钮） */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 224px minmax(0, 1fr) 264px;
+      gap: 20px;
+      min-height: 0; min-width: 0;
+      align-items: center;
+    }
+
+    /* ===== 左侧：后台 6 格（克制高度，留出上下呼吸空隙） ===== */
+    .backstage-panel {
+      align-self: center;
+      height: min(500px, 86%);
+      background: var(--paper); color: var(--ink);
+      border: 3px solid #000; box-shadow: var(--shadow-lg);
+      padding: 9px;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .bs-head {
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 2.5px solid #000; padding-bottom: 5px;
+    }
+    .bs-head h3 { margin: 0; font-size: 14px; font-weight: 900; }
+    .cap-stamp {
+      background: #000; color: var(--yellow); font-size: 11.5px; font-weight: 900;
+      padding: 2px 7px; transform: rotate(-3deg);
+    }
+    .cap-stamp.full { background: var(--red); color: #fff; }
+    .tape-dir {
+      font-size: 9.5px; font-weight: 900; text-align: center;
+      background: #000; color: #fff; padding: 2px 0; letter-spacing: 0.05em;
+    }
+    .tape-dir.btm { background: #ded5bc; color: #4a4435; border: 1.5px solid #000; }
+    .bs-list {
+      flex: 1; display: grid; grid-template-rows: repeat(6, minmax(0, 1fr)); gap: 5px; min-height: 0;
+    }
+    .bs-slot-card {
+      position: relative; border: 2px solid #000; background: #fff;
+      padding: 4px 7px; box-shadow: 2px 2px 0 #000;
+      display: flex; flex-direction: column; justify-content: center; gap: 1px;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+    .bs-slot-card.is-empty {
+      background: rgba(0,0,0,0.04); border-style: dashed; box-shadow: none;
+      flex-direction: row; justify-content: space-between; align-items: center;
+      font-size: 10.5px; font-weight: 800; color: #7a725d;
+    }
+    .bs-slot-card.c-prism { border-left: 7px solid var(--red); background: linear-gradient(90deg, #ffe2ee, #e2f5ff); }
+    .bs-slot-card.c-green { border-left: 7px solid var(--green); background: #e6fff2; }
+    .bs-slot-card.c-purple { border-left: 7px solid var(--purple); background: #f1e6ff; }
+    .bs-slot-card.c-yellow { border-left: 7px solid var(--yellow); background: #fffbe0; }
+    .bs-slot-card.c-blue { border-left: 7px solid var(--blue); background: #e3f2ff; }
+    .bs-slot-card.c-white { border-left: 7px solid #64748b; background: #f1f5f9; }
+    .bs-r1 { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+    .bs-name { font-size: 12px; font-weight: 900; }
+    .bs-tag { font-size: 9px; font-weight: 900; padding: 1px 5px; background: #000; color: #fff; }
+    .bs-desc { font-size: 9.5px; color: #393d47; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .bs-slot-card.is-lib-target {
+      transform: translateX(6px); background: var(--yellow) !important;
+      box-shadow: 4px 4px 0 #000, 0 0 0 2px var(--red);
+    }
+    .bs-slot-card.is-lib-target::after {
+      content: '▼ 解放'; position: absolute; right: 4px; top: -8px;
+      background: var(--red); color: #fff; font-size: 9px; font-weight: 900; padding: 1px 5px; border: 1.5px solid #000;
+    }
+    .bs-slot-card.is-enter-hint { background: #d2f3ff !important; border-color: var(--blue); color: #004c8f; }
+    .bs-slot-card.is-enter-hint::after { content: '▲ 投入此格'; font-size: 9.5px; font-weight: 900; }
+    .bs-slot-card.is-blocked-hint { opacity: 0.55; }
+
+    /* ===== 中央：Boss大血条 + 显眼算分板 + 大立绘5人 + 带卡图手牌 ===== */
+    .center-arena {
+      height: 100%; min-height: 0; min-width: 0;
+      display: grid;
+      grid-template-rows: auto auto minmax(0, 1fr) 224px;
+      gap: 10px;
+      align-items: center;
+    }
+
+    /* 上方 Boss 式目标进度大血条 */
+    .boss-hp-wrap {
+      width: min(740px, 96%); justify-self: center;
+      display: flex; flex-direction: column; gap: 3px;
+    }
+    .boss-hp-meta {
+      display: flex; justify-content: space-between; align-items: baseline;
+      padding: 0 4px; font-size: 12px; font-weight: 900;
+    }
+    .boss-hp-title { color: var(--paper); letter-spacing: 0.04em; display: flex; align-items: center; gap: 8px; }
+    .boss-hp-turn {
+      background: var(--yellow); color: #000; border: 2px solid #000;
+      padding: 1px 8px; font-size: 11px; transform: skewX(-8deg);
+    }
+    .boss-hp-nums { font-size: 14px; color: var(--yellow); text-shadow: 2px 2px 0 #000; }
+    .boss-hp-track {
+      height: 18px; background: #0b0c12; border: 2.5px solid #000;
+      box-shadow: 3px 3px 0 #000; position: relative; overflow: hidden;
+    }
+    .boss-hp-fill {
+      height: 100%;
+      background: repeating-linear-gradient(-45deg, var(--red), var(--red) 12px, #ff587a 12px, #ff587a 24px);
+      border-right: 3px solid #fff;
+      transition: width 0.35s ease;
+    }
+
+    /* 角色区正上方：超大显眼算分牌（基础分 × 倍率 = 预计得分） */
+    .stage-scoreboard {
+      justify-self: center;
+      display: flex; align-items: center; gap: 10px;
+      background: #0d0f17; border: 3px solid #000;
+      box-shadow: 5px 5px 0 var(--yellow);
+      padding: 6px 18px;
+      transform: skewX(-6deg);
+    }
+    .stage-scoreboard > * { transform: skewX(6deg); }
+    .sb-tag { font-size: 11px; font-weight: 900; color: #9aa5c4; letter-spacing: 0.06em; margin-right: 4px; }
+    .sb-block {
+      position: relative;
+      display: flex; align-items: baseline; gap: 6px;
+      padding: 3px 14px; border: 2.5px solid #000; box-shadow: 2px 2px 0 #000;
+    }
+    .sb-block small { font-size: 10px; font-weight: 900; opacity: 0.9; }
+    .sb-block strong { font-size: 24px; font-weight: 900; line-height: 1; }
+    .sb-block.score { background: var(--red); color: #fff; }
+    .sb-block.mult { background: var(--blue); color: #fff; cursor: help; }
+    .sb-block.mult .mult-tip {
+      display: none; position: absolute; top: 118%; left: 50%; transform: translateX(-50%);
+      white-space: nowrap; background: #000; color: var(--yellow); border: 2px solid var(--yellow);
+      padding: 3px 8px; font-size: 11px; font-weight: 800; z-index: 50;
+    }
+    .sb-block.mult:hover .mult-tip { display: block; }
+    .sb-op { font-size: 22px; font-weight: 900; color: var(--yellow); }
+    .sb-total {
+      background: var(--yellow); color: #000; border: 2.5px solid #000;
+      padding: 3px 16px; box-shadow: 3px 3px 0 #000;
+      display: flex; align-items: baseline; gap: 6px;
+    }
+    .sb-total small { font-size: 10px; font-weight: 900; }
+    .sb-total strong { font-size: 26px; font-weight: 900; line-height: 1; }
+
+    /* 5 人大立绘角色舞台 */
+    .members-stage {
+      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px; align-items: center; width: 100%; min-width: 0;
+      padding: 6px 4px;
+    }
+    .stage-member {
+      position: relative; min-width: 0;
+      background: var(--paper); color: var(--ink);
+      border: 3px solid #000; box-shadow: 5px 5px 0 #000;
+      display: flex; flex-direction: column;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+      cursor: grab;
+    }
+    .stage-member:hover { transform: translateY(-7px); box-shadow: 8px 11px 0 #000; }
+    .stage-member.is-center {
+      transform: translateY(-8px) scale(1.03);
+      background: #fff9d2;
+      box-shadow: 6px 6px 0 var(--red);
+    }
+    .stage-member.is-center:hover { transform: translateY(-13px) scale(1.04); }
+    .stage-member.is-spotlit {
+      transform: translateY(-15px) scale(1.06) !important;
+      background: var(--yellow) !important;
+      box-shadow: 0 0 0 4px #fff, 8px 8px 0 #000 !important;
+    }
+    .stage-member.is-aim-valid { box-shadow: 0 0 0 3px var(--green), 5px 5px 0 #000; }
+    .stage-member.is-aim-blocked { opacity: 0.48; filter: grayscale(0.6); }
+
+    .m-head-strip {
+      display: flex; justify-content: space-between; align-items: center; gap: 4px;
+      padding: 4px 7px; background: var(--m-color); border-bottom: 2.5px solid #000;
+      font-size: 10.5px; font-weight: 900; color: #000;
+    }
+    .stage-member.is-center .m-head-strip { background: var(--red); color: #fff; }
+    .m-head-right { display: flex; align-items: center; gap: 4px; }
+    .m-lock-pill {
+      background: #ffdf2b; color: #000; border: 1.5px solid #000;
+      padding: 0 4px; font-size: 9.5px; font-weight: 900;
+    }
+    .m-lv-tag { background: #000; color: #fff; padding: 1px 5px; font-size: 9.5px; }
+
+    /* 专门预留的角色立绘占位区（占比大、不遮挡数值） */
+    .m-portrait-box {
+      height: 112px; position: relative; overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--m-color) 42%, #fff), #e6dec5 85%);
+      border-bottom: 2.5px solid #000;
+      display: flex; align-items: flex-end; justify-content: center;
+    }
+    .m-portrait-box::before {
+      content: ''; position: absolute; inset: 0; opacity: 0.14;
+      background-image: radial-gradient(#000 1px, transparent 1px);
+      background-size: 8px 8px;
+    }
+    .m-portrait-svg { width: 92px; height: 104px; position: relative; z-index: 1; }
+    .m-role-watermark {
+      position: absolute; top: 5px; left: 6px;
+      font-size: 9px; font-weight: 900; letter-spacing: 0.08em;
+      background: rgba(0,0,0,0.75); color: #fff; padding: 1px 5px;
+    }
+
+    .m-info-body { padding: 7px 8px 9px; display: flex; flex-direction: column; gap: 4px; }
+    .m-name-score {
+      display: flex; justify-content: space-between; align-items: baseline; gap: 4px;
+      border-bottom: 1.5px dashed rgba(0,0,0,0.2); padding-bottom: 3px;
+    }
+    .m-name { font-size: 14px; font-weight: 900; white-space: nowrap; }
+    .m-score {
+      font-size: 25px; font-weight: 900; line-height: 1; color: #000;
+      background: var(--yellow); padding: 1px 7px; border: 2px solid #000;
+    }
+    .m-passive { font-size: 10.5px; line-height: 1.28; color: #2d313d; font-weight: 600; min-height: 27px; }
+
+    .swap-arrows {
+      position: absolute; bottom: -13px; left: 50%; transform: translateX(-50%);
+      display: flex; gap: 6px; opacity: 0; transition: opacity 0.14s; z-index: 6;
+    }
+    .stage-member:hover .swap-arrows { opacity: 1; }
+    .swap-btn {
+      width: 26px; height: 22px; border: 2px solid #000; background: var(--yellow); color: #000;
+      font-weight: 900; font-size: 12px; cursor: pointer; box-shadow: 2px 2px 0 #000;
+    }
+    .swap-btn:hover { background: #fff; }
+    .swap-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .member-pop {
+      position: absolute; top: -16px; right: 6px; background: var(--red); color: #fff;
+      font-size: 14px; font-weight: 900; padding: 2px 9px; border: 2px solid #000;
+      box-shadow: 2px 2px 0 #000; opacity: 0; transform: translateY(8px); transition: all 0.2s; pointer-events: none; z-index: 10;
+    }
+    .member-pop.show { opacity: 1; transform: translateY(0); }
+
+    /* 手牌区（带大卡图插画框） */
+    .hand-arena {
+      position: relative; display: flex; align-items: flex-end; justify-content: center;
+      padding: 2px 86px 0; min-height: 0; min-width: 0; width: 100%;
+    }
+    .pile-dock { position: absolute; bottom: 8px; display: flex; flex-direction: column; gap: 6px; z-index: 5; }
+    .pile-dock.left { left: 0; }
+    .pile-dock.right { right: 0; }
+    .pile-tag {
+      background: var(--paper); color: var(--ink); border: 2.5px solid #000;
+      box-shadow: 3px 3px 0 #000; padding: 5px 8px; font-size: 10.5px; font-weight: 900;
+      text-align: center; min-width: 70px; cursor: pointer;
+    }
+    .pile-tag b { display: block; font-size: 15px; color: var(--red); }
+
+    .hand-fan { display: flex; align-items: flex-end; justify-content: center; height: 218px; width: 100%; min-width: 0; }
+    .play-card {
+      position: relative; width: 146px; height: 202px; flex: 0 0 auto;
+      background: var(--paper); color: var(--ink);
+      border: 3px solid #000; box-shadow: 5px 5px 0 #000;
+      display: flex; flex-direction: column; overflow: hidden;
+      cursor: grab; transform-origin: bottom center;
+      transition: transform 0.16s cubic-bezier(.2,.85,.25,1), margin 0.16s ease, box-shadow 0.16s ease;
+    }
+    .play-card.has-glow { box-shadow: 0 0 18px rgba(255,223,43,0.68), 5px 5px 0 #000; }
+    .play-card.has-glow::before {
+      content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 3;
+      background: linear-gradient(125deg, transparent 38%, rgba(255,255,255,0.58) 49%, rgba(255,223,43,0.52) 52%, transparent 62%);
+      background-size: 260% 260%; animation: shine 2.6s ease-in-out infinite;
+    }
+    @keyframes shine {
+      0%, 10% { background-position: 120% 120%; }
+      85%, 100% { background-position: -20% -20%; }
+    }
+    .play-card.is-unplayable { filter: grayscale(0.75) brightness(0.76); cursor: not-allowed; }
+    .play-card:hover {
+      transform: translateY(-28px) rotate(0deg) scale(1.1) !important;
+      z-index: 60 !important;
+      margin-left: 14px !important; margin-right: 14px !important;
+      box-shadow: 8px 14px 0 #000, 0 0 0 3px var(--yellow);
+    }
+
+    .pc-banner {
+      padding: 4px 7px; border-bottom: 2.5px solid #000;
+      display: flex; justify-content: space-between; align-items: center; gap: 4px;
+      font-size: 10px; font-weight: 900; color: #fff;
+    }
+    .play-card.c-red .pc-banner { background: var(--red); }
+    .play-card.c-blue .pc-banner { background: var(--blue); }
+    .play-card.c-yellow .pc-banner { background: var(--yellow); color: #000; }
+    .pc-badge { background: #000; color: var(--yellow); padding: 1px 5px; font-size: 9px; white-space: nowrap; }
+
+    .pc-body { padding: 4px 7px 5px; display: flex; flex-direction: column; gap: 3px; flex: 1; }
+    .pc-name { font-size: 13.5px; font-weight: 900; line-height: 1.1; }
+    /* 专门的大卡图插画框 */
+    .pc-art-box {
+      height: 54px; border: 2px solid #000; position: relative; overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--paper-2);
+    }
+    .play-card.c-red .pc-art-box { background: linear-gradient(135deg, #ffd8e0, #fff4f6); }
+    .play-card.c-blue .pc-art-box { background: linear-gradient(135deg, #d7ecff, #f2f8ff); }
+    .play-card.c-yellow .pc-art-box { background: linear-gradient(135deg, #fff3bd, #fffdf0); }
+    .pc-art-box svg { width: 46px; height: 46px; }
+    .pc-text { margin: 0; font-size: 10.8px; line-height: 1.32; font-weight: 600; flex: 1; }
+    .pc-text .num { background: #000; color: var(--green); padding: 0 3px; font-weight: 900; }
+    .pc-foot { display: flex; gap: 3px; flex-wrap: wrap; }
+    .pc-tag { background: #000; color: #fff; font-size: 9px; font-weight: 900; padding: 1px 4px; }
+    .pc-lock { background: var(--red); color: #fff; font-size: 9.5px; font-weight: 900; text-align: center; padding: 2px; border-top: 2px solid #000; }
+
+    /* ===== 右侧：敌人情报卡 + 呼吸留白 + 不压底演奏 LIVE 钮 ===== */
+    .right-tower {
+      align-self: center;
+      display: flex; flex-direction: column; gap: 26px;
+      padding-bottom: 36px; /* 故意留出下方呼吸空间，不顶死最底边 */
+    }
+    .enemy-info-card {
+      background: var(--paper); color: var(--ink);
+      border: 3px solid #000; box-shadow: 6px 6px 0 var(--red);
+      padding: 12px; display: flex; flex-direction: column; gap: 9px;
+    }
+    .e-top { display: flex; justify-content: space-between; align-items: center; }
+    .e-tier {
+      background: var(--red); color: #fff; font-size: 10.5px; font-weight: 900;
+      padding: 2px 8px; border: 2px solid #000; transform: rotate(-2deg);
+    }
+    .e-goal-tag { font-size: 11px; font-weight: 900; color: #524b3c; }
+    .e-portrait-row {
+      display: flex; align-items: center; gap: 10px;
+      background: #141620; color: #fff; border: 2.5px solid #000; padding: 10px;
+    }
+    .e-avatar {
+      width: 48px; height: 48px; border: 2px solid var(--yellow); background: #222638;
+      display: grid; place-items: center; font-size: 26px; flex-shrink: 0;
+    }
+    .e-portrait-row small { display: block; font-size: 10px; font-weight: 800; color: var(--yellow); }
+    .e-portrait-row h2 { margin: 2px 0 0; font-size: 17px; font-weight: 900; }
+    .e-trait {
+      background: #fff9d2; border: 2px solid #000; padding: 8px 9px;
+      font-size: 11.5px; line-height: 1.42; font-weight: 700;
+    }
+    .e-trait b { display: inline-block; background: #000; color: var(--yellow); padding: 1px 6px; font-size: 10.5px; margin-bottom: 4px; }
+
+    .perform-wrap { display: flex; flex-direction: column; gap: 6px; }
+    .btn-live {
+      height: 66px; border: 3px solid #000;
+      background: var(--yellow); color: #000;
+      font-size: 21px; font-weight: 900; letter-spacing: 0.05em;
+      box-shadow: 6px 6px 0 #000; cursor: pointer;
+      transform: skewX(-6deg); transition: transform 0.12s, background 0.12s;
+    }
+    .btn-live:hover { transform: skewX(-6deg) translate(-2px, -2px); background: #fff; }
+    .btn-live:active { transform: skewX(-6deg) translate(2px, 2px); box-shadow: 2px 2px 0 #000; }
+    .perform-sub { text-align: center; font-size: 11px; font-weight: 800; color: #9aa5c4; }
+
+    #proto-aim-svg { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 90; }
+    .proto-judge {
+      position: fixed; top: 38%; left: 50%; transform: translate(-50%, -50%) scale(0.7) rotate(-6deg);
+      font-size: 58px; font-weight: 900; color: var(--yellow);
+      text-shadow: 5px 5px 0 #000; -webkit-text-stroke: 2px #000;
+      opacity: 0; pointer-events: none; z-index: 120; transition: all 0.25s cubic-bezier(.2,1.4,.4,1);
+    }
+    .proto-judge.show { opacity: 1; transform: translate(-50%, -50%) scale(1.1) rotate(-6deg); }
+    .proto-toast {
+      position: fixed; top: 52px; left: 50%; transform: translateX(-50%);
+      background: #000; border: 2px solid var(--yellow); color: #fff;
+      padding: 6px 16px; font-size: 13px; font-weight: 900; box-shadow: 4px 4px 0 var(--red);
+      z-index: 130; opacity: 0; pointer-events: none; transition: opacity 0.2s;
+    }
+    .proto-toast.show { opacity: 1; }
+    .proto-toast.err { border-color: var(--red); color: #ffadc0; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- 1. 干净顶栏 -->
+    <header class="topbar">
+      <div class="top-left">
+        <div class="zine-logo"><span>样本 B2 · 立绘 & 呼吸感进化版</span></div>
+        <span class="hud-chip">第一幕 4/10 层</span>
+        <span class="hud-chip gold">💰 145</span>
+        <span class="hud-chip pts">★ 排练 2</span>
+      </div>
+      <div class="top-right">
+        <button class="proto-btn" id="toggle-hand">手牌：5张</button>
+        <button class="proto-btn" id="toggle-bs">后台：4/6</button>
+        <button class="proto-btn" onclick="location.href='sample-b.html'">对比 B1</button>
+      </div>
+    </header>
+
+    <!-- 2. 透明底独立悬挂遗物栏（类杀戮尖塔） -->
+    <div class="relic-hanging-bar">
+      <div class="relic-row">
+        <div class="relic-item">🔌 备用拨片<div class="tip"><b>备用拨片（普通）</b><br/>每场战斗开始时，生成 1 张「空白筹备」投入后台。</div></div>
+        <div class="relic-item">🎭 神秘假面残片<div class="tip"><b>神秘假面残片（进阶）</b><br/>解放后台状态牌（绿/紫）时，抽 1 牌且本回合倍率 +0.3。</div></div>
+        <div class="relic-item">⚡ 超频功放<div class="tip"><b>超频功放（稀有）</b><br/>每回合首次使角色能力值乘算的效果，改为至少 ×2。</div></div>
+      </div>
+      <div class="stage-deck-hint">悬停角色换位 · 拖牌直接打上舞台</div>
+    </div>
+
+    <!-- 3. 宽呼吸感三栏 -->
+    <main class="main-grid">
+      <!-- 左侧：后台 6 格 -->
+      <aside class="backstage-panel">
+        <div class="bs-head">
+          <h3>📼 后台堆栈</h3>
+          <span class="cap-stamp" id="bs-cap">4 / 6</span>
+        </div>
+        <div class="tape-dir">▲ TOP · 投入 / 解放出口 ▲</div>
+        <div class="bs-list" id="bs-list"></div>
+        <div class="tape-dir btm">▼ BOTTOM 栈底 ▼</div>
+      </aside>
+
+      <!-- 中央：Boss 血条 + 角色区上方超大算分板 + 大立绘5人 + 带卡图手牌 -->
+      <section class="center-arena">
+        <div class="boss-hp-wrap">
+          <div class="boss-hp-meta">
+            <div class="boss-hp-title">
+              <span>STAGE GOAL // 严苛的唱片星探</span>
+              <span class="boss-hp-turn">第 2 / 6 拍</span>
+            </div>
+            <div class="boss-hp-nums" id="score-prog">196 / 750</div>
+          </div>
+          <div class="boss-hp-track">
+            <div class="boss-hp-fill" id="score-fill" style="width: 26%"></div>
+          </div>
+        </div>
+
+        <!-- 算分条放到角色区上方，且合并显示总倍率 -->
+        <div class="stage-scoreboard">
+          <span class="sb-tag">本拍预计</span>
+          <div class="sb-block score"><small>基础分</small><strong id="f-base">115</strong></div>
+          <span class="sb-op">×</span>
+          <div class="sb-block mult">
+            <small>倍率</small><strong id="f-mult">2.10</strong>
+            <div class="mult-tip" id="f-mult-tip">基础 ×1.40 · 独立乘区 ×1.50</div>
+          </div>
+          <span class="sb-op">=</span>
+          <div class="sb-total"><small>预计得分</small><strong id="f-total">241</strong></div>
+        </div>
+
+        <div class="members-stage" id="members-stage"></div>
+
+        <div class="hand-arena">
+          <div class="pile-dock left">
+            <div class="pile-tag">抽牌堆<b>11</b></div>
+          </div>
+          <div class="hand-fan" id="hand-fan"></div>
+          <div class="pile-dock right">
+            <div class="pile-tag">弃牌<b>4</b></div>
+            <div class="pile-tag">消耗<b>1</b></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 右侧：轻量敌方信息框 + 留白 + 不压底演奏按钮 -->
+      <aside class="right-tower">
+        <div class="enemy-info-card">
+          <div class="e-top">
+            <span class="e-tier">ELITE · 精英试炼</span>
+            <span class="e-goal-tag">目标分 750</span>
+          </div>
+          <div class="e-portrait-row">
+            <div class="e-avatar">🕶️</div>
+            <div>
+              <small>OPPONENT</small>
+              <h2>严苛的唱片星探</h2>
+            </div>
+          </div>
+          <div class="e-trait">
+            <b>⚡ 偏见聚光灯</b><br/>
+            3 号 C 位角色无法被指定为红牌的目标（仍可正常换位、触发被动与参与演奏结算）。
+          </div>
+        </div>
+
+        <div class="perform-wrap">
+          <button class="btn-live" id="btn-perform">▶ 演奏 LIVE!</button>
+          <div class="perform-sub">结算第 2 回合（从 1→5 顺位演出）</div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <svg id="proto-aim-svg"></svg>
+  <div class="proto-judge" id="proto-judge">PERFECT!!</div>
+  <div class="proto-toast" id="proto-toast"></div>
+
+  <script src="./proto-sim.js"></script>
+  <script>
+    const createProtoApp = window.createProtoApp;
+    let toastTimer = null;
+
+    const app = createProtoApp({
+      render,
+      onToast(msg, isErr) {
+        const el = document.getElementById('proto-toast');
+        el.textContent = msg;
+        el.className = `proto-toast show ${isErr ? 'err' : ''}`;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+      },
+    });
+
+    /* 角色半身立绘占位 SVG（预留未来替换为正式角色立绘 PNG） */
+    function portraitSvg(id, accent) {
+      if (id === 'member_anon') {
+        return `<svg viewBox="0 0 100 110" class="m-portrait-svg">
+          <circle cx="50" cy="36" r="18" fill="#ffe2ea" stroke="#000" stroke-width="3"/>
+          <path d="M30 38c0-15 10-24 20-24s20 9 20 24c-4-7-10-10-20-10s-16 3-20 10z" fill="${accent}" stroke="#000" stroke-width="2.5"/>
+          <path d="M24 108c2-24 12-34 26-34s24 10 26 34z" fill="#232738" stroke="#000" stroke-width="3"/>
+          <path d="M26 78l48-24" stroke="#000" stroke-width="4" stroke-linecap="round"/>
+          <ellipse cx="32" cy="78" rx="14" ry="9" transform="rotate(-24 32 78)" fill="${accent}" stroke="#000" stroke-width="2.5"/>
+        </svg>`;
+      }
+      if (id === 'member_tomori') {
+        return `<svg viewBox="0 0 100 110" class="m-portrait-svg">
+          <circle cx="50" cy="37" r="17" fill="#eef6ff" stroke="#000" stroke-width="3"/>
+          <path d="M31 40c1-16 9-25 19-25s18 9 19 25c-6-5-13-7-19-7s-13 2-19 7z" fill="#7094b8" stroke="#000" stroke-width="2.5"/>
+          <path d="M25 108c2-24 12-34 25-34s23 10 25 34z" fill="#2b384e" stroke="#000" stroke-width="3"/>
+          <rect x="46" y="64" width="8" height="22" rx="4" fill="#111" stroke="#000" stroke-width="2"/>
+          <circle cx="50" cy="60" r="7" fill="${accent}" stroke="#000" stroke-width="2.5"/>
+        </svg>`;
+      }
+      if (id === 'member_taki') {
+        return `<svg viewBox="0 0 100 110" class="m-portrait-svg">
+          <circle cx="50" cy="36" r="17" fill="#eef0ff" stroke="#000" stroke-width="3"/>
+          <path d="M30 44l4-24 16-6 16 6 4 24c-6-9-12-12-20-12s-14 3-20 12z" fill="#22253a" stroke="#000" stroke-width="2.5"/>
+          <path d="M25 108c2-24 12-34 25-34s23 10 25 34z" fill="#1b1e2e" stroke="#000" stroke-width="3"/>
+          <path d="M22 68l56 26M78 68L22 94" stroke="${accent}" stroke-width="4" stroke-linecap="round"/>
+        </svg>`;
+      }
+      if (id === 'member_soyo') {
+        return `<svg viewBox="0 0 100 110" class="m-portrait-svg">
+          <path d="M28 84c-2-26 3-58 22-66 19 8 24 40 22 66z" fill="#b78852" stroke="#000" stroke-width="2.5"/>
+          <circle cx="50" cy="36" r="17" fill="#fff6e6" stroke="#000" stroke-width="3"/>
+          <path d="M26 108c2-24 12-33 24-33s22 9 24 33z" fill="#2f2a22" stroke="#000" stroke-width="3"/>
+          <circle cx="62" cy="84" r="9" fill="${accent}" stroke="#000" stroke-width="2.5"/>
+        </svg>`;
+      }
+      return `<svg viewBox="0 0 100 110" class="m-portrait-svg">
+        <polygon points="31,26 38,8 46,22" fill="#d8e3dc" stroke="#000" stroke-width="2.5"/>
+        <polygon points="69,26 62,8 54,22" fill="#d8e3dc" stroke="#000" stroke-width="2.5"/>
+        <circle cx="50" cy="38" r="17" fill="#f6fff9" stroke="#000" stroke-width="3"/>
+        <path d="M25 108c2-24 12-34 25-34s23 10 25 34z" fill="#183828" stroke="#000" stroke-width="3"/>
+        <path d="M50 66c8 0 12 6 12 12 0 8-12 18-12 18S38 86 38 78c0-6 4-12 12-12z" fill="${accent}" stroke="#000" stroke-width="2.5"/>
+      </svg>`;
+    }
+
+    /* 卡图插画占位 SVG（按卡牌主题提供清晰视觉图腾） */
+    function cardArtSvg(card) {
+      if (card.color === 'red') {
+        return `<svg viewBox="0 0 64 48">
+          <polygon points="34,4 16,27 29,27 24,44 48,20 34,20" fill="#ff2e55" stroke="#000" stroke-width="2.5" stroke-linejoin="round"/>
+          <circle cx="14" cy="14" r="4" fill="#ffdf2b" stroke="#000" stroke-width="2"/>
+        </svg>`;
+      }
+      if (card.color === 'blue') {
+        return `<svg viewBox="0 0 64 48">
+          <rect x="10" y="10" width="24" height="30" rx="3" fill="#fff" stroke="#000" stroke-width="2.5"/>
+          <rect x="24" y="6" width="24" height="30" rx="3" fill="#1892ff" stroke="#000" stroke-width="2.5"/>
+          <path d="M30 21h12M36 15v12" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+        </svg>`;
+      }
+      return `<svg viewBox="0 0 64 48">
+        <polygon points="32,4 39,17 54,19 43,29 46,44 32,37 18,44 21,29 10,19 25,17" fill="#ffdf2b" stroke="#000" stroke-width="2.5" stroke-linejoin="round"/>
+      </svg>`;
+    }
+
+    function render() {
+      const bs = app.activeBackstage();
+      const cap = document.getElementById('bs-cap');
+      cap.textContent = `${bs.length} / 6`;
+      cap.className = `cap-stamp ${bs.length >= 6 ? 'full' : ''}`;
+
+      const bsList = document.getElementById('bs-list');
+      const slots = [];
+      for (let i = 0; i < 6; i++) {
+        const item = bs[i];
+        if (item) {
+          slots.push(`
+            <div class="bs-slot-card c-${item.color}">
+              <div class="bs-r1"><span class="bs-name">${item.name}</span><span class="bs-tag">${item.count ?? item.tag}</span></div>
+              <div class="bs-desc">${item.desc}</div>
+            </div>
+          `);
+        } else {
+          slots.push(`<div class="bs-slot-card bs-slot-empty is-empty"><span>空槽 #${i + 1}</span><span>待投入</span></div>`);
+        }
+      }
+      bsList.innerHTML = slots.join('');
+
+      const stage = document.getElementById('members-stage');
+      stage.innerHTML = app.state.members.map((m, idx) => `
+        <div class="stage-member ${idx === 2 ? 'is-center' : ''}" data-idx="${idx}" style="--m-color: ${m.color}">
+          <div class="member-pop"></div>
+          <div class="m-head-strip">
+            <span>${idx === 2 ? '★ 3·C位' : idx === 0 || idx === 4 ? `${idx + 1}·边路` : `${idx + 1}号位`}</span>
+            <div class="m-head-right">
+              ${m.locked ? '<span class="m-lock-pill">🔒锁位</span>' : ''}
+              <span class="m-lv-tag">LV${m.lv}</span>
+            </div>
+          </div>
+          <div class="m-portrait-box">
+            <span class="m-role-watermark">${m.role}</span>
+            ${portraitSvg(m.id, m.color)}
+          </div>
+          <div class="m-info-body">
+            <div class="m-name-score">
+              <span class="m-name">${m.name}</span>
+              <span class="m-score">${m.score}</span>
+            </div>
+            <div class="m-passive">${m.passive}</div>
+          </div>
+          <div class="swap-arrows">
+            <button class="swap-btn" data-dir="-1" ${idx === 0 || m.locked ? 'disabled' : ''}>◀</button>
+            <button class="swap-btn" data-dir="1" ${idx === 4 || m.locked ? 'disabled' : ''}>▶</button>
+          </div>
+        </div>
+      `).join('');
+
+      stage.querySelectorAll('.swap-btn').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const idx = Number(btn.closest('.stage-member').dataset.idx);
+          app.swapMember(idx, Number(btn.dataset.dir));
+        });
+      });
+
+      const hand = app.activeHand();
+      const fan = document.getElementById('hand-fan');
+      const n = hand.length;
+      const cardW = 148;
+      const maxW = Math.max(380, (fan.clientWidth || 660) - 16);
+      const rawNeed = n * cardW;
+      const overlap = n <= 1 ? 0 : rawNeed > maxW ? -Math.ceil((rawNeed - maxW) / (n - 1)) : -8;
+      fan.innerHTML = hand.map((card, i) => {
+        const mid = (n - 1) / 2;
+        const offset = i - mid;
+        const rot = offset * (n > 6 ? 1.7 : 2.6);
+        const y = Math.abs(offset) * Math.abs(offset) * (n > 6 ? 1.0 : 1.8);
+        const check = app.isPlayable(card);
+        const colorLabel = card.color === 'red' ? '红' : card.color === 'blue' ? '蓝' : '黄';
+        const formattedText = card.text.replace(/([+×]\d+(?:\.\d+)?)/g, '<span class="num">$1</span>');
+        return `
+          <article class="play-card c-${card.color} ${card.glow ? 'has-glow' : ''} ${check.ok ? '' : 'is-unplayable'}"
+            data-uid="${card.uid}"
+            style="margin-left:${i === 0 ? 0 : overlap}px; transform: translateY(${y}px) rotate(${rot}deg); z-index:${10 + i};">
+            <div class="pc-banner">
+              <span>${colorLabel}</span>
+              <span class="pc-badge">${card.badge}</span>
+            </div>
+            <div class="pc-body">
+              <div class="pc-name">${card.name}</div>
+              <div class="pc-art-box">${cardArtSvg(card)}</div>
+              <p class="pc-text">${formattedText}</p>
+              <div class="pc-foot">
+                ${card.retain ? '<span class="pc-tag">保留</span>' : ''}
+                ${card.exhaust ? '<span class="pc-tag">消耗</span>' : ''}
+                ${card.enterBs ? '<span class="pc-tag">后台演出</span>' : ''}
+              </div>
+            </div>
+            ${!check.ok ? `<div class="pc-lock">${check.reason}</div>` : ''}
+          </article>
+        `;
+      }).join('');
+
+      fan.querySelectorAll('.play-card').forEach((el) => {
+        const card = hand.find((c) => c.uid === el.dataset.uid);
+        el.addEventListener('pointerenter', () => app.highlightBackstageFor(card));
+        el.addEventListener('pointerleave', () => app.highlightBackstageFor(null));
+        el.addEventListener('pointerdown', () => {
+          const isTargetRed = card.deltaType === 'add' || card.deltaType === 'mul';
+          const memberEls = [...document.querySelectorAll('.stage-member')];
+          if (isTargetRed) {
+            memberEls.forEach((m, i) => m.classList.add(i === 2 ? 'is-aim-blocked' : 'is-aim-valid'));
+          }
+          const onMove = (ev) => {
+            if (isTargetRed) app.showAimLine(el, ev.clientX, ev.clientY, true);
+          };
+          const onUp = (ev) => {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+            app.clearAimLine();
+            memberEls.forEach((m) => m.classList.remove('is-aim-valid', 'is-aim-blocked'));
+            const underMember = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.stage-member');
+            if (isTargetRed && underMember) {
+              app.playCardOn(card, Number(underMember.dataset.idx));
+            } else if (!isTargetRed && ev.clientY < fan.getBoundingClientRect().top) {
+              app.playCardOn(card);
+            }
+          };
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup', onUp);
+        });
+      });
+
+      const f = app.getFormula();
+      const combinedMult = f.baseMult * f.indepMult;
+      document.getElementById('f-base').textContent = f.baseScore;
+      document.getElementById('f-mult').textContent = `×${combinedMult.toFixed(2)}`;
+      document.getElementById('f-mult-tip').textContent = `基础 ×${f.baseMult.toFixed(2)} · 独立 ×${f.indepMult.toFixed(2)}`;
+      document.getElementById('f-total').textContent = f.projected;
+      document.getElementById('score-prog').textContent = `${app.state.totalScore} / ${app.state.targetScore}`;
+      document.getElementById('score-fill').style.width = `${Math.min(100, Math.round((app.state.totalScore / app.state.targetScore) * 100))}%`;
+
+      const handBtn = document.getElementById('toggle-hand');
+      handBtn.textContent = app.state.denseHand ? '手牌：10张(满)' : '手牌：5张';
+      handBtn.classList.toggle('is-on', app.state.denseHand);
+
+      const bsBtn = document.getElementById('toggle-bs');
+      bsBtn.textContent = app.state.fullBackstage ? '后台：6/6(满)' : '后台：4/6';
+      bsBtn.classList.toggle('is-on', app.state.fullBackstage);
+    }
+
+    document.getElementById('toggle-hand').onclick = () => { app.state.denseHand = !app.state.denseHand; render(); };
+    document.getElementById('toggle-bs').onclick = () => { app.state.fullBackstage = !app.state.fullBackstage; render(); };
+    document.getElementById('btn-perform').onclick = () => app.runPerformDemo();
+    render();
+  </script>
+</body>
+</html>

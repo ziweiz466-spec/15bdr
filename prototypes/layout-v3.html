@@ -1,0 +1,749 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>布局比例样板 V3 · 整体空间重构</title>
+  <style>
+    :root {
+      --bg: #11131a;
+      --surface: #191d28;
+      --surface-2: #222736;
+      --paper: #f3efe4;
+      --ink: #111319;
+      --line: #32394e;
+      --yellow: #f4d03f;
+      --red: #e8455c;
+      --blue: #3b93f7;
+      --green: #2ecc87;
+      --purple: #9b6dff;
+      --text: #eef1f8;
+      --muted: #8f9ab5;
+    }
+    * { box-sizing: border-box; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100vw; height: 100vh; overflow: hidden;
+      background:
+        radial-gradient(ellipse 52% 45% at 54% 40%, rgba(244, 208, 63, 0.06), transparent 72%),
+        linear-gradient(180deg, #161923 0%, #0e1017 100%);
+      color: var(--text);
+      font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    }
+
+    .app {
+      height: 100vh; width: 100vw;
+      display: grid;
+      grid-template-rows: 38px 28px auto minmax(0, 1fr) auto;
+      padding: 8px 24px 14px;
+      gap: 6px;
+    }
+
+    /* 1. 极简顶栏 */
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      padding-bottom: 6px;
+    }
+    .top-left, .top-right { display: flex; align-items: center; gap: 10px; }
+    .tag-title {
+      font-size: 12px; font-weight: 800; letter-spacing: 0.04em;
+      color: var(--yellow); padding: 2px 8px; border: 1px solid rgba(244,208,63,0.4); border-radius: 4px;
+    }
+    .top-stat { font-size: 12px; font-weight: 700; color: #cfd7eb; }
+    .top-stat strong { color: #fff; }
+    .top-stat.gold strong { color: var(--yellow); }
+    .top-stat.pts strong { color: var(--blue); }
+    .ctrl-btn {
+      font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 4px;
+      background: var(--surface); border: 1px solid var(--line); color: var(--text); cursor: pointer;
+    }
+    .ctrl-btn.is-on { background: var(--red); border-color: var(--red); color: #fff; }
+
+    /* 2. 透明悬挂遗物栏 */
+    .relic-bar {
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .relic-list { display: flex; align-items: center; gap: 12px; }
+    .relic-chip {
+      position: relative; display: inline-flex; align-items: center; gap: 5px;
+      font-size: 11.5px; font-weight: 700; color: #dbe2f4;
+      padding: 2px 8px; border-radius: 999px;
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.12);
+      cursor: help;
+    }
+    .relic-chip:hover { border-color: var(--yellow); background: rgba(255,255,255,0.09); }
+    .relic-chip .tip {
+      display: none; position: absolute; top: 120%; left: 0; width: 220px; z-index: 80;
+      background: #10131c; border: 1.5px solid var(--yellow); border-radius: 6px;
+      padding: 7px 9px; font-size: 11px; line-height: 1.4; color: #e8ecf7;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.55);
+    }
+    .relic-chip:hover .tip { display: block; }
+    .top-hint { font-size: 11px; color: var(--muted); }
+
+    /* 3. 上方：Boss 目标进度条 + 右侧挂靠敌人信息框（与中轴对齐） */
+    .top-encounter-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 276px;
+      gap: 16px;
+      width: min(940px, calc(100% - 220px));
+      justify-self: center;
+      align-items: center;
+      margin-top: 2px;
+    }
+    .goal-bar-block { display: flex; flex-direction: column; gap: 5px; }
+    .goal-meta {
+      display: flex; justify-content: space-between; align-items: baseline;
+      font-size: 12px; font-weight: 800;
+    }
+    .goal-label { color: #d7dff2; display: flex; align-items: center; gap: 8px; }
+    .turn-pill {
+      background: rgba(244, 208, 63, 0.16); color: var(--yellow);
+      border: 1px solid rgba(244, 208, 63, 0.45); border-radius: 4px;
+      padding: 1px 7px; font-size: 11px;
+    }
+    .goal-nums { font-size: 15px; color: var(--yellow); font-weight: 900; }
+    .goal-track {
+      height: 16px; background: #0a0c12; border: 2px solid #2b3347; border-radius: 999px; overflow: hidden;
+    }
+    .goal-fill {
+      height: 100%; border-radius: 999px;
+      background: linear-gradient(90deg, #e8455c 0%, #f48c3f 65%, #f4d03f 100%);
+      transition: width 0.3s ease;
+    }
+
+    .enemy-hang-card {
+      position: relative;
+      background: var(--surface); border: 1.5px solid #3a2b3b; border-left: 4px solid var(--red);
+      border-radius: 8px; padding: 7px 11px;
+      display: flex; flex-direction: column; gap: 3px; cursor: help;
+    }
+    .eh-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .eh-name { font-size: 14px; font-weight: 900; color: #fff; }
+    .eh-tier {
+      font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 3px;
+      background: rgba(232,69,92,0.22); color: #ff8ea0; border: 1px solid rgba(232,69,92,0.45);
+    }
+    .eh-trait { font-size: 11px; color: #f6d58e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .enemy-hang-card .eh-full-tip {
+      display: none; position: absolute; top: 108%; right: 0; width: 280px; z-index: 80;
+      background: #10131c; border: 1.5px solid var(--red); border-radius: 6px;
+      padding: 8px 10px; font-size: 11.5px; line-height: 1.45; color: #f3e6e8;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.6);
+    }
+    .enemy-hang-card:hover .eh-full-tip { display: block; }
+
+    /* 4. 中段主战场：左后台（204）· 中央对齐主舞台（1fr）· 右对称留白（204） */
+    .mid-workspace {
+      display: grid;
+      grid-template-columns: 204px minmax(0, 1fr) 204px;
+      gap: 24px;
+      min-height: 0; min-width: 0;
+      align-items: center;
+    }
+
+    /* 左侧：底部先满、顶部空着的 LIFO 堆栈 */
+    .backstage-lifo {
+      align-self: stretch;
+      max-height: 360px;
+      margin: auto 0;
+      background: rgba(25, 29, 40, 0.85);
+      border: 1.5px solid var(--line);
+      border-radius: 10px;
+      padding: 8px 9px;
+      display: flex; flex-direction: column; gap: 5px;
+    }
+    .bs-header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-bottom: 4px; border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .bs-header span { font-size: 12px; font-weight: 800; color: #d8e0f5; }
+    .bs-cap {
+      font-size: 11px; font-weight: 900; padding: 1px 7px; border-radius: 999px;
+      background: rgba(59,147,247,0.2); color: #8ac4ff; border: 1px solid rgba(59,147,247,0.45);
+    }
+    .bs-cap.full { background: rgba(232,69,92,0.25); color: #ff99a8; border-color: var(--red); }
+    .bs-slots {
+      flex: 1; display: grid; grid-template-rows: repeat(6, minmax(0, 1fr)); gap: 5px; min-height: 0;
+    }
+    .bs-slot-card {
+      position: relative; border-radius: 6px; padding: 4px 8px;
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      font-size: 11.5px; transition: transform 0.14s, box-shadow 0.14s, border-color 0.14s;
+      cursor: help;
+    }
+    .bs-slot-card.is-empty {
+      border: 1px dashed rgba(255,255,255,0.14); background: rgba(255,255,255,0.015);
+      color: rgba(255,255,255,0.22); font-size: 10.5px; justify-content: center;
+    }
+    .bs-slot-card.is-filled {
+      background: var(--surface-2); border: 1.5px solid #3c4663; color: #f1f5ff;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+    }
+    .bs-slot-card.c-prism { border-left: 4px solid #fff; }
+    .bs-slot-card.c-green { border-left: 4px solid var(--green); }
+    .bs-slot-card.c-purple { border-left: 4px solid var(--purple); }
+    .bs-slot-card.c-yellow { border-left: 4px solid var(--yellow); }
+    .bs-slot-card.c-blue { border-left: 4px solid var(--blue); }
+    .bs-slot-card.c-white { border-left: 4px solid #94a3b8; }
+
+    .bs-name { font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bs-meta { font-size: 9.5px; font-weight: 800; padding: 1px 5px; border-radius: 3px; background: rgba(0,0,0,0.35); color: #cfd8ef; flex-shrink: 0; }
+    .bs-top-marker {
+      position: absolute; top: -7px; left: 8px;
+      background: var(--yellow); color: #111; font-size: 8.5px; font-weight: 900;
+      padding: 0 5px; border-radius: 3px; letter-spacing: 0.04em;
+    }
+    .bs-floor-label {
+      font-size: 9.5px; text-align: center; color: var(--muted);
+      border-top: 1px solid rgba(255,255,255,0.08); padding-top: 3px; letter-spacing: 0.06em;
+    }
+
+    .bs-slot-card.is-lib-target {
+      border-color: var(--yellow) !important; transform: translateX(5px);
+      box-shadow: 0 0 14px rgba(244,208,63,0.4);
+    }
+    .bs-slot-card.is-lib-target::after {
+      content: '▼ 将解放'; position: absolute; right: 6px; top: -8px;
+      background: var(--red); color: #fff; font-size: 9px; font-weight: 900; padding: 0 5px; border-radius: 3px;
+    }
+    .bs-slot-card.is-enter-hint {
+      border-color: var(--blue) !important; background: rgba(59,147,247,0.14); color: #9ad0ff;
+    }
+    .bs-slot-card.is-enter-hint::after { content: '▲ 叠放至此'; font-size: 10px; font-weight: 800; }
+
+    /* 中央舞台：充裕左右留白 + 算分板 + 5张竖版大立绘卡 + 底座标签 */
+    .stage-center {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 14px; min-width: 0; min-height: 0;
+      padding: 0 24px;
+    }
+
+    /* 显眼算分板（在角色区正上方） */
+    .scoreboard-bar {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 6px 18px; border-radius: 10px;
+      background: rgba(18, 22, 32, 0.92); border: 2px solid #2f3850;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    }
+    .sb-prefix { font-size: 11px; font-weight: 800; color: var(--muted); margin-right: 2px; }
+    .sb-pill {
+      display: inline-flex; align-items: baseline; gap: 6px;
+      padding: 4px 13px; border-radius: 7px; font-weight: 900;
+    }
+    .sb-pill small { font-size: 10px; opacity: 0.88; font-weight: 700; }
+    .sb-pill strong { font-size: 24px; line-height: 1; }
+    .sb-pill.score { background: var(--red); color: #fff; }
+    .sb-pill.mult { background: var(--blue); color: #fff; position: relative; cursor: help; }
+    .sb-pill.mult .mult-tip {
+      display: none; position: absolute; top: 118%; left: 50%; transform: translateX(-50%);
+      white-space: nowrap; background: #0d1018; border: 1.5px solid var(--yellow); color: var(--yellow);
+      padding: 3px 8px; border-radius: 4px; font-size: 11px; z-index: 60;
+    }
+    .sb-pill.mult:hover .mult-tip { display: block; }
+    .sb-op { font-size: 20px; font-weight: 900; color: var(--yellow); }
+    .sb-result {
+      display: inline-flex; align-items: baseline; gap: 6px;
+      padding: 4px 14px; border-radius: 7px;
+      background: var(--yellow); color: var(--ink);
+    }
+    .sb-result small { font-size: 10px; font-weight: 800; }
+    .sb-result strong { font-size: 26px; font-weight: 900; line-height: 1; }
+
+    /* 5 个站位柱：竖版卡 + 独立底座标签 */
+    .members-row {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(112px, 142px));
+      gap: 18px;
+      justify-content: center;
+      align-items: end;
+    }
+    .member-slot-col {
+      display: flex; flex-direction: column; align-items: center; gap: 9px;
+    }
+
+    /* 真正的竖版卡片（高大于宽 ~1:1.65，大立绘+大分数，极简其余信息） */
+    .stage-member {
+      position: relative;
+      width: 100%;
+      height: clamp(198px, 27vh, 242px);
+      background: var(--surface);
+      border: 2px solid color-mix(in srgb, var(--m-color) 55%, #30384e);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex; flex-direction: column;
+      box-shadow: 0 10px 22px rgba(0,0,0,0.45);
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+      cursor: grab;
+    }
+    .stage-member:hover {
+      transform: translateY(-7px);
+      border-color: var(--m-color);
+      box-shadow: 0 14px 28px rgba(0,0,0,0.6), 0 0 0 1px var(--m-color);
+    }
+    .member-slot-col.is-center .stage-member {
+      transform: translateY(-8px);
+      border-color: var(--yellow);
+      box-shadow: 0 0 26px rgba(244,208,63,0.18), 0 14px 28px rgba(0,0,0,0.55);
+    }
+    .member-slot-col.is-center .stage-member:hover { transform: translateY(-13px); }
+    .stage-member.is-spotlit {
+      transform: translateY(-14px) scale(1.04) !important;
+      border-color: #fff !important;
+      box-shadow: 0 0 30px var(--yellow), 0 0 0 2px #fff !important;
+    }
+    .stage-member.is-aim-valid { border-color: var(--green); box-shadow: 0 0 18px rgba(46,204,135,0.4); }
+    .stage-member.is-aim-blocked { opacity: 0.45; filter: grayscale(0.6); }
+
+    /* 大占比立绘区（占卡面 ~76%） */
+    .m-portrait-area {
+      position: relative; flex: 1;
+      background:
+        radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--m-color) 28%, #1e2433), #131722 85%);
+      display: flex; align-items: flex-end; justify-content: center;
+      overflow: hidden;
+    }
+    .m-portrait-svg { width: 82%; height: 84%; opacity: 0.92; }
+    .m-top-badges {
+      position: absolute; top: 7px; left: 7px; right: 7px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .m-lv {
+      font-size: 10px; font-weight: 900; padding: 1px 6px; border-radius: 4px;
+      background: rgba(12,14,20,0.78); color: var(--m-color); border: 1px solid color-mix(in srgb, var(--m-color) 50%, transparent);
+    }
+    .m-lock {
+      font-size: 10px; font-weight: 900; padding: 1px 5px; border-radius: 4px;
+      background: var(--yellow); color: #111;
+    }
+
+    /* 底部极简信息条：只留姓名 + 超大能力值数字 */
+    .m-footer {
+      height: 50px;
+      padding: 0 10px;
+      background: #141824;
+      border-top: 2px solid color-mix(in srgb, var(--m-color) 45%, #2a3145);
+      display: flex; align-items: center; justify-content: space-between; gap: 4px;
+    }
+    .m-name { font-size: 13px; font-weight: 800; color: #eef2fc; white-space: nowrap; }
+    .m-score {
+      font-size: 30px; font-weight: 900; line-height: 1; color: var(--yellow);
+      letter-spacing: -0.02em;
+    }
+
+    /* 座位序号独立在卡片之外的“底座标签” */
+    .seat-pedestal {
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      width: 100%; height: 24px;
+    }
+    .seat-label {
+      font-size: 11px; font-weight: 800; color: var(--muted);
+      padding: 2px 10px; border-radius: 999px;
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.12);
+    }
+    .member-slot-col.is-center .seat-label {
+      color: var(--yellow); background: rgba(244,208,63,0.14); border-color: rgba(244,208,63,0.48);
+    }
+    .swap-btn {
+      width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--line);
+      background: var(--surface-2); color: #dbe2f4; font-size: 10px; cursor: pointer;
+      opacity: 0; transition: opacity 0.14s, border-color 0.14s;
+      display: grid; place-items: center; padding: 0;
+    }
+    .member-slot-col:hover .swap-btn:not(:disabled) { opacity: 1; }
+    .swap-btn:hover { border-color: var(--yellow); color: var(--yellow); }
+
+    .member-pop {
+      position: absolute; top: 8px; right: 8px; background: var(--yellow); color: #111;
+      font-size: 13px; font-weight: 900; padding: 2px 8px; border-radius: 999px;
+      opacity: 0; transform: translateY(6px); transition: all 0.2s; pointer-events: none; z-index: 10;
+    }
+    .member-pop.show { opacity: 1; transform: translateY(0); }
+
+    /* 5. 底部统一驾驶舱：左抽牌堆(204对称) · 中手牌扇形(1fr) · 右演奏钮 + 弃/消(204对称) */
+    .bottom-cockpit {
+      display: grid;
+      grid-template-columns: 204px minmax(0, 1fr) 204px;
+      gap: 24px;
+      align-items: end;
+      min-height: 0;
+      padding-top: 4px;
+    }
+    .deck-corner { display: flex; justify-content: flex-start; padding-bottom: 10px; }
+    .pile-card-btn {
+      background: var(--surface); border: 1.5px solid var(--line); border-radius: 8px;
+      padding: 8px 12px; color: var(--text); text-align: center; cursor: pointer;
+      min-width: 82px;
+    }
+    .pile-card-btn span { display: block; font-size: 11px; color: var(--muted); font-weight: 700; }
+    .pile-card-btn b { display: block; font-size: 18px; color: var(--yellow); margin-top: 2px; }
+
+    /* 手牌区 */
+    .hand-fan {
+      display: flex; align-items: flex-end; justify-content: center;
+      height: clamp(192px, 24vh, 214px); width: 100%; min-width: 0;
+    }
+    .play-card {
+      position: relative; width: 138px; height: clamp(184px, 23vh, 202px); flex: 0 0 auto;
+      background: var(--paper); color: var(--ink);
+      border: 2.5px solid #0d0f15; border-radius: 10px;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.45);
+      display: flex; flex-direction: column; overflow: hidden;
+      cursor: grab; transform-origin: bottom center;
+      transition: transform 0.16s cubic-bezier(.2,.85,.25,1), margin 0.16s ease, box-shadow 0.16s ease;
+    }
+    .play-card.is-unplayable { filter: grayscale(0.75) brightness(0.75); cursor: not-allowed; }
+    .play-card:hover {
+      transform: translateY(-24px) rotate(0deg) scale(1.1) !important;
+      z-index: 60 !important;
+      margin-left: 14px !important; margin-right: 14px !important;
+      box-shadow: 0 16px 32px rgba(0,0,0,0.65), 0 0 0 2.5px var(--yellow);
+    }
+    .pc-head {
+      padding: 4px 7px; font-size: 9.5px; font-weight: 900; color: #fff;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .play-card.c-red .pc-head { background: var(--red); }
+    .play-card.c-blue .pc-head { background: var(--blue); }
+    .play-card.c-yellow .pc-head { background: var(--yellow); color: #111; }
+    .pc-badge { background: rgba(0,0,0,0.8); color: var(--yellow); padding: 1px 5px; border-radius: 3px; font-size: 9px; }
+    .pc-body { padding: 5px 7px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+    .pc-name { font-size: 13px; font-weight: 900; }
+    .pc-art {
+      height: 52px; border-radius: 5px; border: 1.5px solid rgba(0,0,0,0.22);
+      background: rgba(0,0,0,0.05); display: flex; align-items: center; justify-content: center;
+      font-size: 10px; font-weight: 800; color: rgba(0,0,0,0.4);
+    }
+    .pc-text { margin: 0; font-size: 10.5px; line-height: 1.32; font-weight: 600; flex: 1; }
+    .pc-text .num { font-weight: 900; color: #0c7a4b; }
+    .pc-foot { display: flex; gap: 3px; flex-wrap: wrap; }
+    .pc-tag { background: #1e222e; color: #fff; font-size: 8.5px; font-weight: 800; padding: 1px 4px; border-radius: 3px; }
+    .pc-lock { background: var(--red); color: #fff; font-size: 9.5px; font-weight: 900; text-align: center; padding: 2px; }
+
+    /* 右下联合操作区：主演奏按钮 + 弃/消整齐并排收束 */
+    .right-cockpit {
+      display: flex; flex-direction: column; gap: 8px; padding-bottom: 10px;
+    }
+    .btn-live {
+      height: 58px; border-radius: 10px; border: 2px solid #000;
+      background: linear-gradient(135deg, #ffe047 0%, #f0b92b 100%);
+      color: #111; font-size: 18px; font-weight: 900; letter-spacing: 0.04em;
+      box-shadow: 0 6px 18px rgba(244,208,63,0.25); cursor: pointer;
+      transition: transform 0.12s, filter 0.12s;
+    }
+    .btn-live:hover { transform: translateY(-2px); filter: brightness(1.06); }
+    .sub-piles-row {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    }
+    .sub-pile-btn {
+      background: var(--surface); border: 1.5px solid var(--line); border-radius: 7px;
+      padding: 5px 8px; display: flex; justify-content: space-between; align-items: center;
+      font-size: 11px; color: var(--muted); font-weight: 700; cursor: pointer;
+    }
+    .sub-pile-btn b { color: #eef2fc; font-size: 13px; }
+
+    #proto-aim-svg { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 90; }
+    .proto-judge {
+      position: fixed; top: 42%; left: 50%; transform: translate(-50%, -50%) scale(0.75);
+      font-size: 52px; font-weight: 900; color: var(--yellow); text-shadow: 0 6px 24px rgba(0,0,0,0.85);
+      opacity: 0; pointer-events: none; z-index: 120; transition: all 0.25s ease;
+    }
+    .proto-judge.show { opacity: 1; transform: translate(-50%, -50%) scale(1.08); }
+    .proto-toast {
+      position: fixed; top: 48px; left: 50%; transform: translateX(-50%);
+      background: #141824; border: 1.5px solid var(--yellow); color: #fff; border-radius: 999px;
+      padding: 5px 15px; font-size: 12.5px; font-weight: 700; z-index: 130; opacity: 0; pointer-events: none; transition: opacity 0.2s;
+    }
+    .proto-toast.show { opacity: 1; }
+    .proto-toast.err { border-color: var(--red); color: #ffadc0; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- 1. 极简顶栏 -->
+    <header class="topbar">
+      <div class="top-left">
+        <span class="tag-title">布局比例样板 V3</span>
+        <span class="top-stat">第一幕 <strong>4 / 10</strong></span>
+        <span class="top-stat gold">金币 <strong>145</strong></span>
+        <span class="top-stat pts">排练点 <strong>2</strong></span>
+      </div>
+      <div class="top-right">
+        <button class="ctrl-btn" id="toggle-hand">手牌：5张</button>
+        <button class="ctrl-btn" id="toggle-bs">后台：4/6</button>
+      </div>
+    </header>
+
+    <!-- 2. 透明底悬挂遗物栏 -->
+    <div class="relic-bar">
+      <div class="relic-list">
+        <div class="relic-chip">🔌 备用拨片<div class="tip">战斗开始时，生成 1 张「空白筹备」投入后台。</div></div>
+        <div class="relic-chip">🎭 神秘假面残片<div class="tip">解放后台状态牌时，抽 1 牌且本回合倍率 +0.3。</div></div>
+        <div class="relic-chip">⚡ 超频功放<div class="tip">每回合首次角色能力值乘算改为至少 ×2。</div></div>
+      </div>
+      <span class="top-hint">悬停角色或底座箭头换位 · 拖牌直接打上舞台</span>
+    </div>
+
+    <!-- 3. 上方：目标进度条 + 挂靠右侧的敌人信息框 -->
+    <section class="top-encounter-row">
+      <div class="goal-bar-block">
+        <div class="goal-meta">
+          <div class="goal-label">
+            <span>累计演出目标</span>
+            <span class="turn-pill">第 2 / 6 拍</span>
+          </div>
+          <div class="goal-nums" id="score-prog">196 / 750</div>
+        </div>
+        <div class="goal-track"><div class="goal-fill" id="score-fill" style="width: 26%"></div></div>
+      </div>
+
+      <div class="enemy-hang-card">
+        <div class="eh-top">
+          <span class="eh-name">严苛的唱片星探</span>
+          <span class="eh-tier">精英</span>
+        </div>
+        <div class="eh-trait">⚡ 偏见聚光灯：3 号 C 位禁指红牌（悬停看详情）</div>
+        <div class="eh-full-tip">
+          <b>⚡ 偏见聚光灯</b><br/>
+          3 号位角色无法被指定为红牌的目标（仍可正常拖拽站位、触发被动与参与演奏结算）。
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. 中段主战场：左底满LIFO后台 + 宽间距竖版舞台 -->
+    <main class="mid-workspace">
+      <aside class="backstage-lifo">
+        <div class="bs-header">
+          <span>后台堆栈 (LIFO)</span>
+          <span class="bs-cap" id="bs-cap">4 / 6</span>
+        </div>
+        <div class="bs-slots" id="bs-list"></div>
+        <div class="bs-floor-label">━━ 栈底 BOTTOM ━━</div>
+      </aside>
+
+      <section class="stage-center">
+        <!-- 显眼算分板（在角色区上方） -->
+        <div class="scoreboard-bar">
+          <span class="sb-prefix">预计演奏</span>
+          <div class="sb-pill score"><small>基础分</small><strong id="f-base">115</strong></div>
+          <span class="sb-op">×</span>
+          <div class="sb-pill mult">
+            <small>倍率</small><strong id="f-mult">2.10</strong>
+            <div class="mult-tip" id="f-mult-tip">基础 ×1.40 · 独立 ×1.50</div>
+          </div>
+          <span class="sb-op">=</span>
+          <div class="sb-result"><small>预计得分</small><strong id="f-total">241</strong></div>
+        </div>
+
+        <!-- 5 张竖版角色立绘卡 + 独立底座标签 -->
+        <div class="members-row" id="members-stage"></div>
+      </section>
+
+      <div aria-hidden="true"></div>
+    </main>
+
+    <!-- 5. 底部统一驾驶舱：左抽牌堆 · 中扇形手牌 · 右演奏钮与弃/消 -->
+    <footer class="bottom-cockpit">
+      <div class="deck-corner">
+        <button class="pile-card-btn"><span>抽牌堆</span><b>11</b></button>
+      </div>
+
+      <div class="hand-fan" id="hand-fan"></div>
+
+      <div class="right-cockpit">
+        <button class="btn-live" id="btn-perform">▶ 演奏 LIVE!</button>
+        <div class="sub-piles-row">
+          <button class="sub-pile-btn"><span>弃牌</span><b>4</b></button>
+          <button class="sub-pile-btn"><span>消耗</span><b>1</b></button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <svg id="proto-aim-svg"></svg>
+  <div class="proto-judge" id="proto-judge">PERFECT!!</div>
+  <div class="proto-toast" id="proto-toast"></div>
+
+  <script src="./proto-sim.js"></script>
+  <script>
+    const createProtoApp = window.createProtoApp;
+    let toastTimer = null;
+
+    const app = createProtoApp({
+      render,
+      onToast(msg, isErr) {
+        const el = document.getElementById('proto-toast');
+        el.textContent = msg;
+        el.className = `proto-toast show ${isErr ? 'err' : ''}`;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+      },
+    });
+
+    function silhouetteSvg(id, accent) {
+      return `<svg viewBox="0 0 100 128" class="m-portrait-svg">
+        <ellipse cx="50" cy="40" rx="20" ry="22" fill="rgba(255,255,255,0.16)" stroke="${accent}" stroke-width="2"/>
+        <path d="M22 126 C24 88 35 72 50 72 C65 72 76 88 78 126 Z" fill="rgba(255,255,255,0.12)" stroke="${accent}" stroke-width="2"/>
+        <text x="50" y="96" text-anchor="middle" font-size="10" font-weight="800" fill="rgba(255,255,255,0.45)">立绘区</text>
+      </svg>`;
+    }
+
+    function render() {
+      const bs = app.activeBackstage();
+      const cap = document.getElementById('bs-cap');
+      cap.textContent = `${bs.length} / 6`;
+      cap.className = `bs-cap ${bs.length >= 6 ? 'full' : ''}`;
+
+      /* 底部先满、顶部空着：visualRow 0..5 从上到下，前 emptyCount 个为空格，后面紧接堆叠卡牌（bs[0] 为栈顶） */
+      const bsList = document.getElementById('bs-list');
+      const emptyCount = 6 - bs.length;
+      const slots = [];
+      for (let row = 0; row < 6; row++) {
+        if (row < emptyCount) {
+          const isNextDrop = row === emptyCount - 1;
+          slots.push(`<div class="bs-slot-card ${isNextDrop ? 'bs-slot-empty' : ''} is-empty"><span>${isNextDrop ? '待叠放 ▲' : '空'}</span></div>`);
+        } else {
+          const bsIdx = row - emptyCount;
+          const item = bs[bsIdx];
+          const isTop = bsIdx === 0;
+          slots.push(`
+            <div class="bs-slot-card is-filled c-${item.color}" data-bs-idx="${bsIdx}" title="${item.desc}">
+              ${isTop ? '<span class="bs-top-marker">TOP 栈顶</span>' : ''}
+              <span class="bs-name">${item.name}</span>
+              <span class="bs-meta">${item.count ?? item.tag}</span>
+            </div>
+          `);
+        }
+      }
+      bsList.innerHTML = slots.join('');
+
+      const stage = document.getElementById('members-stage');
+      stage.innerHTML = app.state.members.map((m, idx) => `
+        <div class="member-slot-col ${idx === 2 ? 'is-center' : ''}">
+          <div class="stage-member" data-idx="${idx}" style="--m-color: ${m.color}" title="LV${m.lv} 被动：${m.passive}">
+            <div class="member-pop"></div>
+            <div class="m-portrait-area">
+              <div class="m-top-badges">
+                <span class="m-lv">LV${m.lv}</span>
+                ${m.locked ? '<span class="m-lock">🔒 锁位</span>' : ''}
+              </div>
+              ${silhouetteSvg(m.id, m.color)}
+            </div>
+            <div class="m-footer">
+              <span class="m-name">${m.name}</span>
+              <span class="m-score">${m.score}</span>
+            </div>
+          </div>
+          <div class="seat-pedestal">
+            <button class="swap-btn" data-idx="${idx}" data-dir="-1" ${idx === 0 || m.locked ? 'disabled' : ''}>◀</button>
+            <span class="seat-label">${idx === 2 ? '★ 3·C位' : idx === 0 || idx === 4 ? `${idx + 1}·边路` : `${idx + 1}号位`}</span>
+            <button class="swap-btn" data-idx="${idx}" data-dir="1" ${idx === 4 || m.locked ? 'disabled' : ''}>▶</button>
+          </div>
+        </div>
+      `).join('');
+
+      stage.querySelectorAll('.swap-btn').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          app.swapMember(Number(btn.dataset.idx), Number(btn.dataset.dir));
+        });
+      });
+
+      const hand = app.activeHand();
+      const fan = document.getElementById('hand-fan');
+      const n = hand.length;
+      const cardW = 138;
+      const maxW = Math.max(420, (fan.clientWidth || 720) - 20);
+      const rawNeed = n * cardW;
+      const overlap = n <= 1 ? 0 : rawNeed > maxW ? -Math.ceil((rawNeed - maxW) / (n - 1)) : -6;
+      fan.innerHTML = hand.map((card, i) => {
+        const mid = (n - 1) / 2;
+        const offset = i - mid;
+        const rot = offset * (n > 6 ? 1.5 : 2.3);
+        const y = Math.abs(offset) * Math.abs(offset) * (n > 6 ? 0.9 : 1.5);
+        const check = app.isPlayable(card);
+        const colorLabel = card.color === 'red' ? '红' : card.color === 'blue' ? '蓝' : '黄';
+        const formattedText = card.text.replace(/([+×]\d+(?:\.\d+)?)/g, '<span class="num">$1</span>');
+        return `
+          <article class="play-card c-${card.color} ${check.ok ? '' : 'is-unplayable'}"
+            data-uid="${card.uid}"
+            style="margin-left:${i === 0 ? 0 : overlap}px; transform: translateY(${y}px) rotate(${rot}deg); z-index:${10 + i};">
+            <div class="pc-head">
+              <span>${colorLabel}</span>
+              <span class="pc-badge">${card.badge}</span>
+            </div>
+            <div class="pc-body">
+              <div class="pc-name">${card.name}</div>
+              <div class="pc-art">卡图框</div>
+              <p class="pc-text">${formattedText}</p>
+              <div class="pc-foot">
+                ${card.retain ? '<span class="pc-tag">保留</span>' : ''}
+                ${card.exhaust ? '<span class="pc-tag">消耗</span>' : ''}
+                ${card.enterBs ? '<span class="pc-tag">后台演出</span>' : ''}
+              </div>
+            </div>
+            ${!check.ok ? `<div class="pc-lock">${check.reason}</div>` : ''}
+          </article>
+        `;
+      }).join('');
+
+      fan.querySelectorAll('.play-card').forEach((el) => {
+        const card = hand.find((c) => c.uid === el.dataset.uid);
+        el.addEventListener('pointerenter', () => {
+          const filled = [...document.querySelectorAll('.bs-slot-card.is-filled')];
+          const emptyTarget = document.querySelector('.bs-slot-empty');
+          filled.forEach((s) => s.classList.remove('is-lib-target'));
+          emptyTarget?.classList.remove('is-enter-hint');
+          const lib = Math.min(card.libCount || 0, filled.length);
+          for (let i = 0; i < lib; i++) filled[i]?.classList.add('is-lib-target');
+          if (card.enterBs && (card.libCount > 0 || app.activeBackstage().length < 6)) {
+            emptyTarget?.classList.add('is-enter-hint');
+          }
+        });
+        el.addEventListener('pointerleave', () => {
+          document.querySelectorAll('.bs-slot-card').forEach((s) => s.classList.remove('is-lib-target', 'is-enter-hint'));
+        });
+        el.addEventListener('pointerdown', () => {
+          const isTargetRed = card.deltaType === 'add' || card.deltaType === 'mul';
+          const memberEls = [...document.querySelectorAll('.stage-member')];
+          if (isTargetRed) memberEls.forEach((m, i) => m.classList.add(i === 2 ? 'is-aim-blocked' : 'is-aim-valid'));
+          const onMove = (ev) => { if (isTargetRed) app.showAimLine(el, ev.clientX, ev.clientY, true); };
+          const onUp = (ev) => {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+            app.clearAimLine();
+            memberEls.forEach((m) => m.classList.remove('is-aim-valid', 'is-aim-blocked'));
+            const underMember = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.stage-member');
+            if (isTargetRed && underMember) app.playCardOn(card, Number(underMember.dataset.idx));
+            else if (!isTargetRed && ev.clientY < fan.getBoundingClientRect().top) app.playCardOn(card);
+          };
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup', onUp);
+        });
+      });
+
+      const f = app.getFormula();
+      const combinedMult = f.baseMult * f.indepMult;
+      document.getElementById('f-base').textContent = f.baseScore;
+      document.getElementById('f-mult').textContent = `×${combinedMult.toFixed(2)}`;
+      document.getElementById('f-mult-tip').textContent = `基础 ×${f.baseMult.toFixed(2)} · 独立 ×${f.indepMult.toFixed(2)}`;
+      document.getElementById('f-total').textContent = f.projected;
+      document.getElementById('score-prog').textContent = `${app.state.totalScore} / ${app.state.targetScore}`;
+      document.getElementById('score-fill').style.width = `${Math.min(100, Math.round((app.state.totalScore / app.state.targetScore) * 100))}%`;
+
+      const handBtn = document.getElementById('toggle-hand');
+      handBtn.textContent = app.state.denseHand ? '手牌：10张(满)' : '手牌：5张';
+      handBtn.classList.toggle('is-on', app.state.denseHand);
+
+      const bsBtn = document.getElementById('toggle-bs');
+      bsBtn.textContent = app.state.fullBackstage ? '后台：6/6(满)' : '后台：4/6';
+      bsBtn.classList.toggle('is-on', app.state.fullBackstage);
+    }
+
+    document.getElementById('toggle-hand').onclick = () => { app.state.denseHand = !app.state.denseHand; render(); };
+    document.getElementById('toggle-bs').onclick = () => { app.state.fullBackstage = !app.state.fullBackstage; render(); };
+    document.getElementById('btn-perform').onclick = () => app.runPerformDemo();
+    render();
+  </script>
+</body>
+</html>

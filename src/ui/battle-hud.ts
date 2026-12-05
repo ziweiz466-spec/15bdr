@@ -7,8 +7,10 @@ import type { BattleState, CardInstance, ScoreStep } from '../game/battle-types'
 import { getCardDisplayInfo, getProjectedPerformSummary } from '../game/card-preview';
 import { renderEnemyEmblemSvg } from './battle-art';
 import type { PileViewKind } from './choice-overlay';
+import { evaluateEnemyVisualState, evaluateRelicVisualState } from './four-dim-fx';
 import type { InPlaceBannerModel } from './in-place-choice';
 import { formatCompactNumber, formatMultiplier } from './num-format';
+import type { TweenTargets } from './number-tween';
 import { escapeHtml } from './tooltip';
 
 export type SpeedMode = 1 | 2 | 5;
@@ -102,20 +104,22 @@ export function renderTopBar(bar: HTMLElement, p: TopBarProps): void {
   bar.querySelector('#btn-battle-settings')?.addEventListener('click', p.onOpenSettings);
 }
 
-export function renderBattleRelicBar(bar: HTMLElement, relicIds: readonly string[]): void {
-  if (relicIds.length === 0) {
+export function renderBattleRelicBar(bar: HTMLElement, state: BattleState, activeRelicId?: string): void {
+  if (state.relicIds.length === 0) {
     bar.innerHTML = `<span class="relic-empty-chip">暂无遗物</span>`;
     return;
   }
-  bar.innerHTML = relicIds
+  bar.innerHTML = state.relicIds
     .map((id) => {
       const def = RELIC_BY_ID.get(id);
       const icon = def?.icon ?? '🏅';
       const name = def?.name ?? id;
       const text = def?.text ?? '';
       const rarity = def?.rarity ?? 'common';
+      const glow = evaluateRelicVisualState(state, id);
+      const triggered = activeRelicId === id ? 'is-triggered' : '';
       return `
-        <div class="relic-icon-btn rarity-${rarity}" data-relic-id="${escapeHtml(id)}" aria-label="${escapeHtml(name)}">
+        <div class="relic-icon-btn rarity-${rarity} is-${glow} ${triggered}" data-relic-id="${escapeHtml(id)}" aria-label="${escapeHtml(name)}">
           <span class="relic-dot"></span>${escapeHtml(icon)}
           <div class="relic-tip"><b>${escapeHtml(name)}</b><br/>${escapeHtml(text)}</div>
         </div>
@@ -128,11 +132,13 @@ export function renderScoreAndEnemy(
   scoreEl: HTMLElement,
   enemyEl: HTMLElement,
   state: BattleState,
-  stepVisual?: { step?: ScoreStep; liveScore?: number; liveBaseMult?: number; liveIndep?: number },
-): void {
+  stepVisual?: { step?: ScoreStep; liveScore?: number; liveBaseMult?: number; liveIndep?: number; liveTotalScore?: number; activeStepEnemy?: boolean },
+  activeCard?: CardInstance | null,
+): Omit<TweenTargets, 'memberScores'> {
   const proj = getProjectedPerformSummary(state);
   const target = Math.max(1, state.targetScore);
-  const fillPct = Math.min(100, Math.round((state.totalScore / target) * 100));
+  const totalScore = stepVisual?.liveTotalScore ?? state.totalScore;
+  const fillPct = Math.min(100, Math.round((totalScore / target) * 100));
 
   const baseVal = stepVisual
     ? (stepVisual.liveScore ?? 0)
@@ -145,7 +151,10 @@ export function renderScoreAndEnemy(
       : Math.floor(baseVal * bMult * iMult)
     : proj.projectedTurnScore;
   const combinedMult = proj.multLocked && !stepVisual ? 1 : bMult * iMult;
-  const previewPct = Math.min(100, Math.round(((state.totalScore + turnPreview) / target) * 100));
+  const previewPct = stepVisual?.liveTotalScore !== undefined
+    ? fillPct
+    : Math.min(100, Math.round(((totalScore + turnPreview) / target) * 100));
+  const lethalPreview = totalScore + turnPreview >= target;
 
   scoreEl.innerHTML = `
     <div class="zzz-meter-wrap">
@@ -153,43 +162,47 @@ export function renderScoreAndEnemy(
         <span class="beat-pill">BEAT ${state.turn} / ${state.maxTurns}</span>
         <div class="pts-badge">
           <small>PTS</small>
-          <strong>${formatCompactNumber(state.totalScore)} / ${formatCompactNumber(state.targetScore)}</strong>
+          <strong data-num-key="pts">${formatCompactNumber(totalScore)} / ${formatCompactNumber(state.targetScore)}</strong>
         </div>
       </div>
-      <div class="zzz-bar-bezel">
+      <div class="zzz-bar-bezel ${lethalPreview ? 'is-lethal-preview' : ''}">
         <div class="zzz-bar-preview" style="width:${previewPct}%"></div>
         <div class="zzz-bar-fill" style="width:${fillPct}%"></div>
         <div class="zzz-bar-ticks"></div>
       </div>
     </div>
     <div class="formula-hanging ${stepVisual ? 'is-animating' : ''}">
-      <div class="fc-pill base"><small>基础</small><strong>${formatCompactNumber(baseVal)}</strong></div>
+      <div class="fc-pill base"><small>基础</small><strong data-num-key="base">${formatCompactNumber(baseVal)}</strong></div>
       <span class="fc-op">×</span>
       <div class="fc-pill mult">
         <small>倍率</small>
-        <strong>${formatMultiplier(combinedMult)}</strong>
+        <strong data-num-key="mult">${formatMultiplier(combinedMult)}</strong>
         <div class="mult-tip">基础 ×${bMult.toFixed(2)} · 独立 ×${iMult.toFixed(2)}${proj.multLocked && !stepVisual ? ' · 慢热锁×1.0' : ''}</div>
       </div>
       <span class="fc-op">=</span>
-      <div class="fc-total"><strong>${formatCompactNumber(turnPreview)}</strong></div>
+      <div class="fc-total"><strong data-num-key="total">${formatCompactNumber(turnPreview)}</strong></div>
       ${proj.multLocked && !stepVisual ? '<span class="fc-lock-chip">🔒 慢热</span>' : ''}
     </div>
     ${stepVisual?.step ? `<div class="step-ticker-pill">${escapeHtml(stepVisual.step.note)}</div>` : ''}
   `;
 
   const tierLabel = state.enemy.tier === 'normal' ? 'NORMAL' : state.enemy.tier === 'elite' ? 'ELITE' : 'BOSS';
+  const enemyFx = evaluateEnemyVisualState(state, activeCard);
+  enemyEl.classList.toggle('is-trait-active', enemyFx.traitActive);
+  enemyEl.classList.toggle('is-enemy-triggered', Boolean(stepVisual?.activeStepEnemy));
   enemyEl.innerHTML = `
     <div class="eh-head">
       <span class="eh-name">${escapeHtml(state.enemy.name)}</span>
       <span class="eh-tier tier-${state.enemy.tier}">${tierLabel}</span>
     </div>
-    <div class="eh-trait">⚡ ${escapeHtml(state.enemy.traitTitle || state.enemy.traitText)}</div>
+    <div class="eh-trait">⚡ ${escapeHtml(state.enemy.traitTitle || state.enemy.traitText)}${enemyFx.badge ? `<span class="eh-trait-badge">${escapeHtml(enemyFx.badge)}</span>` : ''}</div>
     <div class="eh-portrait-box">${renderEnemyEmblemSvg(state.enemy.tier)}</div>
     <div class="ep-tip">
       <b>${escapeHtml(state.enemy.traitTitle || '敌人特质')}</b><br/>
       ${escapeHtml(state.enemy.traitText)}
     </div>
   `;
+  return { totalScore, targetScore: target, baseVal, combinedMult, turnPreview, fillPct, previewPct };
 }
 
 export function renderActionPiles(

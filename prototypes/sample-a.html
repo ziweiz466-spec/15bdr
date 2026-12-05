@@ -1,0 +1,762 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>样本 A：LIVE ZINE 午夜霓虹拼贴</title>
+  <style>
+    :root {
+      --bg: #0c0e16;
+      --ink: #07080d;
+      --panel: #141826;
+      --paper: #f6f3e8;
+      --yellow: #f9e138;
+      --pink: #ff3868;
+      --cyan: #2fd8ff;
+      --green: #38ec96;
+      --purple: #b178ff;
+      --text: #f3f5fc;
+      --muted: #9aa6c4;
+      --shadow-hard: 4px 4px 0 #05060a;
+    }
+    * { box-sizing: border-box; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100vw; height: 100vh; overflow: hidden;
+      background:
+        radial-gradient(ellipse 65% 45% at 50% 18%, rgba(255, 56, 104, 0.16), transparent 70%),
+        radial-gradient(ellipse 55% 40% at 50% 8%, rgba(47, 216, 255, 0.12), transparent 65%),
+        radial-gradient(rgba(255,255,255,0.06) 1px, transparent 1px),
+        var(--bg);
+      background-size: 100% 100%, 100% 100%, 14px 14px, 100% 100%;
+      color: var(--text);
+      font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    }
+
+    .app {
+      display: grid;
+      grid-template-rows: 44px minmax(0, 1fr);
+      height: 100vh;
+      width: 100vw;
+      padding: 8px 12px 10px;
+      gap: 10px;
+    }
+
+    /* 极薄统一顶栏 */
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      background: #121624;
+      border: 2px solid #2b3552;
+      box-shadow: var(--shadow-hard);
+      padding: 0 12px;
+      border-radius: 6px;
+      gap: 10px;
+    }
+    .top-left, .top-right { display: flex; align-items: center; gap: 8px; }
+    .brand-tag {
+      background: var(--yellow); color: var(--ink); font-weight: 900; font-size: 12px;
+      padding: 3px 10px; transform: skewX(-10deg); letter-spacing: 0.04em;
+      box-shadow: 2px 2px 0 #000;
+    }
+    .brand-tag span { display: inline-block; transform: skewX(10deg); }
+    .hud-pill {
+      font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 4px;
+      background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.14);
+    }
+    .hud-pill.gold { color: var(--yellow); border-color: rgba(249,225,56,0.4); }
+    .hud-pill.pts { color: var(--cyan); border-color: rgba(47,216,255,0.4); }
+    .relic-strip { display: flex; gap: 5px; align-items: center; }
+    .relic-dot {
+      font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 999px;
+      background: #1f2740; border: 1.5px solid var(--purple); color: #e2ceff;
+    }
+    .proto-btn {
+      font-size: 11px; font-weight: 800; padding: 4px 9px; border-radius: 4px;
+      background: #1f2740; border: 1.5px solid #485b8a; color: #dbe6ff; cursor: pointer;
+    }
+    .proto-btn.is-on { background: var(--pink); border-color: #fff; color: #fff; }
+    .proto-btn:hover { filter: brightness(1.15); }
+
+    /* 三栏舞台主框架：左后台 · 中舞台+手牌 · 右敌人+算分 */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 244px minmax(0, 1fr) 278px;
+      gap: 10px;
+      min-height: 0;
+      min-width: 0;
+    }
+
+    /* ===== 左侧：后台效果器机架 ===== */
+    .backstage-rack {
+      background: linear-gradient(180deg, #161b2c 0%, #101320 100%);
+      border: 2.5px solid #2f3a5c;
+      border-radius: 10px;
+      box-shadow: var(--shadow-hard);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-height: 0;
+    }
+    .rack-head {
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 2px dashed rgba(255,255,255,0.12); padding-bottom: 6px;
+    }
+    .rack-title {
+      font-size: 14px; font-weight: 900; letter-spacing: 0.04em;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .rack-cap {
+      font-size: 12px; font-weight: 900; padding: 2px 8px; border-radius: 4px;
+      background: var(--cyan); color: var(--ink); transform: skewX(-8deg);
+    }
+    .rack-cap.full { background: var(--pink); color: #fff; }
+    .rack-io {
+      font-size: 10px; font-weight: 800; letter-spacing: 0.08em;
+      color: var(--yellow); text-align: center;
+      background: rgba(249,225,56,0.1); border-radius: 4px; padding: 2px 0;
+    }
+    .rack-io.bottom { color: var(--muted); background: rgba(255,255,255,0.04); }
+    .bs-list {
+      flex: 1; display: grid; grid-template-rows: repeat(6, minmax(0, 1fr)); gap: 6px; min-height: 0;
+    }
+    .bs-slot-card {
+      position: relative;
+      border-radius: 7px; padding: 6px 9px;
+      border: 2px solid #2b3554; background: #1a2136;
+      display: flex; flex-direction: column; justify-content: center; gap: 2px;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+    .bs-slot-card.is-empty {
+      border-style: dashed; border-color: rgba(255,255,255,0.16);
+      background: rgba(255,255,255,0.02); align-items: center; flex-direction: row; justify-content: space-between;
+      color: rgba(255,255,255,0.28); font-size: 11px; font-weight: 700;
+    }
+    .bs-slot-card.c-prism { border-left: 5px solid #fff; background: linear-gradient(90deg, rgba(255,56,104,0.22), rgba(47,216,255,0.16) 55%, #192033); border-color: rgba(255,255,255,0.55); }
+    .bs-slot-card.c-green { border-left: 5px solid var(--green); background: linear-gradient(90deg, rgba(56,236,150,0.2), #162225); border-color: rgba(56,236,150,0.45); }
+    .bs-slot-card.c-purple { border-left: 5px solid var(--purple); background: linear-gradient(90deg, rgba(177,120,255,0.25), #211830); border-color: rgba(177,120,255,0.55); }
+    .bs-slot-card.c-yellow { border-left: 5px solid var(--yellow); background: linear-gradient(90deg, rgba(249,225,56,0.22), #252216); border-color: rgba(249,225,56,0.48); }
+    .bs-slot-card.c-blue { border-left: 5px solid var(--cyan); background: linear-gradient(90deg, rgba(47,216,255,0.2), #152132); border-color: rgba(47,216,255,0.45); }
+    .bs-slot-card.c-white { border-left: 5px solid #cbd5e1; background: linear-gradient(90deg, rgba(203,213,225,0.18), #1c2230); border-color: rgba(203,213,225,0.38); }
+
+    .bs-top-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .bs-name { font-size: 13px; font-weight: 900; }
+    .bs-badge {
+      font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 4px;
+      background: rgba(0,0,0,0.45); color: #e2e8f0; border: 1px solid rgba(255,255,255,0.15);
+    }
+    .bs-desc { font-size: 10.5px; color: #b9c5df; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* 悬停手牌联动后台高亮 */
+    .bs-slot-card.is-lib-target {
+      border-color: var(--yellow) !important;
+      box-shadow: 0 0 0 2px var(--yellow), 0 0 18px rgba(249,225,56,0.45);
+      transform: translateX(6px);
+    }
+    .bs-slot-card.is-lib-target::after {
+      content: '▼ 将解放'; position: absolute; right: 6px; top: -8px;
+      background: var(--yellow); color: #000; font-size: 9px; font-weight: 900;
+      padding: 1px 5px; border-radius: 3px;
+    }
+    .bs-slot-card.is-enter-hint {
+      border-color: var(--cyan) !important; background: rgba(47,216,255,0.14);
+      color: var(--cyan);
+    }
+    .bs-slot-card.is-enter-hint::after {
+      content: '▲ 将投入此格'; font-size: 10px; font-weight: 900; color: var(--cyan);
+    }
+    .bs-slot-card.is-blocked-hint {
+      border-color: var(--pink) !important; opacity: 0.72;
+    }
+
+    /* ===== 中栏：舞台 + 手牌 ===== */
+    .center-stage {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) 224px;
+      gap: 8px;
+      min-height: 0;
+      min-width: 0;
+      position: relative;
+    }
+    .stage-header-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 0 4px;
+      min-width: 0;
+    }
+    .stage-title-badge {
+      font-size: 12px; font-weight: 900; letter-spacing: 0.08em;
+      color: var(--yellow); display: flex; align-items: center; gap: 8px;
+    }
+    .stage-subhint { font-size: 11px; color: var(--muted); }
+
+    .members-stage {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+      align-items: center;
+      padding: 10px 6px 6px;
+      min-width: 0;
+      position: relative;
+      background:
+        radial-gradient(ellipse 30% 80% at 50% 0%, rgba(249,225,56,0.16), transparent 72%),
+        linear-gradient(180deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0) 100%);
+      border-radius: 14px;
+      border-top: 2px solid rgba(255,255,255,0.12);
+    }
+
+    .stage-member {
+      position: relative;
+      min-width: 0;
+      background: linear-gradient(175deg, #1b2236 0%, #111524 100%);
+      border: 2.5px solid #354166;
+      border-radius: 12px;
+      padding: 8px 8px 11px;
+      box-shadow: var(--shadow-hard);
+      display: flex; flex-direction: column; gap: 5px;
+      transition: transform 0.18s cubic-bezier(.2,.8,.2,1), border-color 0.15s, box-shadow 0.15s;
+      cursor: grab;
+    }
+    .stage-member:hover {
+      transform: translateY(-7px);
+      border-color: var(--m-color, #fff);
+      box-shadow: 0 10px 22px rgba(0,0,0,0.55), 0 0 0 2px var(--m-color, #fff);
+    }
+    .stage-member.is-center {
+      transform: translateY(-8px) scale(1.03);
+      border-color: var(--yellow);
+      box-shadow: 0 0 28px rgba(249,225,56,0.22), 5px 5px 0 #000;
+    }
+    .stage-member.is-center:hover { transform: translateY(-13px) scale(1.04); }
+    .stage-member.is-spotlit {
+      border-color: #fff !important;
+      box-shadow: 0 0 34px var(--yellow), 0 0 0 3px #fff !important;
+      transform: translateY(-14px) scale(1.06) !important;
+    }
+    .stage-member.is-aim-valid { border-color: var(--green); box-shadow: 0 0 20px rgba(56,236,150,0.35); }
+    .stage-member.is-aim-blocked { opacity: 0.48; filter: grayscale(0.5); }
+
+    .m-slot-pill {
+      display: flex; justify-content: space-between; align-items: center; font-size: 10px; font-weight: 900;
+    }
+    .slot-num {
+      padding: 2px 7px; border-radius: 4px; background: rgba(255,255,255,0.1); color: #d5e0f7;
+    }
+    .stage-member.is-center .slot-num { background: var(--yellow); color: var(--ink); }
+    .m-lv {
+      padding: 2px 6px; border-radius: 999px; font-size: 10px; font-weight: 900;
+      background: rgba(0,0,0,0.45); border: 1px solid var(--m-color); color: var(--m-color);
+    }
+
+    .m-avatar-band {
+      height: 48px; border-radius: 8px;
+      background: linear-gradient(135deg, color-mix(in srgb, var(--m-color) 32%, #131826), #121624);
+      border: 1.5px solid color-mix(in srgb, var(--m-color) 55%, transparent);
+      display: flex; align-items: center; justify-content: space-between; padding: 0 8px;
+      position: relative; overflow: hidden;
+    }
+    .m-svg { width: 24px; height: 24px; color: var(--m-color); opacity: 0.92; }
+    .m-score-big {
+      font-size: 26px; font-weight: 900; line-height: 1; letter-spacing: -0.02em;
+      color: #fff; text-shadow: 2px 2px 0 #000;
+    }
+    .m-name-row { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; }
+    .m-name { font-size: 13.5px; font-weight: 900; white-space: nowrap; }
+    .m-role { font-size: 9px; font-weight: 800; color: var(--m-color); letter-spacing: 0.06em; }
+    .m-passive {
+      font-size: 10.5px; line-height: 1.3; color: #b7c3df; min-height: 28px;
+    }
+
+    /* 锁位与悬停换位箭头 */
+    .lock-tape {
+      position: absolute; top: 28px; right: -6px;
+      background: repeating-linear-gradient(-45deg, var(--yellow), var(--yellow) 7px, #111 7px, #111 14px);
+      color: #fff; text-align: center; font-size: 9.5px; font-weight: 900;
+      padding: 2px 10px; text-shadow: 0 1px 2px #000, 0 0 4px #000;
+      border: 1.5px solid #000; box-shadow: 2px 2px 0 #000;
+      transform: rotate(7deg); pointer-events: none; z-index: 4;
+    }
+    .swap-arrows {
+      position: absolute; bottom: -12px; left: 50%; transform: translateX(-50%);
+      display: flex; gap: 6px; opacity: 0; transition: opacity 0.14s;
+      z-index: 5;
+    }
+    .stage-member:hover .swap-arrows { opacity: 1; }
+    .swap-btn {
+      width: 26px; height: 22px; border-radius: 5px; border: 2px solid #000;
+      background: var(--yellow); color: #000; font-weight: 900; font-size: 12px;
+      cursor: pointer; box-shadow: 2px 2px 0 #000; display: grid; place-items: center;
+    }
+    .swap-btn:hover { background: #fff; }
+    .swap-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .member-pop {
+      position: absolute; top: -18px; right: 6px; background: var(--yellow); color: #000;
+      font-size: 14px; font-weight: 900; padding: 2px 9px; border-radius: 999px;
+      border: 2px solid #000; box-shadow: 2px 2px 0 #000;
+      opacity: 0; transform: translateY(8px); transition: all 0.2s; pointer-events: none;
+    }
+    .member-pop.show { opacity: 1; transform: translateY(0); }
+
+    /* ===== 底部：牌堆角袋 + 扇形手牌 ===== */
+    .hand-arena {
+      position: relative;
+      display: flex; align-items: flex-end; justify-content: center;
+      padding: 6px 86px 4px;
+      min-height: 0;
+      min-width: 0;
+    }
+    .pile-dock {
+      position: absolute; bottom: 8px; display: flex; flex-direction: column; gap: 6px; z-index: 5;
+    }
+    .pile-dock.left { left: 2px; }
+    .pile-dock.right { right: 2px; }
+    .pile-tag {
+      background: #1a2136; border: 2px solid #3c4a75; border-radius: 8px;
+      padding: 6px 8px; font-size: 10.5px; font-weight: 900; color: #dbe5ff;
+      box-shadow: 3px 3px 0 #000; cursor: pointer; text-align: center; min-width: 72px;
+    }
+    .pile-tag b { display: block; font-size: 15px; color: var(--yellow); }
+
+    .hand-fan {
+      display: flex; align-items: flex-end; justify-content: center;
+      height: 208px; width: 100%; min-width: 0; position: relative;
+    }
+    .play-card {
+      position: relative;
+      width: 142px; height: 192px;
+      flex: 0 0 auto;
+      border-radius: 11px;
+      border: 2.5px solid #090b10;
+      box-shadow: 4px 5px 0 rgba(0,0,0,0.85);
+      padding: 8px 9px;
+      display: flex; flex-direction: column; gap: 4px;
+      cursor: grab;
+      transition: transform 0.16s cubic-bezier(.2,.85,.25,1), margin 0.16s ease, box-shadow 0.16s ease, z-index 0s;
+      transform-origin: bottom center;
+      overflow: hidden;
+    }
+    .play-card.c-red { background: linear-gradient(165deg, #d8314f 0%, #631629 52%, #290b15 100%); color: #fff; }
+    .play-card.c-blue { background: linear-gradient(165deg, #2185e6 0%, #13396b 52%, #0c1d38 100%); color: #fff; }
+    .play-card.c-yellow { background: linear-gradient(165deg, #f2b729 0%, #7d520c 52%, #2e1d06 100%); color: #fff; }
+
+    /* 多层流光（仅条件激活卡） */
+    .play-card.has-glow::before {
+      content: ''; position: absolute; inset: 0; pointer-events: none;
+      background:
+        linear-gradient(120deg, transparent 36%, rgba(255,255,255,0.28) 48%, rgba(255,244,160,0.45) 50%, rgba(47,216,255,0.22) 53%, transparent 62%);
+      background-size: 260% 260%;
+      animation: holoSweep 2.8s ease-in-out infinite;
+    }
+    .play-card.has-glow {
+      box-shadow: 0 0 18px rgba(249,225,56,0.42), 4px 5px 0 #000;
+    }
+    @keyframes holoSweep {
+      0%, 10% { background-position: 120% 120%; }
+      85%, 100% { background-position: -20% -20%; }
+    }
+
+    .play-card.is-unplayable { filter: grayscale(0.7) brightness(0.6); cursor: not-allowed; }
+    .play-card:hover {
+      transform: translateY(-28px) rotate(0deg) scale(1.1) !important;
+      z-index: 60 !important;
+      margin-left: 14px !important; margin-right: 14px !important;
+      box-shadow: 0 18px 34px rgba(0,0,0,0.75), 0 0 0 2.5px var(--yellow);
+    }
+
+    .pc-head { display: flex; justify-content: space-between; align-items: center; gap: 4px; position: relative; z-index: 2; }
+    .pc-type {
+      font-size: 9.5px; font-weight: 900; padding: 1px 5px; border-radius: 3px;
+      background: rgba(0,0,0,0.55); border: 1px solid rgba(255,255,255,0.25);
+      white-space: nowrap;
+    }
+    .pc-action-badge {
+      font-size: 9.5px; font-weight: 900; padding: 2px 5px; border-radius: 4px;
+      background: var(--yellow); color: #000; box-shadow: 1.5px 1.5px 0 #000;
+      white-space: nowrap;
+    }
+    .pc-name { font-size: 14.5px; font-weight: 900; text-shadow: 1px 2px 0 rgba(0,0,0,0.65); position: relative; z-index: 2; }
+    .pc-art-strip {
+      height: 30px; border-radius: 6px;
+      background: rgba(0,0,0,0.28); border: 1px solid rgba(255,255,255,0.16);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 800; color: rgba(255,255,255,0.65);
+      letter-spacing: 0.12em;
+    }
+    .pc-text {
+      margin: 0; font-size: 11.5px; line-height: 1.38; color: #f4f7ff; flex: 1; position: relative; z-index: 2;
+    }
+    .pc-text .num { color: var(--green); font-weight: 900; }
+    .pc-foot { display: flex; gap: 4px; flex-wrap: wrap; position: relative; z-index: 2; }
+    .pc-tag {
+      font-size: 9.5px; font-weight: 800; padding: 1px 5px; border-radius: 3px;
+      background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.2);
+    }
+    .pc-lock {
+      font-size: 10px; font-weight: 900; background: #000; color: var(--pink);
+      padding: 2px 5px; border-radius: 3px; text-align: center;
+    }
+
+    /* ===== 右栏：敌人海报 + 小丑牌撞色算分 + 演奏大钮 ===== */
+    .right-tower {
+      display: flex; flex-direction: column; gap: 10px; min-height: 0;
+    }
+    .enemy-poster {
+      background: linear-gradient(160deg, #251526 0%, #141724 100%);
+      border: 2.5px solid var(--pink);
+      border-radius: 10px;
+      box-shadow: var(--shadow-hard);
+      padding: 12px;
+      display: flex; flex-direction: column; gap: 8px;
+      position: relative;
+    }
+    .enemy-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .tier-sticker {
+      background: var(--pink); color: #fff; font-size: 10px; font-weight: 900;
+      padding: 2px 8px; transform: skewX(-10deg); box-shadow: 2px 2px 0 #000;
+    }
+    .turn-sticker {
+      background: #0b0d14; border: 1.5px solid var(--yellow); color: var(--yellow);
+      font-size: 11px; font-weight: 900; padding: 2px 8px; border-radius: 4px;
+    }
+    .enemy-name { font-size: 19px; font-weight: 900; margin: 0; letter-spacing: 0.02em; }
+    .trait-box {
+      background: rgba(249,225,56,0.12); border-left: 4px solid var(--yellow);
+      padding: 6px 8px; border-radius: 4px; font-size: 11.5px; line-height: 1.38; color: #f6e7b3;
+    }
+    .trait-box b { color: var(--yellow); display: block; margin-bottom: 2px; }
+
+    .target-meter { display: flex; flex-direction: column; gap: 4px; }
+    .tm-row { display: flex; justify-content: space-between; font-size: 12px; font-weight: 800; }
+    .tm-row strong { font-size: 16px; color: var(--yellow); }
+    .tm-bar {
+      height: 14px; background: #090b12; border: 2px solid #000; border-radius: 999px; overflow: hidden;
+    }
+    .tm-fill {
+      height: 100%; background: linear-gradient(90deg, var(--cyan), var(--yellow));
+      transition: width 0.3s ease;
+    }
+
+    /* 小丑牌撞色算分塔 */
+    .scoreboard-box {
+      flex: 1;
+      background: #141929;
+      border: 2.5px solid #2e3a5c;
+      border-radius: 10px;
+      box-shadow: var(--shadow-hard);
+      padding: 12px;
+      display: flex; flex-direction: column; justify-content: center; gap: 10px;
+    }
+    .sb-caption { font-size: 11px; font-weight: 900; color: var(--muted); letter-spacing: 0.08em; text-align: center; }
+    .sb-blocks {
+      display: grid; grid-template-columns: 1fr auto 1fr; gap: 6px; align-items: center;
+    }
+    .sb-chip {
+      border: 2.5px solid #000; border-radius: 8px; padding: 8px 6px; text-align: center;
+      box-shadow: 3px 3px 0 #000;
+    }
+    .sb-chip span { display: block; font-size: 10px; font-weight: 800; opacity: 0.9; }
+    .sb-chip strong { font-size: 24px; font-weight: 900; }
+    .sb-chip.base { background: var(--pink); color: #fff; }
+    .sb-chip.mult { background: var(--cyan); color: var(--ink); }
+    .sb-chip.indep {
+      grid-column: 1 / -1; background: #261b3d; border-color: var(--purple); color: #efe2ff;
+      display: flex; justify-content: space-between; align-items: center; padding: 6px 12px;
+    }
+    .sb-chip.indep strong { font-size: 19px; color: var(--yellow); }
+    .sb-x { font-size: 20px; font-weight: 900; color: var(--yellow); }
+    .sb-total {
+      background: #0b0e17; border: 2px solid var(--yellow); border-radius: 8px;
+      padding: 8px 12px; display: flex; justify-content: space-between; align-items: baseline;
+    }
+    .sb-total span { font-size: 12px; font-weight: 800; color: var(--muted); }
+    .sb-total strong { font-size: 30px; font-weight: 900; color: var(--yellow); }
+
+    .btn-live {
+      height: 62px; border: 3px solid #000; border-radius: 10px;
+      background: linear-gradient(135deg, var(--yellow) 0%, #ffb703 100%);
+      color: #090b10; font-size: 20px; font-weight: 900; letter-spacing: 0.05em;
+      box-shadow: 5px 5px 0 #000; cursor: pointer;
+      transform: skewX(-4deg);
+      transition: transform 0.12s, filter 0.12s;
+    }
+    .btn-live:hover { transform: skewX(-4deg) translateY(-2px); filter: brightness(1.06); }
+    .btn-live:active { transform: skewX(-4deg) translateY(2px); box-shadow: 2px 2px 0 #000; }
+
+    #proto-aim-svg {
+      position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 90;
+    }
+    .proto-judge {
+      position: fixed; top: 38%; left: 50%; transform: translate(-50%, -50%) scale(0.7) rotate(-6deg);
+      font-size: 56px; font-weight: 900; color: var(--yellow);
+      text-shadow: 4px 4px 0 #000, 0 0 30px var(--pink);
+      opacity: 0; pointer-events: none; z-index: 120; transition: all 0.25s cubic-bezier(.2,1.4,.4,1);
+    }
+    .proto-judge.show { opacity: 1; transform: translate(-50%, -50%) scale(1.1) rotate(-6deg); }
+    .proto-toast {
+      position: fixed; top: 56px; left: 50%; transform: translateX(-50%);
+      background: #121624; border: 2px solid var(--yellow); color: #fff;
+      padding: 6px 16px; border-radius: 999px; font-size: 13px; font-weight: 800;
+      box-shadow: 3px 3px 0 #000; z-index: 130; opacity: 0; pointer-events: none; transition: opacity 0.2s;
+    }
+    .proto-toast.show { opacity: 1; }
+    .proto-toast.err { border-color: var(--pink); color: #ffb4c8; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="top-left">
+        <div class="brand-tag"><span>样本 A · LIVE ZINE 午夜霓虹拼贴</span></div>
+        <span class="hud-pill">第一幕 4/10 层</span>
+        <span class="hud-pill gold">💰 145</span>
+        <span class="hud-pill pts">★ 排练 2</span>
+        <div class="relic-strip">
+          <span class="relic-dot">🔌 备用拨片</span>
+          <span class="relic-dot">🎭 假面残片</span>
+          <span class="relic-dot">⚡ 超频功放</span>
+        </div>
+      </div>
+      <div class="top-right">
+        <button class="proto-btn" id="toggle-hand">手牌：5张</button>
+        <button class="proto-btn" id="toggle-bs">后台：4/6</button>
+        <button class="proto-btn" onclick="location.href='sample-b.html'">切换 样本 B →</button>
+      </div>
+    </header>
+
+    <main class="main-grid">
+      <!-- 左侧：后台 6 格机架 -->
+      <aside class="backstage-rack">
+        <div class="rack-head">
+          <div class="rack-title">🎛 后台堆栈</div>
+          <div class="rack-cap" id="bs-cap">4 / 6</div>
+        </div>
+        <div class="rack-io">▲ TOP 栈顶 · 投入 / 解放出口 ▲</div>
+        <div class="bs-list" id="bs-list"></div>
+        <div class="rack-io bottom">▼ BOTTOM 栈底 ▼</div>
+      </aside>
+
+      <!-- 中央：5 人舞台 + 扇形手牌 -->
+      <section class="center-stage">
+        <div class="stage-header-bar">
+          <div class="stage-title-badge">🎸 LIVE STAGE // 从左至右 1→5 顺位演出</div>
+          <div class="stage-subhint">拖牌直接甩上舞台 · 悬停角色点 ◀ ▶ 免费换位</div>
+        </div>
+
+        <div class="members-stage" id="members-stage"></div>
+
+        <div class="hand-arena">
+          <div class="pile-dock left">
+            <div class="pile-tag">抽牌堆<b>11</b></div>
+          </div>
+          <div class="hand-fan" id="hand-fan"></div>
+          <div class="pile-dock right">
+            <div class="pile-tag">弃牌<b>4</b></div>
+            <div class="pile-tag">消耗<b>1</b></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 右侧：敌人海报 + 小丑牌撞色算分 + 演奏大钮 -->
+      <aside class="right-tower">
+        <div class="enemy-poster">
+          <div class="enemy-top">
+            <span class="tier-sticker">ELITE · 精英试炼</span>
+            <span class="turn-sticker">第 <span id="turn-num">2</span> / 6 拍</span>
+          </div>
+          <h2 class="enemy-name">严苛的唱片星探</h2>
+          <div class="trait-box">
+            <b>⚡ 偏见聚光灯</b>
+            3 号 C 位角色无法被指定为红牌的目标（仍可正常换位与演出结算）。
+          </div>
+          <div class="target-meter">
+            <div class="tm-row"><span>演出达标进度</span><strong id="score-prog">196 / 750</strong></div>
+            <div class="tm-bar"><div class="tm-fill" id="score-fill" style="width: 26%"></div></div>
+          </div>
+        </div>
+
+        <div class="scoreboard-box">
+          <div class="sb-caption">本回合预计演奏公式</div>
+          <div class="sb-blocks">
+            <div class="sb-chip base"><span>角色总分(-扣分)</span><strong id="f-base">115</strong></div>
+            <div class="sb-x">×</div>
+            <div class="sb-chip mult"><span>基础倍率</span><strong id="f-mult">×1.40</strong></div>
+            <div class="sb-chip indep"><span>独立乘区连乘</span><strong id="f-indep">×1.50</strong></div>
+          </div>
+          <div class="sb-total">
+            <span>预计本拍得分</span>
+            <strong id="f-total">241</strong>
+          </div>
+        </div>
+
+        <button class="btn-live" id="btn-perform">▶ 演奏 LIVE!</button>
+      </aside>
+    </main>
+  </div>
+
+  <svg id="proto-aim-svg"></svg>
+  <div class="proto-judge" id="proto-judge">PERFECT!!</div>
+  <div class="proto-toast" id="proto-toast"></div>
+
+  <script src="./proto-sim.js"></script>
+  <script>
+    const createProtoApp = window.createProtoApp;
+
+    let toastTimer = null;
+    const app = createProtoApp({
+      render,
+      onToast(msg, isErr) {
+        const el = document.getElementById('proto-toast');
+        el.textContent = msg;
+        el.className = `proto-toast show ${isErr ? 'err' : ''}`;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+      },
+    });
+
+    function render() {
+      const bs = app.activeBackstage();
+      const cap = document.getElementById('bs-cap');
+      cap.textContent = `${bs.length} / 6`;
+      cap.className = `rack-cap ${bs.length >= 6 ? 'full' : ''}`;
+
+      const bsList = document.getElementById('bs-list');
+      const slotsHtml = [];
+      for (let i = 0; i < 6; i++) {
+        const item = bs[i];
+        if (item) {
+          slotsHtml.push(`
+            <div class="bs-slot-card c-${item.color}">
+              <div class="bs-top-row">
+                <span class="bs-name">${item.name}</span>
+                <span class="bs-badge">${item.count ?? item.tag}</span>
+              </div>
+              <div class="bs-desc">${item.desc}</div>
+            </div>
+          `);
+        } else {
+          slotsHtml.push(`<div class="bs-slot-card bs-slot-empty is-empty"><span>空槽位 #${i + 1}</span><span>待投入</span></div>`);
+        }
+      }
+      bsList.innerHTML = slotsHtml.join('');
+
+      const stage = document.getElementById('members-stage');
+      stage.innerHTML = app.state.members.map((m, idx) => `
+        <div class="stage-member ${idx === 2 ? 'is-center' : ''}" data-idx="${idx}" style="--m-color: ${m.color}">
+          <div class="member-pop"></div>
+          <div class="m-slot-pill">
+            <span class="slot-num">${idx === 2 ? '★ 3·C位' : idx === 0 || idx === 4 ? `${idx + 1}·边路` : `${idx + 1}号位`}</span>
+            <span class="m-lv">LV${m.lv}</span>
+          </div>
+          <div class="m-avatar-band">
+            ${app.memberIconSvg(m.icon)}
+            <div class="m-score-big">${m.score}</div>
+          </div>
+          <div class="m-name-row">
+            <span class="m-name">${m.name}</span>
+            <span class="m-role">${m.role}</span>
+          </div>
+          <div class="m-passive">${m.passive}</div>
+          ${m.locked ? '<div class="lock-tape">🔒 LOCKED · 本拍锁位</div>' : ''}
+          <div class="swap-arrows">
+            <button class="swap-btn" data-dir="-1" ${idx === 0 || m.locked ? 'disabled' : ''}>◀</button>
+            <button class="swap-btn" data-dir="1" ${idx === 4 || m.locked ? 'disabled' : ''}>▶</button>
+          </div>
+        </div>
+      `).join('');
+
+      stage.querySelectorAll('.swap-btn').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const idx = Number(btn.closest('.stage-member').dataset.idx);
+          app.swapMember(idx, Number(btn.dataset.dir));
+        });
+      });
+
+      const hand = app.activeHand();
+      const fan = document.getElementById('hand-fan');
+      const n = hand.length;
+      const cardW = 142;
+      const maxW = Math.max(360, (fan.clientWidth || 640) - 16);
+      const rawNeed = n * cardW;
+      const overlap = n <= 1 ? 0 : rawNeed > maxW ? -Math.ceil((rawNeed - maxW) / (n - 1)) : -8;
+      fan.innerHTML = hand.map((card, i) => {
+        const mid = (n - 1) / 2;
+        const offset = i - mid;
+        const rot = offset * (n > 6 ? 1.8 : 2.8);
+        const y = Math.abs(offset) * Math.abs(offset) * (n > 6 ? 1.1 : 2.0);
+        const check = app.isPlayable(card);
+        const colorLabel = card.color === 'red' ? '红' : card.color === 'blue' ? '蓝' : '黄';
+        const formattedText = card.text.replace(/([+×]\d+(?:\.\d+)?)/g, '<span class="num">$1</span>');
+        return `
+          <article class="play-card c-${card.color} ${card.glow ? 'has-glow' : ''} ${check.ok ? '' : 'is-unplayable'}"
+            data-uid="${card.uid}"
+            style="margin-left:${i === 0 ? 0 : overlap}px; transform: translateY(${y}px) rotate(${rot}deg); z-index:${10 + i};">
+            <div class="pc-head">
+              <span class="pc-type">${colorLabel}</span>
+              <span class="pc-action-badge">${card.badge}</span>
+            </div>
+            <div class="pc-name">${card.name}</div>
+            <div class="pc-art-strip">${card.color.toUpperCase()} // LIVE</div>
+            <p class="pc-text">${formattedText}</p>
+            <div class="pc-foot">
+              ${card.retain ? '<span class="pc-tag">保留</span>' : ''}
+              ${card.exhaust ? '<span class="pc-tag">消耗</span>' : ''}
+              ${card.enterBs ? '<span class="pc-tag">后台演出</span>' : ''}
+            </div>
+            ${!check.ok ? `<div class="pc-lock">${check.reason}</div>` : ''}
+          </article>
+        `;
+      }).join('');
+
+      fan.querySelectorAll('.play-card').forEach((el) => {
+        const card = hand.find((c) => c.uid === el.dataset.uid);
+        el.addEventListener('pointerenter', () => app.highlightBackstageFor(card));
+        el.addEventListener('pointerleave', () => app.highlightBackstageFor(null));
+        el.addEventListener('pointerdown', (e) => {
+          const isTargetRed = card.deltaType === 'add' || card.deltaType === 'mul';
+          const memberEls = [...document.querySelectorAll('.stage-member')];
+          if (isTargetRed) {
+            memberEls.forEach((m, i) => m.classList.add(i === 2 ? 'is-aim-blocked' : 'is-aim-valid'));
+          }
+          const onMove = (ev) => {
+            if (isTargetRed) app.showAimLine(el, ev.clientX, ev.clientY, true);
+          };
+          const onUp = (ev) => {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+            app.clearAimLine();
+            memberEls.forEach((m) => m.classList.remove('is-aim-valid', 'is-aim-blocked'));
+            const underMember = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.stage-member');
+            if (isTargetRed && underMember) {
+              app.playCardOn(card, Number(underMember.dataset.idx));
+            } else if (!isTargetRed && ev.clientY < fan.getBoundingClientRect().top) {
+              app.playCardOn(card);
+            }
+          };
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup', onUp);
+        });
+      });
+
+      const f = app.getFormula();
+      document.getElementById('f-base').textContent = f.baseScore;
+      document.getElementById('f-mult').textContent = `×${f.baseMult.toFixed(2)}`;
+      document.getElementById('f-indep').textContent = `×${f.indepMult.toFixed(2)}`;
+      document.getElementById('f-total').textContent = f.projected;
+      document.getElementById('score-prog').textContent = `${app.state.totalScore} / ${app.state.targetScore}`;
+      document.getElementById('score-fill').style.width = `${Math.min(100, Math.round((app.state.totalScore / app.state.targetScore) * 100))}%`;
+
+      const handBtn = document.getElementById('toggle-hand');
+      handBtn.textContent = app.state.denseHand ? '手牌：10张(满)' : '手牌：5张';
+      handBtn.classList.toggle('is-on', app.state.denseHand);
+
+      const bsBtn = document.getElementById('toggle-bs');
+      bsBtn.textContent = app.state.fullBackstage ? '后台：6/6(满)' : '后台：4/6';
+      bsBtn.classList.toggle('is-on', app.state.fullBackstage);
+    }
+
+    document.getElementById('toggle-hand').onclick = () => { app.state.denseHand = !app.state.denseHand; render(); };
+    document.getElementById('toggle-bs').onclick = () => { app.state.fullBackstage = !app.state.fullBackstage; render(); };
+    document.getElementById('btn-perform').onclick = () => app.runPerformDemo();
+    render();
+  </script>
+</body>
+</html>

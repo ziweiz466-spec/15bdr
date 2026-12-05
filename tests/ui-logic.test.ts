@@ -12,6 +12,13 @@ import {
   stepConfirmInPlace,
   stepPickInPlaceCard,
 } from '../src/ui/in-place-choice';
+import {
+  captureFourDimSnapshot,
+  detectTriggeredVisualEvents,
+  evaluateEnemyVisualState,
+  evaluateMemberVisualState,
+  evaluateRelicVisualState,
+} from '../src/ui/four-dim-fx';
 
 describe('Interactive Choices & Dynamic Card Preview (V4.5)', () => {
   it('supports interactive pendingChoice flow for 创可贴 and 走后门', () => {
@@ -168,5 +175,56 @@ describe('Interactive Choices & Dynamic Card Preview (V4.5)', () => {
       action: 'resolve_pending',
       input: { kind: 'put_hand_backstage', putBackstageHandUid: c1.uid },
     });
+  });
+
+  it('evaluates four-dimensional ready states and detects triggered activation events', () => {
+    const crowd = ENEMY_BY_ID.get('enemy_cold_crowd')!;
+    const session = new BattleSession({
+      enemy: crowd,
+      members: PHASE1_MEMBERS,
+      memberLevels: [1, 1, 1, 1, 1],
+      relicIds: ['relic_glowstick', 'relic_overclock_amp', 'relic_mask_shard'],
+      deck: buildStarterDeck(),
+      rng: new MultiStreamRng('FOUR-DIM-FX'),
+    });
+
+    // 1. Enemy slow_start active on turn 1-2, dormant on turn 3
+    expect(evaluateEnemyVisualState(session.state).traitActive).toBe(true);
+    session.state.turn = 3;
+    expect(evaluateEnemyVisualState(session.state).traitActive).toBe(false);
+
+    // 2. Relics ready before trigger -> spent after playing yellow + x1.5 red card
+    expect(evaluateRelicVisualState(session.state, 'relic_glowstick')).toBe('ready');
+    expect(evaluateRelicVisualState(session.state, 'relic_overclock_amp')).toBe('ready');
+    expect(evaluateRelicVisualState(session.state, 'relic_mask_shard')).toBe('idle');
+
+    const headbang = createCardInstance(CARD_BY_ID.get('red_headbang')!); // ×1.5 -> overclock upgrades to ×2
+    const fullPlay = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
+    const yellowLight = createCardInstance(CARD_BY_ID.get('starter_backstage_light')!);
+    const prep = createCardInstance(CARD_BY_ID.get('starter_backstage_prep')!);
+    session.state.hand = [fullPlay, headbang, yellowLight, prep];
+
+    // Anon in center (slot 2) & Tomori with retain card (headbang) should glow ready
+    const anon = session.state.members.find((m) => m.defId === 'member_anon')!;
+    const tomori = session.state.members.find((m) => m.defId === 'member_tomori')!;
+    expect(evaluateMemberVisualState(session.state, tomori).readyGlow).toBe(true);
+    if (anon.slotIndex === 2) expect(evaluateMemberVisualState(session.state, anon).readyGlow).toBe(true);
+
+    // Capture before -> play headbang on slot 0 -> detect overclock_amp & member delta with multed=true
+    const snap1 = captureFourDimSnapshot(session.state);
+    expect(session.playCard(headbang.uid, { memberSlot: 0 }).ok).toBe(true);
+    const ev1 = detectTriggeredVisualEvents(snap1, session.state, headbang);
+    expect(ev1.triggeredRelicIds).toContain('relic_overclock_amp');
+    expect(ev1.memberDeltas).toEqual([
+      { defId: session.state.members[0]!.defId, delta: session.state.members[0]!.tempBonus, multed: true },
+    ]);
+
+    // Put prep backstage -> play yellowLight -> detect relic_glowstick trigger
+    expect(session.playCard(prep.uid).ok).toBe(true);
+    const snap2 = captureFourDimSnapshot(session.state);
+    expect(session.playCard(yellowLight.uid).ok).toBe(true);
+    const ev2 = detectTriggeredVisualEvents(snap2, session.state, yellowLight);
+    expect(ev2.triggeredRelicIds).toContain('relic_glowstick');
+    expect(evaluateRelicVisualState(session.state, 'relic_glowstick')).toBe('spent');
   });
 });

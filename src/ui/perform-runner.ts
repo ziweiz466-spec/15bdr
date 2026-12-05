@@ -1,6 +1,7 @@
 /**
  * 演出跳字逐帧动画播放器（小丑牌式区块依次亮起与累计计数）
  */
+import { RELIC_BY_ID } from '../content/catalog';
 import type { BattleSession } from '../game/battle';
 import type { BattleState, PerformResult, ScoreStep } from '../game/battle-types';
 import { sound } from './audio';
@@ -12,6 +13,9 @@ export interface PerformFrame {
   liveScore: number;
   liveBaseMult: number;
   liveIndep: number;
+  liveTotalScore?: number;
+  activeStepRelicId?: string;
+  activeStepEnemy?: boolean;
 }
 
 export function formatStepPop(step: ScoreStep): string {
@@ -50,7 +54,16 @@ export async function playPerformAnimation(
       accIndep = 1.0;
     }
     sound.playPerformStep(i, Boolean(step.deltaBaseMult || step.indepMult), step.block === 'total');
-    onFrame({ state: preState, step, liveScore: accScore, liveBaseMult: accBase, liveIndep: accIndep });
+    onFrame({
+      state: preState,
+      step,
+      liveScore: accScore,
+      liveBaseMult: accBase,
+      liveIndep: accIndep,
+      liveTotalScore: step.block === 'total' ? result.newTotalScore : undefined,
+      activeStepRelicId: RELIC_BY_ID.has(step.sourceId) ? step.sourceId : undefined,
+      activeStepEnemy: step.block === 'enemy',
+    });
     await new Promise((r) => window.setTimeout(r, step.block === 'total' ? delayMs * 1.4 : delayMs));
   }
 

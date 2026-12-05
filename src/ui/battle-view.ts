@@ -3,51 +3,34 @@
  */
 import { BattleSession } from '../game/battle';
 import type { ResolveChoiceInput } from '../game/battle-interactive';
-import type { BattleState, CardInstance, ScoreStep } from '../game/battle-types';
+import type { BattleState, CardInstance } from '../game/battle-types';
 import { type EvictionPreview, getCardDisplayInfo, previewCardBackstageEviction } from '../game/card-preview';
 import { GameEngine } from '../game/engine';
 import { sound } from './audio';
 import { renderBackstagePanel } from './backstage-panel';
 import { clearAimLine } from './battle-art';
+import { BattleFxCoordinator, extractMemberScoreMap } from './battle-fx';
 import {
-  buildBattleShellHtml,
-  buildPresetDeck,
-  type DeckPreset,
-  renderActionPiles,
-  renderBattleRelicBar,
-  renderScoreAndEnemy,
-  renderStepActionBanner,
-  renderTopBar,
-  type SpeedMode,
+  buildBattleShellHtml, buildPresetDeck, type DeckPreset, renderActionPiles,
+  renderBattleRelicBar, renderScoreAndEnemy, renderStepActionBanner, renderTopBar, type SpeedMode,
 } from './battle-hud';
 import {
-  bindBattleCancelShortcuts,
-  createBattleSessionForView,
-  getSandboxDeckIdsFromState,
-  openBattleSettingsModal,
-  renderBattleDevPanel,
-  showBattleToast,
-  syncBattleOverlayModal,
+  bindBattleCancelShortcuts, createBattleSessionForView, getSandboxDeckIdsFromState,
+  openBattleSettingsModal, renderBattleDevPanel, showBattleToast, syncBattleOverlayModal,
 } from './battle-settings';
 import type { PileViewKind } from './choice-overlay';
+import { evaluateEnemyVisualState } from './four-dim-fx';
 import { renderHandPanel } from './hand-panel';
 import {
-  type BackstageChoiceMode,
-  buildInPlaceChoiceView,
-  type HandChoiceMode,
-  type InPlaceBannerModel,
-  type InPlacePickOutcome,
-  type PreCostPickerState,
-  stepConfirmInPlace,
-  stepPickInPlaceCard,
+  type BackstageChoiceMode, buildInPlaceChoiceView, type HandChoiceMode,
+  type InPlaceBannerModel, type InPlacePickOutcome, type PreCostPickerState,
+  stepConfirmInPlace, stepPickInPlaceCard,
 } from './in-place-choice';
-import { formatStepPop, playPerformAnimation } from './perform-runner';
+import { formatStepPop, type PerformFrame, playPerformAnimation } from './perform-runner';
 import type { BattleRunConfig } from './run-battle-bridge';
 import { openDeckViewerModal } from './run-hud';
 import { renderStageMembers } from './stage-members';
 import { TooltipController } from './tooltip';
-
-type PerformVisual = { state: BattleState; step?: ScoreStep; liveScore?: number; liveBaseMult?: number; liveIndep?: number };
 
 export class BattleApp {
   private readonly root: HTMLElement;
@@ -71,6 +54,7 @@ export class BattleApp {
   private pileView: PileViewKind | null = null;
   private isAnimatingPerform = false;
   private toastTimer: number | null = null;
+  private readonly fx = new BattleFxCoordinator();
 
   constructor(root: HTMLElement, seed: string, devMode: boolean, runConfig?: BattleRunConfig, onReturnTitle?: () => void) {
     this.root = root;
@@ -115,6 +99,7 @@ export class BattleApp {
     this.pendingPickedUids = [];
     this.pileView = null;
     this.isAnimatingPerform = false;
+    this.fx.resetForNewBattle();
     this.engine = new GameEngine({ seed: `${this.engine.state.seed}`, devMode: this.engine.state.devMode });
     this.session = createBattleSessionForView({
       enemyId,
@@ -123,6 +108,7 @@ export class BattleApp {
       engine: this.engine,
     });
     this.renderAll();
+    this.fx.playInitialDrawFlight(this.root, this.session.state, this.speed);
   }
 
   private showToast(msg: string, isError = false): void {
@@ -138,7 +124,7 @@ export class BattleApp {
     );
   }
 
-  private renderAll(stepVisual?: PerformVisual): void {
+  private renderAll(stepVisual?: PerformFrame): void {
     const state = stepVisual?.state ?? this.session.state;
     const runState = this.runConfig?.run.state;
     const wm = this.root.querySelector<HTMLElement>('#battle-watermark');
@@ -156,8 +142,14 @@ export class BattleApp {
       onOpenDeck: () => (this.runConfig?.onOpenDeck ? this.runConfig.onOpenDeck() : openDeckViewerModal(this.root, getSandboxDeckIdsFromState(this.session.state))),
       onOpenSettings: () => this.openSettings(),
     });
-    renderBattleRelicBar(this.root.querySelector('#battle-relic-bar')!, state.relicIds);
-    renderScoreAndEnemy(this.root.querySelector('#score-banner')!, this.root.querySelector('#enemy-panel')!, state, stepVisual);
+    renderBattleRelicBar(this.root.querySelector('#battle-relic-bar')!, state, stepVisual?.activeStepRelicId);
+    const scoreTargets = renderScoreAndEnemy(
+      this.root.querySelector('#score-banner')!,
+      this.root.querySelector('#enemy-panel')!,
+      state,
+      stepVisual,
+      stepVisual ? null : this.getPreviewCard(state),
+    );
     renderActionPiles(
       this.root.querySelector('#draw-pile-slot')!,
       this.root.querySelector('#action-bar')!,
@@ -172,34 +164,29 @@ export class BattleApp {
     this.syncBackstage(state, stepVisual, inPlace.backstageChoice);
     this.syncStepBanner(state, inPlace.banner);
     this.syncHandPanel(state, stepVisual, inPlace.handChoice);
+    this.fx.applyLiveTweens(this.root, { ...scoreTargets, memberScores: extractMemberScoreMap(state) }, this.speed);
     renderBattleDevPanel(this.root.querySelector('#dev-panel')!, {
-      getEngine: () => this.engine,
-      getSession: () => this.session,
-      runConfig: this.runConfig,
-      onSwitchEnemy: (id) => this.startBattle(id, this.preset),
-      onRender: () => this.renderAll(),
-      onToast: (msg) => this.showToast(msg),
+      getEngine: () => this.engine, getSession: () => this.session, runConfig: this.runConfig,
+      onSwitchEnemy: (id) => this.startBattle(id, this.preset), onRender: () => this.renderAll(), onToast: (msg) => this.showToast(msg),
     });
     this.renderOverlay(state);
   }
 
   private openSettings(): void {
     openBattleSettingsModal(this.root, {
-      seed: this.engine.state.seed,
-      speed: this.speed,
-      runMode: Boolean(this.runConfig),
-      enemyId: this.enemyId,
-      preset: this.preset,
-      onChangeSpeed: (s) => { this.speed = s; },
-      onToggleMute: () => { sound.muted = !sound.muted; },
-      onChangeEnemy: (id) => this.startBattle(id, this.preset),
-      onChangePreset: (p) => this.startBattle(this.enemyId, p),
-      onRestart: () => this.startBattle(this.enemyId, this.preset),
-      onReturnTitle: this.onReturnTitle,
+      seed: this.engine.state.seed, speed: this.speed, runMode: Boolean(this.runConfig),
+      enemyId: this.enemyId, preset: this.preset,
+      onChangeSpeed: (s) => { this.speed = s; }, onToggleMute: () => { sound.muted = !sound.muted; },
+      onChangeEnemy: (id) => this.startBattle(id, this.preset), onChangePreset: (p) => this.startBattle(this.enemyId, p),
+      onRestart: () => this.startBattle(this.enemyId, this.preset), onReturnTitle: this.onReturnTitle,
     });
   }
 
-  private syncHandPanel(state: BattleState, stepVisual?: PerformVisual, choiceMode?: HandChoiceMode): void {
+  private syncHandPanel(state: BattleState, stepVisual?: PerformFrame, choiceMode?: HandChoiceMode): void {
+    const syncEnemyTrait = (card: CardInstance | null) => {
+      const ep = this.root.querySelector<HTMLElement>('#enemy-panel');
+      if (ep) ep.classList.toggle('is-trait-active', evaluateEnemyVisualState(this.session.state, card).traitActive);
+    };
     renderHandPanel(
       this.root.querySelector('#hand-panel')!,
       state,
@@ -213,10 +200,10 @@ export class BattleApp {
       {
         onSelectCard: (uid) => { this.selectedCardUid = uid; if (uid) sound.play('select'); this.renderAll(); },
         onPlayCard: (uid, slot) => { this.selectedCardUid = null; this.hoverCard = null; this.handlePlayCardAttempt(uid, slot); },
-        onInvalidPlay: (reason) => { sound.play('invalid'); this.showToast(reason, true); },
+        onInvalidPlay: (reason) => { sound.play('invalid'); this.showToast(reason, true); if (reason.includes('星探')) this.fx.pulseEnemy(this.root); },
         onPreviewEviction: (preview) => { this.evictionPreview = preview; this.syncBackstage(this.session.state); },
-        onHoverCard: (card) => { this.hoverCard = card; this.syncBackstage(this.session.state); this.syncStageMembers(this.session.state); },
-        onDragStateChange: (card) => { this.dragCard = card; this.syncStepBanner(this.session.state); this.syncStageMembers(this.session.state); this.syncBackstage(this.session.state); },
+        onHoverCard: (card) => { this.hoverCard = card; this.syncBackstage(this.session.state); this.syncStageMembers(this.session.state); syncEnemyTrait(card); },
+        onDragStateChange: (card) => { this.dragCard = card; this.syncStepBanner(this.session.state); this.syncStageMembers(this.session.state); this.syncBackstage(this.session.state); syncEnemyTrait(card); },
         onPickChoiceCard: (uid) => this.applyInPlaceOutcome(stepPickInPlaceCard(uid, this.preCostPicker, this.session.state.pendingChoice, this.pendingPickedUids)),
         onCancelSelection: () => this.handleRightClickCancel(),
         tooltip: this.tooltip,
@@ -224,7 +211,7 @@ export class BattleApp {
     );
   }
 
-  private syncBackstage(state: BattleState, stepVisual?: PerformVisual, choiceMode?: BackstageChoiceMode): void {
+  private syncBackstage(state: BattleState, stepVisual?: PerformFrame, choiceMode?: BackstageChoiceMode): void {
     const activeChoice = choiceMode ?? (stepVisual ? undefined : buildInPlaceChoiceView(state, this.preCostPicker, this.pendingPickedUids).backstageChoice);
     renderBackstagePanel(this.root.querySelector('#backstage-panel')!, state, {
       evictionPreview: this.evictionPreview,
@@ -235,7 +222,7 @@ export class BattleApp {
     }, this.tooltip);
   }
 
-  private syncStageMembers(state: BattleState, stepVisual?: PerformVisual): void {
+  private syncStageMembers(state: BattleState, stepVisual?: PerformFrame): void {
     const active = stepVisual || this.preCostPicker ? null : this.getPreviewCard(state);
     renderStageMembers(this.root.querySelector('#stage-members')!, state, {
       targetingCard: active && getCardDisplayInfo(state, active).needsMemberTarget ? active : null,
@@ -290,10 +277,12 @@ export class BattleApp {
   }
 
   private commitPendingChoice(input: ResolveChoiceInput): void {
+    this.fx.captureBefore(this.root, this.session.state, null);
     const res = this.session.resolvePendingChoice(input);
-    if (!res.ok) { sound.play('invalid'); this.showToast(res.reason, true); }
+    if (!res.ok) { this.fx.clearSnapshot(); sound.play('invalid'); this.showToast(res.reason, true); }
     else sound.play('play_blue');
     this.renderAll();
+    if (res.ok) this.fx.playPostMutationFx(this.root, this.session.state, this.speed);
   }
 
   private handlePlayCardAttempt(cardUid: string, memberSlot?: number): void {
@@ -315,12 +304,20 @@ export class BattleApp {
   private commitPlayCard(cardUid: string, target: { memberSlot?: number; discardHandUid?: string; preCostDiscardUids?: string[] }): void {
     const card = this.session.state.hand.find((c) => c.uid === cardUid);
     const hadEvict = card ? previewCardBackstageEviction(this.session.state, card) : null;
+    this.fx.captureBefore(this.root, this.session.state, card ?? null, target.memberSlot);
     const res = this.session.playCard(cardUid, target, true);
-    if (!res.ok) { sound.play('invalid'); this.showToast(res.reason, true); return; }
+    if (!res.ok) {
+      this.fx.clearSnapshot();
+      sound.play('invalid');
+      this.showToast(res.reason, true);
+      if (res.reason.includes('星探')) this.fx.pulseEnemy(this.root);
+      return;
+    }
     if (hadEvict) sound.play('backstage_evict');
     else sound.play(card?.color === 'red' ? 'play_red' : card?.color === 'blue' ? 'play_blue' : 'play_yellow');
     this.evictionPreview = null; this.hoverCard = null; this.pendingPickedUids = [];
     this.renderAll();
+    this.fx.playPostMutationFx(this.root, this.session.state, this.speed);
   }
 
   private async runPerformSequence(): Promise<void> {
@@ -329,9 +326,11 @@ export class BattleApp {
     this.resetTransientSelection();
     this.openSkillMemberId = null;
     this.tooltip.hide();
+    this.fx.captureBefore(this.root, this.session.state, null);
     await playPerformAnimation(this.session, this.speed, (frame) => this.renderAll(frame));
     this.isAnimatingPerform = false;
     this.renderAll();
+    this.fx.playPostMutationFx(this.root, this.session.state, this.speed);
   }
 
   private renderOverlay(state: BattleState): void {

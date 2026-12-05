@@ -7,6 +7,7 @@ import { canTargetMemberSlot, CENTER_SLOT_INDEX } from '../game/enemy-traits';
 import { isDualCenterActive } from '../game/perform-members';
 import { getMemberCurrentScore } from '../game/scoring';
 import { getMemberThemeColor, renderMemberPortraitSvg } from './battle-art';
+import { evaluateMemberVisualState } from './four-dim-fx';
 import { buildMemberTooltipData } from './glossary';
 import { formatCompactNumber } from './num-format';
 import { escapeHtml, type TooltipController } from './tooltip';
@@ -78,11 +79,13 @@ export function renderStageMembers(
       const isLockedTarget = opts.lockedTargetSlot === m.slotIndex;
       const isPop = opts.activeStepMemberId === m.defId;
       const isSkillOpen = opts.openSkillMemberId === m.defId;
+      const memberFx = evaluateMemberVisualState(state, m);
       const skillInfo = getSkillDialogBody(m);
 
       const cardClasses = [
         'album-card',
         m.locked ? 'is-locked' : '',
+        memberFx.readyGlow ? 'has-member-ready' : '',
         targeting && canTarget ? 'is-valid-target' : '',
         blockedTarget ? 'is-blocked-target' : '',
         isLockedTarget ? 'is-drop-hover' : '',
@@ -125,14 +128,14 @@ export function renderStageMembers(
               <div class="ac-poster-name">${escapeHtml(m.name)}</div>
               <button
                 type="button"
-                class="skill-bubble-btn ${m.level === 0 ? 'is-spent' : ''}"
+                class="skill-bubble-btn ${m.level === 0 ? 'is-spent' : memberFx.readyGlow ? 'is-ready-passive' : ''}"
                 data-skill-id="${escapeHtml(m.defId)}"
-                title="查看角色技能"
+                title="${escapeHtml(memberFx.hint ? `查看角色技能（${memberFx.hint}）` : '查看角色技能')}"
               >💬<span class="skill-red-dot"></span></button>
             </div>
             <div class="ac-footer">
               <span class="ac-role">${getSlotBadge(m.slotIndex, doubleCenter)}</span>
-              <span class="ac-score ${formattedScore.length >= 4 ? 'is-compact' : ''}">${formattedScore}</span>
+              <span class="ac-score ${formattedScore.length >= 4 ? 'is-compact' : ''}" data-member-score="${escapeHtml(m.defId)}">${formattedScore}</span>
             </div>
           </div>
           <div class="arch-swap-bar">
