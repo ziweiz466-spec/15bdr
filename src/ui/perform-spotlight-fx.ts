@@ -224,7 +224,7 @@ export async function openBackstageSpotlight(
   const slotEl = root.querySelector<HTMLElement>(`#backstage-panel .pocket-slot[data-bs-uid="${CSS.escape(card.uid)}"]`);
   const slotCardEl = slotEl?.querySelector<HTMLElement>('.pocket-card') ?? slotEl;
   const center = computeSpotlightCenter(root);
-  const from = getElCenter(slotCardEl, { x: center.x - 240, y: center.y });
+  const from = getElCenter(slotCardEl, { x: center.x + 240, y: center.y });
   slotEl?.classList.add('is-spotlight-lifted');
 
   const cardHtml = renderUnifiedCardHtml(card, {

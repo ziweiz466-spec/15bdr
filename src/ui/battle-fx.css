@@ -299,9 +299,20 @@
   animation: enemy-trigger-shake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97);
   border-color: #ff335c !important;
 }
+.enemy-heavy-card.is-enemy-hit {
+  animation: enemy-finale-hit 0.46s cubic-bezier(0.22, 1, 0.36, 1);
+  border-color: var(--acid, #d9f926) !important;
+}
 @keyframes enemy-trigger-shake {
   0%, 100% { transform: translateX(0); }
   20% { transform: translateX(-5px) rotate(-1deg); box-shadow: 0 0 0 4px rgba(255, 51, 92, 0.8); }
   45% { transform: translateX(5px) rotate(1deg); }
   70% { transform: translateX(-3px); }
+}
+@keyframes enemy-finale-hit {
+  0% { transform: translateX(0) scale(1); filter: brightness(1); }
+  18% { transform: translateX(-8px) rotate(-1.6deg) scale(0.97); filter: brightness(1.45); box-shadow: 0 0 0 4px var(--acid, #d9f926), 0 0 26px rgba(217, 249, 38, 0.82); }
+  48% { transform: translateX(5px) rotate(1deg) scale(1.01); filter: brightness(1.12); }
+  75% { transform: translateX(-3px) rotate(-0.5deg); }
+  100% { transform: translateX(0) scale(1); filter: brightness(1); }
 }

@@ -84,6 +84,7 @@ export function renderBackstagePanel(
   const insertHint = opts.choiceMode?.insertHint;
   const candidateUids = opts.choiceMode?.candidateUids;
   const pickedUids = opts.choiceMode?.pickedUids;
+  container.classList.toggle('is-choice-focus', Boolean(opts.choiceMode));
 
   const slots: string[] = [];
   for (let row = 0; row < cap; row += 1) {
@@ -158,7 +159,7 @@ export function renderBackstagePanel(
       eviction: card.uid === evictedUid ? opts.evictionPreview : null,
     });
     el.addEventListener('pointerenter', (e) =>
-      tooltip.show(payload, e.clientX, e.clientY, { anchorEl: el, preferSide: 'right', padAnchorX: 12 }),
+      tooltip.show(payload, e.clientX, e.clientY, { anchorEl: el, preferSide: 'left', padAnchorX: 12 }),
     );
     el.addEventListener('pointerleave', () => tooltip.hide());
     if (uid && candidateUids?.has(uid)) {

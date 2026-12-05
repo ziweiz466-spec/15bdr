@@ -1,72 +1,36 @@
 /* P2-3a 遇敌进度条、悬挂算分板、独立敌方框、右下 LIVE/牌堆、分步横幅与设置弹窗 */
 
-/* ===== 4. 顶部遇敌行：透底拉长进度条 + 悬挂算分板 + 靠右敌方框 ===== */
-.top-encounter-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(220px, 18vw, 254px);
-  align-items: start;
-  gap: 10px;
-  flex: 0 0 auto;
-}
-
+/* ===== 4. 中列顶部：透底拉长进度条 + 蓝×红双盒计分板 ===== */
 .meter-and-formula {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
-  padding-top: 2px;
+  width: 100%; max-width: 760px; flex: 0 0 auto; min-width: 0; padding-top: 2px;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
 }
-
 .zzz-meter-wrap { width: 100%; display: flex; flex-direction: column; gap: 5px; }
 .zzz-meter-head { display: flex; align-items: center; justify-content: space-between; padding-right: 4px; }
-
 .beat-pill {
-  background: var(--ink);
-  color: var(--acid);
-  font-size: 11px;
-  font-weight: 900;
-  padding: 2px 11px;
-  border-radius: 999px;
-  letter-spacing: 0.06em;
-  font-variant-numeric: tabular-nums;
+  background: var(--ink); color: var(--acid); font-size: 11px; font-weight: 900;
+  padding: 2px 11px; border-radius: 999px; letter-spacing: 0.06em; font-variant-numeric: tabular-nums;
 }
-
 .pts-badge {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-  background: var(--ink);
-  color: var(--b-yellow);
-  padding: 2px 14px;
-  border-radius: 8px;
-  transform: skewX(-10deg);
-  font-family: var(--num-font);
-  font-variant-numeric: tabular-nums;
-  box-shadow: 3px 3px 0 rgba(20, 22, 30, 0.16);
+  display: inline-flex; align-items: baseline; gap: 6px; padding: 2px 14px; border-radius: 8px;
+  background: var(--ink); color: var(--b-yellow); transform: skewX(-10deg);
+  font-family: var(--num-font); font-variant-numeric: tabular-nums; box-shadow: 3px 3px 0 rgba(20, 22, 30, 0.16);
 }
 .pts-badge > * { transform: skewX(10deg); }
 .pts-badge small { font-size: 10px; font-weight: 900; color: var(--acid); }
 .pts-badge strong { font-size: 19px; font-weight: 900; }
-
 .zzz-bar-bezel {
-  height: 21px;
-  background: #14161e;
-  border: 3px solid #14161e;
-  border-radius: 999px;
-  position: relative;
-  overflow: hidden;
-  box-shadow: 0 4px 12px rgba(20, 22, 30, 0.16);
+  height: 21px; background: #14161e; border: 3px solid #14161e; border-radius: 999px;
+  position: relative; overflow: hidden; box-shadow: 0 4px 12px rgba(20, 22, 30, 0.16);
 }
 .zzz-bar-preview {
-  position: absolute; inset: 0 auto 0 0; width: 0%;
-  background: rgba(255, 255, 255, 0.9);
-  border-radius: 999px; transition: width 0.35s cubic-bezier(.22, 1, .36, 1); z-index: 1;
+  position: absolute; inset: 0 auto 0 0; width: 0%; z-index: 1;
+  background: rgba(255, 255, 255, 0.9); border-radius: 999px; transition: width 0.35s cubic-bezier(.22, 1, .36, 1);
 }
 .zzz-bar-fill {
-  position: absolute; inset: 0 auto 0 0; width: 0%;
+  position: absolute; inset: 0 auto 0 0; width: 0%; z-index: 2;
   background: linear-gradient(90deg, #16cf7b 0%, #b8f200 60%, #ffdf2b 100%);
-  border-radius: 999px; transition: width 0.45s cubic-bezier(.22, 1, .36, 1); z-index: 2;
+  border-radius: 999px; transition: width 0.45s cubic-bezier(.22, 1, .36, 1);
 }
 .zzz-bar-ticks {
   position: absolute; inset: 0; z-index: 3; pointer-events: none;
@@ -192,46 +156,91 @@
   border-radius: 999px; padding: 2px 12px; box-shadow: 2px 2px 0 rgba(20,22,30,0.18);
 }
 
-/* 独立靠右敌方信息框 */
+/* ===== 5. 左列：重型敌人卡（占 ~58% 高度） + 左下卡背叠层抽牌堆 ===== */
 .enemy-heavy-card {
   position: relative; background: var(--panel-dark); color: #fff;
-  border: 2.5px solid #000; border-radius: 13px; padding: 8px 11px;
-  box-shadow: 0 10px 22px rgba(20, 22, 30, 0.18);
-  display: flex; flex-direction: column; gap: 6px; cursor: help;
+  border: 3px solid #000; border-radius: 14px; padding: 10px 11px;
+  box-shadow: 5px 5px 0 #14161e, 0 12px 24px rgba(20, 22, 30, 0.22);
+  flex: 0 1 58%; min-height: clamp(228px, 36vh, 360px);
+  display: flex; flex-direction: column; gap: 8px; cursor: help;
 }
 .eh-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-.eh-name { font-size: 13.5px; font-weight: 900; }
+.eh-name { font-size: 14.5px; font-weight: 900; line-height: 1.2; }
 .eh-tier {
-  font-size: 9.5px; font-weight: 900; padding: 1px 7px; border-radius: 999px;
-  background: var(--b-blue); color: #fff; border: 1px solid #000;
+  font-size: 9.5px; font-weight: 900; padding: 2px 7px; border-radius: 999px;
+  background: var(--b-blue); color: #fff; border: 1.5px solid #000; flex-shrink: 0;
 }
 .eh-tier.tier-elite { background: var(--b-yellow); color: var(--ink); }
 .eh-tier.tier-boss { background: var(--b-red); color: #fff; }
-.eh-trait { font-size: 11px; font-weight: 800; color: var(--acid); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .eh-portrait-box {
-  height: 74px; border-radius: 8px; border: 2px solid #000;
-  background: radial-gradient(circle at 50% 45%, #343c52, #1b1f2b);
+  flex: 1; min-height: clamp(90px, 14vh, 170px); border-radius: 9px; border: 2px solid #000;
+  background: radial-gradient(circle at 50% 42%, #3a435d 0%, #1b1f2b 78%);
   display: flex; align-items: center; justify-content: center; overflow: hidden;
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.45);
 }
+.eh-portrait-box svg { width: 82%; height: 82%; max-width: 146px; max-height: 112px; }
+.eh-trait-box {
+  background: rgba(255, 255, 255, 0.06); border: 1.5px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px; padding: 6px 8px; display: flex; flex-direction: column; gap: 3px;
+}
+.eh-trait { font-size: 11.5px; font-weight: 900; color: var(--acid); line-height: 1.25; }
+.eh-trait-desc {
+  margin: 0; font-size: 11px; font-weight: 700; color: #dbe2f0; line-height: 1.35;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.eh-target-foot {
+  display: flex; align-items: center; justify-content: space-between;
+  padding-top: 6px; border-top: 1.5px dashed rgba(255, 255, 255, 0.18);
+  font-family: var(--num-font); font-variant-numeric: tabular-nums;
+}
+.eh-target-foot span { font-size: 10px; font-weight: 900; letter-spacing: 0.08em; color: #94a3b8; }
+.eh-target-foot strong { font-size: 17px; font-weight: 900; color: var(--b-yellow); line-height: 1; }
 .enemy-heavy-card .ep-tip {
-  display: none; position: absolute; top: 0; right: calc(100% + 10px); width: 256px; z-index: 95;
+  display: none; position: absolute; top: 0; left: calc(100% + 12px); width: 256px; z-index: 95;
   background: var(--panel-dark); color: #fff; border: 2px solid var(--acid);
   border-radius: 10px; padding: 9px 11px; font-size: 11.5px; line-height: 1.45;
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.36); pointer-events: none;
 }
 .enemy-heavy-card:hover .ep-tip { display: block; }
 
-/* ===== 5. 下半部中央舞台 + 右下 LIVE & 牌堆 ===== */
-.lower-stage-row {
-  flex: 1; min-height: 0;
-  display: grid; grid-template-columns: minmax(0, 1fr) clamp(192px, 15.5vw, 232px);
-  gap: clamp(10px, 1.2vw, 18px); align-items: stretch;
+.left-pile-anchor { width: 100%; display: flex; align-items: flex-end; justify-content: flex-start; padding-bottom: 2px; }
+.draw-deck-btn {
+  position: relative; width: 100%; height: clamp(86px, 12vh, 108px);
+  background: transparent; border: none; padding: 0; cursor: pointer;
+  display: flex; align-items: center; gap: 12px; text-align: left;
+  transition: transform 0.14s ease;
 }
-.center-stage-col {
-  position: relative;
-  display: flex; flex-direction: column; justify-content: space-between; align-items: center;
-  min-width: 0; min-height: 0;
+.draw-deck-btn:hover { transform: translateY(-3px); }
+.draw-deck-back-layer {
+  position: absolute; left: 7px; top: 6px; width: 64px; height: calc(100% - 8px);
+  border-radius: 9px; background: #262b3a; border: 2.5px solid #000; transform: rotate(4deg);
 }
+.draw-deck-card {
+  position: relative; z-index: 2; width: 64px; height: calc(100% - 8px); flex-shrink: 0;
+  border-radius: 9px; border: 2.5px solid #000; background: #14161e; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 3px 3px 0 #14161e; transform: rotate(-2deg);
+}
+.draw-deck-stripe {
+  position: absolute; inset: -30%;
+  background: repeating-linear-gradient(-45deg, rgba(217, 249, 38, 0.22) 0 6px, transparent 6px 12px, rgba(255, 255, 255, 0.12) 12px 15px, transparent 15px 24px);
+}
+.draw-deck-logo {
+  position: relative; z-index: 1; padding: 2px 4px; border-radius: 4px;
+  background: #14161e; border: 1.5px solid var(--acid); color: var(--acid);
+  font-size: 8.5px; font-weight: 900; letter-spacing: 0.04em; white-space: nowrap;
+}
+.draw-deck-meta {
+  flex: 1; background: #ece2c6; color: var(--ink); border: 2.5px solid #000; border-radius: 10px;
+  padding: 8px 12px; box-shadow: 4px 4px 0 rgba(20, 22, 30, 0.26);
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  transition: background 0.14s ease;
+}
+.draw-deck-btn:hover .draw-deck-meta { background: var(--acid); }
+.draw-deck-label { font-size: 10.5px; font-weight: 900; letter-spacing: 0.08em; }
+.draw-deck-count { font-family: var(--num-font); font-size: 26px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+
+/* ===== 6. 分步横幅 + 右下 LIVE & 牌堆 ===== */
 
 .step-action-banner {
   position: absolute; bottom: clamp(206px, 25.8vh, 238px); left: 50%; transform: translateX(-50%);
@@ -257,29 +266,30 @@
 .step-banner-btn.cancel:hover:not(:disabled) { background: #e11d48; }
 
 .right-lower-col {
-  display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-end;
-  gap: 32px; padding-left: 12px;
+  width: 100%; flex: 0 0 auto;
+  display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch;
+  gap: 10px;
 }
 .btn-live {
-  width: 100%; height: 90px; border: 3px solid #000; border-radius: 16px;
+  width: 100%; height: clamp(64px, 9vh, 84px); border: 3px solid #000; border-radius: 14px;
   background: var(--acid); color: var(--ink);
-  font-size: 26px; font-weight: 900; letter-spacing: 0.05em;
-  box-shadow: 6px 6px 0 var(--ink); transform: skewX(-6deg); cursor: pointer;
+  font-size: clamp(22px, 1.9vw, 26px); font-weight: 900; letter-spacing: 0.05em;
+  box-shadow: 5px 5px 0 var(--ink); transform: skewX(-6deg); cursor: pointer;
   transition: transform 0.12s, background 0.12s;
 }
 .btn-live:hover:not(:disabled) { transform: skewX(-6deg) translate(-2px, -3px); background: var(--b-yellow); }
 .btn-live:active:not(:disabled) { transform: skewX(-6deg) translate(2px, 2px); box-shadow: 2px 2px 0 var(--ink); }
 .btn-live:disabled { opacity: 0.45; cursor: not-allowed; }
 
-.pile-row-right { display: flex; justify-content: flex-end; gap: 10px; }
+.pile-row-right { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
 .tape-pile {
-  background: #ece2c6; color: var(--ink); border: 2.5px solid #000;
-  padding: 7px 14px; min-width: 86px; transform: rotate(-2deg); cursor: pointer; text-align: center;
-  box-shadow: 4px 4px 0 rgba(20, 22, 30, 0.25); transition: transform 0.14s, background 0.14s;
+  background: #ece2c6; color: var(--ink); border: 2.5px solid #000; border-radius: 7px;
+  padding: 6px 8px; min-width: 0; transform: rotate(-1.5deg); cursor: pointer; text-align: center;
+  box-shadow: 3px 3px 0 rgba(20, 22, 30, 0.25); transition: transform 0.14s, background 0.14s;
 }
 .tape-pile:hover { transform: rotate(0deg) translateY(-3px); background: var(--acid); }
-.tape-pile span { display: block; font-size: 10.5px; font-weight: 900; letter-spacing: 0.05em; }
-.tape-pile b { display: block; font-size: 20px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.tape-pile span { display: block; font-size: 9.5px; font-weight: 900; letter-spacing: 0.04em; }
+.tape-pile b { display: block; font-size: 19px; font-weight: 900; font-variant-numeric: tabular-nums; }
 
 .settings-modal {
   width: min(390px, 100%); background: #fff; color: var(--ink);
@@ -297,15 +307,5 @@
   max-width: 190px; padding: 4px 8px; border: 2px solid #000; border-radius: 7px;
   background: #fff; color: var(--ink); font-size: 12px; font-weight: 700;
 }
-.in-place-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  background: rgba(10, 13, 20, 0.62);
-  backdrop-filter: blur(1.5px);
-}
-
-.battle-aim-svg {
-  position: fixed; inset: 0; width: 100vw; height: 100vh;
-  pointer-events: none; z-index: 8900;
-}
+.in-place-backdrop { position: fixed; inset: 0; z-index: 50; background: rgba(10, 13, 20, 0.62); backdrop-filter: blur(1.5px); }
+.battle-aim-svg { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 8900; }

@@ -47,23 +47,19 @@ export function buildBattleShellHtml(): string {
         <div class="in-place-backdrop hidden" id="in-place-backdrop" data-testid="in-place-backdrop"></div>
         <div class="battle-workspace">
           <aside class="battle-left-col">
-            <div class="cassette-rack" id="backstage-panel"></div>
-            <div id="draw-pile-slot"></div>
+            <div class="enemy-heavy-card" id="enemy-panel"></div>
+            <div class="left-pile-anchor" id="draw-pile-slot"></div>
           </aside>
-          <div class="main-right-area">
-            <div class="top-encounter-row">
-              <div class="meter-and-formula" id="score-banner"></div>
-              <div class="enemy-heavy-card" id="enemy-panel"></div>
-            </div>
-            <div class="lower-stage-row">
-              <main class="center-stage-col">
-                <section class="members-arch" id="stage-members"></section>
-                <div class="step-action-banner hidden" id="step-action-banner"></div>
-                <section class="hand-zone" id="hand-panel"></section>
-              </main>
-              <aside class="right-lower-col" id="action-bar"></aside>
-            </div>
-          </div>
+          <main class="battle-center-col center-stage-col">
+            <div class="meter-and-formula" id="score-banner"></div>
+            <section class="members-arch" id="stage-members"></section>
+            <div class="step-action-banner hidden" id="step-action-banner"></div>
+            <section class="hand-zone" id="hand-panel"></section>
+          </main>
+          <aside class="battle-right-col">
+            <div class="cassette-rack" id="backstage-panel"></div>
+            <div class="right-lower-col" id="action-bar"></div>
+          </aside>
         </div>
       </div>
       <svg class="battle-aim-svg" id="battle-aim-svg" aria-hidden="true"></svg>
@@ -149,8 +145,15 @@ export function renderScoreAndEnemy(
       <span class="eh-name">${escapeHtml(state.enemy.name)}</span>
       <span class="eh-tier tier-${state.enemy.tier}">${tierLabel}</span>
     </div>
-    <div class="eh-trait">⚡ ${escapeHtml(state.enemy.traitTitle || state.enemy.traitText)}${enemyFx.badge ? `<span class="eh-trait-badge">${escapeHtml(enemyFx.badge)}</span>` : ''}</div>
     <div class="eh-portrait-box">${renderEnemyEmblemSvg(state.enemy.tier)}</div>
+    <div class="eh-trait-box">
+      <div class="eh-trait">⚡ ${escapeHtml(state.enemy.traitTitle || '敌方特质')}${enemyFx.badge ? `<span class="eh-trait-badge">${escapeHtml(enemyFx.badge)}</span>` : ''}</div>
+      <p class="eh-trait-desc">${escapeHtml(state.enemy.traitText)}</p>
+    </div>
+    <div class="eh-target-foot">
+      <span>TARGET</span>
+      <strong>${formatCompactNumber(state.targetScore)}</strong>
+    </div>
     <div class="ep-tip">
       <b>${escapeHtml(state.enemy.traitTitle || '敌人特质')}</b><br/>
       ${escapeHtml(state.enemy.traitText)}
@@ -168,7 +171,19 @@ export function renderActionPiles(
   onPerform: () => void,
 ): void {
   const canPerform = state.phase === 'setup' && !state.pendingChoice && !isBlocked;
-  drawSlot.innerHTML = `<button type="button" class="tape-pile" data-pile="draw"><span>DRAW</span><b>${state.drawPile.length}</b></button>`;
+  drawSlot.innerHTML = `
+    <button type="button" class="draw-deck-btn" data-pile="draw" aria-label="抽牌堆 ${state.drawPile.length} 张">
+      <span class="draw-deck-back-layer" aria-hidden="true"></span>
+      <span class="draw-deck-card" aria-hidden="true">
+        <span class="draw-deck-stripe"></span>
+        <span class="draw-deck-logo">15G // LIVE</span>
+      </span>
+      <span class="draw-deck-meta">
+        <span class="draw-deck-label">DRAW</span>
+        <b class="draw-deck-count">${state.drawPile.length}</b>
+      </span>
+    </button>
+  `;
   actionCol.innerHTML = `
     <button type="button" class="btn-live" id="perform-btn" ${canPerform ? '' : 'disabled'}>▶ LIVE!</button>
     <div class="pile-row-right">

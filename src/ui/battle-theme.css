@@ -221,14 +221,14 @@
   border-radius: 7px;
 }
 
-/* ===== 3. 主工作区：独立左列挂袋后台 + 中右舞台区 ===== */
+/* ===== 3. 主工作区：「左敌右后台」三栏重量平衡布局 ===== */
 .battle-workspace {
   flex: 1;
   min-height: 0;
   min-width: 0;
   display: grid;
-  grid-template-columns: clamp(208px, 16.5vw, 240px) minmax(0, 1fr);
-  gap: clamp(14px, 1.5vw, 24px);
+  grid-template-columns: clamp(210px, 16.5vw, 244px) minmax(0, 1fr) clamp(208px, 16vw, 238px);
+  gap: clamp(10px, 1.25vw, 20px);
 }
 
 .battle-left-col {
@@ -237,18 +237,33 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
   padding: 2px 12px 2px 0;
   border-right: 1.5px dashed rgba(20, 22, 30, 0.14);
   min-width: 0;
   min-height: 0;
 }
 
-.main-right-area {
+.battle-center-col {
   position: relative;
   /* 不设 z-index，避免创建低层级堆叠上下文导致 #in-place-backdrop(z:50) 遮挡手牌区(z:60)与确认横幅(z:82) */
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  min-width: 0;
+  min-height: 0;
+}
+
+.battle-right-col {
+  position: relative;
+  /* 不设 z-index，让后台挂袋在原地选牌态(.is-choice-focus)可浮于 #in-place-backdrop(z:50) 之上 */
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 2px 0 2px 12px;
+  border-left: 1.5px dashed rgba(20, 22, 30, 0.14);
   min-width: 0;
   min-height: 0;
 }

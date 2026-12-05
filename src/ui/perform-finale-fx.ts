@@ -102,6 +102,33 @@ export function spawnFinalSurgeBeam(root: HTMLElement, durationMs: number, final
     ],
     { duration: Math.max(80, durationMs), easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' },
   );
+  const enemyEl = root.querySelector<HTMLElement>('#enemy-panel');
+  if (enemyEl) {
+    const er = enemyEl.getBoundingClientRect();
+    const ex = er.left + er.width * 0.52;
+    const ey = er.top + er.height * 0.46;
+    const eDist = Math.hypot(ex - sx, ey - sy);
+    const eAngle = (Math.atan2(ey - sy, ex - sx) * 180) / Math.PI;
+    const sideBeam = document.createElement('div');
+    sideBeam.className = `fx-mega-beam tier-${finalTier}`;
+    sideBeam.style.left = `${sx}px`;
+    sideBeam.style.top = `${sy}px`;
+    sideBeam.style.width = `${Math.max(48, eDist)}px`;
+    getOrCreatePerformFxLayer().appendChild(sideBeam);
+    const sAnim = sideBeam.animate(
+      [
+        { transform: `translateY(-50%) rotate(${eAngle}deg) scaleX(0.08) scaleY(0.35)`, opacity: 0.9 },
+        { transform: `translateY(-50%) rotate(${eAngle}deg) scaleX(1.02) scaleY(1.05)`, opacity: 0.95, offset: 0.62 },
+        { transform: `translateY(-50%) rotate(${eAngle}deg) scaleX(1.04) scaleY(0.15)`, opacity: 0 },
+      ],
+      { duration: Math.max(80, durationMs), easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' },
+    );
+    sAnim.onfinish = () => {
+      sideBeam.remove();
+      retriggerPerformClass(enemyEl, 'is-enemy-hit');
+    };
+    sAnim.oncancel = () => sideBeam.remove();
+  }
   anim.onfinish = () => beam.remove();
   anim.oncancel = () => beam.remove();
 }

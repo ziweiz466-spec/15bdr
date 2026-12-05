@@ -1,17 +1,22 @@
 /* 黑塑卡夹挂袋后台（P2-3a：栈顶突出 + 侧耳标 + 无废话图例） */
 
 .cassette-rack {
-  margin: auto 0;
+  margin: 0;
   width: 100%;
   background: linear-gradient(180deg, #222632 0%, #141720 100%);
   border: 2.5px solid #000;
   border-radius: 12px;
-  padding: 10px 10px 12px;
+  padding: 9px 10px 10px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
   box-shadow: 0 12px 26px rgba(20, 22, 30, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.14);
   position: relative;
+  z-index: 12;
+}
+.cassette-rack.is-choice-focus {
+  z-index: 60;
+  box-shadow: 0 0 0 3px var(--acid, #d9f926), 0 14px 30px rgba(0, 0, 0, 0.42);
 }
 
 .cassette-rack::before {
@@ -64,7 +69,7 @@
 
 .pocket-slot {
   position: relative;
-  height: clamp(38px, 5.4vh, 46px);
+  height: clamp(33px, 4.6vh, 43px);
   margin-top: -4px;
 }
 
@@ -213,7 +218,7 @@
 
 .pocket-ear {
   position: relative;
-  right: -8px;
+  right: -3px;
   font-size: 9px;
   font-weight: 900;
   padding: 2px 6px;
