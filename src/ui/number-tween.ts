@@ -19,9 +19,9 @@ export interface TweenTargets {
 }
 
 export function getFxDuration(speed: SpeedMode, baseMs: number): number {
-  if (speed >= 5) return Math.max(55, Math.round(baseMs * 0.28));
-  if (speed === 2) return Math.round(baseMs * 0.62);
-  return baseMs;
+  if (speed >= 5) return Math.max(60, Math.round(baseMs * 0.32));
+  if (speed === 2) return baseMs;
+  return Math.round(baseMs * 1.75);
 }
 
 export function extractMemberScoreMap(state: BattleState): Map<string, number> {

@@ -37,7 +37,7 @@ export async function playPerformAnimation(
 ): Promise<PerformResult> {
   const preState: BattleState = structuredClone(session.state);
   const result = session.perform();
-  const scale = speed === 1 ? 1 : speed === 2 ? 0.5 : 0.16;
+  const scale = speed === 1 ? 1.85 : speed === 2 ? 0.95 : 0.28;
 
   let accScore = 0;
   let accBase = preState.teamBaseMult;
@@ -59,7 +59,7 @@ export async function playPerformAnimation(
         livePreviewTotalScore: result.newTotalScore,
         drainToBar: true,
       });
-      await new Promise((r) => window.setTimeout(r, Math.round(360 * scale)));
+      await new Promise((r) => window.setTimeout(r, Math.round(380 * scale)));
       // 2. 绿条暴涨追平 + 闪白 + 窗口重震
       sound.playScoreSurge(true);
       onFrame({
@@ -73,7 +73,7 @@ export async function playPerformAnimation(
         livePreviewTotalScore: result.newTotalScore,
         landOnBar: true,
       });
-      await new Promise((r) => window.setTimeout(r, Math.round(620 * scale)));
+      await new Promise((r) => window.setTimeout(r, Math.round(580 * scale)));
       continue;
     }
 
@@ -88,7 +88,7 @@ export async function playPerformAnimation(
     const isMult = Boolean(step.deltaBaseMult || step.indepMult);
     const orbAmount = isMult ? (step.indepMult ?? step.deltaBaseMult ?? 1) : Math.max(0, step.deltaScore ?? 0);
     const orbs = orbAmount > 0 ? calcOrbCount(orbAmount, isMult) : 0;
-    const stepMs = Math.min(720, 220 + orbs * 26) * scale;
+    const stepMs = Math.min(730, 240 + orbs * 28) * scale;
 
     sound.playPerformStep(i, isMult, false);
     onFrame({
