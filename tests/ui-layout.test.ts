@@ -1,4 +1,14 @@
 import { describe, expect, it } from 'vitest';
+import { createInitialBattleState } from '../src/game/battle-play';
+import { MultiStreamRng } from '../src/core/rng';
+import { PHASE1_ENEMIES, PHASE1_MEMBERS, CARD_BY_ID } from '../src/content/catalog';
+import { createCardInstance } from '../src/game/battle-interactive';
+import {
+  buildInPlaceChoiceView,
+  detectPreCommitPicker,
+  stepConfirmInPlace,
+  stepPickInPlaceCard,
+} from '../src/ui/in-place-choice';
 import {
   computeHandFanLayout,
   computeTooltipPosition,
@@ -103,5 +113,44 @@ describe('P2-5d Tooltip 定位避让算法', () => {
     expect(pos.side).toBe('right');
     expect(pos.left).toBeGreaterThanOrEqual(pocketSlot.right);
     expect(rectIntersectionArea(tipRect, pocketSlot)).toBe(0);
+  });
+});
+
+describe('原地选牌弃置流程回归（单张/多张前置弃牌与抽牌后弃置）', () => {
+  it('单张弃置前置代价与抽牌后弃置均可正常点选并触发提交', () => {
+    const state = createInitialBattleState({
+      enemy: PHASE1_ENEMIES[0]!,
+      members: PHASE1_MEMBERS,
+      deck: [],
+      rng: new MultiStreamRng('in-place-discard-test'),
+    });
+    const strike = createCardInstance(CARD_BY_ID.get('starter_full_strike')!);
+    const other = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
+    state.hand = [strike, other];
+
+    const picker = detectPreCommitPicker(state, strike, 2);
+    expect(picker).not.toBeNull();
+    const view = buildInPlaceChoiceView(state, picker, []);
+    expect(view.showBackdrop).toBe(true);
+    expect(view.handChoice?.candidateUids.has(other.uid)).toBe(true);
+
+    const outcome = stepPickInPlaceCard(other.uid, picker, undefined, []);
+    expect(outcome).toEqual({
+      action: 'commit_play',
+      cardUid: strike.uid,
+      target: { memberSlot: 2, preCostDiscardUids: [other.uid] },
+    });
+
+    // 抽牌后弃置（discard_hand）多选点选与确认
+    state.pendingChoice = { kind: 'discard_hand', card: strike, count: 1 };
+    const picked: string[] = [];
+    const toggle = stepPickInPlaceCard(other.uid, null, state.pendingChoice, picked);
+    expect(toggle.action).toBe('toggle');
+    expect(picked).toEqual([other.uid]);
+    const confirm = stepConfirmInPlace(null, state.pendingChoice, picked);
+    expect(confirm).toEqual({
+      action: 'resolve_pending',
+      input: { kind: 'discard_hand', discardHandUids: [other.uid] },
+    });
   });
 });

@@ -246,7 +246,7 @@
 
 .main-right-area {
   position: relative;
-  z-index: 10;
+  /* 不设 z-index，避免创建低层级堆叠上下文导致 #in-place-backdrop(z:50) 遮挡手牌区(z:60)与确认横幅(z:82) */
   display: flex;
   flex-direction: column;
   min-width: 0;
