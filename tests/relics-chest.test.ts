@@ -98,18 +98,18 @@ describe('V4.5 9色枚举、新版10件第一幕遗物钩子与赞助宝箱', ()
       handSize: 5,
     });
 
-    // 1. 节能节拍器：第 1 回合 5 + 2 = 7 张手牌
-    expect(session.state.hand).toHaveLength(7);
+    // 1. 节能节拍器(+2) + 备用拨片(+1)：第 1 回合 5 + 3 = 8 张手牌
+    expect(session.state.hand).toHaveLength(8);
     // 2. 备用拨片：开局生成 1 张「空白筹备」投入后台（带离场销毁）
     expect(session.state.backstage).toHaveLength(1);
     expect(session.state.backstage[0]?.defId).toBe('token_blank_prep');
 
-    // 3. 首次支付弃牌代价（全力一击）：触发二手调音器抽 1 张（手牌 -2 + 1 = 6）
+    // 3. 首次支付弃牌代价（全力一击）：触发二手调音器抽 1 张（手牌 -2 + 1 = 3）
     const strike = createCardInstance(CARD_BY_ID.get('starter_full_strike')!);
     const light = createCardInstance(CARD_BY_ID.get('starter_backstage_light')!);
-    const fullMic = createCardInstance(CARD_BY_ID.get('yellow_full_mic')!);
+    const light2 = createCardInstance(CARD_BY_ID.get('starter_backstage_light')!);
     const fodder = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
-    session.state.hand = [strike, light, fullMic, fodder];
+    session.state.hand = [strike, light, light2, fodder];
     session.state.drawPile = [
       createCardInstance(CARD_BY_ID.get('starter_full_play')!),
       createCardInstance(CARD_BY_ID.get('starter_full_play')!),
@@ -125,10 +125,10 @@ describe('V4.5 9色枚举、新版10件第一幕遗物钩子与赞助宝箱', ()
     expect(session.state.backstage[0]?.defId).toBe('status_momentum');
     expect(session.state.backstage[1]?.defId).toBe('starter_backstage_light');
 
-    // 5. 再打第 2 张黄牌（全开麦）：解放栈顶「气势」(绿状态) -> 触发神秘假面残片（抽 1 + 全队倍率 +0.3），且荧光棒本回合不再重复触发
-    const handBeforeMic = session.state.hand.length;
-    expect(session.playCard(fullMic.uid).ok).toBe(true);
-    expect(session.state.hand).toHaveLength(handBeforeMic); // -fullMic + 1 draw from mask shard
+    // 5. 再打第 2 张需要解放后台的黄牌（后台打光）：解放栈顶「气势」(绿状态) -> 触发神秘假面残片（抽 1 + 全队倍率 +0.3），且荧光棒本回合不再重复触发
+    const handBeforeLight2 = session.state.hand.length;
+    expect(session.playCard(light2.uid).ok).toBe(true);
+    expect(session.state.hand).toHaveLength(handBeforeLight2); // -light2 + 1 draw from mask shard
     expect(session.state.teamBaseMult).toBeCloseTo(1.3, 4);
     expect(session.state.backstage.some((c) => c.defId === 'status_momentum')).toBe(false);
   });
@@ -162,29 +162,23 @@ describe('V4.5 9色枚举、新版10件第一幕遗物钩子与赞助宝箱', ()
     expect(session.state.backstage).toHaveLength(7);
     expect(session.state.discardPile.some((c) => c.uid === bottomCard.uid)).toBe(true);
 
-    // 3. 超频功放：每回合首次低于 ×2 的角色乘算改为 ×2（不降低 ×3，不白费在 ×2/×3 上）；第二次恢复原倍率
-    const scream = createCardInstance(CARD_BY_ID.get('red_overdrive_scream')!);
-    const d1 = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
-    const d2 = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
+    // 3. 超频功放（D-024）：每回合首次使角色能力值乘算时，该乘算倍率额外 +0.4；第二次恢复原倍率
     const hb1 = createCardInstance(CARD_BY_ID.get('red_headbang')!);
     const hb2 = createCardInstance(CARD_BY_ID.get('red_headbang')!);
-    session.state.hand = [scream, d1, d2, hb1, hb2];
-
-    // 先打王炸破音 (×3)：slot 0 base 4 -> ×3 = 12（不应降为 ×2，也不消耗超频功放次数）
-    expect(session.playCard(scream.uid, { memberSlot: 0, preCostDiscardUids: [d1.uid, d2.uid] }).ok).toBe(true);
-    expect(getMemberCurrentScore(session.state.members[0]!)).toBe(12);
-    expect(session.state.turnCounters.overclockAmpUsedThisTurn).toBe(false);
+    session.state.hand = [hb1, hb2];
 
     const preview1 = getCardDisplayInfo(session.state, hb1);
-    expect(preview1.dynamicText).toContain('×2');
-    expect(preview1.dynamicTokens.some((t) => t.text === '×2' && t.tone === 'buff')).toBe(true);
+    expect(preview1.dynamicText).toContain('×1.9');
+    expect(preview1.dynamicTokens.some((t) => t.text === '×1.9' && t.tone === 'buff')).toBe(true);
 
-    // slot 4 要乐奈 base 12 -> 首次乘算 ×1.5 改 ×2 = 24；第二次正常 ×1.5 = 36
+    // slot 4 要乐奈 base 12 -> 首次乘算 ×1.5 + 0.4 = ×1.9 => floor(12*1.9) = 22；第二次正常 ×1.5 => floor(22*1.5) = 33
     expect(session.playCard(hb1.uid, { memberSlot: 4 }).ok).toBe(true);
-    expect(getMemberCurrentScore(session.state.members[4]!)).toBe(24);
+    expect(getMemberCurrentScore(session.state.members[4]!)).toBe(22);
+    expect(session.state.turnCounters.overclockAmpUsedThisTurn).toBe(true);
+    expect(session.state.exhaustPile.some((c) => c.uid === hb1.uid)).toBe(true);
     expect(getCardDisplayInfo(session.state, hb2).dynamicText).toContain('×1.5');
     expect(session.playCard(hb2.uid, { memberSlot: 4 }).ok).toBe(true);
-    expect(getMemberCurrentScore(session.state.members[4]!)).toBe(36);
+    expect(getMemberCurrentScore(session.state.members[4]!)).toBe(33);
   });
 
   it('applies 门票存根 (+10 gold/remaining turn) and elite/boss relic drops in battle reward', () => {
@@ -193,14 +187,14 @@ describe('V4.5 9色枚举、新版10件第一幕遗物钩子与赞助宝箱', ()
     run.addRelic('relic_ticket_stub');
     run.transitionTo('map');
 
-    // 精英战 4/6 回合胜利 -> 剩 2 回合，门票存根每回合额外 +10 = +20 金币（总 25/回合）
+    // 精英战 4/6 回合胜利 -> 剩 2 回合，门票存根：战后 +15 且每剩余 1 回合额外 +8 = +31 金币
     const rewardPreview = generateBattleReward(
       run.state,
       { nodeKind: 'elite', enemyId: 'enemy_strict_scout', turnsUsed: 4 },
       new MultiStreamRng('ELITE-DROP').stream('reward'),
     );
-    expect(rewardPreview.relicBonusGold).toBe(2 * 10);
-    expect(rewardPreview.totalGold).toBe(45 + 2 * 15 + 2 * 10);
+    expect(rewardPreview.relicBonusGold).toBe(15 + 2 * 8);
+    expect(rewardPreview.totalGold).toBe(45 + 2 * 15 + 15 + 2 * 8);
     expect(rewardPreview.relicId).toBeTruthy();
     expect(rewardPreview.relicId).not.toBe('relic_ticket_stub');
 

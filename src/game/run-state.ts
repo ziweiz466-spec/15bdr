@@ -8,6 +8,7 @@ import { MultiStreamRng } from '../core/rng';
 import { clearRoomSnapshots, loadRoomSnapshot, saveRoomSnapshot, type StorageAdapter } from '../core/save';
 import { resolveMapNodeEntry } from './event';
 import { generateActMap, getSelectableNodeIds } from './map-gen';
+import { getRelicMemberLv2PlusTeamPermBonus } from './relics';
 import {
   recordHistoryCardAdded,
   recordHistoryCardRemoved,
@@ -161,6 +162,13 @@ export class RunController {
           state.map.visitedNodeIds.push(node.id);
         }
         node.visited = true;
+        if (
+          state.relicIds.includes('relic_konbini_stamp') &&
+          (entry.targetKind === 'shop' || entry.targetKind === 'event')
+        ) {
+          state.relicCounters = state.relicCounters ?? {};
+          state.relicCounters.konbiniStamps = (state.relicCounters.konbiniStamps ?? 0) + 1;
+        }
         startNodeHistoryEntry(state, {
           nodeId: node.id,
           nodeKind: entry.targetKind,
@@ -253,6 +261,13 @@ export class RunController {
             origin: 'member_starter',
             acquiredFloor: this.state.floor,
           });
+        }
+      }
+    } else if (member.level >= 2) {
+      const teamBonus = getRelicMemberLv2PlusTeamPermBonus(this.state.relicIds);
+      if (teamBonus > 0) {
+        for (const m of this.state.members) {
+          m.permBaseScoreBonus = (m.permBaseScoreBonus ?? 0) + teamBonus;
         }
       }
     }

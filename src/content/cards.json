@@ -45,14 +45,14 @@
     "name": "全力一击",
     "color": "red",
     "rarity": "starter",
-    "text": "弃置 1 张其他手牌，使 1 名角色本回合能力值 ×2。",
+    "text": "弃置 1 张其他手牌，使 1 名角色本回合能力值 ×1.5。",
     "keywords": ["弃置", "前置需求"],
     "requiresTarget": true,
     "costs": [
       { "type": "discard_other_hand", "count": 1 }
     ],
     "playEffects": [
-      { "type": "multiply_member_score", "factor": 2, "target": "selected" }
+      { "type": "multiply_member_score", "factor": 1.5, "target": "selected" }
     ]
   },
   {
@@ -60,11 +60,11 @@
     "name": "抹茶芭菲",
     "color": "red",
     "rarity": "token",
-    "text": "使要乐奈本回合能力值 ×1.5。",
+    "text": "使要乐奈本回合能力值 +7。",
     "keywords": ["消耗"],
     "exhaust": true,
     "playEffects": [
-      { "type": "multiply_member_score", "factor": 1.5, "target": "member_id", "memberDefId": "member_rana" }
+      { "type": "add_member_temp_score", "amount": 7, "target": "member_id", "memberDefId": "member_rana" }
     ]
   },
   {
@@ -172,14 +172,14 @@
     "name": "大力出奇迹",
     "color": "red",
     "rarity": "common",
-    "text": "弃置 1 张其他手牌，使 1 名角色本回合能力值 +14。",
+    "text": "弃置 1 张其他手牌，使 1 名角色本回合能力值 +18。",
     "keywords": ["弃置", "前置需求"],
     "requiresTarget": true,
     "costs": [
       { "type": "discard_other_hand", "count": 1 }
     ],
     "playEffects": [
-      { "type": "add_member_temp_score", "amount": 14, "target": "selected" }
+      { "type": "add_member_temp_score", "amount": 18, "target": "selected" }
     ]
   },
   {
@@ -187,10 +187,10 @@
     "name": "抢麦独唱",
     "color": "red",
     "rarity": "common",
-    "text": "使 3 号位本回合能力值 +10 并锁位。",
+    "text": "使 3 号位本回合能力值 +14 并锁位；若已锁位，改为 +20。",
     "keywords": ["锁位"],
     "playEffects": [
-      { "type": "add_member_temp_score", "amount": 10, "target": "center" },
+      { "type": "add_member_temp_score_if_locked", "baseAmount": 14, "lockedAmount": 20, "target": "center" },
       { "type": "lock_member_position", "target": "center" }
     ]
   },
@@ -214,10 +214,11 @@
     "name": "甩头燃起来",
     "color": "red",
     "rarity": "uncommon",
-    "text": "保留。使 1 名角色本回合能力值 ×1.5。",
-    "keywords": ["保留"],
+    "text": "保留。消耗。使 1 名角色本回合能力值 ×1.5。",
+    "keywords": ["保留", "消耗"],
     "requiresTarget": true,
     "retain": true,
+    "exhaust": true,
     "playEffects": [
       { "type": "multiply_member_score", "factor": 1.5, "target": "selected" }
     ]
@@ -227,13 +228,13 @@
     "name": "边路偷家",
     "color": "red",
     "rarity": "uncommon",
-    "text": "弃置 1 张其他手牌，使 1/5 号位能力值各 +10。",
+    "text": "弃置 1 张其他手牌，使 1/5 号位能力值各 +15。",
     "keywords": ["弃置", "前置需求"],
     "costs": [
       { "type": "discard_other_hand", "count": 1 }
     ],
     "playEffects": [
-      { "type": "add_member_temp_score", "amount": 10, "target": "edge" }
+      { "type": "add_member_temp_score", "amount": 15, "target": "edge" }
     ]
   },
   {
@@ -252,7 +253,7 @@
     "name": "王炸破音",
     "color": "red",
     "rarity": "rare",
-    "text": "消耗。弃置 2 张其他手牌，使 1 名角色能力值 ×3。",
+    "text": "消耗。弃置 2 张其他手牌，使 1 名角色能力值 ×2.5。",
     "keywords": ["消耗", "弃置", "前置需求"],
     "requiresTarget": true,
     "exhaust": true,
@@ -260,7 +261,7 @@
       { "type": "discard_other_hand", "count": 2 }
     ],
     "playEffects": [
-      { "type": "multiply_member_score", "factor": 3, "target": "selected" }
+      { "type": "multiply_member_score", "factor": 2.5, "target": "selected" }
     ]
   },
   {
@@ -358,17 +359,14 @@
     "name": "全开麦",
     "color": "yellow",
     "rarity": "common",
-    "text": "解放后台 1 张牌，投入后台。演奏时全队倍率 +0.6。",
-    "keywords": ["解放", "投入", "后台演出"],
+    "text": "直接投入后台。演奏时全队基础倍率 +0.5。",
+    "keywords": ["投入", "后台演出"],
     "backstagePerform": true,
-    "costs": [
-      { "type": "liberate_backstage", "count": 1 }
-    ],
     "playEffects": [
       { "type": "put_self_backstage", "position": "top" }
     ],
     "performEffects": [
-      { "type": "perform_team_base_mult", "amount": 0.6 }
+      { "type": "perform_team_base_mult", "amount": 0.5 }
     ]
   },
   {
@@ -376,7 +374,7 @@
     "name": "全场打Call",
     "color": "yellow",
     "rarity": "common",
-    "text": "解放后台 1 张牌，投入后台。演奏时演奏分 +35。",
+    "text": "解放后台 1 张牌，投入后台。演奏时演奏分 +65。",
     "keywords": ["解放", "投入", "后台演出"],
     "backstagePerform": true,
     "costs": [
@@ -386,7 +384,7 @@
       { "type": "put_self_backstage", "position": "top" }
     ],
     "performEffects": [
-      { "type": "perform_flat_score", "amount": 35 }
+      { "type": "perform_flat_score", "amount": 65 }
     ]
   },
   {
@@ -412,17 +410,17 @@
     "name": "灯光拉满",
     "color": "yellow",
     "rarity": "uncommon",
-    "text": "解放后台 2 张牌，投入后台。演奏时独立倍率 ×1.5。",
+    "text": "解放后台 1 张牌，投入后台。演奏时独立倍率 ×1.35。",
     "keywords": ["解放", "投入", "后台演出"],
     "backstagePerform": true,
     "costs": [
-      { "type": "liberate_backstage", "count": 2 }
+      { "type": "liberate_backstage", "count": 1 }
     ],
     "playEffects": [
       { "type": "put_self_backstage", "position": "top" }
     ],
     "performEffects": [
-      { "type": "perform_team_indep_mult", "amount": 1.5 }
+      { "type": "perform_team_indep_mult", "amount": 1.35 }
     ]
   },
   {
@@ -854,15 +852,15 @@
     "rarity": "rare",
     "ownerMemberId": "member_tomori",
     "unlockLevel": 3,
-    "text": "保留。消耗全部「小石头」，每张使灯能力值 ×1.5。",
+    "text": "保留。消耗全部「小石头」，每张使灯本回合倍率 +0.4。",
     "keywords": ["保留", "消耗后台"],
     "retain": true,
     "playEffects": [
       {
         "type": "consume_all_backstage_by_id",
         "cardDefId": "token_pebble",
-        "perCardMode": "member_multiply",
-        "factor": 1.5,
+        "perCardMode": "member_linear_multiply",
+        "step": 0.4,
         "target": "member_id",
         "memberDefId": "member_tomori"
       }

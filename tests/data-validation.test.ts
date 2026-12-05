@@ -66,12 +66,12 @@ describe('V4.5 Data Validation (Full 64-Card / 10-Relic / 5-Member / 7-Event Sui
     }
   });
 
-  it('V4.5 9-card starter deck matches 3x全力弹奏 + 3x后台筹备 + 2x后台打光 + 1x全力一击', () => {
-    expect(STARTER_DECK_IDS).toHaveLength(9);
-    expect(buildStarterDeck()).toHaveLength(9);
-    expect(STARTER_DECK_IDS.filter((id) => id === 'starter_full_play')).toHaveLength(3);
+  it('D-024 12-card starter deck matches 5x全力弹奏 + 3x后台筹备 + 3x后台打光 + 1x全力一击', () => {
+    expect(STARTER_DECK_IDS).toHaveLength(12);
+    expect(buildStarterDeck()).toHaveLength(12);
+    expect(STARTER_DECK_IDS.filter((id) => id === 'starter_full_play')).toHaveLength(5);
     expect(STARTER_DECK_IDS.filter((id) => id === 'starter_backstage_prep')).toHaveLength(3);
-    expect(STARTER_DECK_IDS.filter((id) => id === 'starter_backstage_light')).toHaveLength(2);
+    expect(STARTER_DECK_IDS.filter((id) => id === 'starter_backstage_light')).toHaveLength(3);
     expect(STARTER_DECK_IDS.filter((id) => id === 'starter_full_strike')).toHaveLength(1);
   });
 
@@ -100,11 +100,12 @@ describe('V4.5 Data Validation (Full 64-Card / 10-Relic / 5-Member / 7-Event Sui
     expect(CARD_BY_ID.get('status_nervous')?.color).toBe('purple');
   });
 
-  it('V4.5 Act 1 relics have 10 items (5 common / 2 uncommon / 3 rare) and pass validation', () => {
-    expect(ACT1_RELICS).toHaveLength(10);
-    expect(ACT1_RELICS.filter((r) => r.rarity === 'common')).toHaveLength(5);
-    expect(ACT1_RELICS.filter((r) => r.rarity === 'uncommon')).toHaveLength(2);
-    expect(ACT1_RELICS.filter((r) => r.rarity === 'rare')).toHaveLength(3);
+  it('D-024 Act 1 relics have 21 items across 4 pools (8 common / 5 elite / 4 boss / 4 event) and pass validation', () => {
+    expect(ACT1_RELICS).toHaveLength(21);
+    expect(ACT1_RELICS.filter((r) => r.relicPool === 'common')).toHaveLength(8);
+    expect(ACT1_RELICS.filter((r) => r.relicPool === 'elite')).toHaveLength(5);
+    expect(ACT1_RELICS.filter((r) => r.relicPool === 'boss')).toHaveLength(4);
+    expect(ACT1_RELICS.filter((r) => r.relicPool === 'event')).toHaveLength(4);
     expect(validateRelics(ACT1_RELICS)).toEqual([]);
   });
 

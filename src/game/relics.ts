@@ -2,39 +2,30 @@
  * V4.5 遗物钩子引擎（纯逻辑，严禁依赖 DOM 或浏览器 API）
  * 数据驱动执行 src/content/relics.json 中的 RelicEffectSpec。
  */
-import { ACT1_RELICS, CARD_BY_ID, RELIC_BY_ID } from '../content/catalog';
-import type { RelicDef, RelicRarity } from '../content/types';
-import type { SeededRngStream } from '../core/rng';
+import { CARD_BY_ID } from '../content/catalog';
+import type { RelicDef } from '../content/types';
 import { cardMatchesColor, isStatusCard, pushToBackstage } from './backstage';
 import type { BackstageLeaveReason, BattleState, CardInstance, MemberSlot } from './battle-types';
 import { CENTER_SLOT_INDEX } from './enemy-traits';
 import { onBackstageCardLeftEffects } from './member-passives';
+import {
+  getOwnedRelicDefs,
+  hasBackstageOverflowRelic,
+} from './relic-helpers';
 import { getMemberCurrentScore, multiplyMemberScore } from './scoring';
+
+export * from './relic-helpers';
 
 export interface RelicBattleHooks {
   drawCards: (count: number) => void;
   createStatusInstance: (id: string, name: string, stacks: number) => CardInstance;
   createCardById: (id: string) => CardInstance | null;
   recordEnterBackstage: () => void;
+  shuffleCardIntoDrawPile?: (card: CardInstance) => void;
 }
 
 export interface RelicLeaveHooks {
   drawCards?: (count: number) => void;
-}
-
-const RELIC_ROLL_WEIGHTS: Readonly<Record<Exclude<RelicRarity, 'boss'>, number>> = {
-  common: 55,
-  uncommon: 30,
-  rare: 15,
-};
-
-export function getOwnedRelicDefs(relicIds: readonly string[]): RelicDef[] {
-  const defs: RelicDef[] = [];
-  for (const id of relicIds) {
-    const def = RELIC_BY_ID.get(id);
-    if (def) defs.push(def);
-  }
-  return defs;
 }
 
 function resolveMemberTargets(state: BattleState, target: 'all' | 'center'): MemberSlot[] {
@@ -45,91 +36,32 @@ function resolveMemberTargets(state: BattleState, target: 'all' | 'center'): Mem
   return state.members.filter((m) => !m.absent);
 }
 
-/** 查询遗物提供的后台容量加成（如「加长插线板」+1 格） */
-export function getRelicBackstageCapacityBonus(relicIds: readonly string[]): number {
-  let bonus = 0;
-  for (const r of getOwnedRelicDefs(relicIds)) {
-    for (const eff of r.effects ?? []) {
-      if (eff.type === 'backstage_capacity_bonus') bonus += eff.amount;
-    }
-  }
-  return bonus;
-}
-
-/** 是否持有允许后台满格顶出溢出的遗物（如「魔改堆叠机箱」） */
-export function hasBackstageOverflowRelic(relicIds: readonly string[]): boolean {
-  return getOwnedRelicDefs(relicIds).some((r) =>
-    r.effects?.some((eff) => eff.type === 'backstage_allow_overflow'),
-  );
-}
-
-/** 检查「超频功放」等角色乘算覆写（previewOnly=true 时不消耗本回合次数） */
+/** 检查「超频功放」等角色乘算修正（previewOnly=true 时不消耗本回合次数） */
 export function resolveRelicMemberMultiplyFactor(
   state: BattleState,
   factor: number,
   previewOnly = false,
 ): { factor: number; overriddenBy?: RelicDef } {
-  if (state.turnCounters.overclockAmpUsedThisTurn) return { factor };
+  if (state.turnCounters.overclockAmpUsedThisTurn || factor <= 1) return { factor };
   for (const relic of getOwnedRelicDefs(state.relicIds)) {
     for (const eff of relic.effects ?? []) {
-      if (eff.type !== 'override_first_member_mult') continue;
-      const matches =
-        eff.fromFactor !== undefined
-          ? Math.abs(factor - eff.fromFactor) < 1e-6
-          : factor > 1 && factor < eff.toFactor;
-      if (matches) {
+      if (eff.type === 'bonus_first_member_mult') {
         if (!previewOnly) state.turnCounters.overclockAmpUsedThisTurn = true;
-        return { factor: eff.toFactor, overriddenBy: relic };
+        return { factor: Number((factor + eff.addFactor).toFixed(4)), overriddenBy: relic };
+      }
+      if (eff.type === 'override_first_member_mult') {
+        const matches =
+          eff.fromFactor !== undefined
+            ? Math.abs(factor - eff.fromFactor) < 1e-6
+            : factor > 1 && factor < eff.toFactor;
+        if (matches) {
+          if (!previewOnly) state.turnCounters.overclockAmpUsedThisTurn = true;
+          return { factor: eff.toFactor, overriddenBy: relic };
+        }
       }
     }
   }
   return { factor };
-}
-
-/** 查询演奏结束后对指定状态牌的额外清除层数（如「隔音耳塞」额外清除 1 层「紧张」） */
-export function getRelicPostPerformStatusClear(relicIds: readonly string[], statusId: string): number {
-  let extra = 0;
-  for (const r of getOwnedRelicDefs(relicIds)) {
-    for (const eff of r.effects ?? []) {
-      if (eff.type === 'post_perform_clear_status' && eff.statusId === statusId) extra += eff.stacks;
-    }
-  }
-  return extra;
-}
-
-/** 从指定幕与稀有度池中确定性抽取 1 件尚未持有的遗物（池空返回 null） */
-export function rollRelicFromPool(
-  ownedRelicIds: readonly string[],
-  options: { act?: 1 | 2 | 3; rarities?: readonly RelicRarity[] },
-  rng: SeededRngStream,
-  pool: readonly RelicDef[] = ACT1_RELICS,
-): RelicDef | null {
-  const owned = new Set(ownedRelicIds);
-  const allowed = options.rarities ? new Set(options.rarities) : null;
-  const candidates = pool.filter(
-    (r) => !owned.has(r.id) && (options.act === undefined || r.act === undefined || r.act === options.act) && (!allowed || allowed.has(r.rarity)),
-  );
-  if (candidates.length === 0) return null;
-
-  const buckets: Record<Exclude<RelicRarity, 'boss'>, RelicDef[]> = {
-    common: candidates.filter((r) => r.rarity === 'common'),
-    uncommon: candidates.filter((r) => r.rarity === 'uncommon'),
-    rare: candidates.filter((r) => r.rarity === 'rare'),
-  };
-  const active = (['common', 'uncommon', 'rare'] as const).filter((r) => buckets[r].length > 0);
-  if (active.length === 0) return rng.pick(candidates);
-
-  const totalWeight = active.reduce((sum, r) => sum + RELIC_ROLL_WEIGHTS[r], 0);
-  let roll = rng.next() * totalWeight;
-  let chosen: Exclude<RelicRarity, 'boss'> = active[active.length - 1]!;
-  for (const r of active) {
-    roll -= RELIC_ROLL_WEIGHTS[r];
-    if (roll <= 0) {
-      chosen = r;
-      break;
-    }
-  }
-  return rng.pick(buckets[chosen]);
 }
 
 function pushRelicCardToBackstage(
@@ -144,7 +76,7 @@ function pushRelicCardToBackstage(
   if (res.pushed) hooks.recordEnterBackstage();
 }
 
-/** 战斗开局触发遗物钩子（开局状态牌 / 开局衍生牌入后台 / 第 1 回合额外抽牌） */
+/** 战斗开局触发遗物钩子（抽牌 / 状态入后台 / 衍生入后台 / 边路加分 / 塞废牌入库） */
 export function applyRelicsBattleStart(state: BattleState, hooks: RelicBattleHooks): void {
   for (const relic of getOwnedRelicDefs(state.relicIds)) {
     for (const eff of relic.effects ?? []) {
@@ -156,6 +88,17 @@ export function applyRelicsBattleStart(state: BattleState, hooks: RelicBattleHoo
       } else if (eff.type === 'battle_start_token_backstage' && CARD_BY_ID.has(eff.cardId)) {
         const token = hooks.createCardById(eff.cardId);
         if (token) pushRelicCardToBackstage(state, token, eff.position ?? 'top', hooks);
+      } else if (eff.type === 'battle_start_edge_perm_score') {
+        for (const m of state.members) {
+          if (!m.absent && (m.slotIndex === 0 || m.slotIndex === 4)) m.permBonus += eff.amount;
+        }
+      } else if (eff.type === 'battle_start_shuffle_card' && CARD_BY_ID.has(eff.cardId)) {
+        for (let i = 0; i < eff.count; i += 1) {
+          const card = hooks.createCardById(eff.cardId);
+          if (!card) break;
+          if (hooks.shuffleCardIntoDrawPile) hooks.shuffleCardIntoDrawPile(card);
+          else state.drawPile.push(card);
+        }
       }
     }
   }
@@ -176,7 +119,7 @@ export function applyRelicsTurnStart(state: BattleState): void {
   }
 }
 
-/** 支付弃牌前置代价后触发遗物钩子（如「二手调音器」每场首次弃牌代价抽 1） */
+/** 支付弃牌前置代价后触发遗物钩子 */
 export function onRelicsDiscardCostPaid(state: BattleState, drawCards: (count: number) => void): void {
   if (state.battleCounters.firstDiscardCostTriggered) return;
   state.battleCounters.firstDiscardCostTriggered = true;
@@ -187,7 +130,20 @@ export function onRelicsDiscardCostPaid(state: BattleState, drawCards: (count: n
   }
 }
 
-/** 打牌后触发遗物钩子（如「应援荧光棒」首张黄牌入气势 / 每打出第 N 张牌加分） */
+/** 手动换位触发遗物钩子（如「双轨混音台」每回合限 2 次各 +6） */
+export function onRelicsMembersSwapped(state: BattleState, memberA: MemberSlot, memberB: MemberSlot): void {
+  for (const relic of getOwnedRelicDefs(state.relicIds)) {
+    for (const eff of relic.effects ?? []) {
+      if (eff.type !== 'on_swap_members_buff') continue;
+      if (state.turnCounters.dualMixerTriggers >= eff.maxPerTurn) continue;
+      state.turnCounters.dualMixerTriggers += 1;
+      if (!memberA.absent) memberA.tempBonus += eff.amount;
+      if (!memberB.absent) memberB.tempBonus += eff.amount;
+    }
+  }
+}
+
+/** 打牌后触发遗物钩子（荧光棒 / 效果器踏板 / 无线返听耳机 / 连打加分） */
 export function onRelicsCardPlayed(
   state: BattleState,
   card: CardInstance,
@@ -195,20 +151,82 @@ export function onRelicsCardPlayed(
 ): void {
   const isFirstYellow = cardMatchesColor(card.color, 'yellow') && !state.turnCounters.yellowPlayedThisTurn;
   if (isFirstYellow) state.turnCounters.yellowPlayedThisTurn = true;
+  const isFirstRed = cardMatchesColor(card.color, 'red') && !state.turnCounters.redPlayedThisTurn;
+  if (isFirstRed) state.turnCounters.redPlayedThisTurn = true;
+  const isFirstBlue = cardMatchesColor(card.color, 'blue') && !state.turnCounters.bluePlayedThisTurn;
+  if (isFirstBlue) state.turnCounters.bluePlayedThisTurn = true;
+
+  // 同色连打计数（用于「无线返听耳机」3 连同色触发）
+  const prevColor = state.turnCounters.colorStreakColor;
+  const sameColor =
+    prevColor !== undefined &&
+    (card.color === prevColor || card.color === 'prism' || prevColor === 'prism');
+  if (sameColor) {
+    state.turnCounters.colorStreakCount += 1;
+  } else {
+    state.turnCounters.colorStreakColor = card.color;
+    state.turnCounters.colorStreakCount = 1;
+  }
 
   for (const relic of getOwnedRelicDefs(state.relicIds)) {
     for (const eff of relic.effects ?? []) {
       if (eff.type === 'on_first_yellow_played_status' && isFirstYellow && hooks) {
         const status = hooks.createStatusInstance(eff.statusId, eff.statusName, eff.stacks);
         pushRelicCardToBackstage(state, status, eff.position ?? 'top', hooks);
-      } else if (eff.type === 'on_card_played_threshold' && state.turnCounters.cardsPlayed > 0 && state.turnCounters.cardsPlayed % eff.every === 0) {
+      } else if (eff.type === 'on_first_color_played_base_mult') {
+        const hit =
+          (eff.color === 'red' && isFirstRed) ||
+          (eff.color === 'blue' && isFirstBlue) ||
+          (eff.color === 'yellow' && isFirstYellow);
+        if (hit) state.teamBaseMult = Number((state.teamBaseMult + eff.amount).toFixed(4));
+      } else if (
+        eff.type === 'on_first_same_color_streak' &&
+        !state.battleCounters.iemMonitorTriggered &&
+        state.turnCounters.colorStreakCount >= eff.streak
+      ) {
+        state.battleCounters.iemMonitorTriggered = true;
+        hooks?.drawCards(eff.drawCount);
+        state.teamIndepMults.push(eff.indepMult);
+      } else if (
+        eff.type === 'on_card_played_threshold' &&
+        state.turnCounters.cardsPlayed > 0 &&
+        state.turnCounters.cardsPlayed % eff.every === 0
+      ) {
         for (const m of resolveMemberTargets(state, 'all')) m.tempBonus += eff.amount;
       }
     }
   }
 }
 
-/** 卡牌进入后台时触发遗物钩子 */
+/** 回合结束前执行「折叠谱架」额外保留与保留牌加分 */
+export function applyRelicsTurnEndRetain(
+  state: BattleState,
+  retained: CardInstance[],
+  toDiscard: CardInstance[],
+  pickRandomIndex: (length: number) => number,
+): void {
+  for (const relic of getOwnedRelicDefs(state.relicIds)) {
+    for (const eff of relic.effects ?? []) {
+      if (eff.type !== 'turn_end_extra_retain_and_buff') continue;
+      for (let i = 0; i < eff.retainCount; i += 1) {
+        const candidates = toDiscard.filter((c) => !isStatusCard(c) && c.color !== 'black' && c.color !== 'gray');
+        if (candidates.length === 0) break;
+        const picked = candidates[Math.min(candidates.length - 1, Math.max(0, pickRandomIndex(candidates.length)))]!;
+        const idx = toDiscard.indexOf(picked);
+        if (idx >= 0) {
+          toDiscard.splice(idx, 1);
+          retained.push(picked);
+        }
+      }
+      if (eff.bonusScore > 0) {
+        for (const c of retained) {
+          c.permBonusScore = (c.permBonusScore ?? 0) + eff.bonusScore;
+        }
+      }
+    }
+  }
+}
+
 export function onRelicsBackstageEntered(state: BattleState): void {
   for (const relic of getOwnedRelicDefs(state.relicIds)) {
     for (const eff of relic.effects ?? []) {
@@ -220,7 +238,6 @@ export function onRelicsBackstageEntered(state: BattleState): void {
   }
 }
 
-/** 卡牌离开后台时触发遗物钩子（解放 / 消耗 / 取回 / 顶出） */
 export function onRelicsBackstageLeft(
   state: BattleState,
   leftCard: CardInstance,
@@ -243,7 +260,6 @@ export function onRelicsBackstageLeft(
   }
 }
 
-/** 统一处理后台离场事件（记录离场标记/计数 + 角色被动/后台支援计数 + 遗物钩子） */
 export function notifyBackstageLeave(
   state: BattleState,
   leftCard: CardInstance,
@@ -256,67 +272,54 @@ export function notifyBackstageLeave(
   onRelicsBackstageLeft(state, leftCard, reason, hooks);
 }
 
-/** 收集演奏阶段的遗物倍率修正（供计分引擎与实时预览共用） */
+/** 收集演奏阶段的遗物基础分与倍率修正（供计分引擎与实时预览共用） */
 export function collectRelicPerformModifiers(
   state: BattleState,
   backstageCountAtPerformStart: number,
-): { baseMultBonuses: { relic: RelicDef; amount: number }[]; indepMultBonuses: { relic: RelicDef; amount: number }[] } {
+  ctx?: { nervousPenalty?: number; backstageCards?: readonly CardInstance[] },
+): {
+  flatScoreBonuses: { relic: RelicDef; amount: number; note: string }[];
+  baseMultBonuses: { relic: RelicDef; amount: number }[];
+  indepMultBonuses: { relic: RelicDef; amount: number }[];
+} {
+  const flatScoreBonuses: { relic: RelicDef; amount: number; note: string }[] = [];
   const baseMultBonuses: { relic: RelicDef; amount: number }[] = [];
   const indepMultBonuses: { relic: RelicDef; amount: number }[] = [];
   const center = state.members[CENTER_SLOT_INDEX];
   const centerCap = center && !center.absent ? getMemberCurrentScore(center) : 0;
+  const nervousPenalty = ctx?.nervousPenalty ?? 0;
+  const backstageList = ctx?.backstageCards ?? state.backstage;
 
   for (const relic of getOwnedRelicDefs(state.relicIds)) {
     for (const eff of relic.effects ?? []) {
       if (eff.type === 'perform_bonus_base_mult') {
-        if (eff.condition === 'always' || (eff.condition === 'backstage_nonempty' && backstageCountAtPerformStart > 0)) {
-          baseMultBonuses.push({ relic, amount: eff.amount });
-        }
+        const ok =
+          eff.condition === 'always' ||
+          (eff.condition === 'backstage_nonempty' && backstageCountAtPerformStart > 0) ||
+          (eff.condition === 'no_nervous_penalty' && nervousPenalty === 0);
+        if (ok) baseMultBonuses.push({ relic, amount: eff.amount });
       } else if (eff.type === 'perform_bonus_indep_mult') {
         if (eff.condition === 'backstage_full_or_center_cap' && (backstageCountAtPerformStart >= state.backstageCapacity || centerCap >= (eff.centerThreshold ?? 18))) {
           indepMultBonuses.push({ relic, amount: eff.amount });
         }
+      } else if (eff.type === 'perform_per_crafted_card_score') {
+        const crafted = [...state.hand, ...backstageList].filter((c) => Boolean(c.craft)).length;
+        if (crafted > 0) {
+          const amount = crafted * eff.amount;
+          flatScoreBonuses.push({ relic, amount, note: `${crafted} 张工艺牌：基本分 +${amount}` });
+        }
+      } else if (eff.type === 'perform_per_run_counter_score') {
+        const stacks = state.relicCounters?.[eff.counterKey] ?? 0;
+        if (stacks > 0) {
+          const amount = stacks * eff.amountPerStack;
+          flatScoreBonuses.push({ relic, amount, note: `集点 ${stacks} 层：基本分 +${amount}` });
+        }
+      } else if (eff.type === 'turn1_indep_mult_if_lv2_member') {
+        if (state.turn === 1 && state.members.some((m) => !m.absent && m.level >= 2)) {
+          indepMultBonuses.push({ relic, amount: eff.mult });
+        }
       }
     }
   }
-  return { baseMultBonuses, indepMultBonuses };
-}
-
-/** 计算提前胜利时每剩余 1 回合的遗物附加金币（如「门票存根」+10 金/回合） */
-export function getRelicRemainingTurnGoldBonus(relicIds: readonly string[]): number {
-  let perTurn = 0;
-  for (const r of getOwnedRelicDefs(relicIds)) {
-    for (const eff of r.effects ?? []) {
-      if (eff.type === 'remaining_turn_bonus_gold') perTurn += eff.amountPerTurn;
-    }
-  }
-  return perTurn;
-}
-
-/** 计算战后固定遗物附加金币（兼容旧遗物字段） */
-export function getRelicPostBattleGoldBonus(relicIds: readonly string[]): number {
-  let bonus = 0;
-  for (const r of getOwnedRelicDefs(relicIds)) {
-    for (const eff of r.effects ?? []) {
-      if (eff.type === 'post_battle_bonus_gold') bonus += eff.amount;
-    }
-  }
-  return bonus;
-}
-
-/** 为精英/Boss 战后奖励抽取遗物（普通战返回 null） */
-export function rollBattleRewardRelic(
-  tier: 'normal' | 'elite' | 'boss',
-  ownedRelicIds: readonly string[],
-  act: 1 | 2 | 3,
-  rng: SeededRngStream,
-): string | null {
-  if (tier === 'normal') return null;
-  if (tier === 'boss') {
-    const boss = rollRelicFromPool(ownedRelicIds, { act, rarities: ['boss'] }, rng);
-    if (boss) return boss.id;
-    const rare = rollRelicFromPool(ownedRelicIds, { act, rarities: ['rare'] }, rng);
-    if (rare) return rare.id;
-  }
-  return rollRelicFromPool(ownedRelicIds, { act, rarities: ['common', 'uncommon', 'rare'] }, rng)?.id ?? null;
+  return { flatScoreBonuses, baseMultBonuses, indepMultBonuses };
 }

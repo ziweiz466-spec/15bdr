@@ -131,6 +131,16 @@ export interface BattleTurnCounters {
   doubleCardPlayCount: boolean;
   /** 本回合已打出的非《粉红电吉他》红牌数（用于每回合首张红牌额外抽 1） */
   nonGuitarRedPlayed: number;
+  /** 要乐奈 LV3 本回合已再生芭菲次数（每回合上限 2 次） */
+  ranaParfaitRegenCount: number;
+  /** 本回合是否已打出红/蓝牌（旧款效果器踏板） */
+  redPlayedThisTurn: boolean;
+  bluePlayedThisTurn: boolean;
+  /** 本回合连续同色出牌记录（无线返听耳机） */
+  colorStreakColor?: CardColor;
+  colorStreakCount: number;
+  /** 双轨混音台本回合已触发次数（每回合上限 2 次） */
+  dualMixerTriggers: number;
 }
 
 export function createEmptyTurnCounters(): BattleTurnCounters {
@@ -150,17 +160,25 @@ export function createEmptyTurnCounters(): BattleTurnCounters {
     dualCenterActive: false,
     doubleCardPlayCount: false,
     nonGuitarRedPlayed: 0,
+    ranaParfaitRegenCount: 0,
+    redPlayedThisTurn: false,
+    bluePlayedThisTurn: false,
+    colorStreakCount: 0,
+    dualMixerTriggers: 0,
   };
 }
 
 export interface BattleLifetimeCounters {
   /** 本场战斗是否已触发过「首次通过弃牌代价弃置手牌」（二手调音器） */
   firstDiscardCostTriggered: boolean;
+  /** 本场战斗是否已触发过「无线返听耳机」3 连同色 */
+  iemMonitorTriggered: boolean;
 }
 
 export function createEmptyBattleCounters(): BattleLifetimeCounters {
   return {
     firstDiscardCostTriggered: false,
+    iemMonitorTriggered: false,
   };
 }
 
@@ -170,7 +188,11 @@ export interface BattleState {
   phase: BattlePhase;
   enemy: EnemyDef;
   relicIds: string[];
+  relicCounters?: Record<string, number>;
   backstageCapacity: number;
+  handLimit: number;
+  /** 本回合已打出卡牌附带的永久/工艺基本分增量（回合末清零） */
+  turnFlatBonus: number;
   targetScore: number;
   totalScore: number;
   /** 剩余回合折算金币（提前达标时结算） */

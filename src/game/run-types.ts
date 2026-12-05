@@ -34,6 +34,10 @@ export interface RunMemberState {
   level: 0 | 1 | 2 | 3;
   /** 1-5 号位索引（0..4），跨战斗持久保留站位 */
   slotIndex: number;
+  /** 本局永久基础能力值成长（排练室/遗物/角色工艺等） */
+  permBaseScoreBonus?: number;
+  /** 角色轻工艺（prism_standee 流麻立牌 / full_art_stage 出框海报） */
+  craft?: 'prism_standee' | 'full_art_stage';
 }
 
 /** 局内持久卡牌来源（为战绩日志、跨战改造与 Phase 3 图鉴打底） */
@@ -229,6 +233,12 @@ export interface RunState {
   nextCardUidSeq: number;
   /** 已获得遗物 id 列表 */
   relicIds: string[];
+  /** 遗物跨战持久计数器（如便利店集点卡 konbiniStamps） */
+  relicCounters?: Record<string, number>;
+  /** 跨层剧情伏笔标记（D-025 连续剧情链） */
+  eventFlags?: Record<string, string | number | boolean>;
+  /** 稀有卡保底累进加成（D-026 每开出 1 张非稀有 +2%，开出稀有归零） */
+  rarePityBonus?: number;
   /** 当前幕地图状态（出发确认后由地图生成器填充） */
   map: RunMapState | null;
   eventPity: EventPityState;

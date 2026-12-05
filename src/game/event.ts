@@ -220,7 +220,7 @@ export function chooseEventOption(
       case 'add_random_relic': {
         const relic = rollRelicFromPool(
           run.state.relicIds,
-          { act: run.state.act, rarities: eff.rarities ?? ['common', 'uncommon', 'rare'] },
+          { act: run.state.act, pools: ['common'], rarities: eff.rarities ?? ['common', 'uncommon', 'rare'] },
           eventRng,
           ACT1_RELICS,
         );

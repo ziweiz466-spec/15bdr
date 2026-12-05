@@ -57,16 +57,16 @@ describe('P2-1c Depart Roster & Persistent Run HUD', () => {
     const state = createInitialRunState({ seed: 'DECK-SUMMARY' });
     const summary = summarizeRunDeck(state.deck);
 
-    expect(summary.total).toBe(9);
-    expect(summary.items).toHaveLength(9);
+    expect(summary.total).toBe(12);
+    expect(summary.items).toHaveLength(12);
     const totalFromGroups = summary.groups.reduce((acc, g) => acc + g.count, 0);
-    expect(totalFromGroups).toBe(9);
+    expect(totalFromGroups).toBe(12);
     expect(
       summary.byColor.red +
         summary.byColor.blue +
         summary.byColor.yellow +
         summary.byColor.other,
-    ).toBe(9);
+    ).toBe(12);
   });
 
   it('renders persistent HUD with gold, rehearsal points, floor, deck count, and relics', () => {

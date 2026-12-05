@@ -18,6 +18,7 @@ const VALID_COLORS = new Set<CardColor>([
 
 const VALID_CARD_RARITIES = new Set(['starter', 'common', 'uncommon', 'rare', 'status', 'token']);
 const VALID_RELIC_RARITIES = new Set(['common', 'uncommon', 'rare', 'boss']);
+const VALID_RELIC_POOLS = new Set(['common', 'elite', 'boss', 'event']);
 const VALID_TRAITS = new Set(['slow_start', 'biased_spotlight', 'compressed_backstage']);
 
 export function validateCards(cards: readonly CardDef[]): string[] {
@@ -128,6 +129,9 @@ export function validateRelics(relics: readonly RelicDef[]): string[] {
     }
     if (!VALID_RELIC_RARITIES.has(r.rarity)) {
       errors.push(`Relic ${r.id} has invalid rarity: ${String(r.rarity)}`);
+    }
+    if (!r.relicPool || !VALID_RELIC_POOLS.has(r.relicPool)) {
+      errors.push(`Relic ${r.id} has invalid or missing relicPool: ${String(r.relicPool)}`);
     }
   }
 

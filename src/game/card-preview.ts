@@ -208,7 +208,7 @@ export function getCardDisplayInfo(state: BattleState, card: CardInstance): Card
     }
   }
 
-  // 超频功放动态预览：本回合首次角色乘算（低于 ×2）改为 ×2
+  // 超频功放动态预览：本回合首次角色乘算倍率额外 +0.4
   const multEff = card.playEffects?.find((e) => e.type === 'multiply_member_score');
   if (multEff?.type === 'multiply_member_score') {
     const previewMult = resolveRelicMemberMultiplyFactor(state, multEff.factor, true);

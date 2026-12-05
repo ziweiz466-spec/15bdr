@@ -2,11 +2,11 @@
  * V4.5 演奏预期得分预览（纯逻辑，不修改任何 BattleState 状态）
  * 从 card-preview.ts 拆分，确保单文件严守 350 行红线。
  */
-import { getStatusStacks } from './backstage';
+import { cardMatchesColor, getStatusStacks } from './backstage';
 import type { BattleState, CardInstance } from './battle-types';
 import { isPerformMultLocked } from './enemy-traits';
 import { computeMemberPerformSnapshot, isMemberInCenter } from './perform-members';
-import { collectRelicPerformModifiers } from './relics';
+import { collectRelicPerformModifiers, hasDoubleFirstYellowBackstageRelic } from './relics';
 import {
   calcTeamIndepMultProduct,
   NERVOUS_PENALTY_PER_STACK,
@@ -28,7 +28,7 @@ export function getProjectedPerformSummary(state: BattleState): ProjectedPerform
   const snapshot = computeMemberPerformSnapshot(state);
   let sumMembers = snapshot.entries.reduce((sum, e) => sum + e.score, 0);
   if (snapshot.extraTrigger) sumMembers += snapshot.extraTrigger.score;
-  let performFlatBonus = 0;
+  let performFlatBonus = state.turnFlatBonus ?? 0;
 
   let baseMult = state.teamBaseMult;
   const indepMults = [...state.teamIndepMults];
@@ -60,16 +60,28 @@ export function getProjectedPerformSummary(state: BattleState): ProjectedPerform
 
   for (const c of state.hand) {
     if (!c.backstageSupport && !c.backstagePerform) scanPerform(c.performEffects);
+    if (c.permBonusScore && c.permBonusScore > 0) performFlatBonus += c.permBonusScore;
   }
+  const hasCondenser = hasDoubleFirstYellowBackstageRelic(state.relicIds);
+  let condenserUsed = false;
   for (const c of state.backstage) {
-    if (c.backstageSupport || c.backstagePerform) scanPerform(c.performEffects);
+    if (c.backstageSupport || c.backstagePerform) {
+      scanPerform(c.performEffects);
+      if (hasCondenser && !condenserUsed && c.backstagePerform && cardMatchesColor(c.color, 'yellow')) {
+        condenserUsed = true;
+        scanPerform(c.performEffects);
+      }
+    }
   }
-
-  const relicMods = collectRelicPerformModifiers(state, state.backstage.length);
-  for (const mod of relicMods.baseMultBonuses) baseMult += mod.amount;
-  for (const mod of relicMods.indepMultBonuses) indepMults.push(mod.amount);
 
   const enemyPenalty = getStatusStacks(state.backstage, NERVOUS_STATUS_ID) * NERVOUS_PENALTY_PER_STACK;
+  const relicMods = collectRelicPerformModifiers(state, state.backstage.length, {
+    nervousPenalty: enemyPenalty,
+    backstageCards: state.backstage,
+  });
+  for (const mod of relicMods.flatScoreBonuses) performFlatBonus += mod.amount;
+  for (const mod of relicMods.baseMultBonuses) baseMult += mod.amount;
+  for (const mod of relicMods.indepMultBonuses) indepMults.push(mod.amount);
   const multLocked = isPerformMultLocked(state.enemy, state.turn);
   const finalBase = multLocked ? 1.0 : Number(baseMult.toFixed(2));
   const finalIndep = multLocked ? 1.0 : Number(calcTeamIndepMultProduct(indepMults).toFixed(2));

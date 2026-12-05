@@ -67,9 +67,9 @@ describe('P2-6a 技术债清理与 P0 Bug 热修回归', () => {
     expect(summary.budgetLimit).toBe(15);
     expect(summary.totalBaseScore).toBe(43);
 
-    expect(buildPresetDeck('starter_lv1').deck.length).toBe(19);
-    expect(buildPresetDeck('showcase').deck.length).toBe(32);
-    expect(buildPresetDeck('lv3_high').deck.length).toBe(32);
+    expect(buildPresetDeck('starter_lv1').deck.length).toBe(22);
+    expect(buildPresetDeck('showcase').deck.length).toBe(35);
+    expect(buildPresetDeck('lv3_high').deck.length).toBe(35);
   });
 
   it('商店统一复用 pickWeightedUniqueCard 后仍生成 5 张不重复通用商品卡', () => {

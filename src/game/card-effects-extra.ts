@@ -37,7 +37,7 @@ export function applyExtraCardPlayEffect(
   switch (eff.type) {
     case 'generate_card_to_hand': {
       for (let i = 0; i < eff.count; i += 1) {
-        if (state.hand.length >= MAX_HAND_LIMIT) break;
+        if (state.hand.length >= (state.handLimit || MAX_HAND_LIMIT)) break;
         const created = ctx.createCardById(eff.cardDefId);
         if (!created) break;
         state.hand.push(created);
@@ -92,7 +92,19 @@ export function applyExtraCardPlayEffect(
               applyMemberMultiply(state, m, eff.factor);
             }
           }
+        } else if (eff.perCardMode === 'member_linear_multiply') {
+          const totalFactor = Number((1 + (eff.step ?? 0.4) * count).toFixed(4));
+          for (const m of targets) {
+            applyMemberMultiply(state, m, totalFactor);
+          }
         }
+      }
+      return true;
+    }
+    case 'add_member_temp_score_if_locked': {
+      for (const m of resolveMemberTargets(state, eff.target ?? 'selected', target, ctx.pickRandomIndex, eff.memberDefId)) {
+        const amount = m.locked ? eff.lockedAmount : eff.baseAmount;
+        addMemberScore(state, m, amount, card.color, false);
       }
       return true;
     }
@@ -174,7 +186,7 @@ export function applyExtraCardPlayEffect(
       const drawn = ctx.drawCards(eff.drawCount);
       if (drawn.some((c) => cardMatchesColor(c.color, eff.matchColor))) {
         for (let i = 0; i < eff.generateCount; i += 1) {
-          if (state.hand.length >= MAX_HAND_LIMIT) break;
+          if (state.hand.length >= (state.handLimit || MAX_HAND_LIMIT)) break;
           const created = ctx.createCardById(eff.cardDefId);
           if (!created) break;
           state.hand.push(created);

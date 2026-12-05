@@ -62,9 +62,17 @@ export type CardEffectSpec =
   | {
       type: 'consume_all_backstage_by_id';
       cardDefId: string;
-      perCardMode: 'member_temp_score' | 'member_multiply';
+      perCardMode: 'member_temp_score' | 'member_multiply' | 'member_linear_multiply';
       amount?: number;
       factor?: number;
+      step?: number;
+      target?: MemberTargetMode;
+      memberDefId?: string;
+    }
+  | {
+      type: 'add_member_temp_score_if_locked';
+      baseAmount: number;
+      lockedAmount: number;
       target?: MemberTargetMode;
       memberDefId?: string;
     }
@@ -185,33 +193,52 @@ export interface EnemyDef {
 }
 
 export type RelicRarity = 'common' | 'uncommon' | 'rare' | 'boss';
+export type RelicPool = 'common' | 'elite' | 'boss' | 'event';
 
 /** 数据驱动的遗物钩子效果（严禁函数或 eval） */
 export type RelicEffectSpec =
   | { type: 'battle_start_draw'; count: number }
   | { type: 'battle_start_status'; statusId: string; statusName: string; stacks: number; position?: 'top' | 'bottom' }
   | { type: 'battle_start_token_backstage'; cardId: string; position?: 'top' | 'bottom' }
+  | { type: 'battle_start_edge_perm_score'; amount: number }
+  | { type: 'battle_start_shuffle_card'; cardId: string; count: number }
   | { type: 'on_first_discard_cost_draw'; count: number }
   | { type: 'on_first_yellow_played_status'; statusId: string; statusName: string; stacks: number; position?: 'top' | 'bottom' }
+  | { type: 'on_first_color_played_base_mult'; color: 'red' | 'blue' | 'yellow'; amount: number }
+  | { type: 'on_first_same_color_streak'; streak: number; drawCount: number; indepMult: number }
+  | { type: 'on_swap_members_buff'; amount: number; maxPerTurn: number }
+  | { type: 'turn_draw_bonus'; count: number }
+  | { type: 'hand_limit_bonus'; amount: number }
+  | { type: 'turn_end_extra_retain_and_buff'; retainCount: number; bonusScore: number }
+  | { type: 'double_first_backstage_perform_yellow' }
   | { type: 'remaining_turn_bonus_gold'; amountPerTurn: number }
   | { type: 'post_perform_clear_status'; statusId: string; stacks: number }
   | { type: 'on_liberate_status_bonus'; drawCount: number; teamBaseMult: number }
   | { type: 'backstage_capacity_bonus'; amount: number }
   | { type: 'backstage_allow_overflow' }
   | { type: 'override_first_member_mult'; fromFactor?: number; toFactor: number }
+  | { type: 'bonus_first_member_mult'; addFactor: number }
   | { type: 'turn_start_member_temp'; amount: number; target: 'all' | 'center' }
   | { type: 'turn_start_member_multiply'; factor: number; target: 'all' | 'center' }
   | { type: 'on_card_played_threshold'; every: number; reward: 'member_temp_all'; amount: number }
   | { type: 'on_backstage_enter_bonus'; target: 'center' | 'all'; amount: number; oncePerTurn?: boolean }
   | { type: 'on_backstage_leave_bonus'; reward: 'team_base_mult'; amount: number; oncePerTurn?: boolean }
-  | { type: 'perform_bonus_base_mult'; amount: number; condition: 'always' | 'backstage_nonempty' }
+  | { type: 'perform_bonus_base_mult'; amount: number; condition: 'always' | 'backstage_nonempty' | 'no_nervous_penalty' }
   | { type: 'perform_bonus_indep_mult'; amount: number; condition: 'backstage_full_or_center_cap'; centerThreshold?: number }
-  | { type: 'post_battle_bonus_gold'; amount: number };
+  | { type: 'perform_per_crafted_card_score'; amount: number }
+  | { type: 'perform_per_run_counter_score'; counterKey: string; amountPerStack: number }
+  | { type: 'turn1_indep_mult_if_lv2_member'; mult: number }
+  | { type: 'post_battle_bonus_gold'; amount: number }
+  | { type: 'pack_extra_card'; count: number }
+  | { type: 'pack_recycle_bonus_gold'; amount: number }
+  | { type: 'pack_craft_rate_bonus'; bonus: number }
+  | { type: 'on_member_lv2_plus_team_perm_bonus'; amount: number };
 
 export interface RelicDef {
   id: string;
   name: string;
   rarity: RelicRarity;
+  relicPool?: RelicPool;
   act?: 1 | 2 | 3;
   icon?: string;
   text: string;

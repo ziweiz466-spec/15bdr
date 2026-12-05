@@ -17,7 +17,9 @@ export interface BattleRunConfig {
   enemy: EnemyDef;
   members: readonly MemberDef[];
   memberLevels: readonly (0 | 1 | 2 | 3)[];
+  memberPermBonuses?: readonly number[];
   relicIds: readonly string[];
+  relicCounters?: Readonly<Record<string, number>>;
   deck: readonly CardDef[];
   runDeck: readonly RunCardInstance[];
   onRunStateUpdated: () => void;
@@ -48,6 +50,7 @@ export function mountRunBattleRoom(
     .map((m) => MEMBER_BY_ID.get(m.defId))
     .filter((m): m is MemberDef => Boolean(m));
   const memberLevels = sortedMembers.map((m) => m.level);
+  const memberPermBonuses = sortedMembers.map((m) => m.permBaseScoreBonus ?? 0);
   const deck: CardDef[] = s.deck
     .map((rc) => CARD_BY_ID.get(rc.defId))
     .filter((c): c is CardDef => Boolean(c));
@@ -61,7 +64,9 @@ export function mountRunBattleRoom(
     enemy,
     members,
     memberLevels,
+    memberPermBonuses,
     relicIds: s.relicIds,
+    relicCounters: s.relicCounters,
     deck,
     runDeck: s.deck,
     onRunStateUpdated,

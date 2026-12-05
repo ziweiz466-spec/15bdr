@@ -44,8 +44,9 @@ export function relocateAndLockMember(state: BattleState, memberDefId: string, t
 }
 
 function addTokenToHand(state: BattleState, cardDefId: string, count: number, createCardById: (id: string) => CardInstance | null): void {
+  const limit = state.handLimit || MAX_HAND_LIMIT;
   for (let i = 0; i < count; i += 1) {
-    if (state.hand.length >= MAX_HAND_LIMIT) break;
+    if (state.hand.length >= limit) break;
     const token = createCardById(cardDefId);
     if (!token) break;
     state.hand.push(token);
@@ -80,10 +81,16 @@ export function onMemberPassivesCardPlayed(
     }
   }
 
-  // 要乐奈 LV3：打出「抹茶芭菲」时 50% 概率再生成 1 张
+  // 要乐奈 LV3：打出「抹茶芭菲」时 50% 概率再生成 1 张（每回合最多 2 次）
   const rana = findMemberById(state, 'member_rana');
-  if (rana && rana.level >= 3 && card.defId === PARFAIT_CARD_ID) {
+  if (
+    rana &&
+    rana.level >= 3 &&
+    card.defId === PARFAIT_CARD_ID &&
+    state.turnCounters.ranaParfaitRegenCount < 2
+  ) {
     if (hooks.nextRandom() < 0.5) {
+      state.turnCounters.ranaParfaitRegenCount += 1;
       addTokenToHand(state, PARFAIT_CARD_ID, 1, hooks.createCardById);
     }
   }

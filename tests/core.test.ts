@@ -108,7 +108,7 @@ describe('Content Validation & Engine Boot', () => {
       ]),
     ).toEqual([]);
 
-    expect(validateRelics([{ id: 'r1', name: '备用拨片', rarity: 'common', text: '全队基础倍率 +0.1。' }])).toEqual([]);
+    expect(validateRelics([{ id: 'r1', name: '备用拨片', rarity: 'common', relicPool: 'common', text: '全队基础倍率 +0.1。' }])).toEqual([]);
 
     const badEnemies = validateEnemies([
       { id: 'e_bad', name: '错回合', tier: 'normal', act: 1, targetScore: 100, maxTurns: 5, traitText: '无' },

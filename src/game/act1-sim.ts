@@ -129,7 +129,9 @@ export function runAct1SimulationBatch(options: {
           enemy,
           members: sortedMembers.map((m) => MEMBER_BY_ID.get(m.defId)!),
           memberLevels: sortedMembers.map((m) => m.level),
+          memberPermBonuses: sortedMembers.map((m) => m.permBaseScoreBonus ?? 0),
           relicIds: s.relicIds,
+          relicCounters: s.relicCounters,
           runDeck: s.deck,
           rng: run.rng,
         });

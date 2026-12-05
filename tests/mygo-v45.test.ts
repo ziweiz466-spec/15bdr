@@ -43,11 +43,11 @@ describe('P2-2b-2 MyGO!!!!! V4.5 Final Roster, Passives & 30 Exclusive Cards', (
       expect(mine.filter((c) => c.unlockLevel === 3 && c.rarity === 'rare')).toHaveLength(2);
     }
 
-    // LV1 初始卡按 ×2 加入卡组
+    // LV1 初始卡按 ×2 加入卡组（12 基础 + 2 专属 = 14）
     const deck = buildDeckWithMemberStarters(
       PHASE1_MEMBERS.map((def, idx) => ({ def, level: idx === 0 ? (1 as const) : (0 as const) })),
     );
-    expect(deck).toHaveLength(11);
+    expect(deck).toHaveLength(14);
     expect(deck.filter((c) => c.id === 'mygo_anon_vanity')).toHaveLength(2);
   });
 
@@ -262,12 +262,12 @@ describe('P2-2b-2 MyGO!!!!! V4.5 Final Roster, Passives & 30 Exclusive Cards', (
     // 诗超绊：消耗全部 2 颗小石头 ->
     // 1) 每颗离场触发高松灯 LV3 全队永久 +3（2 颗 = +6，灯 10 -> 16）
     // 2) 每颗消耗触发一辈子的宝物抽 1 牌（共抽 2 牌）
-    // 3) 随后 2 颗使灯连续 ×1.5：16 -> 24 -> 36
+    // 3) 随后线性倍率 ×(1 + 0.4 * 2) = ×1.8：floor(16 * 1.8) = 28
     expect(session.playCard(utakotoba.uid).ok).toBe(true);
     expect(session.state.backstage.filter((c) => c.defId === 'token_pebble')).toHaveLength(0);
     expect(session.state.hand).toHaveLength(2);
     expect(session.state.members[0]?.permBonus).toBe(6);
-    expect(getMemberCurrentScore(session.state.members[1]!)).toBe(36);
+    expect(getMemberCurrentScore(session.state.members[1]!)).toBe(28);
   });
 
   it('Rana: LV3 turn-start lock + 2 parfaits, exhaust counting (舔干净碗底/吉他怪物), free top-deck play & buffet transform', () => {
@@ -284,12 +284,12 @@ describe('P2-2b-2 MyGO!!!!! V4.5 Final Roster, Passives & 30 Exclusive Cards', (
     const parfaits = session.state.hand.filter((c) => c.defId === 'token_matcha_parfait');
     expect(parfaits).toHaveLength(2);
 
-    // 打出 2 张抹茶芭菲进入消耗堆（立即 ×1.5 两次）
+    // 打出 2 张抹茶芭菲进入消耗堆（D-024 线性 +7 两次：12 -> 19 -> 26）
     expect(session.playCard(parfaits[0]!.uid).ok).toBe(true);
     expect(session.playCard(parfaits[1]!.uid).ok).toBe(true);
     expect(session.state.exhaustPile.filter((c) => c.defId === 'token_matcha_parfait')).toHaveLength(2);
     const scoreAfterParfaits = getMemberCurrentScore(ranaSlot);
-    expect(scoreAfterParfaits).toBe(27); // 12 -> 18 -> 27
+    expect(scoreAfterParfaits).toBe(26); // 12 -> 19 -> 26
 
     // 舔干净碗底：消耗堆 2 张芭菲 -> 乐奈 +10
     const lick = createCardInstance(card('mygo_rana_lick_bowl'));
@@ -301,7 +301,7 @@ describe('P2-2b-2 MyGO!!!!! V4.5 Final Roster, Passives & 30 Exclusive Cards', (
     session.state.drawPile = [createCardInstance(card('red_overdrive_scream'))];
 
     expect(session.playCard(lick.uid).ok).toBe(true);
-    expect(getMemberCurrentScore(ranaSlot)).toBe(37);
+    expect(getMemberCurrentScore(ranaSlot)).toBe(36);
 
     // 吉他怪物：每消耗 2 张抹茶芭菲免费打牌库顶 1 张（跳过弃 2 牌前置代价，将王炸破音消耗并触发 ×3）
     expect(session.playCard(guitarMonster.uid).ok).toBe(true);

@@ -3,10 +3,15 @@
  * 严格按区块顺序结算：角色区(1→5 + 站位快照) → 手牌区 → 牌库/弃牌堆 → 后台区(顶→底) → 敌人效果 → 总分区
  */
 import type { CardEffectSpec } from '../content/types';
+import { cardMatchesColor } from './backstage';
 import type { BattleState, CardInstance, MemberSlot, PerformResult, ScoreStep } from './battle-types';
 import { isPerformMultLocked } from './enemy-traits';
 import { computeMemberPerformSnapshot, getMemberRawScore, isMemberInCenter } from './perform-members';
-import { collectRelicPerformModifiers, getRelicPostPerformStatusClear } from './relics';
+import {
+  collectRelicPerformModifiers,
+  getRelicPostPerformStatusClear,
+  hasDoubleFirstYellowBackstageRelic,
+} from './relics';
 
 export const NERVOUS_STATUS_ID = 'status_nervous';
 export const NERVOUS_PENALTY_PER_STACK = 6;
@@ -179,10 +184,30 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
     addIndepMult(state, steps, 'members', member.defId, member.name, mult, `【为什么要演奏春日影】离场 ${leftCount} 牌：独立倍率 ×${mult}`);
   }
 
-  // 2. 手牌区（仅手牌演出/保留生效；后台支援/后台演出牌未入后台时不触发）
+  // 2. 手牌区（手牌演出/保留生效 + 折叠谱架/永久基本分；后台支援/后台演出牌未入后台时不触发）
+  if (state.turnFlatBonus > 0) {
+    acc.flatBonus += state.turnFlatBonus;
+    steps.push({
+      block: 'hand',
+      sourceId: 'turn_flat_bonus',
+      sourceName: '卡牌附加分',
+      deltaScore: state.turnFlatBonus,
+      note: `本回合出牌附加基本分 +${state.turnFlatBonus}`,
+    });
+  }
   for (const card of state.hand) {
     if (!card.backstageSupport && !card.backstagePerform) {
       applyPerformEffects(card.performEffects, card.uid, card.name, 'hand', state, steps, acc);
+    }
+    if (card.permBonusScore && card.permBonusScore > 0) {
+      acc.flatBonus += card.permBonusScore;
+      steps.push({
+        block: 'hand',
+        sourceId: card.uid,
+        sourceName: card.name,
+        deltaScore: card.permBonusScore,
+        note: `手牌附魔基本分 +${card.permBonusScore}`,
+      });
     }
   }
 
@@ -190,6 +215,8 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
 
   // 4. 后台区（顶→底：后台支援保留，后台演出触发后自动移入弃牌堆，紫色「紧张」扣基础分并 -1 层）
   const remainingBackstage: typeof state.backstage = [];
+  const hasCondenserMic = hasDoubleFirstYellowBackstageRelic(state.relicIds);
+  let condenserMicTriggered = false;
   for (const card of backstageSnapshot) {
     if (card.defId === NERVOUS_STATUS_ID && card.stacks > 0) {
       const penalty = card.stacks * NERVOUS_PENALTY_PER_STACK;
@@ -209,6 +236,10 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
     }
     if (card.backstageSupport || card.backstagePerform) {
       applyPerformEffects(card.performEffects, card.uid, card.name, 'backstage', state, steps, acc);
+      if (hasCondenserMic && !condenserMicTriggered && card.backstagePerform && cardMatchesColor(card.color, 'yellow')) {
+        condenserMicTriggered = true;
+        applyPerformEffects(card.performEffects, card.uid, `${card.name}（电容麦复鸣）`, 'backstage', state, steps, acc);
+      }
     }
     if (card.backstagePerform) {
       if (card.exhaust) state.exhaustPile.push(card);
@@ -220,7 +251,14 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
   state.backstage = remainingBackstage;
 
   // 遗物演奏阶段加成（后台区块结算后触发）
-  const relicMods = collectRelicPerformModifiers(state, backstageSnapshot.length);
+  const relicMods = collectRelicPerformModifiers(state, backstageSnapshot.length, {
+    nervousPenalty: acc.nervousPenalty,
+    backstageCards: backstageSnapshot,
+  });
+  for (const mod of relicMods.flatScoreBonuses) {
+    acc.flatBonus += mod.amount;
+    steps.push({ block: 'backstage', sourceId: mod.relic.id, sourceName: mod.relic.name, deltaScore: mod.amount, note: mod.note });
+  }
   for (const mod of relicMods.baseMultBonuses) {
     addBaseMult(state, steps, 'backstage', mod.relic.id, mod.relic.name, mod.amount);
   }

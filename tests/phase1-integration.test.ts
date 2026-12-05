@@ -31,7 +31,7 @@ describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
       handSize: 5,
     });
 
-    // Turn 1: 后台筹备 + 后台打光 + 全力弹奏(slot 4: 12+5=17) + 全力一击(×2 -> 34)
+    // Turn 1: 后台筹备 + 后台打光 + 全力弹奏(slot 4: 12+5=17) + 全力一击(×1.5 -> floor(17*1.5)=25)
     const fodder = createCardInstance(card('starter_full_play'));
     session.state.hand = [
       createCardInstance(card('starter_backstage_prep')),
@@ -49,19 +49,19 @@ describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
         discardHandUid: fodder.uid,
       }).ok,
     ).toBe(true);
-    expect(getMemberCurrentScore(session.state.members[4]!)).toBe(34);
+    expect(getMemberCurrentScore(session.state.members[4]!)).toBe(25);
 
-    // 慢热前两回合锁定倍率 ×1.0；基础 43 - 12 + 34 = 65
+    // 慢热前两回合锁定倍率 ×1.0；基础 43 - 12 + 25 = 56
     const t1 = session.perform();
     expect(t1.teamBaseMult).toBe(1.0);
-    expect(t1.turnScore).toBe(65);
+    expect(t1.turnScore).toBe(56);
     expect(session.state.backstage).toHaveLength(0);
 
     // Turn 2: 依然锁定 ×1.0
     const t2 = session.perform();
     expect(t2.teamBaseMult).toBe(1.0);
 
-    // Turn 3: 慢热结束；后台筹备 + 后台打光(+0.4) + 全力弹奏(slot 4) + 全力一击(×2 -> 34) => 65 * 1.4 = 91
+    // Turn 3: 慢热结束；后台筹备 + 后台打光(+0.4) + 全力弹奏(slot 4) + 全力一击(×1.5 -> 25) => 56 * 1.4 = 78
     const fodder3 = createCardInstance(card('starter_full_play'));
     session.state.hand = [
       createCardInstance(card('starter_backstage_prep')),
@@ -81,15 +81,16 @@ describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
     ).toBe(true);
     const t3 = session.perform();
     expect(t3.teamBaseMult).toBeCloseTo(1.4, 4);
-    expect(t3.turnScore).toBe(Math.floor(65 * 1.4));
+    expect(t3.turnScore).toBe(Math.floor(56 * 1.4));
 
-    // Turn 4: 灯光拉满 (×1.5) + 全力弹奏 + 王炸破音 (×3) 收尾击破 280
+    // Turn 4: 灯光拉满 (×1.35) + 全场打Call (+65) + 王炸破音 (×2.5) 收尾击破 280
     const d1 = createCardInstance(card('starter_full_play'));
     const d2 = createCardInstance(card('starter_full_play'));
     session.state.hand = [
       createCardInstance(card('starter_backstage_prep')),
       createCardInstance(card('starter_backstage_prep')),
       createCardInstance(card('yellow_max_lights')),
+      createCardInstance(card('yellow_crowd_call')),
       createCardInstance(card('red_overdrive_scream')),
       d1,
       d2,
@@ -97,6 +98,7 @@ describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
     expect(session.playCard(session.state.hand[0]!.uid).ok).toBe(true);
     expect(session.playCard(session.state.hand[0]!.uid).ok).toBe(true);
     expect(session.playCard(session.state.hand.find((c) => c.defId === 'yellow_max_lights')!.uid).ok).toBe(true);
+    expect(session.playCard(session.state.hand.find((c) => c.defId === 'yellow_crowd_call')!.uid).ok).toBe(true);
     expect(
       session.playCard(session.state.hand.find((c) => c.defId === 'red_overdrive_scream')!.uid, {
         memberSlot: 4,
@@ -131,16 +133,16 @@ describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
     expect(session.state.backstage[0]?.defId).toBe('blue_slacking');
     expect(session.state.discardPile.some((c) => c.defId === 'blue_slacking')).toBe(false);
     expect(session.state.exhaustPile.some((c) => c.defId === 'red_overdrive_scream')).toBe(true);
-    // 废话文学给随机角色 +10（若刚好砸中 slot 0 则会在 ×3 前生效；否则总分增量 ≥ 10 + 8）
+    // 废话文学给随机角色 +10（若砸中 slot 0 则 ×2.5 前生效；否则总分增量 ≥ 10 + 6）
     const totalAfter = session.state.members.reduce((sum, m) => sum + getMemberCurrentScore(m), 0);
-    expect(totalAfter).toBeGreaterThanOrEqual(totalBaseBefore + 18);
+    expect(totalAfter).toBeGreaterThanOrEqual(totalBaseBefore + 16);
 
-    // 2. 抢麦独唱：3 号位 +10 并锁位
+    // 2. 抢麦独唱：3 号位 +14 并锁位（若已锁位再打 +20）
     const micGrab = createCardInstance(card('red_mic_grab'));
     session.state.hand = [micGrab];
     const cBefore = getMemberCurrentScore(session.state.members[2]!);
     expect(session.playCard(micGrab.uid).ok).toBe(true);
-    expect(getMemberCurrentScore(session.state.members[2]!)).toBe(cBefore + 10);
+    expect(getMemberCurrentScore(session.state.members[2]!)).toBe(cBefore + 14);
     expect(session.state.members[2]?.locked).toBe(true);
     expect(session.swapMembers(2, 1).ok).toBe(false);
 
@@ -171,9 +173,9 @@ describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
     expect(session.state.hand).toHaveLength(7);
     expect(session.state.exhaustPile.some((c) => c.defId === 'blue_pay_to_win')).toBe(true);
 
-    // 5. 演奏结算：包含全场打Call +35 固定分，以及大功率音响 (+0.5)
+    // 5. 演奏结算：包含全场打Call +65 固定分，以及大功率音响 (+0.5)
     const perf = session.perform();
-    expect(perf.performFlatBonus).toBe(35);
+    expect(perf.performFlatBonus).toBe(65);
     expect(perf.teamBaseMult).toBeCloseTo(1.5, 4);
     // 大功率音响是后台支援，演奏后留驻后台
     expect(session.state.backstage.some((c) => c.defId === 'yellow_big_amp')).toBe(true);
@@ -194,7 +196,7 @@ describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
     expect(eliteSession.canPlayCard(fullPlay.uid, { memberSlot: 2 }).ok).toBe(false);
     expect(eliteSession.playCard(fullPlay.uid, { memberSlot: 4 }).ok).toBe(true);
     expect(eliteSession.playCard(micGrab.uid).ok).toBe(true);
-    expect(eliteSession.state.members[2]?.tempBonus).toBe(10);
+    expect(eliteSession.state.members[2]?.tempBonus).toBe(14);
 
     // Boss 暗箱评审团：后台上限 4 格，解放/消耗后台需求 +1
     const boss = ENEMY_BY_ID.get('enemy_rigged_jury')!;
@@ -239,14 +241,14 @@ describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
     expect(session.state.backstage[0]?.defId).toBe('status_momentum');
     expect(session.state.backstage[0]?.stacks).toBe(2);
 
-    // 2. 大力出奇迹：弃 1 牌，目标角色 +14（气势 2 层额外 +4 = +18 -> slot 1: 10+18=28）
+    // 2. 大力出奇迹：弃 1 牌，目标角色 +18（气势 2 层额外 +4 = +22 -> slot 1: 10+22=32）
     expect(session.playCard(bruteForce.uid, { memberSlot: 1, discardHandUid: f1.uid }).ok).toBe(true);
-    expect(getMemberCurrentScore(session.state.members[1]!)).toBe(28);
+    expect(getMemberCurrentScore(session.state.members[1]!)).toBe(32);
 
-    // 3. 边路偷家：弃 1 牌，1/5 号位各 +10（气势 2 层各额外 +4 = +14 -> slot 0: 4+14=18, slot 4: 12+14=26）
+    // 3. 边路偷家：弃 1 牌，1/5 号位各 +15（气势 2 层各额外 +4 = +19 -> slot 0: 4+19=23, slot 4: 12+19=31）
     expect(session.playCard(sideSneak.uid, { discardHandUid: f2.uid }).ok).toBe(true);
-    expect(getMemberCurrentScore(session.state.members[0]!)).toBe(18);
-    expect(getMemberCurrentScore(session.state.members[4]!)).toBe(26);
+    expect(getMemberCurrentScore(session.state.members[0]!)).toBe(23);
+    expect(getMemberCurrentScore(session.state.members[4]!)).toBe(31);
 
     // 4. 先画大饼：带保留属性，打出抽 1 张并投入后台
     expect(emptyPromise.retain).toBe(true);

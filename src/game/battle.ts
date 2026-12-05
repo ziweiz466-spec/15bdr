@@ -36,7 +36,9 @@ import {
   applyRelicsBattleStart,
   applyRelicsTurnStart,
   getRelicRemainingTurnGoldBonus,
+  getRelicTurnDrawBonus,
   onRelicsCardPlayed,
+  onRelicsMembersSwapped,
 } from './relics';
 import type { RunCardInstance } from './run-types';
 import { evaluatePerformance, type PerformHooks } from './scoring';
@@ -49,7 +51,9 @@ export interface CreateBattleParams {
   enemy: EnemyDef;
   members: readonly MemberDef[];
   memberLevels?: readonly (0 | 1 | 2 | 3)[];
+  memberPermBonuses?: readonly number[];
   relicIds?: readonly string[];
+  relicCounters?: Readonly<Record<string, number>>;
   deck?: readonly CardDef[];
   runDeck?: readonly RunCardInstance[];
   rng: MultiStreamRng;
@@ -71,23 +75,32 @@ export class BattleSession {
     this.handSize = params.handSize ?? DEFAULT_HAND_SIZE;
     this.state = createInitialBattleState(params);
 
-    this.drawCards(this.handSize);
+    this.drawCards(this.getTurnDrawCount());
     const hooks = this.interactiveHooks();
     applyRelicsBattleStart(this.state, {
       drawCards: hooks.drawCards,
       createStatusInstance: hooks.createStatusInstance,
       createCardById: hooks.createCardById,
       recordEnterBackstage: hooks.recordEnterBackstage,
+      shuffleCardIntoDrawPile: (card) => {
+        const pos = this.rng.stream('draw').int(0, this.state.drawPile.length);
+        this.state.drawPile.splice(pos, 0, card);
+      },
     });
     applyRelicsTurnStart(this.state);
     onMemberPassivesTurnStart(this.state, this.memberPassiveHooks());
   }
 
-  /** 抽取指定数量卡牌；受手牌上限 10 张限制 */
+  private getTurnDrawCount(): number {
+    return this.handSize + getRelicTurnDrawBonus(this.state.relicIds);
+  }
+
+  /** 抽取指定数量卡牌；受手牌上限（默认 10 张，可被遗物/敌人修正）限制 */
   drawCards(count: number): CardInstance[] {
     const drawn: CardInstance[] = [];
+    const limit = this.state.handLimit || MAX_HAND_SIZE;
     for (let i = 0; i < count; i += 1) {
-      if (this.state.hand.length >= MAX_HAND_SIZE) break;
+      if (this.state.hand.length >= limit) break;
       if (this.state.drawPile.length === 0) {
         if (this.state.discardPile.length === 0) break;
         this.state.drawPile = this.rng.stream('draw').shuffle(this.state.discardPile);
@@ -116,6 +129,7 @@ export class BattleSession {
     this.state.members[slotB] = a;
     b.slotIndex = slotA;
     a.slotIndex = slotB;
+    onRelicsMembersSwapped(this.state, a, b);
     this.replay?.record('SWAP_MEMBERS', { slotA, slotB }, this.state.turn);
     return { ok: true };
   }
@@ -178,6 +192,9 @@ export class BattleSession {
     if (cardMatchesColor(card.color, 'red') && target?.memberSlot !== undefined) {
       const m = this.state.members[target.memberSlot];
       if (m) this.state.turnCounters.redTargetMemberIds.push(m.defId);
+    }
+    if (card.permBonusScore && card.permBonusScore !== 0) {
+      this.state.turnFlatBonus += card.permBonusScore;
     }
     const playWeight = getCardPlayCountWeight(this.state, card);
     this.state.turnCounters.cardsPlayed += playWeight;
@@ -266,7 +283,7 @@ export class BattleSession {
 
     this.state.turn += 1;
     this.state.phase = 'setup';
-    this.drawCards(this.handSize);
+    this.drawCards(this.getTurnDrawCount());
     applyRelicsTurnStart(this.state);
     onMemberPassivesTurnStart(this.state, this.memberPassiveHooks());
     return result;

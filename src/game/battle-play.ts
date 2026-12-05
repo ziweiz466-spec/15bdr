@@ -23,11 +23,14 @@ import {
   onMemberPassivesTurnEnd,
 } from './member-passives';
 import {
+  applyRelicsTurnEndRetain,
   getRelicBackstageCapacityBonus,
+  getRelicHandLimitBonus,
   hasBackstageOverflowRelic,
   notifyBackstageLeave,
   onRelicsBackstageEntered,
 } from './relics';
+import { MAX_HAND_LIMIT } from './member-passives';
 import type { RunCardInstance } from './run-types';
 import { NERVOUS_STATUS_ID } from './scoring';
 
@@ -37,7 +40,9 @@ export interface BattleInitParams {
   enemy: EnemyDef;
   members: readonly MemberDef[];
   memberLevels?: readonly (0 | 1 | 2 | 3)[];
+  memberPermBonuses?: readonly number[];
   relicIds?: readonly string[];
+  relicCounters?: Readonly<Record<string, number>>;
   deck?: readonly CardDef[];
   runDeck?: readonly RunCardInstance[];
   rng: MultiStreamRng;
@@ -49,7 +54,7 @@ export function createInitialBattleState(params: BattleInitParams): BattleState 
     slotIndex: idx,
     defId: m.id,
     name: m.name,
-    baseScore: m.baseScore,
+    baseScore: m.baseScore + (params.memberPermBonuses?.[idx] ?? 0),
     permBonus: 0,
     tempBonus: 0,
     level: params.memberLevels?.[idx] ?? 0,
@@ -71,7 +76,10 @@ export function createInitialBattleState(params: BattleInitParams): BattleState 
     phase: 'setup',
     enemy: params.enemy,
     relicIds,
+    relicCounters: params.relicCounters ? { ...params.relicCounters } : undefined,
     backstageCapacity: getBackstageCapacity(params.enemy) + getRelicBackstageCapacityBonus(relicIds),
+    handLimit: MAX_HAND_LIMIT + getRelicHandLimitBonus(relicIds),
+    turnFlatBonus: 0,
     targetScore: params.enemy.targetScore,
     totalScore: 0,
     remainingTurnGold: 0,
@@ -91,10 +99,13 @@ export function createInitialBattleState(params: BattleInitParams): BattleState 
 export function runEndTurnCleanup(state: BattleState, passiveHooks: MemberPassiveHooks): void {
   onMemberPassivesTurnEnd(state, passiveHooks);
   const retained: CardInstance[] = [];
+  const toDiscard: CardInstance[] = [];
   for (const c of state.hand) {
     if (c.retain) retained.push(c);
-    else state.discardPile.push(c);
+    else toDiscard.push(c);
   }
+  applyRelicsTurnEndRetain(state, retained, toDiscard, passiveHooks.pickRandomIndex);
+  for (const c of toDiscard) state.discardPile.push(c);
   state.hand = retained;
   for (const m of state.members) {
     m.tempBonus = 0;
@@ -102,6 +113,7 @@ export function runEndTurnCleanup(state: BattleState, passiveHooks: MemberPassiv
   }
   state.teamBaseMult = 1.0;
   state.teamIndepMults = [];
+  state.turnFlatBonus = 0;
   state.turnCounters = createEmptyTurnCounters();
 }
 

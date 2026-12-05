@@ -3,17 +3,20 @@
     "id": "relic_spare_pick",
     "name": "备用拨片",
     "rarity": "common",
+    "relicPool": "common",
     "act": 1,
     "icon": "🎸",
-    "text": "每场战斗开始时，生成 1 张「空白筹备」投入后台。",
+    "text": "第 1 回合初生成 1 张「空白筹备」投入后台，并额外抽 1 张牌。",
     "effects": [
-      { "type": "battle_start_token_backstage", "cardId": "token_blank_prep", "position": "top" }
+      { "type": "battle_start_token_backstage", "cardId": "token_blank_prep", "position": "top" },
+      { "type": "battle_start_draw", "count": 1 }
     ]
   },
   {
     "id": "relic_eco_metronome",
     "name": "节能节拍器",
     "rarity": "common",
+    "relicPool": "common",
     "act": 1,
     "icon": "🎵",
     "text": "每场战斗第 1 回合额外抽 2 张牌。",
@@ -25,6 +28,7 @@
     "id": "relic_used_tuner",
     "name": "二手调音器",
     "rarity": "common",
+    "relicPool": "common",
     "act": 1,
     "icon": "🎛️",
     "text": "每场战斗首次通过弃牌代价弃置手牌时，抽 1 张牌。",
@@ -36,6 +40,7 @@
     "id": "relic_glowstick",
     "name": "应援荧光棒",
     "rarity": "common",
+    "relicPool": "common",
     "act": 1,
     "icon": "✨",
     "text": "每回合首次打出黄牌时，生成 1 张「气势」（绿）投入后台。",
@@ -47,42 +52,122 @@
     "id": "relic_ticket_stub",
     "name": "门票存根",
     "rarity": "common",
+    "relicPool": "common",
     "act": 1,
     "icon": "🎫",
-    "text": "提前胜利时，每剩余 1 回合额外多得 10 金币（共 25 金/回合）。",
+    "text": "战后金币 +15；提前胜利时每剩余 1 回合额外 +8 金币。",
     "effects": [
-      { "type": "remaining_turn_bonus_gold", "amountPerTurn": 10 }
+      { "type": "post_battle_bonus_gold", "amount": 15 },
+      { "type": "remaining_turn_bonus_gold", "amountPerTurn": 8 }
+    ]
+  },
+  {
+    "id": "relic_pack_radar",
+    "name": "周边盲盒指南",
+    "rarity": "common",
+    "relicPool": "common",
+    "act": 1,
+    "icon": "📦",
+    "text": "开卡包时多展示 1 张牌（共 4 张）；单张回收价 +3 金。",
+    "effects": [
+      { "type": "pack_extra_card", "count": 1 },
+      { "type": "pack_recycle_bonus_gold", "amount": 3 }
     ]
   },
   {
     "id": "relic_earplugs",
     "name": "隔音耳塞",
     "rarity": "uncommon",
+    "relicPool": "common",
     "act": 1,
     "icon": "🎧",
-    "text": "每回合演奏结束后，若后台有「紧张」（紫），额外清除 1 层。",
+    "text": "回合演奏结束后清除后台 1 层「紧张」；若本回合未受「紧张」扣分，全队倍率 +0.2。",
     "effects": [
-      { "type": "post_perform_clear_status", "statusId": "status_nervous", "stacks": 1 }
+      { "type": "post_perform_clear_status", "statusId": "status_nervous", "stacks": 1 },
+      { "type": "perform_bonus_base_mult", "amount": 0.2, "condition": "no_nervous_penalty" }
+    ]
+  },
+  {
+    "id": "relic_folding_stand",
+    "name": "折叠谱架",
+    "rarity": "uncommon",
+    "relicPool": "common",
+    "act": 1,
+    "icon": "🎼",
+    "text": "回合结束时额外随机保留 1 张非状态手牌；保留手牌各获得本场 +2 基本分。",
+    "effects": [
+      { "type": "turn_end_extra_retain_and_buff", "retainCount": 1, "bonusScore": 2 }
     ]
   },
   {
     "id": "relic_mask_shard",
     "name": "神秘假面残片",
     "rarity": "uncommon",
+    "relicPool": "elite",
     "act": 1,
     "icon": "🎭",
-    "text": "当你解放后台的状态牌（绿/紫）时，抽 1 张牌且本回合演奏倍率 +0.3。",
+    "text": "解放后台的状态牌（绿/紫）时，抽 1 张牌且本回合演奏倍率 +0.3。",
     "effects": [
       { "type": "on_liberate_status_bonus", "drawCount": 1, "teamBaseMult": 0.3 }
+    ]
+  },
+  {
+    "id": "relic_craft_kit",
+    "name": "手作贴膜套装",
+    "rarity": "uncommon",
+    "relicPool": "elite",
+    "act": 1,
+    "icon": "💎",
+    "text": "战后卡包工艺出货率 +20%；演奏时手牌与后台每有 1 张工艺牌，基本分 +8。",
+    "effects": [
+      { "type": "pack_craft_rate_bonus", "bonus": 0.2 },
+      { "type": "perform_per_crafted_card_score", "amount": 8 }
+    ]
+  },
+  {
+    "id": "relic_condenser_mic",
+    "name": "高敏电容麦",
+    "rarity": "uncommon",
+    "relicPool": "elite",
+    "act": 1,
+    "icon": "🎙️",
+    "text": "每回合触发的第 1 张「后台演出」黄牌额外触发 1 次效果后再弃置。",
+    "effects": [
+      { "type": "double_first_backstage_perform_yellow" }
+    ]
+  },
+  {
+    "id": "relic_overclock_amp",
+    "name": "超频功放",
+    "rarity": "rare",
+    "relicPool": "elite",
+    "act": 1,
+    "icon": "⚡",
+    "text": "每回合首次使角色能力值乘算时，该乘算倍率额外 +0.4。",
+    "effects": [
+      { "type": "bonus_first_member_mult", "addFactor": 0.4 }
+    ]
+  },
+  {
+    "id": "relic_iem_monitor",
+    "name": "无线返听耳机",
+    "rarity": "rare",
+    "relicPool": "elite",
+    "act": 1,
+    "icon": "📡",
+    "text": "每场战斗首次连续打出 3 张同色牌时，抽 2 张牌且全队独立倍率 ×1.25。",
+    "effects": [
+      { "type": "on_first_same_color_streak", "streak": 3, "drawCount": 2, "indepMult": 1.25 }
     ]
   },
   {
     "id": "relic_power_strip",
     "name": "加长插线板",
     "rarity": "rare",
+    "relicPool": "boss",
     "act": 1,
     "icon": "🔌",
-    "text": "后台区上限永久 +1（变为 7 格）。",
+    "text": "后台区上限永久 +1（默认 7 格）。",
     "effects": [
       { "type": "backstage_capacity_bonus", "amount": 1 }
     ]
@@ -91,6 +176,7 @@
     "id": "relic_stack_chassis",
     "name": "魔改堆叠机箱",
     "rarity": "rare",
+    "relicPool": "boss",
     "act": 1,
     "icon": "🖥️",
     "text": "后台满格时仍可继续入场，并将最底部卡牌顶出至弃牌堆。",
@@ -99,14 +185,80 @@
     ]
   },
   {
-    "id": "relic_overclock_amp",
-    "name": "超频功放",
+    "id": "relic_dual_mixer",
+    "name": "双轨混音台",
     "rarity": "rare",
+    "relicPool": "boss",
     "act": 1,
-    "icon": "⚡",
-    "text": "每回合你首次使角色能力值乘算的效果，改为至少 ×2。",
+    "icon": "🎚️",
+    "text": "每回合手动拖拽交换角色站位时，该两名角色本回合能力值各 +6（每回合限 2 次）。",
     "effects": [
-      { "type": "override_first_member_mult", "toFactor": 2 }
+      { "type": "on_swap_members_buff", "amount": 6, "maxPerTurn": 2 }
+    ]
+  },
+  {
+    "id": "relic_tour_pass",
+    "name": "地下巡演通票",
+    "rarity": "rare",
+    "relicPool": "boss",
+    "act": 1,
+    "icon": "🎟️",
+    "text": "每回合多抽 2 张牌，手牌上限 +2；每场战斗第 1 回合初后台生成 2 层「紧张」。",
+    "effects": [
+      { "type": "turn_draw_bonus", "count": 2 },
+      { "type": "hand_limit_bonus", "amount": 2 },
+      { "type": "battle_start_status", "statusId": "status_nervous", "statusName": "紧张", "stacks": 2, "position": "top" }
+    ]
+  },
+  {
+    "id": "relic_vintage_pedal",
+    "name": "旧款效果器踏板",
+    "rarity": "rare",
+    "relicPool": "event",
+    "act": 1,
+    "icon": "🦶",
+    "text": "每回合打出的第 1 张红牌与第 1 张蓝牌，各使全队基础倍率 +0.2。",
+    "effects": [
+      { "type": "on_first_color_played_base_mult", "color": "red", "amount": 0.2 },
+      { "type": "on_first_color_played_base_mult", "color": "blue", "amount": 0.2 }
+    ]
+  },
+  {
+    "id": "relic_konbini_stamp",
+    "name": "便利店集点卡",
+    "rarity": "rare",
+    "relicPool": "event",
+    "act": 1,
+    "icon": "🏪",
+    "text": "每次进入商店或 ? 事件计数 +1；每层计数在演奏时提供 +5 基本分。",
+    "effects": [
+      { "type": "perform_per_run_counter_score", "counterKey": "konbiniStamps", "amountPerStack": 5 }
+    ]
+  },
+  {
+    "id": "relic_modded_distortion",
+    "name": "过载改装失真器",
+    "rarity": "rare",
+    "relicPool": "event",
+    "act": 1,
+    "icon": "🔥",
+    "text": "1 号位与 5 号位角色基础能力值额外 +4；每场战斗开始向牌库塞入 1 张「空白筹备」。",
+    "effects": [
+      { "type": "battle_start_edge_perm_score", "amount": 4 },
+      { "type": "battle_start_shuffle_card", "cardId": "token_blank_prep", "count": 1 }
+    ]
+  },
+  {
+    "id": "relic_fan_basket",
+    "name": "未拆封的应援花篮",
+    "rarity": "rare",
+    "relicPool": "event",
+    "act": 1,
+    "icon": "💐",
+    "text": "新成员升至 LV2/LV3 时全队永久能力值 +2；开场已有 LV2+ 成员时第 1 回合独立倍率 ×1.2。",
+    "effects": [
+      { "type": "on_member_lv2_plus_team_perm_bonus", "amount": 2 },
+      { "type": "turn1_indep_mult_if_lv2_member", "mult": 1.2 }
     ]
   }
 ]

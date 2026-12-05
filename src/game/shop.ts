@@ -88,12 +88,18 @@ export function ensureShopRoom(
   const pickedRelicIds = [...run.state.relicIds];
   const relics: ShopRelicOffer[] = [];
   for (let i = 0; i < SHOP_RELIC_OFFER_COUNT; i += 1) {
-    const rolled = rollRelicFromPool(
-      pickedRelicIds,
-      { act: run.state.act, rarities: ['common', 'uncommon', 'rare'] },
-      rng,
-      relicPool,
-    );
+    // 商店主要出通用池；第 6 层起第 2 格极低概率（15%）刷出精英池遗物，绝不出 Boss/事件池
+    const tryElite = i === 1 && run.state.floor >= 6 && rng.next() < 0.15;
+    const rolled =
+      (tryElite
+        ? rollRelicFromPool(pickedRelicIds, { act: run.state.act, pools: ['elite'] }, rng, relicPool)
+        : null) ??
+      rollRelicFromPool(
+        pickedRelicIds,
+        { act: run.state.act, pools: ['common'], rarities: ['common', 'uncommon', 'rare'] },
+        rng,
+        relicPool,
+      );
     if (!rolled) break;
     pickedRelicIds.push(rolled.id);
     relics.push({
