@@ -18,12 +18,13 @@ export interface TweenTargets {
   memberScores: Map<string, number>;
   memberDurationMs?: number;
   suppressTicks?: boolean;
+  instantBoard?: boolean;
 }
 
 export function getFxDuration(speed: SpeedMode, baseMs: number): number {
-  if (speed >= 5) return Math.max(45, Math.round(baseMs * 0.24));
-  if (speed === 2) return Math.round(baseMs * 0.78);
-  return Math.round(baseMs * 1.35);
+  if (speed >= 5) return Math.max(40, Math.round(baseMs * 0.25));
+  if (speed === 2) return Math.round(baseMs * 0.85);
+  return Math.round(baseMs * 1.6);
 }
 
 export function extractMemberScoreMap(state: BattleState): Map<string, number> {
@@ -63,9 +64,9 @@ export class NumberTweenController {
       this.displayedPreviewPct = targets.previewPct;
     }
 
-    const dur = getFxDuration(speed, 360);
+    const dur = targets.instantBoard ? 0 : getFxDuration(speed, 360);
     const memberDur = targets.memberDurationMs ?? getFxDuration(speed, 320);
-    const allowTicks = speed < 5 && !targets.suppressTicks;
+    const allowTicks = speed < 5 && !targets.suppressTicks && !targets.instantBoard;
     this.tweenEl(root.querySelector<HTMLElement>('[data-num-key="pts"]'), 'pts', targets.totalScore, dur, (v) => `${formatCompactNumber(v)} / ${formatCompactNumber(targets.targetScore)}`, false, allowTicks);
     this.tweenEl(root.querySelector<HTMLElement>('[data-num-key="base"]'), 'base', targets.baseVal, dur, formatCompactNumber, false, allowTicks);
     this.tweenEl(root.querySelector<HTMLElement>('[data-num-key="mult"]'), 'mult', targets.combinedMult, dur, formatMultiplier, true, false);
@@ -89,7 +90,12 @@ export class NumberTweenController {
     if (!el) return;
     const prev = this.displayedNums.get(key);
     this.displayedNums.set(key, nextVal);
-    if (prev === undefined || Math.abs(prev - nextVal) < (isFloat ? 0.005 : 0.5)) {
+    if (durationMs <= 0 || prev === undefined || Math.abs(prev - nextVal) < (isFloat ? 0.005 : 0.5)) {
+      const oldRaf = this.activeTweens.get(key);
+      if (oldRaf !== undefined) {
+        window.cancelAnimationFrame(oldRaf);
+        this.activeTweens.delete(key);
+      }
       el.textContent = formatter(nextVal);
       return;
     }

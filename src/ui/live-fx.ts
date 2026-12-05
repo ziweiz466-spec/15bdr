@@ -38,7 +38,16 @@ function getOrCreateFxLayer(): HTMLElement {
 export function clearLivePerformDock(root?: HTMLElement): void {
   document.getElementById('live-eq-dock')?.remove();
   if (root) {
-    root.querySelector('.battle-stage-viewport')?.classList.remove('is-live-performing', 'is-live-climax');
+    root
+      .querySelector('.battle-stage-viewport')
+      ?.classList.remove(
+        'is-live-performing',
+        'is-live-climax',
+        'is-live-countin',
+        'is-solo-dim',
+        'is-overkill-neon',
+        'fx-hit-stop',
+      );
   }
 }
 

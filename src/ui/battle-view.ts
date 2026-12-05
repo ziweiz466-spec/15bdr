@@ -158,8 +158,9 @@ export class BattleApp {
     this.fx.applyLiveTweens(this.root, {
       ...scoreTargets,
       memberScores: stepVisual?.memberScoreOverrides ?? extractMemberScoreMap(state),
-      memberDurationMs: stepVisual?.isEnsembleTick ? 16 : stepVisual?.memberRollbackMs,
-      suppressTicks: Boolean(stepVisual?.isEnsembleTick),
+      memberDurationMs: stepVisual?.suppressTweens ? 0 : stepVisual?.memberRollbackMs,
+      suppressTicks: Boolean(stepVisual?.suppressTweens),
+      instantBoard: Boolean(stepVisual?.suppressTweens),
     }, this.speed);
     if (stepVisual) this.fx.playPerformFrameFx(this.root, stepVisual, this.speed);
     renderBattleDevPanel(this.root.querySelector('#dev-panel')!, {
@@ -229,10 +230,10 @@ export class BattleApp {
       openSkillMemberId: this.openSkillMemberId,
       onToggleSwapOrigin: (slot) => { this.swapOriginSlot = slot; if (slot !== null) sound.play('select'); this.renderAll(); },
       activeStepMemberId: stepVisual?.step?.block === 'members' ? stepVisual.step.sourceId : undefined,
-      activeStepText: stepVisual?.step?.block === 'members' && !stepVisual.isEnsembleTick ? formatStepPop(stepVisual.step) : undefined,
+      activeStepText: stepVisual?.step?.block === 'members' && stepVisual.performingMemberId ? formatStepPop(stepVisual.step) : undefined,
       memberScoreOverrides: stepVisual?.memberScoreOverrides,
-      soloMemberId: stepVisual?.soloMemberId,
-      drainedMemberIds: stepVisual?.drainedMemberIds,
+      performingMemberId: stepVisual?.performingMemberId, performingTier: stepVisual?.performingTier,
+      soloMemberId: stepVisual?.soloMemberId, drainedMemberIds: stepVisual?.drainedMemberIds, isCountIn: stepVisual?.isCountIn,
     }, {
       onSwap: (a, b) => {
         const res = this.session.swapMembers(a, b);
@@ -308,9 +309,7 @@ export class BattleApp {
     this.fx.captureBefore(this.root, this.session.state, card ?? null, target.memberSlot);
     const res = this.session.playCard(cardUid, target, true);
     if (!res.ok) {
-      this.fx.clearSnapshot();
-      sound.play('invalid');
-      this.showToast(res.reason, true);
+      this.fx.clearSnapshot(); sound.play('invalid'); this.showToast(res.reason, true);
       if (res.reason.includes('星探')) this.fx.pulseEnemy(this.root);
       return;
     }
@@ -327,7 +326,7 @@ export class BattleApp {
     this.openSkillMemberId = null;
     this.tooltip.hide();
     this.fx.captureBefore(this.root, this.session.state, null);
-    await playPerformAnimation(this.session, this.speed, (frame) => this.renderAll(frame));
+    await playPerformAnimation(this.root, this.session, this.speed, (frame) => this.renderAll(frame));
     this.fx.clearPerformLiveFx(this.root);
     this.isAnimatingPerform = false;
     this.renderAll();

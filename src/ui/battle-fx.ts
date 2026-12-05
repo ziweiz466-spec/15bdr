@@ -5,7 +5,6 @@ import type { BattleState, CardInstance } from '../game/battle-types';
 import { sound } from './audio';
 import type { SpeedMode } from './battle-hud';
 import {
-  calcOrbCount,
   clearFxLayer,
   shouldShowcaseCenter,
   spawnBackstageBadge,
@@ -313,37 +312,16 @@ export class BattleFxCoordinator {
         root.querySelector<HTMLElement>('.fc-total') ?? board,
         bezel,
         'drain',
-        16,
-        getFxDuration(speed, 260),
-        getFxDuration(speed, 14),
+        frame.finalTier && frame.finalTier >= 4 ? 18 : 12,
+        getFxDuration(speed, 220),
+        getFxDuration(speed, 12),
       );
       return;
     }
     if (frame.landOnBar) {
       this.pulseHitImpact(bezel, 'fx-bar-jitter');
-      this.pulseStageShake(root, true);
+      this.pulseStageShake(root, (frame.finalTier ?? 1) >= 3);
       if (frame.judgement) spawnJudgementStamp(root, frame.judgement, speed);
-      return;
     }
-
-    const step = frame.step;
-    if (frame.isEnsembleTick || step.block === 'total' || step.block === 'enemy') return;
-    const isMult = Boolean(step.deltaBaseMult || step.indepMult);
-    const amount = isMult ? (step.indepMult ?? step.deltaBaseMult ?? 1) : Math.max(0, step.deltaScore ?? 0);
-    if (amount <= 0) return;
-
-    const fromEl =
-      step.block === 'members'
-        ? root.querySelector<HTMLElement>(`#stage-members .member-col[data-member-id="${CSS.escape(step.sourceId)}"] .album-card`)
-        : step.block === 'backstage'
-          ? root.querySelector<HTMLElement>(`#backstage-panel [data-bs-uid="${CSS.escape(step.sourceId)}"] .pocket-card`)
-          : root.querySelector<HTMLElement>(`#hand-panel [data-card-uid="${CSS.escape(step.sourceId)}"]`);
-
-    const targetEl = root.querySelector<HTMLElement>(isMult ? '.fc-pill.mult' : '.fc-pill.base');
-    const count = calcOrbCount(amount, isMult);
-    spawnScoreOrbs(fromEl, targetEl, isMult ? 'mult' : 'base', count, getFxDuration(speed, 220), getFxDuration(speed, 20), () => {
-      this.pulseHitImpact(board, 'fx-board-jitter');
-      if (!frame.suppressStageShake && (count >= 10 || isMult)) this.pulseStageShake(root, isMult && (step.indepMult ?? 1) >= 1.5);
-    });
   }
 }

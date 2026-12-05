@@ -133,7 +133,18 @@ export function renderScoreAndEnemy(
   scoreEl: HTMLElement,
   enemyEl: HTMLElement,
   state: BattleState,
-  stepVisual?: { step?: ScoreStep; liveScore?: number; liveBaseMult?: number; liveIndep?: number; liveTurnScore?: number; liveTotalScore?: number; livePreviewTotalScore?: number; activeStepEnemy?: boolean },
+  stepVisual?: {
+    step?: ScoreStep;
+    liveScore?: number;
+    liveBaseMult?: number;
+    liveIndep?: number;
+    liveTurnScore?: number;
+    liveTotalScore?: number;
+    livePreviewTotalScore?: number;
+    activeStepEnemy?: boolean;
+    boardHeat?: 0 | 1 | 2 | 3 | 4;
+    barNeonPulse?: boolean;
+  },
   activeCard?: CardInstance | null,
 ): Omit<TweenTargets, 'memberScores'> {
   const proj = getProjectedPerformSummary(state);
@@ -152,6 +163,8 @@ export function renderScoreAndEnemy(
   const previewPct = Math.min(100, Math.round((previewTotalScore / target) * 100));
   const lethalPreview = Boolean(stepVisual) && previewTotalScore >= target;
   const isTotalStep = stepVisual?.step?.block === 'total';
+  const heatCls = stepVisual?.boardHeat ? `is-heat-${stepVisual.boardHeat}` : '';
+  const neonBarCls = stepVisual?.barNeonPulse || lethalPreview ? 'is-bar-neon-pulse' : '';
 
   scoreEl.innerHTML = `
     <div class="zzz-meter-wrap">
@@ -162,13 +175,13 @@ export function renderScoreAndEnemy(
           <strong data-num-key="pts">${formatCompactNumber(totalScore)} / ${formatCompactNumber(state.targetScore)}</strong>
         </div>
       </div>
-      <div class="zzz-bar-bezel ${lethalPreview ? 'is-lethal-preview' : ''}">
+      <div class="zzz-bar-bezel ${lethalPreview ? 'is-lethal-preview' : ''} ${neonBarCls}">
         <div class="zzz-bar-preview" style="width:${previewPct}%"></div>
         <div class="zzz-bar-fill" style="width:${fillPct}%"></div>
         <div class="zzz-bar-ticks"></div>
       </div>
     </div>
-    <div class="formula-hanging ${stepVisual ? 'is-animating' : 'is-standby'} ${isTotalStep ? 'is-total-surge' : ''}">
+    <div class="formula-hanging ${stepVisual ? 'is-animating' : 'is-standby'} ${isTotalStep ? 'is-total-surge' : ''} ${heatCls}">
       <div class="fc-pill base"><small>基础</small><strong data-num-key="base">${formatCompactNumber(baseVal)}</strong></div>
       <span class="fc-op">×</span>
       <div class="fc-pill mult">

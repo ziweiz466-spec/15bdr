@@ -29,8 +29,11 @@ export interface StageRenderOptions {
   activeStepMemberId?: string;
   activeStepText?: string;
   memberScoreOverrides?: Map<string, number>;
+  performingMemberId?: string | null;
+  performingTier?: 1 | 2 | 3;
   soloMemberId?: string | null;
   drainedMemberIds?: Set<string>;
+  isCountIn?: boolean;
 }
 
 function getSlotBadge(slotIndex: number, doubleCenter: boolean): string {
@@ -81,6 +84,7 @@ export function renderStageMembers(
       const isSwapOrigin = opts.swapOriginSlot === m.slotIndex;
       const isLockedTarget = opts.lockedTargetSlot === m.slotIndex;
       const isPop = opts.activeStepMemberId === m.defId;
+      const isPerforming = opts.performingMemberId === m.defId;
       const isSolo = opts.soloMemberId === m.defId;
       const isDrained = Boolean(opts.drainedMemberIds?.has(m.defId));
       const isSkillOpen = opts.openSkillMemberId === m.defId;
@@ -96,8 +100,10 @@ export function renderStageMembers(
         isLockedTarget ? 'is-drop-hover' : '',
         isSwapOrigin ? 'is-swap-origin' : '',
         isPop ? 'is-performing-pop' : '',
+        isPerforming ? `is-member-performing is-perf-tier-${opts.performingTier ?? 1}` : '',
         isSolo ? 'is-solo-spotlight' : '',
-        isDrained ? 'is-member-drained' : '',
+        isDrained && !isPerforming ? 'is-member-drained' : '',
+        opts.isCountIn ? 'is-countin-ready' : '',
       ]
         .filter(Boolean)
         .join(' ');
@@ -105,6 +111,7 @@ export function renderStageMembers(
       const colClasses = [
         'member-col',
         doubleCenter && m.slotIndex === 1 ? 'is-double-center' : '',
+        isSolo ? 'is-solo-beam' : '',
       ]
         .filter(Boolean)
         .join(' ');
@@ -127,6 +134,7 @@ export function renderStageMembers(
           </div>
           <div class="${cardClasses}" data-slot="${m.slotIndex}" style="--m-color: ${getMemberThemeColor(m.defId)}">
             ${isPop && opts.activeStepText ? `<div class="step-float-pop">${escapeHtml(opts.activeStepText)}</div>` : ''}
+            ${isPerforming ? '<span class="member-eq-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>' : ''}
             <div class="ac-art">
               <span class="ac-pick-cost">${def?.cost ?? 3}</span>
               ${stars ? `<span class="ac-stars-top">${stars}</span>` : ''}

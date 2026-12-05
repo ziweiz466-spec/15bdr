@@ -1,5 +1,6 @@
 /**
- * V4.5 演出跳字逐帧动画播放器（方案 A：起拍亮牌 → 先算倍率 → 齐奏与 Solo → 落地定格 → 并行恢复）
+ * V4.5 Live 视听 2.1 演出播放器
+ * 顺序：1. 起拍聚光 → 2. 依次演奏吐分(→base) → 3. 倍率轰炸(→mult) → 4. 落地斩杀(→进度条) → 5. 并行恢复
  */
 import { RELIC_BY_ID } from '../content/catalog';
 import type { BattleSession } from '../game/battle';
@@ -15,7 +16,20 @@ import {
   type LiveMixSnapshot,
 } from './live-rhythm';
 import { extractMemberScoreMap } from './number-tween';
-import { buildPerformPlan, getPerformTiming } from './perform-timeline';
+import {
+  playMemberVolleyFx,
+  playMultBurstFx,
+  spawnFinalSurgeBeam,
+  syncStageBackdropMode,
+  triggerOverkillCelebration,
+} from './perform-juice-fx';
+import {
+  buildPerformPlan,
+  calcBoardHeatTier,
+  calcFinalSurgeTier,
+  getPerformTiming,
+  type JuiceTier,
+} from './perform-timeline';
 
 export interface PerformFrame {
   state: BattleState;
@@ -33,11 +47,16 @@ export interface PerformFrame {
   liveMix?: LiveMixSnapshot;
   judgement?: LiveJudgement;
   memberScoreOverrides?: Map<string, number>;
+  performingMemberId?: string | null;
+  performingTier?: 1 | 2 | 3;
   soloMemberId?: string | null;
   drainedMemberIds?: Set<string>;
-  suppressStageShake?: boolean;
-  isEnsembleTick?: boolean;
+  isCountIn?: boolean;
+  boardHeat?: 0 | 1 | 2 | 3 | 4;
+  barNeonPulse?: boolean;
+  finalTier?: JuiceTier;
   memberRollbackMs?: number;
+  suppressTweens?: boolean;
 }
 
 export function formatStepPop(step: ScoreStep): string {
@@ -58,6 +77,7 @@ function zeroScoreMap(state: BattleState): Map<string, number> {
 }
 
 export async function playPerformAnimation(
+  root: HTMLElement,
   session: BattleSession,
   speed: SpeedMode,
   onFrame: (frame: PerformFrame) => void,
@@ -65,208 +85,164 @@ export async function playPerformAnimation(
   const preState: BattleState = structuredClone(session.state);
   const result = session.perform();
   const timing = getPerformTiming(speed);
-  const plan = buildPerformPlan(result, speed);
+  const roster = preState.members.map((m) => ({ defId: m.defId, slotIndex: m.slotIndex, name: m.name }));
 
-  let accFlat = 0;
-  let accBase = preState.teamBaseMult;
-  let accIndep = preState.teamIndepMults.reduce((p, v) => p * v, 1);
+  let accBaseScore = 0;
+  let accBaseMult = preState.teamBaseMult;
+  let accIndepMult = preState.teamIndepMults.reduce((p, v) => p * v, 1);
+  const plan = buildPerformPlan(result, speed, roster, accBaseMult, accIndepMult);
   let liveMix = createInitialLiveMix(preState);
+  const remainingScores = new Map<string, number>(plan.memberFinalScores);
+  const drainedIds = new Set<string>();
+
+  const emitFrame = (step: ScoreStep, extra: Partial<PerformFrame> = {}) => {
+    const liveScore = extra.liveScore ?? accBaseScore;
+    const liveBaseMult = extra.liveBaseMult ?? accBaseMult;
+    const liveIndep = extra.liveIndep ?? accIndepMult;
+    const liveTurnScore = extra.liveTurnScore ?? Math.floor(liveScore * liveBaseMult * liveIndep);
+    onFrame({
+      state: preState, step, liveScore, liveBaseMult, liveIndep, liveTurnScore,
+      liveTotalScore: extra.liveTotalScore ?? preState.totalScore,
+      livePreviewTotalScore: extra.livePreviewTotalScore ?? preState.totalScore + liveTurnScore,
+      liveMix, memberScoreOverrides: extra.memberScoreOverrides ?? new Map(remainingScores),
+      drainedMemberIds: extra.drainedMemberIds ?? new Set(drainedIds),
+      ...extra,
+    });
+  };
 
   liveSynth.startSession(speed);
   try {
-    // ===== 阶段 1：起拍亮牌（Count-in） =====
+    // ===== 阶段 1：起拍聚光（Count-in） =====
     sound.playPerformStep(0, false, false);
-    onFrame({
-      state: preState,
-      step: { block: 'members', sourceId: '', sourceName: '起拍', note: 'Count-in · 角色亮牌准备！' },
-      liveScore: 0,
-      liveBaseMult: accBase,
-      liveIndep: accIndep,
-      liveTurnScore: 0,
-      liveTotalScore: preState.totalScore,
-      livePreviewTotalScore: preState.totalScore,
-      liveMix,
-      memberScoreOverrides: plan.memberFinalScores,
-      suppressStageShake: true,
-    });
+    emitFrame(
+      { block: 'members', sourceId: '', sourceName: '起拍', note: 'COUNT-IN · 灯光扫过全队，准备开演！' },
+      { liveScore: 0, liveTurnScore: 0, isCountIn: true, boardHeat: 0, suppressTweens: true },
+    );
+    syncStageBackdropMode(root, 'countin');
     await waitMs(timing.countInMs);
 
-    // ===== 阶段 2：先算倍率 & 预填固定加分（Mult Prep） =====
-    for (let i = 0; i < plan.prepSteps.length; i += 1) {
-      const step = plan.prepSteps[i]!;
-      if (step.deltaScore !== undefined) {
-        accFlat = Math.max(0, accFlat + step.deltaScore);
-      }
-      if (step.deltaBaseMult !== undefined) {
-        accBase = Number((accBase + step.deltaBaseMult).toFixed(2));
-      }
-      if (step.indepMult !== undefined) {
-        accIndep = Number((accIndep * step.indepMult).toFixed(4));
-      }
-      if (step.block === 'enemy' && step.note.includes('锁定')) {
-        accBase = 1.0;
-        accIndep = 1.0;
+    // ===== 阶段 2：依次演奏吐分（Seq Perform → base） =====
+    for (const mStep of plan.memberSteps) {
+      if (mStep.isZero) {
+        drainedIds.add(mStep.defId);
+        syncStageBackdropMode(root, 'perform');
+        emitFrame(
+          { block: 'members', sourceId: mStep.defId, sourceName: mStep.name, deltaScore: 0, note: mStep.note },
+          { boardHeat: calcBoardHeatTier(accBaseMult * accIndepMult, false), suppressTweens: true },
+        );
+        await waitMs(mStep.holdMs);
+        continue;
       }
 
-      const isMult = Boolean(step.deltaBaseMult || step.indepMult);
-      if (step.block === 'enemy') {
-        liveSynth.playEnemyGlitch();
-      } else {
-        const mixAdv = advanceLiveMixForStep(liveMix, step, accBase * accIndep, accFlat);
-        liveMix = mixAdv.next;
-        if (mixAdv.cutInTrack && mixAdv.cutInTier) {
-          liveSynth.activateTrack(mixAdv.cutInTrack, mixAdv.cutInTier);
-        } else {
-          sound.playPerformStep(i + 1, isMult, false);
-        }
-      }
-
-      const prepTurnPreview = Math.floor(accFlat * accBase * accIndep);
-      onFrame({
-        state: preState,
-        step,
-        liveScore: accFlat,
-        liveBaseMult: accBase,
-        liveIndep: accIndep,
-        liveTurnScore: prepTurnPreview,
-        liveTotalScore: preState.totalScore,
-        livePreviewTotalScore: preState.totalScore + prepTurnPreview,
-        activeStepRelicId: RELIC_BY_ID.has(step.sourceId) ? step.sourceId : undefined,
-        activeStepEnemy: step.block === 'enemy',
-        liveMix,
-        memberScoreOverrides: plan.memberFinalScores,
-        suppressStageShake: true,
-      });
-      await waitMs(timing.prepStepMs);
-    }
-
-    // 对齐权威终值（防浮点/扣减误差）
-    accBase = plan.totalBaseMultFinal;
-    accIndep = plan.totalIndepMultFinal;
-
-    // ===== 阶段 3：齐奏与 Solo（Ensemble → Solo） =====
-    for (const track of plan.drainTracks) {
-      const stepDummy: ScoreStep = { block: 'members', sourceId: track.defId, sourceName: track.defId, deltaScore: track.totalScore, note: '' };
-      const mixAdv = advanceLiveMixForStep(liveMix, stepDummy, accBase * accIndep, accFlat);
+      const memberStepObj: ScoreStep = {
+        block: 'members', sourceId: mStep.defId, sourceName: mStep.name, deltaScore: mStep.score, note: mStep.note,
+      };
+      const mixAdv = advanceLiveMixForStep(liveMix, memberStepObj, accBaseMult * accIndepMult, accBaseScore);
       liveMix = mixAdv.next;
-      if (mixAdv.cutInTrack && mixAdv.cutInTier) {
-        liveSynth.activateTrack(mixAdv.cutInTrack, mixAdv.cutInTier);
-      }
+      if (mixAdv.cutInTrack && mixAdv.cutInTier) liveSynth.activateTrack(mixAdv.cutInTrack, mixAdv.cutInTier);
+
+      const heat = calcBoardHeatTier(accBaseMult * accIndepMult, mStep.isSolo);
+      emitFrame(memberStepObj, {
+        performingMemberId: mStep.defId, performingTier: mStep.juiceTier,
+        soloMemberId: mStep.isSolo ? mStep.defId : null,
+        boardHeat: heat, barNeonPulse: mStep.isSolo, suppressTweens: true,
+      });
+      syncStageBackdropMode(root, mStep.isSolo ? 'solo' : 'perform');
+      await waitMs(mStep.enterMs);
+
+      await playMemberVolleyFx(root, {
+        memberId: mStep.defId, memberScore: mStep.score, startBase: accBaseScore,
+        baseMult: accBaseMult, indepMult: accIndepMult, preTotalScore: preState.totalScore,
+        targetScore: preState.targetScore, orbCount: mStep.orbCount, fireMs: mStep.fireMs,
+        juiceTier: mStep.juiceTier, isSolo: mStep.isSolo, speed,
+      });
+
+      accBaseScore += mStep.score;
+      remainingScores.set(mStep.defId, 0);
+      drainedIds.add(mStep.defId);
+      const turnNow = Math.floor(accBaseScore * accBaseMult * accIndepMult);
+
+      emitFrame(memberStepObj, {
+        performingMemberId: mStep.defId, performingTier: mStep.juiceTier,
+        soloMemberId: mStep.isSolo ? mStep.defId : null,
+        boardHeat: heat, barNeonPulse: mStep.isSolo || preState.totalScore + turnNow >= preState.targetScore,
+        suppressTweens: true,
+      });
+      await waitMs(mStep.holdMs);
     }
 
-    if (plan.drainTracks.length > 0) {
-      const maxDrainMs = Math.max(...plan.drainTracks.map((t) => t.durationMs));
-      const startAt = performance.now();
-      let lastTickAt = 0;
+    // ===== 阶段 3：倍率轰炸（Mult Burst → base × mult） =====
+    syncStageBackdropMode(root, 'perform');
+    for (let i = 0; i < plan.multSteps.length; i += 1) {
+      const mBurst = plan.multSteps[i]!;
+      const step = mBurst.step;
+      const stepStartAt = performance.now();
 
-      while (true) {
-        const now = performance.now();
-        const elapsed = Math.min(maxDrainMs, now - startAt);
-        const isEnd = elapsed >= maxDrainMs;
+      await playMultBurstFx(root, step, mBurst.kind, mBurst.juiceTier, mBurst.hitStopMs, speed, () => {
+        if (step.deltaScore !== undefined) accBaseScore = Math.max(0, accBaseScore + step.deltaScore);
+        if (step.deltaBaseMult !== undefined) accBaseMult = Number((accBaseMult + step.deltaBaseMult).toFixed(2));
+        if (step.indepMult !== undefined) accIndepMult = Number((accIndepMult * step.indepMult).toFixed(4));
+        if (step.block === 'enemy' && step.note.includes('锁定')) { accBaseMult = 1; accIndepMult = 1; }
 
-        const overrides = new Map<string, number>();
-        const drainedSet = new Set<string>();
-        const activeIds: string[] = [];
-        let drainedSum = 0;
-
-        for (const tr of plan.drainTracks) {
-          const p = isEnd ? 1 : Math.min(1, elapsed / tr.durationMs);
-          const eased = 1 - Math.pow(1 - p, 1.8);
-          const rem = isEnd ? 0 : Math.round(tr.totalScore * (1 - eased));
-          overrides.set(tr.defId, rem);
-          drainedSum += tr.totalScore - rem;
-          if (rem <= 0) drainedSet.add(tr.defId);
-          else activeIds.push(tr.defId);
+        if (step.block === 'enemy') {
+          liveSynth.playEnemyGlitch();
+        } else {
+          const mixAdv = advanceLiveMixForStep(liveMix, step, accBaseMult * accIndepMult, accBaseScore);
+          liveMix = mixAdv.next;
+          if (mixAdv.cutInTrack && mixAdv.cutInTier) liveSynth.activateTrack(mixAdv.cutInTrack, mixAdv.cutInTier);
+          else sound.playPerformStep(i + 1, mBurst.kind !== 'flat_bonus', false);
         }
 
-        const liveScore = isEnd
-          ? plan.totalBaseFinal
-          : Math.max(0, Math.min(plan.totalBaseFinal, accFlat + drainedSum));
-        const liveTurnScore = isEnd ? result.turnScore : Math.floor(liveScore * accBase * accIndep);
-        const soloId =
-          activeIds.length === 1 && plan.soloEligibleId === activeIds[0]
-            ? activeIds[0]!
-            : null;
-
-        if (timing.allowRollTicks && !isEnd && now - lastTickAt >= timing.tickIntervalMs) {
-          lastTickAt = now;
-          sound.playSlotRollTick(Math.min(1, elapsed / maxDrainMs));
-        }
-
-        const leadName = soloId
-          ? preState.members.find((m) => m.defId === soloId)?.name ?? '主C'
-          : null;
-        onFrame({
-          state: preState,
-          step: {
-            block: 'members',
-            sourceId: soloId ?? '',
-            sourceName: leadName ?? '全员齐奏',
-            note: leadName ? `SOLO · ${leadName} 独奏收尾！` : 'ENSEMBLE · 全员齐奏吐分中',
-          },
-          liveScore,
-          liveBaseMult: accBase,
-          liveIndep: accIndep,
-          liveTurnScore,
-          liveTotalScore: preState.totalScore,
-          livePreviewTotalScore: preState.totalScore + liveTurnScore,
-          liveMix,
-          memberScoreOverrides: overrides,
-          soloMemberId: soloId,
-          drainedMemberIds: drainedSet,
-          isEnsembleTick: true,
+        const combinedNow = accBaseMult * accIndepMult;
+        const turnNow = Math.floor(accBaseScore * combinedNow);
+        emitFrame(step, {
+          activeStepRelicId: RELIC_BY_ID.has(step.sourceId) ? step.sourceId : undefined,
+          activeStepEnemy: step.block === 'enemy',
+          boardHeat: calcBoardHeatTier(combinedNow, mBurst.juiceTier >= 3),
+          barNeonPulse: combinedNow >= 5 || preState.totalScore + turnNow >= preState.targetScore,
         });
+      });
 
-        if (isEnd) break;
-        await waitMs(timing.frameIntervalMs);
-      }
+      const spent = performance.now() - stepStartAt;
+      await waitMs(Math.max(speed >= 5 ? 18 : 65, mBurst.durationMs - spent));
     }
 
-    // ===== 阶段 4：落地定格（Drain & Stamp） + 阶段 5：并行滚动恢复（Rollback） =====
+    // ===== 阶段 4：落地斩杀 + 阶段 5：并行恢复（0 额外阻塞） =====
     const judgement = evaluateLiveJudgement(result.turnScore, preState.targetScore, result.victory);
+    const breaksTarget = result.victory || result.newTotalScore >= preState.targetScore;
+    const finalTier = calcFinalSurgeTier(judgement.tierClass, breaksTarget);
     const totalStep: ScoreStep = { block: 'total', sourceId: 'total', sourceName: '总分区', note: `本回合得分 +${result.turnScore}` };
 
     sound.playScoreSurge(false);
-    onFrame({
-      state: preState,
-      step: totalStep,
-      liveScore: 0,
-      liveBaseMult: 1,
-      liveIndep: 1,
-      liveTurnScore: 0,
-      liveTotalScore: preState.totalScore,
-      livePreviewTotalScore: result.newTotalScore,
-      drainToBar: true,
-      liveMix,
+    spawnFinalSurgeBeam(root, timing.surgeFlightMs, finalTier);
+    emitFrame(totalStep, {
+      liveScore: 0, liveBaseMult: 1, liveIndep: 1, liveTurnScore: 0,
+      livePreviewTotalScore: result.newTotalScore, drainToBar: true,
       memberScoreOverrides: zeroScoreMap(preState),
       drainedMemberIds: new Set(preState.members.map((m) => m.defId)),
+      boardHeat: finalTier, barNeonPulse: finalTier >= 3, finalTier,
     });
-    await waitMs(Math.round(240 * timing.scale));
+    await waitMs(timing.surgeFlightMs);
 
     liveSynth.stopSession();
     sound.playScoreSurge(true);
     liveSynth.playJudgementStinger(judgement.rank);
 
-    // 阶段 5 并行执行（0 额外阻塞）：在落地瞬间触发角色卡面回滚至下回合基础分
-    const rollbackTargets = extractMemberScoreMap(session.state);
-    onFrame({
-      state: preState,
-      step: totalStep,
-      liveScore: 0,
-      liveBaseMult: 1,
-      liveIndep: 1,
-      liveTurnScore: 0,
-      liveTotalScore: result.newTotalScore,
-      livePreviewTotalScore: result.newTotalScore,
-      landOnBar: true,
-      liveMix,
-      judgement,
-      memberScoreOverrides: rollbackTargets,
+    emitFrame(totalStep, {
+      liveScore: 0, liveBaseMult: 1, liveIndep: 1, liveTurnScore: 0,
+      liveTotalScore: result.newTotalScore, livePreviewTotalScore: result.newTotalScore,
+      landOnBar: true, judgement, finalTier,
+      memberScoreOverrides: extractMemberScoreMap(session.state),
+      drainedMemberIds: new Set(),
       memberRollbackMs: timing.rollbackMs,
     });
-    const holdBase = judgement.tierClass === 'all-perfect' ? timing.allPerfectHoldMs : timing.stampHoldMs;
-    await waitMs(holdBase);
+    if (finalTier >= 4) {
+      syncStageBackdropMode(root, 'overkill');
+      triggerOverkillCelebration(root, speed);
+    }
+    await waitMs(judgement.tierClass === 'all-perfect' ? timing.allPerfectHoldMs : timing.stampHoldMs);
   } finally {
+    syncStageBackdropMode(root, 'idle');
     liveSynth.stopSession();
   }
 

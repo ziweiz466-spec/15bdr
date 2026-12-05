@@ -17,6 +17,7 @@ import './ui/card-colors.css';
 import './ui/backstage.css';
 import './ui/battle-fx.css';
 import './ui/live-fx.css';
+import './ui/perform-juice.css';
 import './ui/overlays.css';
 import { AppShell } from './ui/app-shell';
 import { createBrowserStorage } from './ui/browser-storage';

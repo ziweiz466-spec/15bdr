@@ -1,0 +1,342 @@
+/* V4.5 Live 视听 2.1：聚光压暗、出列声波与频谱、连发后坐力、4 级热度算分板、Hit-stop 与斩杀光柱 */
+
+/* ===== 1. 舞台背景压暗、聚光与 Tier 4 霓虹音浪边框 ===== */
+.battle-stage-viewport.is-live-countin::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  background:
+    linear-gradient(108deg, transparent 22%, rgba(217, 249, 38, 0.22) 48%, transparent 74%),
+    rgba(10, 12, 20, 0.15);
+  animation: countin-light-sweep 0.34s ease-out forwards;
+}
+@keyframes countin-light-sweep {
+  0% { opacity: 0.35; background-position: -120% 0, 0 0; }
+  100% { opacity: 1; background-position: 120% 0, 0 0; }
+}
+
+.battle-stage-viewport.is-solo-dim::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  background: radial-gradient(circle at 50% 48%, rgba(217, 249, 38, 0.12) 0%, rgba(10, 12, 22, 0.28) 65%);
+  transition: opacity 0.18s ease;
+}
+
+.battle-stage-viewport.is-overkill-neon {
+  box-shadow:
+    inset 0 0 0 4px #d9f926,
+    inset 0 0 36px rgba(255, 51, 92, 0.55),
+    inset 0 0 64px rgba(56, 189, 248, 0.42);
+  animation: neon-edge-pulse 0.42s ease-in-out infinite alternate;
+}
+@keyframes neon-edge-pulse {
+  from { box-shadow: inset 0 0 0 3px #d9f926, inset 0 0 28px rgba(255, 51, 92, 0.45); }
+  to { box-shadow: inset 0 0 0 6px #ff335c, inset 0 0 54px rgba(217, 249, 38, 0.78); }
+}
+
+.battle-stage-viewport.fx-hit-stop {
+  filter: contrast(1.22) brightness(1.12) saturate(1.25);
+}
+
+/* ===== 2. 角色出列、声波环、频谱柱、大核聚光与连发后坐力 ===== */
+.album-card.is-member-performing {
+  position: relative;
+  z-index: 12;
+  transform: translateY(-14px) scale(1.12) !important;
+  box-shadow:
+    0 0 0 3.5px var(--m-color, #d9f926),
+    0 0 28px color-mix(in srgb, var(--m-color, #d9f926) 76%, transparent),
+    0 18px 34px rgba(20, 22, 30, 0.34) !important;
+  transition: transform 0.14s cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+.album-card.is-member-performing.is-perf-tier-1 {
+  transform: translateY(-10px) scale(1.08) !important;
+}
+.album-card.is-member-performing.is-perf-tier-3 {
+  transform: translateY(-18px) scale(1.15) !important;
+  box-shadow:
+    0 0 0 4px #d9f926,
+    0 0 42px rgba(217, 249, 38, 0.95),
+    0 22px 44px rgba(255, 51, 92, 0.45) !important;
+}
+
+/* 卡背声波环 */
+.album-card.is-member-performing::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border-radius: 18px;
+  border: 3px solid var(--m-color, #d9f926);
+  pointer-events: none;
+  animation: member-sonic-ring 0.62s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+.album-card.is-member-performing.is-perf-tier-2::after,
+.album-card.is-member-performing.is-perf-tier-3::after {
+  content: '';
+  position: absolute;
+  inset: -12px;
+  border-radius: 22px;
+  border: 2.5px solid #d9f926;
+  pointer-events: none;
+  animation: member-sonic-ring 0.62s cubic-bezier(0.16, 1, 0.3, 1) 0.22s infinite;
+}
+@keyframes member-sonic-ring {
+  0% { opacity: 0.92; transform: scale(0.95); }
+  100% { opacity: 0; transform: scale(1.22); }
+}
+
+/* 大核 Solo 顶部聚光灯柱 */
+.member-col.is-solo-beam::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 12%;
+  width: 155%;
+  height: 155%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 1;
+  background: linear-gradient(180deg, rgba(217, 249, 38, 0.34) 0%, rgba(255, 223, 43, 0.14) 55%, transparent 100%);
+  clip-path: polygon(32% 0%, 68% 0%, 100% 100%, 0% 100%);
+}
+
+/* 角色卡频谱柱 */
+.member-eq-bars {
+  position: absolute;
+  right: 6px;
+  bottom: 36px;
+  z-index: 8;
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 18px;
+  padding: 2px 4px;
+  border-radius: 5px;
+  background: rgba(20, 22, 30, 0.82);
+  border: 1px solid var(--m-color, #d9f926);
+  pointer-events: none;
+}
+.member-eq-bars i {
+  display: block;
+  width: 3px;
+  height: 4px;
+  border-radius: 1px;
+  background: #d9f926;
+  animation: member-eq-jump 0.24s ease-in-out infinite alternate;
+}
+.member-eq-bars i:nth-child(2) { animation-delay: 0.08s; background: #ffdf2b; }
+.member-eq-bars i:nth-child(3) { animation-delay: 0.16s; background: #ff335c; }
+.member-eq-bars i:nth-child(4) { animation-delay: 0.05s; background: #38bdf8; }
+@keyframes member-eq-jump {
+  from { height: 4px; }
+  to { height: 15px; }
+}
+
+/* 起拍微晃待命 & 连发后坐力 & 终局全队齐跳 */
+.album-card.is-countin-ready {
+  animation: countin-bob 0.26s ease-in-out infinite alternate;
+}
+@keyframes countin-bob {
+  from { transform: translateY(0) rotate(-1deg); }
+  to { transform: translateY(-4px) rotate(1deg); }
+}
+
+.album-card.fx-card-recoil {
+  animation: card-recoil-kick 0.13s cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+.album-card.fx-card-recoil-heavy {
+  animation: card-recoil-heavy 0.12s cubic-bezier(0.22, 1.5, 0.36, 1);
+}
+@keyframes card-recoil-kick {
+  0% { transform: translateY(-14px) scale(1.12); }
+  38% { transform: translateY(-6px) scale(1.06) rotate(-2deg); filter: brightness(1.22); }
+  100% { transform: translateY(-14px) scale(1.12); filter: brightness(1); }
+}
+@keyframes card-recoil-heavy {
+  0% { transform: translateY(-18px) scale(1.15); }
+  40% { transform: translateY(-8px) scale(1.07) rotate(2.5deg); filter: brightness(1.36); }
+  100% { transform: translateY(-18px) scale(1.15); filter: brightness(1); }
+}
+
+.album-card.fx-finale-jump {
+  animation: finale-team-jump 0.44s cubic-bezier(0.22, 1.45, 0.36, 1) var(--jump-delay, 0ms);
+}
+@keyframes finale-team-jump {
+  0%, 100% { transform: translateY(0) scale(1); }
+  42% { transform: translateY(-18px) scale(1.09); box-shadow: 0 0 24px rgba(217, 249, 38, 0.85); }
+}
+
+/* ===== 3. 带拖尾弧线音符球 & 命中火星粒子 ===== */
+.fx-note-orb {
+  position: fixed;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 900;
+  color: #14161e;
+  background: radial-gradient(circle at 32% 32%, #ffffff 0%, var(--orb-color, #ffdf2b) 72%);
+  border: 2px solid #000;
+  box-shadow: 0 0 14px var(--orb-color, #ffdf2b), -6px 6px 12px color-mix(in srgb, var(--orb-color, #ffdf2b) 55%, transparent);
+  pointer-events: none;
+  z-index: 8965;
+}
+.fx-note-orb.is-solo {
+  width: 26px;
+  height: 26px;
+  font-size: 15px;
+  box-shadow: 0 0 20px #d9f926, 0 0 32px rgba(255, 51, 92, 0.72);
+}
+
+.fx-hit-spark {
+  position: fixed;
+  width: 11px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--sp-color, #ffdf2b);
+  box-shadow: 0 0 8px var(--sp-color, #ffdf2b);
+  pointer-events: none;
+  z-index: 8970;
+  animation: hit-spark-burst 0.3s cubic-bezier(0.18, 0.9, 0.3, 1) forwards;
+}
+@keyframes hit-spark-burst {
+  0% { opacity: 1; transform: translate(-50%, -50%) rotate(var(--sp-rot, 0deg)) translateX(4px) scaleX(0.6); }
+  100% { opacity: 0; transform: translate(-50%, -50%) rotate(var(--sp-rot, 0deg)) translateX(var(--sp-dist, 36px)) scaleX(0.25); }
+}
+
+/* ===== 4. 算分板挨打闪白 & 4 级热度膨胀变色 & 进度条白条霓虹闪烁 ===== */
+.formula-hanging.fx-board-hit {
+  animation: board-hit-bounce 0.16s cubic-bezier(0.22, 1.35, 0.36, 1);
+  border-color: #fff !important;
+}
+.formula-hanging.fx-board-hit-heavy {
+  animation: board-hit-heavy 0.22s cubic-bezier(0.22, 1.5, 0.36, 1);
+  border-color: #d9f926 !important;
+  box-shadow: 0 0 0 3px #fff, 0 0 32px rgba(217, 249, 38, 0.9) !important;
+}
+@keyframes board-hit-bounce {
+  0% { transform: skewX(-6deg) scale(1.06); }
+  45% { transform: skewX(-6deg) translateY(-3px) scale(1.13); filter: brightness(1.32); }
+  100% { transform: skewX(-6deg) scale(1.06); filter: brightness(1); }
+}
+@keyframes board-hit-heavy {
+  0% { transform: skewX(-6deg) scale(1.08); }
+  35% { transform: skewX(-6deg) translate(-4px, -4px) scale(1.18); filter: brightness(1.48); }
+  70% { transform: skewX(-6deg) translate(3px, 2px) scale(1.11); }
+  100% { transform: skewX(-6deg) scale(1.08); filter: brightness(1); }
+}
+
+.formula-hanging.is-heat-1 .fc-total strong { color: #14161e; }
+.formula-hanging.is-heat-2 .fc-pill.mult { background: linear-gradient(135deg, #f59e0b, #ffdf2b); color: #14161e; }
+.formula-hanging.is-heat-2 .fc-total { background: #ffdf2b; transform: scale(1.06); }
+.formula-hanging.is-heat-3 {
+  border-color: #ff335c;
+  box-shadow: 5px 5px 0 #000, 0 0 24px rgba(255, 51, 92, 0.72);
+}
+.formula-hanging.is-heat-3 .fc-pill.mult { background: linear-gradient(135deg, #ff335c, #f97316); }
+.formula-hanging.is-heat-3 .fc-total { background: #ff335c; color: #fff; transform: scale(1.12); }
+.formula-hanging.is-heat-4 {
+  border-color: #e879f9;
+  box-shadow: 5px 5px 0 #000, 0 0 32px rgba(232, 121, 249, 0.88);
+}
+.formula-hanging.is-heat-4 .fc-pill.mult { background: linear-gradient(135deg, #c026d3, #ff335c); }
+.formula-hanging.is-heat-4 .fc-total { background: linear-gradient(135deg, #d9f926, #e879f9); color: #14161e; transform: scale(1.18); }
+
+.zzz-bar-bezel.is-bar-neon-pulse .zzz-bar-preview {
+  background: linear-gradient(90deg, #ffffff 0%, #d9f926 55%, #ffdf2b 100%);
+  box-shadow: 0 0 18px rgba(217, 249, 38, 0.95);
+  animation: neon-bar-flash 0.32s ease-in-out infinite alternate;
+}
+@keyframes neon-bar-flash {
+  from { filter: brightness(1); }
+  to { filter: brightness(1.45); }
+}
+
+/* ===== 5. 倍率光束、金紫冲击波、巨型落地光柱与彩带碎片 ===== */
+.fx-mult-beam {
+  position: fixed;
+  height: 8px;
+  border-radius: 999px;
+  transform-origin: left center;
+  pointer-events: none;
+  z-index: 8968;
+}
+.fx-mult-beam.is-add_mult,
+.fx-mult-beam.is-flat_bonus {
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.2), #38bdf8 55%, #ffffff 100%);
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.9);
+}
+.fx-mult-beam.is-mul_mult {
+  height: 14px;
+  background: linear-gradient(90deg, rgba(255, 223, 43, 0.25), #ffdf2b 45%, #e879f9 85%, #ffffff 100%);
+  box-shadow: 0 0 24px rgba(232, 121, 249, 0.95), 0 0 12px #ffdf2b;
+}
+.fx-mult-beam.is-enemy {
+  background: linear-gradient(90deg, rgba(255, 51, 92, 0.25), #ff335c 70%, #14161e 100%);
+  box-shadow: 0 0 14px rgba(255, 51, 92, 0.9);
+}
+
+.fx-shockwave-ring {
+  position: fixed;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 4px solid var(--ring-color, #ffdf2b);
+  box-shadow: 0 0 22px var(--ring-color, #ffdf2b);
+  pointer-events: none;
+  z-index: 8975;
+  animation: shockwave-expand 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes shockwave-expand {
+  0% { opacity: 1; transform: translate(-50%, -50%) scale(0.4); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(3.4); }
+}
+
+.fx-mega-beam {
+  position: fixed;
+  height: 22px;
+  border-radius: 999px;
+  transform-origin: left center;
+  background: linear-gradient(90deg, #d9f926 0%, #ffffff 50%, #ffdf2b 100%);
+  box-shadow: 0 0 28px rgba(217, 249, 38, 0.95), 0 0 48px rgba(255, 223, 43, 0.72);
+  pointer-events: none;
+  z-index: 8972;
+}
+.fx-mega-beam.tier-4 {
+  height: 30px;
+  background: linear-gradient(90deg, #d9f926 0%, #ff335c 48%, #ffffff 78%, #38bdf8 100%);
+  box-shadow: 0 0 36px #d9f926, 0 0 58px rgba(255, 51, 92, 0.85);
+}
+
+.fx-confetti-piece {
+  position: fixed;
+  width: 10px;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--cf-color, #d9f926);
+  pointer-events: none;
+  z-index: 8980;
+  animation: confetti-fly 0.78s cubic-bezier(0.16, 0.85, 0.3, 1) forwards;
+}
+.fx-confetti-piece.is-glyph {
+  width: auto;
+  height: auto;
+  background: transparent;
+  color: var(--cf-color, #d9f926);
+  font-size: 16px;
+  font-weight: 900;
+  text-shadow: 1px 1px 0 #000;
+}
+@keyframes confetti-fly {
+  0% { opacity: 1; transform: translate(0, 0) scale(0.6) rotate(0deg); }
+  45% { opacity: 1; transform: translate(var(--cf-x, 20px), var(--cf-y, -60px)) scale(1.2) rotate(var(--cf-rot, 160deg)); }
+  100% { opacity: 0; transform: translate(calc(var(--cf-x, 20px) * 1.4), calc(var(--cf-y, -60px) + 120px)) scale(0.75) rotate(calc(var(--cf-rot, 160deg) * 1.6)); }
+}
