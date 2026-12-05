@@ -327,7 +327,7 @@ export class BattleFxCoordinator {
     }
 
     const step = frame.step;
-    if (step.block === 'total' || step.block === 'enemy') return;
+    if (frame.isEnsembleTick || step.block === 'total' || step.block === 'enemy') return;
     const isMult = Boolean(step.deltaBaseMult || step.indepMult);
     const amount = isMult ? (step.indepMult ?? step.deltaBaseMult ?? 1) : Math.max(0, step.deltaScore ?? 0);
     if (amount <= 0) return;
@@ -341,9 +341,9 @@ export class BattleFxCoordinator {
 
     const targetEl = root.querySelector<HTMLElement>(isMult ? '.fc-pill.mult' : '.fc-pill.base');
     const count = calcOrbCount(amount, isMult);
-    spawnScoreOrbs(fromEl, targetEl, isMult ? 'mult' : 'base', count, getFxDuration(speed, 250), getFxDuration(speed, 24), () => {
+    spawnScoreOrbs(fromEl, targetEl, isMult ? 'mult' : 'base', count, getFxDuration(speed, 220), getFxDuration(speed, 20), () => {
       this.pulseHitImpact(board, 'fx-board-jitter');
-      if (count >= 10 || isMult) this.pulseStageShake(root, isMult && (step.indepMult ?? 1) >= 1.5);
+      if (!frame.suppressStageShake && (count >= 10 || isMult)) this.pulseStageShake(root, isMult && (step.indepMult ?? 1) >= 1.5);
     });
   }
 }

@@ -107,6 +107,12 @@
   animation: member-groove-t3 0.24s ease-in-out infinite alternate;
 }
 .album-card.is-track-cutin { filter: brightness(1.16); }
+.album-card.is-member-drained { opacity: 0.62; filter: saturate(0.65); transition: opacity 0.22s ease, filter 0.22s ease; }
+.album-card.is-solo-spotlight {
+  transform: translateY(-10px) scale(1.07) !important;
+  box-shadow: 0 0 0 4px #d9f926, 0 0 36px rgba(217, 249, 38, 0.92), 0 16px 32px rgba(255, 51, 92, 0.42) !important;
+  z-index: 6;
+}
 @keyframes member-groove-t1 { from { transform: translateY(0); } to { transform: translateY(-3px); } }
 @keyframes member-groove-t2 { from { transform: translateY(0) scale(1); } to { transform: translateY(-6px) scale(1.025); } }
 @keyframes member-groove-t3 { from { transform: translateY(-2px) scale(1.01); } to { transform: translateY(-9px) scale(1.045); } }

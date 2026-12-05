@@ -131,30 +131,21 @@ export class BattleApp {
     if (wm) wm.textContent = `MYGO!!!!! // ${runState ? `LIVE ${String(runState.floor).padStart(2, '0')}` : 'SANDBOX'}`;
 
     renderTopBar(this.root.querySelector('#top-bar')!, {
-      act: runState?.act ?? 1,
-      floor: runState?.floor ?? 0,
-      gold: runState?.gold ?? this.engine.state.gold,
-      rehearsalPoints: runState?.rehearsalPoints ?? this.engine.state.rehearsalPoints,
+      act: runState?.act ?? 1, floor: runState?.floor ?? 0,
+      gold: runState?.gold ?? this.engine.state.gold, rehearsalPoints: runState?.rehearsalPoints ?? this.engine.state.rehearsalPoints,
       deckCount: runState ? runState.deck.length : getSandboxDeckCardsFromState(state).length,
-      runMode: Boolean(this.runConfig),
-      hasMap: Boolean(runState?.map && this.runConfig?.onOpenMap),
-      onOpenMap: () => this.runConfig?.onOpenMap?.(),
+      runMode: Boolean(this.runConfig), hasMap: Boolean(runState?.map && this.runConfig?.onOpenMap),
+      onOpenMap: () => this.runConfig?.onOpenMap?.(), onOpenSettings: () => this.openSettings(),
       onOpenDeck: () => (this.runConfig?.onOpenDeck ? this.runConfig.onOpenDeck() : openDeckViewerModal(this.root, getSandboxDeckCardsFromState(this.session.state))),
-      onOpenSettings: () => this.openSettings(),
     });
     renderBattleRelicBar(this.root.querySelector('#battle-relic-bar')!, state, stepVisual?.activeStepRelicId);
     const scoreTargets = renderScoreAndEnemy(
-      this.root.querySelector('#score-banner')!,
-      this.root.querySelector('#enemy-panel')!,
-      state,
-      stepVisual,
-      stepVisual ? null : this.getPreviewCard(state),
+      this.root.querySelector('#score-banner')!, this.root.querySelector('#enemy-panel')!,
+      state, stepVisual, stepVisual ? null : this.getPreviewCard(state),
     );
     renderActionPiles(
-      this.root.querySelector('#draw-pile-slot')!,
-      this.root.querySelector('#action-bar')!,
-      state,
-      this.isAnimatingPerform || Boolean(this.preCostPicker),
+      this.root.querySelector('#draw-pile-slot')!, this.root.querySelector('#action-bar')!,
+      state, this.isAnimatingPerform || Boolean(this.preCostPicker),
       (kind) => { this.pileView = kind; this.renderOverlay(this.session.state); },
       () => void this.runPerformSequence(),
     );
@@ -164,7 +155,12 @@ export class BattleApp {
     this.syncBackstage(state, stepVisual, inPlace.backstageChoice);
     this.syncStepBanner(state, inPlace.banner);
     this.syncHandPanel(state, stepVisual, inPlace.handChoice);
-    this.fx.applyLiveTweens(this.root, { ...scoreTargets, memberScores: extractMemberScoreMap(state) }, this.speed);
+    this.fx.applyLiveTweens(this.root, {
+      ...scoreTargets,
+      memberScores: stepVisual?.memberScoreOverrides ?? extractMemberScoreMap(state),
+      memberDurationMs: stepVisual?.isEnsembleTick ? 16 : stepVisual?.memberRollbackMs,
+      suppressTicks: Boolean(stepVisual?.isEnsembleTick),
+    }, this.speed);
     if (stepVisual) this.fx.playPerformFrameFx(this.root, stepVisual, this.speed);
     renderBattleDevPanel(this.root.querySelector('#dev-panel')!, {
       getEngine: () => this.engine, getSession: () => this.session, runConfig: this.runConfig,
@@ -233,7 +229,10 @@ export class BattleApp {
       openSkillMemberId: this.openSkillMemberId,
       onToggleSwapOrigin: (slot) => { this.swapOriginSlot = slot; if (slot !== null) sound.play('select'); this.renderAll(); },
       activeStepMemberId: stepVisual?.step?.block === 'members' ? stepVisual.step.sourceId : undefined,
-      activeStepText: stepVisual?.step?.block === 'members' ? formatStepPop(stepVisual.step) : undefined,
+      activeStepText: stepVisual?.step?.block === 'members' && !stepVisual.isEnsembleTick ? formatStepPop(stepVisual.step) : undefined,
+      memberScoreOverrides: stepVisual?.memberScoreOverrides,
+      soloMemberId: stepVisual?.soloMemberId,
+      drainedMemberIds: stepVisual?.drainedMemberIds,
     }, {
       onSwap: (a, b) => {
         const res = this.session.swapMembers(a, b);

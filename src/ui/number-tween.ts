@@ -16,12 +16,14 @@ export interface TweenTargets {
   fillPct: number;
   previewPct: number;
   memberScores: Map<string, number>;
+  memberDurationMs?: number;
+  suppressTicks?: boolean;
 }
 
 export function getFxDuration(speed: SpeedMode, baseMs: number): number {
-  if (speed >= 5) return Math.max(60, Math.round(baseMs * 0.32));
-  if (speed === 2) return baseMs;
-  return Math.round(baseMs * 1.75);
+  if (speed >= 5) return Math.max(45, Math.round(baseMs * 0.24));
+  if (speed === 2) return Math.round(baseMs * 0.78);
+  return Math.round(baseMs * 1.35);
 }
 
 export function extractMemberScoreMap(state: BattleState): Map<string, number> {
@@ -61,9 +63,9 @@ export class NumberTweenController {
       this.displayedPreviewPct = targets.previewPct;
     }
 
-    const dur = getFxDuration(speed, 500);
-    const memberDur = getFxDuration(speed, 420);
-    const allowTicks = speed < 5;
+    const dur = getFxDuration(speed, 360);
+    const memberDur = targets.memberDurationMs ?? getFxDuration(speed, 320);
+    const allowTicks = speed < 5 && !targets.suppressTicks;
     this.tweenEl(root.querySelector<HTMLElement>('[data-num-key="pts"]'), 'pts', targets.totalScore, dur, (v) => `${formatCompactNumber(v)} / ${formatCompactNumber(targets.targetScore)}`, false, allowTicks);
     this.tweenEl(root.querySelector<HTMLElement>('[data-num-key="base"]'), 'base', targets.baseVal, dur, formatCompactNumber, false, allowTicks);
     this.tweenEl(root.querySelector<HTMLElement>('[data-num-key="mult"]'), 'mult', targets.combinedMult, dur, formatMultiplier, true, false);

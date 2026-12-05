@@ -28,6 +28,9 @@ export interface StageRenderOptions {
   onToggleSwapOrigin: (slot: number | null) => void;
   activeStepMemberId?: string;
   activeStepText?: string;
+  memberScoreOverrides?: Map<string, number>;
+  soloMemberId?: string | null;
+  drainedMemberIds?: Set<string>;
 }
 
 function getSlotBadge(slotIndex: number, doubleCenter: boolean): string {
@@ -69,7 +72,7 @@ export function renderStageMembers(
   container.innerHTML = ordered
     .map((m) => {
       const def = MEMBER_BY_ID.get(m.defId);
-      const currentScore = getMemberCurrentScore(m);
+      const currentScore = opts.memberScoreOverrides?.get(m.defId) ?? getMemberCurrentScore(m);
       const formattedScore = formatCompactNumber(currentScore);
       const stars = m.level > 0 ? '★'.repeat(m.level) : '';
       const targeting = opts.targetingCard;
@@ -78,6 +81,8 @@ export function renderStageMembers(
       const isSwapOrigin = opts.swapOriginSlot === m.slotIndex;
       const isLockedTarget = opts.lockedTargetSlot === m.slotIndex;
       const isPop = opts.activeStepMemberId === m.defId;
+      const isSolo = opts.soloMemberId === m.defId;
+      const isDrained = Boolean(opts.drainedMemberIds?.has(m.defId));
       const isSkillOpen = opts.openSkillMemberId === m.defId;
       const memberFx = evaluateMemberVisualState(state, m);
       const skillInfo = getSkillDialogBody(m);
@@ -91,6 +96,8 @@ export function renderStageMembers(
         isLockedTarget ? 'is-drop-hover' : '',
         isSwapOrigin ? 'is-swap-origin' : '',
         isPop ? 'is-performing-pop' : '',
+        isSolo ? 'is-solo-spotlight' : '',
+        isDrained ? 'is-member-drained' : '',
       ]
         .filter(Boolean)
         .join(' ');
