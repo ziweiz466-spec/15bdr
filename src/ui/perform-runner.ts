@@ -115,7 +115,7 @@ export async function playPerformAnimation(
     // ===== 阶段 1：起拍聚光（Count-in） =====
     sound.playPerformStep(0, false, false);
     emitFrame(
-      { block: 'members', sourceId: '', sourceName: '起拍', note: 'COUNT-IN · 灯光扫过全队，准备开演！' },
+      { block: 'members', sourceId: '', sourceName: '起拍', note: '♪ ONE, TWO, LIVE! · 准备开演' },
       { liveScore: 0, liveTurnScore: 0, isCountIn: true, boardHeat: 0, suppressTweens: true },
     );
     syncStageBackdropMode(root, 'countin');

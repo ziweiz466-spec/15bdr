@@ -102,6 +102,7 @@ export function renderStageMembers(
         isPop ? 'is-performing-pop' : '',
         isPerforming ? `is-member-performing is-perf-tier-${opts.performingTier ?? 1}` : '',
         isSolo ? 'is-solo-spotlight' : '',
+        opts.soloMemberId && !isSolo ? 'is-solo-bystander' : '',
         isDrained && !isPerforming ? 'is-member-drained' : '',
         opts.isCountIn ? 'is-countin-ready' : '',
       ]
@@ -132,7 +133,7 @@ export function renderStageMembers(
             </div>
             <div>${escapeHtml(skillInfo.body).replace(/\n/g, '<br/>')}</div>
           </div>
-          <div class="${cardClasses}" data-slot="${m.slotIndex}" style="--m-color: ${getMemberThemeColor(m.defId)}">
+          <div class="${cardClasses}" data-slot="${m.slotIndex}" style="--m-color: ${getMemberThemeColor(m.defId)}; --slot-idx: ${m.slotIndex}">
             ${isPop && opts.activeStepText ? `<div class="step-float-pop">${escapeHtml(opts.activeStepText)}</div>` : ''}
             ${isPerforming ? '<span class="member-eq-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>' : ''}
             <div class="ac-art">

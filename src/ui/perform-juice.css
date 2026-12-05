@@ -3,27 +3,25 @@
 /* ===== 1. 舞台背景压暗、聚光与 Tier 4 霓虹音浪边框 ===== */
 .battle-stage-viewport.is-live-countin::before {
   content: '';
-  position: fixed;
+  position: absolute;
   inset: 0;
   pointer-events: none;
-  z-index: 3;
-  background:
-    linear-gradient(108deg, transparent 22%, rgba(217, 249, 38, 0.22) 48%, transparent 74%),
-    rgba(10, 12, 20, 0.15);
-  animation: countin-light-sweep 0.34s ease-out forwards;
+  z-index: 0;
+  background: radial-gradient(ellipse 75% 48% at 50% 45%, rgba(255, 255, 255, 0.32), rgba(14, 17, 26, 0.18) 100%);
+  animation: countin-stage-focus 0.28s ease-out forwards;
 }
-@keyframes countin-light-sweep {
-  0% { opacity: 0.35; background-position: -120% 0, 0 0; }
-  100% { opacity: 1; background-position: 120% 0, 0 0; }
+@keyframes countin-stage-focus {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
 }
 
 .battle-stage-viewport.is-solo-dim::before {
   content: '';
-  position: fixed;
+  position: absolute;
   inset: 0;
   pointer-events: none;
-  z-index: 4;
-  background: radial-gradient(circle at 50% 48%, rgba(217, 249, 38, 0.12) 0%, rgba(10, 12, 22, 0.28) 65%);
+  z-index: 0;
+  background: radial-gradient(circle at 50% 46%, transparent 28%, rgba(12, 15, 24, 0.28) 100%);
   transition: opacity 0.18s ease;
 }
 
@@ -137,13 +135,20 @@
   to { height: 15px; }
 }
 
-/* 起拍微晃待命 & 连发后坐力 & 终局全队齐跳 */
+/* 起拍交错波浪亮牌 & 连发后坐力 & 终局全队齐跳 */
 .album-card.is-countin-ready {
-  animation: countin-bob 0.26s ease-in-out infinite alternate;
+  animation: countin-wave 0.28s cubic-bezier(0.22, 1.35, 0.36, 1) calc(var(--slot-idx, 0) * 38ms) both;
 }
-@keyframes countin-bob {
-  from { transform: translateY(0) rotate(-1deg); }
-  to { transform: translateY(-4px) rotate(1deg); }
+@keyframes countin-wave {
+  0% { transform: translateY(0) scale(1); filter: brightness(1); }
+  55% { transform: translateY(-10px) scale(1.05); box-shadow: 0 0 0 3px #ffdf2b, 0 0 22px rgba(255, 223, 43, 0.72); filter: brightness(1.12); }
+  100% { transform: translateY(-2px) scale(1.01); box-shadow: 0 0 0 2px rgba(255, 223, 43, 0.45); filter: brightness(1); }
+}
+
+.album-card.is-solo-bystander {
+  opacity: 0.72;
+  filter: brightness(0.76) saturate(0.72);
+  transition: opacity 0.16s ease, filter 0.16s ease;
 }
 
 .album-card.fx-card-recoil {

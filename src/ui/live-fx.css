@@ -84,15 +84,14 @@
 
 /* ===== 3. 演奏期舞台气氛 & 角色聚光律动 ===== */
 .battle-stage-viewport.is-live-performing::after {
-  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 2;
-  background: radial-gradient(circle at 50% 42%, rgba(217, 249, 38, 0.08), transparent 64%);
+  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 0;
+  background: radial-gradient(circle at 50% 44%, transparent 38%, rgba(12, 15, 24, 0.14) 100%);
+  animation: none;
   transition: opacity 0.25s ease;
 }
 .battle-stage-viewport.is-live-climax::after {
-  background: radial-gradient(circle at 50% 42%, rgba(217, 249, 38, 0.17), rgba(255, 51, 92, 0.06) 46%, transparent 72%);
-  animation: climax-stage-pulse 0.55s ease-in-out infinite alternate;
+  background: radial-gradient(circle at 50% 44%, rgba(255, 223, 43, 0.08) 0%, rgba(12, 15, 24, 0.22) 100%);
 }
-@keyframes climax-stage-pulse { from { opacity: 0.72; } to { opacity: 1; } }
 
 .album-card.is-track-active {
   box-shadow: 0 0 0 2.5px var(--m-color, #d9f926), 0 10px 22px rgba(20, 22, 30, 0.22);
