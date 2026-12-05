@@ -7,7 +7,6 @@ import type { CardDef } from '../content/types';
 import type { BattleState, CardInstance } from '../game/battle-types';
 import { type DynamicTextToken, getCardDisplayInfo } from '../game/card-preview';
 import type { RunCardInstance } from '../game/run-types';
-import { renderCardArtSvg } from './battle-art';
 import { buildCardTooltipData } from './glossary';
 import { escapeHtml, TooltipController } from './tooltip';
 
@@ -205,7 +204,6 @@ export function renderUnifiedCardHtml(
         </span>
       </div>
       <div class="pc-body">
-        <div class="pc-art">${renderCardArtSvg(card.color)}</div>
         <p class="pc-text">${textHtml}</p>
         ${badgeHtml}
         ${opts.footerHtml ?? ''}

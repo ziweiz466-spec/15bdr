@@ -77,7 +77,9 @@ export function renderStageMembers(
       const def = MEMBER_BY_ID.get(m.defId);
       const currentScore = opts.memberScoreOverrides?.get(m.defId) ?? getMemberCurrentScore(m);
       const formattedScore = formatCompactNumber(currentScore);
-      const stars = m.level > 0 ? '★'.repeat(m.level) : '';
+      const scoreToneClass = currentScore > m.baseScore ? 'is-buffed' : currentScore < m.baseScore ? 'is-nerfed' : '';
+      const stars = m.level > 0 ? '★'.repeat(m.level) : 'LV0';
+      const costPick = def?.cost ?? 3;
       const targeting = opts.targetingCard;
       const canTarget = targeting ? canTargetMemberSlot(state.enemy, targeting, m.slotIndex) && !m.absent : false;
       const blockedTarget = targeting ? !canTarget : false;
@@ -128,7 +130,13 @@ export function renderStageMembers(
         <div class="${colClasses}" data-slot="${m.slotIndex}" data-member-id="${escapeHtml(m.defId)}">
           <div class="skill-dialog ${isSkillOpen ? 'open' : ''}">
             <div class="sd-head">
-              <span>${escapeHtml(skillInfo.title)}</span>
+              <div class="sd-title-wrap">
+                <span>${escapeHtml(skillInfo.title)}</span>
+                <span class="sd-meta">
+                  <span class="sd-pick-cost">${costPick}块</span>
+                  <span class="sd-stars">${stars}</span>
+                </span>
+              </div>
               <button type="button" class="sd-close" data-close-skill="${escapeHtml(m.defId)}">✕</button>
             </div>
             <div>${escapeHtml(skillInfo.body).replace(/\n/g, '<br/>')}</div>
@@ -137,24 +145,16 @@ export function renderStageMembers(
             ${isPop && opts.activeStepText ? `<div class="step-float-pop">${escapeHtml(opts.activeStepText)}</div>` : ''}
             ${isPerforming ? '<span class="member-eq-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>' : ''}
             <div class="ac-art">
-              <span class="ac-pick-cost">${def?.cost ?? 3}</span>
-              ${stars ? `<span class="ac-stars-top">${stars}</span>` : ''}
               ${m.locked ? '<span class="ac-lock">🔒</span>' : ''}
               ${renderMemberPortraitSvg(m.defId)}
               <div class="ac-poster-name">${escapeHtml(m.name)}</div>
-              <button
-                type="button"
-                class="skill-bubble-btn ${m.level === 0 ? 'is-spent' : memberFx.readyGlow ? 'is-ready-passive' : ''}"
-                data-skill-id="${escapeHtml(m.defId)}"
-                title="${escapeHtml(memberFx.hint ? `查看角色技能（${memberFx.hint}）` : '查看角色技能')}"
-              >💬<span class="skill-red-dot"></span></button>
             </div>
             <div class="ac-footer">
               <span class="ac-role">${getSlotBadge(m.slotIndex, doubleCenter)}</span>
-              <span class="ac-score ${formattedScore.length >= 4 ? 'is-compact' : ''}" data-member-score="${escapeHtml(m.defId)}">${formattedScore}</span>
+              <span class="ac-score ${scoreToneClass} ${formattedScore.length >= 4 ? 'is-compact' : ''}" data-member-score="${escapeHtml(m.defId)}">${formattedScore}</span>
             </div>
           </div>
-          <div class="arch-swap-bar">
+          <div class="arch-swap-bar ${targeting || opts.interactionDisabled ? 'is-disabled' : ''}">
             <button type="button" class="swap-mini" data-swap-slot="${m.slotIndex}" data-dir="-1" ${disableLeft ? 'disabled' : ''}>◀</button>
             <button type="button" class="swap-mini" data-swap-slot="${m.slotIndex}" data-dir="1" ${disableRight ? 'disabled' : ''}>▶</button>
           </div>
@@ -162,16 +162,6 @@ export function renderStageMembers(
       `;
     })
     .join('');
-
-  container.querySelectorAll<HTMLButtonElement>('[data-skill-id]').forEach((btn) => {
-    btn.addEventListener('pointerdown', (e) => e.stopPropagation());
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const id = btn.dataset.skillId ?? null;
-      cb.tooltip.hide();
-      cb.onToggleSkillDialog(opts.openSkillMemberId === id ? null : id);
-    });
-  });
 
   container.querySelectorAll<HTMLButtonElement>('[data-close-skill]').forEach((btn) => {
     btn.addEventListener('pointerdown', (e) => e.stopPropagation());
@@ -208,6 +198,8 @@ export function renderStageMembers(
       });
     });
     el.addEventListener('pointerleave', () => cb.tooltip.hide());
+
+    let suppressNextClick = false;
 
     el.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 || state.phase !== 'setup' || state.pendingChoice || opts.interactionDisabled) return;
@@ -289,21 +281,12 @@ export function renderStageMembers(
         if (cancelled) return;
 
         if (dragging) {
+          suppressNextClick = true;
           if (hoveredSlot !== null && hoveredSlot !== slot) {
             opts.onToggleSwapOrigin(null);
             cb.onSwap(slot, hoveredSlot);
           }
           return;
-        }
-
-        if (opts.swapOriginSlot === null) {
-          opts.onToggleSwapOrigin(slot);
-        } else if (opts.swapOriginSlot === slot) {
-          opts.onToggleSwapOrigin(null);
-        } else {
-          const from = opts.swapOriginSlot;
-          opts.onToggleSwapOrigin(null);
-          cb.onSwap(from, slot);
         }
       };
 
@@ -313,10 +296,19 @@ export function renderStageMembers(
       window.addEventListener('contextmenu', onContextSuppress, true);
     });
 
-    el.addEventListener('click', () => {
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (suppressNextClick) {
+        suppressNextClick = false;
+        return;
+      }
       if (opts.targetingCard) {
         cb.onSelectTargetMember(slot);
+        return;
       }
+      if (opts.interactionDisabled) return;
+      cb.tooltip.hide();
+      cb.onToggleSkillDialog(opts.openSkillMemberId === member.defId ? null : member.defId);
     });
   });
 }

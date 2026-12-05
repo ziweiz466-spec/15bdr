@@ -101,18 +101,6 @@
 .album-card.has-member-ready {
   box-shadow: 0 8px 18px rgba(20, 22, 30, 0.16), 0 0 0 2.5px var(--acid, #d9f926), 0 0 14px rgba(217, 249, 38, 0.42);
 }
-.skill-bubble-btn.is-ready-passive {
-  background: var(--acid, #d9f926);
-  animation: skill-ready-bob 1.8s ease-in-out infinite;
-}
-.skill-bubble-btn.is-ready-passive .skill-red-dot {
-  background: #12c978;
-  box-shadow: 0 0 6px #12c978;
-}
-@keyframes skill-ready-bob {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.1); }
-}
 
 .album-card.fx-target-hit {
   animation: member-target-hit 0.38s cubic-bezier(0.22, 1.25, 0.36, 1);

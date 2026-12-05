@@ -93,57 +93,42 @@
   border: 1.5px solid rgba(0, 0, 0, 0.2);
   background: linear-gradient(155deg, var(--m-color), color-mix(in srgb, var(--m-color) 60%, #111));
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: center;
-}
-.ac-pick-cost {
-  position: absolute; top: 4px; left: 4px; z-index: 4;
-  width: 20px; height: 22px; background: #191c26; color: var(--acid, #d9f926);
-  border: 1.5px solid #fff; border-radius: 50% 50% 50% 50% / 35% 35% 65% 65%;
-  display: grid; place-items: center; font-size: 10.5px; font-weight: 900;
-}
-.ac-stars-top {
-  position: absolute; top: 4px; left: 50%; transform: translateX(-50%); z-index: 4;
-  background: rgba(20, 22, 30, 0.85); color: #ffdf2b;
-  padding: 1px 7px; border-radius: 999px; font-size: 9.5px; letter-spacing: 1px;
 }
 .ac-lock {
   position: absolute; top: 4px; right: 4px; z-index: 4;
   background: #ff335c; color: #fff; font-size: 9.5px;
   width: 19px; height: 19px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid #fff;
 }
-.ac-portrait { width: 82%; height: 84%; position: relative; z-index: 1; }
+.ac-portrait { width: 68%; height: 68%; position: relative; z-index: 1; transform: translateY(-4px); }
 .ac-poster-name {
-  position: absolute; right: 5px; bottom: 4px; z-index: 3;
+  position: absolute; right: 6px; bottom: 5px; z-index: 3;
   font-size: 13.5px; font-weight: 900; font-style: italic; color: #fff;
   transform: rotate(-6deg); pointer-events: none;
   text-shadow: 2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
 }
 
-.skill-bubble-btn {
-  position: absolute; left: 5px; bottom: 5px; z-index: 5;
-  width: 23px; height: 20px; border-radius: 8px 8px 8px 2px; border: 1.8px solid #000;
-  background: #fff; color: #14161e; display: grid; place-items: center; font-size: 11px;
-  cursor: pointer; box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.45); transition: transform 0.12s;
-}
-.skill-bubble-btn:hover { transform: scale(1.12); background: var(--acid, #d9f926); }
-.skill-bubble-btn.is-spent { background: #64748b; color: #e2e8f0; }
-.skill-red-dot {
-  position: absolute; top: -4px; right: -4px; width: 8px; height: 8px; border-radius: 50%;
-  background: #ff335c; border: 1.5px solid #fff;
-}
-.skill-bubble-btn.is-spent .skill-red-dot { display: none; }
-
 .skill-dialog {
-  display: none; position: absolute; bottom: 103%; left: 0; width: 214px; z-index: 85;
+  display: none; position: absolute; bottom: 103%; left: 0; width: 224px; z-index: 85;
   background: #fff; color: #14161e; border: 2.5px solid #000; border-radius: 12px 12px 12px 3px;
-  padding: 8px 10px; box-shadow: 4px 4px 0 #000; font-size: 11.5px; line-height: 1.42;
+  padding: 9px 11px; box-shadow: 4px 4px 0 #000; font-size: 11.5px; line-height: 1.42;
 }
 .skill-dialog.open { display: block; }
 .member-col[data-slot="4"] .skill-dialog { left: auto; right: 0; border-radius: 12px 12px 3px 12px; }
-.sd-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; font-weight: 900; }
+.sd-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; margin-bottom: 5px; font-weight: 900; }
+.sd-title-wrap { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.sd-meta { display: inline-flex; align-items: center; gap: 5px; }
+.sd-pick-cost {
+  padding: 1px 6px; border-radius: 999px; background: #191c26; color: var(--acid, #d9f926);
+  font-size: 10px; font-weight: 900; line-height: 1.3;
+}
+.sd-stars {
+  padding: 1px 6px; border-radius: 999px; background: #fef3c7; color: #b45309;
+  border: 1px solid #f59e0b; font-size: 10px; font-weight: 900; letter-spacing: 0.5px;
+}
 .sd-close {
-  width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid #000;
+  width: 18px; height: 18px; flex: 0 0 auto; border-radius: 50%; border: 1.5px solid #000;
   background: #ff335c; color: #fff; font-size: 10px; font-weight: 900; cursor: pointer; display: grid; place-items: center; padding: 0;
 }
 
@@ -155,12 +140,29 @@
 .ac-score {
   font-family: var(--num-font, sans-serif); font-variant-numeric: tabular-nums;
   font-size: 17px; font-weight: 900; line-height: 1;
-  background: var(--acid, #d9f926); color: #14161e; padding: 2px 7px; border-radius: 5px;
+  background: #2b3040; color: #fff; padding: 2px 7px; border-radius: 5px;
+  transition: background-color 0.16s, color 0.16s, box-shadow 0.16s;
+}
+.ac-score.is-buffed {
+  background: #1890ff;
+  color: #fff;
+  box-shadow: 0 0 10px rgba(24, 144, 255, 0.55);
+}
+.ac-score.is-nerfed {
+  background: #ff335c;
+  color: #fff;
 }
 .ac-score.is-compact { font-size: 13.5px; }
 
-.arch-swap-bar { display: flex; gap: 8px; margin-top: 4px; height: 18px; opacity: 0; transition: opacity 0.14s; }
-.member-col:hover .arch-swap-bar { opacity: 1; }
+.arch-swap-bar {
+  display: flex; gap: 8px; margin-top: 4px; height: 18px;
+  opacity: 0; pointer-events: none; transform: translateY(-2px);
+  transition: opacity 0.06s ease-out, transform 0.06s ease-out;
+}
+.member-col:hover .arch-swap-bar:not(.is-disabled),
+.member-col:focus-within .arch-swap-bar:not(.is-disabled) {
+  opacity: 1; pointer-events: auto; transform: translateY(0);
+}
 .swap-mini {
   width: 24px; height: 18px; border-radius: 5px; border: 1.5px solid #000;
   background: #fff; color: #14161e; font-size: 10px; font-weight: 900; cursor: pointer;
@@ -283,12 +285,23 @@
 .rarity-gem.rare { background: #d9f926; }
 .rarity-gem.token, .rarity-gem.status { background: #cbd5e1; }
 
-.pc-body { padding: 7px 9px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
-.pc-art {
-  height: 54px; border: 1.5px solid rgba(20, 22, 30, 0.2); border-radius: 8px;
-  background: rgba(255, 255, 255, 0.88); display: flex; align-items: center; justify-content: center;
+.pc-body {
+  padding: 10px 10px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 1;
 }
-.pc-text { margin: 0; font-size: 11.5px; line-height: 1.36; font-weight: 700; color: #242938; }
+.pc-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.42;
+  font-weight: 800;
+  color: #1e293b;
+  text-align: center;
+}
 .dyn-num { font-weight: 900; }
 .dyn-num.is-buff { color: #059669; }
 .dyn-num.is-nerf { color: #e11d48; }

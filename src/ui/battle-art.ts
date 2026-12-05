@@ -16,12 +16,77 @@ export function getMemberThemeColor(memberDefId: string): string {
 }
 
 export function renderMemberPortraitSvg(memberDefId: string): string {
-  const accent = getMemberThemeColor(memberDefId);
+  const stroke = 'rgba(20,22,30,0.92)';
+  const fill = 'rgba(255,255,255,0.9)';
+  if (memberDefId === 'member_tomori') {
+    // 主唱立麦 + 声波弧线
+    return `
+      <svg viewBox="0 0 100 100" class="ac-portrait" aria-hidden="true">
+        <circle cx="50" cy="30" r="13" fill="${fill}" stroke="${stroke}" stroke-width="3.2"/>
+        <line x1="39" y1="30" x2="61" y2="30" stroke="${stroke}" stroke-width="2.6"/>
+        <path d="M44 43 L44 76 M56 43 L56 76 M36 78 L64 78" stroke="${fill}" stroke-width="4" stroke-linecap="round"/>
+        <path d="M50 43 L50 78" stroke="${stroke}" stroke-width="4" stroke-linecap="round"/>
+        <path d="M27 22 A 25 25 0 0 0 27 40 M73 22 A 25 25 0 0 1 73 40" fill="none" stroke="${fill}" stroke-width="2.8" stroke-linecap="round"/>
+      </svg>
+    `;
+  }
+  if (memberDefId === 'member_taki') {
+    // 架子鼓 + 交叉鼓棒
+    return `
+      <svg viewBox="0 0 100 100" class="ac-portrait" aria-hidden="true">
+        <circle cx="50" cy="58" r="22" fill="${fill}" stroke="${stroke}" stroke-width="3.2"/>
+        <circle cx="50" cy="58" r="11" fill="none" stroke="${stroke}" stroke-width="2.6" stroke-dasharray="5 3"/>
+        <ellipse cx="26" cy="34" rx="14" ry="4.5" fill="${fill}" stroke="${stroke}" stroke-width="2.6"/>
+        <ellipse cx="74" cy="34" rx="14" ry="4.5" fill="${fill}" stroke="${stroke}" stroke-width="2.6"/>
+        <line x1="28" y1="14" x2="66" y2="44" stroke="${fill}" stroke-width="4.2" stroke-linecap="round"/>
+        <line x1="72" y1="14" x2="34" y2="44" stroke="${fill}" stroke-width="4.2" stroke-linecap="round"/>
+      </svg>
+    `;
+  }
+  if (memberDefId === 'member_soyo') {
+    // 贝斯几何剪影
+    return `
+      <svg viewBox="0 0 100 100" class="ac-portrait" aria-hidden="true">
+        <g transform="rotate(-28 50 52)">
+          <path d="M36 52 C28 56 26 74 36 82 C44 88 58 88 64 80 C70 72 68 56 58 52 L54 46 L42 46 Z" fill="${fill}" stroke="${stroke}" stroke-width="3"/>
+          <rect x="46" y="14" width="8" height="36" rx="3" fill="${fill}" stroke="${stroke}" stroke-width="2.6"/>
+          <circle cx="50" cy="68" r="5.5" fill="${stroke}"/>
+          <circle cx="43" cy="18" r="2.2" fill="${fill}"/><circle cx="57" cy="18" r="2.2" fill="${fill}"/>
+          <circle cx="43" cy="24" r="2.2" fill="${fill}"/><circle cx="57" cy="24" r="2.2" fill="${fill}"/>
+        </g>
+      </svg>
+    `;
+  }
+  if (memberDefId === 'member_rana') {
+    // 主音双切角吉他 + 锋利几何
+    return `
+      <svg viewBox="0 0 100 100" class="ac-portrait" aria-hidden="true">
+        <g transform="rotate(24 50 52)">
+          <path d="M34 48 L28 60 L34 82 L50 86 L66 82 L72 60 L66 48 L56 52 L56 44 L44 44 L44 52 Z" fill="${fill}" stroke="${stroke}" stroke-width="3" stroke-linejoin="round"/>
+          <rect x="46" y="12" width="8" height="36" rx="2.5" fill="${fill}" stroke="${stroke}" stroke-width="2.6"/>
+          <rect x="42" y="61" width="16" height="6" rx="2" fill="${stroke}"/>
+          <rect x="42" y="71" width="16" height="5" rx="2" fill="${stroke}"/>
+        </g>
+      </svg>
+    `;
+  }
+  if (memberDefId === 'member_anon') {
+    // 节奏电吉他 + 拨片
+    return `
+      <svg viewBox="0 0 100 100" class="ac-portrait" aria-hidden="true">
+        <g transform="rotate(-24 50 52)">
+          <path d="M34 54 C28 66 32 82 44 85 C56 88 68 82 66 64 C64 52 56 48 54 44 L44 44 C42 48 38 48 34 54 Z" fill="${fill}" stroke="${stroke}" stroke-width="3"/>
+          <rect x="46" y="14" width="8" height="34" rx="2.5" fill="${fill}" stroke="${stroke}" stroke-width="2.6"/>
+          <rect x="42" y="62" width="16" height="8" rx="2" fill="${stroke}"/>
+        </g>
+      </svg>
+    `;
+  }
+  // 通用乐器/拨片几何图标
   return `
-    <svg viewBox="0 0 100 120" class="ac-portrait" aria-hidden="true">
-      <ellipse cx="50" cy="40" rx="18" ry="20" fill="rgba(255,255,255,0.9)" stroke="#000" stroke-width="2.5"/>
-      <path d="M22 120 C24 82 35 68 50 68 C65 68 76 82 78 120 Z" fill="rgba(20,22,30,0.88)" stroke="#000" stroke-width="2.5"/>
-      <circle cx="50" cy="89" r="9.5" fill="${accent}" stroke="#000" stroke-width="2"/>
+    <svg viewBox="0 0 100 100" class="ac-portrait" aria-hidden="true">
+      <path d="M50 18 C72 18 82 36 74 56 C67 74 56 84 50 86 C44 84 33 74 26 56 C18 36 28 18 50 18 Z" fill="${fill}" stroke="${stroke}" stroke-width="3.2"/>
+      <circle cx="50" cy="48" r="10" fill="${stroke}"/>
     </svg>
   `;
 }
