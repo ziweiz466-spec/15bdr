@@ -14,7 +14,6 @@ import { mountChestRoom } from './chest-view';
 import { renderDepartView, swapDepartSlots } from './depart-view';
 import { mountEventRoom } from './event-view';
 import { NODE_KIND_META, openMapViewerModal, renderActMapView } from './map-view';
-import { openRehearsalUpgradeModal } from './rehearsal-modal';
 import { mountRehearsalRoom } from './rehearsal-view';
 import { mountRewardRoom } from './reward-view';
 import { mountRunBattleRoom } from './run-battle-bridge';
@@ -226,12 +225,6 @@ export class AppShell {
         onOpenMap: () => {
           if (s.map) openMapViewerModal(this.root, s.map);
         },
-        onOpenRehearsal: () => {
-          openRehearsalUpgradeModal(this.root, run, (msg) => {
-            this.toastMsg = msg;
-            refreshHudOnly();
-          });
-        },
       });
     };
     if (!isBattle) {
@@ -263,6 +256,13 @@ export class AppShell {
           },
           onPreviewDeck: () => {
             openDeckViewerModal(this.root, s.deck);
+          },
+          onOpenStarterPack: () => {
+            if (run.openStarterCharPack()) onRoomChange('新手招募包已撕开！挑选 1 位 R+ 核心镇守 3 号 C 位');
+          },
+          onPickStarterMember: (memberDefId) => {
+            const res = run.pickStarterMember(memberDefId);
+            onRoomChange(res.ok ? (res.summary ?? '核心乐手已加入乐队！') : (res.reason ?? '招募失败'));
           },
           onSwapSlots: (slotA, slotB) => {
             if (swapDepartSlots(s.members, slotA, slotB)) {

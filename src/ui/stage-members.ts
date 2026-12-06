@@ -7,7 +7,7 @@ import { MEMBER_CRAFT_META } from '../game/crafts';
 import { canTargetMemberSlot } from '../game/enemy-traits';
 import { isDualCenterActive } from '../game/perform-members';
 import { getMemberCurrentScore } from '../game/scoring';
-import { getMemberThemeColor, renderMemberPortraitSvg } from './battle-art';
+import { getMemberPortraitUrl, getMemberThemeColor, renderMemberPortraitHtml, renderMemberStarsText } from './battle-art';
 import { evaluateMemberVisualState } from './four-dim-fx';
 import { buildMemberTooltipData } from './glossary';
 import { formatCompactNumber } from './num-format';
@@ -94,15 +94,22 @@ export function renderStageMembers(
       const disableRight =
         m.slotIndex === 4 || m.locked || Boolean(rightPartner?.locked) || Boolean(targeting) || Boolean(opts.interactionDisabled);
 
+      const def = MEMBER_BY_ID.get(m.defId);
+      const rarity = m.rarity ?? def?.rarity ?? 'R';
+      const star = m.star ?? 1;
+      const hasPortrait = Boolean(getMemberPortraitUrl(m.defId));
+      const starLabel = rarity === 'N' ? 'N' : `${rarity} ${renderMemberStarsText(star, rarity)}`;
+
       return `
         <div class="${colClasses}" data-slot="${m.slotIndex}" data-member-id="${escapeHtml(m.defId)}">
           <div class="${cardClasses}" data-slot="${m.slotIndex}" style="--m-color: ${getMemberThemeColor(m.defId)}; --slot-idx: ${m.slotIndex}">
             ${isPop && opts.activeStepText ? `<div class="step-float-pop">${escapeHtml(opts.activeStepText)}</div>` : ''}
             ${isPerforming ? '<span class="member-eq-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>' : ''}
-            <div class="ac-art">
+            <div class="ac-art ${hasPortrait ? 'has-portrait' : ''}">
+              <span class="ac-star-pill rarity-${rarity}">${escapeHtml(starLabel)}</span>
               ${m.locked ? '<span class="ac-lock">🔒</span>' : ''}
               ${m.craft ? `<span class="ac-craft-badge is-${m.craft}">${escapeHtml(MEMBER_CRAFT_META[m.craft].badge)}</span>` : ''}
-              ${renderMemberPortraitSvg(m.defId)}
+              ${renderMemberPortraitHtml(m.defId, m.name)}
               <div class="ac-poster-name">${escapeHtml(m.name)}</div>
               <span class="ac-score ${scoreToneClass} ${formattedScore.length >= 4 ? 'is-compact' : ''}" data-member-score="${escapeHtml(m.defId)}">${formattedScore}</span>
             </div>

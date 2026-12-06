@@ -90,7 +90,6 @@ export function renderTopBar(bar: HTMLElement, p: TopBarProps): void {
       <span class="brand-tag">${p.runMode ? 'LIVE STAGE' : 'SANDBOX'}</span>
       <span class="hud-chip" data-testid="hud-floor">${escapeHtml(floorLabel)}</span>
       <span class="hud-chip gold" data-testid="hud-gold">💰 ${formatCompactNumber(p.gold)}</span>
-      <span class="hud-chip pts" data-testid="hud-rehearsal">★ ${p.rehearsalPoints}</span>
     </div>
     <div class="sts-right">
       ${p.hasMap ? `<button type="button" class="sts-icon-btn" id="btn-hud-map" data-testid="btn-hud-map">🗺 地图</button>` : ''}

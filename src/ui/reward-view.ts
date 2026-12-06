@@ -1,42 +1,45 @@
 /**
- * D-026 单页多级战利品结算视图（取消战果转场弹窗，左：战绩 + MVP 高光；右：金币/排练点/遗物/TCG 分档拆包）
+ * V5.0 单页多级战利品结算视图（左：战绩 + MVP 正式立绘高光；右：金币/遗物/特殊战附加卡/角色卡包/通用卡包）
  */
 import { CARD_BY_ID, MEMBER_BY_ID, RELIC_BY_ID } from '../content/catalog';
+import { CARD_CRAFT_META } from '../game/crafts';
 import {
+  abandonRewardCharPack,
+  claimRewardBonusCraftedCard,
   claimRewardGold,
-  claimRewardRehearsal,
   claimRewardRelic,
   confirmRewardPack,
   decideRewardPackCard,
   getActiveReward,
   GOLD_PER_REMAINING_TURN,
   leaveRewardRoom,
+  openRewardCharPack,
   openRewardPack,
   pickRewardCard,
+  pickRewardCharPackMember,
   recycleAllRewardPackCards,
   skipRewardCard,
 } from '../game/reward';
 import { RUN_PHASE_LABELS, type RunController } from '../game/run-state';
-import type { BattleRewardPayload, RewardCardOption } from '../game/run-types';
-import { getMemberThemeColor, renderMemberPortraitSvg } from './battle-art';
+import type { BattleRewardPayload, CharPackPityState, RunMemberState } from '../game/run-types';
+import { getMemberThemeColor, renderMemberPortraitHtml } from './battle-art';
 import { bindCardPackEvents, renderCardPackHtml } from './card-pack-view';
-import {
-  bindUnifiedCardTooltips,
-  hideSharedCardTooltip,
-  renderUnifiedCardHtml,
-  toReadonlyCardInstance,
-} from './card-renderer';
+import { bindCharPackEvents, renderCharPackHtml } from './char-pack-view';
+import { hideSharedCardTooltip } from './card-renderer';
 import { NODE_KIND_META } from './map-view';
 import { escapeHtml } from './tooltip';
 
 export interface RewardViewCallbacks {
   onClaimGold: () => void;
-  onClaimRehearsal: () => void;
   onClaimRelic: () => void;
+  onClaimBonusCard?: () => void;
   onOpenPack?: () => void;
   onDecidePackCard?: (slotIndex: number, decision: 'keep' | 'recycle') => void;
   onRecycleAllPack?: () => void;
   onConfirmPack?: () => void;
+  onOpenCharPack?: () => void;
+  onPickCharPackMember?: (memberDefId: string, replaceSlotIndex?: number) => void;
+  onAbandonCharPack?: () => void;
   onPickCard: (cardId: string) => void;
   onSkipCard: () => void;
   onContinue: () => void;
@@ -58,61 +61,39 @@ function renderMvpSpotlightHtml(reward: BattleRewardPayload): string {
     <div class="reward-mvp-card" style="--mvp-color:${color}" data-testid="reward-mvp-card">
       <div class="reward-mvp-top">
         <span class="reward-mvp-badge">★ LIVE MVP</span>
-        <span class="reward-mvp-role">${escapeHtml(memberDef?.lv1Title ?? '核心乐手')}</span>
+        <span class="reward-mvp-role">${escapeHtml(memberDef?.passiveTitle ?? '核心乐手')}</span>
       </div>
       <div class="reward-mvp-hero">
-        <div class="reward-mvp-portrait">${renderMemberPortraitSvg(mvp.memberDefId)}</div>
+        <div class="reward-mvp-portrait">${renderMemberPortraitHtml(mvp.memberDefId, mvp.memberName)}</div>
         <div class="reward-mvp-identity">
           <div class="reward-mvp-name">${escapeHtml(mvp.memberName)}</div>
           <div class="reward-mvp-sub">本场演出最高输出乐手</div>
         </div>
       </div>
       <div class="reward-mvp-metrics">
-        <div class="reward-mvp-metric">
-          <span>累计贡献</span>
-          <strong>${mvp.contributionScore}</strong>
-        </div>
-        <div class="reward-mvp-metric">
-          <span>输出占比</span>
-          <strong>${mvp.sharePercent}%</strong>
-        </div>
-        <div class="reward-mvp-metric">
-          <span>单回合峰值</span>
-          <strong>${mvp.peakSingleTurnScore}</strong>
-        </div>
+        <div class="reward-mvp-metric"><span>累计贡献</span><strong>${mvp.contributionScore}</strong></div>
+        <div class="reward-mvp-metric"><span>输出占比</span><strong>${mvp.sharePercent}%</strong></div>
+        <div class="reward-mvp-metric"><span>单回合峰值</span><strong>${mvp.peakSingleTurnScore}</strong></div>
       </div>
     </div>
   `;
-}
-
-function renderLegacyCardOption(opt: RewardCardOption, reward: BattleRewardPayload): string {
-  const card = CARD_BY_ID.get(opt.cardId);
-  if (!card) return '';
-  const done = Boolean(reward.pickedCardId) || reward.skippedCard;
-  const isPicked = reward.pickedCardId === opt.cardId;
-  const cardHtml = renderUnifiedCardHtml(card, {
-    variant: 'display',
-    tagName: 'button',
-    disabled: done,
-    extraClasses: [done ? '' : 'is-interactive', isPicked ? 'is-picked' : done ? 'is-dimmed' : ''].filter(Boolean),
-    attrs: { 'data-pick-card': card.id, 'data-testid': `reward-pick-${card.id}` },
-    footerHtml: `<div class="pc-card-footer ${isPicked ? 'is-picked' : ''}"><span>${isPicked ? '✓ 已收入' : done ? '已结束' : '点击收入'}</span><span>+</span></div>`,
-  });
-  return `<article class="reward-card-slot" data-testid="reward-card-slot-${opt.slotIndex}">${cardHtml}</article>`;
 }
 
 export function renderRewardView(
   mount: HTMLElement,
   reward: BattleRewardPayload,
   callbacks: RewardViewCallbacks,
+  extra?: { currentMembers?: readonly RunMemberState[]; charPity?: CharPackPityState },
 ): void {
   const nodeMeta = NODE_KIND_META[reward.nodeKind];
   const relicDef = reward.relicId ? RELIC_BY_ID.get(reward.relicId) : undefined;
+  const bonusCardDef = reward.bonusCraftedCard ? CARD_BY_ID.get(reward.bonusCraftedCard.cardId) : undefined;
   const packDone = reward.pack ? reward.pack.confirmed : Boolean(reward.pickedCardId) || reward.skippedCard;
+  const charPackDone = !reward.charPack || reward.charPack.resolved;
   const unclaimedCount =
     (reward.goldClaimed ? 0 : 1) +
-    (reward.rehearsalPoints > 0 && !reward.rehearsalClaimed ? 1 : 0) +
-    (reward.relicId && !reward.relicClaimed ? 1 : 0);
+    (reward.relicId && !reward.relicClaimed ? 1 : 0) +
+    (reward.bonusCraftedCard && !reward.bonusCraftedCard.claimed ? 1 : 0);
 
   const relicGoldPart = reward.relicBonusGold ? ` + 遗物 ${reward.relicBonusGold}` : '';
   const goldFormula = `基础 ${reward.baseGold} + 剩余 ${reward.remainingTurns} 回合 × ${GOLD_PER_REMAINING_TURN}${relicGoldPart}`;
@@ -123,6 +104,8 @@ export function renderRewardView(
         ? `≥ ${reward.targetScore}`
         : '达标';
 
+  const currentMembers = extra?.currentMembers ?? [];
+
   mount.innerHTML = `
     <section class="reward-view" data-testid="reward-view">
       <div class="reward-singlepage-grid">
@@ -132,22 +115,12 @@ export function renderRewardView(
             <h2 class="reward-title">击败「${escapeHtml(reward.enemyName)}」</h2>
             <div class="reward-node-chip">${nodeMeta.icon} ${nodeMeta.label}</div>
             <div class="reward-battle-stats">
-              <div class="reward-stat-box">
-                <span>演出得分</span>
-                <strong>${scoreDisplay}</strong>
-              </div>
-              <div class="reward-stat-box">
-                <span>用时回合</span>
-                <strong>${reward.turnsUsed} / ${reward.maxTurns}</strong>
-              </div>
-              <div class="reward-stat-box">
-                <span>速通折算</span>
-                <strong>+${reward.turnBonusGold} 金</strong>
-              </div>
+              <div class="reward-stat-box"><span>演出得分</span><strong>${scoreDisplay}</strong></div>
+              <div class="reward-stat-box"><span>用时回合</span><strong>${reward.turnsUsed} / ${reward.maxTurns}</strong></div>
+              <div class="reward-stat-box"><span>速通折算</span><strong>+${reward.turnBonusGold} 金</strong></div>
             </div>
             <div class="reward-save-badge">💾 奖励已写入房间级自动存档</div>
           </div>
-
           ${renderMvpSpotlightHtml(reward)}
         </aside>
 
@@ -166,24 +139,6 @@ export function renderRewardView(
             </div>
 
             ${
-              reward.rehearsalPoints > 0
-                ? `
-              <div class="reward-loot-card is-rehearsal ${reward.rehearsalClaimed ? 'is-claimed' : ''}" data-testid="reward-rehearsal-box">
-                <div class="reward-loot-info">
-                  <div class="reward-loot-title">🎵 强敌排练经验</div>
-                  <div class="reward-loot-value">+${reward.rehearsalPoints} 排练点</div>
-                  <div class="reward-loot-formula">点击顶栏「排练点」随时为成员升级</div>
-                </div>
-                <button type="button" class="shell-btn ${reward.rehearsalClaimed ? 'shell-btn-ghost' : 'shell-btn-primary'}"
-                  id="btn-claim-rehearsal" data-testid="btn-claim-rehearsal" ${reward.rehearsalClaimed ? 'disabled' : ''}>
-                  ${reward.rehearsalClaimed ? '✓ 已领取' : `领取 +${reward.rehearsalPoints}`}
-                </button>
-              </div>
-            `
-                : ''
-            }
-
-            ${
               relicDef
                 ? `
               <div class="reward-loot-card is-relic ${reward.relicClaimed ? 'is-claimed' : ''}" data-testid="reward-relic-box">
@@ -200,25 +155,37 @@ export function renderRewardView(
             `
                 : ''
             }
-          </div>
 
-          <section class="reward-pack-section" data-testid="reward-pack-section">
             ${
-              reward.pack
-                ? renderCardPackHtml(reward.pack, { testPrefix: 'reward-pack' })
-                : `
-              <div class="reward-cards-head">
-                <h3>🃏 战后选卡</h3>
-                <button type="button" class="shell-btn shell-btn-ghost" id="btn-skip-card" data-testid="btn-skip-card" ${packDone ? 'disabled' : ''}>
-                  ${reward.skippedCard ? '已跳过' : '跳过选卡'}
+              reward.bonusCraftedCard && bonusCardDef
+                ? `
+              <div class="reward-loot-card is-relic ${reward.bonusCraftedCard.claimed ? 'is-claimed' : ''}" data-testid="reward-bonus-card-box">
+                <div class="reward-loot-info">
+                  <div class="reward-loot-title">✨ 特殊战限定工艺稀有卡</div>
+                  <div class="reward-loot-value">【${escapeHtml(bonusCardDef.name)}】· ${escapeHtml(CARD_CRAFT_META[reward.bonusCraftedCard.craft].badge)}</div>
+                  <div class="reward-loot-formula">${escapeHtml(bonusCardDef.text)}</div>
+                </div>
+                <button type="button" class="shell-btn ${reward.bonusCraftedCard.claimed ? 'shell-btn-ghost' : 'shell-btn-primary'}"
+                  id="btn-claim-bonus-card" ${reward.bonusCraftedCard.claimed ? 'disabled' : ''}>
+                  ${reward.bonusCraftedCard.claimed ? '✓ 已收入' : '收入卡组'}
                 </button>
               </div>
-              <div class="reward-cards-grid is-unified-grid" data-testid="reward-cards-grid">
-                ${reward.cardOptions.map((opt) => renderLegacyCardOption(opt, reward)).join('')}
-              </div>
             `
+                : ''
             }
-          </section>
+          </div>
+
+          ${
+            reward.charPack
+              ? `<section class="reward-pack-section" data-testid="reward-char-pack-section">${renderCharPackHtml(reward.charPack, currentMembers, { testPrefix: 'reward-char-pack', pity: extra?.charPity })}</section>`
+              : ''
+          }
+
+          ${
+            reward.pack
+              ? `<section class="reward-pack-section" data-testid="reward-pack-section">${renderCardPackHtml(reward.pack, { testPrefix: 'reward-pack' })}</section>`
+              : ''
+          }
         </div>
       </div>
 
@@ -226,10 +193,10 @@ export function renderRewardView(
         <span class="reward-footer-tip">
           ${
             unclaimedCount > 0
-              ? '提示：直接离开时会自动领取未点击的金币、排练点与遗物。'
-              : packDone
+              ? '提示：直接离开时会自动领取未点击的金币与遗物。'
+              : packDone && charPackDone
                 ? '本场战利品已全部结算完毕，继续下一站演出！'
-                : '可以撕开右侧卡包逐张收入或回收换金，也可直接离开。'
+                : '可以拆开右侧角色招募包或通用卡牌包，也可直接离开。'
           }
         </span>
         <button type="button" class="shell-btn shell-btn-primary reward-continue-btn"
@@ -241,33 +208,40 @@ export function renderRewardView(
   `;
 
   mount.querySelector('#btn-claim-gold')?.addEventListener('click', () => callbacks.onClaimGold());
-  mount.querySelector('#btn-claim-rehearsal')?.addEventListener('click', () => callbacks.onClaimRehearsal());
   mount.querySelector('#btn-claim-relic')?.addEventListener('click', () => callbacks.onClaimRelic());
+  mount.querySelector('#btn-claim-bonus-card')?.addEventListener('click', () => callbacks.onClaimBonusCard?.());
   mount.querySelector('#btn-reward-continue')?.addEventListener('click', () => {
     hideSharedCardTooltip();
     callbacks.onContinue();
   });
 
+  if (reward.charPack) {
+    const charHost = mount.querySelector<HTMLElement>('[data-testid="reward-char-pack-section"]');
+    if (charHost) {
+      bindCharPackEvents(
+        charHost,
+        reward.charPack,
+        currentMembers,
+        {
+          onOpenPack: () => callbacks.onOpenCharPack?.(),
+          onPickMember: (id, slot) => callbacks.onPickCharPackMember?.(id, slot),
+          onAbandonPack: () => callbacks.onAbandonCharPack?.(),
+        },
+        { testPrefix: 'reward-char-pack', pity: extra?.charPity },
+      );
+    }
+  }
+
   if (reward.pack) {
-    bindCardPackEvents(mount, {
-      onOpenPack: () => callbacks.onOpenPack?.(),
-      onDecideCard: (idx, dec) => callbacks.onDecidePackCard?.(idx, dec),
-      onRecycleAll: () => callbacks.onRecycleAllPack?.(),
-      onConfirm: () => callbacks.onConfirmPack?.(),
-    });
-  } else {
-    bindUnifiedCardTooltips(mount, (el) => toReadonlyCardInstance(el.dataset.pickCard ?? ''));
-    mount.querySelector('#btn-skip-card')?.addEventListener('click', () => {
-      hideSharedCardTooltip();
-      callbacks.onSkipCard();
-    });
-    mount.querySelectorAll<HTMLButtonElement>('[data-pick-card]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        hideSharedCardTooltip();
-        const cardId = btn.dataset.pickCard;
-        if (cardId) callbacks.onPickCard(cardId);
+    const packHost = mount.querySelector<HTMLElement>('[data-testid="reward-pack-section"]');
+    if (packHost) {
+      bindCardPackEvents(packHost, {
+        onOpenPack: () => callbacks.onOpenPack?.(),
+        onDecideCard: (idx, dec) => callbacks.onDecidePackCard?.(idx, dec),
+        onRecycleAll: () => callbacks.onRecycleAllPack?.(),
+        onConfirm: () => callbacks.onConfirmPack?.(),
       });
-    });
+    }
   }
 }
 
@@ -280,50 +254,68 @@ export function mountRewardRoom(
   const reward = getActiveReward(run.state);
   if (!reward) return;
 
-  renderRewardView(mount, reward, {
-    onClaimGold: () => {
-      const res = claimRewardGold(run);
-      onChange(res.ok ? `已领取 +${res.amount} 金币并自动存档` : '金币已领取');
+  renderRewardView(
+    mount,
+    reward,
+    {
+      onClaimGold: () => {
+        const res = claimRewardGold(run);
+        onChange(res.ok ? `已领取 +${res.amount} 金币并自动存档` : '金币已领取');
+      },
+      onClaimRelic: () => {
+        const res = claimRewardRelic(run);
+        const name = res.relicId ? (RELIC_BY_ID.get(res.relicId)?.name ?? res.relicId) : '遗物';
+        onChange(res.ok ? `已收下遗物「${name}」并自动存档` : '遗物已领取');
+      },
+      onClaimBonusCard: () => {
+        const res = claimRewardBonusCraftedCard(run);
+        const name = res.cardId ? (CARD_BY_ID.get(res.cardId)?.name ?? res.cardId) : '卡牌';
+        onChange(res.ok ? `已收入工艺稀有卡【${name}】` : '奖励已领取');
+      },
+      onOpenCharPack: () => {
+        if (openRewardCharPack(run).ok) onChange('角色招募包已撕开！请选择 1 位成员留下或全部放弃回收');
+      },
+      onPickCharPackMember: (memberDefId, replaceSlotIndex) => {
+        const res = pickRewardCharPackMember(run, memberDefId, replaceSlotIndex);
+        onChange(res.ok ? (res.summary ?? '招募完成！') : (res.reason ?? '招募失败'));
+      },
+      onAbandonCharPack: () => {
+        const res = abandonRewardCharPack(run);
+        onChange(res.ok ? `已放弃全部候选并回收 +${res.goldGained} 金币` : (res.reason ?? '操作失败'));
+      },
+      onOpenPack: () => {
+        if (openRewardPack(run).ok) onChange('卡包已撕开！请逐张选择「收入卡组」或「回收换金」');
+      },
+      onDecidePackCard: (idx, decision) => {
+        if (decideRewardPackCard(run, idx, decision).ok) {
+          onChange(decision === 'keep' ? '已标记为收入卡组' : '已标记为回收换金');
+        }
+      },
+      onRecycleAllPack: () => {
+        if (recycleAllRewardPackCards(run).ok) onChange('已将卡包内所有卡牌标记为回收换金');
+      },
+      onConfirmPack: () => {
+        const res = confirmRewardPack(run);
+        onChange(
+          res.ok
+            ? `卡包结算完成：收入 ${res.keptCount} 张卡牌，回收获得 +${res.recycledGold} 金币`
+            : (res.reason ?? '请先完成所有卡牌的去向选择'),
+        );
+      },
+      onPickCard: (cardId) => {
+        const res = pickRewardCard(run, cardId);
+        const name = CARD_BY_ID.get(cardId)?.name ?? cardId;
+        onChange(res.ok ? `已将「${name}」加入主牌组` : (res.reason ?? '选卡失败'));
+      },
+      onSkipCard: () => {
+        const res = skipRewardCard(run);
+        onChange(res.ok ? '已跳过选卡' : (res.reason ?? '跳过失败'));
+      },
+      onContinue: () => {
+        const next = leaveRewardRoom(run);
+        onChange(`已进入「${RUN_PHASE_LABELS[next]}」，房间存档已自动更新`, true);
+      },
     },
-    onClaimRehearsal: () => {
-      const res = claimRewardRehearsal(run);
-      onChange(res.ok ? `已领取 +${res.amount} 排练点，可点击顶栏随时升级成员` : '排练点已领取');
-    },
-    onClaimRelic: () => {
-      const res = claimRewardRelic(run);
-      const name = res.relicId ? (RELIC_BY_ID.get(res.relicId)?.name ?? res.relicId) : '遗物';
-      onChange(res.ok ? `已收下遗物「${name}」并自动存档` : '遗物已领取');
-    },
-    onOpenPack: () => {
-      const res = openRewardPack(run);
-      if (res.ok) onChange('卡包已撕开！请逐张选择「收入卡组」或「回收换金」');
-    },
-    onDecidePackCard: (idx, decision) => {
-      if (decideRewardPackCard(run, idx, decision).ok) onChange(decision === 'keep' ? '已标记为收入卡组' : '已标记为回收换金');
-    },
-    onRecycleAllPack: () => {
-      if (recycleAllRewardPackCards(run).ok) onChange('已将卡包内所有卡牌标记为回收换金');
-    },
-    onConfirmPack: () => {
-      const res = confirmRewardPack(run);
-      onChange(
-        res.ok
-          ? `卡包结算完成：收入 ${res.keptCount} 张卡牌，回收获得 +${res.recycledGold} 金币`
-          : (res.reason ?? '请先完成所有卡牌的去向选择'),
-      );
-    },
-    onPickCard: (cardId) => {
-      const res = pickRewardCard(run, cardId);
-      const name = CARD_BY_ID.get(cardId)?.name ?? cardId;
-      onChange(res.ok ? `已将「${name}」加入主牌组` : (res.reason ?? '选卡失败'));
-    },
-    onSkipCard: () => {
-      const res = skipRewardCard(run);
-      onChange(res.ok ? '已跳过选卡' : (res.reason ?? '跳过失败'));
-    },
-    onContinue: () => {
-      const next = leaveRewardRoom(run);
-      onChange(`已进入「${RUN_PHASE_LABELS[next]}」，房间存档已自动更新`, true);
-    },
-  });
+    { currentMembers: run.state.members, charPity: run.state.charPity },
+  );
 }

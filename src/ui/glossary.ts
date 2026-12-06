@@ -1,7 +1,8 @@
 /**
  * 统一词条字典与悬浮文案生成（V4.5 全透明规则，已废弃可试探隐藏共鸣）
  */
-import type { MemberDef } from '../content/types';
+import { CARD_BY_ID, getMemberBoundCardId, getMemberPassive } from '../content/catalog';
+import type { MemberDef, MemberStar } from '../content/types';
 import type { BattleState, CardInstance, MemberSlot } from '../game/battle-types';
 import type { EvictionPreview, ModifierNote } from '../game/card-preview';
 import { getMemberCurrentScore } from '../game/scoring';
@@ -110,19 +111,33 @@ export function buildMemberTooltipData(
   if (slot.locked) {
     entries.push({ term: '🔒 锁位', desc: KEYWORD_GLOSSARY['锁位']! });
   }
+  const star: MemberStar = (slot.star ?? (slot.level >= 1 ? slot.level : 1)) as MemberStar;
+  const rarity = slot.rarity ?? def?.rarity ?? 'R';
   if (def) {
+    const curPassive = getMemberPassive(def, star);
     entries.push({
-      term: `LV1 · ${def.lv1Title ?? '基础被动'}${slot.level >= 1 ? ' [已激活]' : ' [未解锁]'}`,
-      desc: def.lv1Desc,
+      term: `${rarity === 'N' ? 'N 被动' : `${star}★ 被动`} · ${curPassive.title}`,
+      desc: curPassive.desc,
     });
-    entries.push({
-      term: `LV3 · ${def.lv3Title ?? '觉醒被动'}${slot.level >= 3 ? ' [已激活]' : ' [需LV3]'}`,
-      desc: def.lv3Desc,
-    });
+    const boundCard = CARD_BY_ID.get(getMemberBoundCardId(def, star));
+    if (boundCard) {
+      entries.push({
+        term: `${rarity === 'N' ? '随行工具牌' : `${star}★ 绑定招牌卡`} · 《${boundCard.name}》`,
+        desc: boundCard.text,
+      });
+    }
+    if (rarity !== 'N' && star < 3) {
+      const nextStar = (star + 1) as MemberStar;
+      const nextPassive = getMemberPassive(def, nextStar);
+      entries.push({
+        term: `下一档 ${nextStar}★ · ${nextPassive.title}`,
+        desc: nextPassive.desc,
+      });
+    }
   }
   return {
-    title: `${slot.name}（LV${slot.level}）`,
-    subtitle: `${posTag} · 费用 ${def?.cost ?? '-'} 块`,
+    title: `${slot.name}（${rarity}${rarity === 'N' ? '' : ` · ${'★'.repeat(star)}`}）`,
+    subtitle: `${posTag} · ${rarity === 'N' ? 'N 卡路人（不可升星）' : `${star}★ 核心乐手`}`,
     body: `当前能力值 ${current}（基础 ${slot.baseScore} + 永久 ${slot.permBonus} + 临时 ${slot.tempBonus}）`,
     entries,
   };

@@ -1,9 +1,8 @@
 /**
  * 局内持久顶部 HUD（金币 / 排练点 / 幕数层数 / 遗物栏 / 查看卡组）与统一 5 要素查看卡组弹窗
  */
-import { RELIC_BY_ID } from '../content/catalog';
+import { CARD_BY_ID, MEMBER_BY_ID, RELIC_BY_ID } from '../content/catalog';
 import type { CardColor, CardDef } from '../content/types';
-import { CARD_BY_ID } from '../content/catalog';
 import type { CardInstance } from '../game/battle-types';
 import { RUN_PHASE_LABELS } from '../game/run-state';
 import type { RunCardInstance, RunState } from '../game/run-types';
@@ -143,23 +142,16 @@ export function renderRunHudHtml(state: RunState): string {
         </div>
 
         <div class="run-hud-stats">
-          <div class="hud-stat hud-gold" data-testid="hud-gold" title="当前持有金币，可用于乐器行购买卡牌、遗物或移除多余卡牌">
+          <div class="hud-stat hud-gold" data-testid="hud-gold" title="当前持有金币，可用于乐器行购买卡包/遗物/删牌或在排练室付费定向升星">
             <span class="hud-stat-icon">💰</span>
             <span class="hud-stat-label">金币</span>
             <strong class="hud-stat-val">${state.gold}</strong>
           </div>
-          <button
-            type="button"
-            class="hud-stat hud-rehearsal hud-rehearsal-btn ${state.rehearsalPoints > 0 ? 'has-points' : ''}"
-            id="btn-hud-rehearsal"
-            data-testid="hud-rehearsal"
-            title="非战斗随时点击分配排练点升级角色：LV0→1 需 1 点，LV1→2 需 2 点，LV2→3 需 3 点"
-          >
-            <span class="hud-stat-icon">🎵</span>
-            <span class="hud-stat-label">排练点</span>
-            <strong class="hud-stat-val">${state.rehearsalPoints}</strong>
-            ${state.rehearsalPoints > 0 ? '<span class="hud-guide-pill" data-testid="hud-rehearsal-guide">点此升星</span>' : ''}
-          </button>
+          <div class="hud-stat hud-roster-stars" data-testid="hud-roster-stars" title="当前乐队核心成员数与星级总览">
+            <span class="hud-stat-icon">★</span>
+            <span class="hud-stat-label">阵容</span>
+            <strong class="hud-stat-val">${state.members.filter((m) => MEMBER_BY_ID.get(m.defId)?.rarity !== 'N').length}核 · ${state.members.reduce((s, m) => s + (MEMBER_BY_ID.get(m.defId)?.rarity === 'N' ? 0 : m.star), 0)}★</strong>
+          </div>
           <button type="button" class="hud-deck-btn" id="btn-hud-deck" data-testid="btn-hud-deck" title="查看当前完整主牌组">
             <span>🃏 卡组</span>
             <strong class="hud-deck-count">${state.deck.length}</strong>
