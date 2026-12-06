@@ -1,8 +1,16 @@
 /**
- * 局内房间载荷类型（奖励 / 宝箱 / 排练室 / 商店 / 交互事件 / 卡包）
+ * 局内房间载荷类型（奖励 / 宝箱 / 排练室 / 商店 / 交互事件 / 卡包 / V5.0 角色卡包）
  * 从 run-types.ts 拆分，严守单文件 350 行红线。
  */
-import type { CardCraftKind, CardPackTier, MemberCraftKind } from '../content/types';
+import type {
+  CardCraftKind,
+  CardPackTier,
+  CharPackTier,
+  MemberCraftKind,
+  MemberRarity,
+  RelicPool,
+} from '../content/types';
+import type { SpecialBattleAffixId } from './battle-affixes';
 
 /** 地图节点类型 */
 export type RunNodeKind =
@@ -39,6 +47,27 @@ export interface CardPackPayload {
   keptCardIds: string[];
 }
 
+/** V5.0 角色卡包单槽候选 */
+export interface CharPackSlotOption {
+  memberDefId: string;
+  rarity: MemberRarity;
+  slotIndex: 0 | 1 | 2;
+}
+
+/** V5.0 角色卡包载荷（新手招募包 / 普通角色包 / 高阶巡演包） */
+export interface CharPackPayload {
+  tier: CharPackTier;
+  opened: boolean;
+  resolved: boolean;
+  isBossPack?: boolean;
+  options: CharPackSlotOption[];
+  pickedMemberDefId?: string | null;
+  replacedSlotIndex?: number | null;
+  abandoned?: boolean;
+  recycleGoldGained?: number;
+  resultSummary?: string;
+}
+
 export interface BattleMvpSummary {
   memberDefId: string;
   memberName: string;
@@ -66,8 +95,12 @@ export interface BattleRewardPayload {
   relicBonusGold?: number;
   relicId?: string | null;
   relicClaimed?: boolean;
-  /** P2-6e 分档卡包载荷（同步兼容旧 cardOptions 字段） */
+  /** 分档通用卡牌包载荷 */
   pack?: CardPackPayload;
+  /** V5.0 角色卡包掉落载荷（F1 普通包 / 精英头牌 Boss 高阶包 / 特殊战奖励） */
+  charPack?: CharPackPayload | null;
+  /** 特殊战附加奖励：随机工艺稀有通用卡 */
+  bonusCraftedCard?: { cardId: string; craft: CardCraftKind; claimed: boolean } | null;
   cardOptions: RewardCardOption[];
   pickedCardId: string | null;
   skippedCard: boolean;
@@ -84,7 +117,13 @@ export interface ChestPayload {
   emptyPoolFallback: boolean;
 }
 
-export type RehearsalPrimaryAction = 'gain_points' | 'remove_card' | 'member_base_buff' | 'exclusive_card';
+export type RehearsalPrimaryAction =
+  | 'free_char_pack'
+  | 'paid_star_up'
+  | 'gain_points'
+  | 'remove_card'
+  | 'member_base_buff'
+  | 'exclusive_card';
 
 export interface RehearsalLv2Choice {
   memberDefId: string;
@@ -102,6 +141,10 @@ export interface RehearsalExclusiveChoice {
 export interface RehearsalPayload {
   nodeKind: RunNodeKind;
   primaryAction: RehearsalPrimaryAction | null;
+  /** V5.0 排练室选项 ①：免费普通角色包载荷 */
+  activeCharPack?: CharPackPayload | null;
+  /** V5.0 排练室选项 ②：本房间已完成付费定向升星次数 */
+  starUpCount?: number;
   pointsGained: number;
   removedCardId: string | null;
   buffedMemberId?: string | null;
@@ -130,17 +173,55 @@ export interface ShopPackOffer {
   sold: boolean;
 }
 
+export interface ShopCharPackOffer {
+  offerId: string;
+  tier: 'normal';
+  price: number;
+  sold: boolean;
+}
+
 export interface ShopPayload {
   nodeKind: RunNodeKind;
   cards: ShopCardOffer[];
   relics: ShopRelicOffer[];
   packs?: ShopPackOffer[];
   activePack?: CardPackPayload | null;
+  /** V5.0 商店限购 1 包普通角色包（基础 75 金 × 涨价系数） */
+  charPack?: ShopCharPackOffer | null;
+  activeCharPack?: CharPackPayload | null;
   removeUsed: boolean;
   removedCardId: string | null;
 }
 
-export type FlipTileKind = 'gold_35' | 'craft_random' | 'pack_common' | 'noise';
+export type FlipTileKind =
+  | 'gold_35'
+  | 'gold_40'
+  | 'craft_random'
+  | 'pack_common'
+  | 'char_pack_normal'
+  | 'noise';
+
+export interface ItabagItemPlacement {
+  itemId: string;
+  kind: 'ticket' | 'sticker_pack' | 'glitter_badge' | 'standee' | 'cardboard_box';
+  name: string;
+  w: number;
+  h: number;
+  valueRank: number;
+  row: number;
+  col: number;
+  rotated: boolean;
+}
+
+export interface ItabagPendingItem {
+  itemId: string;
+  kind: 'ticket' | 'sticker_pack' | 'glitter_badge' | 'standee';
+  name: string;
+  w: number;
+  h: number;
+  valueRank: number;
+  rewardDesc: string;
+}
 
 export type EventMinigameState =
   | {
@@ -162,6 +243,16 @@ export type EventMinigameState =
       stage: 0 | 1 | 2 | 3;
       exploded: boolean;
       stopped: boolean;
+    }
+  | {
+      kind: 'itabag';
+      gridSize: 4;
+      placed: ItabagItemPlacement[];
+      queue: ItabagPendingItem[];
+      clearsLeft: number;
+      overflowed: boolean;
+      evictedItemName?: string;
+      zipped: boolean;
     };
 
 export interface DynamicEventChoiceView {
@@ -180,6 +271,8 @@ export interface EventPayload {
   pendingRemoveCount: number;
   pendingCraftPool?: CardCraftKind[];
   activePack?: CardPackPayload | null;
+  /** V5.0 事件奖励待拆角色卡包 */
+  activeCharPack?: CharPackPayload | null;
   minigame?: EventMinigameState;
   dynamicChoices?: DynamicEventChoiceView[];
   resultLines: string[];
@@ -191,12 +284,25 @@ export interface EventPayload {
   resolved: boolean;
 }
 
+/** 特殊战斗事件附加奖励配置 */
+export interface SpecialBattleRewardSpec {
+  eventId: string;
+  bonusGold?: number;
+  bonusCardPackTier?: CardPackTier;
+  bonusCharPackTier?: CharPackTier;
+  bonusRelicPool?: RelicPool;
+  bonusCraftedRareCard?: boolean;
+}
+
 /** 当前所在房间的可恢复上下文（用于刷新 SL 精确回到房间入口） */
 export interface RunRoomPayload {
   nodeId?: string;
   nodeKind?: RunNodeKind;
   fromQuestionMark?: boolean;
   enemyId?: string;
+  /** V5.0 特殊战斗词缀与附加战利品 */
+  specialAffix?: SpecialBattleAffixId;
+  specialReward?: SpecialBattleRewardSpec;
   rewardGold?: number;
   rewardCardIds?: string[];
   rewardClaimedCard?: boolean;

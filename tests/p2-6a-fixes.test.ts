@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { MYGO_MEMBERS } from '../src/content/catalog';
 import type { StorageAdapter } from '../src/core/save';
 import { RunController } from '../src/game/run-state';
 import { ensureShopRoom } from '../src/game/shop';
@@ -39,7 +40,11 @@ describe('P2-6a 技术债清理与 P0 Bug 热修回归', () => {
 
   it('战后站位同步：RunController.syncMemberOrder 正确更新 slotIndex、排序并随存档持久化', () => {
     const storage = createMemoryStorage();
-    const run = RunController.startNew(storage, { seed: 'P26A-LINEUP', devMode: false });
+    const run = RunController.startNew(storage, {
+      seed: 'P26A-LINEUP',
+      devMode: false,
+      memberIds: MYGO_MEMBERS.map((m) => m.id),
+    });
     const initialIds = run.state.members.map((m) => m.defId);
     const reordered = [initialIds[2]!, initialIds[0]!, initialIds[4]!, initialIds[1]!, initialIds[3]!];
 
@@ -61,7 +66,11 @@ describe('P2-6a 技术债清理与 P0 Bug 热修回归', () => {
 
   it('过期文案底层数据源对齐：出发页总预算 15 块/基础分 46，沙盒预置卡组张数准确', () => {
     const storage = createMemoryStorage();
-    const run = RunController.startNew(storage, { seed: 'P26A-COPY', devMode: false });
+    const run = RunController.startNew(storage, {
+      seed: 'P26A-COPY',
+      devMode: false,
+      memberIds: MYGO_MEMBERS.map((m) => m.id),
+    });
     const summary = buildDepartRosterSummary(run.state.members);
     expect(summary.totalCost).toBe(15);
     expect(summary.budgetLimit).toBe(15);

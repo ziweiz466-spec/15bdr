@@ -101,11 +101,18 @@ export class BattleApp {
 
   private tryAutoEnterRunReward(): boolean {
     if (!this.runConfig || this.isAnimatingPerform || this.runVictoryDispatched) return false;
-    if (this.session.state.phase !== 'victory') return false;
-    this.runVictoryDispatched = true;
     const s = this.session.state;
-    this.runConfig.onBattleWin(s.turn, s.maxTurns, s.totalScore, s.members.map((m) => m.defId), computeBattleMvp(s));
-    return true;
+    if (s.phase === 'victory') {
+      this.runVictoryDispatched = true;
+      this.runConfig.onBattleWin(s.turn, s.maxTurns, s.totalScore, s.members.map((m) => m.defId), computeBattleMvp(s));
+      return true;
+    }
+    if (s.phase === 'retreat' && this.runConfig.onBattleRetreat) {
+      this.runVictoryDispatched = true;
+      this.runConfig.onBattleRetreat(s.turn, s.totalScore, s.members.map((m) => m.defId));
+      return true;
+    }
+    return false;
   }
 
   private renderAll(): void {

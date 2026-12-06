@@ -1,22 +1,29 @@
 /**
- * D-026 排练室节点重定位（纯成员成长 3 选 1，绝不提供删牌与工艺附魔）+ 非战斗 HUD 随时排练升级纯逻辑
+ * V5.0 排练室纯逻辑（D-027 二选一：免费拆 1 包普通角色包 vs 付费定向升星）
  * 严禁依赖 DOM 或浏览器 API；全部操作幂等并自动写入房间级存档。
  */
-import { CARD_BY_ID, MEMBER_BY_ID, MEMBER_STARTER_CARD_COPIES, PHASE1_CARDS } from '../content/catalog';
+import { MEMBER_BY_ID } from '../content/catalog';
 import type { CardDef } from '../content/types';
-import { recordHistoryCardAdded, recordHistoryNote, syncHistorySnapshot } from './run-history';
-import { allocateRunCardInstance } from './run-migration';
-import { MEMBER_UPGRADE_COSTS, type RunController } from './run-state';
+import {
+  abandonCharPack,
+  addMemberStarPoints,
+  generateCharPack,
+  getMemberStarUpCost,
+  openCharPack,
+  recruitMemberFromCharPack,
+  type AddStarPointsResult,
+  type RecruitMemberResult,
+} from './char-pack';
+import { recordHistoryNote, syncHistorySnapshot } from './run-history';
+import type { RunController } from './run-state';
 import type { RehearsalLv2Choice, RehearsalPayload, RunState } from './run-types';
 
-export const REHEARSAL_GAIN_POINTS = 2;
+export const REHEARSAL_GAIN_POINTS = 0;
 export const REHEARSAL_MEMBER_BASE_BUFF = 4;
 export const REHEARSAL_FALLBACK_GOLD = 20;
 export const MIN_DECK_SIZE_FOR_REMOVE = 1;
 
-export interface RehearsalUpgradeResult {
-  ok: boolean;
-  reason?: string;
+export interface RehearsalUpgradeResult extends AddStarPointsResult {
   newLevel?: 1 | 2 | 3;
   costSpent?: number;
   addedStarterCardId?: string;
@@ -37,6 +44,8 @@ export function ensureRehearsalRoom(run: RunController): RehearsalPayload | null
   const rehearsal: RehearsalPayload = {
     nodeKind: run.state.currentRoom?.nodeKind ?? 'rehearsal',
     primaryAction: null,
+    activeCharPack: null,
+    starUpCount: 0,
     pointsGained: 0,
     removedCardId: null,
     buffedMemberId: null,
@@ -48,189 +57,124 @@ export function ensureRehearsalRoom(run: RunController): RehearsalPayload | null
   return rehearsal;
 }
 
-/** 排练室选项 ①：高强度合奏（+2 排练点） */
-export function claimRehearsalPoints(run: RunController): { ok: boolean; reason?: string; points: number } {
+/** V5.0 排练室选项 ①：免费拆 1 包普通角色包（与付费定向升星互斥） */
+export function chooseRehearsalFreeCharPack(
+  run: RunController,
+): { ok: boolean; reason?: string } {
   const room = ensureRehearsalRoom(run);
-  if (!room) return { ok: false, reason: '当前不在排练室', points: 0 };
-  if (room.primaryAction !== null) return { ok: false, reason: '本排练室主休整行动已完成', points: 0 };
+  if (!room) return { ok: false, reason: '当前不在排练室' };
+  if (room.primaryAction !== null) return { ok: false, reason: '本排练室已选定其他排练方案' };
 
-  room.primaryAction = 'gain_points';
-  room.pointsGained = REHEARSAL_GAIN_POINTS;
-  run.addRehearsalPoints(REHEARSAL_GAIN_POINTS);
-  recordHistoryNote(run.state, `排练室·高强度合奏：+${REHEARSAL_GAIN_POINTS} 排练点`, room.nodeKind);
-  run.saveCheckpoint('REHEARSAL_GAIN_POINTS');
-  return { ok: true, points: REHEARSAL_GAIN_POINTS };
+  const pack = generateCharPack(run.state, 'normal', run.rng.stream('band'));
+  openCharPack(pack);
+  room.primaryAction = 'free_char_pack';
+  room.activeCharPack = pack;
+  recordHistoryNote(run.state, '排练室·免费试音招募：开启 1 包普通角色包', room.nodeKind);
+  run.saveCheckpoint('REHEARSAL_FREE_CHAR_PACK');
+  return { ok: true };
 }
 
-/** 排练室选项 ②：基本功打磨（选择 1 名成员，本局永久基础分 +4） */
+export function pickRehearsalCharPackMember(
+  run: RunController,
+  memberDefId: string,
+  replaceSlotIndex?: number,
+): RecruitMemberResult {
+  const room = ensureRehearsalRoom(run);
+  if (!room?.activeCharPack) return { ok: false, reason: '当前没有待处理角色卡包', goldGained: 0 };
+  const res = recruitMemberFromCharPack(run, room.activeCharPack, memberDefId, replaceSlotIndex);
+  if (res.ok) run.saveCheckpoint('REHEARSAL_PICK_CHAR_PACK');
+  return res;
+}
+
+export function abandonRehearsalCharPack(
+  run: RunController,
+): { ok: boolean; reason?: string; goldGained: number } {
+  const room = ensureRehearsalRoom(run);
+  if (!room?.activeCharPack) return { ok: false, reason: '当前没有待处理角色卡包', goldGained: 0 };
+  const res = abandonCharPack(run, room.activeCharPack);
+  if (res.ok) run.saveCheckpoint('REHEARSAL_ABANDON_CHAR_PACK');
+  return res;
+}
+
+/** V5.0 排练室选项 ②：付费定向升星（R 45 / SR 70 / SSR 105 / UR 150 金，每 1 点；N 不可升星） */
+export function buyRehearsalStarPoint(
+  run: RunController,
+  memberDefId: string,
+): RehearsalUpgradeResult {
+  const room = ensureRehearsalRoom(run);
+  if (!room) return { ok: false, reason: '当前不在排练室' };
+  if (room.primaryAction !== null && room.primaryAction !== 'paid_star_up') {
+    return { ok: false, reason: '本排练室已选择免费拆角色包，无法再进行付费升星' };
+  }
+  const member = run.state.members.find((m) => m.defId === memberDefId);
+  const def = MEMBER_BY_ID.get(memberDefId);
+  if (!member || !def) return { ok: false, reason: '未找到该成员' };
+  if (def.rarity === 'N') return { ok: false, reason: 'N 卡路人无法升星' };
+  if (member.star >= 3) return { ok: false, reason: `${def.name} 已达满星 3★` };
+
+  const price = getMemberStarUpCost(def.rarity);
+  if (price === null) return { ok: false, reason: '该稀有度无法定向升星' };
+  if (!run.spendGold(price)) return { ok: false, reason: `金币不足（需要 ${price} 金币）` };
+
+  const res = addMemberStarPoints(run, memberDefId, 1, `排练室特训（-${price} 金）`);
+  if (!res.ok) {
+    run.addGold(price);
+    return { ok: false, reason: res.reason };
+  }
+  room.primaryAction = 'paid_star_up';
+  room.starUpCount = (room.starUpCount ?? 0) + 1;
+  run.saveCheckpoint('REHEARSAL_PAID_STAR_UP');
+  return { ...res, newLevel: res.newStar, costSpent: price, lv2Choice: null };
+}
+
+/** 过渡期兼容包装（将在 P3-4/P3-7 清理旧调用点后移除） */
+export function claimRehearsalPoints(run: RunController): { ok: boolean; reason?: string; points: number } {
+  const res = chooseRehearsalFreeCharPack(run);
+  return { ok: res.ok, reason: res.reason, points: 0 };
+}
+
 export function buffMemberBaseScoreAtRehearsal(
   run: RunController,
   memberDefId: string,
 ): { ok: boolean; reason?: string; memberName?: string; bonus?: number } {
-  const room = ensureRehearsalRoom(run);
-  if (!room) return { ok: false, reason: '当前不在排练室' };
-  if (room.primaryAction !== null) return { ok: false, reason: '本排练室主休整行动已完成' };
-  const member = run.state.members.find((m) => m.defId === memberDefId);
-  if (!member) return { ok: false, reason: '未找到指定成员' };
-
-  member.permBaseScoreBonus = (member.permBaseScoreBonus ?? 0) + REHEARSAL_MEMBER_BASE_BUFF;
-  room.primaryAction = 'member_base_buff';
-  room.buffedMemberId = memberDefId;
-  const memberName = MEMBER_BY_ID.get(memberDefId)?.name ?? memberDefId;
-  recordHistoryNote(run.state, `排练室·基本功打磨：${memberName} 永久基础分 +${REHEARSAL_MEMBER_BASE_BUFF}`, room.nodeKind);
-  run.saveCheckpoint('REHEARSAL_MEMBER_BASE_BUFF');
-  return { ok: true, memberName, bonus: REHEARSAL_MEMBER_BASE_BUFF };
+  const res = buyRehearsalStarPoint(run, memberDefId);
+  return { ok: res.ok, reason: res.reason, memberName: MEMBER_BY_ID.get(memberDefId)?.name, bonus: 0 };
 }
 
-/** 获取当前已解锁 LV1+ 成员的专属卡候选池 */
-export function getUnlockedMemberExclusiveCardsForRehearsal(
-  state: Pick<RunState, 'members'>,
-  cardPool: readonly CardDef[] = PHASE1_CARDS,
-): CardDef[] {
-  const unlockedIds = new Set(state.members.filter((m) => m.level >= 1).map((m) => m.defId));
-  if (unlockedIds.size === 0) return [];
-  return cardPool.filter((c) => Boolean(c.ownerMemberId && unlockedIds.has(c.ownerMemberId)));
+export function getUnlockedMemberExclusiveCardsForRehearsal(_state?: unknown, _cardPool?: readonly CardDef[]): CardDef[] {
+  return [];
 }
 
-/** 排练室选项 ③：专属曲目排练（从 LV1+ 成员专属池 3 选 1；若全员 LV0 则改为 +1 排练点 + 20 金币） */
 export function startRehearsalExclusiveChoice(
   run: RunController,
-  cardPool: readonly CardDef[] = PHASE1_CARDS,
+  _cardPool?: readonly CardDef[],
 ): { ok: boolean; reason?: string; fallbackGranted?: boolean; candidateCardIds?: string[] } {
-  const room = ensureRehearsalRoom(run);
-  if (!room) return { ok: false, reason: '当前不在排练室' };
-  if (room.primaryAction !== null) return { ok: false, reason: '本排练室主休整行动已完成' };
-
-  const pool = getUnlockedMemberExclusiveCardsForRehearsal(run.state, cardPool);
-  if (pool.length === 0) {
-    room.primaryAction = 'exclusive_card';
-    room.pointsGained = 1;
-    run.addRehearsalPoints(1);
-    run.addGold(REHEARSAL_FALLBACK_GOLD);
-    recordHistoryNote(run.state, `排练室·热身合奏（全员LV0保底）：+1 排练点 + ${REHEARSAL_FALLBACK_GOLD} 金币`, room.nodeKind);
-    run.saveCheckpoint('REHEARSAL_EXCLUSIVE_FALLBACK');
-    return { ok: true, fallbackGranted: true };
-  }
-
-  const candidateCardIds = run.rng.stream('rehearsal').shuffle(pool).slice(0, 3).map((c) => c.id);
-  room.primaryAction = 'exclusive_card';
-  room.pendingExclusiveChoice = { candidateCardIds, pickedCardId: null, skipped: false };
-  run.saveCheckpoint('REHEARSAL_START_EXCLUSIVE');
-  return { ok: true, candidateCardIds };
+  const res = chooseRehearsalFreeCharPack(run);
+  return { ok: res.ok, reason: res.reason };
 }
 
-export function pickRehearsalExclusiveCard(run: RunController, cardId: string): { ok: boolean; reason?: string } {
-  const room = ensureRehearsalRoom(run);
-  const choice = room?.pendingExclusiveChoice;
-  if (!room || !choice) return { ok: false, reason: '当前没有待选专属曲目' };
-  if (!choice.candidateCardIds.includes(cardId)) return { ok: false, reason: '无效的专属卡选项' };
+export function pickRehearsalExclusiveCard(_run: RunController, _cardId: string): { ok: boolean; reason?: string } {
+  return { ok: false, reason: 'V5.0 已改版为角色卡包与定向升星' };
+}
 
-  run.addCardToDeck(cardId, { origin: 'rehearsal_lv2', acquiredFloor: run.state.floor });
-  choice.pickedCardId = cardId;
-  room.pendingExclusiveChoice = null;
-  const name = CARD_BY_ID.get(cardId)?.name ?? cardId;
-  recordHistoryNote(run.state, `排练室·专属曲目：加入【${name}】`, room.nodeKind);
-  run.saveCheckpoint('REHEARSAL_PICK_EXCLUSIVE');
+export function skipRehearsalExclusiveCard(_run: RunController): { ok: boolean } {
   return { ok: true };
 }
 
-export function skipRehearsalExclusiveCard(run: RunController): { ok: boolean } {
-  const room = ensureRehearsalRoom(run);
-  if (!room?.pendingExclusiveChoice) return { ok: false };
-  room.pendingExclusiveChoice = null;
-  run.saveCheckpoint('REHEARSAL_SKIP_EXCLUSIVE');
-  return { ok: true };
-}
-
-export function getMemberLv2ExclusiveCards(memberDefId: string, cardPool: readonly CardDef[] = PHASE1_CARDS): CardDef[] {
-  return cardPool.filter((card) => {
-    if (card.ownerMemberId !== memberDefId) return false;
-    if (card.rarity !== 'common' && card.rarity !== 'uncommon' && card.rarity !== 'rare') return false;
-    const req = card.unlockLevel ?? (card.rarity === 'rare' ? 3 : 2);
-    return req === 2;
-  });
-}
-
-function getActivePendingLv2(state: RunState): RehearsalLv2Choice | null {
-  return getActiveRehearsal(state)?.pendingLv2Choice ?? state.pendingGlobalLv2Choice ?? null;
-}
-
-/** 分配排练点提升角色等级（支持排练室内与非战斗任意界面 HUD 随时点击升星！） */
 export function allocateRehearsalUpgrade(
   run: RunController,
   memberDefId: string,
-  cardPool: readonly CardDef[] = PHASE1_CARDS,
+  _cardPool?: readonly CardDef[],
 ): RehearsalUpgradeResult {
-  if (run.state.phase === 'battle') return { ok: false, reason: '战斗中无法分配排练点' };
-  if (getActivePendingLv2(run.state)) return { ok: false, reason: '请先完成当前的 LV2 专属卡牌三选一' };
-
-  const member = run.state.members.find((m) => m.defId === memberDefId);
-  if (!member) return { ok: false, reason: '未找到该角色' };
-  if (member.level === 3) return { ok: false, reason: '该角色已达满级 LV3' };
-
-  const costSpent = MEMBER_UPGRADE_COSTS[member.level];
-  const res = run.upgradeMember(memberDefId);
-  if (!res.ok || !res.newLevel) return { ok: false, reason: res.reason };
-
-  const room = getActiveRehearsal(run.state);
-  const def = MEMBER_BY_ID.get(memberDefId);
-  const addedStarterCardId = res.newLevel === 1 ? def?.starterCardId : undefined;
-  const addedStarterCardCount = res.newLevel === 1 && addedStarterCardId ? MEMBER_STARTER_CARD_COPIES : undefined;
-  recordHistoryNote(
-    run.state,
-    `排练升级：${def?.name ?? memberDefId} 升至 LV${res.newLevel}（-${costSpent} 排练点）`,
-    room?.nodeKind ?? run.state.currentRoom?.nodeKind,
-  );
-
-  let lv2Choice: RehearsalLv2Choice | null = null;
-  if (res.newLevel === 2) {
-    const lv2Pool = getMemberLv2ExclusiveCards(memberDefId, cardPool);
-    if (lv2Pool.length > 0) {
-      const candidateCardIds = run.rng.stream('rehearsal').shuffle(lv2Pool).slice(0, 3).map((c) => c.id);
-      lv2Choice = { memberDefId, candidateCardIds, pickedCardId: null, skipped: false };
-      if (room) room.pendingLv2Choice = lv2Choice;
-      else run.state.pendingGlobalLv2Choice = lv2Choice;
-    }
-  }
-
-  run.saveCheckpoint('REHEARSAL_UPGRADE_MEMBER');
-  return { ok: true, newLevel: res.newLevel, costSpent, addedStarterCardId, addedStarterCardCount, lv2Choice };
+  return buyRehearsalStarPoint(run, memberDefId);
 }
 
-export function pickLv2ExclusiveCard(
-  run: RunController,
-  cardId: string,
-  cardPool?: readonly CardDef[],
-): { ok: boolean; reason?: string } {
-  const room = getActiveRehearsal(run.state);
-  const choice = room?.pendingLv2Choice ?? run.state.pendingGlobalLv2Choice ?? null;
-  if (!choice) return { ok: false, reason: '当前没有待处理的 LV2 专属三选一' };
-  if (!choice.candidateCardIds.includes(cardId)) return { ok: false, reason: '无效的专属卡牌选项' };
-  if (cardPool && !cardPool.some((c) => c.id === cardId)) return { ok: false, reason: '卡牌不在当前卡池中' };
-
-  if (cardPool) {
-    run.state.deck.push(allocateRunCardInstance(run.state, cardId, { origin: 'rehearsal_lv2', acquiredFloor: run.state.floor }));
-    run.state.stats.cardsAdded += 1;
-    if (run.state.floor > 0) recordHistoryCardAdded(run.state, cardId, room?.nodeKind);
-  } else {
-    run.addCardToDeck(cardId, { origin: 'rehearsal_lv2', acquiredFloor: run.state.floor });
-  }
-  const pickedName = cardPool?.find((c) => c.id === cardId)?.name ?? CARD_BY_ID.get(cardId)?.name ?? cardId;
-  recordHistoryNote(run.state, `LV2 专属三选一：选取【${pickedName}】`, room?.nodeKind);
-  if (room?.pendingLv2Choice) room.pendingLv2Choice = null;
-  else run.state.pendingGlobalLv2Choice = null;
-  run.saveCheckpoint('REHEARSAL_PICK_LV2_CARD');
-  return { ok: true };
+export function pickLv2ExclusiveCard(_run: RunController, _cardId: string): { ok: boolean; reason?: string } {
+  return { ok: false, reason: 'V5.0 已废除 LV2 专属三选一' };
 }
 
 export function skipLv2ExclusiveCard(run: RunController): { ok: boolean; reason?: string } {
-  const room = getActiveRehearsal(run.state);
-  const hasChoice = Boolean(room?.pendingLv2Choice || run.state.pendingGlobalLv2Choice);
-  if (!hasChoice) return { ok: false, reason: '当前没有待处理的 LV2 专属三选一' };
-  recordHistoryNote(run.state, 'LV2 专属三选一：跳过', room?.nodeKind);
-  if (room?.pendingLv2Choice) room.pendingLv2Choice = null;
-  else run.state.pendingGlobalLv2Choice = null;
-  run.saveCheckpoint('REHEARSAL_SKIP_LV2_CARD');
+  run.state.pendingGlobalLv2Choice = null;
   return { ok: true };
 }
 

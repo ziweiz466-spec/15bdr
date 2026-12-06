@@ -15,8 +15,10 @@ export interface MinigameCallbacks {
 
 const FLIP_META: Readonly<Record<FlipTileKind, { icon: string; label: string; bad?: boolean }>> = {
   gold_35: { icon: '💰', label: '+35 金币' },
-  craft_random: { icon: '✨', label: '随机闪膜' },
+  gold_40: { icon: '💰', label: '+40 金币' },
+  craft_random: { icon: '✨', label: '工艺附魔' },
   pack_common: { icon: '📦', label: '普通演出包' },
+  char_pack_normal: { icon: '🎤', label: '普通角色包' },
   noise: { icon: '📻', label: '冷场杂音', bad: true },
 };
 

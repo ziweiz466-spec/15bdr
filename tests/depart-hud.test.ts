@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { MYGO_MEMBERS } from '../src/content/catalog';
 import type { StorageAdapter } from '../src/core/save';
 import { createInitialRunState, RunController } from '../src/game/run-state';
 import {
@@ -23,7 +24,10 @@ function createMemoryStorage(): StorageAdapter {
 
 describe('P2-1c Depart Roster & Persistent Run HUD', () => {
   it('summarizes MyGO 5-member roster with 15/15 budget and 46 total base score', () => {
-    const state = createInitialRunState({ seed: 'DEPART-CHECK' });
+    const state = createInitialRunState({
+      seed: 'DEPART-CHECK',
+      memberIds: MYGO_MEMBERS.map((m) => m.id),
+    });
     const summary = buildDepartRosterSummary(state.members);
 
     expect(summary.members).toHaveLength(5);
@@ -36,7 +40,10 @@ describe('P2-1c Depart Roster & Persistent Run HUD', () => {
 
   it('swaps depart member slots and persists new order across room save/resume', () => {
     const storage = createMemoryStorage();
-    const run = RunController.startNew(storage, { seed: 'SWAP-SAVE' });
+    const run = RunController.startNew(storage, {
+      seed: 'SWAP-SAVE',
+      memberIds: MYGO_MEMBERS.map((m) => m.id),
+    });
     const originalFirst = run.state.members[0]!.defId;
     const originalCenter = run.state.members[2]!.defId;
 
@@ -57,16 +64,16 @@ describe('P2-1c Depart Roster & Persistent Run HUD', () => {
     const state = createInitialRunState({ seed: 'DECK-SUMMARY' });
     const summary = summarizeRunDeck(state.deck);
 
-    expect(summary.total).toBe(12);
-    expect(summary.items).toHaveLength(12);
+    expect(summary.total).toBe(16);
+    expect(summary.items).toHaveLength(16);
     const totalFromGroups = summary.groups.reduce((acc, g) => acc + g.count, 0);
-    expect(totalFromGroups).toBe(12);
+    expect(totalFromGroups).toBe(16);
     expect(
       summary.byColor.red +
         summary.byColor.blue +
         summary.byColor.yellow +
         summary.byColor.other,
-    ).toBe(12);
+    ).toBe(16);
   });
 
   it('renders persistent HUD with gold, rehearsal points, floor, deck count, and relics', () => {

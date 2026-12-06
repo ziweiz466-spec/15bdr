@@ -1,19 +1,19 @@
 /**
- * 全局 RunState 状态机与房间级自动存档/SL 控制器
+ * V5.0 全局 RunState 状态机与房间级自动存档/SL 控制器
  * 纯逻辑层：通过 StorageAdapter 注入持久化介质，严禁直接访问浏览器 API。
  */
-import { CARD_BY_ID, MEMBER_BY_ID, MEMBER_STARTER_CARD_COPIES } from '../content/catalog';
+import { CARD_BY_ID } from '../content/catalog';
 import { ReplayRecorder } from '../core/replay';
 import { MultiStreamRng } from '../core/rng';
 import { clearRoomSnapshots, loadRoomSnapshot, saveRoomSnapshot, type StorageAdapter } from '../core/save';
+import { openCharPack, recruitMemberFromCharPack } from './char-pack';
 import { resolveMapNodeEntry } from './event';
 import { generateActMap, getSelectableNodeIds } from './map-gen';
-import { getRelicMemberLv2PlusTeamPermBonus } from './relics';
+import { addMemberStarPoints } from './member-roster';
 import {
   recordHistoryCardAdded,
   recordHistoryCardRemoved,
   recordHistoryGoldDelta,
-  recordHistoryMemberUpgrade,
   recordHistoryRehearsalDelta,
   recordHistoryRelicAdded,
   startNodeHistoryEntry,
@@ -73,7 +73,7 @@ export class RunController {
     return controller;
   }
 
-  /** 从房间级存档（含自动防坏档回退与 v1→v2 旧存档迁移）恢复对局 */
+  /** 从房间级存档（含自动防坏档回退与 v1/v2 → v3 旧存档迁移）恢复对局 */
   static resume(storage: StorageAdapter): { controller: RunController; recoveredFromBackup: boolean } | null {
     const loaded = loadRoomSnapshot<unknown>(storage);
     const migrated = loaded.data ? migrateAndValidateRunState(loaded.data) : null;
@@ -96,6 +96,37 @@ export class RunController {
     this.replay.record('SAVE_CHECKPOINT', { reason, phase: this.state.phase, floor: this.state.floor });
   }
 
+  /** 拆开开局新手招募包 */
+  openStarterCharPack(): boolean {
+    const pack = this.state.starterCharPack;
+    if (!pack || !openCharPack(pack)) return false;
+    this.saveCheckpoint('OPEN_STARTER_CHAR_PACK');
+    return true;
+  }
+
+  /** 从开局新手招募包选择 1 名 R+ 核心加入 3 号 C 位 */
+  pickStarterMember(memberDefId: string): { ok: boolean; reason?: string; summary?: string } {
+    const pack = this.state.starterCharPack;
+    if (!pack) return { ok: false, reason: '当前没有开局新手招募包' };
+    if (!pack.opened) openCharPack(pack);
+    const res = recruitMemberFromCharPack(this, pack, memberDefId);
+    if (!res.ok) return { ok: false, reason: res.reason };
+    this.saveCheckpoint('PICK_STARTER_MEMBER');
+    return { ok: true, summary: res.summary };
+  }
+
+  /** 计算商店商品折后/涨价后的实际售价 */
+  getShopPrice(basePrice: number): number {
+    const mult = this.state.shopPriceMultiplier > 0 ? this.state.shopPriceMultiplier : 1;
+    return Math.round(basePrice * mult);
+  }
+
+  /** 乘算提高后续商店价格倍率（如高利贷事件 ×1.25） */
+  multiplyShopPrices(factor: number): void {
+    if (!Number.isFinite(factor) || factor <= 0) return;
+    this.state.shopPriceMultiplier = Number(((this.state.shopPriceMultiplier || 1) * factor).toFixed(4));
+  }
+
   /** 执行受控状态迁移，并自动落盘房间级存档 */
   transitionTo(
     nextPhase: RunPhase,
@@ -108,6 +139,16 @@ export class RunController {
     const prevPhase = this.state.phase;
     if (!canTransitionRunPhase(prevPhase, nextPhase)) {
       throw new Error(`Illegal RunPhase transition: ${prevPhase} -> ${nextPhase}`);
+    }
+
+    // 兜底：若调用方绕过 depart 界面直接进地图且新手包未选人，自动选首槽确保 5 人满编
+    if (
+      prevPhase === 'depart' &&
+      nextPhase === 'map' &&
+      this.state.members.length < 5 &&
+      this.state.starterCharPack?.options[0]
+    ) {
+      this.pickStarterMember(this.state.starterCharPack.options[0].memberDefId);
     }
 
     options?.mutate?.(this.state);
@@ -227,52 +268,27 @@ export class RunController {
     return idx >= 0 ? this.removeCardFromDeck(idx) : null;
   }
 
+  /** 移除主牌组中所有属于指定 defId 列表的绑定卡牌（角色替换离队时调用） */
+  removeCardsByDefIds(defIds: readonly string[]): RunCardInstance[] {
+    const idSet = new Set(defIds);
+    const removed: RunCardInstance[] = [];
+    for (let i = this.state.deck.length - 1; i >= 0; i -= 1) {
+      if (idSet.has(this.state.deck[i]!.defId)) {
+        const card = this.removeCardFromDeck(i);
+        if (card) removed.push(card);
+      }
+    }
+    return removed;
+  }
+
   getDeckCardIds(): string[] {
     return this.state.deck.map((c) => c.defId);
   }
 
-  /** 消耗排练点升级角色；升至 LV1 时自动将角色初始卡（×2 枚）加入主牌组 */
+  /** 兼容方法：供过渡期调用直接增加 1 点升星进度 */
   upgradeMember(memberDefId: string): { ok: boolean; reason?: string; newLevel?: 1 | 2 | 3 } {
-    const member = this.state.members.find((m) => m.defId === memberDefId);
-    if (!member) return { ok: false, reason: '未找到该角色' };
-    if (member.level === 3) return { ok: false, reason: '该角色已达满级 LV3' };
-
-    const fromLevel = member.level;
-    const cost = MEMBER_UPGRADE_COSTS[fromLevel];
-    if (this.state.rehearsalPoints < cost) {
-      return { ok: false, reason: `排练点不足（需要 ${cost} 点）` };
-    }
-
-    this.state.rehearsalPoints -= cost;
-    member.level = (fromLevel + 1) as 1 | 2 | 3;
-    if (this.state.floor > 0) {
-      recordHistoryMemberUpgrade(this.state, {
-        memberDefId,
-        fromLevel,
-        toLevel: member.level,
-        cost,
-      });
-    }
-
-    if (member.level === 1) {
-      const def = MEMBER_BY_ID.get(member.defId);
-      if (def) {
-        for (let i = 0; i < MEMBER_STARTER_CARD_COPIES; i += 1) {
-          this.addCardToDeck(def.starterCardId, {
-            origin: 'member_starter',
-            acquiredFloor: this.state.floor,
-          });
-        }
-      }
-    } else if (member.level >= 2) {
-      const teamBonus = getRelicMemberLv2PlusTeamPermBonus(this.state.relicIds);
-      if (teamBonus > 0) {
-        for (const m of this.state.members) {
-          m.permBaseScoreBonus = (m.permBaseScoreBonus ?? 0) + teamBonus;
-        }
-      }
-    }
-    return { ok: true, newLevel: member.level };
+    const res = addMemberStarPoints(this, memberDefId, 1);
+    return { ok: res.ok, reason: res.reason, newLevel: res.newStar };
   }
 
   addRelic(relicId: string): void {

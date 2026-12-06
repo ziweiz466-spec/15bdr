@@ -1,5 +1,5 @@
 /**
- * 乐器行商店纯逻辑（D-026 升级：上架普通演出包 55 金 / 精选巡演包 95 金 + 4 池遗物过滤）
+ * V5.0 乐器行商店纯逻辑（普通演出包 50金 / 精选巡演包 85金 / 限购 1 包普通角色包 75金 + 涨价系数）
  */
 import { ACT1_RELICS, CARD_BY_ID, PHASE1_CARDS, RELIC_BY_ID } from '../content/catalog';
 import type { CardDef, RelicDef } from '../content/types';
@@ -12,11 +12,26 @@ import {
   recycleAllPackCards,
   setPackCardDecision,
 } from './card-pack';
+import {
+  abandonCharPack,
+  CHAR_PACK_SHOP_PRICE,
+  generateCharPack,
+  openCharPack,
+  recruitMemberFromCharPack,
+  type RecruitMemberResult,
+} from './char-pack';
 import { rollRelicFromPool } from './relics';
 import { getGeneralRewardPool, pickWeightedUniqueCard } from './reward-pool';
 import { recordHistoryNote, syncHistorySnapshot } from './run-history';
 import type { RunController } from './run-state';
-import type { RunState, ShopCardOffer, ShopPackOffer, ShopPayload, ShopRelicOffer } from './run-types';
+import type {
+  RunState,
+  ShopCardOffer,
+  ShopCharPackOffer,
+  ShopPackOffer,
+  ShopPayload,
+  ShopRelicOffer,
+} from './run-types';
 
 export const SHOP_CARD_OFFER_COUNT = 5;
 export const SHOP_RELIC_OFFER_COUNT = 2;
@@ -42,8 +57,9 @@ const SHOP_CARD_WEIGHTS: Readonly<Record<'common' | 'uncommon' | 'rare', number>
   rare: 8,
 };
 
-export function getShopRemovePrice(shopRemoveCount: number): number {
-  return SHOP_REMOVE_BASE_PRICE + Math.max(0, Math.floor(shopRemoveCount)) * SHOP_REMOVE_STEP_PRICE;
+export function getShopRemovePrice(shopRemoveCount: number, priceMultiplier = 1): number {
+  const base = SHOP_REMOVE_BASE_PRICE + Math.max(0, Math.floor(shopRemoveCount)) * SHOP_REMOVE_STEP_PRICE;
+  return Math.round(base * (priceMultiplier > 0 ? priceMultiplier : 1));
 }
 
 export function getActiveShop(state: RunState): ShopPayload | null {
@@ -51,16 +67,16 @@ export function getActiveShop(state: RunState): ShopPayload | null {
   return state.currentRoom?.shop ?? null;
 }
 
-function resolveCardPrice(card: CardDef): number {
-  if (card.rarity === 'rare') return SHOP_CARD_PRICES.rare;
-  if (card.rarity === 'uncommon') return SHOP_CARD_PRICES.uncommon;
-  return SHOP_CARD_PRICES.common;
+function resolveCardPrice(card: CardDef, run: RunController): number {
+  if (card.rarity === 'rare') return run.getShopPrice(SHOP_CARD_PRICES.rare);
+  if (card.rarity === 'uncommon') return run.getShopPrice(SHOP_CARD_PRICES.uncommon);
+  return run.getShopPrice(SHOP_CARD_PRICES.common);
 }
 
-function resolveRelicPrice(relic: RelicDef): number {
-  if (relic.rarity === 'rare') return SHOP_RELIC_PRICES.rare;
-  if (relic.rarity === 'uncommon') return SHOP_RELIC_PRICES.uncommon;
-  return SHOP_RELIC_PRICES.common;
+function resolveRelicPrice(relic: RelicDef, run: RunController): number {
+  if (relic.rarity === 'rare') return run.getShopPrice(SHOP_RELIC_PRICES.rare);
+  if (relic.rarity === 'uncommon') return run.getShopPrice(SHOP_RELIC_PRICES.uncommon);
+  return run.getShopPrice(SHOP_RELIC_PRICES.common);
 }
 
 export function ensureShopRoom(
@@ -80,7 +96,7 @@ export function ensureShopRoom(
     const picked = pickWeightedUniqueCard(generalPool, usedCardIds, SHOP_CARD_WEIGHTS, rng);
     if (!picked) break;
     usedCardIds.add(picked.id);
-    cards.push({ offerId: `shop_card_${i}`, cardId: picked.id, price: resolveCardPrice(picked), sold: false });
+    cards.push({ offerId: `shop_card_${i}`, cardId: picked.id, price: resolveCardPrice(picked, run), sold: false });
   }
 
   const pickedRelicIds = [...run.state.relicIds];
@@ -92,13 +108,19 @@ export function ensureShopRoom(
       rollRelicFromPool(pickedRelicIds, { act: run.state.act, pools: ['common'], rarities: ['common', 'uncommon', 'rare'] }, rng, relicPool);
     if (!rolled) break;
     pickedRelicIds.push(rolled.id);
-    relics.push({ offerId: `shop_relic_${i}`, relicId: rolled.id, price: resolveRelicPrice(rolled), sold: false });
+    relics.push({ offerId: `shop_relic_${i}`, relicId: rolled.id, price: resolveRelicPrice(rolled, run), sold: false });
   }
 
   const packs: ShopPackOffer[] = [
-    { offerId: 'shop_pack_common', tier: 'common', price: PACK_PRICES.common, sold: false },
-    { offerId: 'shop_pack_select', tier: 'select', price: PACK_PRICES.select, sold: false },
+    { offerId: 'shop_pack_common', tier: 'common', price: run.getShopPrice(PACK_PRICES.common), sold: false },
+    { offerId: 'shop_pack_select', tier: 'select', price: run.getShopPrice(PACK_PRICES.select), sold: false },
   ];
+  const charPack: ShopCharPackOffer = {
+    offerId: 'shop_char_pack_normal',
+    tier: 'normal',
+    price: run.getShopPrice(CHAR_PACK_SHOP_PRICE),
+    sold: false,
+  };
 
   const shop: ShopPayload = {
     nodeKind: run.state.currentRoom?.nodeKind ?? 'shop',
@@ -106,6 +128,8 @@ export function ensureShopRoom(
     relics,
     packs,
     activePack: null,
+    charPack,
+    activeCharPack: null,
     removeUsed: false,
     removedCardId: null,
   };
@@ -150,11 +174,11 @@ export function buyShopRelic(run: RunController, offerId: string): { ok: boolean
   return { ok: true, relicId: offer.relicId, price: offer.price };
 }
 
-/** 购买商店分档卡包（普通演出包 55 金 / 精选巡演包 95 金），立即拆开进入逐卡分配 */
 export function buyShopPack(run: RunController, offerId: string): { ok: boolean; reason?: string; price?: number } {
   const shop = ensureShopRoom(run);
   if (!shop) return { ok: false, reason: '当前不在乐器行商店' };
   if (shop.activePack && !shop.activePack.confirmed) return { ok: false, reason: '请先完成当前已购卡包的分配' };
+  if (shop.activeCharPack && !shop.activeCharPack.resolved) return { ok: false, reason: '请先完成当前角色卡包的选择' };
   const offer = shop.packs?.find((p) => p.offerId === offerId);
   if (!offer) return { ok: false, reason: '卡包商品不存在' };
   if (offer.sold) return { ok: false, reason: '该卡包已售罄' };
@@ -167,6 +191,50 @@ export function buyShopPack(run: RunController, offerId: string): { ok: boolean;
   recordHistoryNote(run.state, `购入【${PACK_TIER_META[offer.tier].name}】（-${offer.price} 金）`, shop.nodeKind);
   run.saveCheckpoint('SHOP_BUY_PACK');
   return { ok: true, price: offer.price };
+}
+
+/** 购买商店限购 1 包普通角色包（基础 75 金 × 涨价系数） */
+export function buyShopCharPack(run: RunController): { ok: boolean; reason?: string; price?: number } {
+  const shop = ensureShopRoom(run);
+  if (!shop?.charPack) return { ok: false, reason: '当前商店无角色卡包货源' };
+  if (shop.activePack && !shop.activePack.confirmed) return { ok: false, reason: '请先完成当前通用卡包分配' };
+  if (shop.activeCharPack && !shop.activeCharPack.resolved) return { ok: false, reason: '请先完成当前角色卡包选择' };
+  if (shop.charPack.sold) return { ok: false, reason: '本店角色卡包已售罄（限购 1 包）' };
+  if (!run.spendGold(shop.charPack.price)) return { ok: false, reason: `金币不足（需要 ${shop.charPack.price} 金币）` };
+
+  shop.charPack.sold = true;
+  const charPack = generateCharPack(run.state, 'normal', run.rng.stream('band'));
+  openCharPack(charPack);
+  shop.activeCharPack = charPack;
+  recordHistoryNote(run.state, `购入【普通角色包】（-${shop.charPack.price} 金）`, shop.nodeKind);
+  run.saveCheckpoint('SHOP_BUY_CHAR_PACK');
+  return { ok: true, price: shop.charPack.price };
+}
+
+export function pickShopCharPackMember(
+  run: RunController,
+  memberDefId: string,
+  replaceSlotIndex?: number,
+): RecruitMemberResult {
+  const shop = getActiveShop(run.state);
+  if (!shop?.activeCharPack) return { ok: false, reason: '当前没有待选角色卡包', goldGained: 0 };
+  const res = recruitMemberFromCharPack(run, shop.activeCharPack, memberDefId, replaceSlotIndex);
+  if (res.ok) {
+    shop.activeCharPack = null;
+    run.saveCheckpoint('SHOP_PICK_CHAR_PACK');
+  }
+  return res;
+}
+
+export function abandonShopCharPack(run: RunController): { ok: boolean; reason?: string; goldGained: number } {
+  const shop = getActiveShop(run.state);
+  if (!shop?.activeCharPack) return { ok: false, reason: '当前没有待选角色卡包', goldGained: 0 };
+  const res = abandonCharPack(run, shop.activeCharPack);
+  if (res.ok) {
+    shop.activeCharPack = null;
+    run.saveCheckpoint('SHOP_ABANDON_CHAR_PACK');
+  }
+  return res;
 }
 
 export function decideShopPackCard(run: RunController, slotIndex: number, decision: 'keep' | 'recycle'): { ok: boolean } {
@@ -202,7 +270,7 @@ export function removeCardAtShop(run: RunController, deckIndex: number): { ok: b
   }
   if (deckIndex < 0 || deckIndex >= run.state.deck.length) return { ok: false, reason: '无效的卡牌位置' };
 
-  const price = getShopRemovePrice(run.state.shopRemoveCount);
+  const price = getShopRemovePrice(run.state.shopRemoveCount, run.state.shopPriceMultiplier);
   if (!run.spendGold(price)) return { ok: false, reason: `金币不足（当前删牌需 ${price} 金币）` };
   const removed = run.removeCardFromDeck(deckIndex);
   if (!removed) { run.addGold(price); return { ok: false, reason: '删牌失败' }; }

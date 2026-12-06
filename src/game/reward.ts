@@ -1,22 +1,16 @@
 /**
- * 战后奖励结算纯逻辑（D-026 升级：3 档 TCG 卡包、逐卡入库/回收、MVP 与单页战利品）
+ * V5.0 战后奖励结算纯逻辑（3 档通用卡包 + 角色卡包掉落 + 特殊战附加奖励 + 退场排练点）
  * 严禁依赖 DOM 或浏览器 API；所有操作幂等并自动写入房间级存档。
  */
 import { CARD_BY_ID, ENEMY_BY_ID, PHASE1_CARDS } from '../content/catalog';
-import type { CardDef } from '../content/types';
+import type { CardCraftKind, CardDef, CharPackTier } from '../content/types';
 import type { SeededRngStream } from '../core/rng';
 import { resolveRunBattleEnemy } from './battle-scaling';
-import {
-  confirmCardPackAllocation,
-  generateCardPack,
-  openCardPack,
-  recycleAllPackCards,
-  resolvePackTierForNode,
-  setPackCardDecision,
-} from './card-pack';
+import { confirmCardPackAllocation, generateCardPack, openCardPack, recycleAllPackCards, resolvePackTierForNode, setPackCardDecision } from './card-pack';
+import { abandonCharPack, generateCharPack, openCharPack, recruitMemberFromCharPack, type RecruitMemberResult } from './char-pack';
 import { isEliteKind } from './map-config';
-import { getRelicPostBattleGoldBonus, getRelicRemainingTurnGoldBonus, rollBattleRewardRelic } from './relics';
-import { getGeneralRewardPool, getUnlockedExclusivePool } from './reward-pool';
+import { getRelicPostBattleGoldBonus, getRelicRemainingTurnGoldBonus, rollBattleRewardRelic, rollRelicFromPool } from './relics';
+import { getGeneralRewardPool, getUnlockedExclusivePool, pickWeightedUniqueCard } from './reward-pool';
 import { recordHistoryBattleOutcome, recordHistoryNote, syncHistorySnapshot } from './run-history';
 import type { RunController } from './run-state';
 import type { BattleMvpSummary, BattleRewardPayload, RunNodeKind, RunState } from './run-types';
@@ -54,15 +48,27 @@ export function getBaseGoldForNode(nodeKind: RunNodeKind): number {
   return BASE_GOLD_BY_NODE[nodeKind] ?? 25;
 }
 
-export function getRehearsalRewardForNode(nodeKind: RunNodeKind): number {
-  if (nodeKind === 'boss') return 2;
-  if (isEliteKind(nodeKind)) return 1;
+/** V5.0 已废除排练点，战后不再发放排练点 */
+export function getRehearsalRewardForNode(_nodeKind: RunNodeKind): number {
   return 0;
 }
 
-/** 确定性生成战后奖励载荷（金币 + 排练点 + 精英/Boss遗物 + 3档TCG卡包 + MVP） */
+function resolveCharPackDropForBattle(
+  nodeKind: RunNodeKind,
+  floor: number,
+  bonusTier?: CharPackTier,
+): { tier: CharPackTier; isBossPack?: boolean } | null {
+  if (bonusTier) return { tier: bonusTier, isBossPack: nodeKind === 'boss' };
+  if (nodeKind === 'boss') return { tier: 'high', isBossPack: true };
+  if (isEliteKind(nodeKind)) return { tier: 'high' };
+  if (floor === 1 && nodeKind === 'battle_easy') return { tier: 'normal' };
+  return null;
+}
+
+/** 确定性生成 V5.0 战后奖励载荷（金币 + 遗物 + 通用卡包 + 角色卡包 + 特殊战附加奖励） */
 export function generateBattleReward(
-  state: Pick<RunState, 'members' | 'currentRoom'> & Partial<Pick<RunState, 'relicIds' | 'act' | 'rarePityBonus'>>,
+  state: Pick<RunState, 'members' | 'currentRoom'> &
+    Partial<Pick<RunState, 'relicIds' | 'act' | 'floor' | 'charPity' | 'cardPity' | 'rarePityBonus'>>,
   input: BattleVictoryInput,
   rng: SeededRngStream,
   cardPool: readonly CardDef[] = PHASE1_CARDS,
@@ -73,19 +79,43 @@ export function generateBattleReward(
   const maxTurns = Math.max(1, input.maxTurns ?? enemyDef?.maxTurns ?? DEFAULT_BATTLE_MAX_TURNS);
   const turnsUsed = Math.min(maxTurns, Math.max(1, Math.floor(input.turnsUsed)));
   const remainingTurns = Math.max(0, maxTurns - turnsUsed);
+  const special = state.currentRoom?.specialReward;
 
   const ownedRelics = state.relicIds ?? [];
-  const baseGold = getBaseGoldForNode(nodeKind);
+  const baseGold = getBaseGoldForNode(nodeKind) + (special?.bonusGold ?? 0);
   const turnBonusGold = remainingTurns * GOLD_PER_REMAINING_TURN;
   const relicBonusGold =
     getRelicPostBattleGoldBonus(ownedRelics) + remainingTurns * getRelicRemainingTurnGoldBonus(ownedRelics);
   const totalGold = baseGold + turnBonusGold + relicBonusGold;
-  const rehearsalPoints = getRehearsalRewardForNode(nodeKind);
 
   const tier = resolveTier(nodeKind);
-  const relicId = rollBattleRewardRelic(tier, ownedRelics, state.act ?? 1, rng);
-  const packTier = resolvePackTierForNode(nodeKind);
+  let relicId = rollBattleRewardRelic(tier, ownedRelics, state.act ?? 1, rng);
+  if (!relicId && special?.bonusRelicPool) {
+    relicId =
+      rollRelicFromPool(ownedRelics, { act: state.act ?? 1, pools: [special.bonusRelicPool] }, rng)?.id ?? null;
+  }
+
+  const packTier = special?.bonusCardPackTier ?? resolvePackTierForNode(nodeKind);
   const pack = generateCardPack(state, packTier, rng, { cardPool, isBattleReward: true });
+
+  const charDrop = resolveCharPackDropForBattle(nodeKind, state.floor ?? 0, special?.bonusCharPackTier);
+  const charPack = charDrop
+    ? generateCharPack(state, charDrop.tier, rng, { isBossPack: charDrop.isBossPack })
+    : null;
+
+  let bonusCraftedCard: BattleRewardPayload['bonusCraftedCard'] = null;
+  if (special?.bonusCraftedRareCard) {
+    const rareCard = pickWeightedUniqueCard(
+      getGeneralRewardPool(cardPool),
+      new Set(),
+      { common: 0, uncommon: 0, rare: 100 },
+      rng,
+    );
+    if (rareCard) {
+      const crafts: CardCraftKind[] = ['foil', 'emboss', 'holo', 'full_art'];
+      bonusCraftedCard = { cardId: rareCard.id, craft: rng.pick(crafts), claimed: false };
+    }
+  }
 
   return {
     nodeKind,
@@ -101,12 +131,14 @@ export function generateBattleReward(
     turnBonusGold,
     relicBonusGold,
     totalGold,
-    rehearsalPoints,
+    rehearsalPoints: 0,
     goldClaimed: false,
-    rehearsalClaimed: rehearsalPoints <= 0,
+    rehearsalClaimed: true,
     relicId,
     relicClaimed: !relicId,
     pack,
+    charPack,
+    bonusCraftedCard,
     cardOptions: pack.cards,
     pickedCardId: null,
     skippedCard: false,
@@ -197,35 +229,41 @@ export function claimRewardRelic(run: RunController): { ok: boolean; relicId: st
   return { ok: true, relicId: reward.relicId };
 }
 
-/** 撕开战后卡包 */
+export function claimRewardBonusCraftedCard(run: RunController): { ok: boolean; cardId: string | null } {
+  const reward = getActiveReward(run.state);
+  const bonus = reward?.bonusCraftedCard;
+  if (!reward || !bonus || bonus.claimed) return { ok: false, cardId: null };
+  bonus.claimed = true;
+  const def = CARD_BY_ID.get(bonus.cardId);
+  run.addCardToDeck(bonus.cardId, {
+    origin: 'reward',
+    acquiredFloor: run.state.floor,
+    craft: bonus.craft,
+    permRetain: bonus.craft === 'emboss' && !def?.retain ? true : undefined,
+  });
+  recordHistoryNote(run.state, `特殊战附加奖励：获得工艺稀有卡【${def?.name ?? bonus.cardId}】`, reward.nodeKind);
+  run.saveCheckpoint('CLAIM_REWARD_BONUS_CARD');
+  return { ok: true, cardId: bonus.cardId };
+}
+
 export function openRewardPack(run: RunController): { ok: boolean } {
   const reward = getActiveReward(run.state);
   if (!reward?.pack || !openCardPack(reward.pack)) return { ok: false };
   run.saveCheckpoint('OPEN_REWARD_PACK');
   return { ok: true };
 }
-
-/** 切换战后卡包内单张卡牌的「收入卡组 / 回收换金」状态 */
-export function decideRewardPackCard(
-  run: RunController,
-  slotIndex: number,
-  decision: 'keep' | 'recycle',
-): { ok: boolean } {
+export function decideRewardPackCard(run: RunController, slotIndex: number, decision: 'keep' | 'recycle'): { ok: boolean } {
   const reward = getActiveReward(run.state);
   if (!reward?.pack || !setPackCardDecision(reward.pack, slotIndex, decision)) return { ok: false };
   run.saveCheckpoint('DECIDE_REWARD_PACK_CARD');
   return { ok: true };
 }
-
-/** 一键全部回收战后卡包卡牌 */
 export function recycleAllRewardPackCards(run: RunController): { ok: boolean } {
   const reward = getActiveReward(run.state);
   if (!reward?.pack || !recycleAllPackCards(reward.pack)) return { ok: false };
   run.saveCheckpoint('RECYCLE_ALL_REWARD_PACK');
   return { ok: true };
 }
-
-/** 确认结算战后卡包分配（入库 + 回收金币） */
 export function confirmRewardPack(run: RunController): { ok: boolean; reason?: string; keptCount: number; recycledGold: number } {
   const reward = getActiveReward(run.state);
   if (!reward?.pack) return { ok: false, reason: '当前没有战后卡包', keptCount: 0, recycledGold: 0 };
@@ -237,37 +275,38 @@ export function confirmRewardPack(run: RunController): { ok: boolean; reason?: s
   run.saveCheckpoint('CONFIRM_REWARD_PACK');
   return res;
 }
-
-function finishCardChoice(run: RunController, reward: BattleRewardPayload, pickedCardId: string | null): void {
-  if (pickedCardId) {
-    const opt = reward.cardOptions.find((o) => o.cardId === pickedCardId);
-    run.addCardToDeck(pickedCardId, { origin: 'reward', acquiredFloor: run.state.floor, craft: opt?.craft });
-    reward.pickedCardId = pickedCardId;
-    if (reward.pack) {
-      reward.pack.opened = true;
-      reward.pack.confirmed = true;
-      reward.pack.keptCardIds = [pickedCardId];
-    }
-    const name = CARD_BY_ID.get(pickedCardId)?.name ?? pickedCardId;
-    recordHistoryNote(run.state, `战后选卡【${name}】`, reward.nodeKind);
-  } else {
-    reward.skippedCard = true;
-    if (reward.pack) {
-      reward.pack.opened = true;
-      reward.pack.confirmed = true;
-    }
-    recordHistoryNote(run.state, '跳过战后三选一', reward.nodeKind);
-  }
-  if (run.state.currentRoom) run.state.currentRoom.rewardClaimedCard = true;
-  run.saveCheckpoint(pickedCardId ? 'PICK_REWARD_CARD' : 'SKIP_REWARD_CARD');
+export function openRewardCharPack(run: RunController): { ok: boolean } {
+  const reward = getActiveReward(run.state);
+  if (!reward?.charPack || !openCharPack(reward.charPack)) return { ok: false };
+  run.saveCheckpoint('OPEN_REWARD_CHAR_PACK');
+  return { ok: true };
+}
+export function pickRewardCharPackMember(run: RunController, memberDefId: string, replaceSlotIndex?: number): RecruitMemberResult {
+  const reward = getActiveReward(run.state);
+  if (!reward?.charPack) return { ok: false, reason: '当前没有待拆角色卡包', goldGained: 0 };
+  const res = recruitMemberFromCharPack(run, reward.charPack, memberDefId, replaceSlotIndex);
+  if (res.ok) run.saveCheckpoint('PICK_REWARD_CHAR_PACK');
+  return res;
+}
+export function abandonRewardCharPack(run: RunController): { ok: boolean; reason?: string; goldGained: number } {
+  const reward = getActiveReward(run.state);
+  if (!reward?.charPack) return { ok: false, reason: '当前没有待拆角色卡包', goldGained: 0 };
+  const res = abandonCharPack(run, reward.charPack);
+  if (res.ok) run.saveCheckpoint('ABANDON_REWARD_CHAR_PACK');
+  return res;
 }
 
 export function pickRewardCard(run: RunController, cardId: string): { ok: boolean; reason?: string } {
   const reward = getActiveReward(run.state);
   if (!reward) return { ok: false, reason: '当前不在战后奖励阶段' };
   if (reward.pickedCardId || reward.skippedCard || reward.pack?.confirmed) return { ok: false, reason: '本场战后选卡已完成' };
-  if (!reward.cardOptions.some((opt) => opt.cardId === cardId)) return { ok: false, reason: '无效的战后选卡目标' };
-  finishCardChoice(run, reward, cardId);
+  const opt = reward.cardOptions.find((o) => o.cardId === cardId);
+  if (!opt) return { ok: false, reason: '无效的战后选卡目标' };
+  run.addCardToDeck(cardId, { origin: 'reward', acquiredFloor: run.state.floor, craft: opt.craft });
+  reward.pickedCardId = cardId;
+  if (reward.pack) { reward.pack.opened = true; reward.pack.confirmed = true; reward.pack.keptCardIds = [cardId]; }
+  if (run.state.currentRoom) run.state.currentRoom.rewardClaimedCard = true;
+  run.saveCheckpoint('PICK_REWARD_CARD');
   return { ok: true };
 }
 
@@ -275,7 +314,10 @@ export function skipRewardCard(run: RunController): { ok: boolean; reason?: stri
   const reward = getActiveReward(run.state);
   if (!reward) return { ok: false, reason: '当前不在战后奖励阶段' };
   if (reward.pickedCardId || reward.skippedCard || reward.pack?.confirmed) return { ok: false, reason: '本场战后选卡已完成' };
-  finishCardChoice(run, reward, null);
+  reward.skippedCard = true;
+  if (reward.pack) { reward.pack.opened = true; reward.pack.confirmed = true; }
+  if (run.state.currentRoom) run.state.currentRoom.rewardClaimedCard = true;
+  run.saveCheckpoint('SKIP_REWARD_CARD');
   return { ok: true };
 }
 
@@ -287,8 +329,11 @@ export function leaveRewardRoom(run: RunController): 'map' | 'summary' {
     mutate: (state) => {
       if (!reward) return;
       if (!reward.goldClaimed) { reward.goldClaimed = true; run.addGold(reward.totalGold); }
-      if (!reward.rehearsalClaimed && reward.rehearsalPoints > 0) { reward.rehearsalClaimed = true; run.addRehearsalPoints(reward.rehearsalPoints); }
       if (reward.relicId && !reward.relicClaimed) { reward.relicClaimed = true; run.addRelic(reward.relicId); }
+      if (reward.bonusCraftedCard && !reward.bonusCraftedCard.claimed) {
+        reward.bonusCraftedCard.claimed = true;
+        run.addCardToDeck(reward.bonusCraftedCard.cardId, { origin: 'reward', acquiredFloor: state.floor, craft: reward.bonusCraftedCard.craft });
+      }
       syncHistorySnapshot(state);
     },
   });

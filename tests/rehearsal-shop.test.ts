@@ -1,19 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { ACT1_RELICS, CARD_BY_ID, MEMBER_BY_ID, PHASE1_CARDS, PHASE1_MEMBERS } from '../src/content/catalog';
+import { ACT1_RELICS, CARD_BY_ID, MYGO_MEMBERS } from '../src/content/catalog';
 import type { StorageAdapter } from '../src/core/save';
 import {
-  allocateRehearsalUpgrade,
-  buffMemberBaseScoreAtRehearsal,
-  claimRehearsalPoints,
+  buyRehearsalStarPoint,
+  chooseRehearsalFreeCharPack,
   ensureRehearsalRoom,
   getActiveRehearsal,
   leaveRehearsalRoom,
-  pickLv2ExclusiveCard,
-  pickRehearsalExclusiveCard,
-  REHEARSAL_GAIN_POINTS,
-  REHEARSAL_MEMBER_BASE_BUFF,
-  skipLv2ExclusiveCard,
-  startRehearsalExclusiveChoice,
+  pickRehearsalCharPackMember,
 } from '../src/game/rehearsal';
 import { RunController } from '../src/game/run-state';
 import {
@@ -43,130 +37,48 @@ function createMemoryStorage(): StorageAdapter {
   };
 }
 
-describe('P2-1f / V4.5 排练室与乐器行商店', () => {
-  it('supports D-026 pure-member rehearsal 3-choose-1 (+2 points / member +4 perm base / 3-pick-1 exclusive)', () => {
+describe('P2-1f / V5.0 排练室与乐器行商店', () => {
+  it('supports V5.0 rehearsal 2-choose-1 (free normal char pack vs paid star-up) with SL persistence', () => {
     const storage = createMemoryStorage();
-    const run = RunController.startNew(storage, { seed: 'REHEARSAL-1' });
+    const run = RunController.startNew(storage, {
+      seed: 'REHEARSAL-1',
+      memberIds: MYGO_MEMBERS.map((m) => m.id),
+    });
+    run.addGold(200);
     run.transitionTo('map');
     run.transitionTo('rehearsal', { floor: 5, room: { nodeKind: 'rehearsal' } });
 
     const room = ensureRehearsalRoom(run)!;
     expect(room.primaryAction).toBeNull();
-    expect(run.state.rehearsalPoints).toBe(1);
 
-    // 选项 A：+2 排练点（幂等，不可再选其他主行动）
-    const gainRes = claimRehearsalPoints(run);
-    expect(gainRes).toEqual({ ok: true, points: REHEARSAL_GAIN_POINTS });
-    expect(run.state.rehearsalPoints).toBe(3);
-    expect(claimRehearsalPoints(run).ok).toBe(false);
-    expect(buffMemberBaseScoreAtRehearsal(run, 'member_anon').ok).toBe(false);
+    // 选项 ①：免费普通角色包（选择后锁定付费升星）
+    expect(chooseRehearsalFreeCharPack(run).ok).toBe(true);
+    expect(buyRehearsalStarPoint(run, 'member_anon').ok).toBe(false);
+    const pack = room.activeCharPack!;
+    expect(pack.opened).toBe(true);
+    expect(pickRehearsalCharPackMember(run, pack.options[0]!.memberDefId, 4).ok).toBe(true);
 
-    // 刷新 SL 恢复：排练点与已完成标记严格保留
     const resumed = RunController.resume(storage)!;
-    expect(resumed.controller.state.rehearsalPoints).toBe(3);
-    expect(getActiveRehearsal(resumed.controller.state)?.primaryAction).toBe('gain_points');
-
+    expect(getActiveRehearsal(resumed.controller.state)?.primaryAction).toBe('free_char_pack');
     leaveRehearsalRoom(resumed.controller);
     expect(resumed.controller.state.phase).toBe('map');
 
-    // 第二个排练室选择选项 B：基本功打磨（成员永久基础分 +4）
+    // 第二个排练室选择选项 ②：付费定向升星（爱音 R 45 金 1★→2★，再花 90 金 2★→3★）
     resumed.controller.transitionTo('rehearsal', { floor: 9, room: { nodeKind: 'rehearsal' } });
-    const buffRes = buffMemberBaseScoreAtRehearsal(resumed.controller, 'member_rana');
-    expect(buffRes.ok).toBe(true);
-    expect(resumed.controller.state.members.find((m) => m.defId === 'member_rana')?.permBaseScoreBonus).toBe(
-      REHEARSAL_MEMBER_BASE_BUFF,
-    );
-    expect(resumed.controller.state.shopRemoveCount).toBe(0);
+    const up1 = buyRehearsalStarPoint(resumed.controller, 'member_anon');
+    expect(up1.ok).toBe(true);
+    expect(up1.newStar).toBe(2);
+    expect(up1.costSpent).toBe(45);
+    expect(chooseRehearsalFreeCharPack(resumed.controller).ok).toBe(false);
 
-    // 第三个排练室选择选项 C：专属曲目排练（先升爱音到 LV1，获得 3 选 1 专属卡）
-    leaveRehearsalRoom(resumed.controller);
-    resumed.controller.upgradeMember('member_anon');
-    resumed.controller.transitionTo('rehearsal', { floor: 9, room: { nodeKind: 'rehearsal' } });
-    const excStart = startRehearsalExclusiveChoice(resumed.controller);
-    expect(excStart.ok).toBe(true);
-    expect(excStart.candidateCardIds?.length).toBe(3);
-    expect(pickRehearsalExclusiveCard(resumed.controller, excStart.candidateCardIds![0]!).ok).toBe(true);
-  });
-
-  it('allocates rehearsal points across LV1/LV2/LV3 with V5.0 bound starter cards and fixture exclusive pool', () => {
-    const storage = createMemoryStorage();
-    const run = RunController.startNew(storage, { seed: 'REHEARSAL-LV-V45' });
-    run.state.rehearsalPoints = 6; // 刚好足够将 1 人升到 LV3 (1+2+3=6)
-    run.transitionTo('map');
-    run.transitionTo('rehearsal', { floor: 9, room: { nodeKind: 'rehearsal' } });
-    ensureRehearsalRoom(run);
-
-    // 使用局部测试夹具验证旧版 LV2 4 抽 3 专属三选一状态机（P3-3 将切换为 V5.0 角色卡包 + 定向升星）
-    const fixtureCards = [
-      ...PHASE1_CARDS,
-      { ...CARD_BY_ID.get('red_duo_spotlight')!, ownerMemberId: 'member_anon', unlockLevel: 2 as const },
-      { ...CARD_BY_ID.get('prism_chorus_cue')!, ownerMemberId: 'member_anon', unlockLevel: 2 as const },
-      { ...CARD_BY_ID.get('blue_lyrics_sticky')!, ownerMemberId: 'member_anon', unlockLevel: 2 as const },
-      { ...CARD_BY_ID.get('blue_tape_swap')!, ownerMemberId: 'member_anon', unlockLevel: 2 as const },
-      { ...CARD_BY_ID.get('red_twin_wings_light')!, ownerMemberId: 'member_anon', unlockLevel: 3 as const },
-    ];
-    const anonDef = MEMBER_BY_ID.get('member_anon')!;
-    const anonLv2Ids = fixtureCards.filter((c) => c.ownerMemberId === 'member_anon' && c.unlockLevel === 2).map((c) => c.id);
-    const anonLv3Ids = fixtureCards.filter((c) => c.ownerMemberId === 'member_anon' && c.unlockLevel === 3).map((c) => c.id);
-    const deckCount0 = run.state.deck.length;
-
-    // LV0 -> LV1 (消耗 1 点，自动加入爱音 1★ 绑定初始招牌卡 ×2)
-    const lv1Res = allocateRehearsalUpgrade(run, 'member_anon', fixtureCards);
-    expect(lv1Res.ok).toBe(true);
-    expect(lv1Res.newLevel).toBe(1);
-    expect(lv1Res.addedStarterCardId).toBe(anonDef.starterCardId);
-    expect(lv1Res.addedStarterCardCount).toBe(2);
-    expect(run.state.rehearsalPoints).toBe(5);
-    expect(run.state.deck.length).toBe(deckCount0 + 2);
-    expect(run.state.deck.filter((c) => c.defId === anonDef.starterCardId)).toHaveLength(2);
-
-    // LV1 -> LV2 (消耗 2 点，从 4 张 LV2 专属卡夹具中抽 3 张三选一，绝不混入 LV3 稀有)
-    const lv2Res = allocateRehearsalUpgrade(run, 'member_anon', fixtureCards);
-    expect(lv2Res.ok).toBe(true);
-    expect(lv2Res.newLevel).toBe(2);
-    expect(run.state.rehearsalPoints).toBe(3);
-    expect(lv2Res.lv2Choice?.candidateCardIds).toHaveLength(3);
-    expect(new Set(lv2Res.lv2Choice?.candidateCardIds).size).toBe(3);
-    for (const cid of lv2Res.lv2Choice!.candidateCardIds) {
-      expect(anonLv2Ids).toContain(cid);
-      expect(anonLv3Ids).not.toContain(cid);
-    }
-
-    // 未完成三选一前禁止继续升级
-    expect(allocateRehearsalUpgrade(run, 'member_anon', fixtureCards).ok).toBe(false);
-
-    // 刷新 SL 后待选 LV2 三选一仍保留
-    const resumed = RunController.resume(storage)!;
-    const pending = getActiveRehearsal(resumed.controller.state)?.pendingLv2Choice;
-    expect(pending?.candidateCardIds).toEqual(lv2Res.lv2Choice?.candidateCardIds);
-
-    const chosenId = pending!.candidateCardIds[1]!;
-    expect(pickLv2ExclusiveCard(resumed.controller, chosenId).ok).toBe(true);
-    expect(resumed.controller.state.deck.some((c) => c.defId === chosenId)).toBe(true);
-    expect(getActiveRehearsal(resumed.controller.state)?.pendingLv2Choice).toBeNull();
-
-    // LV2 -> LV3 (消耗 3 点，满级后再升失败)
-    const lv3Res = allocateRehearsalUpgrade(resumed.controller, 'member_anon', fixtureCards);
-    expect(lv3Res.ok).toBe(true);
-    expect(lv3Res.newLevel).toBe(3);
-    expect(resumed.controller.state.rehearsalPoints).toBe(0);
-    expect(allocateRehearsalUpgrade(resumed.controller, 'member_anon', fixtureCards).ok).toBe(false);
-
-    // 其余 4 名 MyGO 成员逐一验证：LV1 加 ×2 绑定 1★ 招牌卡（真实 PHASE1_CARDS 无旧 LV2 随机专属池）
-    for (const member of PHASE1_MEMBERS.filter((m) => m.id !== 'member_anon')) {
-      resumed.controller.state.rehearsalPoints = 3;
-      const before = resumed.controller.state.deck.length;
-      const mLv1 = allocateRehearsalUpgrade(resumed.controller, member.id);
-      expect(mLv1.ok).toBe(true);
-      expect(mLv1.addedStarterCardId).toBe(member.starterCardId);
-      expect(mLv1.addedStarterCardCount).toBe(2);
-      expect(resumed.controller.state.deck.length).toBe(before + 2);
-
-      const mLv2 = allocateRehearsalUpgrade(resumed.controller, member.id);
-      expect(mLv2.ok).toBe(true);
-      expect(mLv2.lv2Choice).toBeNull();
-      expect(skipLv2ExclusiveCard(resumed.controller).ok).toBe(false);
-    }
+    const up2 = buyRehearsalStarPoint(resumed.controller, 'member_anon');
+    expect(up2.ok).toBe(true);
+    expect(up2.newStar).toBe(2);
+    expect(up2.starPoints).toBe(1);
+    const up3 = buyRehearsalStarPoint(resumed.controller, 'member_anon');
+    expect(up3.ok).toBe(true);
+    expect(up3.newStar).toBe(3);
+    expect(resumed.controller.state.deck.some((c) => c.defId === 'sig_anon_3' && c.craft === 'holo')).toBe(true);
   });
 
   it('locks shop inventory deterministically, buys cards/relics, and enforces escalating removal prices', () => {

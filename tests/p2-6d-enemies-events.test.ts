@@ -113,9 +113,12 @@ describe('P2-6d 第一幕 8 敌特质与 11 个交互/连续事件生态验证',
 
   it('runs interactive minigames (flip, rhythm, knob) and cross-floor story chains + MyGO Ring event', () => {
     const storage = createMemoryStorage();
-    const run = RunController.startNew(storage, { seed: 'EVENT-ECOSYSTEM' });
+    const run = RunController.startNew(storage, {
+      seed: 'EVENT-ECOSYSTEM',
+      memberIds: PHASE1_MEMBERS.map((m) => m.id),
+    });
     run.addGold(100);
-    run.upgradeMember('member_tomori'); // LV1
+    run.upgradeMember('member_tomori'); // 2★
     run.transitionTo('map');
 
     // 1. 翻牌赌局：翻 1 张后见好就收

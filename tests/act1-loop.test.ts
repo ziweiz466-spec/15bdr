@@ -74,11 +74,9 @@ function simulateRoomStep(run: RunController): void {
       maxTurns: enemy.maxTurns,
       scoreEarned: Math.max(enemy.targetScore, perfRes.turnScore),
     });
-    // 校验战后三选一均为合法非空通用/专属卡（V5.0 废除旧 LV2 随机专属池后，第 3 槽回退至 28 张通用卡池）
+    // 校验战后通用卡牌包均为合法非空通用卡
     expect(reward.cardOptions).toHaveLength(3);
-    expect(reward.cardOptions[0]?.slotKind).toBe('general');
-    expect(reward.cardOptions[1]?.slotKind).toBe('general');
-    expect(['exclusive', 'exclusive_fallback']).toContain(reward.cardOptions[2]?.slotKind);
+    expect(reward.cardOptions.every((c) => c.slotKind === 'general')).toBe(true);
     expect(CARD_BY_ID.get(reward.cardOptions[2]!.cardId)).toBeDefined();
 
     expect(reward.totalGold).toBeGreaterThan(0);
@@ -106,17 +104,6 @@ function simulateRoomStep(run: RunController): void {
   if (s.phase === 'rehearsal') {
     ensureRehearsalRoom(run);
     claimRehearsalPoints(run);
-    // 尽可能把首位成员一路升到 LV1 -> LV2 -> LV3，测试真实 4 抽 3 专属选卡与后续战后第 3 槽解锁
-    const firstMember = s.members[0]!;
-    while (firstMember.level < 3) {
-      const up = allocateRehearsalUpgrade(run, firstMember.defId);
-      if (!up.ok) break;
-      const lv2Choice = s.currentRoom?.rehearsal?.pendingLv2Choice;
-      if (lv2Choice && lv2Choice.candidateCardIds[0]) {
-        expect(lv2Choice.candidateCardIds).toHaveLength(3);
-        expect(pickLv2ExclusiveCard(run, lv2Choice.candidateCardIds[0]).ok).toBe(true);
-      }
-    }
     leaveRehearsalRoom(run);
     return;
   }

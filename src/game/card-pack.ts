@@ -1,5 +1,5 @@
 /**
- * D-026 TCG 分档卡包（普通演出包 / 精选巡演包 / 黑金典藏包）、保底、工艺出货与逐卡回收逻辑
+ * V5.0 通用卡牌包引擎（普通演出包 50金 / 精选巡演包 85金 / 黑金典藏包）、5 包稀有大保底与逐卡回收
  * 纯逻辑模块，严禁依赖 DOM 或浏览器 API。
  */
 import { CARD_BY_ID, PHASE1_CARDS } from '../content/catalog';
@@ -11,14 +11,21 @@ import {
   getRelicPackExtraCardCount,
   getRelicPackRecycleGoldBonus,
 } from './relics';
-import { getGeneralRewardPool, getUnlockedExclusivePool, pickWeightedUniqueCard, type RewardRarity } from './reward-pool';
+import { getGeneralRewardPool, pickWeightedUniqueCard, type RewardRarity } from './reward-pool';
 import { recordHistoryNote } from './run-history';
 import type { RunController } from './run-state';
-import type { CardPackPayload, RewardCardOption, RunCardOrigin, RunNodeKind, RunState } from './run-types';
+import type {
+  CardPackPayload,
+  CardPackPityState,
+  RewardCardOption,
+  RunCardOrigin,
+  RunNodeKind,
+  RunState,
+} from './run-types';
 
 export const PACK_PRICES: Readonly<Record<'common' | 'select', number>> = {
-  common: 55,
-  select: 95,
+  common: 50,
+  select: 85,
 };
 
 export const PACK_TIER_META: Readonly<
@@ -40,24 +47,25 @@ export const PACK_TIER_META: Readonly<
   common: {
     name: '普通演出包',
     english: 'STREET PACK',
-    desc: '基础卡池 · 8% 工艺率 · 计入稀有保底',
-    rarityWeights: { common: 65, uncommon: 30, rare: 5 },
+    desc: '28 张通用卡池 · 8% 工艺率 · 保底 ≥1 进阶+ · 5 包稀有大保底',
+    rarityWeights: { common: 65, uncommon: 29, rare: 6 },
     craftRate: 0.08,
     craftWeights: { foil: 70, emboss: 20, holo: 10 },
+    guaranteeUncommonPlus: true,
   },
   select: {
     name: '精选巡演包',
     english: 'TOUR SELECT',
-    desc: '必出 ≥1 进阶以上 · 28% 工艺率',
-    rarityWeights: { common: 30, uncommon: 48, rare: 22 },
-    craftRate: 0.28,
+    desc: '必出 ≥1 进阶以上 · 25% 工艺率 · 共享 5 包稀有大保底',
+    rarityWeights: { common: 25, uncommon: 53, rare: 22 },
+    craftRate: 0.25,
     craftWeights: { foil: 40, emboss: 25, holo: 25, full_art: 10 },
     guaranteeUncommonPlus: true,
   },
   master: {
     name: '黑金典藏包',
     english: 'MASTER BOX',
-    desc: '必出 ≥1 稀有 + ≥1 工艺 · 50% 工艺率',
+    desc: '硬双保底：必出 ≥1 稀有 + ≥1 工艺 · 50% 工艺率',
     rarityWeights: { common: 0, uncommon: 55, rare: 45 },
     craftRate: 0.5,
     craftWeights: { foil: 25, emboss: 25, holo: 30, full_art: 20 },
@@ -66,11 +74,16 @@ export const PACK_TIER_META: Readonly<
   },
 };
 
+/** V5.0 校准通用卡包回收价（D-027：普通 6 / 进阶 12 / 稀有 25 金） */
 export const RECYCLE_BASE_GOLD: Readonly<Record<RewardRarity, number>> = {
-  common: 8,
-  uncommon: 16,
-  rare: 35,
+  common: 6,
+  uncommon: 12,
+  rare: 25,
 };
+
+export function createDefaultCardPity(): CardPackPityState {
+  return { packsSinceRare: 0 };
+}
 
 export function resolvePackTierForNode(nodeKind: RunNodeKind): CardPackTier {
   if (nodeKind === 'boss' || nodeKind === 'elite_headliner') return 'master';
@@ -103,9 +116,9 @@ function rollCraftKind(weights: Partial<Record<CardCraftKind, number>>, rng: See
   return entries[entries.length - 1]?.[0] ?? 'foil';
 }
 
-/** 确定性生成分档卡包（含 2+1 隔离、周边盲盒指南+1张、Rare Pity、手作贴膜套装与黑金双保底） */
+/** 确定性生成 V5.0 通用卡牌包（纯 28 张通用卡池、包内小保底、5 包全局稀有大保底、黑金双保底） */
 export function generateCardPack(
-  state: Pick<RunState, 'members'> & Partial<Pick<RunState, 'relicIds' | 'rarePityBonus'>>,
+  state: Partial<Pick<RunState, 'relicIds' | 'cardPity' | 'rarePityBonus'>>,
   tier: CardPackTier,
   rng: SeededRngStream,
   options?: { cardPool?: readonly CardDef[]; isBattleReward?: boolean },
@@ -113,11 +126,14 @@ export function generateCardPack(
   const cardPool = options?.cardPool ?? PHASE1_CARDS;
   const ownedRelics = state.relicIds ?? [];
   const meta = PACK_TIER_META[tier];
-  const cardCount = 3 + getRelicPackExtraCardCount(ownedRelics); // 默认 3 张，周边盲盒指南 4 张
+  const cardCount = 3 + getRelicPackExtraCardCount(ownedRelics);
   const generalPool = getGeneralRewardPool(cardPool);
-  const { hasLv2Member, pool: exclusivePool } = getUnlockedExclusivePool(state.members, cardPool);
 
-  const pityBonusPct = Math.max(0, state.rarePityBonus ?? 0);
+  const pity: CardPackPityState = state.cardPity ?? {
+    packsSinceRare: Math.floor((state.rarePityBonus ?? 0) / 4),
+  };
+  const hardRarePity = pity.packsSinceRare >= 4;
+  const pityBonusPct = Math.min(20, Math.max(0, pity.packsSinceRare * 4));
   const baseWeights: Record<RewardRarity, number> = {
     common: Math.max(0, meta.rarityWeights.common - pityBonusPct),
     uncommon: meta.rarityWeights.uncommon,
@@ -132,44 +148,23 @@ export function generateCardPack(
   const cards: RewardCardOption[] = [];
 
   for (let i = 0; i < cardCount; i += 1) {
+    const isThirdOrLast = i === 2 || i === cardCount - 1;
     const isLastSlot = i === cardCount - 1;
-    let picked: CardDef | null = null;
-    let slotKind: RewardCardOption['slotKind'] = 'general';
-    let ownerMemberId: string | undefined;
-    let fallbackReason: RewardCardOption['fallbackReason'];
+    const hasRare = cards.some((c) => CARD_BY_ID.get(c.cardId)?.rarity === 'rare');
+    const hasUncommonPlus = cards.some((c) => {
+      const r = CARD_BY_ID.get(c.cardId)?.rarity;
+      return r === 'uncommon' || r === 'rare';
+    });
 
-    // 保底策略：最后 1 格若尚缺保底稀有度，强制提升权重
-    const needRareNow =
-      Boolean(meta.guaranteeRare) &&
-      isLastSlot &&
-      !cards.some((c) => CARD_BY_ID.get(c.cardId)?.rarity === 'rare');
-    const needUncommonPlusNow =
-      Boolean(meta.guaranteeUncommonPlus) &&
-      isLastSlot &&
-      !cards.some((c) => {
-        const r = CARD_BY_ID.get(c.cardId)?.rarity;
-        return r === 'uncommon' || r === 'rare';
-      });
+    const needRareNow = (Boolean(meta.guaranteeRare) || hardRarePity) && isLastSlot && !hasRare;
+    const needUncommonPlusNow = Boolean(meta.guaranteeUncommonPlus) && isThirdOrLast && !hasUncommonPlus;
     const slotWeights: Record<RewardRarity, number> = needRareNow
       ? { common: 0, uncommon: 0, rare: 100 }
       : needUncommonPlusNow
-        ? { common: 0, uncommon: 70, rare: 30 }
+        ? { common: 0, uncommon: 75, rare: 25 }
         : baseWeights;
 
-    if (isLastSlot && exclusivePool.length > 0) {
-      picked = pickWeightedUniqueCard(exclusivePool, usedIds, slotWeights, rng);
-      if (picked) {
-        slotKind = 'exclusive';
-        ownerMemberId = picked.ownerMemberId;
-      }
-    }
-    if (!picked) {
-      picked = pickWeightedUniqueCard(generalPool, usedIds, slotWeights, rng);
-      if (isLastSlot) {
-        slotKind = 'exclusive_fallback';
-        fallbackReason = hasLv2Member ? 'empty_exclusive_pool' : 'no_lv2_member';
-      }
-    }
+    const picked = pickWeightedUniqueCard(generalPool, usedIds, slotWeights, rng);
     if (!picked) continue;
     usedIds.add(picked.id);
 
@@ -179,17 +174,19 @@ export function generateCardPack(
     cards.push({
       cardId: picked.id,
       slotIndex: i as 0 | 1 | 2 | 3,
-      slotKind,
-      ownerMemberId,
-      fallbackReason,
+      slotKind: 'general',
       craft,
       recycleGold: calcCardRecycleGold(picked.rarity, craft, ownedRelics),
       decision: null,
     });
   }
 
-  // 黑金典藏包双保底：必出 ≥1 稀有 + ≥1 工艺
-  if (meta.guaranteeRare && cards.length > 0 && !cards.some((c) => CARD_BY_ID.get(c.cardId)?.rarity === 'rare')) {
+  // 黑金包或 5 包大保底兜底：必出 ≥1 张稀有
+  if (
+    (meta.guaranteeRare || hardRarePity) &&
+    cards.length > 0 &&
+    !cards.some((c) => CARD_BY_ID.get(c.cardId)?.rarity === 'rare')
+  ) {
     const rareCand = pickWeightedUniqueCard(generalPool, usedIds, { common: 0, uncommon: 0, rare: 100 }, rng);
     if (rareCand) {
       const target = cards[0]!;
@@ -197,6 +194,7 @@ export function generateCardPack(
       target.recycleGold = calcCardRecycleGold(rareCand.rarity, target.craft, ownedRelics);
     }
   }
+  // 黑金典藏包硬双保底：必出 ≥1 工艺
   if (meta.guaranteeCraft && cards.length > 0 && !cards.some((c) => Boolean(c.craft))) {
     const target = cards[cards.length - 1]!;
     const craft = rollCraftKind(meta.craftWeights, rng);
@@ -205,15 +203,11 @@ export function generateCardPack(
     target.recycleGold = calcCardRecycleGold(def?.rarity ?? 'common', craft, ownedRelics);
   }
 
-  // 更新全局 Rare Pity（每出 1 张非稀有 +2%，出稀有归零）
-  if ('rarePityBonus' in state || true) {
-    let nextPity = state.rarePityBonus ?? 0;
-    for (const c of cards) {
-      if (CARD_BY_ID.get(c.cardId)?.rarity === 'rare') nextPity = 0;
-      else nextPity = Math.min(40, nextPity + 2);
-    }
-    (state as { rarePityBonus?: number }).rarePityBonus = nextPity;
-  }
+  // 更新 V5.0 全局 5 包稀有大保底计数
+  const gotRare = cards.some((c) => CARD_BY_ID.get(c.cardId)?.rarity === 'rare');
+  pity.packsSinceRare = gotRare ? 0 : pity.packsSinceRare + 1;
+  state.cardPity = pity;
+  state.rarePityBonus = pity.packsSinceRare * 4;
 
   return {
     tier,
@@ -278,7 +272,7 @@ export function confirmCardPackAllocation(
       });
       keptCardIds.push(card.cardId);
     } else if (card.decision === 'recycle') {
-      recycledGold += card.recycleGold ?? 8;
+      recycledGold += card.recycleGold ?? RECYCLE_BASE_GOLD.common;
     }
   }
   if (recycledGold > 0) run.addGold(recycledGold);

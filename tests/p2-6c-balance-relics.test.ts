@@ -85,11 +85,12 @@ describe('P2-6c 遗物 4 池分流、新遗物钩子与乘算收敛验证', () =
 
   it('executes event relics & buffed cards: 抢麦独唱已锁位+20 / 效果器踏板 / 集点卡 / 失真器 / 应援花篮', () => {
     const storage = createMemoryStorage();
-    const run = RunController.startNew(storage, { seed: 'EVENT-RELICS' });
+    const run = RunController.startNew(storage, {
+      seed: 'EVENT-RELICS',
+      memberIds: PHASE1_MEMBERS.map((m) => m.id),
+    });
     run.addRelic('relic_fan_basket');
-    run.addRehearsalPoints(5);
-    expect(run.upgradeMember('member_anon').ok).toBe(true); // LV1
-    expect(run.upgradeMember('member_anon').ok).toBe(true); // LV2 -> 应援花篮全队永久 +2
+    expect(run.upgradeMember('member_anon').ok).toBe(true); // 1★ -> 2★ -> 应援花篮全队永久 +2
     expect(run.state.members.every((m) => (m.permBaseScoreBonus ?? 0) === 2)).toBe(true);
 
     const cleanEnemy = { ...ENEMY_BY_ID.get('enemy_cold_crowd')!, traitId: undefined, targetScore: 9999 };

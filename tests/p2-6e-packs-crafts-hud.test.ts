@@ -72,20 +72,20 @@ describe('P2-6e 分档TCG卡包、逐卡回收防套利、4卡工艺+2角色工�
     expect(recycleAllPackCards(radarPack)).toBe(false); // 已结算不可再改
   });
 
-  it('supports shop pack purchase + recycle all and HUD anytime upgrade outside rehearsal room', () => {
+  it('supports shop pack purchase + recycle all and V5.0 rehearsal paid star-up', () => {
     const storage = createMemoryStorage();
-    const run = RunController.startNew(storage, { seed: 'SHOP-PACK-HUD' });
-    run.addGold(200);
-    run.addRehearsalPoints(2); // 总共 3 点，足够在 map 阶段直接把 1 人升到 LV2
+    const run = RunController.startNew(storage, {
+      seed: 'SHOP-PACK-HUD',
+      memberIds: PHASE1_MEMBERS.map((m) => m.id),
+    });
+    run.addGold(260);
     run.transitionTo('map');
 
-    // HUD 随时升星：在 map 阶段无需进排练室即可 LV0->LV1->LV2（V5.0 移除旧 LV2 随机专属池后优雅跳过三选一）
+    // 排练室付费定向升星：爱音 1★ -> 2★ (45 金)
+    run.transitionTo('rehearsal', { floor: 1, room: { nodeKind: 'rehearsal' } });
     expect(allocateRehearsalUpgrade(run, 'member_anon').ok).toBe(true);
-    expect(allocateRehearsalUpgrade(run, 'member_anon').ok).toBe(true);
-    if (run.state.pendingGlobalLv2Choice) {
-      expect(pickLv2ExclusiveCard(run, run.state.pendingGlobalLv2Choice.candidateCardIds[0]!).ok).toBe(true);
-    }
-    expect(run.state.pendingGlobalLv2Choice ?? null).toBeNull();
+    expect(run.state.members.find((m) => m.defId === 'member_anon')?.star).toBe(2);
+    run.transitionTo('map', { room: null });
 
     // 商店购买普通演出包并一键全回收
     run.transitionTo('shop', { floor: 2, room: { nodeKind: 'shop' } });

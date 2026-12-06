@@ -1,12 +1,12 @@
 /**
- * 局内战斗房间桥接器（P2-1h）
- * 将全局 RunState（站位/LV/卡组/遗物/当前节点敌人）注入 BattleApp，
- * 并在战斗胜负结算后推进至战后奖励（reward）或局末战绩结算（summary）。
+ * 局内战斗房间桥接器（V5.0：同步星级 memberStars、特殊战词缀 specialAffix 与限时脱战 retreat）
  */
 import { CARD_BY_ID, MEMBER_BY_ID } from '../content/catalog';
-import type { CardDef, EnemyDef, MemberCraftKind, MemberDef } from '../content/types';
+import type { CardDef, EnemyDef, MemberCraftKind, MemberDef, MemberStar } from '../content/types';
+import type { SpecialBattleAffixId } from '../game/battle-affixes';
 import { resolveRunBattleEnemy } from '../game/battle-scaling';
 import { enterBattleReward } from '../game/reward';
+import { recordHistoryNote, syncHistorySnapshot } from '../game/run-history';
 import type { RunController } from '../game/run-state';
 import type { BattleMvpSummary, RunCardInstance } from '../game/run-types';
 import { enterDefeatSummary } from '../game/summary';
@@ -15,8 +15,10 @@ import { BattleApp } from './battle-view';
 export interface BattleRunConfig {
   run: RunController;
   enemy: EnemyDef;
+  specialAffix?: SpecialBattleAffixId;
   members: readonly MemberDef[];
   memberLevels: readonly (0 | 1 | 2 | 3)[];
+  memberStars?: readonly MemberStar[];
   memberPermBonuses?: readonly number[];
   memberCrafts?: readonly (MemberCraftKind | undefined)[];
   relicIds: readonly string[];
@@ -33,6 +35,7 @@ export interface BattleRunConfig {
     mvp?: BattleMvpSummary,
   ) => void;
   onBattleLose: (turnsUsed: number, scoreEarned: number, memberOrder?: readonly string[]) => void;
+  onBattleRetreat?: (turnsUsed: number, scoreEarned: number, memberOrder?: readonly string[]) => void;
   initialToast?: string;
   onOpenDeck?: () => void;
   onOpenMap?: () => void;
@@ -58,6 +61,7 @@ export function mountRunBattleRoom(
     .map((m) => MEMBER_BY_ID.get(m.defId))
     .filter((m): m is MemberDef => Boolean(m));
   const memberLevels = sortedMembers.map((m) => m.level);
+  const memberStars = sortedMembers.map((m) => m.star ?? 1);
   const memberPermBonuses = sortedMembers.map((m) => m.permBaseScoreBonus ?? 0);
   const memberCrafts = sortedMembers.map((m) => m.craft);
   const deck: CardDef[] = s.deck
@@ -76,8 +80,10 @@ export function mountRunBattleRoom(
   const runConfig: BattleRunConfig = {
     run,
     enemy,
+    specialAffix: s.currentRoom?.specialAffix,
     members,
     memberLevels,
+    memberStars,
     memberPermBonuses,
     memberCrafts,
     relicIds: s.relicIds,
@@ -96,6 +102,17 @@ export function mountRunBattleRoom(
       if (memberOrder) run.syncMemberOrder(memberOrder);
       enterDefeatSummary(run, { turnsUsed, scoreEarned });
       onRoomChange('演出遗憾退场，已进入战绩结算', true);
+    },
+    onBattleRetreat: (turnsUsed, scoreEarned, memberOrder) => {
+      if (memberOrder) run.syncMemberOrder(memberOrder);
+      run.transitionTo('map', {
+        room: null,
+        mutate: (st) => {
+          recordHistoryNote(st, `三回合速通悬赏超时脱战（得分 ${scoreEarned}，用时 ${turnsUsed} 回合），安全返回地图`);
+          syncHistorySnapshot(st);
+        },
+      });
+      onRoomChange('速通悬赏超时安全脱战，未判失败！', true);
     },
     onOpenDeck: uiCallbacks?.onOpenDeck,
     onOpenMap: uiCallbacks?.onOpenMap,

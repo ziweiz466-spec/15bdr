@@ -1,10 +1,18 @@
 /**
- * 局内卡牌实例生成与 RunState v1 → v2（deckCardIds → RunCardInstance[]）无损存档迁移
+ * V5.0 局内卡牌实例生成与 RunState v1 / v2 → v3 无损存档迁移
  * 纯逻辑层：严禁依赖 DOM / 浏览器 API。
  */
-import { MEMBER_BY_ID, PHASE1_MEMBERS, STARTER_DECK_IDS } from '../content/catalog';
+import {
+  getMemberBoundCardId,
+  MEMBER_BY_ID,
+  NPC_MEMBERS,
+  STARTER_DECK_IDS,
+} from '../content/catalog';
+import type { MemberStar } from '../content/types';
 import { MultiStreamRng } from '../core/rng';
 import { loadRoomSnapshot, type StorageAdapter } from '../core/save';
+import { createDefaultCardPity } from './card-pack';
+import { createDefaultCharPity, generateCharPack } from './char-pack';
 import { normalizeHistoryList } from './run-history';
 import {
   type CreateRunOptions,
@@ -67,68 +75,106 @@ function computeNextSeqFromDeck(deck: readonly RunCardInstance[]): number {
   return Math.max(maxSeq + 1, deck.length + 1);
 }
 
+function normalizeMemberState(rawMember: unknown, idx: number): RunMemberState | null {
+  if (!rawMember || typeof rawMember !== 'object') return null;
+  const m = rawMember as Partial<RunMemberState>;
+  if (typeof m.defId !== 'string' || m.defId.length === 0) return null;
+  const def = MEMBER_BY_ID.get(m.defId);
+  const rawStar = typeof m.star === 'number' ? m.star : typeof m.level === 'number' && m.level >= 1 ? m.level : 1;
+  const star = (def?.rarity === 'N' ? 1 : Math.max(1, Math.min(3, Math.floor(rawStar)))) as MemberStar;
+  const starPoints = def?.rarity === 'N' || star >= 3 ? 0 : Math.max(0, Math.floor(m.starPoints ?? 0));
+  return {
+    defId: m.defId,
+    level: star,
+    star,
+    starPoints,
+    slotIndex: typeof m.slotIndex === 'number' ? m.slotIndex : idx,
+    permBaseScoreBonus: typeof m.permBaseScoreBonus === 'number' ? m.permBaseScoreBonus : undefined,
+    craft: m.craft,
+  };
+}
+
 /**
  * 校验并迁移 RunState：
- * - 支持 schemaVersion=2（直接校验 deck: RunCardInstance[]）
- * - 支持 schemaVersion=1 旧存档（自动将 deckCardIds: string[] 无损升级为 RunCardInstance[]）
+ * - 支持 schemaVersion=3（V5.0 原生格式）
+ * - 支持 schemaVersion=1 / 2 旧存档无损升级至 v3
  */
 export function migrateAndValidateRunState(candidate: unknown): RunState | null {
   if (!candidate || typeof candidate !== 'object') return null;
   const raw = candidate as Record<string, unknown>;
   const ver = raw.schemaVersion;
-  if (ver !== 1 && ver !== 2) return null;
+  if (ver !== 1 && ver !== 2 && ver !== 3) return null;
 
   if (typeof raw.runId !== 'string' || typeof raw.seed !== 'string') return null;
   if (typeof raw.phase !== 'string' || !VALID_RUN_PHASES.includes(raw.phase as RunState['phase'])) return null;
   if (raw.act !== 1 && raw.act !== 2 && raw.act !== 3) return null;
-  if (typeof raw.floor !== 'number' || typeof raw.gold !== 'number' || typeof raw.rehearsalPoints !== 'number') {
-    return null;
-  }
-  if (!Array.isArray(raw.members) || raw.members.length !== 5) return null;
+  if (typeof raw.floor !== 'number' || typeof raw.gold !== 'number') return null;
+  if (!Array.isArray(raw.members) || raw.members.length < 4 || raw.members.length > 5) return null;
+  if (raw.members.length === 4 && raw.phase !== 'depart') return null;
   if (!Array.isArray(raw.relicIds)) return null;
   const rngSnap = raw.rngSnapshot as Partial<RunState['rngSnapshot']> | undefined;
-  if (!rngSnap || typeof rngSnap.masterSeed !== 'string' || !rngSnap.streams) {
-    return null;
+  if (!rngSnap || typeof rngSnap.masterSeed !== 'string' || !rngSnap.streams) return null;
+
+  const members: RunMemberState[] = [];
+  for (let i = 0; i < raw.members.length; i += 1) {
+    const norm = normalizeMemberState(raw.members[i], i);
+    if (!norm) return null;
+    members.push(norm);
   }
 
-  if (ver === 2) {
+  let deck: RunCardInstance[];
+  if (ver === 1) {
+    const legacyIds = raw.deckCardIds;
+    if (!Array.isArray(legacyIds) || !legacyIds.every((id) => typeof id === 'string' && id.length > 0)) {
+      return null;
+    }
+    deck = legacyIds.map((defId, idx) => ({
+      uid: `rc_${idx + 1}`,
+      defId,
+      acquiredFloor: 0,
+      origin: 'migrated',
+    }));
+  } else {
     if (!Array.isArray(raw.deck) || !raw.deck.every(isRunCardInstance)) return null;
-    const deck = raw.deck.map((c) => ({ ...c }));
-    const nextCardUidSeq =
-      typeof raw.nextCardUidSeq === 'number' && raw.nextCardUidSeq >= 1
-        ? Math.floor(raw.nextCardUidSeq)
-        : computeNextSeqFromDeck(deck);
-    return {
-      ...(raw as unknown as RunState),
-      schemaVersion: 2,
-      shopRemoveCount: typeof raw.shopRemoveCount === 'number' ? raw.shopRemoveCount : 0,
-      deck,
-      nextCardUidSeq,
-      history: normalizeHistoryList(raw.history),
-    };
+    deck = raw.deck.map((c) => ({ ...c }));
   }
 
-  // schemaVersion === 1 旧存档迁移：deckCardIds: string[] -> deck: RunCardInstance[]
-  const legacyIds = raw.deckCardIds;
-  if (!Array.isArray(legacyIds) || !legacyIds.every((id) => typeof id === 'string' && id.length > 0)) {
-    return null;
-  }
+  const nextCardUidSeq =
+    typeof raw.nextCardUidSeq === 'number' && raw.nextCardUidSeq >= 1
+      ? Math.floor(raw.nextCardUidSeq)
+      : computeNextSeqFromDeck(deck);
 
-  const migratedDeck: RunCardInstance[] = legacyIds.map((defId, idx) => ({
-    uid: `rc_${idx + 1}`,
-    defId,
-    acquiredFloor: 0,
-    origin: 'migrated',
-  }));
+  const rawCharPity = raw.charPity as Partial<RunState['charPity']> | undefined;
+  const charPity = {
+    packsSinceSrPlus: Math.max(0, Math.floor(rawCharPity?.packsSinceSrPlus ?? 0)),
+    packsSinceSsrPlus: Math.max(0, Math.floor(rawCharPity?.packsSinceSsrPlus ?? 0)),
+  };
+  const rawCardPity = raw.cardPity as Partial<RunState['cardPity']> | undefined;
+  const cardPity = {
+    packsSinceRare: Math.max(
+      0,
+      Math.floor(rawCardPity?.packsSinceRare ?? Math.floor(Number(raw.rarePityBonus ?? 0) / 4)),
+    ),
+  };
+
   const clone: Record<string, unknown> = { ...raw };
   delete clone.deckCardIds;
 
   return {
-    ...(clone as unknown as Omit<RunState, 'schemaVersion' | 'deck' | 'nextCardUidSeq' | 'history'>),
-    schemaVersion: 2,
+    ...(clone as unknown as RunState),
+    schemaVersion: 3,
+    rehearsalPoints: typeof raw.rehearsalPoints === 'number' ? raw.rehearsalPoints : 0,
     shopRemoveCount: typeof raw.shopRemoveCount === 'number' ? raw.shopRemoveCount : 0,
-    deck: migratedDeck,
-    nextCardUidSeq: migratedDeck.length + 1,
+    shopPriceMultiplier:
+      typeof raw.shopPriceMultiplier === 'number' && raw.shopPriceMultiplier > 0
+        ? raw.shopPriceMultiplier
+        : 1,
+    members,
+    deck,
+    nextCardUidSeq,
+    charPity,
+    cardPity,
+    rarePityBonus: cardPity.packsSinceRare * 4,
     history: normalizeHistoryList(raw.history),
   };
 }
@@ -143,27 +189,60 @@ export function createDefaultEventPity(): EventPityState {
   };
 }
 
-/** 创建一局全新的 RunState（默认 MyGO!!!!! 5 人 LV0 + 通用 9 张初始卡组 + 开局 1 排练点） */
+/**
+ * 创建一局全新的 V5.0 RunState：
+ * - 默认：4 名随机 N 卡路人（占 1/2/4/5 号位）+ 12 张通用初始卡 + 4 张 N 工具牌 + 1 包待拆新手招募包（3 选 1 R+ 补入 3 号 C 位）
+ * - 显式传入 5 名 memberIds（供测试/沙盒）：直接按指定 5 人（1★ + 对应绑定牌）起步，无需拆新手包
+ */
 export function createInitialRunState(options: CreateRunOptions): RunState {
   const seed = options.seed.trim() || 'MYGO-ACT1';
   const rng = new MultiStreamRng(seed);
-  const ids =
-    options.memberIds && options.memberIds.length === 5
-      ? options.memberIds
-      : PHASE1_MEMBERS.map((m) => m.id);
-
-  const members: RunMemberState[] = ids.map((defId, slotIndex) => {
-    if (!MEMBER_BY_ID.has(defId)) throw new Error(`Unknown member id: ${defId}`);
-    return { defId, level: 0, slotIndex };
-  });
-
   const now = options.createdAt ?? new Date().toISOString();
   const uidState = { nextCardUidSeq: 1 };
   const deck: RunCardInstance[] = STARTER_DECK_IDS.map((defId) =>
     allocateRunCardInstance(uidState, defId, { origin: 'starter', acquiredFloor: 0 }),
   );
+
+  const members: RunMemberState[] = [];
+  const charPity = createDefaultCharPity();
+  let starterCharPack = null;
+
+  if (options.memberIds && options.memberIds.length === 5) {
+    options.memberIds.forEach((defId, slotIndex) => {
+      const def = MEMBER_BY_ID.get(defId);
+      if (!def) throw new Error(`Unknown member id: ${defId}`);
+      members.push({ defId, level: 1, star: 1, starPoints: 0, slotIndex });
+      deck.push(
+        allocateRunCardInstance(uidState, getMemberBoundCardId(def, 1), {
+          origin: def.rarity === 'N' ? 'member_tool' : 'member_signature',
+          acquiredFloor: 0,
+        }),
+      );
+    });
+  } else {
+    const bandRng = rng.stream('band');
+    const pickedNpcs = bandRng.shuffle(NPC_MEMBERS).slice(0, 4);
+    const npcSlots = [0, 1, 3, 4];
+    pickedNpcs.forEach((def, idx) => {
+      members.push({
+        defId: def.id,
+        level: 1,
+        star: 1,
+        starPoints: 0,
+        slotIndex: npcSlots[idx]!,
+      });
+      deck.push(
+        allocateRunCardInstance(uidState, getMemberBoundCardId(def, 1), {
+          origin: 'member_tool',
+          acquiredFloor: 0,
+        }),
+      );
+    });
+    starterCharPack = generateCharPack({ charPity }, 'starter', bandRng);
+  }
+
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     runId: `run_${seed}_${now.replace(/[^0-9]/g, '').slice(0, 14) || '0'}`,
     seed,
     devMode: Boolean(options.devMode),
@@ -171,12 +250,17 @@ export function createInitialRunState(options: CreateRunOptions): RunState {
     act: 1,
     floor: 0,
     gold: 0,
-    rehearsalPoints: 1,
+    rehearsalPoints: 0,
     shopRemoveCount: 0,
+    shopPriceMultiplier: 1,
     members,
+    starterCharPack,
     deck,
     nextCardUidSeq: uidState.nextCardUidSeq,
     relicIds: [],
+    charPity,
+    cardPity: createDefaultCardPity(),
+    rarePityBonus: 0,
     map: null,
     eventPity: createDefaultEventPity(),
     currentRoom: null,
@@ -196,7 +280,7 @@ export function createInitialRunState(options: CreateRunOptions): RunState {
   };
 }
 
-/** 运行时防御性校验（自动兼容 v1 迁移） */
+/** 运行时防御性校验（自动兼容 v1 / v2 迁移） */
 export function isValidRunState(candidate: unknown): candidate is RunState {
   return migrateAndValidateRunState(candidate) !== null;
 }
