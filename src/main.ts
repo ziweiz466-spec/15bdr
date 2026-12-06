@@ -22,6 +22,7 @@ import './ui/perform-spotlight.css';
 import './ui/overlays.css';
 import './ui/crafts-and-packs.css';
 import './ui/char-pack.css';
+import './ui/event-itabag.css';
 import './ui/u0-magazine-theme.css';
 import { AppShell } from './ui/app-shell';
 import { createBrowserStorage } from './ui/browser-storage';

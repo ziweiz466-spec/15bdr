@@ -4,6 +4,7 @@
  */
 import type { EventMinigameState, EventPayload, FlipTileKind } from '../game/run-types';
 import { escapeHtml } from './card-meta';
+import { bindItabagEvents, renderItabagHtml } from './event-itabag-view';
 
 export interface MinigameCallbacks {
   onFlipTile: (index: number) => void;
@@ -11,6 +12,9 @@ export interface MinigameCallbacks {
   onResolveRhythm: (hits: number, leaveDirectly: boolean) => void;
   onTurnKnob: () => void;
   onStopKnob: () => void;
+  onItabagClear?: () => void;
+  onItabagPlace?: (itemId: string, row: number, col: number, rotated: boolean, forceOverflow: boolean) => void;
+  onItabagZip?: () => void;
 }
 
 const FLIP_META: Readonly<Record<FlipTileKind, { icon: string; label: string; bad?: boolean }>> = {
@@ -28,6 +32,7 @@ export function renderMinigameHtml(payload: EventPayload): string {
   if (mg.kind === 'flip') return renderFlipHtml(mg, payload.resolved);
   if (mg.kind === 'rhythm') return renderRhythmHtml(mg, payload.resolved);
   if (mg.kind === 'knob') return renderKnobHtml(mg, payload.resolved);
+  if (mg.kind === 'itabag') return renderItabagHtml(mg, payload.resolved);
   return '';
 }
 
@@ -147,6 +152,15 @@ export function bindMinigameEvents(mount: HTMLElement, payload: EventPayload, cb
   if (mg.kind === 'knob') {
     mount.querySelector('#btn-mg-knob-turn')?.addEventListener('click', () => cb.onTurnKnob());
     mount.querySelector('#btn-mg-knob-stop')?.addEventListener('click', () => cb.onStopKnob());
+    return;
+  }
+
+  if (mg.kind === 'itabag') {
+    bindItabagEvents(mount, mg, payload.resolved, {
+      onClearObstacle: () => cb.onItabagClear?.(),
+      onPlaceItem: (id, r, c, rot, ov) => cb.onItabagPlace?.(id, r, c, rot, ov),
+      onZipLeave: () => cb.onItabagZip?.(),
+    });
     return;
   }
 
