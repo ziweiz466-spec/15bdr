@@ -51,10 +51,10 @@ describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
     ).toBe(true);
     expect(getMemberCurrentScore(session.state.members[4]!)).toBe(25);
 
-    // 慢热前两回合锁定倍率 ×1.0；基础 43 - 12 + 25 = 56
+    // 慢热前两回合锁定倍率 ×1.0；基础 46 - 12 + 25 = 59
     const t1 = session.perform();
     expect(t1.teamBaseMult).toBe(1.0);
-    expect(t1.turnScore).toBe(56);
+    expect(t1.turnScore).toBe(59);
     expect(session.state.backstage).toHaveLength(0);
 
     // Turn 2: 依然锁定 ×1.0
@@ -81,7 +81,7 @@ describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
     ).toBe(true);
     const t3 = session.perform();
     expect(t3.teamBaseMult).toBeCloseTo(1.4, 4);
-    expect(t3.turnScore).toBe(Math.floor(56 * 1.4));
+    expect(t3.turnScore).toBe(Math.floor(59 * 1.4));
 
     // Turn 4: 灯光拉满 (×1.35) + 全场打Call (+65) + 王炸破音 (×2.5) 收尾击破 280
     const d1 = createCardInstance(card('starter_full_play'));
@@ -241,13 +241,13 @@ describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
     expect(session.state.backstage[0]?.defId).toBe('status_momentum');
     expect(session.state.backstage[0]?.stacks).toBe(2);
 
-    // 2. 大力出奇迹：弃 1 牌，目标角色 +18（气势 2 层额外 +4 = +22 -> slot 1: 10+22=32）
+    // 2. 大力出奇迹：弃 1 牌，目标角色 +18（气势 2 层额外 +4 = +22 -> slot 1: 11+22=33）
     expect(session.playCard(bruteForce.uid, { memberSlot: 1, discardHandUid: f1.uid }).ok).toBe(true);
-    expect(getMemberCurrentScore(session.state.members[1]!)).toBe(32);
+    expect(getMemberCurrentScore(session.state.members[1]!)).toBe(33);
 
-    // 3. 边路偷家：弃 1 牌，1/5 号位各 +15（气势 2 层各额外 +4 = +19 -> slot 0: 4+19=23, slot 4: 12+19=31）
+    // 3. 边路偷家：弃 1 牌，1/5 号位各 +15（气势 2 层各额外 +4 = +19 -> slot 0: 6+19=25, slot 4: 12+19=31）
     expect(session.playCard(sideSneak.uid, { discardHandUid: f2.uid }).ok).toBe(true);
-    expect(getMemberCurrentScore(session.state.members[0]!)).toBe(23);
+    expect(getMemberCurrentScore(session.state.members[0]!)).toBe(25);
     expect(getMemberCurrentScore(session.state.members[4]!)).toBe(31);
 
     // 4. 先画大饼：带保留属性，打出抽 1 张并投入后台

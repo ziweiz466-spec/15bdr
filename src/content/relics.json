@@ -255,7 +255,7 @@
     "relicPool": "event",
     "act": 1,
     "icon": "💐",
-    "text": "新成员升至 LV2/LV3 时全队永久能力值 +2；开场已有 LV2+ 成员时第 1 回合独立倍率 ×1.2。",
+    "text": "成员升至 2★/3★ 时全队永久能力值 +2；开场已有 2★+ 成员时第 1 回合独立倍率 ×1.2。",
     "effects": [
       { "type": "on_member_lv2_plus_team_perm_bonus", "amount": 2 },
       { "type": "turn1_indep_mult_if_lv2_member", "mult": 1.2 }

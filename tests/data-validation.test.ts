@@ -2,13 +2,21 @@ import { describe, expect, it } from 'vitest';
 import {
   ACT1_EVENTS,
   ACT1_RELICS,
+  ALL_MEMBERS,
+  buildDeckWithMemberSignatures,
+  buildStarterDeck,
   CARD_BY_ID,
   ENEMY_BY_ID,
+  getMemberBaseScore,
+  getMemberBoundCardId,
+  getMemberPassive,
+  MYGO_MEMBERS,
+  NPC_MEMBERS,
   PHASE1_CARDS,
   PHASE1_ENEMIES,
   PHASE1_MEMBERS,
+  RELIC_BY_ID,
   STARTER_DECK_IDS,
-  buildStarterDeck,
 } from '../src/content/catalog';
 import {
   validateCards,
@@ -21,8 +29,8 @@ import {
 } from '../src/content/validate';
 import { getGeneralRewardPool } from '../src/game/reward';
 
-describe('V4.5 Data Validation (Full 64-Card / 10-Relic / 5-Member / 7-Event Suite)', () => {
-  it('all cards pass schema validation and enforce backstagePerform constraints', () => {
+describe('V5.0 Data Validation (11 Members / 63 Cards / 21 Relics / 8 Enemies / 11 Events)', () => {
+  it('all cards pass schema validation and enforce backstagePerform / signature / npc_tool constraints', () => {
     expect(validateCards(PHASE1_CARDS)).toEqual([]);
     const invalidPerform = validateCards([
       { id: 'bad_perf', name: '空演出', color: 'yellow', rarity: 'common', text: '无效果', backstagePerform: true },
@@ -41,26 +49,75 @@ describe('V4.5 Data Validation (Full 64-Card / 10-Relic / 5-Member / 7-Event Sui
       },
     ]);
     expect(conflictCard.length).toBeGreaterThan(0);
+    const badSig = validateCards([
+      { id: 'bad_sig', name: '缺星招牌', color: 'red', rarity: 'signature', text: '测试' },
+    ]);
+    expect(badSig.length).toBeGreaterThanOrEqual(2);
+    const badTool = validateCards([
+      { id: 'bad_tool', name: '无主路人牌', color: 'blue', rarity: 'npc_tool', text: '测试' },
+    ]);
+    expect(badTool.length).toBeGreaterThan(0);
   });
 
-  it('all members, enemies, starter deck, member starters, and 30 exclusive cards pass validation', () => {
-    expect(validateMembers(PHASE1_MEMBERS)).toEqual([]);
+  it('validates all 11 V5.0 members (6 N NPCs + MyGO 5), star scores, passives, and bound cards', () => {
+    expect(ALL_MEMBERS).toHaveLength(11);
+    expect(NPC_MEMBERS).toHaveLength(6);
+    expect(MYGO_MEMBERS).toHaveLength(5);
+    expect(PHASE1_MEMBERS).toEqual(MYGO_MEMBERS);
+
+    expect(validateMembers(ALL_MEMBERS)).toEqual([]);
     expect(validateEnemies(PHASE1_ENEMIES)).toEqual([]);
     expect(validateStarterDeck(STARTER_DECK_IDS, PHASE1_CARDS)).toEqual([]);
-    expect(validateMemberStarters(PHASE1_MEMBERS, PHASE1_CARDS)).toEqual([]);
+    expect(validateMemberStarters(ALL_MEMBERS, PHASE1_CARDS)).toEqual([]);
 
-    // 68 张全量卡组成校验：9 starter + 3 token + 4 event/curse + 20 general + 30 exclusive + 2 status
-    expect(PHASE1_CARDS).toHaveLength(68);
-    const memberIds = new Set(PHASE1_MEMBERS.map((m) => m.id));
-    expect(PHASE1_MEMBERS.reduce((s, m) => s + m.cost, 0)).toBe(15);
-    expect(PHASE1_MEMBERS.reduce((s, m) => s + m.baseScore, 0)).toBe(43);
+    // MyGO 5 人稀有度与 1★/2★/3★ 基础分总和验证（6+11+8+9+12 = 46 / 58 / 75）
+    expect(MYGO_MEMBERS.reduce((s, m) => s + getMemberBaseScore(m, 1), 0)).toBe(46);
+    expect(MYGO_MEMBERS.reduce((s, m) => s + getMemberBaseScore(m, 2), 0)).toBe(58);
+    expect(MYGO_MEMBERS.reduce((s, m) => s + getMemberBaseScore(m, 3), 0)).toBe(75);
+    expect(MYGO_MEMBERS.map((m) => [m.id, m.rarity])).toEqual([
+      ['member_anon', 'R'],
+      ['member_tomori', 'SSR'],
+      ['member_soyo', 'SR'],
+      ['member_taki', 'SR'],
+      ['member_rana', 'SSR'],
+    ]);
 
-    const exclusives = PHASE1_CARDS.filter((c) => Boolean(c.ownerMemberId));
-    expect(exclusives).toHaveLength(30);
-    for (const c of exclusives) {
-      expect(memberIds.has(c.ownerMemberId!)).toBe(true);
+    // 6 名 N 卡路人不可升星且每人绑定 1 张 npc_tool
+    for (const npc of NPC_MEMBERS) {
+      expect(npc.rarity).toBe('N');
+      expect(getMemberBaseScore(npc, 1)).toBe(getMemberBaseScore(npc, 3));
+      const toolId = getMemberBoundCardId(npc, 1);
+      expect(CARD_BY_ID.get(toolId)?.rarity).toBe('npc_tool');
+      expect(getMemberPassive(npc, 1).title).toBe(npc.passiveTitle);
     }
-    // 机制文本严守精简宪法（无小作文，单卡正文 ≤ 40 字）
+
+    // 每名 MyGO 成员 3 档招牌卡完备且 3★ 默认带炫彩工艺
+    for (const m of MYGO_MEMBERS) {
+      for (const star of [1, 2, 3] as const) {
+        const sig = CARD_BY_ID.get(getMemberBoundCardId(m, star));
+        expect(sig?.rarity).toBe('signature');
+        expect(sig?.ownerMemberId).toBe(m.id);
+        expect(sig?.signatureStar).toBe(star);
+        if (star === 3) expect(sig?.defaultCraft).toBe('holo');
+      }
+    }
+
+    // V5.0 队伍绑定卡构筑助手：12 初始 + 5 人各 1 张对应星级绑定卡 = 17 张
+    const v5Deck = buildDeckWithMemberSignatures([
+      { def: MYGO_MEMBERS[0]!, star: 3 },
+      { def: NPC_MEMBERS[0]!, star: 1 },
+      { def: NPC_MEMBERS[1]!, star: 1 },
+      { def: NPC_MEMBERS[2]!, star: 1 },
+      { def: NPC_MEMBERS[3]!, star: 1 },
+    ]);
+    expect(v5Deck).toHaveLength(17);
+    expect(v5Deck.some((c) => c.id === 'sig_anon_3')).toBe(true);
+    expect(v5Deck.some((c) => c.id === 'npc_tool_borrow_pick')).toBe(true);
+
+    // 63 张全量卡组成校验：4 starter + 3 token + 28 general + 6 npc_tool + 15 signature + 2 status + 5 event/curse/gray
+    expect(PHASE1_CARDS).toHaveLength(63);
+    expect(PHASE1_CARDS.filter((c) => c.rarity === 'signature')).toHaveLength(15);
+    expect(PHASE1_CARDS.filter((c) => c.rarity === 'npc_tool')).toHaveLength(6);
     for (const c of PHASE1_CARDS) {
       expect(c.text.length, `Card ${c.id} text too long: ${c.text}`).toBeLessThanOrEqual(40);
     }
@@ -75,18 +132,35 @@ describe('V4.5 Data Validation (Full 64-Card / 10-Relic / 5-Member / 7-Event Sui
     expect(STARTER_DECK_IDS.filter((id) => id === 'starter_full_strike')).toHaveLength(1);
   });
 
-  it('V4.5 Act 1 general pool has 20 cards (7红/7蓝/6黄, 10普/7进/3稀) + 3 tokens excluded from rewards', () => {
+  it('V5.0 Act 1 general pool has 28 cards (14普/10进/4稀) and excludes tokens, signatures, npc tools, and curses', () => {
     const generalCards = getGeneralRewardPool(PHASE1_CARDS);
-    expect(generalCards).toHaveLength(20);
-    expect(generalCards.filter((c) => c.color === 'red')).toHaveLength(7);
-    expect(generalCards.filter((c) => c.color === 'blue')).toHaveLength(7);
-    expect(generalCards.filter((c) => c.color === 'yellow')).toHaveLength(6);
-    expect(generalCards.filter((c) => c.rarity === 'common')).toHaveLength(10);
-    expect(generalCards.filter((c) => c.rarity === 'uncommon')).toHaveLength(7);
-    expect(generalCards.filter((c) => c.rarity === 'rare')).toHaveLength(3);
+    expect(generalCards).toHaveLength(28);
+    expect(generalCards.filter((c) => c.color === 'red')).toHaveLength(10);
+    expect(generalCards.filter((c) => c.color === 'blue')).toHaveLength(10);
+    expect(generalCards.filter((c) => c.color === 'yellow')).toHaveLength(7);
+    expect(generalCards.filter((c) => c.color === 'prism')).toHaveLength(1);
+    expect(generalCards.filter((c) => c.rarity === 'common')).toHaveLength(14);
+    expect(generalCards.filter((c) => c.rarity === 'uncommon')).toHaveLength(10);
+    expect(generalCards.filter((c) => c.rarity === 'rare')).toHaveLength(4);
+
+    // 确认 8 张原 MyGO 专属并入通用池的新 ID 全部就位
+    const promotedIds = [
+      'red_duo_spotlight',
+      'blue_lyrics_sticky',
+      'blue_tape_swap',
+      'blue_quick_eject',
+      'prism_chorus_cue',
+      'red_eject_energy',
+      'yellow_dense_arrange',
+      'red_twin_wings_light',
+    ];
+    for (const id of promotedIds) {
+      expect(generalCards.some((c) => c.id === id)).toBe(true);
+    }
 
     const tokens = PHASE1_CARDS.filter((c) => c.rarity === 'token');
     expect(tokens.map((t) => t.id).sort()).toEqual([
+      'curse_debt_flyer',
       'curse_high_pitch',
       'event_faded_lyrics',
       'event_late_bento',
@@ -95,22 +169,33 @@ describe('V4.5 Data Validation (Full 64-Card / 10-Relic / 5-Member / 7-Event Sui
       'token_matcha_parfait',
       'token_pebble',
     ]);
-    // 衍生卡永不进入常规奖励/商店通用池
-    for (const token of tokens) {
-      expect(generalCards.some((c) => c.id === token.id)).toBe(false);
+    // 校验新诅咒【催债传单】定义
+    const debtFlyer = CARD_BY_ID.get('curse_debt_flyer');
+    expect(debtFlyer?.color).toBe('black');
+    expect(debtFlyer?.unplayable).toBe(true);
+    expect(debtFlyer?.text).toContain('-15');
+
+    // 衍生、招牌、路人工具牌永不进入常规奖励/商店通用池
+    for (const nonReward of PHASE1_CARDS.filter((c) => c.rarity === 'token' || c.rarity === 'signature' || c.rarity === 'npc_tool')) {
+      expect(generalCards.some((c) => c.id === nonReward.id)).toBe(false);
     }
 
     expect(CARD_BY_ID.get('status_momentum')?.color).toBe('green');
     expect(CARD_BY_ID.get('status_nervous')?.color).toBe('purple');
   });
 
-  it('D-024 Act 1 relics have 21 items across 4 pools (8 common / 5 elite / 4 boss / 4 event) and pass validation', () => {
+  it('D-024/V5.0 Act 1 relics have 21 items across 4 pools and align 2★+ wording', () => {
     expect(ACT1_RELICS).toHaveLength(21);
     expect(ACT1_RELICS.filter((r) => r.relicPool === 'common')).toHaveLength(8);
     expect(ACT1_RELICS.filter((r) => r.relicPool === 'elite')).toHaveLength(5);
     expect(ACT1_RELICS.filter((r) => r.relicPool === 'boss')).toHaveLength(4);
     expect(ACT1_RELICS.filter((r) => r.relicPool === 'event')).toHaveLength(4);
     expect(validateRelics(ACT1_RELICS)).toEqual([]);
+    // V5.0 遗物文案不再残留旧 LV2/LV3，统一对齐 2★+
+    for (const r of ACT1_RELICS) {
+      expect(r.text).not.toMatch(/LV[23]/);
+    }
+    expect(RELIC_BY_ID.get('relic_fan_basket')?.text).toContain('2★+');
   });
 
   it('D-025 Act 1 enemies have 8 entries (4 normal / 2 elite / 2 boss) with 6 turns', () => {

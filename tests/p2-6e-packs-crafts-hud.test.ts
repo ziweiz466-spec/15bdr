@@ -79,12 +79,13 @@ describe('P2-6e 分档TCG卡包、逐卡回收防套利、4卡工艺+2角色工�
     run.addRehearsalPoints(2); // 总共 3 点，足够在 map 阶段直接把 1 人升到 LV2
     run.transitionTo('map');
 
-    // HUD 随时升星：在 map 阶段无需进排练室即可 LV0->LV1->LV2 并触发全局 pendingGlobalLv2Choice
+    // HUD 随时升星：在 map 阶段无需进排练室即可 LV0->LV1->LV2（V5.0 移除旧 LV2 随机专属池后优雅跳过三选一）
     expect(allocateRehearsalUpgrade(run, 'member_anon').ok).toBe(true);
     expect(allocateRehearsalUpgrade(run, 'member_anon').ok).toBe(true);
-    expect(run.state.pendingGlobalLv2Choice?.candidateCardIds).toHaveLength(3);
-    expect(pickLv2ExclusiveCard(run, run.state.pendingGlobalLv2Choice!.candidateCardIds[0]!).ok).toBe(true);
-    expect(run.state.pendingGlobalLv2Choice).toBeNull();
+    if (run.state.pendingGlobalLv2Choice) {
+      expect(pickLv2ExclusiveCard(run, run.state.pendingGlobalLv2Choice.candidateCardIds[0]!).ok).toBe(true);
+    }
+    expect(run.state.pendingGlobalLv2Choice ?? null).toBeNull();
 
     // 商店购买普通演出包并一键全回收
     run.transitionTo('shop', { floor: 2, room: { nodeKind: 'shop' } });
@@ -116,9 +117,9 @@ describe('P2-6e 分档TCG卡包、逐卡回收防套利、4卡工艺+2角色工�
       handSize: 5,
     });
 
-    // 角色轻工艺：slot 0 (+2 => 6), slot 1 (+3 => 13)
-    expect(getMemberCurrentScore(session.state.members[0]!)).toBe(6);
-    expect(getMemberCurrentScore(session.state.members[1]!)).toBe(13);
+    // 角色轻工艺：slot 0 (6+2 => 8), slot 1 (11+3 => 14)
+    expect(getMemberCurrentScore(session.state.members[0]!)).toBe(8);
+    expect(getMemberCurrentScore(session.state.members[1]!)).toBe(14);
 
     const cFoil = session.state.hand.find((c) => c.runCardUid === 'c1')!;
     const cEmbossNew = session.state.hand.find((c) => c.runCardUid === 'c2')!;

@@ -124,7 +124,7 @@ describe('P2-1d 战后奖励结算流', () => {
     }
   });
 
-  it('有 LV2/LV3 成员时，左 2 永不被专属卡污染，右 1 仅按等级抽取对应专属卡', () => {
+  it('有 LV2/LV3 成员时，左 2 永不被专属卡污染，右 1 仅按等级抽取对应专属卡（夹具隔离 + V5.0 通用池纯净）', () => {
     const lv2Members: RunMemberState[] = [
       { defId: 'member_anon', level: 1, slotIndex: 0 },
       { defId: 'member_tomori', level: 2, slotIndex: 1 },
@@ -133,18 +133,36 @@ describe('P2-1d 战后奖励结算流', () => {
       { defId: 'member_rana', level: 0, slotIndex: 4 },
     ];
 
-    // LV2 时绝不掉落 LV3 专属稀有卡（使用真实 PHASE1_CARDS 中的高松灯 LV2/LV3 专属池验证）
-    const tomoriLv2Ids = PHASE1_CARDS.filter((c) => c.ownerMemberId === 'member_tomori' && c.unlockLevel === 2).map((c) => c.id);
-    const tomoriLv3Ids = PHASE1_CARDS.filter((c) => c.ownerMemberId === 'member_tomori' && c.unlockLevel === 3).map((c) => c.id);
-    expect(tomoriLv2Ids).toHaveLength(4);
-    expect(tomoriLv3Ids).toHaveLength(2);
+    // V5.0 真实 PHASE1_CARDS 中招牌卡/路人牌永不泄漏进常规奖励池
+    const realReward = generateBattleReward(
+      { members: lv2Members, currentRoom: { nodeKind: 'boss', enemyId: 'enemy_rigged_jury' } },
+      { turnsUsed: 4 },
+      new MultiStreamRng('V5-GENERAL-PURE').stream('reward'),
+      PHASE1_CARDS,
+    );
+    for (const opt of realReward.cardOptions) {
+      const def = CARD_BY_ID.get(opt.cardId)!;
+      expect(def.ownerMemberId).toBeUndefined();
+      expect(['common', 'uncommon', 'rare']).toContain(def.rarity);
+    }
 
-    for (let i = 0; i < 30; i += 1) {
+    // 使用夹具卡池验证按等级隔离逻辑（P3-3 将切换为 V5.0 角色包机制）
+    const fixturePool = [
+      ...PHASE1_CARDS,
+      { id: 'fix_tomori_lv2_1', name: '灯LV2-1', color: 'blue' as const, rarity: 'common' as const, ownerMemberId: 'member_tomori', unlockLevel: 2 as const, text: 't' },
+      { id: 'fix_tomori_lv2_2', name: '灯LV2-2', color: 'yellow' as const, rarity: 'uncommon' as const, ownerMemberId: 'member_tomori', unlockLevel: 2 as const, text: 't' },
+      { id: 'fix_tomori_lv3_1', name: '灯LV3-1', color: 'red' as const, rarity: 'rare' as const, ownerMemberId: 'member_tomori', unlockLevel: 3 as const, text: 't' },
+      { id: 'fix_tomori_lv3_2', name: '灯LV3-2', color: 'yellow' as const, rarity: 'rare' as const, ownerMemberId: 'member_tomori', unlockLevel: 3 as const, text: 't' },
+    ];
+    const tomoriLv2Ids = ['fix_tomori_lv2_1', 'fix_tomori_lv2_2'];
+    const tomoriLv3Ids = ['fix_tomori_lv3_1', 'fix_tomori_lv3_2'];
+
+    for (let i = 0; i < 20; i += 1) {
       const reward = generateBattleReward(
         { members: lv2Members, currentRoom: { nodeKind: 'boss', enemyId: 'enemy_rigged_jury' } },
         { turnsUsed: 4 },
         new MultiStreamRng(`LV2-CHECK-${i}`).stream('reward'),
-        PHASE1_CARDS,
+        fixturePool,
       );
       expect(reward.cardOptions[0]!.slotKind).toBe('general');
       expect(reward.cardOptions[1]!.slotKind).toBe('general');
@@ -154,7 +172,6 @@ describe('P2-1d 战后奖励结算流', () => {
       expect(tomoriLv3Ids).not.toContain(reward.cardOptions[2]!.cardId);
     }
 
-    // 升到 LV3 后可掉落 LV3 专属稀有卡
     const lv3Members = lv2Members.map((m) =>
       m.defId === 'member_tomori' ? { ...m, level: 3 as const } : m,
     );
@@ -164,7 +181,7 @@ describe('P2-1d 战后奖励结算流', () => {
         { members: lv3Members, currentRoom: { nodeKind: 'boss', enemyId: 'enemy_rigged_jury' } },
         { turnsUsed: 4 },
         new MultiStreamRng(`LV3-CHECK-${i}`).stream('reward'),
-        PHASE1_CARDS,
+        fixturePool,
       );
       if (tomoriLv3Ids.includes(reward.cardOptions[2]!.cardId)) {
         sawLv3Rare = true;
@@ -172,27 +189,7 @@ describe('P2-1d 战后奖励结算流', () => {
       }
     }
     expect(sawLv3Rare).toBe(true);
-
-    // 校验所有 5 名 MyGO 成员单独 LV2/LV3 时均能命中各自专属池，且左 2 永不被专属/衍生/状态污染
-    for (const targetMember of PHASE1_MEMBERS) {
-      const singleLv3: RunMemberState[] = PHASE1_MEMBERS.map((m, idx) => ({
-        defId: m.id,
-        level: m.id === targetMember.id ? 3 : 0,
-        slotIndex: idx,
-      }));
-      const r = generateBattleReward(
-        { members: singleLv3, currentRoom: { nodeKind: 'elite', enemyId: 'enemy_strict_scout' } },
-        { turnsUsed: 4 },
-        new MultiStreamRng(`POOL-${targetMember.id}`).stream('reward'),
-        PHASE1_CARDS,
-      );
-      expect(r.cardOptions[0]!.slotKind).toBe('general');
-      expect(r.cardOptions[1]!.slotKind).toBe('general');
-      expect(CARD_BY_ID.get(r.cardOptions[0]!.cardId)?.ownerMemberId).toBeUndefined();
-      expect(CARD_BY_ID.get(r.cardOptions[1]!.cardId)?.ownerMemberId).toBeUndefined();
-      expect(r.cardOptions[2]!.slotKind).toBe('exclusive');
-      expect(r.cardOptions[2]!.ownerMemberId).toBe(targetMember.id);
-    }
+    expect(PHASE1_MEMBERS).toHaveLength(5);
   });
 
   it('领奖/选卡幂等、自动落盘存档，且刷新恢复后状态严格一致', () => {

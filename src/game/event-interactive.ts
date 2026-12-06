@@ -38,7 +38,7 @@ export function applyCraftToRandomDeckCard(
   return true;
 }
 
-export type EventPackGrantHook = (run: RunController, tier: 'common' | 'select', payload: EventPayload) => void;
+export type EventPackGrantHook = (run: RunController, tier: 'common' | 'select' | 'master', payload: EventPayload) => void;
 let registeredPackGrantHook: EventPackGrantHook | null = null;
 
 export function registerEventPackGrantHook(hook: EventPackGrantHook): void {
@@ -47,7 +47,7 @@ export function registerEventPackGrantHook(hook: EventPackGrantHook): void {
 
 export function grantEventPackOrFallback(
   run: RunController,
-  tier: 'common' | 'select',
+  tier: 'common' | 'select' | 'master',
   payload: EventPayload,
 ): void {
   if (registeredPackGrantHook) {
@@ -56,11 +56,16 @@ export function grantEventPackOrFallback(
   }
   const rng = run.rng.stream('event');
   const general = getGeneralRewardPool(PHASE1_CARDS);
-  const filtered = tier === 'select' ? general.filter((c) => c.rarity !== 'common') : general;
+  const filtered =
+    tier === 'master'
+      ? general.filter((c) => c.rarity === 'rare')
+      : tier === 'select'
+        ? general.filter((c) => c.rarity !== 'common')
+        : general;
   const card = rng.pick(filtered.length > 0 ? filtered : general);
   run.addCardToDeck(card.id, { origin: 'event', acquiredFloor: run.state.floor });
   payload.addedCardIds.push(card.id);
-  const label = tier === 'select' ? '精选巡演包' : '普通演出包';
+  const label = tier === 'master' ? '黑金典藏包' : tier === 'select' ? '精选巡演包' : '普通演出包';
   payload.resultLines.push(`拆开${label}：获得卡牌【${card.name}】`);
 }
 

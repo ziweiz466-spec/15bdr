@@ -147,18 +147,18 @@ export function resolveChainOrDynamicChoice(
   }
   if (choiceId === 'ring_anon') {
     const starterIdx = run.state.deck.findIndex((c) => c.defId === 'starter_full_play' || c.defId === 'starter_backstage_prep');
-    const anonLv2 = PHASE1_CARDS.filter((c) => c.ownerMemberId === 'member_anon' && c.unlockLevel === 2);
-    const picked = run.rng.stream('event').pick(anonLv2);
+    const anonCards = PHASE1_CARDS.filter((c) => c.id === 'red_duo_spotlight' || c.id === 'prism_chorus_cue' || c.id === 'sig_anon_1');
+    const picked = run.rng.stream('event').pick(anonCards);
     if (starterIdx >= 0) run.removeCardFromDeck(starterIdx);
     run.addCardToDeck(picked.id, { origin: 'event', acquiredFloor: run.state.floor });
     payload.addedCardIds.push(picked.id);
-    payload.resultLines.push(`蜕变成功！获得爱音专属卡【${picked.name}】`);
+    payload.resultLines.push(`蜕变成功！获得卡牌【${picked.name}】`);
     return true;
   }
   if (choiceId === 'ring_tomori') {
-    const inst = run.addCardToDeck('mygo_tomori_find_pebble', { origin: 'event', acquiredFloor: run.state.floor, craft: 'foil' });
+    const inst = run.addCardToDeck('blue_lyrics_sticky', { origin: 'event', acquiredFloor: run.state.floor, craft: 'foil' });
     payload.addedCardIds.push(inst.defId);
-    payload.resultLines.push('获得「闪膜」工艺【捡到小石头】');
+    payload.resultLines.push('获得「闪膜」工艺【歌词便利贴】');
     return true;
   }
   if (choiceId === 'ring_soyo') {
@@ -174,11 +174,11 @@ export function resolveChainOrDynamicChoice(
     return true;
   }
   if (choiceId === 'ring_rana') {
-    const inst = run.addCardToDeck('mygo_rana_another_cup', { origin: 'event', acquiredFloor: run.state.floor, craft: 'foil' });
+    const inst = run.addCardToDeck('red_duo_spotlight', { origin: 'event', acquiredFloor: run.state.floor, craft: 'foil' });
     payload.addedCardIds.push(inst.defId);
     run.addGold(15);
     payload.goldDelta += 15;
-    payload.resultLines.push('获得「闪膜」工艺【再来一杯！】与 +15 金币');
+    payload.resultLines.push('获得「闪膜」工艺【双人聚光和弦】与 +15 金币');
     return true;
   }
   if (choiceId === 'ring_retreat') {

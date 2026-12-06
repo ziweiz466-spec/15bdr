@@ -92,82 +92,6 @@
     ]
   },
   {
-    "id": "mygo_anon_vanity",
-    "name": "爱慕虚荣",
-    "color": "yellow",
-    "rarity": "starter",
-    "text": "解放后台 1 张牌，投入后台。演奏时爱音在 3 号位，全队基础倍率 +0.8。",
-    "keywords": ["解放", "投入", "后台演出"],
-    "backstagePerform": true,
-    "costs": [
-      { "type": "liberate_backstage", "count": 1 }
-    ],
-    "playEffects": [
-      { "type": "put_self_backstage", "position": "top" }
-    ],
-    "performEffects": [
-      { "type": "perform_if_member_center_base_mult", "memberDefId": "member_anon", "amount": 0.8 }
-    ]
-  },
-  {
-    "id": "mygo_taki_huh",
-    "name": "哈？",
-    "color": "blue",
-    "rarity": "starter",
-    "text": "弃置 1 张其他手牌，抽 2 张牌。",
-    "keywords": ["弃置", "前置需求"],
-    "costs": [
-      { "type": "discard_other_hand", "count": 1 }
-    ],
-    "playEffects": [
-      { "type": "draw_cards", "count": 2 }
-    ]
-  },
-  {
-    "id": "mygo_soyo_tea_invite",
-    "name": "红茶招待",
-    "color": "blue",
-    "rarity": "starter",
-    "text": "从后台取回 1 张牌。",
-    "keywords": ["取回", "前置需求"],
-    "costs": [
-      { "type": "retrieve_backstage_top", "count": 1 }
-    ]
-  },
-  {
-    "id": "mygo_tomori_torn_lyrics",
-    "name": "撕碎的歌词",
-    "color": "red",
-    "rarity": "starter",
-    "text": "保留。消耗后台所有「小石头」，每张使灯本回合能力值 +12。",
-    "keywords": ["保留", "消耗后台"],
-    "retain": true,
-    "playEffects": [
-      {
-        "type": "consume_all_backstage_by_id",
-        "cardDefId": "token_pebble",
-        "perCardMode": "member_temp_score",
-        "amount": 12,
-        "target": "member_id",
-        "memberDefId": "member_tomori"
-      }
-    ]
-  },
-  {
-    "id": "mygo_rana_order",
-    "name": "猫猫点单",
-    "color": "red",
-    "rarity": "starter",
-    "text": "随机弃置 1 张其他手牌，生成 2 张「抹茶芭菲」。",
-    "keywords": ["弃置", "生成", "前置需求"],
-    "costs": [
-      { "type": "discard_random_other_hand", "count": 1 }
-    ],
-    "playEffects": [
-      { "type": "generate_card_to_hand", "cardDefId": "token_matcha_parfait", "count": 2 }
-    ]
-  },
-  {
     "id": "red_brute_force",
     "name": "大力出奇迹",
     "color": "red",
@@ -460,60 +384,61 @@
     ]
   },
   {
-    "id": "mygo_anon_smug",
-    "name": "唐笑抢镜",
-    "color": "blue",
-    "rarity": "common",
-    "ownerMemberId": "member_anon",
-    "unlockLevel": 2,
-    "text": "锁定千早爱音当前位置，抽 2 张牌。",
-    "keywords": ["锁位", "抽取"],
-    "playEffects": [
-      { "type": "lock_member_position", "target": "member_id", "memberDefId": "member_anon" },
-      { "type": "draw_cards", "count": 2 }
-    ]
-  },
-  {
-    "id": "mygo_anon_pretty_guitar",
-    "name": "买把好看的琴",
+    "id": "red_duo_spotlight",
+    "name": "双人聚光和弦",
     "color": "red",
     "rarity": "common",
-    "ownerMemberId": "member_anon",
-    "unlockLevel": 2,
     "text": "使 2 号位与 4 号位本回合能力值各 +8。",
     "playEffects": [
       { "type": "add_member_temp_score", "amount": 8, "target": "flank_center" }
     ]
   },
   {
-    "id": "mygo_anon_dual_center",
-    "name": "双C位宣言",
-    "color": "yellow",
-    "rarity": "uncommon",
-    "ownerMemberId": "member_anon",
-    "unlockLevel": 2,
-    "text": "解放后台 1 牌，投入后台。本回合 2 号位也视为 3 号位。",
-    "keywords": ["解放", "投入", "后台演出"],
-    "backstagePerform": true,
-    "costs": [
-      { "type": "liberate_backstage", "count": 1 }
-    ],
+    "id": "blue_lyrics_sticky",
+    "name": "歌词便利贴",
+    "color": "blue",
+    "rarity": "common",
+    "text": "保留。使 1 张其他手牌获得本场「保留」，抽 1 张牌。",
+    "keywords": ["保留", "抽取"],
+    "retain": true,
     "playEffects": [
-      { "type": "put_self_backstage", "position": "top" },
-      { "type": "enable_dual_center" }
-    ],
-    "performEffects": [
-      { "type": "perform_rule_dual_center" }
+      { "type": "grant_retain_hand", "drawAfterCount": 1 }
     ]
   },
   {
-    "id": "mygo_anon_pink_guitar",
-    "name": "粉红电吉他",
+    "id": "blue_tape_swap",
+    "name": "后台换带",
+    "color": "blue",
+    "rarity": "common",
+    "text": "从后台取回 1 张牌，再将 1 张手牌投入后台。",
+    "keywords": ["取回", "投入", "前置需求"],
+    "costs": [
+      { "type": "retrieve_backstage_top", "count": 1 }
+    ],
+    "playEffects": [
+      { "type": "put_hand_card_backstage", "position": "top" }
+    ]
+  },
+  {
+    "id": "blue_quick_eject",
+    "name": "一键退带",
+    "color": "blue",
+    "rarity": "common",
+    "text": "解放后台 2 张牌，抽 2 张牌。",
+    "keywords": ["解放", "抽取", "前置需求"],
+    "costs": [
+      { "type": "liberate_backstage", "count": 2 }
+    ],
+    "playEffects": [
+      { "type": "draw_cards", "count": 2 }
+    ]
+  },
+  {
+    "id": "prism_chorus_cue",
+    "name": "副歌切入轨",
     "color": "prism",
     "rarity": "uncommon",
-    "ownerMemberId": "member_anon",
-    "unlockLevel": 2,
-    "text": "解放后台 1 牌，投入后台。每回合首张红牌额外抽 1 张。",
+    "text": "解放后台 1 牌入后台。每回合首张红牌额外抽 1 牌。",
     "keywords": ["解放", "投入", "后台支援"],
     "backstageSupport": true,
     "backstageTrigger": "pink_guitar",
@@ -525,100 +450,26 @@
     ]
   },
   {
-    "id": "mygo_anon_spotlight_hijack",
-    "name": "聚光灯劫持",
+    "id": "red_eject_energy",
+    "name": "退带能量",
     "color": "red",
-    "rarity": "rare",
-    "ownerMemberId": "member_anon",
-    "unlockLevel": 3,
-    "text": "保留。弃 1 张手牌，使 2 号位与 4 号位能力值各 ×1.5。",
-    "keywords": ["保留", "弃置", "前置需求"],
-    "retain": true,
-    "costs": [
-      { "type": "discard_other_hand", "count": 1 }
-    ],
-    "playEffects": [
-      { "type": "multiply_member_score", "factor": 1.5, "target": "flank_center" }
-    ]
-  },
-  {
-    "id": "mygo_anon_tokyo",
-    "name": "Anon Tokyo",
-    "color": "yellow",
-    "rarity": "rare",
-    "ownerMemberId": "member_anon",
-    "unlockLevel": 3,
-    "text": "解放后台 2 牌入后台。演奏时 1/5 号位复制 3 号位。",
-    "keywords": ["解放", "投入", "后台支援"],
-    "backstageSupport": true,
-    "costs": [
-      { "type": "liberate_backstage", "count": 2 }
-    ],
-    "playEffects": [
-      { "type": "put_self_backstage", "position": "top" }
-    ],
-    "performEffects": [
-      { "type": "perform_rule_anon_tokyo" }
-    ]
-  },
-  {
-    "id": "mygo_taki_no_slacking",
-    "name": "别偷懒！",
-    "color": "blue",
-    "rarity": "common",
-    "ownerMemberId": "member_taki",
-    "unlockLevel": 2,
-    "text": "抽 2 张牌，生成 1 张「紧张」（紫）投入后台。",
-    "keywords": ["抽取", "生成", "投入", "紧张"],
-    "playEffects": [
-      { "type": "draw_cards", "count": 2 },
-      { "type": "add_status_backstage", "statusId": "status_nervous", "statusName": "紧张", "stacks": 1, "position": "top" }
-    ]
-  },
-  {
-    "id": "mygo_taki_offbeat",
-    "name": "敲错拍了",
-    "color": "red",
-    "rarity": "common",
-    "ownerMemberId": "member_taki",
-    "unlockLevel": 2,
-    "text": "使立希左侧角色能力值 +6；打牌 ≥3 张改为 +12。",
-    "playEffects": [
-      {
-        "type": "conditional_add_member_temp_score",
-        "baseAmount": 6,
-        "boostedAmount": 12,
-        "minCardsPlayed": 3,
-        "target": "left_of_member",
-        "memberDefId": "member_taki"
-      }
-    ]
-  },
-  {
-    "id": "mygo_taki_double_kick",
-    "name": "双踩加速",
-    "color": "blue",
     "rarity": "uncommon",
-    "ownerMemberId": "member_taki",
-    "unlockLevel": 2,
-    "text": "弃置 1 张其他手牌，抽 2 张牌；本牌计为打出 2 张牌。",
-    "keywords": ["弃置", "前置需求"],
-    "playCountValue": 2,
+    "text": "解放后台 1 牌；本回合后台每离场 1 牌，1 角色 +6。",
+    "keywords": ["解放", "前置需求"],
+    "requiresTarget": true,
     "costs": [
-      { "type": "discard_other_hand", "count": 1 }
+      { "type": "liberate_backstage", "count": 1 }
     ],
     "playEffects": [
-      { "type": "draw_cards", "count": 2 }
+      { "type": "add_member_temp_score_per_backstage_left", "amountPerLeave": 6, "target": "selected" }
     ]
   },
   {
-    "id": "mygo_taki_all_nighter",
-    "name": "熬夜编曲",
+    "id": "yellow_dense_arrange",
+    "name": "高密编排",
     "color": "yellow",
     "rarity": "uncommon",
-    "ownerMemberId": "member_taki",
-    "unlockLevel": 2,
-    "text": "解放后台 1 牌，投入后台。演奏时每打 3 牌倍率 +0.4。",
+    "text": "解放后台 1 牌入后台。演奏时本回合每打 3 牌倍率 +0.4。",
     "keywords": ["解放", "投入", "后台演出"],
     "backstagePerform": true,
     "costs": [
@@ -632,13 +483,127 @@
     ]
   },
   {
-    "id": "mygo_taki_max_bpm",
-    "name": "曲速拉满",
-    "color": "yellow",
+    "id": "red_twin_wings_light",
+    "name": "双翼高光灯",
+    "color": "red",
     "rarity": "rare",
-    "ownerMemberId": "member_taki",
-    "unlockLevel": 3,
-    "text": "解放后台 1 牌，投入后台。本回合每张牌计为打出 2 张。",
+    "text": "保留。弃 1 张手牌，使 2 号位与 4 号位能力值各 ×1.5。",
+    "keywords": ["保留", "弃置", "前置需求"],
+    "retain": true,
+    "costs": [
+      { "type": "discard_other_hand", "count": 1 }
+    ],
+    "playEffects": [
+      { "type": "multiply_member_score", "factor": 1.5, "target": "flank_center" }
+    ]
+  },
+  {
+    "id": "npc_tool_borrow_pick",
+    "name": "借个拨片",
+    "color": "blue",
+    "rarity": "npc_tool",
+    "ownerMemberId": "npc_no_pick_bass",
+    "text": "抽 1 张牌。",
+    "keywords": ["抽取"],
+    "playEffects": [
+      { "type": "draw_cards", "count": 1 }
+    ]
+  },
+  {
+    "id": "npc_tool_strum_c",
+    "name": "猛扫 C 和弦",
+    "color": "red",
+    "rarity": "npc_tool",
+    "ownerMemberId": "npc_c_chord_newbie",
+    "text": "使自身本回合能力值 +4。",
+    "playEffects": [
+      { "type": "add_member_temp_score", "amount": 4, "target": "member_id", "memberDefId": "npc_c_chord_newbie" }
+    ]
+  },
+  {
+    "id": "npc_tool_flip_switch",
+    "name": "手动切开关",
+    "color": "yellow",
+    "rarity": "npc_tool",
+    "ownerMemberId": "npc_parttime_lighting",
+    "text": "解放后台 1 张牌，投入后台。演奏倍率 +0.3。",
+    "keywords": ["解放", "投入", "后台演出"],
+    "backstagePerform": true,
+    "costs": [
+      { "type": "liberate_backstage", "count": 1 }
+    ],
+    "playEffects": [
+      { "type": "put_self_backstage", "position": "top" }
+    ],
+    "performEffects": [
+      { "type": "perform_team_base_mult", "amount": 0.3 }
+    ]
+  },
+  {
+    "id": "npc_tool_steady_beat",
+    "name": "稳住节拍",
+    "color": "red",
+    "rarity": "npc_tool",
+    "ownerMemberId": "npc_thermos_drummer",
+    "text": "使 1 名角色本回合能力值 +5。",
+    "requiresTarget": true,
+    "playEffects": [
+      { "type": "add_member_temp_score", "amount": 5, "target": "selected" }
+    ]
+  },
+  {
+    "id": "npc_tool_freeze_shot",
+    "name": "定格抓拍",
+    "color": "blue",
+    "rarity": "npc_tool",
+    "ownerMemberId": "npc_gear_photographer",
+    "text": "将 1 张其他手牌投入后台，抽 1 张牌。",
+    "keywords": ["投入", "抽取"],
+    "playEffects": [
+      { "type": "put_hand_card_backstage", "position": "top" },
+      { "type": "draw_cards", "count": 1 }
+    ]
+  },
+  {
+    "id": "npc_tool_prop_box",
+    "name": "垫个箱子",
+    "color": "white",
+    "rarity": "npc_tool",
+    "ownerMemberId": "npc_ac_roadie",
+    "text": "投入后台。（纯垫脚牌）",
+    "keywords": ["投入"],
+    "playEffects": [
+      { "type": "put_self_backstage", "position": "top" }
+    ]
+  },
+  {
+    "id": "sig_anon_1",
+    "name": "爱慕虚荣",
+    "color": "yellow",
+    "rarity": "signature",
+    "ownerMemberId": "member_anon",
+    "signatureStar": 1,
+    "text": "解放后台 1 牌投入后台。爱音在 3 号位时全队倍率 +0.6。",
+    "keywords": ["解放", "投入", "后台演出"],
+    "backstagePerform": true,
+    "costs": [
+      { "type": "liberate_backstage", "count": 1 }
+    ],
+    "playEffects": [
+      { "type": "put_self_backstage", "position": "top" }
+    ],
+    "performEffects": [
+      { "type": "perform_if_member_center_base_mult", "memberDefId": "member_anon", "amount": 0.6 }
+    ]
+  },
+  {
+    "id": "sig_anon_2",
+    "name": "爱慕虚荣+",
+    "color": "yellow",
+    "rarity": "signature",
+    "ownerMemberId": "member_anon",
+    "signatureStar": 2,
+    "text": "解放 1 牌入后台。本回合 2 号位同视为 3 号位，全队倍率 +0.8。",
     "keywords": ["解放", "投入", "后台演出"],
     "backstagePerform": true,
     "costs": [
@@ -646,29 +611,84 @@
     ],
     "playEffects": [
       { "type": "put_self_backstage", "position": "top" },
-      { "type": "enable_double_card_count" }
+      { "type": "enable_dual_center" }
     ],
     "performEffects": [
-      { "type": "perform_rule_note", "note": "曲速拉满：本回合每张牌计为打出 2 张" }
+      { "type": "perform_rule_dual_center" },
+      { "type": "perform_team_base_mult", "amount": 0.8 }
     ]
   },
   {
-    "id": "mygo_taki_leave_her_alone",
-    "name": "别来打扰她",
-    "color": "red",
-    "rarity": "rare",
+    "id": "sig_anon_3",
+    "name": "Anon Tokyo",
+    "color": "yellow",
+    "rarity": "signature",
+    "ownerMemberId": "member_anon",
+    "signatureStar": 3,
+    "defaultCraft": "holo",
+    "text": "直接投入后台。全队倍率 +1.2，且 1/5 号位各复制 3 号位 50%。",
+    "keywords": ["投入", "后台演出"],
+    "backstagePerform": true,
+    "playEffects": [
+      { "type": "put_self_backstage", "position": "top" }
+    ],
+    "performEffects": [
+      { "type": "perform_team_base_mult", "amount": 1.2 },
+      { "type": "perform_rule_anon_tokyo_half" }
+    ]
+  },
+  {
+    "id": "sig_taki_1",
+    "name": "哈？",
+    "color": "blue",
+    "rarity": "signature",
     "ownerMemberId": "member_taki",
-    "unlockLevel": 3,
-    "text": "保留。弃 1 张手牌；打牌 ≥6 张时，立希左侧能力值 ×2。",
-    "keywords": ["保留", "弃置", "前置需求"],
-    "retain": true,
+    "signatureStar": 1,
+    "text": "弃置 1 张其他手牌，抽 2 牌；立希左侧角色能力值 +6。",
+    "keywords": ["弃置", "前置需求"],
     "costs": [
       { "type": "discard_other_hand", "count": 1 }
     ],
     "playEffects": [
+      { "type": "draw_cards", "count": 2 },
+      { "type": "add_member_temp_score", "amount": 6, "target": "left_of_member", "memberDefId": "member_taki" }
+    ]
+  },
+  {
+    "id": "sig_taki_2",
+    "name": "哈？+",
+    "color": "blue",
+    "rarity": "signature",
+    "ownerMemberId": "member_taki",
+    "signatureStar": 2,
+    "text": "弃 1 抽 2；本牌计为打出 2 张牌，立希左侧角色 +10。",
+    "keywords": ["弃置", "前置需求"],
+    "playCountValue": 2,
+    "costs": [
+      { "type": "discard_other_hand", "count": 1 }
+    ],
+    "playEffects": [
+      { "type": "draw_cards", "count": 2 },
+      { "type": "add_member_temp_score", "amount": 10, "target": "left_of_member", "memberDefId": "member_taki" }
+    ]
+  },
+  {
+    "id": "sig_taki_3",
+    "name": "曲速拉满",
+    "color": "blue",
+    "rarity": "signature",
+    "ownerMemberId": "member_taki",
+    "signatureStar": 3,
+    "defaultCraft": "holo",
+    "text": "保留。抽 2 牌，本回合每张牌计为 2 张；打牌 ≥6 时左侧 ×1.8。",
+    "keywords": ["保留", "抽取"],
+    "retain": true,
+    "playEffects": [
+      { "type": "draw_cards", "count": 2 },
+      { "type": "enable_double_card_count" },
       {
         "type": "conditional_multiply_member_score",
-        "factor": 2,
+        "factor": 1.8,
         "minCardsPlayed": 6,
         "target": "left_of_member",
         "memberDefId": "member_taki"
@@ -676,163 +696,59 @@
     ]
   },
   {
-    "id": "mygo_soyo_gentle_reminder",
-    "name": "温柔提醒",
+    "id": "sig_soyo_1",
+    "name": "红茶招待",
     "color": "blue",
-    "rarity": "common",
+    "rarity": "signature",
     "ownerMemberId": "member_soyo",
-    "unlockLevel": 2,
-    "text": "从后台取回 1 张牌，再将 1 张手牌投入后台。",
-    "keywords": ["取回", "投入", "前置需求"],
+    "signatureStar": 1,
+    "text": "从后台取回 1 张牌至手牌，抽 1 张牌。",
+    "keywords": ["取回", "抽取", "前置需求"],
     "costs": [
       { "type": "retrieve_backstage_top", "count": 1 }
     ],
     "playEffects": [
+      { "type": "draw_cards", "count": 1 }
+    ]
+  },
+  {
+    "id": "sig_soyo_2",
+    "name": "红茶招待+",
+    "color": "blue",
+    "rarity": "signature",
+    "ownerMemberId": "member_soyo",
+    "signatureStar": 2,
+    "text": "从后台取回至多 2 张牌，再将 1 张手牌投入后台。",
+    "keywords": ["取回", "投入"],
+    "playEffects": [
+      { "type": "retrieve_backstage_up_to", "maxCount": 2 },
       { "type": "put_hand_card_backstage", "position": "top" }
     ]
   },
   {
-    "id": "mygo_soyo_puppet_master",
-    "name": "暗中操盘",
-    "color": "blue",
-    "rarity": "common",
-    "ownerMemberId": "member_soyo",
-    "unlockLevel": 2,
-    "text": "解放后台 2 张牌，抽 2 张牌。",
-    "keywords": ["解放", "抽取", "前置需求"],
-    "costs": [
-      { "type": "liberate_backstage", "count": 2 }
-    ],
-    "playEffects": [
-      { "type": "draw_cards", "count": 2 }
-    ]
-  },
-  {
-    "id": "mygo_soyo_tea_charge",
-    "name": "红茶蓄力",
-    "color": "yellow",
-    "rarity": "uncommon",
-    "ownerMemberId": "member_soyo",
-    "unlockLevel": 2,
-    "text": "解放 1 牌入后台。每有牌离场计数 +1；离场抽等量牌。",
-    "keywords": ["解放", "投入", "后台支援", "计数"],
-    "backstageSupport": true,
-    "initialCounter": 0,
-    "backstageTrigger": "tea_charge",
-    "costs": [
-      { "type": "liberate_backstage", "count": 1 }
-    ],
-    "playEffects": [
-      { "type": "put_self_backstage", "position": "top" }
-    ]
-  },
-  {
-    "id": "mygo_soyo_cracked_smile",
-    "name": "微笑裂痕",
-    "color": "red",
-    "rarity": "uncommon",
-    "ownerMemberId": "member_soyo",
-    "unlockLevel": 2,
-    "text": "解放后台 1 牌；本回合每离场 1 牌，1 角色能力值 +6。",
-    "keywords": ["解放", "前置需求"],
-    "requiresTarget": true,
-    "costs": [
-      { "type": "liberate_backstage", "count": 1 }
-    ],
-    "playEffects": [
-      { "type": "add_member_temp_score_per_backstage_left", "amountPerLeave": 6, "target": "selected" }
-    ]
-  },
-  {
-    "id": "mygo_soyo_legendary_kneel",
+    "id": "sig_soyo_3",
     "name": "惊世一跪",
     "color": "blue",
-    "rarity": "rare",
+    "rarity": "signature",
     "ownerMemberId": "member_soyo",
-    "unlockLevel": 3,
-    "text": "保留。解放后台所有牌，每解放 1 张抽 1 张牌。",
+    "signatureStar": 3,
+    "defaultCraft": "holo",
+    "text": "保留。解放后台所有牌，每张抽 1 牌，全队独立倍率 ×1.5。",
     "keywords": ["保留", "解放", "抽取"],
     "retain": true,
     "playEffects": [
-      { "type": "liberate_all_backstage_draw", "drawPerCard": 1 }
+      { "type": "liberate_all_backstage_draw", "drawPerCard": 1 },
+      { "type": "add_turn_indep_mult", "amount": 1.5 }
     ]
   },
   {
-    "id": "mygo_soyo_never_lifetime",
-    "name": "一辈子？才不要",
-    "color": "yellow",
-    "rarity": "rare",
-    "ownerMemberId": "member_soyo",
-    "unlockLevel": 3,
-    "text": "解放后台 2 张牌，投入后台。演奏时独立倍率 ×1.8。",
-    "keywords": ["解放", "投入", "后台演出"],
-    "backstagePerform": true,
-    "costs": [
-      { "type": "liberate_backstage", "count": 2 }
-    ],
-    "playEffects": [
-      { "type": "put_self_backstage", "position": "top" }
-    ],
-    "performEffects": [
-      { "type": "perform_team_indep_mult", "amount": 1.8 }
-    ]
-  },
-  {
-    "id": "mygo_tomori_find_pebble",
-    "name": "捡到小石头",
-    "color": "blue",
-    "rarity": "common",
-    "ownerMemberId": "member_tomori",
-    "unlockLevel": 2,
-    "text": "保留。生成 2 张「小石头」投入后台。",
-    "keywords": ["保留", "生成", "投入"],
-    "retain": true,
-    "playEffects": [
-      { "type": "generate_token_backstage", "cardDefId": "token_pebble", "count": 2, "position": "top" }
-    ]
-  },
-  {
-    "id": "mygo_tomori_bandaid",
-    "name": "创可贴",
-    "color": "blue",
-    "rarity": "common",
-    "ownerMemberId": "member_tomori",
-    "unlockLevel": 2,
-    "text": "保留。使 1 张其他手牌获得本场「保留」，抽 1 张牌。",
-    "keywords": ["保留", "抽取"],
-    "retain": true,
-    "playEffects": [
-      { "type": "grant_retain_hand", "drawAfterCount": 1 }
-    ]
-  },
-  {
-    "id": "mygo_tomori_lyrics_notebook",
-    "name": "歌词笔记本",
-    "color": "yellow",
-    "rarity": "uncommon",
-    "ownerMemberId": "member_tomori",
-    "unlockLevel": 2,
-    "text": "解放 1 牌入后台。后台每有 1 张「小石头」倍率 +0.5。",
-    "keywords": ["解放", "投入", "后台演出"],
-    "backstagePerform": true,
-    "costs": [
-      { "type": "liberate_backstage", "count": 1 }
-    ],
-    "playEffects": [
-      { "type": "put_self_backstage", "position": "top" }
-    ],
-    "performEffects": [
-      { "type": "perform_per_backstage_card_base_mult", "cardDefId": "token_pebble", "amount": 0.5 }
-    ]
-  },
-  {
-    "id": "mygo_tomori_haneoka_weirdo",
-    "name": "羽丘的怪人",
+    "id": "sig_tomori_1",
+    "name": "撕碎的歌词",
     "color": "red",
-    "rarity": "uncommon",
+    "rarity": "signature",
     "ownerMemberId": "member_tomori",
-    "unlockLevel": 2,
-    "text": "保留。消耗后台所有「小石头」，每张使全队能力值 +6。",
+    "signatureStar": 1,
+    "text": "保留。消耗后台所有「小石头」，每张使灯能力值 +10。",
     "keywords": ["保留", "消耗后台"],
     "retain": true,
     "playEffects": [
@@ -840,143 +756,104 @@
         "type": "consume_all_backstage_by_id",
         "cardDefId": "token_pebble",
         "perCardMode": "member_temp_score",
-        "amount": 6,
-        "target": "all"
-      }
-    ]
-  },
-  {
-    "id": "mygo_tomori_utakotoba",
-    "name": "诗超绊",
-    "color": "red",
-    "rarity": "rare",
-    "ownerMemberId": "member_tomori",
-    "unlockLevel": 3,
-    "text": "保留。消耗全部「小石头」，每张使灯本回合倍率 +0.4。",
-    "keywords": ["保留", "消耗后台"],
-    "retain": true,
-    "playEffects": [
-      {
-        "type": "consume_all_backstage_by_id",
-        "cardDefId": "token_pebble",
-        "perCardMode": "member_linear_multiply",
-        "step": 0.4,
+        "amount": 10,
         "target": "member_id",
         "memberDefId": "member_tomori"
       }
     ]
   },
   {
-    "id": "mygo_tomori_lifetime_treasure",
-    "name": "一辈子的宝物",
-    "color": "yellow",
-    "rarity": "rare",
+    "id": "sig_tomori_2",
+    "name": "撕碎的歌词+",
+    "color": "red",
+    "rarity": "signature",
     "ownerMemberId": "member_tomori",
-    "unlockLevel": 3,
-    "text": "解放 2 张后台，投入后台。消耗「小石头」时每张抽 1 牌。",
-    "keywords": ["解放", "投入", "后台支援"],
-    "backstageSupport": true,
-    "backstageTrigger": "lifetime_treasure",
-    "costs": [
-      { "type": "liberate_backstage", "count": 2 }
-    ],
-    "playEffects": [
-      { "type": "put_self_backstage", "position": "top" }
-    ]
-  },
-  {
-    "id": "mygo_rana_another_cup",
-    "name": "再来一杯！",
-    "color": "red",
-    "rarity": "common",
-    "ownerMemberId": "member_rana",
-    "unlockLevel": 2,
-    "text": "生成 1 张「抹茶芭菲」，抽 1 张牌。",
-    "keywords": ["生成", "抽取"],
-    "playEffects": [
-      { "type": "generate_card_to_hand", "cardDefId": "token_matcha_parfait", "count": 1 },
-      { "type": "draw_cards", "count": 1 }
-    ]
-  },
-  {
-    "id": "mygo_rana_lick_bowl",
-    "name": "舔干净碗底",
-    "color": "red",
-    "rarity": "common",
-    "ownerMemberId": "member_rana",
-    "unlockLevel": 2,
-    "text": "消耗堆每有 1 张「抹茶芭菲」，乐奈能力值 +5。",
+    "signatureStar": 2,
+    "text": "保留。消耗全部「小石头」，每张使全队 +6（灯改为 +12）。",
+    "keywords": ["保留", "消耗后台"],
+    "retain": true,
     "playEffects": [
       {
-        "type": "add_member_temp_score_per_exhaust_id",
-        "cardDefId": "token_matcha_parfait",
-        "amountPerCard": 5,
-        "target": "member_id",
-        "memberDefId": "member_rana"
+        "type": "consume_all_backstage_by_id",
+        "cardDefId": "token_pebble",
+        "perCardMode": "team_and_owner_temp_score",
+        "amount": 6,
+        "ownerAmount": 12,
+        "memberDefId": "member_tomori"
       }
     ]
   },
   {
-    "id": "mygo_rana_interesting_woman",
-    "name": "有趣的女人",
-    "color": "blue",
-    "rarity": "uncommon",
-    "ownerMemberId": "member_rana",
-    "unlockLevel": 2,
-    "text": "抽 2 张牌；若其中有红牌，额外生成 1 张「抹茶芭菲」。",
-    "keywords": ["抽取", "生成"],
+    "id": "sig_tomori_3",
+    "name": "诗超绊",
+    "color": "red",
+    "rarity": "signature",
+    "ownerMemberId": "member_tomori",
+    "signatureStar": 3,
+    "defaultCraft": "holo",
+    "text": "保留。消耗全部「小石头」，每张使灯倍率 +0.4 且全队 +8。",
+    "keywords": ["保留", "消耗后台"],
+    "retain": true,
     "playEffects": [
       {
-        "type": "draw_and_if_color_generate",
-        "drawCount": 2,
-        "matchColor": "red",
-        "cardDefId": "token_matcha_parfait",
-        "generateCount": 1
+        "type": "consume_all_backstage_by_id",
+        "cardDefId": "token_pebble",
+        "perCardMode": "owner_linear_mult_and_team_score",
+        "step": 0.4,
+        "amount": 8,
+        "memberDefId": "member_tomori"
       }
     ]
   },
   {
-    "id": "mygo_rana_cat_ambush",
-    "name": "猫猫突袭",
+    "id": "sig_rana_1",
+    "name": "猫猫点单",
     "color": "red",
-    "rarity": "uncommon",
+    "rarity": "signature",
     "ownerMemberId": "member_rana",
-    "unlockLevel": 2,
-    "text": "随机弃 1 张其他手牌，免费打出牌库顶 1 张牌。",
-    "keywords": ["弃置", "免费打出", "前置需求"],
+    "signatureStar": 1,
+    "text": "随机弃 1 张其他手牌，生成 2 张「抹茶芭菲」。",
+    "keywords": ["弃置", "生成", "前置需求"],
     "costs": [
       { "type": "discard_random_other_hand", "count": 1 }
     ],
     "playEffects": [
-      { "type": "play_top_deck_free", "count": 1 }
+      { "type": "generate_card_to_hand", "cardDefId": "token_matcha_parfait", "count": 2 }
     ]
   },
   {
-    "id": "mygo_rana_parfait_buffet",
-    "name": "抹茶芭菲自助",
-    "color": "blue",
-    "rarity": "rare",
+    "id": "sig_rana_2",
+    "name": "猫猫点单+",
+    "color": "red",
+    "rarity": "signature",
     "ownerMemberId": "member_rana",
-    "unlockLevel": 3,
-    "text": "消耗。将手牌中所有其他牌转化为「抹茶芭菲」。",
-    "keywords": ["消耗", "转化"],
-    "exhaust": true,
+    "signatureStar": 2,
+    "text": "生成 2 张「抹茶芭菲」，抽 1 张牌。",
+    "keywords": ["生成", "抽取"],
     "playEffects": [
-      { "type": "transform_hand_to_card", "cardDefId": "token_matcha_parfait" }
+      { "type": "generate_card_to_hand", "cardDefId": "token_matcha_parfait", "count": 2 },
+      { "type": "draw_cards", "count": 1 }
     ]
   },
   {
-    "id": "mygo_rana_guitar_monster",
+    "id": "sig_rana_3",
     "name": "吉他怪物",
     "color": "red",
-    "rarity": "rare",
+    "rarity": "signature",
     "ownerMemberId": "member_rana",
-    "unlockLevel": 3,
-    "text": "保留。本场每消耗 2 张「抹茶芭菲」，免费打牌库顶 1 牌。",
-    "keywords": ["保留", "免费打出"],
+    "signatureStar": 3,
+    "defaultCraft": "holo",
+    "text": "保留。生 2 张芭菲；每消耗 2 张芭菲免费打牌库顶 1 牌（限 3 次）。",
+    "keywords": ["保留", "生成", "免费打出"],
     "retain": true,
     "playEffects": [
-      { "type": "play_top_deck_free_per_exhaust", "cardDefId": "token_matcha_parfait", "divisor": 2 }
+      { "type": "generate_card_to_hand", "cardDefId": "token_matcha_parfait", "count": 2 },
+      {
+        "type": "play_top_deck_free_per_exhaust",
+        "cardDefId": "token_matcha_parfait",
+        "divisor": 2,
+        "maxFreePlaysPerTurn": 3
+      }
     ]
   },
   {
@@ -1030,6 +907,15 @@
     "color": "black",
     "rarity": "token",
     "text": "无法打出；回合结束时若在手牌，下回合基本分 -12。",
+    "keywords": ["诅咒"],
+    "unplayable": true
+  },
+  {
+    "id": "curse_debt_flyer",
+    "name": "催债传单",
+    "color": "black",
+    "rarity": "token",
+    "text": "无法打出；回合结束时若在手牌，本回合基本分 -15。",
     "keywords": ["诅咒"],
     "unplayable": true
   },

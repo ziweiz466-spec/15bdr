@@ -298,17 +298,14 @@ function evaluateConditionHighlight(
   if (card.defId === 'yellow_deep_breath' && state.backstage.some((c) => c.color === 'purple')) {
     return { conditionActive: true, conditionBadge: '紫牌可解放 +1.2倍率' };
   }
-  if (card.defId === 'mygo_anon_vanity') {
+  if (card.defId === 'sig_anon_1') {
     const anon = state.members.find((m) => m.defId === 'member_anon' && !m.absent);
-    if (anon && isMemberInCenter(state, anon)) return { conditionActive: true, conditionBadge: '爱音C位 +0.8倍率' };
+    if (anon && isMemberInCenter(state, anon)) return { conditionActive: true, conditionBadge: '爱音C位 +0.6倍率' };
   }
-  if (card.defId === 'mygo_taki_offbeat' && nextPlayed >= 3) {
-    return { conditionActive: true, conditionBadge: '打牌≥3 +12' };
+  if (card.defId === 'sig_taki_3' && nextPlayed >= 6) {
+    return { conditionActive: true, conditionBadge: '打牌≥6 左侧×1.8' };
   }
-  if (card.defId === 'mygo_taki_leave_her_alone' && nextPlayed >= 6) {
-    return { conditionActive: true, conditionBadge: '打牌≥6 左侧×2' };
-  }
-  if (card.defId === 'mygo_soyo_cracked_smile' && state.turnCounters.backstageLeftCount > 0) {
+  if (card.defId === 'red_eject_energy' && state.turnCounters.backstageLeftCount > 0) {
     const total = (state.turnCounters.backstageLeftCount + 1) * 6;
     return { conditionActive: true, conditionBadge: `预计 +${total}` };
   }
@@ -316,7 +313,7 @@ function evaluateConditionHighlight(
     const pebbles = state.backstage.filter((c) => c.defId === PEBBLE_CARD_ID).length;
     if (pebbles > 0) return { conditionActive: true, conditionBadge: `可消耗 ${pebbles} 颗小石头` };
   }
-  if (card.defId === 'mygo_rana_lick_bowl' || card.defId === 'mygo_rana_guitar_monster') {
+  if (card.defId === 'sig_rana_3') {
     const exhausted = countCardsInExhaustById(state, PARFAIT_CARD_ID);
     if (exhausted > 0) return { conditionActive: true, conditionBadge: `已消耗 ${exhausted} 杯芭菲` };
   }

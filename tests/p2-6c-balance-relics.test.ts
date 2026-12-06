@@ -104,8 +104,8 @@ describe('P2-6c 遗物 4 池分流、新遗物钩子与乘算收敛验证', () =
       rng: new MultiStreamRng('EVENT-RELIC-BATTLE'),
     });
 
-    // 过载改装失真器：1/5 号位额外 +4，牌库塞入空白筹备
-    expect(getMemberCurrentScore(session.state.members[0]!)).toBe(4 + 2 + 4);
+    // 过载改装失真器：1/5 号位额外 +4，牌库塞入空白筹备（V5.0 爱音基础分 6）
+    expect(getMemberCurrentScore(session.state.members[0]!)).toBe(6 + 2 + 4);
     expect(getMemberCurrentScore(session.state.members[4]!)).toBe(12 + 2 + 4);
 
     // 抢麦独唱：未锁位 +14 并锁位；已锁位再打 +20；同时触发旧款效果器踏板首红 +0.2

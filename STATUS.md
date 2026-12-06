@@ -1,7 +1,7 @@
 # 项目进度与路线图 — STATUS
 
 > 更新时间：2026-12-07
-> 当前阶段：**D-4（V5.0 经济、角色卡包、MyGO 重制与 11 事件定案）已落盘 → 进入 Phase 3（V5.0 核心体系重构：`P3-1` ~ `P3-7`）**
+> 当前阶段：**Phase 3（V5.0 核心体系重构：`P3-1` 已完成 → 推进 `P3-2` ~ `P3-7`）**
 
 ## 当前冲刺（Current Sprint）
 
@@ -58,8 +58,8 @@
 - [x] **P2-6f**：**全站 U-0 亮底潮酷杂志视觉统一与工艺流光解耦** — 新增 `crafts-and-packs.css` 与 `u0-magazine-theme.css` 覆盖全部 8 个非战斗界面/HUD/弹窗，完成 4 卡工艺/2 角色工艺/3 档卡包/交互小游戏纯 CSS 视效，彻底移除触发/条件亮边的对角流光（交由 `craft-foil` 独占）改为霓虹脉冲扩圈 `.is-trigger-pop`，并通过浏览器验收修复亮底浅字与按钮折行问题，`npm run check` 全绿（112/112）。
 - [x] **P2-6g**：**战后单页多级战利品、MVP 统计与 MyGO 战斗台词气泡** — 在 `perform-members.ts` / `scoring.ts` 累计各成员演出贡献与单回合峰值并产出 `BattleMvpSummary`；取消局内战斗胜利转场弹窗直入双栏单页战利品（左：战绩 + MVP 头像高光卡；右：金币/排练点/遗物 + TCG 撕包逐卡分配）；新增 `mygo-bubbles.ts` 实现 5 成员单次暴涨 `≥+12` 或乘算弹漫画气泡（每回合队限 2 条/人限 1 条），补齐 `p2-6g-reward-mvp-bubbles.test.ts`；通过 `npm run check`（**116/116**，**126 文件均 ≤350 行**）、千局 AI 模拟回归（`balanced` **47.6%**、`greedy_elite` **48.4%**、`casual` **10.8%**，F1_easy 100%）与 1280×720 浏览器全流程零报错验收。
 - [x] **D-4（V5.0 策划定案落盘）**：**《V5.0 经济、角色卡包与流派体系》（派单 D-4 v3）** — 完成五档稀有度（`N/R/SR/SSR/UR`）+ `1★→2★→3★` 升星经济、角色卡包双保底与通用卡包再校准、五大流派矩阵、MyGO 5 人 `1 被动 + 1 进化招牌卡` 重制、8 张旧专属并入第一幕通用卡池（共 28 张）、6 名 N 卡路人及 11 个去模板化事件（含痛包 4×4 小游戏）定案落盘至 `GAME_SPEC.md` / `DECISION_LOG.md`（`D-027`~`D-029`），拆解为 `P3-1` ~ `P3-7` 七个独立微任务。
-- [ ] **P3-1（下一步）**：**V5.0 数据 Schema、MyGO 5 人重制、6 名 N 卡路人 & 通用卡池 28 张落盘** — 扩展 `types.ts`/`validate.ts`/`catalog.ts` 支持 `MemberRarity`、`1★–3★` 基础分/被动/绑定招牌卡映射与 N 卡工具牌；重写 `members.json`（6 N + MyGO 5 人）、更新 `cards.json`（保留 12 初始 + 28 通用 + 6 N 工具牌 + MyGO 15 档进化招牌卡 + 新诅咒【催债传单】）、对齐 2 件遗物为 `2★+` 并保持编译与单测通过。*推荐：主力强推理模型（High/Medium）*。
-- [ ] **P3-2**：**V5.0 战斗核心适配（1★–3★ 被动、进化招牌卡、N 卡被动与特殊战词缀）** — 在 `member-passives.ts`/`perform-members.ts`/`card-effects*.ts`/`battle*.ts`/`scoring.ts` 落地 MyGO 5 人三档被动与进化招牌卡、6 名 N 卡极简被动、【催债传单】留手扣分，以及 3 个特殊战斗事件词缀（手牌-2&首红+6 / 目标+20% / 限时 3 回合脱战不败）。*推荐：主力强推理模型（High）*。
+- [x] **P3-1**：**V5.0 数据 Schema、MyGO 5 人重制、6 名 N 卡路人 & 通用卡池 28 张落盘** — 拆分 `effect-types.ts` 扩展 `types.ts`/`validate.ts`/`catalog.ts` 支持 `MemberRarity`、`1★–3★` 基础分/被动/绑定招牌卡映射、`signature`/`npc_tool` 稀有度与 `ALL_MEMBERS`/`NPC_MEMBERS`/`MYGO_MEMBERS`；重写 `members.json`（MyGO 5 人 + 6 名 N 卡路人共 11 人）与 `cards.json`（63 张：4 初始定义/12 初始卡组 + 3 衍生 + 28 通用含 8 张原 MyGO 专属并入 + 6 N 工具牌 + 15 档 MyGO 进化招牌卡 + 2 状态 + 5 事件/诅咒/杂音含新诅咒【催债传单】）；对齐 `relics.json`（`relic_fan_basket` `2★/3★` & `2★+` 文案）与过渡期测试，`npm run check` 全绿（**113/113**，**127 文件均 ≤350 行**）。
+- [ ] **P3-2（下一步）**：**V5.0 战斗核心适配（1★–3★ 被动、进化招牌卡、N 卡被动与特殊战词缀）** — 在 `member-passives.ts`/`perform-members.ts`/`card-effects*.ts`/`battle*.ts`/`scoring.ts` 落地 MyGO 5 人三档被动与进化招牌卡、6 名 N 卡极简被动、【催债传单】留手扣分，以及 3 个特殊战斗事件词缀（手牌-2&首红+6 / 目标+20% / 限时 3 回合脱战不败）。*推荐：主力强推理模型（High）*。
 - [ ] **P3-3**：**角色卡包引擎、双保底、升星换人同步与 V5.0 经济重构（纯逻辑层）** — 新建 `char-pack.ts`（角色包 3 档与双保底、同名加星/满星折现、换人同步移除工具/招牌卡、3★ 招牌卡自动炫彩工艺）；升级 `card-pack.ts`（50/85 金、6/12/25 回收、5 包稀有大保底）、`run-state.ts`/`run-migration.ts`（v3 存档、开局新手包+4 N 卡、退场排练点）、`reward.ts`/`rehearsal.ts`/`shop.ts`（F1/精英/Boss/排练室/商店角色包闭环 + 商店涨价系数）。*推荐：主力强推理模型（High）*。
 - [ ] **P3-4**：**开局新手拆包、角色卡包 UI、新版排练室/商店/战利品与角色星级 HUD** — 新建 `char-pack-view.ts` / `char-pack.css`，升级 `depart-view.ts`、`reward-view.ts`、`rehearsal-view.ts`、`shop-view.ts`、`run-hud.ts`、`stage-members.ts`（移除顶栏排练点按钮、展示稀有度色标与 `1★–3★` 星点进度及 3★ 炫彩招牌卡）。*推荐：主力模型（Medium）*。
 - [ ] **P3-5**：**V5.0 第一幕 11 个事件引擎与《痛包 4×4 网格》纯逻辑层** — 更新 `events.json`、`event.ts`、`event-interactive.ts`（升级翻牌寻宝含角色包/工艺、保留 3 拍校准、接入 3 特殊战与 3 高风险事件惩罚），新建 `event-itabag.ts` 实现 4×4 网格旋转/摆放/废纸盒清理/爆包溢出挤出/拉链撤离结算逻辑与单测。*推荐：主力强推理模型（Medium/High）*。

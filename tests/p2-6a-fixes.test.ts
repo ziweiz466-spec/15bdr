@@ -59,13 +59,13 @@ describe('P2-6a 技术债清理与 P0 Bug 热修回归', () => {
     expect(run.state.members.map((m) => m.defId)).toEqual(reordered);
   });
 
-  it('过期文案底层数据源对齐：出发页总预算 15 块/基础分 43，沙盒预置卡组张数准确', () => {
+  it('过期文案底层数据源对齐：出发页总预算 15 块/基础分 46，沙盒预置卡组张数准确', () => {
     const storage = createMemoryStorage();
     const run = RunController.startNew(storage, { seed: 'P26A-COPY', devMode: false });
     const summary = buildDepartRosterSummary(run.state.members);
     expect(summary.totalCost).toBe(15);
     expect(summary.budgetLimit).toBe(15);
-    expect(summary.totalBaseScore).toBe(43);
+    expect(summary.totalBaseScore).toBe(46);
 
     expect(buildPresetDeck('starter_lv1').deck.length).toBe(22);
     expect(buildPresetDeck('showcase').deck.length).toBe(35);

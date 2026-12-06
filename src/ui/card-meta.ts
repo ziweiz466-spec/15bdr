@@ -33,6 +33,8 @@ export const CARD_RARITY_LABELS: Record<CardRarity, string> = {
   rare: '稀有',
   status: '状态',
   token: '衍生',
+  signature: '招牌',
+  npc_tool: '路人',
 };
 
 export function renderCardTagsHtml(card: CardDef, className = 'room-card-tags'): string {

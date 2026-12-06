@@ -1,0 +1,184 @@
+/**
+ * V5.0 卡牌与遗物数据驱动效果原语定义（从 types.ts 拆分，严守 350 行红线）
+ * 严禁在数据层写函数或 eval。
+ */
+
+/**
+ * V4/V5 9 色卡牌枚举：
+ * - 三原色：red（红）、blue（蓝）、yellow（黄）
+ * - 六扩展色：green（绿·正面后台状态）、purple（紫·负面后台状态）、black（黑·永久诅咒）、
+ *   gray（灰·杂音废牌）、white（白·无色中立）、prism（彩·全色）
+ */
+export type CardColor =
+  | 'red'
+  | 'blue'
+  | 'yellow'
+  | 'green'
+  | 'purple'
+  | 'black'
+  | 'gray'
+  | 'white'
+  | 'prism';
+
+export type CardRarity =
+  | 'starter'
+  | 'common'
+  | 'uncommon'
+  | 'rare'
+  | 'status'
+  | 'token'
+  | 'signature'
+  | 'npc_tool';
+
+export type MemberTargetMode =
+  | 'selected'
+  | 'all'
+  | 'leftmost'
+  | 'center'
+  | 'edge'
+  | 'flank_center'
+  | 'random'
+  | 'member_id'
+  | 'left_of_member';
+
+export type BackstageTriggerKind = 'pink_guitar' | 'tea_charge' | 'lifetime_treasure';
+
+/** 数据驱动的卡牌前置代价（无合法目标时禁止打出） */
+export type CardCostSpec =
+  | { type: 'discard_other_hand'; count: number }
+  | { type: 'discard_random_other_hand'; count: number }
+  | { type: 'liberate_backstage'; count: number }
+  | { type: 'liberate_backstage_color'; color: CardColor; count: number }
+  | { type: 'consume_backstage'; count: number }
+  | { type: 'retrieve_backstage_top'; count: number }
+  | { type: 'require_backstage_full' };
+
+/** 数据驱动的卡牌效果描述（严禁函数或 eval） */
+export type CardEffectSpec =
+  | { type: 'add_member_temp_score'; amount: number; target?: MemberTargetMode; memberDefId?: string }
+  | { type: 'add_member_perm_score'; amount: number; target?: MemberTargetMode; memberDefId?: string }
+  | { type: 'multiply_member_score'; factor: number; target?: MemberTargetMode; memberDefId?: string }
+  | { type: 'lock_member_position'; target?: MemberTargetMode; memberDefId?: string }
+  | { type: 'draw_cards'; count: number }
+  | { type: 'draw_until_hand_size'; targetSize: number }
+  | { type: 'put_self_backstage'; position: 'top' | 'bottom'; allowOverflow?: boolean }
+  | { type: 'put_hand_card_backstage'; position: 'top' | 'bottom'; allowOverflow?: boolean }
+  | { type: 'retrieve_backstage_top'; count: number }
+  | { type: 'retrieve_backstage_up_to'; maxCount: number }
+  | { type: 'add_status_backstage'; statusId: string; statusName: string; stacks: number; position?: 'top' | 'bottom'; allowOverflow?: boolean }
+  | { type: 'generate_card_to_hand'; cardDefId: string; count: number }
+  | { type: 'generate_token_backstage'; cardDefId: string; count: number; position?: 'top' | 'bottom'; allowOverflow?: boolean }
+  | {
+      type: 'consume_all_backstage_by_id';
+      cardDefId: string;
+      perCardMode:
+        | 'member_temp_score'
+        | 'member_multiply'
+        | 'member_linear_multiply'
+        | 'team_and_owner_temp_score'
+        | 'owner_linear_mult_and_team_score';
+      amount?: number;
+      ownerAmount?: number;
+      factor?: number;
+      step?: number;
+      target?: MemberTargetMode;
+      memberDefId?: string;
+    }
+  | {
+      type: 'add_member_temp_score_if_locked';
+      baseAmount: number;
+      lockedAmount: number;
+      target?: MemberTargetMode;
+      memberDefId?: string;
+    }
+  | { type: 'enable_dual_center' }
+  | { type: 'enable_double_card_count' }
+  | { type: 'add_turn_indep_mult'; amount: number }
+  | {
+      type: 'conditional_add_member_temp_score';
+      baseAmount: number;
+      boostedAmount: number;
+      minCardsPlayed: number;
+      target?: MemberTargetMode;
+      memberDefId?: string;
+    }
+  | {
+      type: 'conditional_multiply_member_score';
+      factor: number;
+      minCardsPlayed: number;
+      target?: MemberTargetMode;
+      memberDefId?: string;
+    }
+  | { type: 'add_member_temp_score_per_backstage_left'; amountPerLeave: number; target?: MemberTargetMode; memberDefId?: string }
+  | { type: 'liberate_all_backstage_draw'; drawPerCard: number }
+  | { type: 'grant_retain_hand'; drawAfterCount?: number }
+  | { type: 'add_member_temp_score_per_exhaust_id'; cardDefId: string; amountPerCard: number; target?: MemberTargetMode; memberDefId?: string }
+  | {
+      type: 'draw_and_if_color_generate';
+      drawCount: number;
+      matchColor: 'red' | 'blue' | 'yellow';
+      cardDefId: string;
+      generateCount: number;
+    }
+  | { type: 'play_top_deck_free'; count: number }
+  | { type: 'play_top_deck_free_per_exhaust'; cardDefId: string; divisor: number; maxFreePlaysPerTurn?: number }
+  | { type: 'transform_hand_to_card'; cardDefId: string }
+  | { type: 'perform_team_base_mult'; amount: number }
+  | { type: 'perform_team_indep_mult'; amount: number }
+  | { type: 'perform_flat_score'; amount: number }
+  | { type: 'perform_per_backstage_base_mult'; amount: number }
+  | { type: 'perform_encore_frenzy'; indepMult: number; soloBaseMultBonus: number }
+  | { type: 'perform_if_member_center_base_mult'; memberDefId: string; amount: number }
+  | { type: 'perform_per_cards_played_base_mult'; every: number; amount: number }
+  | { type: 'perform_per_backstage_card_base_mult'; cardDefId: string; amount: number }
+  | { type: 'perform_rule_dual_center' }
+  | { type: 'perform_rule_anon_tokyo' }
+  | { type: 'perform_rule_anon_tokyo_half' }
+  | { type: 'perform_rule_note'; note: string }
+  | { type: 'spotlight_center'; threshold: number; tempScore: number; multiplyFactor: number }
+  | { type: 'combo_red'; tempScore: number; multiplyFactor: number }
+  | { type: 'edge_or_score'; tempScore: number; multiplyFactor: number }
+  | { type: 'duo_harmony'; baseScore: number; blueComboBonus: number }
+  | { type: 'runaway_solo'; otherPenalty: number }
+  | { type: 'bury_hand_card'; drawCount: number; allowOverflow?: boolean }
+  | { type: 'improv_arrange'; drawCount: number; discardCount: number }
+  | { type: 'full_flood' };
+
+/** 数据驱动的遗物钩子效果（严禁函数或 eval） */
+export type RelicEffectSpec =
+  | { type: 'battle_start_draw'; count: number }
+  | { type: 'battle_start_status'; statusId: string; statusName: string; stacks: number; position?: 'top' | 'bottom' }
+  | { type: 'battle_start_token_backstage'; cardId: string; position?: 'top' | 'bottom' }
+  | { type: 'battle_start_edge_perm_score'; amount: number }
+  | { type: 'battle_start_shuffle_card'; cardId: string; count: number }
+  | { type: 'on_first_discard_cost_draw'; count: number }
+  | { type: 'on_first_yellow_played_status'; statusId: string; statusName: string; stacks: number; position?: 'top' | 'bottom' }
+  | { type: 'on_first_color_played_base_mult'; color: 'red' | 'blue' | 'yellow'; amount: number }
+  | { type: 'on_first_same_color_streak'; streak: number; drawCount: number; indepMult: number }
+  | { type: 'on_swap_members_buff'; amount: number; maxPerTurn: number }
+  | { type: 'turn_draw_bonus'; count: number }
+  | { type: 'hand_limit_bonus'; amount: number }
+  | { type: 'turn_end_extra_retain_and_buff'; retainCount: number; bonusScore: number }
+  | { type: 'double_first_backstage_perform_yellow' }
+  | { type: 'remaining_turn_bonus_gold'; amountPerTurn: number }
+  | { type: 'post_perform_clear_status'; statusId: string; stacks: number }
+  | { type: 'on_liberate_status_bonus'; drawCount: number; teamBaseMult: number }
+  | { type: 'backstage_capacity_bonus'; amount: number }
+  | { type: 'backstage_allow_overflow' }
+  | { type: 'override_first_member_mult'; fromFactor?: number; toFactor: number }
+  | { type: 'bonus_first_member_mult'; addFactor: number }
+  | { type: 'turn_start_member_temp'; amount: number; target: 'all' | 'center' }
+  | { type: 'turn_start_member_multiply'; factor: number; target: 'all' | 'center' }
+  | { type: 'on_card_played_threshold'; every: number; reward: 'member_temp_all'; amount: number }
+  | { type: 'on_backstage_enter_bonus'; target: 'center' | 'all'; amount: number; oncePerTurn?: boolean }
+  | { type: 'on_backstage_leave_bonus'; reward: 'team_base_mult'; amount: number; oncePerTurn?: boolean }
+  | { type: 'perform_bonus_base_mult'; amount: number; condition: 'always' | 'backstage_nonempty' | 'no_nervous_penalty' }
+  | { type: 'perform_bonus_indep_mult'; amount: number; condition: 'backstage_full_or_center_cap'; centerThreshold?: number }
+  | { type: 'perform_per_crafted_card_score'; amount: number }
+  | { type: 'perform_per_run_counter_score'; counterKey: string; amountPerStack: number }
+  | { type: 'turn1_indep_mult_if_lv2_member'; mult: number }
+  | { type: 'post_battle_bonus_gold'; amount: number }
+  | { type: 'pack_extra_card'; count: number }
+  | { type: 'pack_recycle_bonus_gold'; amount: number }
+  | { type: 'pack_craft_rate_bonus'; bonus: number }
+  | { type: 'on_member_lv2_plus_team_perm_bonus'; amount: number };

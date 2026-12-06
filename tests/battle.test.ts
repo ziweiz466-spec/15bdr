@@ -14,13 +14,35 @@ import type { CardInstance } from '../src/game/battle-types';
 import { relocateAndLockMember } from '../src/game/member-passives';
 import { getMemberCurrentScore, multiplyMemberScore } from '../src/game/scoring';
 
+function makeMember(id: string, name: string, cost: number, starterCardId: string): MemberDef {
+  return {
+    id,
+    name,
+    bandId: 'mygo',
+    rarity: 'SR',
+    cost,
+    baseScore: 10,
+    starScores: [10, 12, 15],
+    passiveTitle: '测试被动',
+    starPassives: [
+      { title: '测试被动', desc: '1★' },
+      { title: '测试被动', desc: '2★' },
+      { title: '测试被动', desc: '3★' },
+    ],
+    signatureCardIds: [starterCardId, `${starterCardId}_2`, `${starterCardId}_3`],
+    starterCardId,
+    lv1Desc: '',
+    lv3Desc: '',
+  };
+}
+
 function makeMembers(): MemberDef[] {
   return [
-    { id: 'm1', name: '高松灯', bandId: 'mygo', cost: 3, baseScore: 10, starterCardId: 'c_m1', lv1Desc: '', lv3Desc: '' },
-    { id: 'm2', name: '千早爱音', bandId: 'mygo', cost: 2, baseScore: 10, starterCardId: 'c_m2', lv1Desc: '', lv3Desc: '' },
-    { id: 'm3', name: '要乐奈', bandId: 'mygo', cost: 3, baseScore: 10, starterCardId: 'c_m3', lv1Desc: '', lv3Desc: '' },
-    { id: 'm4', name: '长崎素世', bandId: 'mygo', cost: 3, baseScore: 10, starterCardId: 'c_m4', lv1Desc: '', lv3Desc: '' },
-    { id: 'm5', name: '椎名立希', bandId: 'mygo', cost: 4, baseScore: 10, starterCardId: 'c_m5', lv1Desc: '', lv3Desc: '' },
+    makeMember('m1', '高松灯', 3, 'c_m1'),
+    makeMember('m2', '千早爱音', 2, 'c_m2'),
+    makeMember('m3', '要乐奈', 3, 'c_m3'),
+    makeMember('m4', '长崎素世', 3, 'c_m4'),
+    makeMember('m5', '椎名立希', 4, 'c_m5'),
   ];
 }
 

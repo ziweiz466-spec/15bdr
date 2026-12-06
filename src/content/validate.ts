@@ -1,8 +1,8 @@
 /**
- * 内容 JSON Schema 校验器
- * 确保所有数据表字段合法、ID 唯一、且无超长小作文。
+ * 内容 JSON Schema 校验器（V5.0 扩展）
+ * 确保所有数据表字段合法、ID 唯一、成员星级与招牌卡/工具牌映射完备。
  */
-import type { CardColor, CardDef, EnemyDef, EventDef, MemberDef, RelicDef } from './types';
+import type { CardColor, CardDef, EnemyDef, EventDef, MemberDef, MemberRarity, RelicDef } from './types';
 
 const VALID_COLORS = new Set<CardColor>([
   'red',
@@ -16,7 +16,17 @@ const VALID_COLORS = new Set<CardColor>([
   'prism',
 ]);
 
-const VALID_CARD_RARITIES = new Set(['starter', 'common', 'uncommon', 'rare', 'status', 'token']);
+const VALID_CARD_RARITIES = new Set([
+  'starter',
+  'common',
+  'uncommon',
+  'rare',
+  'status',
+  'token',
+  'signature',
+  'npc_tool',
+]);
+const VALID_MEMBER_RARITIES = new Set<MemberRarity>(['N', 'R', 'SR', 'SSR', 'UR']);
 const VALID_RELIC_RARITIES = new Set(['common', 'uncommon', 'rare', 'boss']);
 const VALID_RELIC_POOLS = new Set(['common', 'elite', 'boss', 'event']);
 const VALID_TRAITS = new Set([
@@ -54,14 +64,24 @@ export function validateCards(cards: readonly CardDef[]): string[] {
     if (!card.text.trim()) {
       errors.push(`Card ${card.id} has empty text`);
     }
-    // 后台演出与后台支援互斥，且后台演出必须包含演奏效果
     if (card.backstagePerform && card.backstageSupport) {
       errors.push(`Card ${card.id} cannot be both backstagePerform and backstageSupport`);
     }
     if (card.backstagePerform && (!card.performEffects || card.performEffects.length === 0)) {
       errors.push(`Card ${card.id} has backstagePerform=true without performEffects`);
     }
-    if (card.ownerMemberId && card.unlockLevel !== 2 && card.unlockLevel !== 3) {
+    if (card.rarity === 'signature') {
+      if (!card.ownerMemberId) {
+        errors.push(`Signature card ${card.id} must specify ownerMemberId`);
+      }
+      if (card.signatureStar !== 1 && card.signatureStar !== 2 && card.signatureStar !== 3) {
+        errors.push(`Signature card ${card.id} must specify signatureStar 1, 2, or 3`);
+      }
+    } else if (card.rarity === 'npc_tool') {
+      if (!card.ownerMemberId) {
+        errors.push(`NPC tool card ${card.id} must specify ownerMemberId`);
+      }
+    } else if (card.ownerMemberId && card.unlockLevel !== 2 && card.unlockLevel !== 3) {
       errors.push(`Exclusive card ${card.id} must specify unlockLevel 2 or 3`);
     }
   }
@@ -81,11 +101,48 @@ export function validateMembers(members: readonly MemberDef[]): string[] {
     }
     seen.add(m.id);
 
+    if (!VALID_MEMBER_RARITIES.has(m.rarity)) {
+      errors.push(`Member ${m.id} has invalid rarity: ${String(m.rarity)}`);
+    }
     if (m.cost < 1 || m.cost > 5) {
       errors.push(`Member ${m.id} cost must be 1..5, got ${m.cost}`);
     }
     if (m.baseScore < 0) {
       errors.push(`Member ${m.id} baseScore must be >= 0`);
+    }
+    if (!Array.isArray(m.starScores) || m.starScores.length !== 3 || m.starScores.some((s) => s < 0)) {
+      errors.push(`Member ${m.id} must have 3 non-negative starScores`);
+    } else {
+      if (m.starScores[0] !== m.baseScore) {
+        errors.push(`Member ${m.id} baseScore (${m.baseScore}) must match 1★ starScore (${m.starScores[0]})`);
+      }
+      if (m.rarity === 'N') {
+        if (m.starScores[0] !== m.starScores[1] || m.starScores[1] !== m.starScores[2]) {
+          errors.push(`N-rank member ${m.id} cannot scale starScores across stars`);
+        }
+      } else if (m.starScores[1] <= m.starScores[0] || m.starScores[2] <= m.starScores[1]) {
+        errors.push(`Member ${m.id} starScores must strictly increase across 1★→2★→3★`);
+      }
+    }
+    if (!Array.isArray(m.starPassives) || m.starPassives.length !== 3) {
+      errors.push(`Member ${m.id} must define 3 starPassives entries`);
+    } else if (m.starPassives.some((p) => !p.title.trim() || !p.desc.trim())) {
+      errors.push(`Member ${m.id} has empty title or desc in starPassives`);
+    }
+    if (m.rarity === 'N') {
+      if (!m.toolCardId?.trim()) {
+        errors.push(`N-rank member ${m.id} must specify toolCardId`);
+      }
+      if (m.signatureCardIds) {
+        errors.push(`N-rank member ${m.id} must not define signatureCardIds`);
+      }
+    } else {
+      if (!Array.isArray(m.signatureCardIds) || m.signatureCardIds.length !== 3) {
+        errors.push(`Non-N member ${m.id} must specify 3 signatureCardIds [1★, 2★, 3★]`);
+      }
+      if (m.toolCardId) {
+        errors.push(`Non-N member ${m.id} must not define toolCardId`);
+      }
     }
   }
 
@@ -159,13 +216,44 @@ export function validateStarterDeck(deckIds: readonly string[], cards: readonly 
   return errors;
 }
 
-/** 校验成员初始卡 ID 都存在于 cards 中 */
+/** 校验成员绑定招牌卡 / N 卡工具牌与初始卡引用完备 */
 export function validateMemberStarters(members: readonly MemberDef[], cards: readonly CardDef[]): string[] {
   const errors: string[] = [];
-  const cardIdSet = new Set(cards.map((c) => c.id));
+  const cardMap = new Map(cards.map((c) => [c.id, c]));
   for (const m of members) {
-    if (!cardIdSet.has(m.starterCardId)) {
+    if (!cardMap.has(m.starterCardId)) {
       errors.push(`Member ${m.id} references missing starter card: ${m.starterCardId}`);
+    }
+    if (m.rarity === 'N') {
+      const tool = m.toolCardId ? cardMap.get(m.toolCardId) : undefined;
+      if (!tool) {
+        errors.push(`N-rank member ${m.id} references missing tool card: ${String(m.toolCardId)}`);
+      } else {
+        if (tool.rarity !== 'npc_tool' || tool.ownerMemberId !== m.id) {
+          errors.push(`N-rank member ${m.id} tool card ${tool.id} must be rarity='npc_tool' owned by ${m.id}`);
+        }
+        if (m.starterCardId !== tool.id) {
+          errors.push(`N-rank member ${m.id} starterCardId must match toolCardId`);
+        }
+      }
+    } else if (m.signatureCardIds) {
+      if (m.starterCardId !== m.signatureCardIds[0]) {
+        errors.push(`Member ${m.id} starterCardId must match 1★ signature card`);
+      }
+      m.signatureCardIds.forEach((cid, idx) => {
+        const expectedStar = (idx + 1) as 1 | 2 | 3;
+        const card = cardMap.get(cid);
+        if (!card) {
+          errors.push(`Member ${m.id} references missing ${expectedStar}★ signature card: ${cid}`);
+          return;
+        }
+        if (card.rarity !== 'signature' || card.ownerMemberId !== m.id || card.signatureStar !== expectedStar) {
+          errors.push(`Member ${m.id} ${expectedStar}★ card ${cid} has mismatched rarity/owner/signatureStar`);
+        }
+        if (expectedStar === 3 && !card.defaultCraft) {
+          errors.push(`Member ${m.id} 3★ signature card ${cid} must declare defaultCraft`);
+        }
+      });
     }
   }
   return errors;

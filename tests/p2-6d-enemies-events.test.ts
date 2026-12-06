@@ -106,8 +106,8 @@ describe('P2-6d 第一幕 8 敌特质与 11 个交互/连续事件生态验证',
     expect(boss2.state.turn).toBe(2);
     expect(boss2.state.turnCursePenalty).toBe(12);
     expect(boss2.state.backstage.some((c) => c.defId === NERVOUS_STATUS_ID)).toBe(true);
-    const t2Perf = boss2.perform(); // 偶数回合 2 号位(10→5) + 4 号位(9→4)：总成员分 4+5+8+4+12=33
-    expect(t2Perf.sumMemberSegments).toBe(33);
+    const t2Perf = boss2.perform(); // 偶数回合 2 号位(11→5) + 4 号位(9→4)：总成员分 6+5+8+4+12=35
+    expect(t2Perf.sumMemberSegments).toBe(35);
     expect(t2Perf.enemyPenalty).toBeGreaterThanOrEqual(12 + 6);
   });
 
@@ -170,7 +170,7 @@ describe('P2-6d 第一幕 8 敌特质与 11 个交互/连续事件生态验证',
     const ringPayload = ensureEventRoom(run, [ringDef])!;
     expect(ringPayload.dynamicChoices?.some((c) => c.id === 'ring_tomori')).toBe(true);
     expect(chooseEventOption(run, 'ring_tomori', [ringDef]).ok).toBe(true);
-    expect(run.state.deck.some((c) => c.defId === 'mygo_tomori_find_pebble' && c.craft === 'foil')).toBe(true);
+    expect(run.state.deck.some((c) => c.defId === 'blue_lyrics_sticky' && c.craft === 'foil')).toBe(true);
     expect(leaveEventRoom(run).ok).toBe(true);
   });
 });

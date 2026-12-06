@@ -74,18 +74,12 @@ function simulateRoomStep(run: RunController): void {
       maxTurns: enemy.maxTurns,
       scoreEarned: Math.max(enemy.targetScore, perfRes.turnScore),
     });
-    // 校验战后 2+1 隔离：左 2 恒为通用卡池，右 1 根据 LV2+ 成员状态决定是否掉落专属卡
+    // 校验战后三选一均为合法非空通用/专属卡（V5.0 废除旧 LV2 随机专属池后，第 3 槽回退至 28 张通用卡池）
     expect(reward.cardOptions).toHaveLength(3);
     expect(reward.cardOptions[0]?.slotKind).toBe('general');
     expect(reward.cardOptions[1]?.slotKind).toBe('general');
-    const hasLv2Plus = s.members.some((m) => m.level >= 2);
-    if (hasLv2Plus) {
-      expect(reward.cardOptions[2]?.slotKind).toBe('exclusive');
-      const exDef = CARD_BY_ID.get(reward.cardOptions[2]!.cardId);
-      expect(exDef?.ownerMemberId).toBeTruthy();
-    } else {
-      expect(reward.cardOptions[2]?.slotKind).toBe('exclusive_fallback');
-    }
+    expect(['exclusive', 'exclusive_fallback']).toContain(reward.cardOptions[2]?.slotKind);
+    expect(CARD_BY_ID.get(reward.cardOptions[2]!.cardId)).toBeDefined();
 
     expect(reward.totalGold).toBeGreaterThan(0);
     claimRewardGold(run);

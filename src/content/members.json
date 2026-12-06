@@ -3,60 +3,276 @@
     "id": "member_anon",
     "name": "千早爱音",
     "bandId": "mygo",
+    "rarity": "R",
     "cost": 1,
-    "baseScore": 4,
-    "starterCardId": "mygo_anon_vanity",
+    "baseScore": 6,
+    "starScores": [6, 8, 11],
+    "passiveTitle": "我要当 C 位",
+    "starPassives": [
+      {
+        "title": "我要当 C 位",
+        "desc": "演奏时在 3 号位，复制相邻较高者能力值（不低于自身）。"
+      },
+      {
+        "title": "我要当 C 位",
+        "desc": "演奏时在 3 号位，改为获得相邻较高者能力值的 120%。"
+      },
+      {
+        "title": "圣爱音",
+        "desc": "演奏时在 3 号位，能力值变为左右相邻两人能力值之和。"
+      }
+    ],
+    "signatureCardIds": ["sig_anon_1", "sig_anon_2", "sig_anon_3"],
+    "starterCardId": "sig_anon_1",
     "lv1Title": "我要当 C 位",
-    "lv1Desc": "演奏时爱音在 3 号位，复制相邻较高的能力值。",
+    "lv1Desc": "演奏时在 3 号位，复制相邻较高者能力值（不低于自身）。",
     "lv3Title": "圣爱音",
-    "lv3Desc": "演奏时爱音在 3 号位，能力值变为左右相邻两人能力值之和。"
+    "lv3Desc": "演奏时在 3 号位，能力值变为左右相邻两人能力值之和。"
   },
   {
     "id": "member_tomori",
     "name": "高松灯",
     "bandId": "mygo",
+    "rarity": "SSR",
     "cost": 4,
-    "baseScore": 10,
-    "starterCardId": "mygo_tomori_torn_lyrics",
+    "baseScore": 11,
+    "starScores": [11, 14, 18],
+    "passiveTitle": "收集小石头",
+    "starPassives": [
+      {
+        "title": "收集小石头",
+        "desc": "回合末手牌每有 1 张「保留」牌，生成 1 张「小石头」入后台（限 3 张）。"
+      },
+      {
+        "title": "收集小石头",
+        "desc": "回合末每张「保留」牌生成 1 张「小石头」；石头离场时全队永久能力值 +1。"
+      },
+      {
+        "title": "一辈子的呐喊",
+        "desc": "回合末每张「保留」牌生成 2 张「小石头」；石头离场时全队永久能力值 +3。"
+      }
+    ],
+    "signatureCardIds": ["sig_tomori_1", "sig_tomori_2", "sig_tomori_3"],
+    "starterCardId": "sig_tomori_1",
     "lv1Title": "收集小石头",
-    "lv1Desc": "回合结束时，手牌每有 1 张「保留」牌，生成 1 张「小石头」投入后台。",
+    "lv1Desc": "回合末手牌每有 1 张「保留」牌，生成 1 张「小石头」入后台（限 3 张）。",
     "lv3Title": "一辈子的呐喊",
-    "lv3Desc": "回合结束时，每张「保留」牌生成 2 张「小石头」投入后台；「小石头」离场时全队永久能力值 +3。"
+    "lv3Desc": "回合末每张「保留」牌生成 2 张「小石头」；石头离场时全队永久能力值 +3。"
   },
   {
     "id": "member_soyo",
     "name": "长崎素世",
     "bandId": "mygo",
+    "rarity": "SR",
     "cost": 3,
     "baseScore": 8,
-    "starterCardId": "mygo_soyo_tea_invite",
+    "starScores": [8, 10, 13],
+    "passiveTitle": "微笑面具",
+    "starPassives": [
+      {
+        "title": "微笑面具",
+        "desc": "演奏时，本回合后台每离开 1 张牌，全队基础倍率 +0.25。"
+      },
+      {
+        "title": "微笑面具",
+        "desc": "演奏时，本回合后台每离开 1 张牌，全队倍率 +0.35，随机 1 名角色 +2。"
+      },
+      {
+        "title": "为什么要演奏春日影",
+        "desc": "演奏时，本回合后台每离开 1 张牌，全队独立倍率 ×1.2。"
+      }
+    ],
+    "signatureCardIds": ["sig_soyo_1", "sig_soyo_2", "sig_soyo_3"],
+    "starterCardId": "sig_soyo_1",
     "lv1Title": "微笑面具",
-    "lv1Desc": "演奏时，本回合后台每离开 1 张牌，全队基础倍率 +0.3。",
+    "lv1Desc": "演奏时，本回合后台每离开 1 张牌，全队基础倍率 +0.25。",
     "lv3Title": "为什么要演奏春日影",
-    "lv3Desc": "演奏时，本回合后台每离开 1 张牌，全队独立倍率 ×1.3。"
+    "lv3Desc": "演奏时，本回合后台每离开 1 张牌，全队独立倍率 ×1.2。"
   },
   {
     "id": "member_taki",
     "name": "椎名立希",
     "bandId": "mygo",
+    "rarity": "SR",
     "cost": 3,
     "baseScore": 9,
-    "starterCardId": "mygo_taki_huh",
+    "starScores": [9, 11, 14],
+    "passiveTitle": "压力节奏",
+    "starPassives": [
+      {
+        "title": "压力节奏",
+        "desc": "每回合每打出第 3 张牌，抽 1 张牌。"
+      },
+      {
+        "title": "压力节奏",
+        "desc": "每回合每打出第 3 张牌，抽 1 张牌，且立希能力值 +3。"
+      },
+      {
+        "title": "曲子是我写的",
+        "desc": "每打 3 牌抽 1；打牌 ≥6 张时，演奏阶段立希左侧角色额外结算 1 次。"
+      }
+    ],
+    "signatureCardIds": ["sig_taki_1", "sig_taki_2", "sig_taki_3"],
+    "starterCardId": "sig_taki_1",
     "lv1Title": "压力节奏",
     "lv1Desc": "每回合每打出第 3 张牌，抽 1 张牌。",
     "lv3Title": "曲子是我写的",
-    "lv3Desc": "每打出 3 张牌抽 1 张；打牌 ≥6 张，演奏时左侧角色额外结算 1 次。"
+    "lv3Desc": "每打 3 牌抽 1；打牌 ≥6 张时，演奏阶段立希左侧角色额外结算 1 次。"
   },
   {
     "id": "member_rana",
     "name": "要乐奈",
     "bandId": "mygo",
+    "rarity": "SSR",
     "cost": 4,
     "baseScore": 12,
-    "starterCardId": "mygo_rana_order",
+    "starScores": [12, 15, 19],
+    "passiveTitle": "路过的野猫",
+    "starPassives": [
+      {
+        "title": "路过的野猫",
+        "desc": "回合初随机占 1 格锁位，生成 1 张「抹茶芭菲」（+7，消耗）。"
+      },
+      {
+        "title": "路过的野猫",
+        "desc": "回合初随机锁位生 1 张芭菲；打出芭菲时全队倍率额外 +0.1。"
+      },
+      {
+        "title": "野猫狂想",
+        "desc": "回合初随机锁位生 2 张芭菲；打出时 50% 再生成 1 张（每回合至多 2 次）。"
+      }
+    ],
+    "signatureCardIds": ["sig_rana_1", "sig_rana_2", "sig_rana_3"],
+    "starterCardId": "sig_rana_1",
     "lv1Title": "路过的野猫",
-    "lv1Desc": "回合开始时乐奈随机占 1 格并锁位，生成 1 张「抹茶芭菲」。",
+    "lv1Desc": "回合初随机占 1 格锁位，生成 1 张「抹茶芭菲」（+7，消耗）。",
     "lv3Title": "野猫狂想",
-    "lv3Desc": "回合开始时随机锁位并生成 2 张「抹茶芭菲」；打出它 50% 概率再生成 1 张（每回合限 2 次）。"
+    "lv3Desc": "回合初随机锁位生 2 张芭菲；打出时 50% 再生成 1 张（每回合至多 2 次）。"
+  },
+  {
+    "id": "npc_no_pick_bass",
+    "name": "忘带拨片的贝斯路人",
+    "bandId": "npc",
+    "rarity": "N",
+    "cost": 1,
+    "baseScore": 6,
+    "starScores": [6, 6, 6],
+    "passiveTitle": "手指搓弦",
+    "starPassives": [
+      { "title": "手指搓弦", "desc": "第 1 回合开始时，自身能力值 +2。" },
+      { "title": "手指搓弦", "desc": "第 1 回合开始时，自身能力值 +2。" },
+      { "title": "手指搓弦", "desc": "第 1 回合开始时，自身能力值 +2。" }
+    ],
+    "toolCardId": "npc_tool_borrow_pick",
+    "starterCardId": "npc_tool_borrow_pick",
+    "lv1Title": "手指搓弦",
+    "lv1Desc": "第 1 回合开始时，自身能力值 +2。",
+    "lv3Title": "手指搓弦",
+    "lv3Desc": "第 1 回合开始时，自身能力值 +2。"
+  },
+  {
+    "id": "npc_c_chord_newbie",
+    "name": "只会 C 和弦的社团萌新",
+    "bandId": "npc",
+    "rarity": "N",
+    "cost": 1,
+    "baseScore": 5,
+    "starScores": [5, 5, 5],
+    "passiveTitle": "只会这一招",
+    "starPassives": [
+      { "title": "只会这一招", "desc": "在 1 或 5 号位时，自身能力值 +2。" },
+      { "title": "只会这一招", "desc": "在 1 或 5 号位时，自身能力值 +2。" },
+      { "title": "只会这一招", "desc": "在 1 或 5 号位时，自身能力值 +2。" }
+    ],
+    "toolCardId": "npc_tool_strum_c",
+    "starterCardId": "npc_tool_strum_c",
+    "lv1Title": "只会这一招",
+    "lv1Desc": "在 1 或 5 号位时，自身能力值 +2。",
+    "lv3Title": "只会这一招",
+    "lv3Desc": "在 1 或 5 号位时，自身能力值 +2。"
+  },
+  {
+    "id": "npc_parttime_lighting",
+    "name": "LiveHouse 兼职灯光小哥",
+    "bandId": "npc",
+    "rarity": "N",
+    "cost": 1,
+    "baseScore": 6,
+    "starScores": [6, 6, 6],
+    "passiveTitle": "凑合打光",
+    "starPassives": [
+      { "title": "凑合打光", "desc": "每场战斗首次打出黄牌时，演奏倍率额外 +0.1。" },
+      { "title": "凑合打光", "desc": "每场战斗首次打出黄牌时，演奏倍率额外 +0.1。" },
+      { "title": "凑合打光", "desc": "每场战斗首次打出黄牌时，演奏倍率额外 +0.1。" }
+    ],
+    "toolCardId": "npc_tool_flip_switch",
+    "starterCardId": "npc_tool_flip_switch",
+    "lv1Title": "凑合打光",
+    "lv1Desc": "每场战斗首次打出黄牌时，演奏倍率额外 +0.1。",
+    "lv3Title": "凑合打光",
+    "lv3Desc": "每场战斗首次打出黄牌时，演奏倍率额外 +0.1。"
+  },
+  {
+    "id": "npc_thermos_drummer",
+    "name": "自带保温杯的养生鼓手",
+    "bandId": "npc",
+    "rarity": "N",
+    "cost": 1,
+    "baseScore": 7,
+    "starScores": [7, 7, 7],
+    "passiveTitle": "枸杞节奏",
+    "starPassives": [
+      { "title": "枸杞节奏", "desc": "第 3 回合起，自身能力值 +2。" },
+      { "title": "枸杞节奏", "desc": "第 3 回合起，自身能力值 +2。" },
+      { "title": "枸杞节奏", "desc": "第 3 回合起，自身能力值 +2。" }
+    ],
+    "toolCardId": "npc_tool_steady_beat",
+    "starterCardId": "npc_tool_steady_beat",
+    "lv1Title": "枸杞节奏",
+    "lv1Desc": "第 3 回合起，自身能力值 +2。",
+    "lv3Title": "枸杞节奏",
+    "lv3Desc": "第 3 回合起，自身能力值 +2。"
+  },
+  {
+    "id": "npc_gear_photographer",
+    "name": "狂拍连拍的器材党摄影",
+    "bandId": "npc",
+    "rarity": "N",
+    "cost": 1,
+    "baseScore": 5,
+    "starScores": [5, 5, 5],
+    "passiveTitle": "抓拍连按",
+    "starPassives": [
+      { "title": "抓拍连按", "desc": "每回合首次有牌进入后台时，本回合基本分 +3。" },
+      { "title": "抓拍连按", "desc": "每回合首次有牌进入后台时，本回合基本分 +3。" },
+      { "title": "抓拍连按", "desc": "每回合首次有牌进入后台时，本回合基本分 +3。" }
+    ],
+    "toolCardId": "npc_tool_freeze_shot",
+    "starterCardId": "npc_tool_freeze_shot",
+    "lv1Title": "抓拍连按",
+    "lv1Desc": "每回合首次有牌进入后台时，本回合基本分 +3。",
+    "lv3Title": "抓拍连按",
+    "lv3Desc": "每回合首次有牌进入后台时，本回合基本分 +3。"
+  },
+  {
+    "id": "npc_ac_roadie",
+    "name": "后台蹭空调的器材搬运工",
+    "bandId": "npc",
+    "rarity": "N",
+    "cost": 1,
+    "baseScore": 6,
+    "starScores": [6, 6, 6],
+    "passiveTitle": "顺手搬箱",
+    "starPassives": [
+      { "title": "顺手搬箱", "desc": "战斗开始时生成 1 张「空白筹备」投入后台。" },
+      { "title": "顺手搬箱", "desc": "战斗开始时生成 1 张「空白筹备」投入后台。" },
+      { "title": "顺手搬箱", "desc": "战斗开始时生成 1 张「空白筹备」投入后台。" }
+    ],
+    "toolCardId": "npc_tool_prop_box",
+    "starterCardId": "npc_tool_prop_box",
+    "lv1Title": "顺手搬箱",
+    "lv1Desc": "战斗开始时生成 1 张「空白筹备」投入后台。",
+    "lv3Title": "顺手搬箱",
+    "lv3Desc": "战斗开始时生成 1 张「空白筹备」投入后台。"
   }
 ]
