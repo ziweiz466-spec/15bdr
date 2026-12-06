@@ -21,7 +21,7 @@ function printReport(r: Act1SimBatchReport): void {
     `总通关率: ${pct(r.winRate)} (${r.wins}/${r.totalRuns}) | 平均抵达: F${r.avgFloorReached.toFixed(2)}`,
   );
   console.log(
-    `通关画像: 卡组 ${r.avgDeckSizeOnWin.toFixed(1)} 张 | 累计金币 ${r.avgGoldEarnedOnWin.toFixed(0)} | 遗物 ${r.avgRelicsOnWin.toFixed(1)} 件 | 队伍总 LV ${r.avgTotalLvOnWin.toFixed(1)} | 总回合 ${r.avgTurnsOnWin.toFixed(1)}`,
+    `通关画像: 卡组 ${r.avgDeckSizeOnWin.toFixed(1)} 张 | 累计金币 ${r.avgGoldEarnedOnWin.toFixed(0)} | 遗物 ${r.avgRelicsOnWin.toFixed(1)} 件 | 核心总星 ${r.avgTotalLvOnWin.toFixed(1)}★ | 总回合 ${r.avgTurnsOnWin.toFixed(1)}`,
   );
 
   console.log('--- 分节点战斗曲线 ---');
@@ -71,7 +71,7 @@ const profiles: { profile: SimPlayerProfile; count: number }[] = [
   { profile: 'greedy_elite', count: totalRuns - Math.round(totalRuns * 0.25) - Math.round(totalRuns * 0.5) },
 ];
 
-console.log(`🎵 开始运行 V4.5 第一幕 AI 批量模拟（合计 ${totalRuns} 局）...`);
+console.log(`🎵 开始运行 V5.0 第一幕 AI 批量模拟（合计 ${totalRuns} 局）...`);
 for (const cfg of profiles) {
   const report = runAct1SimulationBatch({ count: cfg.count, profile: cfg.profile });
   printReport(report);

@@ -155,7 +155,7 @@ describe('P2-4 详细战绩历程日志与第一幕千局模拟校验', () => {
     expect(getAct1TargetScore('battle_easy', 2)).toBeLessThan(getAct1TargetScore('battle_easy', 3)!);
     expect(getAct1TargetScore('battle_hard', 5)).toBeLessThan(getAct1TargetScore('battle_hard', 7)!);
     expect(getAct1TargetScore('elite', 4)).toBeLessThan(getAct1TargetScore('elite', 7)!);
-    expect(getAct1TargetScore('boss', 10)).toBe(880);
+    expect(getAct1TargetScore('boss', 10)).toBe(ACT1_TARGET_SCORE_BASELINE.boss);
   });
 
   it('第一幕 AI 批量模拟可确定性复现且输出完整分节点曲线与归因数据', () => {
@@ -166,7 +166,7 @@ describe('P2-4 详细战绩历程日志与第一幕千局模拟校验', () => {
     expect(runA.avgFloorReached).toBe(runB.avgFloorReached);
     expect(runA.battleBuckets.F1_easy?.fights).toBe(16);
     expect(runA.battleBuckets.F1_easy?.wins).toBe(16);
-    expect(runA.winRate).toBeGreaterThanOrEqual(0);
+    expect(runA.winRate).toBeGreaterThan(0.25);
     expect(runA.relicStats.length).toBeGreaterThan(0);
   });
 });

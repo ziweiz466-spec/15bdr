@@ -7,19 +7,19 @@ import { ENEMY_BY_ID, PHASE1_ENEMIES } from '../content/catalog';
 import type { EnemyDef } from '../content/types';
 import type { RunNodeKind, RunState } from './run-types';
 
-/** 第一幕分节点目标分基线（V4.5 P2-4 千局模拟校准定稿） */
+/** 第一幕分节点目标分基线（V5.0 P3-7 千局模拟校准定稿） */
 export const ACT1_TARGET_SCORE_BASELINE = {
   easyF1: 280,
-  easyF2: 340,
-  easyF3Plus: 380,
-  hardEarly: 490,
-  hardMid: 560,
-  hardLate: 620,
-  eliteEarly: 460,
-  eliteLate: 540,
-  eliteHeadlinerEarly: 500,
-  eliteHeadlinerLate: 600,
-  boss: 880,
+  easyF2: 350,
+  easyF3Plus: 400,
+  hardEarly: 540,
+  hardMid: 640,
+  hardLate: 720,
+  eliteEarly: 540,
+  eliteLate: 650,
+  eliteHeadlinerEarly: 600,
+  eliteHeadlinerLate: 720,
+  boss: 1120,
 } as const;
 
 export function getAct1TargetScore(kind: RunNodeKind, floor: number): number | null {

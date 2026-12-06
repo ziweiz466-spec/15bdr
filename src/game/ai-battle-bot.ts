@@ -301,7 +301,7 @@ function scoreCardPriority(state: BattleState, card: CardInstance, skill: Battle
 export function runAutoBattle(
   session: BattleSession,
   skill: BattleBotSkill = 'smart',
-): { outcome: 'victory' | 'defeat'; turnsUsed: number; totalScore: number } {
+): { outcome: 'victory' | 'defeat' | 'retreat'; turnsUsed: number; totalScore: number } {
   while (session.state.phase === 'setup') {
     optimizeStagePositions(session, skill);
     let actions = 0;
@@ -334,7 +334,12 @@ export function runAutoBattle(
   }
 
   return {
-    outcome: session.state.phase === 'victory' ? 'victory' : 'defeat',
+    outcome:
+      session.state.phase === 'victory'
+        ? 'victory'
+        : session.state.phase === 'retreat'
+          ? 'retreat'
+          : 'defeat',
     turnsUsed: session.state.turn,
     totalScore: session.state.totalScore,
   };

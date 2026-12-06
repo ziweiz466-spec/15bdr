@@ -1,7 +1,6 @@
 /**
- * 第一幕（Act 1）自动化全流程批量模拟器（纯逻辑，零 DOM / Math.random 依赖）
- * 驱动 RunController 真实跑完第 1–10 层全闭环（地图/战斗/奖励/排练室/商店/宝箱/事件/结算），
- * 产出胜率曲线、分节点回合/得分分布、死因分布与卡牌/遗物胜率归因报告。
+ * V5.0 第一幕（Act 1）自动化全流程批量模拟器（纯逻辑，零 DOM / Math.random 依赖）
+ * 驱动 RunController 真实跑完开局新手拆包 + 第 1–10 层全闭环（地图/战斗/角色包/通用包/排练室/商店/宝箱/11 事件/结算）。
  */
 import { CARD_BY_ID, MEMBER_BY_ID, RELIC_BY_ID } from '../content/catalog';
 import type { StorageAdapter } from '../core/save';
@@ -11,23 +10,27 @@ import {
   handleSimEvent,
   handleSimRehearsal,
   handleSimShop,
-  spendSimRehearsalPointsAnytime,
+  resolveSimCharPack,
   type SimPlayerProfile,
 } from './act1-sim-policy';
 import { runAutoBattle, type BattleBotSkill } from './ai-battle-bot';
 import { BattleSession } from './battle';
 import { resolveRunBattleEnemy } from './battle-scaling';
+import { RARITY_RANK } from './char-pack';
 import { claimSponsorChest, ensureChestRoom, leaveChestRoom, openSponsorChest } from './chest';
 import { getSelectableNodeIds } from './map-gen';
 import {
+  abandonRewardCharPack,
+  claimRewardBonusCraftedCard,
   claimRewardGold,
-  claimRewardRehearsal,
   claimRewardRelic,
   confirmRewardPack,
   decideRewardPackCard,
   enterBattleReward,
   leaveRewardRoom,
+  openRewardCharPack,
   openRewardPack,
+  pickRewardCharPackMember,
 } from './reward';
 import { RunController } from './run-state';
 import type { RunNodeKind, RunPhase } from './run-types';
@@ -101,7 +104,7 @@ export function runAct1SimulationBatch(options: {
   let winDeckSum = 0;
   let winGoldSum = 0;
   let winRelicSum = 0;
-  let winLvSum = 0;
+  let winStarSum = 0;
   let winTurnSum = 0;
   const deathByKind: Record<string, number> = {};
   const battleBuckets: Record<string, SimBattleBucket> = {};
@@ -110,17 +113,28 @@ export function runAct1SimulationBatch(options: {
 
   for (let i = 0; i < count; i += 1) {
     const run = RunController.startNew(createNoopStorage(), { seed: `${seedPrefix}-${i + 1}`, devMode: false });
+    // V5.0 开局新手招募包：智能选最高稀有度核心（casual 选首槽）
+    if (run.state.starterCharPack) {
+      run.openStarterCharPack();
+      const opts = run.state.starterCharPack.options;
+      const pick =
+        profile === 'casual'
+          ? opts[0]!
+          : [...opts].sort((a, b) => RARITY_RANK[b.rarity] - RARITY_RANK[a.rarity])[0]!;
+      run.pickStarterMember(pick.memberDefId);
+    }
     run.transitionTo('map');
 
     let guard = 0;
     let lastDeathKind = 'unknown';
-    while (run.state.phase === 'map' && guard < 24) {
+    while (run.state.phase !== 'summary' && guard < 36) {
       guard += 1;
-      spendSimRehearsalPointsAnytime(run, i, profile);
-      const map = run.state.map!;
-      const selectable = getSelectableNodeIds(map);
-      if (selectable.length === 0) break;
-      run.enterMapNode(chooseNextMapNode(map.nodes, selectable, profile));
+      if (run.state.phase === 'map') {
+        const map = run.state.map!;
+        const selectable = getSelectableNodeIds(map);
+        if (selectable.length === 0) break;
+        run.enterMapNode(chooseNextMapNode(map.nodes, selectable, profile));
+      }
 
       const phase = run.state.phase as RunPhase;
       if (phase === 'battle') {
@@ -132,8 +146,10 @@ export function runAct1SimulationBatch(options: {
         if (initialNervousStacks > 0 && s.eventFlags) s.eventFlags.nextBattleNervous = 0;
         const session = new BattleSession({
           enemy,
+          specialAffix: s.currentRoom?.specialAffix,
           members: sortedMembers.map((m) => MEMBER_BY_ID.get(m.defId)!),
           memberLevels: sortedMembers.map((m) => m.level),
+          memberStars: sortedMembers.map((m) => m.star ?? 1),
           memberPermBonuses: sortedMembers.map((m) => m.permBaseScoreBonus ?? 0),
           memberCrafts: sortedMembers.map((m) => m.craft),
           relicIds: s.relicIds,
@@ -143,7 +159,7 @@ export function runAct1SimulationBatch(options: {
           rng: run.rng,
         });
         const res = runAutoBattle(session, skill);
-        const bKey = getBucketKey(kind, s.floor);
+        const bKey = s.currentRoom?.specialAffix ? `sp_${s.currentRoom.specialAffix}` : getBucketKey(kind, s.floor);
         const bucket = (battleBuckets[bKey] ??= { fights: 0, wins: 0, totalTurns: 0, totalScore: 0, fastWins: 0 });
         bucket.fights += 1;
         bucket.totalTurns += res.turnsUsed;
@@ -153,18 +169,30 @@ export function runAct1SimulationBatch(options: {
           if (res.turnsUsed <= 4) bucket.fastWins += 1;
           const reward = enterBattleReward(run, {
             turnsUsed: res.turnsUsed,
-            maxTurns: enemy.maxTurns,
+            maxTurns: session.state.maxTurns,
             scoreEarned: res.totalScore,
           });
           claimRewardGold(run);
-          if (reward.rehearsalPoints > 0) claimRewardRehearsal(run);
           if (reward.relicId) claimRewardRelic(run);
+          if (reward.bonusCraftedCard) claimRewardBonusCraftedCard(run);
+          if (reward.charPack) {
+            openRewardCharPack(run);
+            resolveSimCharPack(
+              run,
+              reward.charPack,
+              profile,
+              (id, slot) => { pickRewardCharPackMember(run, id, slot); },
+              () => { abandonRewardCharPack(run); },
+            );
+          }
           if (reward.pack) {
             openRewardPack(run);
             decideSimPackCards(reward.pack, s.deck.length, profile, (slot, dec) => decideRewardPackCard(run, slot, dec));
             confirmRewardPack(run);
           }
           leaveRewardRoom(run);
+        } else if (res.outcome === 'retreat') {
+          run.transitionTo('map', { room: null });
         } else {
           lastDeathKind = bKey;
           enterDefeatSummary(run, { turnsUsed: res.turnsUsed, scoreEarned: res.totalScore });
@@ -180,6 +208,8 @@ export function runAct1SimulationBatch(options: {
         handleSimShop(run, profile);
       } else if (phase === 'event') {
         handleSimEvent(run, profile);
+      } else {
+        break;
       }
     }
 
@@ -191,14 +221,17 @@ export function runAct1SimulationBatch(options: {
       winDeckSum += s.deck.length;
       winGoldSum += s.stats.goldEarned;
       winRelicSum += s.relicIds.length;
-      winLvSum += s.members.reduce((sum, m) => sum + m.level, 0);
+      winStarSum += s.members.reduce((sum, m) => sum + (MEMBER_BY_ID.get(m.defId)?.rarity === 'N' ? 0 : m.star), 0);
       winTurnSum += s.stats.turnsUsed;
     } else {
       deathByKind[lastDeathKind] = (deathByKind[lastDeathKind] ?? 0) + 1;
     }
 
     const uniqueNonStarterCards = new Set(
-      s.deck.map((c) => c.defId).filter((id) => CARD_BY_ID.get(id)?.rarity !== 'starter'),
+      s.deck.map((c) => c.defId).filter((id) => {
+        const r = CARD_BY_ID.get(id)?.rarity;
+        return r !== 'starter' && r !== 'npc_tool';
+      }),
     );
     for (const cid of uniqueNonStarterCards) {
       const rec = cardRuns.get(cid) ?? { runs: 0, wins: 0 };
@@ -232,7 +265,7 @@ export function runAct1SimulationBatch(options: {
     avgDeckSizeOnWin: wins > 0 ? winDeckSum / wins : 0,
     avgGoldEarnedOnWin: wins > 0 ? winGoldSum / wins : 0,
     avgRelicsOnWin: wins > 0 ? winRelicSum / wins : 0,
-    avgTotalLvOnWin: wins > 0 ? winLvSum / wins : 0,
+    avgTotalLvOnWin: wins > 0 ? winStarSum / wins : 0,
     avgTurnsOnWin: wins > 0 ? winTurnSum / wins : 0,
     deathByKind,
     battleBuckets,

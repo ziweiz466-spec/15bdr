@@ -33,7 +33,7 @@ function renderResumeCard(summary: RunSaveSummary): string {
       <div class="resume-meta">
         <span>种子：<code>${escapeHtml(summary.seed)}</code></span>
         <span>金币：<b>${summary.gold}</b></span>
-        <span>排练点：<b>${summary.rehearsalPoints}</b></span>
+        <span>遗物：<b>${summary.relicCount}</b> 件</span>
         <span>卡组：<b>${summary.deckSize}</b> 张</span>
         <span>保存于：${formatSavedTime(summary.updatedAt)}</span>
       </div>
@@ -47,9 +47,9 @@ export function renderTitleScreen(root: HTMLElement, opts: TitleScreenOptions): 
   root.innerHTML = `
     <div class="title-screen">
       <div class="title-card">
-        <div class="title-badge">V4 ROGUELIKE DECKBUILDER</div>
+        <div class="title-badge">V5.0 ROGUELIKE DECKBUILDER</div>
         <h1 class="title-heading">《15块组乐队》</h1>
-        <p class="title-subtitle">角色区站位交互 × 6 格后台堆栈 × 小丑牌式演出计分</p>
+        <p class="title-subtitle">角色招募升星 × 6 格透明磁带后台 × 蓝×红双域小丑牌计分</p>
 
         ${toastMsg ? `<div class="shell-notice">${escapeHtml(toastMsg)}</div>` : ''}
         ${summary ? renderResumeCard(summary) : ''}
