@@ -4,17 +4,23 @@
  */
 import { CARD_BY_ID, EVENT_BY_ID } from '../content/catalog';
 import {
+  abandonEventCharPack,
   applyCraftAtEvent,
   canPickEventChoice,
   cashOutFlipMinigame,
   chooseEventOption,
+  clearItabagObstacle,
+  confirmEventPack,
+  decideEventPackCard,
   ensureEventRoom,
   flipMinigameTile,
   leaveEventRoom,
+  placeItabagItem,
   removeCardAtEvent,
   resolveRhythmMinigame,
   stopKnobMinigame,
   turnKnobMinigame,
+  zipItabagAndSettle,
 } from './event';
 import {
   allocateRehearsalUpgrade,
@@ -275,32 +281,51 @@ export function handleSimEvent(run: RunController, profile: SimPlayerProfile): v
     turnKnobMinigame(run);
     if (!ev.resolved && profile === 'greedy_elite') turnKnobMinigame(run);
     if (!ev.resolved) stopKnobMinigame(run);
+  } else if (ev.minigame?.kind === 'itabag') {
+    clearItabagObstacle(run);
+    const items = [...ev.minigame.queue].sort((a, b) => b.valueRank - a.valueRank);
+    for (const it of items) {
+      let placed = false;
+      for (const rot of [false, true]) {
+        for (let r = 0; r < 4 && !placed; r += 1) {
+          for (let c = 0; c < 4 && !placed; c += 1) {
+            if (placeItabagItem(run, it.itemId, r, c, rot, false).ok) placed = true;
+          }
+        }
+      }
+    }
+    zipItabagAndSettle(run);
   } else if (ev.dynamicChoices && ev.dynamicChoices.length > 0) {
-    chooseEventOption(run, ev.dynamicChoices[0]!.id);
+    const pickChoice =
+      def.kind === 'special_battle' && profile === 'casual'
+        ? ev.dynamicChoices[ev.dynamicChoices.length - 1]!
+        : ev.dynamicChoices[0]!;
+    const res = chooseEventOption(run, pickChoice.id);
+    if (res.enteredBattle) return;
   } else {
     const legal = def.choices.filter((c) => canPickEventChoice(run.state, c).ok);
     const chosen =
       profile === 'casual'
         ? legal[legal.length - 1] ?? def.choices[0]!
-        : legal.find((c) =>
-            c.effects.some(
-              (e) =>
-                e.type === 'add_random_relic' ||
-                e.type === 'add_relic_by_id' ||
-                e.type === 'gain_rehearsal_points' ||
-                e.type === 'set_flag',
-            ),
-          ) ??
-          legal[0] ??
+        : legal.find((c) => c.effects.some((e) => e.type === 'add_relic_by_id' || e.type === 'remove_deck_card')) ??
+          legal[legal.length - 1] ??
           def.choices[0]!;
     chooseEventOption(run, chosen.id);
   }
 
-  if (run.state.currentRoom?.event?.pendingCraftPool && run.state.deck.length > 0) {
-    applyCraftAtEvent(run, 0);
-  }
+  const curEv = run.state.currentRoom?.event;
+  if (curEv?.pendingCraftPool && run.state.deck.length > 0) applyCraftAtEvent(run, 0);
   while ((run.state.currentRoom?.event?.pendingRemoveCount ?? 0) > 0 && run.state.deck.length > 1) {
     removeCardAtEvent(run, findWeakestDeckIndex(run.getDeckCardIds()));
   }
-  leaveEventRoom(run);
+  if (run.state.currentRoom?.event?.activePack) {
+    decideSimPackCards(run.state.currentRoom.event.activePack, run.state.deck.length, profile, (slot, dec) =>
+      decideEventPackCard(run, slot, dec),
+    );
+    confirmEventPack(run);
+  }
+  if (run.state.currentRoom?.event?.activeCharPack) {
+    abandonEventCharPack(run);
+  }
+  if (run.state.phase === 'event') leaveEventRoom(run);
 }

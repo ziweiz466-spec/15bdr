@@ -1,43 +1,60 @@
 /**
- * `?` 突发事件动态保底池（85/10/3/2）与事件房间纯逻辑（D-025 生态重塑）
- * - 支持楼层窗口、剧情伏笔链（eventFlags）、防同局重复、交互小游戏与 MyGO 动态分支
- * - 所有事件操作均幂等并自动写入房间级存档
+ * V5.0 `?` 突发事件动态保底池（85/10/3/2）与第一幕 11 事件房间状态机
+ * 效果执行与卡包结算拆至 event-effects.ts，小游戏拆至 event-interactive.ts / event-itabag.ts，特殊战拆至 event-special.ts。
  */
-import { ACT1_EVENTS, ACT1_RELICS, CARD_BY_ID, EVENT_BY_ID, PHASE1_CARDS, RELIC_BY_ID } from '../content/catalog';
+import { ACT1_EVENTS, CARD_BY_ID, EVENT_BY_ID } from '../content/catalog';
 import type { EventChoiceDef, EventDef } from '../content/types';
 import type { SeededRngStream } from '../core/rng';
 import {
-  addNextBattleNervous,
+  abandonEventCharPack,
+  applyEventEffectList,
+  confirmEventPack,
+  decideEventPackCard,
+  EVENT_RELIC_EMPTY_FALLBACK_GOLD,
+  isEventPayloadResolved,
+  MIN_DECK_SIZE_FOR_EVENT_REMOVE,
+  pickEventCharPackMember,
+  recycleAllEventPackCards,
+} from './event-effects';
+import {
   applyCraftAtEvent,
-  applyCraftToRandomDeckCard,
   cashOutFlipMinigame,
+  clearItabagObstacle,
   flipMinigameTile,
-  grantEventPackOrFallback,
   initSpecialEventPayload,
+  placeItabagItem,
   resolveDynamicEventChoice,
   resolveRhythmMinigame,
   stopKnobMinigame,
   turnKnobMinigame,
+  zipItabagAndSettle,
 } from './event-interactive';
+import { tryResolveSpecialBattleChoice } from './event-special';
 import { nodeKindToRunPhase, resolveNodeEnemyId } from './map-config';
-import { rollRelicFromPool } from './relics';
-import { getGeneralRewardPool } from './reward-pool';
 import { recordHistoryEventChoice, recordHistoryNote, syncHistorySnapshot } from './run-history';
 import type { RunController } from './run-state';
 import type { EventPayload, EventPityState, RunMapState, RunNodeKind, RunPhase, RunState } from './run-types';
 
 export {
+  abandonEventCharPack,
   applyCraftAtEvent,
   cashOutFlipMinigame,
+  clearItabagObstacle,
+  confirmEventPack,
+  decideEventPackCard,
+  EVENT_RELIC_EMPTY_FALLBACK_GOLD,
   flipMinigameTile,
+  MIN_DECK_SIZE_FOR_EVENT_REMOVE,
+  pickEventCharPackMember,
+  placeItabagItem,
+  recycleAllEventPackCards,
   resolveRhythmMinigame,
   stopKnobMinigame,
   turnKnobMinigame,
+  zipItabagAndSettle,
 };
 
 export const EVENT_PITY_BASE = { event: 85, battle: 10, shop: 3, chest: 2 } as const;
-export const EVENT_RELIC_EMPTY_FALLBACK_GOLD = 60;
-export const MIN_DECK_SIZE_FOR_EVENT_REMOVE = 1;
 export type QuestionMarkOutcome = 'event' | 'battle' | 'shop' | 'chest';
 
 export function rollQuestionMarkOutcome(pity: EventPityState, rng: SeededRngStream): QuestionMarkOutcome {
@@ -55,10 +72,7 @@ export function rollQuestionMarkOutcome(pity: EventPityState, rng: SeededRngStre
     chosen = candidates[candidates.length - 1]!.outcome;
     for (const item of candidates) {
       roll -= item.weight;
-      if (roll <= 0) {
-        chosen = item.outcome;
-        break;
-      }
+      if (roll <= 0) { chosen = item.outcome; break; }
     }
   }
   pity.eventWeight = chosen === 'event' ? EVENT_PITY_BASE.event : pity.eventWeight + EVENT_PITY_BASE.event;
@@ -127,7 +141,6 @@ export function ensureEventRoom(
   const seen = new Set(run.state.seenEventIds ?? []);
   const eligible = eventPool.filter((e) => isEventEligible(run.state, e));
   const unseen = eligible.filter((e) => !seen.has(e.id));
-  // 优先触发已满足伏笔条件的后篇连续剧情
   const chainFollowups = unseen.filter((e) => Boolean(e.requiresFlag));
   const pool =
     chainFollowups.length > 0
@@ -183,7 +196,7 @@ export function chooseEventOption(
   run: RunController,
   choiceId: string,
   eventPool: readonly EventDef[] = ACT1_EVENTS,
-): { ok: boolean; reason?: string; payload?: EventPayload } {
+): { ok: boolean; reason?: string; enteredBattle?: boolean; payload?: EventPayload } {
   const payload = ensureEventRoom(run, eventPool);
   if (!payload) return { ok: false, reason: '当前不在突发事件房间' };
   if (payload.chosenId !== null) return { ok: false, reason: '本事件已完成选择', payload };
@@ -191,12 +204,16 @@ export function chooseEventOption(
   const def = eventPool.find((e) => e.id === payload.eventId) ?? EVENT_BY_ID.get(payload.eventId);
   if (!def) return { ok: false, reason: `未找到事件定义: ${payload.eventId}` };
 
-  // 动态分支与连续剧情后篇
+  if (def.kind === 'special_battle') {
+    const sp = tryResolveSpecialBattleChoice(run, def, payload, choiceId);
+    if (sp.handled) return { ok: true, enteredBattle: sp.enteredBattle, payload };
+  }
+
   if (payload.dynamicChoices && payload.dynamicChoices.some((c) => c.id === choiceId)) {
     const dynChoice = payload.dynamicChoices.find((c) => c.id === choiceId)!;
     resolveDynamicEventChoice(run, payload, choiceId);
     payload.chosenId = choiceId;
-    payload.resolved = payload.pendingRemoveCount === 0 && !payload.pendingCraftPool && !payload.activePack;
+    payload.resolved = isEventPayloadResolved(payload);
     recordHistoryEventChoice(run.state, { eventId: def.id, eventTitle: def.title, choiceId, choiceLabel: dynChoice.label });
     run.saveCheckpoint('EVENT_CHOOSE_DYNAMIC');
     return { ok: true, payload };
@@ -207,96 +224,11 @@ export function chooseEventOption(
   const check = canPickEventChoice(run.state, choice);
   if (!check.ok) return { ok: false, reason: check.reason, payload };
 
-  const eventRng = run.rng.stream('event');
-  const generalPool = getGeneralRewardPool(PHASE1_CARDS);
-
-  for (const eff of choice.effects) {
-    switch (eff.type) {
-      case 'gain_gold':
-        run.addGold(eff.amount);
-        payload.goldDelta += eff.amount;
-        payload.resultLines.push(`获得 +${eff.amount} 金币`);
-        break;
-      case 'lose_gold':
-        if (!run.spendGold(eff.amount)) return { ok: false, reason: '金币不足', payload };
-        payload.goldDelta -= eff.amount;
-        payload.resultLines.push(`消耗 ${eff.amount} 金币`);
-        break;
-      case 'gain_rehearsal_points':
-        run.addRehearsalPoints(eff.amount);
-        payload.rehearsalPointsDelta += eff.amount;
-        payload.resultLines.push(`获得 +${eff.amount} 排练点`);
-        break;
-      case 'add_random_card': {
-        const filtered = eff.rarity ? generalPool.filter((c) => c.rarity === eff.rarity) : generalPool;
-        const pool = filtered.length > 0 ? filtered : generalPool;
-        if (pool.length > 0) {
-          const card = eventRng.pick(pool);
-          run.addCardToDeck(card.id, { origin: 'event', acquiredFloor: run.state.floor });
-          payload.addedCardIds.push(card.id);
-          payload.resultLines.push(`获得卡牌【${card.name}】`);
-        }
-        break;
-      }
-      case 'add_card_by_id': {
-        const card = CARD_BY_ID.get(eff.cardId);
-        if (card) {
-          run.addCardToDeck(card.id, { origin: 'event', acquiredFloor: run.state.floor, craft: eff.craft });
-          payload.addedCardIds.push(card.id);
-          payload.resultLines.push(`获得卡牌【${card.name}】`);
-        }
-        break;
-      }
-      case 'add_random_relic': {
-        const relic = rollRelicFromPool(run.state.relicIds, { act: run.state.act, pools: ['common'], rarities: eff.rarities ?? ['common', 'uncommon', 'rare'] }, eventRng, ACT1_RELICS);
-        if (relic) {
-          run.addRelic(relic.id);
-          payload.addedRelicIds.push(relic.id);
-          payload.resultLines.push(`获得遗物【${relic.name}】`);
-        } else {
-          run.addGold(EVENT_RELIC_EMPTY_FALLBACK_GOLD);
-          payload.goldDelta += EVENT_RELIC_EMPTY_FALLBACK_GOLD;
-          payload.resultLines.push(`遗物池已全收集，改为获得 +${EVENT_RELIC_EMPTY_FALLBACK_GOLD} 金币`);
-        }
-        break;
-      }
-      case 'add_relic_by_id': {
-        const relic = RELIC_BY_ID.get(eff.relicId);
-        if (relic && !run.state.relicIds.includes(relic.id)) {
-          run.addRelic(relic.id);
-          payload.addedRelicIds.push(relic.id);
-          payload.resultLines.push(`获得专属遗物【${relic.name}】`);
-        }
-        break;
-      }
-      case 'remove_deck_card': {
-        const removable = Math.max(0, run.state.deck.length - MIN_DECK_SIZE_FOR_EVENT_REMOVE);
-        const count = Math.min(eff.count, removable);
-        payload.pendingRemoveCount += count;
-        if (count === 0) payload.resultLines.push('牌组已达最小规模，无法继续移除卡牌');
-        break;
-      }
-      case 'add_next_battle_nervous':
-        addNextBattleNervous(run.state, eff.stacks, payload);
-        break;
-      case 'apply_random_card_craft':
-        applyCraftToRandomDeckCard(run, eff.craft, payload);
-        break;
-      case 'pick_card_craft':
-        payload.pendingCraftPool = [...eff.crafts];
-        break;
-      case 'grant_pack_reward':
-        grantEventPackOrFallback(run, eff.tier, payload);
-        break;
-      case 'set_flag':
-        run.state.eventFlags = run.state.eventFlags ?? {};
-        run.state.eventFlags[eff.key] = eff.value;
-        break;
-    }
-  }
+  const effRes = applyEventEffectList(run, choice.effects, payload);
+  if (!effRes.ok) return { ok: false, reason: effRes.reason, payload };
 
   payload.chosenId = choice.id;
-  payload.resolved = payload.pendingRemoveCount === 0 && !payload.pendingCraftPool && !payload.activePack;
+  payload.resolved = isEventPayloadResolved(payload);
   recordHistoryEventChoice(run.state, { eventId: def.id, eventTitle: def.title, choiceId: choice.id, choiceLabel: choice.label });
   for (const line of payload.resultLines) recordHistoryNote(run.state, line, 'event');
   run.saveCheckpoint('EVENT_CHOOSE');
@@ -321,7 +253,7 @@ export function removeCardAtEvent(run: RunController, deckIndex: number): { ok: 
   recordHistoryNote(run.state, line, 'event');
   if (payload.pendingRemoveCount <= 0) {
     payload.pendingRemoveCount = 0;
-    payload.resolved = !payload.pendingCraftPool && !payload.activePack;
+    payload.resolved = isEventPayloadResolved(payload);
   }
   run.saveCheckpoint('EVENT_REMOVE_CARD');
   return { ok: true, removedCardId: removed.defId };
@@ -329,7 +261,7 @@ export function removeCardAtEvent(run: RunController, deckIndex: number): { ok: 
 
 export function leaveEventRoom(run: RunController): { ok: boolean; reason?: string } {
   const payload = getActiveEvent(run.state);
-  if (payload && !payload.resolved) return { ok: false, reason: '请先完成当前事件的互动、选牌或贴膜操作' };
+  if (payload && !payload.resolved) return { ok: false, reason: '请先完成当前事件的互动、拆包、选牌或贴膜操作' };
   run.transitionTo('map', { room: null, mutate: (state) => syncHistorySnapshot(state) });
   return { ok: true };
 }

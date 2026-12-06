@@ -5,16 +5,18 @@ import type { StorageAdapter } from '../src/core/save';
 import { pushToBackstage } from '../src/game/backstage';
 import { BattleSession, createCardInstance } from '../src/game/battle';
 import {
+  abandonEventCharPack,
   applyCraftAtEvent,
   cashOutFlipMinigame,
   chooseEventOption,
+  clearItabagObstacle,
+  confirmEventPack,
   ensureEventRoom,
   flipMinigameTile,
   leaveEventRoom,
-  removeCardAtEvent,
+  recycleAllEventPackCards,
   resolveRhythmMinigame,
-  stopKnobMinigame,
-  turnKnobMinigame,
+  zipItabagAndSettle,
 } from '../src/game/event';
 import { RunController } from '../src/game/run-state';
 import { NERVOUS_STATUS_ID } from '../src/game/scoring';
@@ -111,17 +113,16 @@ describe('P2-6d 第一幕 8 敌特质与 11 个交互/连续事件生态验证',
     expect(t2Perf.enemyPenalty).toBeGreaterThanOrEqual(12 + 6);
   });
 
-  it('runs interactive minigames (flip, rhythm, knob) and cross-floor story chains + MyGO Ring event', () => {
+  it('runs V5.0 interactive minigames (flip, rhythm, itabag) and konbini event', () => {
     const storage = createMemoryStorage();
     const run = RunController.startNew(storage, {
       seed: 'EVENT-ECOSYSTEM',
       memberIds: PHASE1_MEMBERS.map((m) => m.id),
     });
     run.addGold(100);
-    run.upgradeMember('member_tomori'); // 2★
     run.transitionTo('map');
 
-    // 1. 翻牌赌局：翻 1 张后见好就收
+    // 1. 翻牌寻宝：翻 1 张后见好就收
     run.transitionTo('event', { floor: 2, room: { nodeKind: 'event' } });
     const flipDef = ACT1_EVENTS.find((e) => e.id === 'event_push_luck_flip')!;
     const flipEv = ensureEventRoom(run, [flipDef])!;
@@ -130,9 +131,10 @@ describe('P2-6d 第一幕 8 敌特质与 11 个交互/连续事件生态验证',
     if (!run.state.currentRoom?.event?.resolved) {
       expect(cashOutFlipMinigame(run).ok).toBe(true);
     }
+    if (run.state.currentRoom?.event?.activeCharPack) abandonEventCharPack(run);
     expect(leaveEventRoom(run).ok).toBe(true);
 
-    // 2. 节拍校准：3/3 命中获得选卡贴工艺
+    // 2. 节拍校准：3/3 命中获得选卡贴工艺 + 精选巡演包
     run.transitionTo('event', { floor: 3, room: { nodeKind: 'event' } });
     const rhythmDef = ACT1_EVENTS.find((e) => e.id === 'event_rhythm_timing')!;
     ensureEventRoom(run, [rhythmDef]);
@@ -140,40 +142,26 @@ describe('P2-6d 第一幕 8 敌特质与 11 个交互/连续事件生态验证',
     expect(run.state.currentRoom?.event?.pendingCraftPool?.length).toBeGreaterThan(0);
     expect(applyCraftAtEvent(run, 0).ok).toBe(true);
     expect(run.state.deck[0]?.craft).toBeTruthy();
+    if (run.state.currentRoom?.event?.activePack) {
+      recycleAllEventPackCards(run);
+      confirmEventPack(run);
+    }
     expect(leaveEventRoom(run).ok).toBe(true);
 
-    // 3. 连续剧情链 A（前篇借 30 金 → 后篇拿旧款效果器踏板 + 删 1 牌）
-    run.transitionTo('event', { floor: 3, room: { nodeKind: 'event' } });
-    const bass1 = ACT1_EVENTS.find((e) => e.id === 'event_chain_bassist_1')!;
-    ensureEventRoom(run, [bass1]);
-    expect(chooseEventOption(run, 'bassist_pay', [bass1]).ok).toBe(true);
-    expect(run.state.eventFlags?.helpedBassist).toBe('paid');
+    // 3. 痛包 4×4 网格小游戏：清废纸盒并撤离
+    run.transitionTo('event', { floor: 5, room: { nodeKind: 'event' } });
+    const itaDef = ACT1_EVENTS.find((e) => e.id === 'evt_minigame_itabag')!;
+    ensureEventRoom(run, [itaDef]);
+    expect(clearItabagObstacle(run).ok).toBe(true);
+    expect(zipItabagAndSettle(run).ok).toBe(true);
     expect(leaveEventRoom(run).ok).toBe(true);
 
-    run.transitionTo('event', { floor: 6, room: { nodeKind: 'event' } });
-    const bass2 = ACT1_EVENTS.find((e) => e.id === 'event_chain_bassist_2')!;
-    const b2Payload = ensureEventRoom(run, [bass2])!;
-    expect(b2Payload.dynamicChoices?.[0]?.id).toBe('bassist2_paid');
-    expect(chooseEventOption(run, 'bassist2_paid', [bass2]).ok).toBe(true);
-    expect(run.state.relicIds).toContain('relic_vintage_pedal');
-    expect(removeCardAtEvent(run, 0).ok).toBe(true);
-    expect(leaveEventRoom(run).ok).toBe(true);
-
-    // 4. 禁断旋钮：拧 1 档后收手（或拧爆），均可正常离开
+    // 4. 便利店深夜收银台：花 35 金获事件遗物【便利店集点卡】
     run.transitionTo('event', { floor: 7, room: { nodeKind: 'event' } });
-    const knobDef = ACT1_EVENTS.find((e) => e.id === 'event_knob_gamble')!;
-    ensureEventRoom(run, [knobDef]);
-    expect(turnKnobMinigame(run).ok).toBe(true);
-    if (!run.state.currentRoom?.event?.resolved) expect(stopKnobMinigame(run).ok).toBe(true);
-    expect(leaveEventRoom(run).ok).toBe(true);
-
-    // 5. Ring 门口动态分支：已升 LV1 的高松灯专属选项可用
-    run.transitionTo('event', { floor: 8, room: { nodeKind: 'event' } });
-    const ringDef = ACT1_EVENTS.find((e) => e.id === 'event_ring_confrontation')!;
-    const ringPayload = ensureEventRoom(run, [ringDef])!;
-    expect(ringPayload.dynamicChoices?.some((c) => c.id === 'ring_tomori')).toBe(true);
-    expect(chooseEventOption(run, 'ring_tomori', [ringDef]).ok).toBe(true);
-    expect(run.state.deck.some((c) => c.defId === 'blue_lyrics_sticky' && c.craft === 'foil')).toBe(true);
+    const konbiniDef = ACT1_EVENTS.find((e) => e.id === 'event_konbini_night')!;
+    ensureEventRoom(run, [konbiniDef]);
+    expect(chooseEventOption(run, 'konbini_help', [konbiniDef]).ok).toBe(true);
+    expect(run.state.relicIds).toContain('relic_konbini_stamp');
     expect(leaveEventRoom(run).ok).toBe(true);
   });
 });

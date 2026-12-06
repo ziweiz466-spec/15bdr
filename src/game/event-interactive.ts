@@ -1,85 +1,55 @@
 /**
- * D-025 交互式事件小游戏（翻牌赌局 / 3拍节奏校准 / 禁断旋钮）与工艺附魔纯逻辑
+ * V5.0 交互式事件小游戏（翻牌寻宝 / 3 拍节奏校准 / 痛包 4×4 网格）与工艺附魔纯逻辑
  * 严禁依赖 DOM 或浏览器 API；所有操作自动落盘存档支持 SL。
  */
-import { CARD_BY_ID, PHASE1_CARDS, RELIC_BY_ID } from '../content/catalog';
-import type { CardCraftKind, EventDef } from '../content/types';
+import { CARD_BY_ID, RELIC_BY_ID } from '../content/catalog';
+import type { EventDef } from '../content/types';
 import { buildDynamicEventChoices, resolveChainOrDynamicChoice } from './event-chains';
-import { getGeneralRewardPool } from './reward-pool';
+import {
+  abandonEventCharPack,
+  addNextBattleNervous,
+  applyCraftToRandomDeckCard,
+  confirmEventPack,
+  decideEventPackCard,
+  getCraftLabel,
+  grantEventCharPack,
+  grantEventPackOrFallback,
+  isEventPayloadResolved,
+  pickEventCharPackMember,
+  recycleAllEventPackCards,
+} from './event-effects';
+import {
+  clearItabagObstacle,
+  createInitialItabagState,
+  placeItabagItem,
+  zipItabagAndSettle,
+} from './event-itabag';
+import { buildSpecialBattleEventChoices } from './event-special';
 import { recordHistoryNote } from './run-history';
 import type { RunController } from './run-state';
-import type { EventPayload, FlipTileKind, RunState } from './run-types';
+import type { EventPayload, FlipTileKind } from './run-types';
 
-const CRAFT_LABELS: Readonly<Record<CardCraftKind, string>> = {
-  foil: '闪膜',
-  emboss: '浮雕',
-  holo: '全息',
-  full_art: '出框',
+export {
+  abandonEventCharPack,
+  addNextBattleNervous,
+  applyCraftToRandomDeckCard,
+  clearItabagObstacle,
+  confirmEventPack,
+  decideEventPackCard,
+  getCraftLabel,
+  grantEventCharPack,
+  grantEventPackOrFallback,
+  isEventPayloadResolved,
+  pickEventCharPackMember,
+  placeItabagItem,
+  recycleAllEventPackCards,
+  zipItabagAndSettle,
 };
-
-export function getCraftLabel(craft: CardCraftKind): string {
-  return CRAFT_LABELS[craft] ?? craft;
-}
-
-export function applyCraftToRandomDeckCard(
-  run: RunController,
-  craft: CardCraftKind,
-  payload: EventPayload,
-): boolean {
-  const candidates = run.state.deck.filter((c) => !c.craft);
-  const pool = candidates.length > 0 ? candidates : run.state.deck;
-  if (pool.length === 0) return false;
-  const picked = run.rng.stream('event').pick(pool);
-  picked.craft = craft;
-  const cardName = CARD_BY_ID.get(picked.defId)?.name ?? picked.defId;
-  const line = `卡牌【${cardName}】获得「${getCraftLabel(craft)}」工艺`;
-  payload.resultLines.push(line);
-  recordHistoryNote(run.state, line, 'event');
-  return true;
-}
-
-export type EventPackGrantHook = (run: RunController, tier: 'common' | 'select' | 'master', payload: EventPayload) => void;
-let registeredPackGrantHook: EventPackGrantHook | null = null;
-
-export function registerEventPackGrantHook(hook: EventPackGrantHook): void {
-  registeredPackGrantHook = hook;
-}
-
-export function grantEventPackOrFallback(
-  run: RunController,
-  tier: 'common' | 'select' | 'master',
-  payload: EventPayload,
-): void {
-  if (registeredPackGrantHook) {
-    registeredPackGrantHook(run, tier, payload);
-    return;
-  }
-  const rng = run.rng.stream('event');
-  const general = getGeneralRewardPool(PHASE1_CARDS);
-  const filtered =
-    tier === 'master'
-      ? general.filter((c) => c.rarity === 'rare')
-      : tier === 'select'
-        ? general.filter((c) => c.rarity !== 'common')
-        : general;
-  const card = rng.pick(filtered.length > 0 ? filtered : general);
-  run.addCardToDeck(card.id, { origin: 'event', acquiredFloor: run.state.floor });
-  payload.addedCardIds.push(card.id);
-  const label = tier === 'master' ? '黑金典藏包' : tier === 'select' ? '精选巡演包' : '普通演出包';
-  payload.resultLines.push(`拆开${label}：获得卡牌【${card.name}】`);
-}
-
-export function addNextBattleNervous(state: RunState, stacks: number, payload: EventPayload): void {
-  state.eventFlags = state.eventFlags ?? {};
-  const prev = Number(state.eventFlags.nextBattleNervous ?? 0);
-  state.eventFlags.nextBattleNervous = prev + stacks;
-  payload.resultLines.push(`下场战斗开场后台将多出 ${stacks} 层「紧张」`);
-}
 
 export function initSpecialEventPayload(run: RunController, def: EventDef, payload: EventPayload): void {
   const rng = run.rng.stream('event');
   if (def.kind === 'minigame_flip') {
-    const tiles = rng.shuffle<FlipTileKind>(['gold_35', 'craft_random', 'pack_common', 'noise', 'noise']);
+    const tiles = rng.shuffle<FlipTileKind>(['gold_40', 'char_pack_normal', 'craft_random', 'noise', 'noise']);
     payload.minigame = {
       kind: 'flip',
       tiles,
@@ -92,6 +62,11 @@ export function initSpecialEventPayload(run: RunController, def: EventDef, paylo
     payload.minigame = { kind: 'rhythm', started: false, completed: false, hits: 0 };
   } else if (def.kind === 'minigame_knob') {
     payload.minigame = { kind: 'knob', stage: 0, exploded: false, stopped: false };
+  } else if (def.kind === 'minigame_itabag') {
+    payload.minigame = createInitialItabagState(rng);
+  } else if (def.kind === 'special_battle') {
+    const choices = buildSpecialBattleEventChoices(def);
+    if (choices) payload.dynamicChoices = choices;
   } else {
     const dyn = buildDynamicEventChoices(run, def);
     if (dyn) payload.dynamicChoices = dyn;
@@ -117,7 +92,7 @@ export function flipMinigameTile(run: RunController, index: number): { ok: boole
       payload.addedCardIds.push('gray_scratched_disc');
       payload.resultLines.push('翻出第 2 张冷场杂音！累积奖品清空，强塞 1 张【划伤唱片】');
       payload.resolved = true;
-      recordHistoryNote(run.state, '翻牌赌局炸局：获得【划伤唱片】', 'event');
+      recordHistoryNote(run.state, '翻牌寻宝炸局：获得【划伤唱片】', 'event');
     }
   } else if (mg.tiles.every((t, i) => t === 'noise' || mg.revealed[i])) {
     return cashOutFlipMinigame(run);
@@ -138,19 +113,22 @@ export function cashOutFlipMinigame(run: RunController): { ok: boolean; reason?:
   mg.tiles.forEach((tile, i) => {
     if (!mg.revealed[i] || tile === 'noise') return;
     gainedAny = true;
-    if (tile === 'gold_35') {
-      run.addGold(35);
-      payload.goldDelta += 35;
-      payload.resultLines.push('带走 +35 金币');
+    if (tile === 'gold_40' || tile === 'gold_35') {
+      const amt = tile === 'gold_40' ? 40 : 35;
+      run.addGold(amt);
+      payload.goldDelta += amt;
+      payload.resultLines.push(`带走 +${amt} 金币`);
     } else if (tile === 'craft_random') {
       applyCraftToRandomDeckCard(run, 'foil', payload);
     } else if (tile === 'pack_common') {
       grantEventPackOrFallback(run, 'common', payload);
+    } else if (tile === 'char_pack_normal') {
+      grantEventCharPack(run, 'normal', payload);
     }
   });
   if (!gainedAny) payload.resultLines.push('谨慎收手离开，全身而退');
-  payload.resolved = !payload.activePack;
-  recordHistoryNote(run.state, '翻牌赌局见好就收', 'event');
+  payload.resolved = isEventPayloadResolved(payload);
+  recordHistoryNote(run.state, '翻牌寻宝见好就收', 'event');
   run.saveCheckpoint('EVENT_FLIP_CASHOUT');
   return { ok: true, payload };
 }
@@ -185,7 +163,7 @@ export function resolveRhythmMinigame(
     payload.goldDelta += 25;
     payload.resultLines.push('2/3 精准命中！获得 +25 金币与 1 个普通演出包');
     grantEventPackOrFallback(run, 'common', payload);
-    payload.resolved = !payload.activePack;
+    payload.resolved = isEventPayloadResolved(payload);
   } else {
     run.addGold(15);
     payload.goldDelta += 15;
@@ -212,18 +190,14 @@ export function turnKnobMinigame(run: RunController): { ok: boolean; reason?: st
     run.addCardToDeck('curse_high_pitch', { origin: 'event', acquiredFloor: run.state.floor });
     payload.addedCardIds.push('curse_high_pitch');
     payload.resultLines.push(`第 ${mg.stage + 1} 档过载爆管！强塞永久诅咒【高音啸叫】`);
-    payload.resolved = !payload.pendingCraftPool;
-    recordHistoryNote(run.state, `禁断旋钮第 ${mg.stage + 1} 档拧爆：获得【高音啸叫】`, 'event');
+    payload.resolved = isEventPayloadResolved(payload);
   } else {
     mg.stage = (mg.stage + 1) as 1 | 2 | 3;
-    if (mg.stage === 1) {
-      applyCraftToRandomDeckCard(run, run.rng.stream('event').next() < 0.5 ? 'emboss' : 'foil', payload);
-      payload.resultLines.push('第 1 档超频成功！（可收手或继续拧向第 2 档 65%）');
-    } else if (mg.stage === 2) {
+    if (mg.stage === 1) applyCraftToRandomDeckCard(run, 'foil', payload);
+    else if (mg.stage === 2) {
       run.addGold(45);
       payload.goldDelta += 45;
       applyCraftToRandomDeckCard(run, 'holo', payload);
-      payload.resultLines.push('第 2 档超频成功！获得 +45 金币与「全息」工艺（可收手或冲刺第 3 档 40%）');
     } else {
       run.addRelic('relic_modded_distortion');
       payload.addedRelicIds.push('relic_modded_distortion');
@@ -231,8 +205,7 @@ export function turnKnobMinigame(run: RunController): { ok: boolean; reason?: st
       payload.resultLines.push(`第 3 档极限成功！夺得专属遗物【${rName}】！`);
       payload.chosenId = 'knob_stage_3';
       mg.stopped = true;
-      payload.resolved = true;
-      recordHistoryNote(run.state, `禁断旋钮全通：获得【${rName}】`, 'event');
+      payload.resolved = isEventPayloadResolved(payload);
     }
   }
   run.saveCheckpoint('EVENT_KNOB_TURN');
@@ -245,7 +218,7 @@ export function stopKnobMinigame(run: RunController): { ok: boolean; reason?: st
   payload.minigame.stopped = true;
   payload.chosenId = `knob_stop_${payload.minigame.stage}`;
   if (payload.resultLines.length === 0) payload.resultLines.push('谨慎离开废弃器材室，安然无恙');
-  payload.resolved = true;
+  payload.resolved = isEventPayloadResolved(payload);
   run.saveCheckpoint('EVENT_KNOB_STOP');
   return { ok: true, payload };
 }
@@ -264,7 +237,7 @@ export function applyCraftAtEvent(run: RunController, deckIndex: number): { ok: 
   payload.resultLines.push(line);
   recordHistoryNote(run.state, line, 'event');
   payload.pendingCraftPool = undefined;
-  payload.resolved = payload.pendingRemoveCount <= 0 && !payload.activePack;
+  payload.resolved = isEventPayloadResolved(payload);
   run.saveCheckpoint('EVENT_APPLY_CRAFT');
   return { ok: true };
 }

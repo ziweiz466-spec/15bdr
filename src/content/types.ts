@@ -152,8 +152,9 @@ export type EventEffectSpec =
   | { type: 'lose_gold'; amount: number }
   | { type: 'gain_rehearsal_points'; amount: number }
   | { type: 'add_random_card'; rarity?: 'common' | 'uncommon' | 'rare' }
-  | { type: 'add_card_by_id'; cardId: string; craft?: CardCraftKind }
+  | { type: 'add_card_by_id'; cardId: string; craft?: CardCraftKind; count?: number }
   | { type: 'add_random_relic'; rarities?: ('common' | 'uncommon' | 'rare')[] }
+  | { type: 'add_random_event_relic' }
   | { type: 'add_relic_by_id'; relicId: string }
   | { type: 'remove_deck_card'; count: number }
   | { type: 'add_next_battle_nervous'; stacks: number }
@@ -161,6 +162,10 @@ export type EventEffectSpec =
   | { type: 'pick_card_craft'; crafts: CardCraftKind[] }
   | { type: 'grant_pack_reward'; tier: 'common' | 'select' | 'master' }
   | { type: 'grant_char_pack_reward'; tier: CharPackTier }
+  | { type: 'multiply_shop_prices'; factor: number }
+  | { type: 'team_perm_base_score'; amount: number }
+  | { type: 'demote_random_non_n_or_curses'; fallbackCardId: string; fallbackCount: number }
+  | { type: 'noop'; message?: string }
   | { type: 'set_flag'; key: string; value: string | number | boolean };
 
 export interface EventChoiceCondition {
