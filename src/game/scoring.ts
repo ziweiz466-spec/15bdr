@@ -18,6 +18,8 @@ import {
 
 export const NERVOUS_STATUS_ID = 'status_nervous';
 export const NERVOUS_PENALTY_PER_STACK = 6;
+export const DEBT_FLYER_CARD_ID = 'curse_debt_flyer';
+export const DEBT_FLYER_PENALTY = 15;
 
 /** 获取角色当前即时能力值（由基础分 + 永久成长 + 本回合即时加减/乘算构成，最低为 0） */
 export function getMemberCurrentScore(member: MemberSlot): number {
@@ -128,6 +130,7 @@ function applyPerformEffects(
       }
     } else if (eff.type === 'perform_rule_dual_center') steps.push({ block, sourceId, sourceName, note: '双C位宣言生效：2 号位视为 3 号位' });
     else if (eff.type === 'perform_rule_anon_tokyo') steps.push({ block, sourceId, sourceName, note: 'Anon Tokyo 生效：1/5 号位复制 3 号位' });
+    else if (eff.type === 'perform_rule_anon_tokyo_half') steps.push({ block, sourceId, sourceName, note: 'Anon Tokyo 生效：1/5 号位各复制 3 号位 50%' });
     else if (eff.type === 'perform_rule_note') steps.push({ block, sourceId, sourceName, note: eff.note });
   }
 }
@@ -270,10 +273,15 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
   const hookPenalty = Math.max(0, hooks?.enemyPenalty ?? 0);
   const traitFlatPenalty = getEnemyPerformFlatPenalty(state.enemy, backstageSnapshot.length);
   const cursePenalty = Math.max(0, state.turnCursePenalty ?? 0);
+  const debtFlyerCount = state.hand.filter((c) => c.defId === DEBT_FLYER_CARD_ID).length;
+  const debtFlyerPenalty = debtFlyerCount * DEBT_FLYER_PENALTY;
   if (hookPenalty > 0) steps.push({ block: 'enemy', sourceId: state.enemy.id, sourceName: state.enemy.name, deltaScore: -hookPenalty, note: `${state.enemy.name} 干扰扣分 -${hookPenalty}` });
   if (traitFlatPenalty > 0) steps.push({ block: 'enemy', sourceId: state.enemy.id, sourceName: state.enemy.name, deltaScore: -traitFlatPenalty, note: `${state.enemy.name} 后台拥挤扣分 -${traitFlatPenalty}` });
   if (cursePenalty > 0) steps.push({ block: 'enemy', sourceId: 'curse_high_pitch', sourceName: '高音啸叫', deltaScore: -cursePenalty, note: `诅咒留手惩罚 -${cursePenalty}` });
-  const enemyPenalty = hookPenalty + traitFlatPenalty + cursePenalty + acc.nervousPenalty;
+  if (debtFlyerPenalty > 0) {
+    steps.push({ block: 'enemy', sourceId: DEBT_FLYER_CARD_ID, sourceName: '催债传单', deltaScore: -debtFlyerPenalty, note: `催债传单×${debtFlyerCount} 留手：本回合基本分 -${debtFlyerPenalty}` });
+  }
+  const enemyPenalty = hookPenalty + traitFlatPenalty + cursePenalty + debtFlyerPenalty + acc.nervousPenalty;
 
   const locked = isPerformMultLocked(state.enemy, state.turn);
   const finalBaseMult = locked ? 1.0 : state.teamBaseMult;

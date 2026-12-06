@@ -3,6 +3,7 @@
  */
 import type { CardColor, CardEffectSpec, MemberTargetMode } from '../content/types';
 import { cardMatchesColor, getStatusStacks, popBackstageTop, pushToBackstage } from './backstage';
+import { getAffixFirstRedBonus } from './battle-affixes';
 import type { BattleState, CardInstance, CardPlayTarget, MemberSlot } from './battle-types';
 import { applyExtraCardPlayEffect } from './card-effects-extra';
 import { CENTER_SLOT_INDEX } from './enemy-traits';
@@ -80,10 +81,14 @@ export function addMemberScore(
   baseAmount: number,
   cardColor: CardColor,
   perm: boolean,
+  fromDiscard = false,
 ): void {
+  const isRed = cardMatchesColor(cardColor, 'red');
   const momentumStacks = getStatusStacks(state.backstage, MOMENTUM_STATUS_ID);
-  const momentumBonus = cardMatchesColor(cardColor, 'red') ? momentumStacks * MOMENTUM_BONUS_PER_STACK : 0;
-  const total = baseAmount + momentumBonus;
+  const momentumBonus = isRed ? momentumStacks * MOMENTUM_BONUS_PER_STACK : 0;
+  const affixBonus =
+    isRed && !fromDiscard ? getAffixFirstRedBonus(state.specialAffix, state.turnCounters.redPlayedThisTurn) : 0;
+  const total = baseAmount + momentumBonus + affixBonus;
   if (perm) member.permBonus += total;
   else member.tempBonus += total;
 }
@@ -102,7 +107,7 @@ export function applyOnDiscardedEffects(
 ): void {
   if (!discardedCard.onDiscarded || discardedCard.onDiscarded.length === 0) return;
   const globalOverflow = hasBackstageOverflowRelic(state.relicIds);
-  const leaveHooks = { drawCards: ctx.drawCards };
+  const leaveHooks = { drawCards: ctx.drawCards, pickRandomIndex: ctx.pickRandomIndex };
 
   for (const eff of discardedCard.onDiscarded) {
     if (eff.type === 'put_self_backstage') {
@@ -123,7 +128,7 @@ export function applyOnDiscardedEffects(
         state.discardPile.push(discardedCard);
       }
     } else {
-      applyCardPlayEffect(state, discardedCard, eff, ctx);
+      applyCardPlayEffect(state, discardedCard, eff, ctx, undefined, true);
     }
   }
 }
@@ -135,17 +140,18 @@ export function applyCardPlayEffect(
   eff: CardEffectSpec,
   ctx: EffectContext,
   target?: CardPlayTarget,
+  fromDiscard = false,
 ): void {
   if (applyExtraCardPlayEffect(state, card, eff, ctx, target)) return;
 
   const globalOverflow = hasBackstageOverflowRelic(state.relicIds);
-  const leaveHooks = { drawCards: ctx.drawCards };
+  const leaveHooks = { drawCards: ctx.drawCards, pickRandomIndex: ctx.pickRandomIndex };
 
   switch (eff.type) {
     case 'add_member_temp_score':
     case 'add_member_perm_score': {
       for (const m of resolveMemberTargets(state, eff.target ?? 'selected', target, ctx.pickRandomIndex, eff.memberDefId)) {
-        addMemberScore(state, m, eff.amount, card.color, eff.type === 'add_member_perm_score');
+        addMemberScore(state, m, eff.amount, card.color, eff.type === 'add_member_perm_score', fromDiscard);
       }
       break;
     }

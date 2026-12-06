@@ -3,7 +3,7 @@
  * 纯逻辑模块，严禁依赖 DOM 或浏览器 API。
  */
 import type { CardDef } from '../content/types';
-import { cardMatchesColor, pushToBackstage } from './backstage';
+import { cardMatchesColor, popBackstageTop, pushToBackstage } from './backstage';
 import type { BattleState, CardInstance, CardPlayTarget, PendingBattleChoice } from './battle-types';
 import { MOMENTUM_STATUS_ID } from './card-effects';
 import { hasBackstageOverflowRelic, notifyBackstageLeave } from './relics';
@@ -66,6 +66,7 @@ export interface InteractiveHooks {
   createStatusInstance: (id: string, name: string, stacks: number) => CardInstance;
   createCardById: (id: string) => CardInstance | null;
   recordEnterBackstage: () => void;
+  pickRandomIndex?: (length: number) => number;
 }
 
 /** 尝试进入抽牌/手牌交互选择状态；若无需交互或无可选项则直接完成 */
@@ -91,14 +92,39 @@ export function tryBeginInteractiveEffect(
     return { kind: 'bury_hand', card, target };
   }
 
+  if (eff.type === 'retrieve_backstage_up_to') {
+    const nextEff = card.playEffects?.[1];
+    if (nextEff?.type === 'put_hand_card_backstage' && !target?.putBackstageHandUid) {
+      const leaveHooks = { drawCards: hooks.drawCards, pickRandomIndex: hooks.pickRandomIndex };
+      for (let i = 0; i < eff.maxCount && state.backstage.length > 0; i += 1) {
+        const popped = popBackstageTop(state.backstage, 'hand', state.discardPile, state.hand, state.exhaustPile);
+        if (popped) notifyBackstageLeave(state, popped, 'retrieve', leaveHooks);
+      }
+      if (state.hand.length === 0) return null;
+      return {
+        kind: 'put_hand_backstage',
+        card,
+        target,
+        position: nextEff.position,
+        allowOverflow: nextEff.allowOverflow,
+      };
+    }
+  }
+
   if (eff.type === 'put_hand_card_backstage' && !target?.putBackstageHandUid) {
-    if (state.hand.length === 0) return null;
+    const nextEff = card.playEffects?.[1];
+    const drawAfterCount = nextEff?.type === 'draw_cards' ? nextEff.count : 0;
+    if (state.hand.length === 0) {
+      if (drawAfterCount > 0) hooks.drawCards(drawAfterCount);
+      return null;
+    }
     return {
       kind: 'put_hand_backstage',
       card,
       target,
       position: eff.position,
       allowOverflow: eff.allowOverflow,
+      drawAfterCount: drawAfterCount > 0 ? drawAfterCount : undefined,
     };
   }
 
@@ -136,7 +162,7 @@ export function applyPendingChoice(
     return { ok: false, reason: '选择类型与当前待处理卡牌不匹配' };
   }
   const globalOverflow = hasBackstageOverflowRelic(state.relicIds);
-  const leaveHooks = { drawCards: hooks.drawCards };
+  const leaveHooks = { drawCards: hooks.drawCards, pickRandomIndex: hooks.pickRandomIndex };
 
   if (pending.kind === 'scry_backstage' && input.kind === 'scry_backstage') {
     const list = [...pending.lookedCards];
@@ -213,6 +239,9 @@ export function applyPendingChoice(
       if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict', leaveHooks);
       if (res.pushed) hooks.recordEnterBackstage();
       else state.hand.splice(idx, 0, picked);
+    }
+    if (pending.drawAfterCount && pending.drawAfterCount > 0) {
+      hooks.drawCards(pending.drawAfterCount);
     }
     return {
       ok: true,

@@ -1,10 +1,11 @@
 /**
  * V4.5 战斗核心状态机（纯逻辑，严禁依赖 DOM / 浏览器 API / Math.random）
  */
-import type { CardDef, EnemyDef, MemberCraftKind, MemberDef } from '../content/types';
+import type { CardDef, EnemyDef, MemberCraftKind, MemberDef, MemberStar } from '../content/types';
 import type { ReplayRecorder } from '../core/replay';
 import type { MultiStreamRng } from '../core/rng';
 import { cardMatchesColor, pushToBackstage } from './backstage';
+import { shouldRetreatOnTimeout, type SpecialBattleAffixId } from './battle-affixes';
 import { getCardCraftTriggerBonus } from './crafts';
 import {
   applyEnemyCardPlayedTrait,
@@ -29,12 +30,14 @@ import {
   MAX_FREE_PLAY_DEPTH,
   resolveAutoTargetForFreePlay,
   runEndTurnCleanup,
+  syncBattleHandLimit,
 } from './battle-play';
 import type { BattleState, CardInstance, CardPlayTarget, PerformResult } from './battle-types';
 import { payCardCosts, validateCardPlayable } from './card-costs';
 import { MOMENTUM_STATUS_ID } from './card-effects';
 import {
   type MemberPassiveHooks,
+  onMemberPassivesBattleStart,
   onMemberPassivesCardPlayed,
   onMemberPassivesTurnStart,
 } from './member-passives';
@@ -55,8 +58,10 @@ export const MAX_HAND_SIZE = 10;
 
 export interface CreateBattleParams {
   enemy: EnemyDef;
+  specialAffix?: SpecialBattleAffixId;
   members: readonly MemberDef[];
   memberLevels?: readonly (0 | 1 | 2 | 3)[];
+  memberStars?: readonly MemberStar[];
   memberPermBonuses?: readonly number[];
   memberCrafts?: readonly (MemberCraftKind | undefined)[];
   relicIds?: readonly string[];
@@ -95,11 +100,13 @@ export class BattleSession {
       createStatusInstance: hooks.createStatusInstance,
       createCardById: hooks.createCardById,
       recordEnterBackstage: hooks.recordEnterBackstage,
+      pickRandomIndex: hooks.pickRandomIndex,
       shuffleCardIntoDrawPile: (card) => {
         const pos = this.rng.stream('draw').int(0, this.state.drawPile.length);
         this.state.drawPile.splice(pos, 0, card);
       },
     });
+    onMemberPassivesBattleStart(this.state, this.memberPassiveHooks());
     applyRelicsTurnStart(this.state);
     applyEnemyTurnStartTrait(this.state, this.enemyTraitHooks());
     onMemberPassivesTurnStart(this.state, this.memberPassiveHooks());
@@ -315,12 +322,13 @@ export class BattleSession {
 
     runEndTurnCleanup(this.state, this.memberPassiveHooks(), this.interactiveHooks());
     if (this.state.turn >= this.state.maxTurns) {
-      this.state.phase = 'defeat';
+      this.state.phase = shouldRetreatOnTimeout(this.state.specialAffix) ? 'retreat' : 'defeat';
       return result;
     }
 
     this.state.turn += 1;
     this.state.phase = 'setup';
+    syncBattleHandLimit(this.state);
     this.drawCards(this.getTurnDrawCount());
     applyRelicsTurnStart(this.state);
     applyEnemyTurnStartTrait(this.state, this.enemyTraitHooks());

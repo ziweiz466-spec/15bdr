@@ -221,6 +221,7 @@ describe('P3-1 MyGO!!!!! V5.0 Roster, 6 NPCs, 8 Promoted General Cards & Signatu
     expect(session.playCard(freezeShot.uid, { putBackstageHandUid: fodder.uid }).ok).toBe(true);
 
     const res = session.perform();
-    expect(res.teamBaseMult).toBeCloseTo(1.3, 4);
+    // 兼职灯光小哥被动（首黄 +0.1）+ 手动切开关（+0.3）= 1.4
+    expect(res.teamBaseMult).toBeCloseTo(1.4, 4);
   });
 });

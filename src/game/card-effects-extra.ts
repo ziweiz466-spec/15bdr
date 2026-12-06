@@ -32,7 +32,7 @@ export function applyExtraCardPlayEffect(
   target?: CardPlayTarget,
 ): boolean {
   const globalOverflow = hasBackstageOverflowRelic(state.relicIds);
-  const leaveHooks = { drawCards: ctx.drawCards };
+  const leaveHooks = { drawCards: ctx.drawCards, pickRandomIndex: ctx.pickRandomIndex };
 
   switch (eff.type) {
     case 'generate_card_to_hand': {
@@ -97,6 +97,26 @@ export function applyExtraCardPlayEffect(
           for (const m of targets) {
             applyMemberMultiply(state, m, totalFactor);
           }
+        } else if (eff.perCardMode === 'team_and_owner_temp_score') {
+          const teamGain = (eff.amount ?? 0) * count;
+          const ownerGain = (eff.ownerAmount ?? eff.amount ?? 0) * count;
+          for (const m of state.members) {
+            if (m.absent) continue;
+            const gain = m.defId === eff.memberDefId ? ownerGain : teamGain;
+            if (gain !== 0) addMemberScore(state, m, gain, card.color, false);
+          }
+        } else if (eff.perCardMode === 'owner_linear_mult_and_team_score') {
+          const teamGain = (eff.amount ?? 0) * count;
+          if (teamGain !== 0) {
+            for (const m of state.members) {
+              if (!m.absent) addMemberScore(state, m, teamGain, card.color, false);
+            }
+          }
+          const owner = state.members.find((m) => m.defId === eff.memberDefId && !m.absent);
+          if (owner) {
+            const totalFactor = Number((1 + (eff.step ?? 0.4) * count).toFixed(4));
+            applyMemberMultiply(state, owner, totalFactor);
+          }
         }
       }
       return true;
@@ -116,8 +136,22 @@ export function applyExtraCardPlayEffect(
       state.turnCounters.doubleCardPlayCount = true;
       return true;
     }
+    case 'add_turn_indep_mult': {
+      state.teamIndepMults.push(eff.amount);
+      return true;
+    }
+    case 'retrieve_backstage_up_to': {
+      for (let i = 0; i < eff.maxCount && state.backstage.length > 0; i += 1) {
+        const popped = popBackstageTop(state.backstage, 'hand', state.discardPile, state.hand, state.exhaustPile);
+        if (popped) {
+          notifyBackstageLeave(state, popped, 'retrieve', leaveHooks);
+        }
+      }
+      return true;
+    }
     case 'conditional_add_member_temp_score': {
-      const effectivePlayed = state.turnCounters.cardsPlayed + ctx.currentPlayWeight;
+      const weight = state.turnCounters.doubleCardPlayCount ? Math.max(2, ctx.currentPlayWeight) : ctx.currentPlayWeight;
+      const effectivePlayed = state.turnCounters.cardsPlayed + weight;
       const amount = effectivePlayed >= eff.minCardsPlayed ? eff.boostedAmount : eff.baseAmount;
       for (const m of resolveMemberTargets(state, eff.target ?? 'selected', target, ctx.pickRandomIndex, eff.memberDefId)) {
         addMemberScore(state, m, amount, card.color, false);
@@ -125,7 +159,8 @@ export function applyExtraCardPlayEffect(
       return true;
     }
     case 'conditional_multiply_member_score': {
-      const effectivePlayed = state.turnCounters.cardsPlayed + ctx.currentPlayWeight;
+      const weight = state.turnCounters.doubleCardPlayCount ? Math.max(2, ctx.currentPlayWeight) : ctx.currentPlayWeight;
+      const effectivePlayed = state.turnCounters.cardsPlayed + weight;
       if (effectivePlayed >= eff.minCardsPlayed) {
         for (const m of resolveMemberTargets(state, eff.target ?? 'selected', target, ctx.pickRandomIndex, eff.memberDefId)) {
           applyMemberMultiply(state, m, eff.factor);
@@ -202,8 +237,14 @@ export function applyExtraCardPlayEffect(
     }
     case 'play_top_deck_free_per_exhaust': {
       const exhaustedCount = countCardsInExhaustById(state, eff.cardDefId);
-      const times = eff.divisor > 0 ? Math.floor(exhaustedCount / eff.divisor) : 0;
+      const rawTimes = eff.divisor > 0 ? Math.floor(exhaustedCount / eff.divisor) : 0;
+      const cap =
+        eff.maxFreePlaysPerTurn !== undefined
+          ? Math.max(0, eff.maxFreePlaysPerTurn - state.turnCounters.freeTopDeckPlaysUsed)
+          : rawTimes;
+      const times = Math.min(rawTimes, cap);
       for (let i = 0; i < times; i += 1) {
+        state.turnCounters.freeTopDeckPlaysUsed += 1;
         ctx.playTopDeckFree();
       }
       return true;

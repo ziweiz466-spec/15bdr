@@ -10,6 +10,8 @@ import { computeMemberPerformSnapshot, isMemberInCenter } from './perform-member
 import { collectRelicPerformModifiers, hasDoubleFirstYellowBackstageRelic } from './relics';
 import {
   calcTeamIndepMultProduct,
+  DEBT_FLYER_CARD_ID,
+  DEBT_FLYER_PENALTY,
   NERVOUS_PENALTY_PER_STACK,
   NERVOUS_STATUS_ID,
 } from './scoring';
@@ -81,8 +83,10 @@ export function getProjectedPerformSummary(state: BattleState): ProjectedPerform
   }
 
   const nervousPenalty = getStatusStacks(state.backstage, NERVOUS_STATUS_ID) * NERVOUS_PENALTY_PER_STACK;
+  const debtFlyerPenalty = state.hand.filter((c) => c.defId === DEBT_FLYER_CARD_ID).length * DEBT_FLYER_PENALTY;
   const enemyPenalty =
     nervousPenalty +
+    debtFlyerPenalty +
     getEnemyPerformFlatPenalty(state.enemy, state.backstage.length) +
     Math.max(0, state.turnCursePenalty ?? 0);
   const relicMods = collectRelicPerformModifiers(state, state.backstage.length, {

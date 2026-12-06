@@ -9,9 +9,12 @@ import type {
   CardRarity,
   EnemyDef,
   MemberCraftKind,
+  MemberRarity,
+  MemberStar,
 } from '../content/types';
+import type { SpecialBattleAffixId } from './battle-affixes';
 
-export type BattlePhase = 'setup' | 'perform' | 'victory' | 'defeat';
+export type BattlePhase = 'setup' | 'perform' | 'victory' | 'defeat' | 'retreat';
 
 export type PerformBlock =
   | 'members'
@@ -28,11 +31,14 @@ export interface MemberSlot {
   slotIndex: number;
   defId: string;
   name: string;
+  rarity?: MemberRarity;
   baseScore: number;
   permBonus: number;
   /** 本回合即时加减/乘算后的临时能力值增量（每次乘算立即折算进本字段，回合结束清零） */
   tempBonus: number;
   level: 0 | 1 | 2 | 3;
+  /** V5.0 角色星级（1★–3★；N 卡固定为 1） */
+  star?: MemberStar;
   /** 本回合是否处于「锁位」状态（锁定后不可拖动或换位，回合结束解除） */
   locked?: boolean;
   absent?: boolean;
@@ -150,6 +156,10 @@ export interface BattleTurnCounters {
   colorStreakCount: number;
   /** 双轨混音台本回合已触发次数（每回合上限 2 次） */
   dualMixerTriggers: number;
+  /** 要乐奈 3★ 招牌卡本回合已免费打出牌库顶次数（每回合上限 3 次） */
+  freeTopDeckPlaysUsed: number;
+  /** N 卡摄影师本回合是否已触发「首次有牌进入后台基本分 +3」 */
+  npcPhotographerTriggered: boolean;
 }
 
 export function createEmptyTurnCounters(): BattleTurnCounters {
@@ -176,6 +186,8 @@ export function createEmptyTurnCounters(): BattleTurnCounters {
     bluePlayedThisTurn: false,
     colorStreakCount: 0,
     dualMixerTriggers: 0,
+    freeTopDeckPlaysUsed: 0,
+    npcPhotographerTriggered: false,
   };
 }
 
@@ -184,6 +196,8 @@ export interface BattleLifetimeCounters {
   firstDiscardCostTriggered: boolean;
   /** 本场战斗是否已触发过「无线返听耳机」3 连同色 */
   iemMonitorTriggered: boolean;
+  /** N 卡灯光小哥本场战斗是否已触发「首次打出黄牌演奏倍率 +0.1」 */
+  npcLightingTriggered: boolean;
   /** 各成员本场战斗累计演出贡献分（供战后 MVP 结算） */
   memberContribution: Record<string, number>;
   /** 各成员单回合最高演出贡献分 */
@@ -194,6 +208,7 @@ export function createEmptyBattleCounters(): BattleLifetimeCounters {
   return {
     firstDiscardCostTriggered: false,
     iemMonitorTriggered: false,
+    npcLightingTriggered: false,
     memberContribution: {},
     memberPeakTurn: {},
   };
@@ -204,6 +219,8 @@ export interface BattleState {
   maxTurns: number;
   phase: BattlePhase;
   enemy: EnemyDef;
+  /** V5.0 特殊战斗事件词缀（如地下擂台 / 加演赌约 / 三回合速通） */
+  specialAffix?: SpecialBattleAffixId;
   relicIds: string[];
   relicCounters?: Record<string, number>;
   backstageCapacity: number;
@@ -261,6 +278,7 @@ export type PendingBattleChoice =
       target?: CardPlayTarget;
       position: 'top' | 'bottom';
       allowOverflow?: boolean;
+      drawAfterCount?: number;
     }
   | {
       kind: 'grant_retain_hand';

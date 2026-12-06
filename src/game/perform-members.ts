@@ -33,10 +33,12 @@ export interface MemberPerformSnapshot {
   soyoIndepMult?: { member: MemberSlot; mult: number; leftCount: number };
 }
 
-/** 查询角色当前即时能力值（由基础分 + 永久成长 + 本回合即时加减/乘算构成，最低为 0） */
+/** 查询角色当前即时能力值（含 N 卡萌新 1/5 号位 +2 站位被动，最低为 0） */
 export function getMemberRawScore(member: MemberSlot): number {
   if (member.absent) return 0;
-  return Math.max(0, member.baseScore + member.permBonus + member.tempBonus);
+  const npcEdgeBonus =
+    member.defId === 'npc_c_chord_newbie' && (member.slotIndex === 0 || member.slotIndex === 4) ? 2 : 0;
+  return Math.max(0, member.baseScore + member.permBonus + member.tempBonus + npcEdgeBonus);
 }
 
 /** 判定本回合/演奏中是否激活「双C位宣言」（2 号位也视为 3 号位） */
@@ -56,12 +58,21 @@ export function isMemberInCenter(state: BattleState, member: MemberSlot): boolea
   return isDualCenterActive(state) && member.slotIndex === DUAL_CENTER_SLOT_INDEX;
 }
 
-/** 判定后台是否存在激活的《Anon Tokyo》 */
+/** 判定后台是否存在激活的《Anon Tokyo》（全量复制） */
 export function isAnonTokyoActive(state: BattleState): boolean {
   return state.backstage.some(
     (card) =>
       (card.backstageSupport || card.backstagePerform) &&
       card.performEffects?.some((eff) => eff.type === 'perform_rule_anon_tokyo'),
+  );
+}
+
+/** 判定后台是否存在激活的 V5.0 3★《Anon Tokyo》（1/5 号位各复制 3 号位 50%） */
+export function isAnonTokyoHalfActive(state: BattleState): boolean {
+  return state.backstage.some(
+    (card) =>
+      (card.backstageSupport || card.backstagePerform) &&
+      card.performEffects?.some((eff) => eff.type === 'perform_rule_anon_tokyo_half'),
   );
 }
 
@@ -73,8 +84,9 @@ export function computeMemberPerformSnapshot(state: BattleState): MemberPerformS
 
   const dualCenter = isDualCenterActive(state);
   const anonTokyoActive = isAnonTokyoActive(state);
+  const anonTokyoHalfActive = isAnonTokyoHalfActive(state);
 
-  // 1. 千早爱音 C 位复制（LV1 取相邻较高 / LV3 取左右相邻之和）
+  // 1. 千早爱音 C 位复制（1★ 取相邻较高且不低于自身 / 2★ 120% 且不低于自身 / 3★ 左右相邻之和）
   const anonIdx = ordered.findIndex((m) => m.defId === 'member_anon' && !m.absent && m.level >= 1);
   if (anonIdx >= 0) {
     const anon = ordered[anonIdx]!;
@@ -83,31 +95,38 @@ export function computeMemberPerformSnapshot(state: BattleState): MemberPerformS
       const rightMember = ordered[anonIdx + 1];
       const leftScore = leftMember && !leftMember.absent ? scores[anonIdx - 1]! : 0;
       const rightScore = rightMember && !rightMember.absent ? scores[anonIdx + 1]! : 0;
+      const selfScore = scores[anonIdx]!;
       if (anon.level >= 3) {
         const merged = leftScore + rightScore;
         scores[anonIdx] = merged;
         notes[anonIdx] = `${anon.slotIndex + 1}号位 ${anon.name}【圣爱音】: ${leftScore}+${rightScore} = ${merged}`;
+      } else if (anon.level === 2) {
+        const boosted = Math.max(selfScore, Math.floor(Math.max(leftScore, rightScore) * 1.2));
+        scores[anonIdx] = boosted;
+        notes[anonIdx] = `${anon.slotIndex + 1}号位 ${anon.name}【我要当 C 位 2★】: 相邻最高 120% → ${boosted}`;
       } else {
-        const copied = Math.max(leftScore, rightScore);
+        const copied = Math.max(selfScore, leftScore, rightScore);
         scores[anonIdx] = copied;
         notes[anonIdx] = `${anon.slotIndex + 1}号位 ${anon.name}【我要当 C 位】: 复制相邻最高 ${copied}`;
       }
     }
   }
 
-  // 2. Anon Tokyo（演奏时 1/5 号位复制 3 号位；若双 C 位生效则取 2/3 号位较高者）
-  if (anonTokyoActive) {
+  // 2. Anon Tokyo（全量复制 / V5.0 3★ 招牌卡：1/5 号位各复制 3 号位 50%）
+  if (anonTokyoActive || anonTokyoHalfActive) {
     const slot3Score = ordered[CENTER_SLOT_INDEX] && !ordered[CENTER_SLOT_INDEX]!.absent ? scores[CENTER_SLOT_INDEX]! : 0;
     const slot2Score =
       dualCenter && ordered[DUAL_CENTER_SLOT_INDEX] && !ordered[DUAL_CENTER_SLOT_INDEX]!.absent
         ? scores[DUAL_CENTER_SLOT_INDEX]!
         : 0;
     const centerCopyScore = dualCenter ? Math.max(slot2Score, slot3Score) : slot3Score;
+    const edgeScore = anonTokyoActive ? centerCopyScore : Math.floor(centerCopyScore * 0.5);
+    const label = anonTokyoActive ? `复制 C 位 ${edgeScore}` : `复制 C 位 50% → ${edgeScore}`;
     for (const edgeIdx of [0, 4]) {
       const edgeMember = ordered[edgeIdx];
       if (edgeMember && !edgeMember.absent) {
-        scores[edgeIdx] = centerCopyScore;
-        notes[edgeIdx] = `${edgeMember.slotIndex + 1}号位 ${edgeMember.name}【Anon Tokyo】: 复制 C 位 ${centerCopyScore}`;
+        scores[edgeIdx] = edgeScore;
+        notes[edgeIdx] = `${edgeMember.slotIndex + 1}号位 ${edgeMember.name}【Anon Tokyo】: ${label}`;
       }
     }
   }
@@ -135,7 +154,7 @@ export function computeMemberPerformSnapshot(state: BattleState): MemberPerformS
     }
   }
 
-  // 4. 长崎素世 LV1/LV3：本回合后台每离场 1 牌，基础倍率 +0.3 / 独立倍率 ×1.3
+  // 4. 长崎素世 1★/2★/3★：本回合后台每离场 1 牌，基础倍率 +0.25 / +0.35 / 独立倍率 ×1.2
   let soyoBaseMult: MemberPerformSnapshot['soyoBaseMult'];
   let soyoIndepMult: MemberPerformSnapshot['soyoIndepMult'];
   const leftCount = state.turnCounters.backstageLeftCount;
@@ -144,13 +163,14 @@ export function computeMemberPerformSnapshot(state: BattleState): MemberPerformS
     if (soyo.level >= 3) {
       soyoIndepMult = {
         member: soyo,
-        mult: Number(Math.pow(1.3, leftCount).toFixed(4)),
+        mult: Number(Math.pow(1.2, leftCount).toFixed(4)),
         leftCount,
       };
     } else {
+      const perCard = soyo.level === 2 ? 0.35 : 0.25;
       soyoBaseMult = {
         member: soyo,
-        amount: Number((0.3 * leftCount).toFixed(4)),
+        amount: Number((perCard * leftCount).toFixed(4)),
         leftCount,
       };
     }
@@ -158,7 +178,7 @@ export function computeMemberPerformSnapshot(state: BattleState): MemberPerformS
 
   return {
     dualCenter,
-    anonTokyoActive,
+    anonTokyoActive: anonTokyoActive || anonTokyoHalfActive,
     entries,
     extraTrigger,
     soyoBaseMult,

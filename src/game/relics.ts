@@ -21,11 +21,13 @@ export interface RelicBattleHooks {
   createStatusInstance: (id: string, name: string, stacks: number) => CardInstance;
   createCardById: (id: string) => CardInstance | null;
   recordEnterBackstage: () => void;
+  pickRandomIndex?: (length: number) => number;
   shuffleCardIntoDrawPile?: (card: CardInstance) => void;
 }
 
 export interface RelicLeaveHooks {
   drawCards?: (count: number) => void;
+  pickRandomIndex?: (length: number) => number;
 }
 
 function resolveMemberTargets(state: BattleState, target: 'all' | 'center'): MemberSlot[] {
@@ -68,11 +70,16 @@ function pushRelicCardToBackstage(
   state: BattleState,
   card: CardInstance,
   position: 'top' | 'bottom',
-  hooks: Pick<RelicBattleHooks, 'drawCards' | 'recordEnterBackstage'>,
+  hooks: Pick<RelicBattleHooks, 'drawCards' | 'recordEnterBackstage' | 'pickRandomIndex'>,
 ): void {
   const allowOverflow = hasBackstageOverflowRelic(state.relicIds);
   const res = pushToBackstage(state.backstage, card, position, state.discardPile, state.backstageCapacity, { allowOverflow });
-  if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict', { drawCards: hooks.drawCards });
+  if (res.evicted) {
+    notifyBackstageLeave(state, res.evicted, 'evict', {
+      drawCards: hooks.drawCards,
+      pickRandomIndex: hooks.pickRandomIndex,
+    });
+  }
   if (res.pushed) hooks.recordEnterBackstage();
 }
 

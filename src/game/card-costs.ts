@@ -86,7 +86,9 @@ export function validateCardPlayable(
     }
   }
 
-  const retrievesBeforePut = Boolean(card.costs?.some((c) => c.type === 'retrieve_backstage_top'));
+  const retrievesBeforePut =
+    Boolean(card.costs?.some((c) => c.type === 'retrieve_backstage_top')) ||
+    (Boolean(card.playEffects?.some((e) => e.type === 'retrieve_backstage_up_to')) && state.backstage.length > 0);
   if (card.playEffects?.some((e) => e.type === 'put_hand_card_backstage')) {
     if (!retrievesBeforePut && state.hand.length < 2) {
       return { ok: false, reason: '需要至少 1 张其他手牌才能投入后台' };
@@ -131,7 +133,7 @@ export function payCardCosts(
   let usedSkip = false;
   let paidBackstageCount = 0;
   const costDelta = getBackstageCostDelta(state.enemy);
-  const leaveHooks = { drawCards: ctx.drawCards };
+  const leaveHooks = { drawCards: ctx.drawCards, pickRandomIndex: ctx.pickRandomIndex };
 
   for (const cost of card.costs ?? []) {
     if (cost.type === 'discard_other_hand') {

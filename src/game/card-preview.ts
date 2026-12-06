@@ -9,6 +9,7 @@ import {
   isDestroyedOnBackstageLeave,
   previewBackstageEviction,
 } from './backstage';
+import { getAffixFirstRedBonus } from './battle-affixes';
 import type { BattleState, CardInstance } from './battle-types';
 import { MOMENTUM_BONUS_PER_STACK, MOMENTUM_STATUS_ID } from './card-effects';
 import { countCardsInExhaustById } from './card-effects-extra';
@@ -179,7 +180,9 @@ export function getCardDisplayInfo(state: BattleState, card: CardInstance): Card
     }
   }
 
-  const retrievesBeforePut = Boolean(card.costs?.some((c) => c.type === 'retrieve_backstage_top'));
+  const retrievesBeforePut =
+    Boolean(card.costs?.some((c) => c.type === 'retrieve_backstage_top')) ||
+    (Boolean(card.playEffects?.some((e) => e.type === 'retrieve_backstage_up_to')) && state.backstage.length > 0);
   if (!unplayableReason && !retrievesBeforePut && card.playEffects?.some((e) => e.type === 'put_hand_card_backstage') && state.hand.length < 2) {
     unplayableReason = '需要至少 1 张其他手牌';
   }
@@ -196,12 +199,15 @@ export function getCardDisplayInfo(state: BattleState, card: CardInstance): Card
   const isRed = cardMatchesColor(card.color, 'red');
   const momentumStacks = isRed ? getStatusStacks(state.backstage, MOMENTUM_STATUS_ID) : 0;
   const momentum = momentumStacks * MOMENTUM_BONUS_PER_STACK;
-  if (momentum > 0 && isRed) {
+  const affixRedBonus = isRed ? getAffixFirstRedBonus(state.specialAffix, state.turnCounters.redPlayedThisTurn) : 0;
+  const totalRedBonus = momentum + affixRedBonus;
+  if (totalRedBonus > 0 && isRed) {
     const m = /\+(\d+)/.exec(card.text);
     if (m) {
       const baseVal = Number(m[1]);
-      const totalVal = baseVal + momentum;
-      modifierNotes.push({ label: '气势加成', detail: `基础 +${baseVal}，气势(${momentumStacks}层) +${momentum} → +${totalVal}` });
+      const totalVal = baseVal + totalRedBonus;
+      if (momentum > 0) modifierNotes.push({ label: '气势加成', detail: `气势(${momentumStacks}层) +${momentum}` });
+      if (affixRedBonus > 0) modifierNotes.push({ label: '秘密擂台', detail: `本回合首张红牌能力值额外 +${affixRedBonus}` });
       dynamicTokens = [];
       const before = card.text.slice(0, m.index);
       const after = card.text.slice(m.index + m[0].length);
@@ -293,8 +299,6 @@ function evaluateConditionHighlight(
   card: CardInstance,
   skipYellow: boolean,
 ): { conditionActive: boolean; conditionBadge?: string } {
-  const nextPlayed = state.turnCounters.cardsPlayed + (state.turnCounters.doubleCardPlayCount ? Math.max(2, card.playCountValue ?? 1) : (card.playCountValue ?? 1));
-
   if (card.defId === 'yellow_deep_breath' && state.backstage.some((c) => c.color === 'purple')) {
     return { conditionActive: true, conditionBadge: '紫牌可解放 +1.2倍率' };
   }
@@ -302,7 +306,7 @@ function evaluateConditionHighlight(
     const anon = state.members.find((m) => m.defId === 'member_anon' && !m.absent);
     if (anon && isMemberInCenter(state, anon)) return { conditionActive: true, conditionBadge: '爱音C位 +0.6倍率' };
   }
-  if (card.defId === 'sig_taki_3' && nextPlayed >= 6) {
+  if (card.defId === 'sig_taki_3' && state.turnCounters.cardsPlayed + 2 >= 6) {
     return { conditionActive: true, conditionBadge: '打牌≥6 左侧×1.8' };
   }
   if (card.defId === 'red_eject_energy' && state.turnCounters.backstageLeftCount > 0) {

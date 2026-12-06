@@ -149,7 +149,9 @@ export function getCardBackstageBlockedReason(
   const fullReason = `后台已满 ${cap}/${cap} 格，请先清理栈顶`;
 
   for (const eff of card.playEffects ?? []) {
-    if (eff.type === 'put_self_backstage') {
+    if (eff.type === 'retrieve_backstage_up_to') {
+      remaining.splice(0, eff.maxCount);
+    } else if (eff.type === 'put_self_backstage') {
       if (!canPushToBackstage(remaining, card, cap, Boolean(eff.allowOverflow) || globalAllowOverflow)) return fullReason;
     } else if (eff.type === 'add_status_backstage') {
       const color: CardColor = eff.statusId === 'status_nervous' ? 'purple' : 'green';

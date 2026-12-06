@@ -2,10 +2,11 @@
  * V4.5 卡牌执行管线与免费打牌库顶（playTopDeckFree）辅助模块
  * 从 battle.ts 拆分，严守单文件 350 行红线，严禁依赖 DOM 或浏览器 API。
  */
-import { CARD_BY_ID } from '../content/catalog';
-import type { CardColor, CardDef, EnemyDef, MemberCraftKind, MemberDef } from '../content/types';
+import { CARD_BY_ID, getMemberBaseScore } from '../content/catalog';
+import type { CardColor, CardDef, EnemyDef, MemberCraftKind, MemberDef, MemberStar } from '../content/types';
 import type { MultiStreamRng } from '../core/rng';
 import { pushToBackstage } from './backstage';
+import { getAffixHandLimitDelta, resolveAffixBattleSetup, type SpecialBattleAffixId } from './battle-affixes';
 import { getMemberCraftBaseBonus } from './crafts';
 import { createCardInstance, createCardInstanceFromRun, type InteractiveHooks } from './battle-interactive';
 import {
@@ -43,8 +44,10 @@ export const MAX_FREE_PLAY_DEPTH = 10;
 
 export interface BattleInitParams {
   enemy: EnemyDef;
+  specialAffix?: SpecialBattleAffixId;
   members: readonly MemberDef[];
   memberLevels?: readonly (0 | 1 | 2 | 3)[];
+  memberStars?: readonly MemberStar[];
   memberPermBonuses?: readonly number[];
   memberCrafts?: readonly (MemberCraftKind | undefined)[];
   relicIds?: readonly string[];
@@ -54,18 +57,42 @@ export interface BattleInitParams {
   rng: MultiStreamRng;
 }
 
+/** 同步当前回合的有效手牌上限（结合敌人特质、遗物与特殊战斗词缀） */
+export function syncBattleHandLimit(state: BattleState): void {
+  const base = getEnemyBaseHandLimit(state.enemy) + getRelicHandLimitBonus(state.relicIds);
+  state.handLimit = Math.max(1, base + getAffixHandLimitDelta(state.specialAffix, state.turn));
+}
+
 export function createInitialBattleState(params: BattleInitParams): BattleState {
   const relicIds = [...(params.relicIds ?? [])];
   const members: MemberSlot[] = params.members.map((m, idx) => {
     const craft = params.memberCrafts?.[idx];
+    const hasExplicitStar = params.memberStars !== undefined;
+    const star: MemberStar | undefined = hasExplicitStar
+      ? m.rarity === 'N'
+        ? 1
+        : (params.memberStars?.[idx] ?? 1)
+      : m.rarity === 'N'
+        ? 1
+        : params.memberLevels?.[idx] && params.memberLevels[idx]! >= 1
+          ? (params.memberLevels[idx] as MemberStar)
+          : undefined;
+    const level: 0 | 1 | 2 | 3 = hasExplicitStar
+      ? (star ?? 1)
+      : m.rarity === 'N'
+        ? 1
+        : (params.memberLevels?.[idx] ?? 0);
+    const rawBase = hasExplicitStar && star ? getMemberBaseScore(m, star) : m.baseScore;
     return {
       slotIndex: idx,
       defId: m.id,
       name: m.name,
-      baseScore: m.baseScore + (params.memberPermBonuses?.[idx] ?? 0) + getMemberCraftBaseBonus(craft),
+      rarity: m.rarity,
+      baseScore: rawBase + (params.memberPermBonuses?.[idx] ?? 0) + getMemberCraftBaseBonus(craft),
       permBonus: 0,
       tempBonus: 0,
-      level: params.memberLevels?.[idx] ?? 0,
+      level,
+      star,
       locked: false,
       craft,
     };
@@ -80,19 +107,26 @@ export function createInitialBattleState(params: BattleInitParams): BattleState 
         .filter((c): c is CardInstance => Boolean(c))
     : (params.deck ?? []).map((def) => createCardInstance(def));
 
+  const setup = resolveAffixBattleSetup(params.enemy, params.specialAffix);
+  const handLimit = Math.max(
+    1,
+    getEnemyBaseHandLimit(params.enemy) + getRelicHandLimitBonus(relicIds) + getAffixHandLimitDelta(params.specialAffix, 1),
+  );
+
   return {
     turn: 1,
-    maxTurns: params.enemy.maxTurns,
+    maxTurns: setup.maxTurns,
     phase: 'setup',
     enemy: params.enemy,
+    specialAffix: params.specialAffix,
     relicIds,
     relicCounters: params.relicCounters ? { ...params.relicCounters } : undefined,
     backstageCapacity: getBackstageCapacity(params.enemy) + getRelicBackstageCapacityBonus(relicIds),
-    handLimit: getEnemyBaseHandLimit(params.enemy) + getRelicHandLimitBonus(relicIds),
+    handLimit,
     turnFlatBonus: 0,
     turnCursePenalty: 0,
     nextTurnCursePenalty: 0,
-    targetScore: params.enemy.targetScore,
+    targetScore: setup.targetScore,
     totalScore: 0,
     remainingTurnGold: 0,
     members,
@@ -170,6 +204,7 @@ export function createInteractiveHooks(
       onMemberPassivesBackstageEntered(state);
       onRelicsBackstageEntered(state);
     },
+    pickRandomIndex: (len) => rng.stream('battle').int(0, Math.max(0, len - 1)),
   };
 }
 
@@ -178,14 +213,16 @@ export function createMemberPassiveHooks(
   rng: MultiStreamRng,
   hooks: InteractiveHooks,
 ): MemberPassiveHooks {
+  const pickRandomIndex = (len: number) => rng.stream('battle').int(0, Math.max(0, len - 1));
   return {
     drawCards: hooks.drawCards,
     createCardById: hooks.createCardById,
-    pickRandomIndex: (len) => rng.stream('battle').int(0, Math.max(0, len - 1)),
+    pickRandomIndex,
     nextRandom: () => rng.stream('battle').next(),
     recordEnterBackstage: hooks.recordEnterBackstage,
     hasOverflowRelic: () => hasBackstageOverflowRelic(state.relicIds),
-    onBackstageEvicted: (evicted) => notifyBackstageLeave(state, evicted, 'evict', { drawCards: hooks.drawCards }),
+    onBackstageEvicted: (evicted) =>
+      notifyBackstageLeave(state, evicted, 'evict', { drawCards: hooks.drawCards, pickRandomIndex }),
   };
 }
 
@@ -229,7 +266,7 @@ export function executeCardPlayEffects(
   freePlayDepth = 0,
 ): boolean {
   const globalOverflow = hasBackstageOverflowRelic(state.relicIds);
-  const leaveHooks = { drawCards: hooks.drawCards };
+  const leaveHooks = { drawCards: hooks.drawCards, pickRandomIndex: hooks.pickRandomIndex };
   const playCtx = buildCardEffectContext(
     state,
     rng,

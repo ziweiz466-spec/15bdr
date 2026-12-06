@@ -1,5 +1,5 @@
 /**
- * V4.5 MyGO!!!!! 5 人终版被动与后台支援事件触发（LV1 / LV3）
+ * V5.0 MyGO!!!!! 5 人三档（1★/2★/3★）被动、6 名 N 卡路人被动与后台支援事件触发
  * 严格遵循零硬绑定原则，仅通过站位、颜色、保留与后台进出事件驱动。
  */
 import { cardMatchesColor, pushToBackstage } from './backstage';
@@ -7,6 +7,7 @@ import type { BackstageLeaveReason, BattleState, CardInstance, MemberSlot } from
 
 export const PEBBLE_CARD_ID = 'token_pebble';
 export const PARFAIT_CARD_ID = 'token_matcha_parfait';
+export const BLANK_PREP_CARD_ID = 'token_blank_prep';
 export const MAX_HAND_LIMIT = 10;
 
 export interface MemberPassiveHooks {
@@ -21,6 +22,7 @@ export interface MemberPassiveHooks {
 
 export interface BackstageLeaveEffectHooks {
   drawCards?: (count: number) => void;
+  pickRandomIndex?: (length: number) => number;
 }
 
 function findMemberById(state: BattleState, defId: string): MemberSlot | undefined {
@@ -53,49 +55,88 @@ function addTokenToHand(state: BattleState, cardDefId: string, count: number, cr
   }
 }
 
-/** 回合开始触发角色被动（要乐奈 LV1/LV3：随机占 1 格并锁位，生成 1/2 张「抹茶芭菲」） */
-export function onMemberPassivesTurnStart(state: BattleState, hooks: MemberPassiveHooks): void {
-  const rana = findMemberById(state, 'member_rana');
-  if (!rana || rana.level < 1 || state.members.length === 0) return;
-
-  const targetSlot = hooks.pickRandomIndex(state.members.length);
-  relocateAndLockMember(state, 'member_rana', targetSlot);
-  const parfaitCount = rana.level >= 3 ? 2 : 1;
-  addTokenToHand(state, PARFAIT_CARD_ID, parfaitCount, hooks.createCardById);
+/** 战斗开始时触发角色被动（N 卡器材搬运工：生成 1 张「空白筹备」投入后台） */
+export function onMemberPassivesBattleStart(state: BattleState, hooks: MemberPassiveHooks): void {
+  const roadie = findMemberById(state, 'npc_ac_roadie');
+  if (!roadie) return;
+  const blank = hooks.createCardById(BLANK_PREP_CARD_ID);
+  if (!blank) return;
+  const res = pushToBackstage(
+    state.backstage,
+    blank,
+    'top',
+    state.discardPile,
+    state.backstageCapacity,
+    { allowOverflow: hooks.hasOverflowRelic() },
+  );
+  if (res.evicted) hooks.onBackstageEvicted(res.evicted);
+  if (res.pushed) hooks.recordEnterBackstage();
 }
 
-/** 打牌后触发角色被动与后台支援（椎名立希每 3 牌抽 1 / 要乐奈 LV3 芭菲再生 / 粉红电吉他首红抽 1） */
+/** 回合开始触发角色被动（要乐奈 1★–3★ / N 卡贝斯路人 T1 / N 卡养生鼓手 T3+） */
+export function onMemberPassivesTurnStart(state: BattleState, hooks: MemberPassiveHooks): void {
+  const rana = findMemberById(state, 'member_rana');
+  if (rana && rana.level >= 1 && state.members.length > 0) {
+    const targetSlot = hooks.pickRandomIndex(state.members.length);
+    relocateAndLockMember(state, 'member_rana', targetSlot);
+    const parfaitCount = rana.level >= 3 ? 2 : 1;
+    addTokenToHand(state, PARFAIT_CARD_ID, parfaitCount, hooks.createCardById);
+  }
+
+  // N 卡【忘带拨片的贝斯路人】：第 1 回合开始时，自身能力值 +2
+  if (state.turn === 1) {
+    const bassNpc = findMemberById(state, 'npc_no_pick_bass');
+    if (bassNpc) bassNpc.tempBonus += 2;
+  }
+
+  // N 卡【自带保温杯的养生鼓手】：第 3 回合起，自身能力值 +2
+  if (state.turn >= 3) {
+    const drummerNpc = findMemberById(state, 'npc_thermos_drummer');
+    if (drummerNpc) drummerNpc.tempBonus += 2;
+  }
+}
+
+/** 打牌后触发角色被动与后台支援（立希 1★–3★ / 乐奈 2★–3★ / N 卡灯光小哥 / 副歌切入轨） */
 export function onMemberPassivesCardPlayed(
   state: BattleState,
   card: CardInstance,
   playCountDelta: number,
   hooks: MemberPassiveHooks,
 ): void {
-  // 椎名立希 LV1/LV3：每回合每打出第 3 张牌，抽 1 张牌（支持双踩加速/曲速拉满跨格触发）
+  // 椎名立希 1★–3★：每回合每打出第 3 张牌抽 1 牌；2★ 时立希能力值 +3
   const taki = findMemberById(state, 'member_taki');
   if (taki && taki.level >= 1 && playCountDelta > 0) {
     const prev = state.turnCounters.cardsPlayed - playCountDelta;
     const drawTimes = Math.floor(state.turnCounters.cardsPlayed / 3) - Math.floor(prev / 3);
     if (drawTimes > 0) {
       hooks.drawCards(drawTimes);
+      if (taki.level === 2) {
+        taki.tempBonus += 3 * drawTimes;
+      }
     }
   }
 
-  // 要乐奈 LV3：打出「抹茶芭菲」时 50% 概率再生成 1 张（每回合最多 2 次）
+  // 要乐奈 2★：打出「抹茶芭菲」时全队倍率额外 +0.1；3★：50% 再生成 1 张（每回合至多 2 次）
   const rana = findMemberById(state, 'member_rana');
-  if (
-    rana &&
-    rana.level >= 3 &&
-    card.defId === PARFAIT_CARD_ID &&
-    state.turnCounters.ranaParfaitRegenCount < 2
-  ) {
-    if (hooks.nextRandom() < 0.5) {
-      state.turnCounters.ranaParfaitRegenCount += 1;
-      addTokenToHand(state, PARFAIT_CARD_ID, 1, hooks.createCardById);
+  if (rana && card.defId === PARFAIT_CARD_ID) {
+    if (rana.level === 2) {
+      state.teamBaseMult = Number((state.teamBaseMult + 0.1).toFixed(4));
+    } else if (rana.level >= 3 && state.turnCounters.ranaParfaitRegenCount < 2) {
+      if (hooks.nextRandom() < 0.5) {
+        state.turnCounters.ranaParfaitRegenCount += 1;
+        addTokenToHand(state, PARFAIT_CARD_ID, 1, hooks.createCardById);
+      }
     }
   }
 
-  // 后台支援【粉红电吉他】：每回合首张红牌额外抽 1 张（不含拍出粉红电吉他本身）
+  // N 卡【LiveHouse 兼职灯光小哥】：每场战斗首次打出黄牌时，演奏倍率额外 +0.1
+  const lightingNpc = findMemberById(state, 'npc_parttime_lighting');
+  if (lightingNpc && !state.battleCounters.npcLightingTriggered && cardMatchesColor(card.color, 'yellow')) {
+    state.battleCounters.npcLightingTriggered = true;
+    state.teamBaseMult = Number((state.teamBaseMult + 0.1).toFixed(4));
+  }
+
+  // 后台支援【副歌切入轨】：每回合首张红牌额外抽 1 张（不含拍出本牌本身）
   if (card.backstageTrigger !== 'pink_guitar' && cardMatchesColor(card.color, 'red')) {
     state.turnCounters.nonGuitarRedPlayed += 1;
     if (state.turnCounters.nonGuitarRedPlayed === 1) {
@@ -109,7 +150,7 @@ export function onMemberPassivesCardPlayed(
   }
 }
 
-/** 回合结束（弃牌前）触发角色被动（高松灯 LV1/LV3：每张手牌「保留」牌生成 1/2 张「小石头」投入后台） */
+/** 回合结束（弃牌前）触发角色被动（高松灯 1★：每保留生 1 石限 3 / 2★：生 1 石 / 3★：生 2 石） */
 export function onMemberPassivesTurnEnd(state: BattleState, hooks: MemberPassiveHooks): void {
   const tomori = findMemberById(state, 'member_tomori');
   if (!tomori || tomori.level < 1) return;
@@ -117,8 +158,8 @@ export function onMemberPassivesTurnEnd(state: BattleState, hooks: MemberPassive
   const retainCount = state.hand.filter((c) => Boolean(c.retain)).length;
   if (retainCount <= 0) return;
 
-  const perRetain = tomori.level >= 3 ? 2 : 1;
-  const totalPebbles = retainCount * perRetain;
+  const totalPebbles =
+    tomori.level >= 3 ? retainCount * 2 : tomori.level === 2 ? retainCount : Math.min(3, retainCount);
   const allowOverflow = hooks.hasOverflowRelic();
 
   for (let i = 0; i < totalPebbles; i += 1) {
@@ -138,22 +179,22 @@ export function onMemberPassivesTurnEnd(state: BattleState, hooks: MemberPassive
   }
 }
 
-/** 任意卡牌离开后台时触发角色被动与后台支援计数（高松灯 LV3 / 一辈子的宝物 / 红茶蓄力） */
+/** 任意卡牌离开后台时触发角色被动与后台支援计数（高松灯 2★/3★、长崎素世 2★） */
 export function onBackstageCardLeftEffects(
   state: BattleState,
   leftCard: CardInstance,
   reason: BackstageLeaveReason,
   hooks?: BackstageLeaveEffectHooks,
 ): void {
-  // 高松灯 LV3：「小石头」离场时，全队永久能力值 +3
+  // 高松灯 2★/3★：「小石头」离场时，全队永久能力值 +1 / +3
   if (leftCard.defId === PEBBLE_CARD_ID) {
     const tomori = findMemberById(state, 'member_tomori');
-    if (tomori && tomori.level >= 3) {
+    if (tomori && tomori.level >= 2) {
+      const bonus = tomori.level >= 3 ? 3 : 1;
       for (const m of state.members) {
-        if (!m.absent) m.permBonus += 3;
+        if (!m.absent) m.permBonus += bonus;
       }
     }
-    // 后台支援【一辈子的宝物】：消耗「小石头」时每张抽 1 牌
     if (reason === 'consume') {
       const treasureCount = state.backstage.filter(
         (c) => c.backstageSupport && c.backstageTrigger === 'lifetime_treasure',
@@ -164,7 +205,20 @@ export function onBackstageCardLeftEffects(
     }
   }
 
-  // 后台支援【红茶蓄力】：自身离场抽等量牌；在场其余红茶蓄力计数 +1
+  // 长崎素世 2★：后台每离开 1 张牌，随机 1 名角色本回合能力值 +2
+  const soyo = findMemberById(state, 'member_soyo');
+  if (soyo && soyo.level === 2) {
+    const active = state.members.filter((m) => !m.absent);
+    if (active.length > 0) {
+      const rawIdx = hooks?.pickRandomIndex
+        ? hooks.pickRandomIndex(active.length)
+        : Math.max(0, state.turnCounters.backstageLeftCount - 1) % active.length;
+      const picked = active[Math.min(active.length - 1, Math.max(0, rawIdx))];
+      if (picked) picked.tempBonus += 2;
+    }
+  }
+
+  // 兼容后台支援【红茶蓄力】计数
   if (leftCard.backstageTrigger === 'tea_charge') {
     const stored = leftCard.counter ?? 0;
     leftCard.counter = 0;
@@ -179,9 +233,13 @@ export function onBackstageCardLeftEffects(
   }
 }
 
-/** 保留兼容导出：卡牌进入后台时钩子（V4.5 高松灯改为回合末生成小石头，此处为安全空操作） */
-export function onMemberPassivesBackstageEntered(_state: BattleState): void {
-  // V4.5 保留扩展位
+/** 卡牌进入后台时钩子（N 卡器材党摄影：每回合首次有牌进入后台，本回合基本分 +3） */
+export function onMemberPassivesBackstageEntered(state: BattleState): void {
+  const photographer = findMemberById(state, 'npc_gear_photographer');
+  if (photographer && !state.turnCounters.npcPhotographerTriggered) {
+    state.turnCounters.npcPhotographerTriggered = true;
+    state.turnFlatBonus += 3;
+  }
 }
 
 /** 保留兼容导出：支付后台代价时钩子（V4.5 素世/立希已升级为演奏离场倍率与每 3 牌抽 1） */
