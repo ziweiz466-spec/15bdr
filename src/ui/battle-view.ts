@@ -292,6 +292,10 @@ export class BattleApp {
     this.fx.clearPerformLiveFx(this.root);
     this.isAnimatingPerform = false;
     if (this.tryAutoEnterRunReward()) return;
+    if (this.session.state.lastOvertimeEvent) {
+      this.showToast(this.session.state.lastOvertimeEvent.message);
+      this.session.state.lastOvertimeEvent = null;
+    }
     this.renderAll();
     this.fx.playPostMutationFx(this.root, this.session.state, this.speed, ejectedBackstageUids);
   }

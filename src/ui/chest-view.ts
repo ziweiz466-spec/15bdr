@@ -38,7 +38,7 @@ export function renderChestView(
     ? `
       <div class="chest-stage" data-testid="chest-closed">
         <div class="chest-crate-icon">🎁</div>
-        <p class="chest-crate-desc">第 6 层巡演赞助商送来了应援物资箱！开启可获得 1 件随机遗物与赞助金币，助你备战后半程。</p>
+        <p class="chest-crate-desc">第 6 层巡演赞助商送来了纯遗物物资箱！开启可获得 1 件随机遗物，助你备战后半程。</p>
         <button type="button" class="shell-btn shell-btn-primary" id="btn-open-chest" data-testid="btn-open-chest">
           ✨ 开启赞助宝箱
         </button>
@@ -68,16 +68,22 @@ export function renderChestView(
                     <div class="chest-relic-head">
                       <strong>赞助遗物池已全收集</strong>
                     </div>
-                    <p class="chest-relic-text">赞助商改为折现发放丰厚追加经费！</p>
+                    <p class="chest-relic-text">普通遗物池已全部集齐，本次空箱返回。</p>
                   </div>
                 </article>
               `
           }
-          <article class="chest-gold-card" data-testid="chest-gold-card">
-            <div class="reward-loot-title">💰 赞助经费</div>
-            <div class="chest-gold-val">+${chest.bonusGold} 金币</div>
-            <div class="reward-loot-formula">${chest.emptyPoolFallback ? '遗物池已满，改为高额金币补偿' : '第 6 层固定赞助补给'}</div>
-          </article>
+          ${
+            chest.bonusGold > 0
+              ? `
+                <article class="chest-gold-card" data-testid="chest-gold-card">
+                  <div class="reward-loot-title">💰 赞助经费</div>
+                  <div class="chest-gold-val">+${chest.bonusGold} 金币</div>
+                  <div class="reward-loot-formula">第 6 层固定赞助补给</div>
+                </article>
+              `
+              : ''
+          }
           ${
             chest.memberCraftReward
               ? (() => {
@@ -171,8 +177,8 @@ export function mountChestRoom(
       onChange(
         res.ok
           ? relicName
-            ? `开启赞助宝箱！发现遗物「${relicName}」与 +${res.chest?.bonusGold ?? 0} 金币`
-            : `开启赞助宝箱！获得 +${res.chest?.bonusGold ?? 0} 金币`
+            ? `开启赞助宝箱！发现遗物「${relicName}」`
+            : '开启赞助宝箱！普通遗物池已全收集'
           : '宝箱已开启',
       );
     },
@@ -182,8 +188,8 @@ export function mountChestRoom(
       onChange(
         res.ok
           ? relicName
-            ? `已获得遗物「${relicName}」与 +${res.gold} 金币并自动存档`
-            : `已领取 +${res.gold} 金币并自动存档`
+            ? `已获得遗物「${relicName}」并自动存档`
+            : '已确认空箱并自动存档'
           : '宝箱奖励已领取',
       );
     },

@@ -208,7 +208,7 @@ describe('V4.5 9色枚举、新版10件第一幕遗物钩子与赞助宝箱', ()
     expect(run.state.phase).toBe('map');
   });
 
-  it('handles Floor 6 Sponsor Chest lifecycle, uncommon relic pool, deterministic SL, and empty-pool fallback', () => {
+  it('handles Floor 6 Pure-Relic Sponsor Chest lifecycle (0 gold, no member craft), deterministic SL, and empty-pool fallback', () => {
     const storage = createMemoryStorage();
     const run = RunController.startNew(storage, { seed: 'CHEST-SL' });
     run.transitionTo('map');
@@ -218,7 +218,9 @@ describe('V4.5 9色枚举、新版10件第一幕遗物钩子与赞助宝箱', ()
     expect(chest.opened).toBe(false);
     expect(chest.claimed).toBe(false);
     expect(chest.relicId).toBeTruthy();
-    expect(chest.bonusGold).toBe(CHEST_SPONSOR_BASE_GOLD);
+    expect(CHEST_SPONSOR_BASE_GOLD).toBe(0);
+    expect(chest.bonusGold).toBe(0);
+    expect(chest.memberCraftReward).toBeNull();
 
     const resumed1 = RunController.resume(storage)!;
     expect(getActiveChest(resumed1.controller.state)?.relicId).toBe(chest.relicId);
@@ -230,10 +232,11 @@ describe('V4.5 9色枚举、新版10件第一幕遗物钩子与赞助宝箱', ()
     expect(getActiveChest(resumed2.controller.state)?.claimed).toBe(false);
 
     const claimRes = claimSponsorChest(resumed2.controller);
-    expect(claimRes).toEqual({ ok: true, relicId: chest.relicId, gold: CHEST_SPONSOR_BASE_GOLD });
+    expect(claimRes).toEqual({ ok: true, relicId: chest.relicId, gold: 0 });
     expect(claimSponsorChest(resumed2.controller).ok).toBe(false);
     expect(resumed2.controller.state.relicIds).toContain(chest.relicId);
-    expect(resumed2.controller.state.gold).toBe(CHEST_SPONSOR_BASE_GOLD);
+    expect(resumed2.controller.state.gold).toBe(0);
+    expect(resumed2.controller.state.members.every((m) => !m.craft && !m.permBaseScoreBonus)).toBe(true);
 
     leaveChestRoom(resumed2.controller);
     expect(resumed2.controller.state.phase).toBe('map');
@@ -245,8 +248,9 @@ describe('V4.5 9色枚举、新版10件第一幕遗物钩子与赞助宝箱', ()
     const fallbackChest = ensureChestRoom(fullRun)!;
     expect(fallbackChest.emptyPoolFallback).toBe(true);
     expect(fallbackChest.relicId).toBeNull();
-    expect(fallbackChest.bonusGold).toBe(CHEST_FALLBACK_GOLD);
+    expect(CHEST_FALLBACK_GOLD).toBe(0);
+    expect(fallbackChest.bonusGold).toBe(0);
     leaveChestRoom(fullRun);
-    expect(fullRun.state.gold).toBe(CHEST_FALLBACK_GOLD);
+    expect(fullRun.state.gold).toBe(0);
   });
 });

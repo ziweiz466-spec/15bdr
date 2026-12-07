@@ -1,18 +1,18 @@
 /**
- * 第 6 层赞助宝箱纯逻辑（P2-1e）
- * - 进入宝箱房间时按多种子流 `chest` 确定性生成 1 件未持有遗物（+20 赞助金币；池空时保底 +60 金币）
+ * V5.2 第 6 层纯遗物赞助宝箱纯逻辑（D-037 #7）
+ * - 回归第 6 层固定节点，纯粹产出 1 件未持有遗物（不发额外金币、不加角色能力值/工艺）
  * - 开箱 / 领取均幂等并写入房间级自动存档，支持刷新 SL 无损恢复
  */
-import { ACT1_RELICS, MEMBER_BY_ID, RELIC_BY_ID } from '../content/catalog';
-import type { MemberCraftKind, RelicDef } from '../content/types';
-import { MEMBER_CRAFT_META } from './crafts';
+import { ACT1_RELICS, RELIC_BY_ID } from '../content/catalog';
+import type { RelicDef } from '../content/types';
 import { rollRelicFromPool } from './relics';
 import { recordHistoryNote, syncHistorySnapshot } from './run-history';
 import type { RunController } from './run-state';
 import type { ChestPayload, RunState } from './run-types';
 
-export const CHEST_SPONSOR_BASE_GOLD = 20;
-export const CHEST_FALLBACK_GOLD = 60;
+/** V5.2 F6 赞助宝箱纯遗物定位：不发金币、不加角色能力值 */
+export const CHEST_SPONSOR_BASE_GOLD = 0;
+export const CHEST_FALLBACK_GOLD = 0;
 
 export function getActiveChest(state: RunState): ChestPayload | null {
   if (state.phase !== 'chest') return null;
@@ -35,34 +35,16 @@ export function ensureChestRoom(
     rng,
     relicPool,
   );
-  // 赞助宝箱额外掉落 1 件角色轻工艺（70% 流麻立牌 / 30% 出框海报）
-  const uncraftedMembers = run.state.members.filter((m) => !m.craft);
-  let memberCraftReward: { memberDefId: string; craft: MemberCraftKind } | null = null;
-  if (uncraftedMembers.length > 0 && rng.next() < 0.75) {
-    const pickedMember = rng.pick(uncraftedMembers);
-    const craft: MemberCraftKind = rng.next() < 0.7 ? 'prism_standee' : 'full_art_stage';
-    memberCraftReward = { memberDefId: pickedMember.defId, craft };
-  }
 
-  const chest: ChestPayload = rolled
-    ? {
-        nodeKind: run.state.currentRoom?.nodeKind ?? 'chest',
-        relicId: rolled.id,
-        memberCraftReward,
-        bonusGold: CHEST_SPONSOR_BASE_GOLD,
-        opened: false,
-        claimed: false,
-        emptyPoolFallback: false,
-      }
-    : {
-        nodeKind: run.state.currentRoom?.nodeKind ?? 'chest',
-        relicId: null,
-        memberCraftReward,
-        bonusGold: CHEST_FALLBACK_GOLD,
-        opened: false,
-        claimed: false,
-        emptyPoolFallback: true,
-      };
+  const chest: ChestPayload = {
+    nodeKind: run.state.currentRoom?.nodeKind ?? 'chest',
+    relicId: rolled?.id ?? null,
+    memberCraftReward: null,
+    bonusGold: 0,
+    opened: false,
+    claimed: false,
+    emptyPoolFallback: !rolled,
+  };
 
   run.state.currentRoom = {
     ...(run.state.currentRoom ?? { nodeKind: 'chest' }),
@@ -87,7 +69,7 @@ export function openSponsorChest(
   return { ok: true, chest };
 }
 
-/** 领取赞助宝箱遗物与金币（幂等，自动存档） */
+/** 领取赞助宝箱纯遗物（幂等，自动存档；不发金币、不加角色能力值） */
 export function claimSponsorChest(
   run: RunController,
   relicPool: readonly RelicDef[] = ACT1_RELICS,
@@ -104,25 +86,13 @@ export function claimSponsorChest(
     const relicName = RELIC_BY_ID.get(chest.relicId)?.name ?? chest.relicId;
     recordHistoryNote(run.state, `开启赞助宝箱：获得遗物【${relicName}】`, chest.nodeKind);
   } else {
-    recordHistoryNote(run.state, `开启赞助宝箱：遗物池空保底 +${chest.bonusGold} 金币`, chest.nodeKind);
-  }
-  if (chest.memberCraftReward) {
-    const targetMember = run.state.members.find((m) => m.defId === chest.memberCraftReward!.memberDefId);
-    if (targetMember) {
-      targetMember.craft = chest.memberCraftReward.craft;
-      const mName = MEMBER_BY_ID.get(targetMember.defId)?.name ?? targetMember.defId;
-      const cMeta = MEMBER_CRAFT_META[chest.memberCraftReward.craft];
-      recordHistoryNote(run.state, `赞助宝箱附赠：${mName} 获得「${cMeta.name}」（永久基础分 +${cMeta.permBaseScore}）`, chest.nodeKind);
-    }
-  }
-  if (chest.bonusGold > 0) {
-    run.addGold(chest.bonusGold);
+    recordHistoryNote(run.state, '开启赞助宝箱：普通遗物池已集齐，空箱离开', chest.nodeKind);
   }
   run.saveCheckpoint('CLAIM_CHEST');
-  return { ok: true, relicId: chest.relicId, gold: chest.bonusGold };
+  return { ok: true, relicId: chest.relicId, gold: 0 };
 }
 
-/** 离开赞助宝箱并返回路线图（未手动领取时自动补领） */
+/** 离开赞助宝箱并返回路线图（未手动领取时自动补领遗物） */
 export function leaveChestRoom(run: RunController): void {
   const chest = ensureChestRoom(run);
   run.transitionTo('map', {
@@ -136,7 +106,6 @@ export function leaveChestRoom(run: RunController): void {
           const relicName = RELIC_BY_ID.get(chest.relicId)?.name ?? chest.relicId;
           recordHistoryNote(state, `开启赞助宝箱：获得遗物【${relicName}】`, chest.nodeKind);
         }
-        if (chest.bonusGold > 0) run.addGold(chest.bonusGold);
       }
       syncHistorySnapshot(state);
     },

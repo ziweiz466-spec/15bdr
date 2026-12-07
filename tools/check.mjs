@@ -1,5 +1,5 @@
 import { execSync } from 'node:child_process';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 const ROOT = process.cwd();
@@ -74,9 +74,19 @@ function runStep(label, cmd) {
   execSync(cmd, { stdio: 'inherit', cwd: ROOT });
 }
 
+function cleanDist() {
+  const distDir = join(ROOT, 'dist');
+  if (process.platform === 'win32') {
+    execSync('if exist dist rmdir /s /q dist', { cwd: ROOT, stdio: 'ignore' });
+  } else {
+    rmSync(distDir, { recursive: true, force: true });
+  }
+}
+
 checkLineLimitsAndIsolation();
 runStep('TypeScript 严格类型检查', 'npm run typecheck');
 runStep('Vitest 单元测试', 'npm run test');
+cleanDist();
 runStep('Vite 生产构建', 'npm run build');
 
 console.log('\n🎉 npm run check 全部通过！');

@@ -9,6 +9,7 @@ import {
 } from '../content/catalog';
 import type { CardDef, MemberDef } from '../content/types';
 import { getMemberCraftBaseBonus, MEMBER_CRAFT_META } from '../game/crafts';
+import { getMemberRunPermScoreBonus } from '../game/member-roster';
 import type { RunMemberState, RunState } from '../game/run-types';
 import {
   getMemberPortraitUrl,
@@ -55,7 +56,7 @@ export function buildDepartRosterSummary(members: readonly RunMemberState[]): De
     const def = MEMBER_BY_ID.get(m.defId);
     if (!def) continue;
     totalCost += def.cost;
-    totalBaseScore += getMemberBaseScore(def, m.star) + (m.permBaseScoreBonus ?? 0);
+    totalBaseScore += getMemberBaseScore(def, m.star) + getMemberRunPermScoreBonus(m);
     resolved.push({
       state: m,
       def,
@@ -128,7 +129,7 @@ export function renderDepartView(
       .map(({ state: m, def }) => {
         const isCenter = m.slotIndex === 2;
         const isPicked = selectedSlot === m.slotIndex;
-        const score = getMemberBaseScore(def, m.star) + (m.permBaseScoreBonus ?? 0) + getMemberCraftBaseBonus(m.craft);
+        const score = getMemberBaseScore(def, m.star) + getMemberRunPermScoreBonus(m) + getMemberCraftBaseBonus(m.craft);
         const hasPortrait = Boolean(getMemberPortraitUrl(def.id));
         const starLabel = def.rarity === 'N' ? 'N' : `${def.rarity} ${renderMemberStarsText(m.star, def.rarity)}`;
 

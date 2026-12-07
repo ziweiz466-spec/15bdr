@@ -27,11 +27,15 @@ export interface RunMemberState {
   level: 0 | 1 | 2 | 3;
   /** V5.0 角色星级（1★–3★；N 卡固定为 1） */
   star: MemberStar;
-  /** V5.0 当前星级累计升星点数（1★→2★ 需 1 点，2★→3★ 需 2 点） */
+  /** V5.0 当前星级累计升星点数（1★→2★ 需 2 点，2★→3★ 需 3 点） */
   starPoints: number;
   /** 1-5 号位索引（0..4），跨战斗持久保留站位 */
   slotIndex: number;
-  /** 本局永久基础能力值成长（遗物/事件/角色工艺等） */
+  /** V5.2 累计分配给该角色的排练点数（不设上限） */
+  rehearsalPointsSpent?: number;
+  /** V5.2 由排练点独立带来的永久能力值加成（1★/2★ +2/点，3★ +4/点，不设上限） */
+  rehearsalScoreBonus?: number;
+  /** 本局永久基础能力值成长（遗物/事件/3★重复角色卡等） */
   permBaseScoreBonus?: number;
   /** 角色轻工艺（prism_standee 流麻立牌 / full_art_stage 出框海报） */
   craft?: MemberCraftKind;
@@ -120,7 +124,11 @@ export interface RunState {
   act: 1 | 2 | 3;
   floor: number;
   gold: number;
-  /** 兼容保留字段（V5.0 退场排练点，恒为 0） */
+  /** V5.2 局外剩余体力（默认 3，超时战斗自动扣 1 体力续打 1 回合） */
+  stamina: number;
+  /** V5.2 局外体力上限（默认 3） */
+  maxStamina: number;
+  /** V5.2 待分配排练点池（开局 0，不设上限；非 N 角色每点 +2，3★ 双倍 +4） */
   rehearsalPoints: number;
   /** 乐器行累计删牌次数（用于递增价计算） */
   shopRemoveCount: number;
@@ -178,6 +186,8 @@ export interface RunSaveSummary {
   floor: number;
   phase: RunPhase;
   gold: number;
+  stamina: number;
+  maxStamina: number;
   rehearsalPoints: number;
   deckSize: number;
   relicCount: number;
@@ -221,6 +231,9 @@ export const RUN_PHASE_LABELS: Readonly<Record<RunPhase, string>> = {
   chest: '赞助宝箱',
   summary: '巡演战绩结算',
 };
+
+/** V5.2 局外默认体力与上限 */
+export const DEFAULT_MAX_STAMINA = 3;
 
 /** 兼容常量：升级到下一星级所需点数（V5.1：1★→2★ 需 2 点，2★→3★ 需 3 点） */
 export const MEMBER_UPGRADE_COSTS: Readonly<Record<0 | 1 | 2, number>> = {

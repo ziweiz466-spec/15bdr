@@ -8,7 +8,7 @@ import {
   getMemberBoundCardId,
   MEMBER_BY_ID,
 } from '../content/catalog';
-import { addMemberStarPoints, getMemberMaxStars, getRequiredPointsForNextStar } from './member-roster';
+import { addMemberStarPoints, getRequiredPointsForNextStar } from './member-roster';
 import type { MixedPackPayload, MixedPackTier } from './mixed-pack-types';
 import { getRelicPackAbandonBonusGold } from './relic-helpers';
 import { recordHistoryNote } from './run-history';
@@ -49,7 +49,7 @@ export function inspectMixedPackSlot(
   const dup = state.members.find((m) => m.defId === slot.memberDefId);
   if (dup) {
     if (def.rarity === 'N') return { ok: false, reason: '已在队中（N 卡锁死 1★ 不可升星）' };
-    if (dup.star >= getMemberMaxStars(def.rarity)) return { ok: false, reason: '已满 3★，不可再选' };
+    // V5.2 D-038：未满星同名 +1 升星点，已满 3★ 同名入队改为永久 +4 能力值
     return { ok: true, mode: 'member_star_up' };
   }
   return state.members.length < 5 ? { ok: true, mode: 'member_add' } : { ok: true, mode: 'member_replace' };
@@ -98,9 +98,11 @@ export function pickMixedPackSlot(
   if (check.mode === 'member_star_up') {
     const res = addMemberStarPoints(run, slot.memberDefId, 1, `${packName}同名招募`);
     if (!res.ok) return { ok: false, reason: res.reason };
-    const summary = res.promoted
-      ? `${newDef.name} 同名突破至 ${res.newStar}★！`
-      : `${newDef.name} 升星进度 +1（${res.starPoints}/${getRequiredPointsForNextStar(res.newStar ?? 1)}）`;
+    const summary = res.maxStarScoreBonus
+      ? `${newDef.name}（3★）同名强化，永久能力值 +${res.maxStarScoreBonus}！`
+      : res.promoted
+        ? `${newDef.name} 同名突破至 ${res.newStar}★！`
+        : `${newDef.name} 升星进度 +1（${res.starPoints}/${getRequiredPointsForNextStar(res.newStar ?? 1)}）`;
     pack.resolved = true;
     pack.pickedSlotIndex = slotIndex;
     pack.resultSummary = summary;

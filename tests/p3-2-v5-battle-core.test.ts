@@ -60,10 +60,10 @@ describe('P3-2 V5.0 Battle Core: MyGO 1★–3★ Passives, Evolution Signatures
       deck: buildStarterDeck(),
       rng: new MultiStreamRng('ANON-2STAR'),
     });
-    // Check V5.1 2★ baseScores: soyo 9, tomori 12, anon 7, taki 9, rana 12
+    // V5.2 升星不加基础分：soyo 7, tomori 9, anon 5, taki 7, rana 9
     const anon2 = s2.state.members.find((m) => m.defId === 'member_anon')!;
-    expect(anon2.baseScore).toBe(7);
-    // Unlock rana and force slot order [soyo(9), tomori(12), anon(7), taki(9), rana(12)]
+    expect(anon2.baseScore).toBe(5);
+    // Unlock rana and force slot order [soyo(7), tomori(9), anon(5), taki(7), rana(9)]
     for (const m of s2.state.members) m.locked = false;
     s2.state.members = [
       { ...s2.state.members.find((m) => m.defId === 'member_soyo')!, slotIndex: 0 },
@@ -72,9 +72,9 @@ describe('P3-2 V5.0 Battle Core: MyGO 1★–3★ Passives, Evolution Signatures
       { ...s2.state.members.find((m) => m.defId === 'member_taki')!, slotIndex: 3 },
       { ...s2.state.members.find((m) => m.defId === 'member_rana')!, slotIndex: 4 },
     ];
-    // V5.1 Anon 2★ in center: floor((12 + 9) * 0.6) = floor(12.6) = 12
+    // V5.2 Anon 2★ in center: floor((9 + 7) * 0.6) = floor(9.6) = 9
     const p2 = getProjectedPerformSummary(s2.state);
-    expect(p2.sumMembers).toBe(9 + 12 + 12 + 9 + 12);
+    expect(p2.sumMembers).toBe(7 + 9 + 9 + 7 + 9);
 
     // 2) V5.1 Taki 2★: every 5th card played -> draw 1 AND Taki +4; Rana 2★: playing parfait -> teamBaseMult +0.1
     s2.state.drawPile = Array.from({ length: 10 }, () => createCardInstance(card('starter_full_play')));
@@ -176,12 +176,12 @@ describe('P3-2 V5.0 Battle Core: MyGO 1★–3★ Passives, Evolution Signatures
     sTom3.state.backstage = [createCardInstance(card('token_pebble')), createCardInstance(card('token_pebble'))];
     const sigTom3 = createCardInstance(card('sig_tomori_3'));
     sTom3.state.hand = [sigTom3];
-    // Tomori 3★ base=15; +8 perm + 12 temp = 35; ×(1+0.3*2)=1.6 -> 56
+    // V5.2 Tomori 3★ base=9 (升星不加基础分); +8 perm + 12 temp = 29; ×(1+0.3*2)=1.6 -> floor(46.4) = 46
     expect(sTom3.playCard(sigTom3.uid).ok).toBe(true);
     expect(sTom3.state.members[0]!.permBonus).toBe(8);
-    expect(getMemberCurrentScore(sTom3.state.members[0]!)).toBe(56);
+    expect(getMemberCurrentScore(sTom3.state.members[0]!)).toBe(46);
 
-    // 4) V5.1 Anon 3★ + sig_anon_3 (Anon Tokyo): 免解放入场，2/3/4号位拉齐至最高(15)，倍率 +0.8
+    // 4) V5.2 Anon 3★ + sig_anon_3 (Anon Tokyo): 升星不加基础分，2/3/4号位拉齐至最高(9)，倍率 +0.8
     const sAnon3 = new BattleSession({
       enemy: makeCleanEnemy(),
       members: [
@@ -197,19 +197,19 @@ describe('P3-2 V5.0 Battle Core: MyGO 1★–3★ Passives, Evolution Signatures
     });
     for (const m of sAnon3.state.members) m.locked = false;
     sAnon3.state.members = [
-      { ...sAnon3.state.members.find((m) => m.defId === 'member_soyo')!, slotIndex: 0 }, // 11
-      { ...sAnon3.state.members.find((m) => m.defId === 'member_tomori')!, slotIndex: 1 }, // 15
-      { ...sAnon3.state.members.find((m) => m.defId === 'member_anon')!, slotIndex: 2 }, // 9
-      { ...sAnon3.state.members.find((m) => m.defId === 'member_taki')!, slotIndex: 3 }, // 12
-      { ...sAnon3.state.members.find((m) => m.defId === 'member_rana')!, slotIndex: 4 }, // 15
+      { ...sAnon3.state.members.find((m) => m.defId === 'member_soyo')!, slotIndex: 0 }, // 7
+      { ...sAnon3.state.members.find((m) => m.defId === 'member_tomori')!, slotIndex: 1 }, // 9
+      { ...sAnon3.state.members.find((m) => m.defId === 'member_anon')!, slotIndex: 2 }, // 5
+      { ...sAnon3.state.members.find((m) => m.defId === 'member_taki')!, slotIndex: 3 }, // 7
+      { ...sAnon3.state.members.find((m) => m.defId === 'member_rana')!, slotIndex: 4 }, // 9
     ];
     sAnon3.state.backstage = [];
     const sigAnon3 = createCardInstance(card('sig_anon_3'));
     sAnon3.state.hand = [sigAnon3];
-    expect(sAnon3.playCard(sigAnon3.uid).ok).toBe(true); // 免解放直接投入！
-    // 2/3/4号位全部拉齐至 15 -> 演奏时 Anon 3★ 复制 15+15 = 30 -> [11, 15, 30, 15, 15] = 86
+    expect(sAnon3.playCard(sigAnon3.uid).ok).toBe(true);
+    // 2/3/4号位全部拉齐至 9 -> 演奏时 Anon 3★ 复制 9+9 = 18 -> [7, 9, 18, 9, 9] = 52
     const perfAnon = sAnon3.perform();
-    expect(perfAnon.sumMemberSegments).toBe(86);
+    expect(perfAnon.sumMemberSegments).toBe(52);
     expect(perfAnon.teamBaseMult).toBeCloseTo(1.8, 4);
 
     // 5) V5.1 Taki 3★ + sig_taki_3 (曲速拉满): 计 2 牌、左侧 ×1.6；打牌 ≥8 时左侧额外结算

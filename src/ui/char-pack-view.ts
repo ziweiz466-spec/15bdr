@@ -88,9 +88,8 @@ export function renderCharPackHtml(
       let ctaText = '✨ 招募入队';
       let badgeHtml = '';
       if (isMaxStarDup) {
-        const cash = getMemberRecycleGold(def.rarity);
-        ctaText = `💰 满星折现 +${cash} 金`;
-        badgeHtml = `<span class="cp-dup-badge is-gold">已满 3★ · 自动折现</span>`;
+        ctaText = '✨ 3★ 同名强化 +4';
+        badgeHtml = `<span class="cp-dup-badge is-gold">已满 3★ · 永久能力值 +4</span>`;
       } else if (isNonNDup) {
         const curPts = existing!.starPoints;
         const needPts = getRequiredPointsForNextStar(existing!.star);
@@ -108,7 +107,7 @@ export function renderCharPackHtml(
         <article class="cp-candidate-card rarity-${def.rarity}" style="--m-color:${getMemberThemeColor(def.id)}" data-testid="${prefix}-opt-${escapeHtml(def.id)}">
           <div class="cp-portrait-box ${hasPortrait ? 'has-portrait' : ''}">
             <span class="cp-rarity-tag rarity-${def.rarity}">${def.rarity}</span>
-            <span class="cp-score-pill">基础分 ${def.starScores.join('/')}</span>
+            <span class="cp-score-pill">基础分 ${def.baseScore}</span>
             ${renderMemberPortraitHtml(def.id, def.name, 'cp-portrait-img')}
             <div class="cp-name-plate">${escapeHtml(def.name)}</div>
           </div>

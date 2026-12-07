@@ -6,8 +6,9 @@ import { ACT1_TARGET_SCORE_BASELINE, getAct1TargetScore } from '../src/game/batt
 import { claimSponsorChest, ensureChestRoom, leaveChestRoom } from '../src/game/chest';
 import { chooseEventOption, ensureEventRoom, leaveEventRoom, removeCardAtEvent } from '../src/game/event';
 import { getSelectableNodeIds } from '../src/game/map-gen';
+import { addMemberStarPoints, allocateRehearsalPointInRun } from '../src/game/member-roster';
 import {
-  chooseRehearsalFreeStarPoint,
+  chooseRehearsalGainPoint,
   ensureRehearsalRoom,
   leaveRehearsalRoom,
 } from '../src/game/rehearsal';
@@ -63,11 +64,13 @@ describe('P2-4 详细战绩历程日志与第一幕千局模拟校验', () => {
     expect(f1Log.deltas.gold).toBe(reward.totalGold);
     expect(f1Log.deltas.cardsAdded).toEqual([pickedId]);
 
-    // F2：测试排练室记录（V5.1 免费一对一特训，先预置 1 点再免费 +1 突破 2★）
+    // F2：测试排练室记录（V5.2 专项排练 +1 排练点并分配给乐奈 + 同步升星记录）
     run.state.members.find((m) => m.defId === 'member_rana')!.starPoints = 1;
     run.transitionTo('rehearsal', { floor: 2, room: { nodeKind: 'rehearsal' } });
     ensureRehearsalRoom(run);
-    const up1 = chooseRehearsalFreeStarPoint(run, 'member_rana');
+    expect(chooseRehearsalGainPoint(run).ok).toBe(true);
+    expect(allocateRehearsalPointInRun(run, 'member_rana').ok).toBe(true);
+    const up1 = addMemberStarPoints(run, 'member_rana', 1);
     expect(up1.ok).toBe(true);
     expect(up1.promoted).toBe(true);
     leaveRehearsalRoom(run);

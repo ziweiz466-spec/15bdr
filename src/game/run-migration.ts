@@ -15,6 +15,7 @@ import { createDefaultCardPity } from './card-pack';
 import { createDefaultCharPity, generateCharPack } from './char-pack';
 import { normalizeHistoryList } from './run-history';
 import {
+  DEFAULT_MAX_STAMINA,
   type CreateRunOptions,
   type EventPityState,
   type RunCardInstance,
@@ -83,12 +84,22 @@ function normalizeMemberState(rawMember: unknown, idx: number): RunMemberState |
   const rawStar = typeof m.star === 'number' ? m.star : typeof m.level === 'number' && m.level >= 1 ? m.level : 1;
   const star = (def?.rarity === 'N' ? 1 : Math.max(1, Math.min(3, Math.floor(rawStar)))) as MemberStar;
   const starPoints = def?.rarity === 'N' || star >= 3 ? 0 : Math.max(0, Math.floor(m.starPoints ?? 0));
+  const rehearsalPointsSpent =
+    typeof m.rehearsalPointsSpent === 'number' && Number.isFinite(m.rehearsalPointsSpent) && m.rehearsalPointsSpent > 0
+      ? Math.floor(m.rehearsalPointsSpent)
+      : undefined;
+  const rehearsalScoreBonus =
+    typeof m.rehearsalScoreBonus === 'number' && Number.isFinite(m.rehearsalScoreBonus) && m.rehearsalScoreBonus !== 0
+      ? Math.floor(m.rehearsalScoreBonus)
+      : undefined;
   return {
     defId: m.defId,
     level: star,
     star,
     starPoints,
     slotIndex: typeof m.slotIndex === 'number' ? m.slotIndex : idx,
+    rehearsalPointsSpent,
+    rehearsalScoreBonus,
     permBaseScoreBonus: typeof m.permBaseScoreBonus === 'number' ? m.permBaseScoreBonus : undefined,
     craft: m.craft,
   };
@@ -160,10 +171,24 @@ export function migrateAndValidateRunState(candidate: unknown): RunState | null 
   const clone: Record<string, unknown> = { ...raw };
   delete clone.deckCardIds;
 
+  const maxStamina =
+    typeof raw.maxStamina === 'number' && Number.isFinite(raw.maxStamina) && raw.maxStamina >= 1
+      ? Math.floor(raw.maxStamina)
+      : DEFAULT_MAX_STAMINA;
+  const stamina =
+    typeof raw.stamina === 'number' && Number.isFinite(raw.stamina)
+      ? Math.max(0, Math.min(maxStamina, Math.floor(raw.stamina)))
+      : maxStamina;
+
   return {
     ...(clone as unknown as RunState),
     schemaVersion: 3,
-    rehearsalPoints: typeof raw.rehearsalPoints === 'number' ? raw.rehearsalPoints : 0,
+    stamina,
+    maxStamina,
+    rehearsalPoints:
+      typeof raw.rehearsalPoints === 'number' && Number.isFinite(raw.rehearsalPoints)
+        ? Math.max(0, Math.floor(raw.rehearsalPoints))
+        : 0,
     shopRemoveCount: typeof raw.shopRemoveCount === 'number' ? raw.shopRemoveCount : 0,
     shopPriceMultiplier:
       typeof raw.shopPriceMultiplier === 'number' && raw.shopPriceMultiplier > 0
@@ -253,6 +278,8 @@ export function createInitialRunState(options: CreateRunOptions): RunState {
     act: 1,
     floor: 0,
     gold: 0,
+    stamina: DEFAULT_MAX_STAMINA,
+    maxStamina: DEFAULT_MAX_STAMINA,
     rehearsalPoints: 0,
     shopRemoveCount: 0,
     shopPriceMultiplier: 1,
@@ -301,6 +328,8 @@ export function inspectSavedRun(storage: StorageAdapter): RunSaveSummary | null 
     floor: migrated.floor,
     phase: migrated.phase,
     gold: migrated.gold,
+    stamina: migrated.stamina,
+    maxStamina: migrated.maxStamina,
     rehearsalPoints: migrated.rehearsalPoints,
     deckSize: migrated.deck.length,
     relicCount: migrated.relicIds.length,

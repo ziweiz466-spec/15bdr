@@ -38,9 +38,8 @@ import {
   recruitMemberFromCharPack,
 } from '../src/game/char-pack';
 import {
-  chooseRehearsalFreeCraftCard,
-  chooseRehearsalFreeRemoveCard,
-  chooseRehearsalFreeStarPoint,
+  chooseRehearsalGainPoint,
+  chooseRehearsalRestStamina,
   ensureRehearsalRoom,
 } from '../src/game/rehearsal';
 import { enterBattleReward, openRewardMixedPack, pickRewardMixedPackSlot } from '../src/game/reward';
@@ -138,13 +137,15 @@ describe('P3-3 V5.0 角色卡包、共享双保底、升星换人同步与经济
     expect(sig3).toBeTruthy();
     expect(sig3!.craft).toBe('holo');
 
-    // V5.1 满 3★ 拒绝继续加点且 0 折现
+    // V5.2 满 3★ 同名重复入队直接赋予双倍 +4 永久能力值且 0 折现
     const goldBefore = run.state.gold;
     const r4 = addMemberStarPoints(run, 'member_anon', 1);
-    expect(r4.ok).toBe(false);
+    expect(r4.ok).toBe(true);
+    expect(r4.maxStarScoreBonus).toBe(4);
     expect(r4.cashoutGold).toBe(0);
     expect(MEMBER_RECYCLE_GOLD.R).toBe(0);
     expect(run.state.gold).toBe(goldBefore);
+    expect(run.state.members.find((m) => m.defId === 'member_anon')?.permBaseScoreBonus).toBe(4);
 
     // 降星（事件代价）同步退回 2★ 招牌卡
     const dem = demoteMemberStar(run, 'member_anon');
@@ -219,21 +220,25 @@ describe('P3-3 V5.0 角色卡包、共享双保底、升星换人同步与经济
     expect(pickRewardMixedPackSlot(run, firstCardSlot.slotIndex).ok).toBe(true);
     run.transitionTo('map', { room: null });
 
-    // V5.1 排练室免费 3 选 1 互斥
+    // V5.2 排练室免费互斥二选一：回体 +1 vs +1 排练点
     run.transitionTo('rehearsal', { floor: 5, room: { nodeKind: 'rehearsal' } });
-    const reh5 = ensureRehearsalRoom(run)!;
+    ensureRehearsalRoom(run);
     expect(getMemberStarUpCost('R')).toBe(MEMBER_STAR_UP_POINT_COST.R);
-    const starRes = chooseRehearsalFreeStarPoint(run, 'member_anon');
-    expect(starRes.ok).toBe(true);
-    expect(starRes.costSpent).toBe(0);
-    expect(chooseRehearsalFreeRemoveCard(run, 0).ok).toBe(false);
-    expect(chooseRehearsalFreeCraftCard(run, 0, reh5.craftOptions![0]!).ok).toBe(false);
+    const pointRes = chooseRehearsalGainPoint(run);
+    expect(pointRes.ok).toBe(true);
+    expect(pointRes.pointsGained).toBe(1);
+    expect(run.state.rehearsalPoints).toBe(1);
+    expect(chooseRehearsalRestStamina(run).ok).toBe(false);
     run.transitionTo('map', { room: null });
 
-    // 另一个排练室选工艺精雕
+    // 另一个排练室选休息回体
+    run.consumeStamina(1);
     run.transitionTo('rehearsal', { floor: 9, room: { nodeKind: 'rehearsal' } });
-    const reh9 = ensureRehearsalRoom(run)!;
-    expect(chooseRehearsalFreeCraftCard(run, 0, reh9.craftOptions![0]!).ok).toBe(true);
+    ensureRehearsalRoom(run);
+    const restRes = chooseRehearsalRestStamina(run);
+    expect(restRes.ok).toBe(true);
+    expect(restRes.restored).toBe(1);
+    expect(run.state.stamina).toBe(run.state.maxStamina);
     run.transitionTo('map', { room: null });
 
     // 商店涨价 +25%、2×2 混搭包 + 声乐排练台 + 删牌递增(40/65/90)

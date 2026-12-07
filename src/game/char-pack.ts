@@ -259,14 +259,13 @@ export function recruitMemberFromCharPack(
 
   const dup = run.state.members.find((m) => m.defId === memberDefId);
   if (dup && newDef.rarity !== 'N') {
-    if (dup.star >= getMemberMaxStars(newDef.rarity)) {
-      return { ok: false, reason: `${newDef.name} 已满 3★，不可再选`, goldGained: 0 };
-    }
     const res = addMemberStarPoints(run, memberDefId, 1, '角色包同名招募');
     if (!res.ok) return { ok: false, reason: res.reason, goldGained: 0 };
-    const summary = res.promoted
-      ? `${newDef.name} 同名突破至 ${res.newStar}★！`
-      : `${newDef.name} 升星进度 +1（${res.starPoints}/${getRequiredPointsForNextStar(res.newStar ?? 1)}）`;
+    const summary = res.maxStarScoreBonus
+      ? `${newDef.name}（3★）同名强化，永久能力值 +${res.maxStarScoreBonus}！`
+      : res.promoted
+        ? `${newDef.name} 同名突破至 ${res.newStar}★！`
+        : `${newDef.name} 升星进度 +1（${res.starPoints}/${getRequiredPointsForNextStar(res.newStar ?? 1)}）`;
     pack.resolved = true;
     pack.pickedMemberDefId = memberDefId;
     pack.recycleGoldGained = 0;

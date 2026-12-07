@@ -59,6 +59,7 @@ export interface BattleInitParams {
   deck?: readonly CardDef[];
   runDeck?: readonly RunCardInstance[];
   initialGold?: number;
+  initialStamina?: number;
   rng: MultiStreamRng;
 }
 
@@ -89,7 +90,7 @@ export function createInitialBattleState(params: BattleInitParams): BattleState 
       : m.rarity === 'N'
         ? 1
         : (params.memberLevels?.[idx] ?? 0);
-    const rawBase = hasExplicitStar && star ? getMemberBaseScore(m, star) : m.baseScore;
+    const rawBase = getMemberBaseScore(m, 1);
     return {
       slotIndex: idx,
       defId: m.id,
@@ -136,6 +137,12 @@ export function createInitialBattleState(params: BattleInitParams): BattleState 
     targetScore: setup.targetScore,
     totalScore: 0,
     remainingTurnGold: 0,
+    staminaRemaining:
+      typeof params.initialStamina === 'number' && Number.isFinite(params.initialStamina)
+        ? Math.max(0, Math.floor(params.initialStamina))
+        : undefined,
+    overtimeTurnsUsed: 0,
+    lastOvertimeEvent: null,
     members,
     drawPile: params.rng.stream('draw').shuffle(instances),
     hand: [],

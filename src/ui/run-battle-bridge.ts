@@ -5,6 +5,7 @@ import { CARD_BY_ID, MEMBER_BY_ID } from '../content/catalog';
 import type { CardDef, EnemyDef, MemberCraftKind, MemberDef, MemberStar } from '../content/types';
 import type { SpecialBattleAffixId } from '../game/battle-affixes';
 import { getInitialBlankPrepForFloor, resolveRunBattleEnemy } from '../game/battle-scaling';
+import { getMemberRunPermScoreBonus } from '../game/member-roster';
 import { enterBattleReward } from '../game/reward';
 import { recordHistoryNote, syncHistorySnapshot } from '../game/run-history';
 import type { RunController } from '../game/run-state';
@@ -27,6 +28,8 @@ export interface BattleRunConfig {
   initialBlankPrepCount?: number;
   initialGold?: number;
   onGoldDelta?: (delta: number) => void;
+  initialStamina?: number;
+  onConsumeStamina?: () => boolean;
   deck: readonly CardDef[];
   runDeck: readonly RunCardInstance[];
   onRunStateUpdated: () => void;
@@ -65,7 +68,7 @@ export function mountRunBattleRoom(
     .filter((m): m is MemberDef => Boolean(m));
   const memberLevels = sortedMembers.map((m) => m.level);
   const memberStars = sortedMembers.map((m) => m.star ?? 1);
-  const memberPermBonuses = sortedMembers.map((m) => m.permBaseScoreBonus ?? 0);
+  const memberPermBonuses = sortedMembers.map((m) => getMemberRunPermScoreBonus(m));
   const memberCrafts = sortedMembers.map((m) => m.craft);
   const deck: CardDef[] = s.deck
     .map((rc) => CARD_BY_ID.get(rc.defId))
@@ -98,6 +101,18 @@ export function mountRunBattleRoom(
       if (delta > 0) run.addGold(delta);
       else if (delta < 0) run.spendGold(-delta);
       onRunStateUpdated();
+    },
+    initialStamina: s.stamina,
+    onConsumeStamina: () => {
+      const ok = run.consumeStamina(1);
+      if (ok) {
+        recordHistoryNote(
+          run.state,
+          `体力续命：消耗 1 点体力追加回合（剩余 ${run.state.stamina}/${run.state.maxStamina}）`,
+        );
+        onRunStateUpdated();
+      }
+      return ok;
     },
     deck,
     runDeck: s.deck,

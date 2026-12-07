@@ -2,9 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { ACT1_RELICS, MYGO_MEMBERS } from '../src/content/catalog';
 import type { StorageAdapter } from '../src/core/save';
 import {
-  chooseRehearsalFreeCraftCard,
-  chooseRehearsalFreeRemoveCard,
-  chooseRehearsalFreeStarPoint,
+  chooseRehearsalGainPoint,
+  chooseRehearsalRestStamina,
   ensureRehearsalRoom,
   getActiveRehearsal,
   leaveRehearsalRoom,
@@ -38,45 +37,39 @@ function createMemoryStorage(): StorageAdapter {
 }
 
 describe('P3-9c V5.1 免费 3 选 1 排练室与 2×2 四区块乐器行商店', () => {
-  it('排练室 0 金币纯免费互斥 3 选 1（特训+1点 / 删1牌 / 随机3选1工艺精雕）且 SL 锁定工艺池', () => {
+  it('排练室 V5.2 免费互斥二选一（休息回体 +1 vs 专项排练 +1 排练点）与 SL 锁定', () => {
     const storage = createMemoryStorage();
     const run = RunController.startNew(storage, {
-      seed: 'REHEARSAL-V51',
+      seed: 'REHEARSAL-V52',
       memberIds: MYGO_MEMBERS.map((m) => m.id),
     });
+    run.consumeStamina(2); // 体力 3 -> 1
     run.transitionTo('map');
     run.transitionTo('rehearsal', { floor: 5, room: { nodeKind: 'rehearsal' } });
 
     const room = ensureRehearsalRoom(run)!;
     expect(room.primaryAction).toBeNull();
-    expect(room.craftOptions).toHaveLength(3);
 
-    // 刷新 SL 后工艺 3 选 1 池严格锁定
+    // 刷新 SL 后排练室状态严格一致
     const resumed0 = RunController.resume(storage)!;
-    expect(getActiveRehearsal(resumed0.controller.state)?.craftOptions).toEqual(room.craftOptions);
+    expect(getActiveRehearsal(resumed0.controller.state)?.primaryAction).toBeNull();
 
-    // 选项 A：免费 +1 排练点，互斥锁死 B/C
-    const up1 = chooseRehearsalFreeStarPoint(resumed0.controller, 'member_anon');
-    expect(up1.ok).toBe(true);
-    expect(up1.costSpent).toBe(0);
-    expect(up1.starPoints).toBe(1);
-    expect(chooseRehearsalFreeRemoveCard(resumed0.controller, 0).ok).toBe(false);
-    expect(chooseRehearsalFreeCraftCard(resumed0.controller, 0, room.craftOptions![0]!).ok).toBe(false);
+    // 选项 A：免费休息回体 +1，互斥锁死选项 B
+    const rest1 = chooseRehearsalRestStamina(resumed0.controller);
+    expect(rest1.ok).toBe(true);
+    expect(rest1.restored).toBe(1);
+    expect(resumed0.controller.state.stamina).toBe(2);
+    expect(chooseRehearsalGainPoint(resumed0.controller).ok).toBe(false);
     leaveRehearsalRoom(resumed0.controller);
 
-    // 第二个排练室选 B：免费删 1 牌
-    resumed0.controller.transitionTo('rehearsal', { floor: 7, room: { nodeKind: 'rehearsal' } });
-    const deckBefore = resumed0.controller.state.deck.length;
-    expect(chooseRehearsalFreeRemoveCard(resumed0.controller, 0).ok).toBe(true);
-    expect(resumed0.controller.state.deck.length).toBe(deckBefore - 1);
-    leaveRehearsalRoom(resumed0.controller);
-
-    // 第三个排练室选 C：免费工艺精雕
+    // 第二个排练室选 B：免费获得 +1 排练点，互斥锁死选项 A
     resumed0.controller.transitionTo('rehearsal', { floor: 9, room: { nodeKind: 'rehearsal' } });
-    const r9 = ensureRehearsalRoom(resumed0.controller)!;
-    const craft = r9.craftOptions![0]!;
-    expect(chooseRehearsalFreeCraftCard(resumed0.controller, 0, craft).ok).toBe(true);
-    expect(resumed0.controller.state.deck[0]!.craft).toBe(craft);
+    const pt = chooseRehearsalGainPoint(resumed0.controller);
+    expect(pt.ok).toBe(true);
+    expect(pt.pointsGained).toBe(1);
+    expect(resumed0.controller.state.rehearsalPoints).toBe(1);
+    expect(chooseRehearsalRestStamina(resumed0.controller).ok).toBe(false);
+    leaveRehearsalRoom(resumed0.controller);
   });
 
   it('商店严格 2×2 四区块（0明牌单卡 / 2混搭包45·80 / 2遗物125·155 / 排练台限1 / 删牌40·65·90封顶）', () => {

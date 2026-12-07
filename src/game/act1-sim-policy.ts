@@ -19,11 +19,10 @@ import {
   placeItabagItem, removeCardAtEvent, resolveRhythmMinigame, stopKnobMinigame,
   turnKnobMinigame, zipItabagAndSettle,
 } from './event';
-import { getMemberStarUpCost } from './member-roster';
+import { allocateRehearsalPointInRun, getMemberStarUpCost } from './member-roster';
 import {
-  chooseRehearsalFreeCraftCard,
-  chooseRehearsalFreeRemoveCard,
-  chooseRehearsalFreeStarPoint,
+  chooseRehearsalGainPoint,
+  chooseRehearsalRestStamina,
   ensureRehearsalRoom,
   leaveRehearsalRoom,
 } from './rehearsal';
@@ -68,35 +67,20 @@ export function handleSimRehearsal(run: RunController, _runIndex: number, profil
   if (!room) { leaveRehearsalRoom(run); return; }
   const s = run.state;
 
-  const upgradable = s.members
+  const nonNMembers = s.members
     .map((m) => ({ m, def: MEMBER_BY_ID.get(m.defId) }))
-    .filter((x) => x.def && x.def.rarity !== 'N' && x.m.star < 3)
-    .sort((a, b) => {
-      const aBreak = a.m.star === 1 && a.m.starPoints >= 1 ? 2 : a.m.star === 1 ? 1 : 0;
-      const bBreak = b.m.star === 1 && b.m.starPoints >= 1 ? 2 : b.m.star === 1 ? 1 : 0;
-      if (bBreak !== aBreak) return bBreak - aBreak;
-      return (b.def?.baseScore ?? 0) - (a.def?.baseScore ?? 0);
-    });
+    .filter((x) => x.def && x.def.rarity !== 'N')
+    .sort((a, b) => (b.m.star - a.m.star) || ((b.def?.baseScore ?? 0) - (a.def?.baseScore ?? 0)));
 
-  const hasTwoStar = s.members.some((m) => m.star >= 2);
-  const hasCurse = s.deck.some((c) => c.defId.startsWith('curse_') || c.defId === 'gray_scratched_disc');
-
-  if (profile === 'casual') {
-    const craft = room.craftOptions?.[0];
-    if (craft && s.deck.length > 0) chooseRehearsalFreeCraftCard(run, 0, craft);
-  } else if (hasCurse) {
-    chooseRehearsalFreeRemoveCard(run, findWeakestDeckIndex(run.getDeckCardIds(), s));
-  } else if (upgradable[0] && (!hasTwoStar || (upgradable[0].m.star === 1 && upgradable[0].m.starPoints >= 1))) {
-    chooseRehearsalFreeStarPoint(run, upgradable[0].m.defId);
-  } else if (profile === 'specialized' && room.craftOptions && (room.craftOptions.includes('holo') || room.craftOptions.includes('full_art')) && s.deck.length > 0) {
-    const preferred = room.craftOptions.includes('full_art') ? 'full_art' : 'holo';
-    chooseRehearsalFreeCraftCard(run, findBestCraftTargetIdx(run), preferred);
-  } else if (s.deck.length >= 16) {
-    chooseRehearsalFreeRemoveCard(run, findWeakestDeckIndex(run.getDeckCardIds(), s));
-  } else if (upgradable[0]) {
-    chooseRehearsalFreeStarPoint(run, upgradable[0].m.defId);
-  } else if (room.craftOptions && room.craftOptions.length > 0 && s.deck.length > 0) {
-    chooseRehearsalFreeCraftCard(run, findBestCraftTargetIdx(run), room.craftOptions[0]!);
+  const shouldRest = s.stamina < s.maxStamina && (profile === 'casual' || s.stamina <= 1 || nonNMembers.length === 0);
+  if (shouldRest) {
+    chooseRehearsalRestStamina(run);
+  } else {
+    chooseRehearsalGainPoint(run);
+    while (run.state.rehearsalPoints > 0 && nonNMembers[0]) {
+      const res = allocateRehearsalPointInRun(run, nonNMembers[0].m.defId);
+      if (!res.ok) break;
+    }
   }
   leaveRehearsalRoom(run);
 }

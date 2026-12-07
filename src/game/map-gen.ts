@@ -4,7 +4,7 @@
  * 规则摘要（对齐 GAME_SPEC.md 与 D-013）：
  * - 5 列（0..4）× 10 层（1..10），第 1 层固定 3 起点，发射 4–5 条随机游走路径，第 10 层汇合到唯一 Boss（col=2）。
  * - 相邻层移动范围 Δcol ∈ {-1, 0, +1}，严格禁止任何两条边交叉。
- * - 3 大硬锚点：1 层全 battle_easy、9 层全 rehearsal、10 层 boss（V5.1 彻底删除 F6 宝箱，改常规分叉层）。
+ * - 4 大硬锚点：1 层全 battle_easy、6 层全 chest（纯遗物赞助宝箱）、9 层全 rehearsal、10 层 boss（V5.2 回归 F6 纯遗物宝箱）。
  * - 防恶心约束：前 3 层无精英、第 8 层无排练室、同路径禁连同类特殊格（精英/商店/排练室）、
  *   分岔口兄弟节点尽量不同型、全图必保底 ≥1 条 0 精英安全路径，并指定「巡演头牌」强化精英。
  */
@@ -177,7 +177,7 @@ function ensureEliteAndHeadliner(
 
   if (elites.length === 0) {
     const candidates = rng.shuffle(
-      nodes.filter((n) => n.floor >= 4 && n.floor <= 8),
+      nodes.filter((n) => n.floor >= 4 && n.floor <= 8 && n.floor !== 6),
     );
     for (const cand of candidates) {
       const parents = parentsById.get(cand.id) ?? [];
@@ -242,6 +242,10 @@ export function generateActMap(
     for (const node of nodes.filter((n) => n.floor === floor)) {
       if (floor === 1) {
         node.kind = 'battle_easy';
+        continue;
+      }
+      if (floor === 6) {
+        node.kind = 'chest';
         continue;
       }
       if (floor === 9) {

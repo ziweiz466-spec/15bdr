@@ -67,8 +67,8 @@ function renderMixedMemberSlot(
   let cta = currentMembers.length < 5 ? '招募入队' : '替换入队';
   if (existing && def.rarity !== 'N') {
     if (existing.star >= 3) {
-      badge = '<span class="mp-slot-pill is-locked">已满 3★ 禁选</span>';
-      cta = '已满 3★';
+      badge = '<span class="mp-slot-pill is-promote">3★ 同名 · 永久 +4</span>';
+      cta = '强化 +4 能力值';
     } else {
       const need = getRequiredPointsForNextStar(existing.star);
       const willPromote = existing.starPoints + 1 >= need;

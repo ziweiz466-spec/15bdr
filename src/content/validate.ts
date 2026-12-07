@@ -116,12 +116,8 @@ export function validateMembers(members: readonly MemberDef[]): string[] {
       if (m.starScores[0] !== m.baseScore) {
         errors.push(`Member ${m.id} baseScore (${m.baseScore}) must match 1★ starScore (${m.starScores[0]})`);
       }
-      if (m.rarity === 'N') {
-        if (m.starScores[0] !== m.starScores[1] || m.starScores[1] !== m.starScores[2]) {
-          errors.push(`N-rank member ${m.id} cannot scale starScores across stars`);
-        }
-      } else if (m.starScores[1] <= m.starScores[0] || m.starScores[2] <= m.starScores[1]) {
-        errors.push(`Member ${m.id} starScores must strictly increase across 1★→2★→3★`);
+      if (m.starScores[0] !== m.starScores[1] || m.starScores[1] !== m.starScores[2]) {
+        errors.push(`Member ${m.id} starScores must remain decoupled (equal across 1★/2★/3★)`);
       }
     }
     if (!Array.isArray(m.starPassives) || m.starPassives.length !== 3) {

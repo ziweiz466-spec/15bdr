@@ -119,10 +119,13 @@ describe('P3-9b V5.1 5 选 1 混搭卡包引擎与新双保底状态机', () => 
       ],
     };
 
-    // 满 3★ 角色与已在队 N 卡均不可选
-    expect(inspectMixedPackSlot(run.state, mockPack, 0).ok).toBe(false);
+    // V5.2：满 3★ 角色不再禁选（重复入队 +4 永久能力值），已在队 N 卡依然不可选
+    expect(inspectMixedPackSlot(run.state, mockPack, 0)).toEqual({ ok: true, mode: 'member_star_up' });
     expect(inspectMixedPackSlot(run.state, mockPack, 3).ok).toBe(false);
-    expect(pickMixedPackSlot(run, mockPack, 0).ok).toBe(false);
+    const maxStarPack = { ...mockPack, slots: [...mockPack.slots] };
+    const maxStarPick = pickMixedPackSlot(run, maxStarPack, 0);
+    expect(maxStarPick.ok).toBe(true);
+    expect(run.state.members.find((m) => m.defId === 'member_anon')?.permBaseScoreBonus).toBe(4);
 
     // 选已在队但未满星的立希 → +1 升星点，整包立刻结束强互斥，再选其他格失败
     expect(inspectMixedPackSlot(run.state, mockPack, 2).mode).toBe('member_star_up');

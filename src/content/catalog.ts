@@ -64,10 +64,9 @@ export function getMembersByRarity(rarity: MemberRarity): MemberDef[] {
   return ALL_MEMBERS.filter((m) => m.rarity === rarity);
 }
 
-/** V5.0：获取角色在指定星级（1★–3★）的基础能力值 */
-export function getMemberBaseScore(def: MemberDef, star: MemberStar = 1): number {
-  const idx = def.rarity === 'N' ? 0 : Math.max(0, Math.min(2, star - 1));
-  return def.starScores[idx] ?? def.baseScore;
+/** V5.2：升星与能力值彻底解耦，所有星级统一取 1★ 基础能力值 */
+export function getMemberBaseScore(def: MemberDef, _star: MemberStar = 1): number {
+  return def.starScores[0] ?? def.baseScore;
 }
 
 /** V5.0：获取角色在指定星级对应的被动文案 */

@@ -6,7 +6,7 @@
     "rarity": "R",
     "cost": 1,
     "baseScore": 5,
-    "starScores": [5, 7, 9],
+    "starScores": [5, 5, 5],
     "passiveTitle": "我要当 C 位",
     "starPassives": [
       {
@@ -36,7 +36,7 @@
     "rarity": "SSR",
     "cost": 4,
     "baseScore": 9,
-    "starScores": [9, 12, 15],
+    "starScores": [9, 9, 9],
     "passiveTitle": "收集小石头",
     "starPassives": [
       {
@@ -66,7 +66,7 @@
     "rarity": "SR",
     "cost": 3,
     "baseScore": 7,
-    "starScores": [7, 9, 11],
+    "starScores": [7, 7, 7],
     "passiveTitle": "微笑面具",
     "starPassives": [
       {
@@ -96,7 +96,7 @@
     "rarity": "SR",
     "cost": 3,
     "baseScore": 7,
-    "starScores": [7, 9, 12],
+    "starScores": [7, 7, 7],
     "passiveTitle": "压力节奏",
     "starPassives": [
       {
@@ -126,7 +126,7 @@
     "rarity": "SSR",
     "cost": 4,
     "baseScore": 9,
-    "starScores": [9, 12, 15],
+    "starScores": [9, 9, 9],
     "passiveTitle": "路过的野猫",
     "starPassives": [
       {

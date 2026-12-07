@@ -12,11 +12,11 @@ import {
   setPackCardDecision,
 } from '../src/game/card-pack';
 import {
-  chooseRehearsalFreeCraftCard,
-  chooseRehearsalFreeRemoveCard,
-  chooseRehearsalFreeStarPoint,
+  chooseRehearsalGainPoint,
+  chooseRehearsalRestStamina,
   ensureRehearsalRoom,
 } from '../src/game/rehearsal';
+import { addMemberStarPoints, allocateRehearsalPointInRun } from '../src/game/member-roster';
 import { RunController } from '../src/game/run-state';
 import { getMemberCurrentScore } from '../src/game/scoring';
 import {
@@ -95,7 +95,7 @@ describe('P2-6e 分档TCG卡包、逐卡回收防套利、4卡工艺+2角色工�
     expect(recycleAllPackCards(radarPack)).toBe(false); // 已结算不可再改
   });
 
-  it('supports V5.1 shop 2x2 mixed pack + vocal booth and free 3-choose-1 rehearsal', () => {
+  it('supports V5.1 shop 2x2 mixed pack + vocal booth and V5.2 free 2-choose-1 rehearsal', () => {
     const storage = createMemoryStorage();
     const run = RunController.startNew(storage, {
       seed: 'SHOP-PACK-HUD',
@@ -104,14 +104,15 @@ describe('P2-6e 分档TCG卡包、逐卡回收防套利、4卡工艺+2角色工�
     run.addGold(260);
     run.transitionTo('map');
 
-    // 排练室免费 3 选 1：选项 A 免费 +1 点（互斥锁死选项 B / C）
+    // 排练室 V5.2 免费互斥二选一：选项 B 获得 +1 排练点并可立即分配给非 N 角色（互斥锁死选项 A）
     run.transitionTo('rehearsal', { floor: 1, room: { nodeKind: 'rehearsal' } });
-    const reh = ensureRehearsalRoom(run)!;
-    expect(reh.craftOptions).toHaveLength(3);
-    expect(chooseRehearsalFreeStarPoint(run, 'member_anon').ok).toBe(true);
-    expect(chooseRehearsalFreeRemoveCard(run, 0).ok).toBe(false);
-    expect(chooseRehearsalFreeCraftCard(run, 0, reh.craftOptions![0]!).ok).toBe(false);
+    ensureRehearsalRoom(run);
+    expect(chooseRehearsalGainPoint(run).ok).toBe(true);
+    expect(chooseRehearsalRestStamina(run).ok).toBe(false);
+    expect(allocateRehearsalPointInRun(run, 'member_anon').gain).toBe(2);
     expect(run.state.gold).toBe(260);
+    // 预置 1 点升星进度，方便测试商店声乐排练台突破 2★
+    addMemberStarPoints(run, 'member_anon', 1);
     run.transitionTo('map', { room: null });
 
     // 商店购买普通混搭包（45 金）并全弃（0 回收金）+ 声乐排练台 +1 点突破 2★

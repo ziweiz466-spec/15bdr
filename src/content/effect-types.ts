@@ -193,4 +193,5 @@ export type RelicEffectSpec =
   | { type: 'pack_recycle_bonus_gold'; amount: number }
   | { type: 'pack_abandon_bonus_gold'; amount: number }
   | { type: 'pack_craft_rate_bonus'; bonus: number }
-  | { type: 'on_member_lv2_plus_team_perm_bonus'; amount: number };
+  | { type: 'on_member_lv2_plus_team_perm_bonus'; amount: number }
+  | { type: 'rehearsal_point_score_bonus'; amount: number };

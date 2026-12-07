@@ -41,8 +41,8 @@ describe('P3-1 MyGO!!!!! V5.0 Roster, 6 NPCs, 8 Promoted General Cards & Signatu
     const totalBase3 = PHASE1_MEMBERS.reduce((sum, m) => sum + getMemberBaseScore(m, 3), 0);
     expect(totalCost).toBe(15);
     expect(totalBase1).toBe(37);
-    expect(totalBase2).toBe(49);
-    expect(totalBase3).toBe(62);
+    expect(totalBase2).toBe(37);
+    expect(totalBase3).toBe(37);
 
     // 每名 MyGO 成员严格拥有 3 档进化招牌卡（1★/2★/3★），共 15 张
     const allSignatures = PHASE1_CARDS.filter((c) => c.rarity === 'signature');

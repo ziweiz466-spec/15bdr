@@ -243,8 +243,24 @@ export class RunController {
 
   addRehearsalPoints(amount: number): void {
     if (amount <= 0) return;
-    this.state.rehearsalPoints += amount;
-    if (this.state.floor > 0) recordHistoryRehearsalDelta(this.state, amount);
+    this.state.rehearsalPoints += Math.floor(amount);
+    if (this.state.floor > 0) recordHistoryRehearsalDelta(this.state, Math.floor(amount));
+  }
+
+  /** V5.2 消耗局外体力（如战斗超时续打 1 回合） */
+  consumeStamina(amount = 1): boolean {
+    const cost = Math.max(1, Math.floor(amount));
+    if (this.state.stamina < cost) return false;
+    this.state.stamina -= cost;
+    return true;
+  }
+
+  /** V5.2 恢复局外体力（不超过 maxStamina，返回实际恢复点数） */
+  restoreStamina(amount = 1): number {
+    const add = Math.max(0, Math.floor(amount));
+    const before = this.state.stamina;
+    this.state.stamina = Math.min(this.state.maxStamina, before + add);
+    return this.state.stamina - before;
   }
 
   addCardToDeck(cardId: string, opts?: CreateRunCardOptions): RunCardInstance {

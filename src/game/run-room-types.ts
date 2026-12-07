@@ -122,6 +122,8 @@ export interface ChestPayload {
 }
 
 export type RehearsalPrimaryAction =
+  | 'rest_stamina'
+  | 'gain_rehearsal_point'
   | 'free_star_up'
   | 'free_remove_card'
   | 'free_craft_card'
@@ -148,11 +150,12 @@ export interface RehearsalExclusiveChoice {
 export interface RehearsalPayload {
   nodeKind: RunNodeKind;
   primaryAction: RehearsalPrimaryAction | null;
-  /** V5.1 排练室选项 C 预生成的高阶演出工艺 3 选 1 池 */
+  /** V5.2 选项 A 休息回体实际恢复的体力值 */
+  staminaRestored?: number;
+  /** 兼容保留字段 */
   craftOptions?: CardCraftKind[];
   craftedCardId?: string | null;
   craftedKind?: CardCraftKind | null;
-  /** 兼容保留字段 */
   activeCharPack?: CharPackPayload | null;
   starUpCount?: number;
   pointsGained: number;

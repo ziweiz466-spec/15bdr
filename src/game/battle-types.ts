@@ -126,6 +126,18 @@ export interface PerformResult {
   newTotalScore: number;
   victory: boolean;
   steps: ScoreStep[];
+  /** V5.2 超时体力续命结果标记 */
+  staminaConsumed?: boolean;
+  staminaRemaining?: number;
+  overtimeGranted?: boolean;
+  overtimeNotice?: string;
+}
+
+export interface BattleOvertimeEvent {
+  turn: number;
+  staminaLeft: number;
+  newMaxTurns: number;
+  message: string;
 }
 
 export interface BattleTurnCounters {
@@ -243,6 +255,12 @@ export interface BattleState {
   totalScore: number;
   /** 剩余回合折算金币（提前达标时结算） */
   remainingTurnGold: number;
+  /** V5.2 局外剩余体力（仅局内或显式传入时启用超时续命） */
+  staminaRemaining?: number;
+  /** V5.2 本场战斗已通过体力续命追加的额外回合数 */
+  overtimeTurnsUsed?: number;
+  /** V5.2 最近一次体力续命事件提示（供 UI 提示或测试校验） */
+  lastOvertimeEvent?: BattleOvertimeEvent | null;
   /** 1..5 号位角色列表 */
   members: MemberSlot[];
   drawPile: CardInstance[];

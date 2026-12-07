@@ -158,6 +158,17 @@ export function getRelicMemberLv2PlusTeamPermBonus(relicIds: readonly string[]):
   return bonus;
 }
 
+/** V5.2 预留遗物增幅钩子：每分配 1 点排练点额外增加的基础能力值（1★/2★ 原值，3★ 同步双倍） */
+export function getRelicRehearsalPointBonus(relicIds: readonly string[]): number {
+  let bonus = 0;
+  for (const r of getOwnedRelicDefs(relicIds)) {
+    for (const eff of r.effects ?? []) {
+      if (eff.type === 'rehearsal_point_score_bonus') bonus += eff.amount;
+    }
+  }
+  return bonus;
+}
+
 export interface RollRelicOptions {
   act?: 1 | 2 | 3;
   rarities?: readonly RelicRarity[];

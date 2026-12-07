@@ -5,9 +5,10 @@ import { handleSimEvent } from '../src/game/act1-sim-policy';
 import { BattleSession } from '../src/game/battle';
 import { claimSponsorChest, ensureChestRoom, leaveChestRoom, openSponsorChest } from '../src/game/chest';
 import { getSelectableNodeIds } from '../src/game/map-gen';
+import { allocateRehearsalPointInRun } from '../src/game/member-roster';
 import {
-  chooseRehearsalFreeRemoveCard,
-  chooseRehearsalFreeStarPoint,
+  chooseRehearsalGainPoint,
+  chooseRehearsalRestStamina,
   ensureRehearsalRoom,
   leaveRehearsalRoom,
 } from '../src/game/rehearsal';
@@ -105,9 +106,13 @@ function simulateRoomStep(run: RunController): void {
 
   if (s.phase === 'rehearsal') {
     ensureRehearsalRoom(run);
-    const nonN = s.members.find((m) => MEMBER_BY_ID.get(m.defId)?.rarity !== 'N' && m.star < 3);
-    if (nonN) chooseRehearsalFreeStarPoint(run, nonN.defId);
-    else if (s.deck.length > 1) chooseRehearsalFreeRemoveCard(run, 0);
+    const nonN = s.members.find((m) => MEMBER_BY_ID.get(m.defId)?.rarity !== 'N');
+    if (s.stamina < s.maxStamina) {
+      chooseRehearsalRestStamina(run);
+    } else {
+      chooseRehearsalGainPoint(run);
+      if (nonN) allocateRehearsalPointInRun(run, nonN.defId);
+    }
     leaveRehearsalRoom(run);
     return;
   }

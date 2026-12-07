@@ -70,10 +70,10 @@ describe('V5.0 Data Validation (11 Members / 63 Cards / 21 Relics / 8 Enemies / 
     expect(validateStarterDeck(STARTER_DECK_IDS, PHASE1_CARDS)).toEqual([]);
     expect(validateMemberStarters(ALL_MEMBERS, PHASE1_CARDS)).toEqual([]);
 
-    // V5.1 MyGO 5 人稀有度与 1★/2★/3★ 基础分总和验证（5+9+7+7+9 = 37 / 49 / 62）
+    // V5.2 升星与基础分彻底解耦：MyGO 5 人 1★/2★/3★ 基础分统一取 1★（5+9+7+7+9 = 37）
     expect(MYGO_MEMBERS.reduce((s, m) => s + getMemberBaseScore(m, 1), 0)).toBe(37);
-    expect(MYGO_MEMBERS.reduce((s, m) => s + getMemberBaseScore(m, 2), 0)).toBe(49);
-    expect(MYGO_MEMBERS.reduce((s, m) => s + getMemberBaseScore(m, 3), 0)).toBe(62);
+    expect(MYGO_MEMBERS.reduce((s, m) => s + getMemberBaseScore(m, 2), 0)).toBe(37);
+    expect(MYGO_MEMBERS.reduce((s, m) => s + getMemberBaseScore(m, 3), 0)).toBe(37);
     expect(MYGO_MEMBERS.map((m) => [m.id, m.rarity])).toEqual([
       ['member_anon', 'R'],
       ['member_tomori', 'SSR'],

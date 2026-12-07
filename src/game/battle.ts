@@ -5,7 +5,8 @@ import type { CardDef, EnemyDef, MemberCraftKind, MemberDef, MemberStar } from '
 import type { ReplayRecorder } from '../core/replay';
 import type { MultiStreamRng } from '../core/rng';
 import { cardMatchesColor } from './backstage';
-import { shouldRetreatOnTimeout, type SpecialBattleAffixId } from './battle-affixes';
+import type { SpecialBattleAffixId } from './battle-affixes';
+import { resolveTimeoutOutcome } from './battle-overtime';
 import { getCardCraftTriggerBonus } from './crafts';
 import {
   applyEnemyActiveDrawTrait, applyEnemyBattleStartTrait, applyEnemyCardPlayedTrait,
@@ -48,6 +49,9 @@ export interface CreateBattleParams {
   runDeck?: readonly RunCardInstance[];
   initialGold?: number;
   onGoldDelta?: (delta: number) => void;
+  /** V5.2 局外剩余体力与超时续打扣体回调 */
+  initialStamina?: number;
+  onConsumeStamina?: () => boolean;
   rng: MultiStreamRng;
   replay?: ReplayRecorder;
   handSize?: number;
@@ -61,12 +65,14 @@ export class BattleSession {
   private readonly replay?: ReplayRecorder;
   private readonly handSize: number;
   private readonly onGoldDelta?: (delta: number) => void;
+  private readonly onConsumeStamina?: () => boolean;
 
   constructor(params: CreateBattleParams) {
     this.rng = params.rng;
     this.replay = params.replay;
     this.handSize = params.handSize ?? DEFAULT_HAND_SIZE;
     this.onGoldDelta = params.onGoldDelta;
+    this.onConsumeStamina = params.onConsumeStamina;
     this.state = createInitialBattleState(params);
 
     applyEnemyBattleStartTrait(this.state, this.enemyTraitHooks());
@@ -322,8 +328,11 @@ export class BattleSession {
 
     runEndTurnCleanup(this.state, this.memberPassiveHooks(), this.interactiveHooks(), this.onGoldDelta);
     if (this.state.turn >= this.state.maxTurns) {
-      this.state.phase = shouldRetreatOnTimeout(this.state.specialAffix) ? 'retreat' : 'defeat';
-      return result;
+      const outcome = resolveTimeoutOutcome(this.state, result, {
+        onConsumeStamina: this.onConsumeStamina,
+        replay: this.replay,
+      });
+      if (outcome !== 'overtime') return result;
     }
 
     this.state.turn += 1;

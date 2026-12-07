@@ -87,29 +87,28 @@ describe('P3-9a V5.1 经济大瘦身、2+3 升星曲线、N 卡锁死 1★、删
     expect(npcRes.ok).toBe(false);
     expect(run.state.members[0]!.star).toBe(1);
 
-    // 累计 5 点将 R 角色从 1★ 升至满星 3★，第 6 点被拒且 0 折现
+    // 累计 5 点将 R 角色从 1★ 升至满星 3★，第 6 点（V5.2 满星重复）直接赋予 +4 永久能力值且 0 折现
     expect(addMemberStarPoints(run, 'member_anon', 1).newStar).toBe(1);
     expect(addMemberStarPoints(run, 'member_anon', 1).newStar).toBe(2);
     expect(addMemberStarPoints(run, 'member_anon', 2).newStar).toBe(2);
     expect(addMemberStarPoints(run, 'member_anon', 1).newStar).toBe(3);
     const overflow = addMemberStarPoints(run, 'member_anon', 1);
-    expect(overflow.ok).toBe(false);
+    expect(overflow.ok).toBe(true);
+    expect(overflow.maxStarScoreBonus).toBe(4);
     expect(overflow.cashoutGold).toBe(0);
+    expect(run.state.members.find((m) => m.defId === 'member_anon')?.permBaseScoreBonus).toBe(4);
     expect(run.state.gold).toBe(0);
   });
 
-  it('删除第 6 层宝箱改为常规分叉层，且 F6+ 战斗初始在后台注入 1 张「空白筹备」', () => {
-    const f6Kinds = new Set<string>();
+  it('V5.2 回归第 6 层固定纯遗物宝箱，且 F6+ 战斗初始在后台注入 1 张「空白筹备」', () => {
     for (let i = 0; i < 30; i += 1) {
       const map = generateActMap(1, new MultiStreamRng(`P39A-MAP-${i}`).stream('map'));
       const f6Nodes = map.nodes.filter((n) => n.floor === 6);
       expect(f6Nodes.length).toBeGreaterThan(0);
       for (const node of f6Nodes) {
-        expect(node.kind).not.toBe('chest');
-        f6Kinds.add(node.kind);
+        expect(node.kind).toBe('chest');
       }
     }
-    expect(f6Kinds.size).toBeGreaterThanOrEqual(3);
 
     expect(getInitialBlankPrepForFloor(5)).toBe(0);
     expect(getInitialBlankPrepForFloor(6)).toBe(1);

@@ -208,6 +208,8 @@ export function createBattleSessionForView(opts: {
     initialBlankPrepCount: opts.runConfig?.initialBlankPrepCount,
     initialGold: opts.runConfig?.initialGold,
     onGoldDelta: opts.runConfig?.onGoldDelta,
+    initialStamina: opts.runConfig?.initialStamina,
+    onConsumeStamina: opts.runConfig?.onConsumeStamina,
     deck: opts.runConfig?.deck ?? opts.presetDeck!.deck,
     runDeck: opts.runConfig?.runDeck,
     rng: opts.engine.rng,

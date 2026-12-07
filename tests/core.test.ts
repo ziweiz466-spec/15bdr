@@ -96,7 +96,7 @@ describe('Content Validation & Engine Boot', () => {
           rarity: 'SSR',
           cost: 4,
           baseScore: 11,
-          starScores: [11, 14, 18],
+          starScores: [11, 11, 11],
           passiveTitle: '收集小石头',
           starPassives: [
             { title: '收集小石头', desc: '1★' },

@@ -9,9 +9,10 @@ import {
   MEMBER_BY_ID,
 } from '../content/catalog';
 import type { MemberRarity, MemberStar } from '../content/types';
-import { getRelicMemberLv2PlusTeamPermBonus } from './relics';
-import { recordHistoryMemberUpgrade, recordHistoryNote } from './run-history';
+import { getRelicMemberLv2PlusTeamPermBonus, getRelicRehearsalPointBonus } from './relics';
+import { recordHistoryMemberUpgrade, recordHistoryNote, recordHistoryRehearsalDelta } from './run-history';
 import type { RunController } from './run-state';
+import type { RunMemberState, RunState } from './run-types';
 
 export const RARITY_ORDER: readonly MemberRarity[] = ['N', 'R', 'SR', 'SSR', 'UR'];
 export const RARITY_RANK: Readonly<Record<MemberRarity, number>> = {
@@ -44,6 +45,23 @@ export const STAR_UP_REQUIRED_POINTS: Readonly<Record<1 | 2, number>> = {
   1: 2,
   2: 3,
 };
+
+/** V5.2 排练点基础收益：1★/2★ 每点 +2，3★ 满星双倍 +4 */
+export const BASE_REHEARSAL_POINT_GAIN = 2;
+export const MAX_STAR_REHEARSAL_MULTIPLIER = 2;
+
+/** 计算指定星级角色分配 1 点排练点可获得的能力值增幅（预留遗物增幅钩子） */
+export function getRehearsalPointGain(star: MemberStar, relicIds: readonly string[] = []): number {
+  const base = BASE_REHEARSAL_POINT_GAIN + getRelicRehearsalPointBonus(relicIds);
+  return star >= 3 ? base * MAX_STAR_REHEARSAL_MULTIPLIER : base;
+}
+
+/** 汇总成员局内永久能力值增量（常规永久成长 + 独立排练点成长） */
+export function getMemberRunPermScoreBonus(
+  member: Pick<RunMemberState, 'permBaseScoreBonus' | 'rehearsalScoreBonus'>,
+): number {
+  return (member.permBaseScoreBonus ?? 0) + (member.rehearsalScoreBonus ?? 0);
+}
 
 export function getMemberMaxStars(rarity: MemberRarity): 1 | 3 {
   return rarity === 'N' ? 1 : 3;
@@ -92,6 +110,65 @@ export function syncMemberBoundCardOnStarChange(
   }
 }
 
+export interface AllocateRehearsalPointResult {
+  ok: boolean;
+  reason?: string;
+  memberDefId?: string;
+  star?: MemberStar;
+  gain?: number;
+  rehearsalPointsSpent?: number;
+  rehearsalScoreBonus?: number;
+  remainingPoints?: number;
+}
+
+/**
+ * V5.2 纯逻辑排练点分配（不设上限）：
+ * - 仅允许分配给队内非 N 角色；
+ * - 1★/2★ 每点 +2 能力值，3★ 满星每点双倍 +4 能力值（支持遗物增幅钩子）。
+ */
+export function allocateRehearsalPoint(
+  state: RunState,
+  memberDefId: string,
+): AllocateRehearsalPointResult {
+  if ((state.rehearsalPoints ?? 0) < 1) {
+    return { ok: false, reason: '当前没有可分配的排练点' };
+  }
+  const member = state.members.find((m) => m.defId === memberDefId);
+  const def = MEMBER_BY_ID.get(memberDefId);
+  if (!member || !def) return { ok: false, reason: '未找到该成员' };
+  if (def.rarity === 'N') return { ok: false, reason: 'N 卡路人无法分配排练点' };
+
+  const gain = getRehearsalPointGain(member.star, state.relicIds);
+  state.rehearsalPoints -= 1;
+  member.rehearsalPointsSpent = (member.rehearsalPointsSpent ?? 0) + 1;
+  member.rehearsalScoreBonus = (member.rehearsalScoreBonus ?? 0) + gain;
+
+  if (state.floor > 0) recordHistoryRehearsalDelta(state, -1);
+  recordHistoryNote(
+    state,
+    `排练点分配：${def.name}（${member.star}★）能力值 +${gain}（累计排练 ${member.rehearsalPointsSpent} 点）`,
+  );
+  return {
+    ok: true,
+    memberDefId,
+    star: member.star,
+    gain,
+    rehearsalPointsSpent: member.rehearsalPointsSpent,
+    rehearsalScoreBonus: member.rehearsalScoreBonus,
+    remainingPoints: state.rehearsalPoints,
+  };
+}
+
+/** 通过 RunController 分配 1 点排练点并自动落盘房间存档 */
+export function allocateRehearsalPointInRun(
+  run: RunController,
+  memberDefId: string,
+): AllocateRehearsalPointResult {
+  const res = allocateRehearsalPoint(run.state, memberDefId);
+  if (res.ok) run.saveCheckpoint('ALLOCATE_REHEARSAL_POINT');
+  return res;
+}
+
 export interface AddStarPointsResult {
   ok: boolean;
   reason?: string;
@@ -100,9 +177,42 @@ export interface AddStarPointsResult {
   starPoints?: number;
   promoted?: boolean;
   cashoutGold?: number;
+  /** V5.2：已满 3★ 角色重复入队获得的双倍永久能力值增量（+4） */
+  maxStarScoreBonus?: number;
 }
 
-/** 为队内非 N 成员增加升星点数（自动升星、同步招牌卡进化、3★ 炫彩与满星折现） */
+/** V5.2：已满 3★ 的同名角色再次入队时，直接赋予双倍永久能力值（+4，与 3★ 排练点一致） */
+export function grantMaxStarDuplicateBonus(
+  run: RunController,
+  memberDefId: string,
+  copies = 1,
+  noteLabel?: string,
+): AddStarPointsResult {
+  const member = run.state.members.find((m) => m.defId === memberDefId);
+  const def = MEMBER_BY_ID.get(memberDefId);
+  if (!member || !def) return { ok: false, reason: '未找到该成员' };
+  const maxStars = def.maxStars ?? getMemberMaxStars(def.rarity);
+  if (def.rarity === 'N' || maxStars <= 1) return { ok: false, reason: 'N 卡路人锁死 1★，无法升星' };
+
+  const count = Math.max(1, Math.floor(copies));
+  const gain = getRehearsalPointGain(3, run.state.relicIds) * count;
+  member.permBaseScoreBonus = (member.permBaseScoreBonus ?? 0) + gain;
+  recordHistoryNote(
+    run.state,
+    `${noteLabel ?? '3★ 满星同名强化'}：${def.name} 永久能力值 +${gain}`,
+  );
+  return {
+    ok: true,
+    prevStar: member.star,
+    newStar: member.star,
+    starPoints: 0,
+    promoted: false,
+    cashoutGold: 0,
+    maxStarScoreBonus: gain,
+  };
+}
+
+/** 为队内非 N 成员增加升星点数（自动升星、同步招牌卡进化、3★ 炫彩；满 3★ 同名入队改为永久 +4 能力值） */
 export function addMemberStarPoints(
   run: RunController,
   memberDefId: string,
@@ -117,15 +227,7 @@ export function addMemberStarPoints(
 
   const prevStar = member.star;
   if (member.star >= maxStars) {
-    return {
-      ok: false,
-      reason: `${def.name} 已满 ${maxStars}★，无法继续升星`,
-      prevStar,
-      newStar: maxStars,
-      starPoints: 0,
-      promoted: false,
-      cashoutGold: 0,
-    };
+    return grantMaxStarDuplicateBonus(run, memberDefId, points, noteLabel);
   }
 
   let remaining = Math.max(1, Math.floor(points));
@@ -149,6 +251,12 @@ export function addMemberStarPoints(
     }
   }
 
+  let maxStarScoreBonus = 0;
+  if (remaining > 0 && member.star >= maxStars) {
+    const bonusRes = grantMaxStarDuplicateBonus(run, memberDefId, remaining, noteLabel);
+    maxStarScoreBonus = bonusRes.maxStarScoreBonus ?? 0;
+  }
+
   if (promoted && run.state.floor > 0) {
     recordHistoryMemberUpgrade(run.state, {
       memberDefId,
@@ -161,7 +269,15 @@ export function addMemberStarPoints(
     ? `升至 ${member.star}★${member.star === 3 ? '（炫彩招牌卡解锁）' : ''}`
     : `升星进度 ${member.starPoints}/${getRequiredPointsForNextStar(member.star)}`;
   recordHistoryNote(run.state, `${noteLabel ?? '成员升星'}：${def.name} ${suffix}`);
-  return { ok: true, prevStar, newStar: member.star, starPoints: member.starPoints, promoted, cashoutGold: 0 };
+  return {
+    ok: true,
+    prevStar,
+    newStar: member.star,
+    starPoints: member.starPoints,
+    promoted,
+    cashoutGold: 0,
+    maxStarScoreBonus: maxStarScoreBonus > 0 ? maxStarScoreBonus : undefined,
+  };
 }
 
 /** 降低 1 名非 N 成员 1 星（供 V5.0 高风险事件《走音的复古电子管》使用） */

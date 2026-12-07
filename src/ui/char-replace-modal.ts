@@ -12,6 +12,7 @@ import {
 import type { MemberSlot } from '../game/battle-types';
 import { getMemberRecycleGold } from '../game/char-pack';
 import { getMemberCraftBaseBonus, MEMBER_CRAFT_META } from '../game/crafts';
+import { getMemberRunPermScoreBonus } from '../game/member-roster';
 import type { RunMemberState } from '../game/run-types';
 import { getMemberPortraitUrl, getMemberThemeColor, renderMemberPortraitHtml, renderMemberStarsText } from './battle-art';
 import { getSharedCardTooltip, hideSharedCardTooltip, toReadonlyCardInstance } from './card-renderer';
@@ -53,7 +54,7 @@ function toPreviewMemberSlot(m: RunMemberState): MemberSlot | null {
     level: m.star,
     slotIndex: m.slotIndex,
     baseScore,
-    permBonus: m.permBaseScoreBonus ?? 0,
+    permBonus: getMemberRunPermScoreBonus(m),
     tempBonus: 0,
     locked: false,
     craft: m.craft,
@@ -79,7 +80,7 @@ export function openCharReplaceModal(options: CharReplaceModalOptions): void {
       const passive = getMemberPassive(def, m.star);
       const boundCard = CARD_BY_ID.get(getMemberBoundCardId(def, m.star));
       const recGold = getMemberRecycleGold(def.rarity);
-      const baseVal = getMemberBaseScore(def, m.star) + (m.permBaseScoreBonus ?? 0) + getMemberCraftBaseBonus(m.craft);
+      const baseVal = getMemberBaseScore(def, m.star) + getMemberRunPermScoreBonus(m) + getMemberCraftBaseBonus(m.craft);
       const craftMeta = m.craft ? MEMBER_CRAFT_META[m.craft] : null;
       const hasPortrait = Boolean(getMemberPortraitUrl(def.id));
       const posLabel = m.slotIndex === 2 ? '3号 · C位' : `${m.slotIndex + 1}号位`;

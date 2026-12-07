@@ -20,6 +20,7 @@ import { getInitialBlankPrepForFloor, resolveRunBattleEnemy } from './battle-sca
 import { RARITY_RANK } from './char-pack';
 import { claimSponsorChest, ensureChestRoom, leaveChestRoom, openSponsorChest } from './chest';
 import { getSelectableNodeIds } from './map-gen';
+import { getMemberRunPermScoreBonus } from './member-roster';
 import {
   abandonRewardCharPack,
   abandonRewardMixedPack,
@@ -160,12 +161,14 @@ export function runAct1SimulationBatch(options: {
           members: sortedMembers.map((m) => MEMBER_BY_ID.get(m.defId)!),
           memberLevels: sortedMembers.map((m) => m.level),
           memberStars: sortedMembers.map((m) => m.star ?? 1),
-          memberPermBonuses: sortedMembers.map((m) => m.permBaseScoreBonus ?? 0),
+          memberPermBonuses: sortedMembers.map((m) => getMemberRunPermScoreBonus(m)),
           memberCrafts: sortedMembers.map((m) => m.craft),
           relicIds: s.relicIds,
           relicCounters: s.relicCounters,
           initialNervousStacks,
           initialBlankPrepCount: getInitialBlankPrepForFloor(s.floor),
+          initialStamina: s.stamina,
+          onConsumeStamina: () => run.consumeStamina(1),
           runDeck: s.deck,
           rng: run.rng,
         });
