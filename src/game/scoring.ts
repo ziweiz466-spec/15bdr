@@ -205,7 +205,7 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
       acc.nervousPenalty += penalty;
       steps.push({
         block: 'backstage', sourceId: card.uid, sourceName: card.name, deltaScore: -penalty,
-        note: relicClear > 0 ? `「紧张」×${card.stacks} 层：演奏分 -${penalty}（遗物清除 ${relicClear} 层）` : `「紧张」×${card.stacks} 层：演奏分 -${penalty}（常驻占格）`,
+        note: relicClear > 0 ? `「紧张」×${card.stacks} 层：演奏分 -${penalty}（遗物清除 ${relicClear} 层）` : `「紧张」×${card.stacks} 层：演奏分 -${penalty}`,
       });
       card.stacks -= relicClear;
       if (card.stacks > 0) remainingBackstage.push(card);
@@ -218,15 +218,14 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
       continue;
     }
     const skipTimeStop = timeStopped && (Boolean(card.backstageSupport) || card.color === 'green');
-    const skipPlacedEntry = Boolean(card.placedWithoutEntry && card.backstagePerform);
-    if (!skipPlacedEntry && !skipTimeStop && (card.backstageSupport || card.backstagePerform)) {
+    if (!skipTimeStop && (card.backstageSupport || card.backstagePerform)) {
       applyPerformEffects(card.performEffects, card, 'backstage', state, steps, acc);
       if (hasCondenserMic && !condenserMicTriggered && card.backstagePerform && cardMatchesColor(card.color, 'yellow')) {
         condenserMicTriggered = true;
         applyPerformEffects(card.performEffects, { ...card, name: `${card.name}（电容麦复鸣）` }, 'backstage', state, steps, acc);
       }
     }
-    const craftBonus = !skipPlacedEntry && !skipTimeStop ? getCardCraftTriggerBonus(card) : null;
+    const craftBonus = !skipTimeStop ? getCardCraftTriggerBonus(card) : null;
     if (craftBonus) {
       if (craftBonus.flatScore > 0) {
         acc.flatBonus += craftBonus.flatScore;
@@ -236,7 +235,7 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
         addBaseMult(state, steps, 'backstage', card.uid, card.name, craftBonus.baseMult, `${craftBonus.label}工艺：全队倍率 +${craftBonus.baseMult}`);
       }
     }
-    if (card.backstagePerform && !skipPlacedEntry) {
+    if (card.backstagePerform) {
       card.zeroedByEnemy = false;
       if (card.exhaust) state.exhaustPile.push(card);
       else state.discardPile.push(card);

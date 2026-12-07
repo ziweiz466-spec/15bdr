@@ -150,7 +150,7 @@ describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
     expect(session.state.members[2]?.locked).toBe(true);
     expect(session.swapMembers(2, 1).ok).toBe(false);
 
-    // 3. 硬扛压力生成 2 层紫牌「紧张」→「走后门」置入非驻场手牌（大功率音响，V5.1 防逃课①不触发入场）→「深呼吸别慌」精准解放紫牌 +1.2 倍率
+    // 3. 硬扛压力生成 2 层紫牌「紧张」→「走后门」将大功率音响投入后台（正常触发后台演出）→「深呼吸别慌」精准解放紫牌 +1.2 倍率
     const tank = createCardInstance(card('blue_tank_pressure'));
     const backdoor = createCardInstance(card('blue_backdoor'));
     const bigAmp = createCardInstance(card('yellow_big_amp'));
@@ -159,10 +159,9 @@ describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
     expect(session.playCard(tank.uid).ok).toBe(true);
     expect(session.state.backstage[0]?.defId).toBe(NERVOUS_STATUS_ID);
     expect(session.state.backstage[0]?.stacks).toBe(2);
-    // 走后门将「大功率音响」置入后台顶部（标记 placedWithoutEntry，且紧张变成第 2 张）
+    // 走后门将「大功率音响」投入后台顶部（紧张变成第 2 张）
     expect(session.playCard(backdoor.uid, { putBackstageHandUid: bigAmp.uid }).ok).toBe(true);
     expect(session.state.backstage[0]?.defId).toBe('yellow_big_amp');
-    expect(session.state.backstage[0]?.placedWithoutEntry).toBe(true);
     expect(session.state.backstage[1]?.defId).toBe(NERVOUS_STATUS_ID);
     // 深呼吸别慌跳过顶部的大功率音响，精准解放「紧张」（紫牌）
     expect(session.playCard(deepBreath.uid).ok).toBe(true);
@@ -179,11 +178,13 @@ describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
     expect(session.state.hand).toHaveLength(6);
     expect(session.state.exhaustPile.some((c) => c.defId === 'blue_pay_to_win')).toBe(true);
 
-    // 5. 演奏结算：包含全场打Call +38 固定分；被置入的「大功率音响」不触发入场(+0.6被拦截！)且留驻后台当垫脚
+    // 5. 演奏结算：包含全场打Call +38 固定分，以及经走后门投入的「大功率音响」正常触发 +0.6 倍率并演后离场回牌库循环
     const perf = session.perform();
     expect(perf.performFlatBonus).toBe(38);
-    expect(perf.teamBaseMult).toBeCloseTo(1.0, 4);
-    expect(session.state.backstage.some((c) => c.defId === 'yellow_big_amp')).toBe(true);
+    expect(perf.teamBaseMult).toBeCloseTo(1.6, 4);
+    expect(session.state.backstage.some((c) => c.defId === 'yellow_big_amp')).toBe(false);
+    const inCycle = [...session.state.discardPile, ...session.state.drawPile, ...session.state.hand];
+    expect(inCycle.some((c) => c.defId === 'yellow_big_amp')).toBe(true);
   });
 
   it('enforces Act 1 elite traits (天残地缺 / 丰川定治) and 10-card hand cap', () => {

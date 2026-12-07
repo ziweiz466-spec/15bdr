@@ -78,7 +78,7 @@ export function previewBackstageEviction(
 }
 
 /**
- * 将卡牌置入后台：
+ * 将卡牌投入后台：
  * - 同名状态牌自动合并叠层数，不占新格子，不受满格硬上限阻挡。
  * - 默认（allowOverflow=false）：满格时严格阻挡入场，不挤出任何已有卡牌。
  * - 特化溢出（allowOverflow=true）：满格时顶出另一端（顶部投入挤掉底部，底部埋入挤掉顶部）。
@@ -106,7 +106,6 @@ export function pushToBackstage(
       return { pushed: false, merged: false, blocked: true, evicted: null };
     }
     evicted = position === 'top' ? (backstage.pop() ?? null) : (backstage.shift() ?? null);
-    if (evicted) evicted.placedWithoutEntry = false;
     if (evicted && !isDestroyedOnBackstageLeave(evicted)) {
       discardPile.push(evicted);
     }
@@ -183,7 +182,6 @@ export function popBackstageTop(
 ): CardInstance | null {
   const top = backstage.shift();
   if (!top) return null;
-  top.placedWithoutEntry = false;
 
   if (isDestroyedOnBackstageLeave(top) || destination === 'exhaust') {
     if (!isDestroyedOnBackstageLeave(top) && destination === 'exhaust') {
@@ -210,7 +208,6 @@ export function popBackstageByColor(
   if (idx < 0) return null;
   const [picked] = backstage.splice(idx, 1);
   if (!picked) return null;
-  picked.placedWithoutEntry = false;
   if (!isDestroyedOnBackstageLeave(picked)) {
     discardPile.push(picked);
   }

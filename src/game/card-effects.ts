@@ -198,16 +198,12 @@ export function applyCardPlayEffect(
     }
     case 'put_hand_card_backstage': {
       if (state.hand.length === 0) break;
-      const allowSupport = Boolean(eff.allowSupport);
-      const isEligible = (c: CardInstance) => allowSupport || !c.backstageSupport;
       const explicitIdx = target?.putBackstageHandUid
-        ? state.hand.findIndex((c) => c.uid === target.putBackstageHandUid && isEligible(c))
+        ? state.hand.findIndex((c) => c.uid === target.putBackstageHandUid)
         : -1;
-      const idx = explicitIdx >= 0 ? explicitIdx : state.hand.findIndex(isEligible);
-      if (idx < 0) break;
+      const idx = explicitIdx >= 0 ? explicitIdx : 0;
       const [picked] = state.hand.splice(idx, 1);
       if (picked) {
-        picked.placedWithoutEntry = true;
         const res = pushToBackstage(
           state.backstage,
           picked,
@@ -218,10 +214,7 @@ export function applyCardPlayEffect(
         );
         if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict', leaveHooks);
         if (res.pushed) ctx.onEnterBackstage(picked, eff.position);
-        else {
-          picked.placedWithoutEntry = false;
-          state.hand.splice(idx, 0, picked);
-        }
+        else state.hand.splice(idx, 0, picked);
       }
       break;
     }

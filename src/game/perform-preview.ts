@@ -84,15 +84,14 @@ export function getProjectedPerformSummary(state: BattleState): ProjectedPerform
       continue;
     }
     const skipTimeStop = timeStopped && (Boolean(c.backstageSupport) || c.color === 'green');
-    const skipPlacedEntry = Boolean(c.placedWithoutEntry && c.backstagePerform);
-    if (!skipPlacedEntry && !skipTimeStop && (c.backstageSupport || c.backstagePerform)) {
+    if (!skipTimeStop && (c.backstageSupport || c.backstagePerform)) {
       scanPerform(c);
       if (hasCondenser && !condenserUsed && c.backstagePerform && cardMatchesColor(c.color, 'yellow')) {
         condenserUsed = true;
         scanPerform(c);
       }
     }
-    if (!skipPlacedEntry && !skipTimeStop) {
+    if (!skipTimeStop) {
       const craftBonus = getCardCraftTriggerBonus(c);
       if (craftBonus) {
         performFlatBonus += craftBonus.flatScore;

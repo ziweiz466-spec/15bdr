@@ -1,6 +1,6 @@
 /**
- * V5.1 启发式战斗 AI 代理（纯逻辑，零 DOM / Math.random 依赖）
- * 支持 LIFO 后台防误解放交错出牌、MyGO/NPC 站位优化、先加再乘、防紧张常驻、敌人特质应对与防逃课铁律。
+ * V5.2 启发式战斗 AI 代理（纯逻辑，零 DOM / Math.random 依赖）
+ * 支持 LIFO 后台防误解放交错出牌、MyGO/NPC 站位优化、先加再乘、防紧张常驻与敌人特质应对。
  */
 import { getBackstageCostDelta } from './enemy-traits';
 import type { BattleSession } from './battle';
@@ -19,7 +19,7 @@ function getMemberScore(m: MemberSlot): number {
 }
 
 function isValuableBackstageCard(c: CardInstance): boolean {
-  return Boolean(c.backstageSupport || (c.backstagePerform && !c.placedWithoutEntry));
+  return Boolean(c.backstageSupport || c.backstagePerform);
 }
 function countTopFodder(state: BattleState): number {
   let n = 0;
@@ -178,9 +178,15 @@ function buildTargetForCard(state: BattleState, card: CardInstance, skill: Battl
 
   const putHandEff = card.playEffects?.find((e) => e.type === 'put_hand_card_backstage');
   if (putHandEff?.type === 'put_hand_card_backstage') {
+    const scorePut = (c: CardInstance): number => {
+      const hasCost = Boolean(c.costs && c.costs.length > 0);
+      if (c.backstageSupport) return hasCost ? -300 : -200;
+      if (c.backstagePerform) return hasCost ? -250 : -120;
+      return estimateHandKeepValue(state, c, skill);
+    };
     const others = state.hand
-      .filter((c) => c.uid !== card.uid && (putHandEff.allowSupport || !c.backstageSupport))
-      .sort((a, b) => (a.backstagePerform ? 200 : 0) + estimateHandKeepValue(state, a, skill) - ((b.backstagePerform ? 200 : 0) + estimateHandKeepValue(state, b, skill)));
+      .filter((c) => c.uid !== card.uid)
+      .sort((a, b) => scorePut(a) - scorePut(b));
     if (others.length === 0) return undefined;
     target.putBackstageHandUid = others[0]!.uid;
     hasAny = true;
@@ -273,8 +279,11 @@ function scoreCardPriority(state: BattleState, card: CardInstance, skill: Battle
   if (card.defId === 'npc_tool_borrow_pick' || card.defId === 'blue_lyrics_sticky') return 100;
   if (card.defId === 'starter_backstage_prep' || card.defId === 'blue_empty_promise' || card.defId === 'blue_slacking' || card.defId === 'npc_tool_prop_box') return 94;
   if (card.defId === 'blue_backdoor' || card.defId === 'npc_tool_freeze_shot') {
-    if (smart && !state.hand.some((c) => c.uid !== card.uid && !c.backstageSupport && !c.backstagePerform)) return -40;
-    return state.backstage.length < state.backstageCapacity ? 88 : -30;
+    if (state.backstage.length >= state.backstageCapacity) return -30;
+    const hasHighCostBackstage = state.hand.some(
+      (c) => c.uid !== card.uid && (c.backstageSupport || c.backstagePerform) && (c.costs?.length ?? 0) > 0,
+    );
+    return hasHighCostBackstage ? 112 : 88;
   }
   if (card.backstagePerform && bsNeed.need === 0) return card.defId === 'sig_anon_3' ? 52 : 82;
   const isAddScore = Boolean(card.playEffects?.some((e) => e.type === 'add_member_temp_score' || e.type === 'add_member_temp_score_if_red_buffed' || e.type === 'add_member_temp_score_per_backstage_left' || e.type === 'consume_all_backstage_by_id'));

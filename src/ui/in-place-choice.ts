@@ -14,7 +14,6 @@ export interface PreCostPickerState {
   memberSlot?: number;
   discardCount: number;
   position?: 'top' | 'bottom';
-  allowSupport?: boolean;
   pickedUids: string[];
 }
 
@@ -72,7 +71,6 @@ export function detectPreCommitPicker(
       memberSlot,
       discardCount: 1,
       position: putEff.position,
-      allowSupport: putEff.allowSupport,
       pickedUids: [],
     };
   }
@@ -101,21 +99,14 @@ export function buildInPlaceChoiceView(
   if (preCostPicker) {
     const count = resolvePreCostDiscardCount(preCostPicker);
     const candidateUids = new Set(
-      state.hand
-        .filter(
-          (c) =>
-            c.uid !== preCostPicker.card.uid &&
-            (preCostPicker.mode !== 'put_backstage' || preCostPicker.allowSupport || !c.backstageSupport),
-        )
-        .map((c) => c.uid),
+      state.hand.filter((c) => c.uid !== preCostPicker.card.uid).map((c) => c.uid),
     );
     const pickedUids = new Set(preCostPicker.pickedUids.filter((uid) => candidateUids.has(uid)));
 
     let prompt: string;
     if (preCostPicker.mode === 'put_backstage') {
       const posText = preCostPicker.position === 'bottom' ? '底部' : '顶部';
-      const typeLabel = preCostPicker.allowSupport ? '手牌' : '非驻场手牌';
-      prompt = `【${preCostPicker.card.name}】· 请在手牌中点击 1 张${typeLabel}置入后台${posText}（右键取消）`;
+      prompt = `【${preCostPicker.card.name}】· 请在手牌中点击 1 张手牌投入后台${posText}（右键取消）`;
     } else if (preCostPicker.mode === 'grant_retain') {
       prompt = `【${preCostPicker.card.name}】· 请在手牌中点击 1 张牌赋予本场「保留」（右键取消）`;
     } else {
@@ -160,16 +151,12 @@ export function buildInPlaceChoiceView(
 
   if (pending.kind === 'put_hand_backstage') {
     const posText = pending.position === 'bottom' ? '底部' : '顶部';
-    const eligibleUids = new Set(
-      state.hand.filter((c) => pending.allowSupport || !c.backstageSupport).map((c) => c.uid),
-    );
-    const typeLabel = pending.allowSupport ? '手牌' : '非驻场手牌';
     return {
       showBackdrop: true,
-      handChoice: { candidateUids: eligibleUids, pickedUids: new Set(), multiSelect: false },
+      handChoice: { candidateUids: allHandUids, pickedUids: new Set(), multiSelect: false },
       backstageChoice: { candidateUids: new Set(), pickedUids: new Set(), insertHint: pending.position },
       banner: {
-        prompt: `【${pending.card.name}】· 请在手牌中点击 1 张${typeLabel}置入后台${posText}`,
+        prompt: `【${pending.card.name}】· 请在手牌中点击 1 张手牌投入后台${posText}`,
         cancellable: false,
       },
     };

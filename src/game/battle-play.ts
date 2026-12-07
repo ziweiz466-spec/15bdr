@@ -299,7 +299,6 @@ export function executeCardPlayEffects(
 
   for (const eff of card.playEffects ?? []) {
     if (eff.type === 'put_self_backstage') {
-      card.placedWithoutEntry = false;
       const res = pushToBackstage(
         state.backstage, card, eff.position, state.discardPile, state.backstageCapacity,
         { allowOverflow: Boolean(eff.allowOverflow) || globalOverflow },

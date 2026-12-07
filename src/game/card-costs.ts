@@ -100,20 +100,16 @@ export function validateCardPlayable(
     (Boolean(card.playEffects?.some((e) => e.type === 'retrieve_backstage_up_to')) && state.backstage.length > 0);
   const putEff = card.playEffects?.find((e) => e.type === 'put_hand_card_backstage');
   if (putEff && putEff.type === 'put_hand_card_backstage') {
-    const allowSupport = Boolean(putEff.allowSupport);
-    const eligibleOthers = state.hand.filter((c) => c.uid !== card.uid && (allowSupport || !c.backstageSupport));
+    const eligibleOthers = state.hand.filter((c) => c.uid !== card.uid);
     if (!retrievesBeforePut && eligibleOthers.length < 1) {
       return {
         ok: false,
-        reason: allowSupport ? '需要至少 1 张其他手牌才能置入后台' : '需要至少 1 张非驻场手牌才能置入后台',
+        reason: '需要至少 1 张其他手牌才能投入后台',
       };
     }
     if (target?.putBackstageHandUid) {
       const chosen = state.hand.find((c) => c.uid === target.putBackstageHandUid && c.uid !== card.uid);
-      if (!chosen) return { ok: false, reason: '指定置入后台的手牌无效' };
-      if (!allowSupport && chosen.backstageSupport) {
-        return { ok: false, reason: '普通调度卡无法直接置入「驻场」装备牌' };
-      }
+      if (!chosen) return { ok: false, reason: '指定投入后台的手牌无效' };
     }
   }
 

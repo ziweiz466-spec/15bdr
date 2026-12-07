@@ -134,11 +134,10 @@ export function applyEnemyCardPlayedTrait(
         const idx = Math.min(state.hand.length - 1, Math.max(0, hooks.pickRandomIndex(state.hand.length)));
         const [picked] = state.hand.splice(idx, 1);
         if (picked) {
-          picked.placedWithoutEntry = true;
           const res = pushToBackstage(state.backstage, picked, 'top', state.discardPile, state.backstageCapacity, { allowOverflow: hooks.hasOverflowRelic() });
           if (res.evicted) hooks.onBackstageEvicted(res.evicted);
           if (res.pushed) hooks.recordEnterBackstage();
-          else { picked.placedWithoutEntry = false; state.discardPile.push(picked); }
+          else state.discardPile.push(picked);
         }
       }
       break;

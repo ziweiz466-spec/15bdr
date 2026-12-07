@@ -63,7 +63,7 @@ export type CardEffectSpec =
   | { type: 'draw_cards'; count: number }
   | { type: 'draw_until_hand_size'; targetSize: number }
   | { type: 'put_self_backstage'; position: 'top' | 'bottom'; allowOverflow?: boolean }
-  | { type: 'put_hand_card_backstage'; position: 'top' | 'bottom'; allowOverflow?: boolean; allowSupport?: boolean }
+  | { type: 'put_hand_card_backstage'; position: 'top' | 'bottom'; allowOverflow?: boolean }
   | { type: 'retrieve_backstage_top'; count: number }
   | { type: 'retrieve_backstage_up_to'; maxCount: number }
   | { type: 'add_status_backstage'; statusId: string; statusName: string; stacks: number; position?: 'top' | 'bottom'; allowOverflow?: boolean }

@@ -179,7 +179,7 @@
     "relicPool": "boss",
     "act": 1,
     "icon": "🖥️",
-    "text": "后台满格时仍可继续入场，并将最底部卡牌顶出至弃牌堆。",
+    "text": "后台满格时仍可继续投入，并将最底部卡牌顶出至弃牌堆。",
     "effects": [
       { "type": "backstage_allow_overflow" }
     ]

@@ -45,7 +45,7 @@
     "maxTurns": 6,
     "traitId": "act1_bolange",
     "traitTitle": "掀翻波澜",
-    "traitText": "偶数回合初，向后台置入 1 张「破音」（倍率 -0.2）。"
+    "traitText": "偶数回合初，向后台投入 1 张「破音」（倍率 -0.2）。"
   },
   {
     "id": "enemy_act1_maodie",
@@ -165,7 +165,7 @@
     "maxTurns": 6,
     "traitId": "act1_venti",
     "traitTitle": "高天狂风 · 风眼乱流",
-    "traitText": "每回合初随机打乱站位并锁位 1 人；每回合第 3 张牌后，随机将 1 手牌置入后台（满则弃置）。"
+    "traitText": "每回合初随机打乱站位并锁位 1 人；每回合第 3 张牌后，随机将 1 手牌投入后台（满则弃置）。"
   },
   {
     "id": "enemy_act1_mambo",
@@ -285,7 +285,7 @@
     "maxTurns": 6,
     "traitId": "act2_laoba",
     "traitTitle": "秘制小汉堡",
-    "traitText": "每回合初往后台置入 1 张随机紫牌（紧张/破音/走神）。"
+    "traitText": "每回合初往后台投入 1 张随机紫牌（紧张/破音/走神）。"
   },
   {
     "id": "enemy_act2_tiger",

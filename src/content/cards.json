@@ -46,7 +46,7 @@
     "color": "red",
     "rarity": "starter",
     "text": "弃置 1 张其他手牌，使 1 名角色本回合能力值 ×1.5。",
-    "keywords": ["弃置", "前置需求"],
+    "keywords": ["弃置"],
     "requiresTarget": true,
     "costs": [
       { "type": "discard_other_hand", "count": 1 }
@@ -72,8 +72,8 @@
     "name": "小石头",
     "color": "white",
     "rarity": "token",
-    "text": "占 1 格后台的资源牌，离场时直接销毁。",
-    "keywords": ["离场销毁"],
+    "text": "投入后台，离场时销毁。",
+    "keywords": ["投入", "离场销毁"],
     "destroyOnLeaveBackstage": true,
     "playEffects": [
       { "type": "put_self_backstage", "position": "top" }
@@ -84,8 +84,8 @@
     "name": "空白筹备",
     "color": "white",
     "rarity": "token",
-    "text": "占 1 格后台的垫脚牌，离场时直接销毁。",
-    "keywords": ["离场销毁"],
+    "text": "投入后台，离场时销毁。",
+    "keywords": ["投入", "离场销毁"],
     "destroyOnLeaveBackstage": true,
     "playEffects": [
       { "type": "put_self_backstage", "position": "top" }
@@ -97,7 +97,7 @@
     "color": "red",
     "rarity": "common",
     "text": "弃置 2 张其他手牌，使 1 名角色本回合能力值 +16。",
-    "keywords": ["弃置", "前置需求"],
+    "keywords": ["弃置"],
     "requiresTarget": true,
     "costs": [
       { "type": "discard_other_hand", "count": 2 }
@@ -153,7 +153,7 @@
     "color": "red",
     "rarity": "uncommon",
     "text": "弃置 1 张其他手牌，使 1/5 号位能力值各 +9。",
-    "keywords": ["弃置", "前置需求"],
+    "keywords": ["弃置"],
     "costs": [
       { "type": "discard_other_hand", "count": 1 }
     ],
@@ -166,7 +166,7 @@
     "name": "气势拉满",
     "color": "red",
     "rarity": "uncommon",
-    "text": "生成 2 张「气势」（绿）投入后台。",
+    "text": "生成 2 层「气势」投入后台。",
     "keywords": ["投入", "气势"],
     "playEffects": [
       { "type": "add_status_backstage", "statusId": "status_momentum", "statusName": "气势", "stacks": 2, "position": "top" }
@@ -178,7 +178,7 @@
     "color": "red",
     "rarity": "rare",
     "text": "消耗。弃置 2 张其他手牌，使 1 名角色能力值 ×2.0。",
-    "keywords": ["消耗", "弃置", "前置需求"],
+    "keywords": ["消耗", "弃置"],
     "requiresTarget": true,
     "exhaust": true,
     "costs": [
@@ -206,8 +206,8 @@
     "name": "走后门",
     "color": "blue",
     "rarity": "common",
-    "text": "置入 1 张非驻场手牌至后台（不触发入场）。",
-    "keywords": ["置入"],
+    "text": "将 1 张其他手牌投入后台。",
+    "keywords": ["投入"],
     "playEffects": [
       { "type": "put_hand_card_backstage", "position": "top" }
     ]
@@ -232,7 +232,7 @@
     "color": "blue",
     "rarity": "common",
     "text": "解放后台 1 张牌，抽 2 张牌。",
-    "keywords": ["解放", "前置需求"],
+    "keywords": ["解放"],
     "costs": [
       { "type": "liberate_backstage", "count": 1 }
     ],
@@ -245,7 +245,7 @@
     "name": "硬扛压力",
     "color": "blue",
     "rarity": "uncommon",
-    "text": "抽 3 张牌；生成 2 张「紧张」（紫）投入后台。",
+    "text": "抽 3 张牌，生成 2 层「紧张」投入后台。",
     "keywords": ["投入", "紧张"],
     "playEffects": [
       { "type": "draw_cards", "count": 3 },
@@ -258,7 +258,7 @@
     "color": "blue",
     "rarity": "uncommon",
     "text": "消耗后台顶 2 张牌，抽 2 张牌。",
-    "keywords": ["消耗", "前置需求"],
+    "keywords": ["消耗后台"],
     "costs": [
       { "type": "consume_backstage", "count": 2 }
     ],
@@ -283,8 +283,8 @@
     "name": "全开麦",
     "color": "yellow",
     "rarity": "common",
-    "text": "入场（占 1 格）。演奏时全队基础倍率 +0.3。",
-    "keywords": ["入场", "投入", "后台演出"],
+    "text": "投入后台。演奏时全队倍率 +0.3。",
+    "keywords": ["投入", "后台演出"],
     "backstagePerform": true,
     "playEffects": [
       { "type": "put_self_backstage", "position": "top" }
@@ -298,8 +298,8 @@
     "name": "全场打Call",
     "color": "yellow",
     "rarity": "common",
-    "text": "入场（解放后台 1 牌）。演奏时演奏分 +38。",
-    "keywords": ["解放", "入场", "后台演出"],
+    "text": "解放后台 1 张牌，投入后台。演奏时基本分 +38。",
+    "keywords": ["解放", "投入", "后台演出"],
     "backstagePerform": true,
     "costs": [
       { "type": "liberate_backstage", "count": 1 }
@@ -317,7 +317,7 @@
     "color": "yellow",
     "rarity": "common",
     "text": "解放 1 张紫牌，投入后台。演奏时全队倍率 +1.2。",
-    "keywords": ["解放", "投入", "后台演出", "紧张"],
+    "keywords": ["解放", "投入", "后台演出"],
     "backstagePerform": true,
     "costs": [
       { "type": "liberate_backstage_color", "color": "purple", "count": 1 }
@@ -334,8 +334,8 @@
     "name": "灯光拉满",
     "color": "yellow",
     "rarity": "uncommon",
-    "text": "入场（解放后台 1 牌）。演奏时独立倍率 ×1.25。",
-    "keywords": ["解放", "入场", "后台演出"],
+    "text": "解放后台 1 张牌，投入后台。演奏时独立倍率 ×1.25。",
+    "keywords": ["解放", "投入", "后台演出", "独立倍率"],
     "backstagePerform": true,
     "costs": [
       { "type": "liberate_backstage", "count": 1 }
@@ -352,8 +352,8 @@
     "name": "大功率音响",
     "color": "yellow",
     "rarity": "uncommon",
-    "text": "入场（解放后台 2 牌）。演奏时全队倍率 +0.6。",
-    "keywords": ["解放", "入场", "后台演出"],
+    "text": "解放后台 2 张牌，投入后台。演奏时全队倍率 +0.6。",
+    "keywords": ["解放", "投入", "后台演出"],
     "backstagePerform": true,
     "costs": [
       { "type": "liberate_backstage", "count": 2 }
@@ -370,8 +370,8 @@
     "name": "安可返场",
     "color": "yellow",
     "rarity": "rare",
-    "text": "入场（消耗后台 2 牌）。演奏时独立倍率 ×1.45。",
-    "keywords": ["消耗后台", "入场", "后台演出"],
+    "text": "消耗后台 2 张牌，投入后台。演奏时独立倍率 ×1.45。",
+    "keywords": ["消耗后台", "投入", "后台演出", "独立倍率"],
     "backstagePerform": true,
     "costs": [
       { "type": "consume_backstage", "count": 2 }
@@ -399,7 +399,7 @@
     "color": "blue",
     "rarity": "common",
     "text": "保留。使 1 张其他手牌获得本场「保留」，抽 1 张牌。",
-    "keywords": ["保留", "抽取"],
+    "keywords": ["保留"],
     "retain": true,
     "playEffects": [
       { "type": "grant_retain_hand", "drawAfterCount": 1 }
@@ -410,8 +410,8 @@
     "name": "后台换带",
     "color": "blue",
     "rarity": "common",
-    "text": "从后台取回顶 1 张牌，再置入 1 张非驻场手牌至后台。",
-    "keywords": ["取回", "置入", "前置需求"],
+    "text": "取回后台顶 1 张牌，再将 1 张手牌投入后台。",
+    "keywords": ["取回", "投入"],
     "costs": [
       { "type": "retrieve_backstage_top", "count": 1 }
     ],
@@ -425,7 +425,7 @@
     "color": "blue",
     "rarity": "common",
     "text": "解放后台 2 张牌，抽 2 张牌。",
-    "keywords": ["解放", "抽取", "前置需求"],
+    "keywords": ["解放"],
     "costs": [
       { "type": "liberate_backstage", "count": 2 }
     ],
@@ -438,8 +438,8 @@
     "name": "副歌切入轨",
     "color": "prism",
     "rarity": "uncommon",
-    "text": "驻场（解放后台 1 牌）。每回合首张红牌额外抽 1 牌（视作红黄蓝 3 色）。",
-    "keywords": ["解放", "驻场", "后台支援"],
+    "text": "驻场：解放后台 1 张牌，投入后台。每回合首张红牌抽 1 牌。",
+    "keywords": ["解放", "投入", "驻场"],
     "backstageSupport": true,
     "backstageTrigger": "pink_guitar",
     "costs": [
@@ -454,8 +454,8 @@
     "name": "退带能量",
     "color": "red",
     "rarity": "uncommon",
-    "text": "解放后台 1 牌；本回合后台每离场 1 牌，1 角色 +5。",
-    "keywords": ["解放", "前置需求"],
+    "text": "解放后台 1 张牌；本回合后台每离场 1 牌，1 名角色 +5。",
+    "keywords": ["解放"],
     "requiresTarget": true,
     "costs": [
       { "type": "liberate_backstage", "count": 1 }
@@ -469,7 +469,7 @@
     "name": "高密编排",
     "color": "yellow",
     "rarity": "uncommon",
-    "text": "解放后台 1 牌入后台。演奏时本回合每打 3 牌倍率 +0.4。",
+    "text": "解放后台 1 张牌，投入后台。本回合每打 3 牌倍率 +0.4。",
     "keywords": ["解放", "投入", "后台演出"],
     "backstagePerform": true,
     "costs": [
@@ -487,8 +487,8 @@
     "name": "双翼高光灯",
     "color": "red",
     "rarity": "rare",
-    "text": "保留。弃 1 张手牌，使 2 号位与 4 号位能力值各 ×1.35。",
-    "keywords": ["保留", "弃置", "前置需求"],
+    "text": "保留。弃置 1 张其他手牌，使 2/4 号位能力值各 ×1.35。",
+    "keywords": ["保留", "弃置"],
     "retain": true,
     "costs": [
       { "type": "discard_other_hand", "count": 1 }
@@ -504,7 +504,6 @@
     "rarity": "npc_tool",
     "ownerMemberId": "npc_no_pick_bass",
     "text": "抽 1 张牌。",
-    "keywords": ["抽取"],
     "playEffects": [
       { "type": "draw_cards", "count": 1 }
     ]
@@ -526,7 +525,7 @@
     "color": "yellow",
     "rarity": "npc_tool",
     "ownerMemberId": "npc_parttime_lighting",
-    "text": "解放后台 1 张牌，投入后台。演奏倍率 +0.3。",
+    "text": "解放后台 1 张牌，投入后台。演奏时全队倍率 +0.3。",
     "keywords": ["解放", "投入", "后台演出"],
     "backstagePerform": true,
     "costs": [
@@ -557,8 +556,8 @@
     "color": "blue",
     "rarity": "npc_tool",
     "ownerMemberId": "npc_gear_photographer",
-    "text": "将 1 张非驻场手牌置入后台，抽 1 张牌。",
-    "keywords": ["置入", "抽取"],
+    "text": "将 1 张其他手牌投入后台，抽 1 张牌。",
+    "keywords": ["投入"],
     "playEffects": [
       { "type": "put_hand_card_backstage", "position": "top" },
       { "type": "draw_cards", "count": 1 }
@@ -570,7 +569,7 @@
     "color": "white",
     "rarity": "npc_tool",
     "ownerMemberId": "npc_ac_roadie",
-    "text": "投入后台。（纯垫脚牌）",
+    "text": "投入后台。",
     "keywords": ["投入"],
     "playEffects": [
       { "type": "put_self_backstage", "position": "top" }
@@ -583,8 +582,8 @@
     "rarity": "signature",
     "ownerMemberId": "member_anon",
     "signatureStar": 1,
-    "text": "入场（解放 1）。使 2/3/4 号位本回合能力值各 +3。",
-    "keywords": ["解放", "入场", "后台演出"],
+    "text": "解放后台 1 张牌，投入后台。2/3/4 号位本回合各 +3。",
+    "keywords": ["解放", "投入", "后台演出"],
     "backstagePerform": true,
     "costs": [
       { "type": "liberate_backstage", "count": 1 }
@@ -604,8 +603,8 @@
     "rarity": "signature",
     "ownerMemberId": "member_anon",
     "signatureStar": 2,
-    "text": "入场（解放 1）。使 2/3/4 号位各 +5，演奏时全队倍率 +0.4。",
-    "keywords": ["解放", "入场", "后台演出"],
+    "text": "解放后台 1 张牌，投入后台。2/3/4 号位各 +5，倍率 +0.4。",
+    "keywords": ["解放", "投入", "后台演出"],
     "backstagePerform": true,
     "costs": [
       { "type": "liberate_backstage", "count": 1 }
@@ -626,8 +625,8 @@
     "ownerMemberId": "member_anon",
     "signatureStar": 3,
     "defaultCraft": "holo",
-    "text": "入场（免解放）。2/3/4 号位拉齐至三者最高，演奏时全队倍率 +0.8。",
-    "keywords": ["入场", "后台演出"],
+    "text": "投入后台。2/3/4 号位拉齐至最高，演奏时全队倍率 +0.8。",
+    "keywords": ["投入", "后台演出"],
     "backstagePerform": true,
     "playEffects": [
       { "type": "put_self_backstage", "position": "top" },
@@ -644,8 +643,8 @@
     "rarity": "signature",
     "ownerMemberId": "member_taki",
     "signatureStar": 1,
-    "text": "弃置 1 张其他手牌，抽 2 牌；立希左侧角色能力值 +3。",
-    "keywords": ["弃置", "前置需求"],
+    "text": "弃置 1 张其他手牌，抽 2 张牌；立希左侧角色能力值 +3。",
+    "keywords": ["弃置"],
     "costs": [
       { "type": "discard_other_hand", "count": 1 }
     ],
@@ -661,8 +660,8 @@
     "rarity": "signature",
     "ownerMemberId": "member_taki",
     "signatureStar": 2,
-    "text": "弃 1 抽 2；本牌计为打出 2 张牌，立希左侧角色 +5。",
-    "keywords": ["弃置", "前置需求"],
+    "text": "弃置 1 张其他手牌，抽 2 张牌（计为 2 牌）；立希左侧 +5。",
+    "keywords": ["弃置"],
     "playCountValue": 2,
     "costs": [
       { "type": "discard_other_hand", "count": 1 }
@@ -680,8 +679,8 @@
     "ownerMemberId": "member_taki",
     "signatureStar": 3,
     "defaultCraft": "holo",
-    "text": "保留。抽 2 牌，本牌计为打出 2 张牌，立希左侧角色能力值 ×1.6。",
-    "keywords": ["保留", "抽取"],
+    "text": "保留。抽 2 张牌（计为 2 牌），立希左侧角色能力值 ×1.6。",
+    "keywords": ["保留"],
     "retain": true,
     "playCountValue": 2,
     "playEffects": [
@@ -701,8 +700,8 @@
     "rarity": "signature",
     "ownerMemberId": "member_soyo",
     "signatureStar": 1,
-    "text": "从后台取回顶 1 张牌至手牌，抽 1 张牌。",
-    "keywords": ["取回", "抽取", "前置需求"],
+    "text": "取回后台顶 1 张牌，抽 1 张牌。",
+    "keywords": ["取回"],
     "costs": [
       { "type": "retrieve_backstage_top", "count": 1 }
     ],
@@ -717,8 +716,8 @@
     "rarity": "signature",
     "ownerMemberId": "member_soyo",
     "signatureStar": 2,
-    "text": "从后台取回至多 2 张牌，再置入 1 张非驻场手牌至后台。",
-    "keywords": ["取回", "置入"],
+    "text": "从后台取回至多 2 张牌，再将 1 张手牌投入后台。",
+    "keywords": ["取回", "投入"],
     "playEffects": [
       { "type": "retrieve_backstage_up_to", "maxCount": 2 },
       { "type": "put_hand_card_backstage", "position": "top" }
@@ -733,7 +732,7 @@
     "signatureStar": 3,
     "defaultCraft": "holo",
     "text": "保留。解放后台所有牌，每解放 1 张抽 1 张牌。",
-    "keywords": ["保留", "解放", "抽取"],
+    "keywords": ["保留", "解放"],
     "retain": true,
     "playEffects": [
       { "type": "liberate_all_backstage_draw", "drawPerCard": 1 }
@@ -747,7 +746,7 @@
     "ownerMemberId": "member_tomori",
     "signatureStar": 1,
     "text": "保留。消耗后台所有「小石头」，每张使灯能力值 +7。",
-    "keywords": ["保留", "消耗后台"],
+    "keywords": ["保留", "消耗后台", "小石头"],
     "retain": true,
     "playEffects": [
       {
@@ -767,8 +766,8 @@
     "rarity": "signature",
     "ownerMemberId": "member_tomori",
     "signatureStar": 2,
-    "text": "保留。消耗全部「小石头」，每张使全队 +4（灯改为 +9）。",
-    "keywords": ["保留", "消耗后台"],
+    "text": "保留。消耗后台所有「小石头」，每张使全队 +4、灯 +9。",
+    "keywords": ["保留", "消耗后台", "小石头"],
     "retain": true,
     "playEffects": [
       {
@@ -789,8 +788,8 @@
     "ownerMemberId": "member_tomori",
     "signatureStar": 3,
     "defaultCraft": "holo",
-    "text": "保留。消耗全部「小石头」，每张使灯倍率 +0.3 且全队 +6。",
-    "keywords": ["保留", "消耗后台"],
+    "text": "保留。消耗后台所有「小石头」，每张灯倍率 +0.3、全队 +6。",
+    "keywords": ["保留", "消耗后台", "小石头"],
     "retain": true,
     "playEffects": [
       {
@@ -811,7 +810,7 @@
     "ownerMemberId": "member_rana",
     "signatureStar": 1,
     "text": "弃置 1 张其他手牌，生成 2 张「抹茶芭菲」。",
-    "keywords": ["弃置", "生成", "前置需求"],
+    "keywords": ["弃置", "抹茶芭菲"],
     "costs": [
       { "type": "discard_other_hand", "count": 1 }
     ],
@@ -827,7 +826,7 @@
     "ownerMemberId": "member_rana",
     "signatureStar": 2,
     "text": "弃置 1 张其他手牌，生成 2 张「抹茶芭菲」并抽 1 张牌。",
-    "keywords": ["弃置", "生成", "抽取", "前置需求"],
+    "keywords": ["弃置", "抹茶芭菲"],
     "costs": [
       { "type": "discard_other_hand", "count": 1 }
     ],
@@ -844,8 +843,8 @@
     "ownerMemberId": "member_rana",
     "signatureStar": 3,
     "defaultCraft": "holo",
-    "text": "保留。生 2 张芭菲；每消耗 2 张芭菲免费打牌库顶 1 牌（限 2 次）。",
-    "keywords": ["保留", "生成", "免费打出"],
+    "text": "保留。生成 2 张芭菲；每消耗 2 张免费打牌库顶 1 牌（限 2 次）。",
+    "keywords": ["保留", "抹茶芭菲", "免费打出"],
     "retain": true,
     "playEffects": [
       { "type": "generate_card_to_hand", "cardDefId": "token_matcha_parfait", "count": 2 },
@@ -862,7 +861,7 @@
     "name": "气势",
     "color": "green",
     "rarity": "status",
-    "text": "每层使红牌给角色增加能力值时额外 +2。离场时销毁。",
+    "text": "每层使红牌加分额外 +2，离场时销毁。",
     "keywords": ["状态"]
   },
   {
@@ -870,7 +869,7 @@
     "name": "紧张",
     "color": "purple",
     "rarity": "status",
-    "text": "占 1 格后台，演奏总分 -15（常驻占格，需主动解放/消耗/清除）。",
+    "text": "驻场：每层使演奏基本分 -15，离场时销毁。",
     "keywords": ["状态"],
     "unplayable": true
   },
@@ -879,7 +878,7 @@
     "name": "破音",
     "color": "purple",
     "rarity": "status",
-    "text": "占 1 格后台，演奏倍率 -0.2（常驻占格，需主动解放/消耗/清除）。",
+    "text": "驻场：每层使演奏倍率 -0.2，离场时销毁。",
     "keywords": ["状态"],
     "unplayable": true
   },
@@ -888,7 +887,7 @@
     "name": "走神",
     "color": "purple",
     "rarity": "status",
-    "text": "占 1 格后台，手牌上限 -1（常驻占格，需主动解放/消耗/清除）。",
+    "text": "驻场：每层使手牌上限 -1，离场时销毁。",
     "keywords": ["状态"],
     "unplayable": true
   },
@@ -919,7 +918,7 @@
     "color": "white",
     "rarity": "token",
     "text": "保留。消耗。抽 1 张牌，使全队本回合能力值 +4。",
-    "keywords": ["保留", "消耗", "抽取"],
+    "keywords": ["保留", "消耗"],
     "retain": true,
     "exhaust": true,
     "playEffects": [
@@ -932,7 +931,7 @@
     "name": "老旧歌词纸",
     "color": "white",
     "rarity": "token",
-    "text": "投入后台。演奏时若仍在后台，本回合基本分 +18。",
+    "text": "投入后台。演奏时基本分 +18。",
     "keywords": ["投入", "后台演出"],
     "backstagePerform": true,
     "playEffects": [
@@ -965,7 +964,7 @@
     "name": "划伤唱片",
     "color": "gray",
     "rarity": "token",
-    "text": "投入后台。（无效果占位废牌，可被删牌）",
+    "text": "投入后台，无额外效果。",
     "keywords": ["投入", "杂音"],
     "playEffects": [
       { "type": "put_self_backstage", "position": "top" }
