@@ -95,13 +95,13 @@ export function mountRunBattleRoom(
     initialToast: uiCallbacks?.initialToast,
     onBattleWin: (turnsUsed, maxTurns, scoreEarned, memberOrder, mvp) => {
       if (memberOrder) run.syncMemberOrder(memberOrder);
-      const reward = enterBattleReward(run, { turnsUsed, maxTurns, scoreEarned, mvp });
-      onRoomChange(`演出胜利！用时 ${reward.turnsUsed} 回合，已进入单页战利品结算`, true);
+      enterBattleReward(run, { turnsUsed, maxTurns, scoreEarned, mvp });
+      onRoomChange('', true);
     },
     onBattleLose: (turnsUsed, scoreEarned, memberOrder) => {
       if (memberOrder) run.syncMemberOrder(memberOrder);
       enterDefeatSummary(run, { turnsUsed, scoreEarned });
-      onRoomChange('演出遗憾退场，已进入战绩结算', true);
+      onRoomChange('', true);
     },
     onBattleRetreat: (turnsUsed, scoreEarned, memberOrder) => {
       if (memberOrder) run.syncMemberOrder(memberOrder);

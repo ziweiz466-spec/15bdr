@@ -110,13 +110,19 @@ export function syncBattleBackstagePanel(
     evictionPreview: EvictionPreview | null;
     previewCard: CardInstance | null;
     choiceMode?: BackstageChoiceMode;
+    onPickCard?: (uid: string) => void;
     tooltip: TooltipController;
   },
 ): void {
   renderBackstagePanel(
     root.querySelector('#backstage-panel')!,
     state,
-    { evictionPreview: opts.evictionPreview, previewCard: opts.previewCard, choiceMode: opts.choiceMode },
+    {
+      evictionPreview: opts.evictionPreview,
+      previewCard: opts.previewCard,
+      choiceMode: opts.choiceMode,
+      onPickCard: opts.onPickCard,
+    },
     opts.tooltip,
   );
 }

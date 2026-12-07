@@ -22,60 +22,15 @@ export interface NodeVisualMeta {
 }
 
 export const NODE_KIND_META: Readonly<Record<RunNodeKind, NodeVisualMeta>> = {
-  battle_easy: {
-    icon: '🎸',
-    label: '普通战',
-    desc: '基础演出对决，胜利获得金币与演出卡包',
-    cssClass: 'node-battle-easy',
-  },
-  battle_hard: {
-    icon: '⚔️',
-    label: '困难战',
-    desc: '高目标分演出对决，掉落精选巡演卡包',
-    cssClass: 'node-battle-hard',
-  },
-  elite: {
-    icon: '🔥',
-    label: '精英战',
-    desc: '精英特质舞台，必掉遗物与高阶巡演角色包',
-    cssClass: 'node-elite',
-  },
-  elite_headliner: {
-    icon: '👑',
-    label: '巡演头牌',
-    desc: '强化精英舞台，必掉遗物、高阶角色包与黑金典藏卡包',
-    cssClass: 'node-headliner',
-  },
-  boss: {
-    icon: '💀',
-    label: '本幕 Boss',
-    desc: '第 10 层终极舞台大考，击败完成本幕巡演',
-    cssClass: 'node-boss',
-  },
-  rehearsal: {
-    icon: '🎵',
-    label: '排练室',
-    desc: '二选一：免费拆 1 包普通角色包 vs 付费定向升星',
-    cssClass: 'node-rehearsal',
-  },
-  shop: {
-    icon: '🛍️',
-    label: '乐器行',
-    desc: '购买单卡、卡包/角色包、遗物或递增价删牌',
-    cssClass: 'node-shop',
-  },
-  event: {
-    icon: '❓',
-    label: '突发事件',
-    desc: '随机触发特殊战、高风险赌约、痛包寻宝等奇遇',
-    cssClass: 'node-event',
-  },
-  chest: {
-    icon: '🎁',
-    label: '赞助宝箱',
-    desc: '第 6 层固定赞助宝箱：免费领取遗物与金币',
-    cssClass: 'node-chest',
-  },
+  battle_easy: { icon: '🎸', label: '普通战', desc: '基础演出对决，胜利获得金币与演出卡包', cssClass: 'node-battle-easy' },
+  battle_hard: { icon: '⚔️', label: '困难战', desc: '高目标分演出对决，掉落精选巡演卡包', cssClass: 'node-battle-hard' },
+  elite: { icon: '🔥', label: '精英战', desc: '精英特质舞台，必掉遗物与高阶巡演角色包', cssClass: 'node-elite' },
+  elite_headliner: { icon: '👑', label: '巡演头牌', desc: '强化精英舞台，必掉遗物、高阶角色包与黑金典藏卡包', cssClass: 'node-headliner' },
+  boss: { icon: '💀', label: '本幕 Boss', desc: '第 10 层终极舞台大考，击败完成本幕巡演', cssClass: 'node-boss' },
+  rehearsal: { icon: '🎵', label: '排练室', desc: '二选一：免费拆 1 包普通角色包 vs 付费定向升星', cssClass: 'node-rehearsal' },
+  shop: { icon: '🛍️', label: '乐器行', desc: '购买单卡、卡包/角色包、遗物或递增价删牌', cssClass: 'node-shop' },
+  event: { icon: '❓', label: '突发事件', desc: '随机触发特殊战、高风险赌约、痛包寻宝等奇遇', cssClass: 'node-event' },
+  chest: { icon: '🎁', label: '赞助宝箱', desc: '第 6 层固定赞助宝箱：免费领取遗物与金币', cssClass: 'node-chest' },
 };
 
 function getNodePos(node: RunMapNode): { x: number; y: number } {
@@ -128,15 +83,7 @@ function renderLegendBar(map: RunMapState, selectableCount: number, readOnly = f
         : '本幕巡演终点！';
 
   const legendKinds: RunNodeKind[] = [
-    'battle_easy',
-    'battle_hard',
-    'elite',
-    'elite_headliner',
-    'rehearsal',
-    'shop',
-    'event',
-    'chest',
-    'boss',
+    'battle_easy', 'battle_hard', 'elite', 'elite_headliner', 'rehearsal', 'shop', 'event', 'chest', 'boss',
   ];
   const items = legendKinds
     .map((k) => {
@@ -153,7 +100,37 @@ function renderLegendBar(map: RunMapState, selectableCount: number, readOnly = f
   `;
 }
 
-function renderSvgEdges(map: RunMapState, selectableSet: Set<string>): string {
+function computeReachableFutureSet(map: RunMapState, selectableIds: readonly string[]): Set<string> {
+  const byId = new Map(map.nodes.map((n) => [n.id, n]));
+  const reachable = new Set<string>();
+  const queue = [...selectableIds];
+  while (queue.length > 0) {
+    const cur = queue.shift()!;
+    if (reachable.has(cur)) continue;
+    reachable.add(cur);
+    const node = byId.get(cur);
+    if (!node) continue;
+    for (const nextId of node.nextIds) {
+      if (!reachable.has(nextId)) queue.push(nextId);
+    }
+  }
+  return reachable;
+}
+
+function resolveActiveFloor(map: RunMapState, selectableIds: readonly string[]): number {
+  if (selectableIds.length > 0) {
+    const first = map.nodes.find((n) => n.id === selectableIds[0]);
+    if (first) return first.floor;
+  }
+  const cur = map.currentNodeId ? map.nodes.find((n) => n.id === map.currentNodeId) : null;
+  return cur ? Math.min(MAP_FLOORS, cur.floor) : 1;
+}
+
+function renderSvgEdges(
+  map: RunMapState,
+  selectableSet: Set<string>,
+  reachableSet: Set<string>,
+): string {
   const byId = new Map(map.nodes.map((n) => [n.id, n]));
   const visitedOrder = new Map(map.visitedNodeIds.map((id, idx) => [id, idx]));
 
@@ -169,12 +146,15 @@ function renderSvgEdges(map: RunMapState, selectableSet: Set<string>): string {
       const vIdx = visitedOrder.get(target.id);
       const isTraveled = uIdx !== undefined && vIdx !== undefined && vIdx === uIdx + 1;
       const isAvailable = map.currentNodeId === node.id && selectableSet.has(target.id);
+      const isFutureReachable = reachableSet.has(node.id) && reachableSet.has(target.id);
 
       const cls = isTraveled
         ? 'map-edge map-edge-traveled'
         : isAvailable
           ? 'map-edge map-edge-available'
-          : 'map-edge';
+          : isFutureReachable
+            ? 'map-edge map-edge-future'
+            : 'map-edge map-edge-dim';
 
       lines.push(
         `<line class="${cls}" x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" />`,
@@ -184,13 +164,14 @@ function renderSvgEdges(map: RunMapState, selectableSet: Set<string>): string {
   return `<svg class="map-edges-svg" viewBox="0 0 ${BOARD_W} ${BOARD_H}" preserveAspectRatio="none" aria-hidden="true">${lines.join('')}</svg>`;
 }
 
-function renderFloorRuler(): string {
+function renderFloorRuler(activeFloor: number): string {
   const rows: string[] = [];
   for (let floor = MAP_FLOORS; floor >= 1; floor -= 1) {
     const yPct = ((FLOOR_BOTTOM_Y - (floor - 1) * FLOOR_STEP_Y) / BOARD_H) * 100;
     const hint = floorAnchorHint(floor);
+    const isActive = floor === activeFloor;
     rows.push(`
-      <div class="map-floor-tick" style="top: ${yPct.toFixed(3)}%">
+      <div class="map-floor-tick ${isActive ? 'is-active-floor' : floor > activeFloor + 1 ? 'is-far-floor' : ''}" style="top: ${yPct.toFixed(3)}%">
         <span class="map-floor-num">F${floor}</span>
         ${hint ? `<span class="map-floor-hint">${hint}</span>` : ''}
       </div>
@@ -199,7 +180,21 @@ function renderFloorRuler(): string {
   return `<div class="map-floor-ruler" aria-hidden="true">${rows.join('')}</div>`;
 }
 
-function renderNodes(map: RunMapState, selectableSet: Set<string>): string {
+function renderActiveFloorBand(activeFloor: number, readOnly: boolean): string {
+  const yPct = ((FLOOR_BOTTOM_Y - (activeFloor - 1) * FLOOR_STEP_Y) / BOARD_H) * 100;
+  return `
+    <div class="map-active-floor-band" style="top: ${yPct.toFixed(3)}%" aria-hidden="true">
+      <span class="map-active-band-tag">${readOnly ? `F${activeFloor}` : `▶ F${activeFloor} 可选`}</span>
+    </div>
+  `;
+}
+
+function renderNodes(
+  map: RunMapState,
+  selectableSet: Set<string>,
+  reachableSet: Set<string>,
+  activeFloor: number,
+): string {
   const visitedSet = new Set(map.visitedNodeIds);
   return map.nodes
     .map((node) => {
@@ -210,6 +205,11 @@ function renderNodes(map: RunMapState, selectableSet: Set<string>): string {
       const isSelectable = selectableSet.has(node.id);
       const isCurrent = map.currentNodeId === node.id;
       const isVisited = visitedSet.has(node.id) && !isCurrent;
+      const isReachable = reachableSet.has(node.id);
+      const floorDelta = node.floor - activeFloor;
+      const isFutureNear = !isSelectable && !isCurrent && !isVisited && isReachable && floorDelta > 0 && floorDelta <= 2;
+      const isFutureFar = !isSelectable && !isCurrent && !isVisited && isReachable && floorDelta > 2;
+      const isUnreachable = !isSelectable && !isCurrent && !isVisited && !isReachable;
 
       const classes = [
         'map-node',
@@ -217,6 +217,9 @@ function renderNodes(map: RunMapState, selectableSet: Set<string>): string {
         isSelectable ? 'is-selectable' : '',
         isCurrent ? 'is-current' : '',
         isVisited ? 'is-visited' : '',
+        isFutureNear ? 'is-future-near' : '',
+        isFutureFar ? 'is-future-far' : '',
+        isUnreachable ? 'is-unreachable' : '',
       ]
         .filter(Boolean)
         .join(' ');
@@ -251,42 +254,53 @@ function renderNodes(map: RunMapState, selectableSet: Set<string>): string {
     .join('');
 }
 
-/** 将完整的 5×10 路线图与 Boss 公示渲染到指定容器，并绑定节点点击回调 */
+/** 将完整的 5×10 路线图与 Boss 公示渲染到指定容器，并自动内置滚动聚焦当前可选层 */
 export function renderActMapView(
   container: HTMLElement,
   map: RunMapState,
   onSelectNode: (nodeId: string) => void,
   readOnly = false,
 ): void {
-  const selectableIds = readOnly ? [] : getSelectableNodeIds(map);
+  const realSelectableIds = getSelectableNodeIds(map);
+  const selectableIds = readOnly ? [] : realSelectableIds;
   const selectableSet = new Set(selectableIds);
+  const reachableSet = computeReachableFutureSet(map, realSelectableIds);
+  const activeFloor = resolveActiveFloor(map, realSelectableIds);
 
   container.innerHTML = `
-    <div class="map-view" data-testid="act-map-view">
+    <div class="map-view ${readOnly ? 'is-readonly' : ''}" data-testid="act-map-view">
       ${renderBossBanner(map)}
       ${renderLegendBar(map, selectableIds.length, readOnly)}
-      <div class="map-canvas-scroll">
+      <div class="map-canvas-scroll" data-testid="map-canvas-scroll">
         <div class="map-board" style="aspect-ratio: ${BOARD_W} / ${BOARD_H};">
-          ${renderFloorRuler()}
-          ${renderSvgEdges(map, selectableSet)}
+          ${renderActiveFloorBand(activeFloor, readOnly)}
+          ${renderFloorRuler(activeFloor)}
+          ${renderSvgEdges(map, selectableSet, reachableSet)}
           <div class="map-nodes-layer">
-            ${renderNodes(map, selectableSet)}
+            ${renderNodes(map, selectableSet, reachableSet, activeFloor)}
           </div>
         </div>
       </div>
     </div>
   `;
 
-  if (readOnly) return;
-  const clickableNodes = container.querySelectorAll<HTMLButtonElement>('.map-node.is-selectable');
-  for (const btn of clickableNodes) {
-    btn.addEventListener('click', () => {
-      const nodeId = btn.dataset.nodeId;
-      if (nodeId) {
-        onSelectNode(nodeId);
-      }
+  // 自动将内置滚动区定位到当前可选层级居中偏下位置，一眼聚焦当前抉择
+  const scroller = container.querySelector<HTMLElement>('.map-canvas-scroll');
+  const board = container.querySelector<HTMLElement>('.map-board');
+  if (scroller && board) {
+    const focusRatio = (FLOOR_BOTTOM_Y - (activeFloor - 1) * FLOOR_STEP_Y) / BOARD_H;
+    requestAnimationFrame(() => {
+      const targetY = board.offsetHeight * focusRatio - scroller.clientHeight * 0.62;
+      scroller.scrollTop = Math.max(0, Math.round(targetY));
     });
   }
+
+  if (readOnly) return;
+  container.querySelectorAll<HTMLButtonElement>('.map-node.is-selectable').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (btn.dataset.nodeId) onSelectNode(btn.dataset.nodeId);
+    });
+  });
 }
 
 /** 局内任意节点打开只读路线图弹窗（杀戮尖塔式随时查看地图） */

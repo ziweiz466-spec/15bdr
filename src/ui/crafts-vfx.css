@@ -1,0 +1,207 @@
+/* 卡牌 4 种工艺与角色 2 种轻工艺强视觉特效（从 crafts-and-packs.css 拆分，严守 350 行红线） */
+
+/* ===== 1. 闪膜（Foil）：高速高饱和虹彩倾斜反光 + 棱镜外框 ===== */
+.play-card.craft-foil {
+  position: relative;
+  overflow: hidden;
+  border-color: #0284c7 !important;
+  box-shadow: 0 0 0 2.5px #38bdf8, 0 0 18px rgba(56, 189, 248, 0.45), 4px 4px 0 #14161e !important;
+}
+.play-card.craft-foil::before {
+  content: '';
+  position: absolute;
+  inset: -12%;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 8;
+  background-image: linear-gradient(
+    118deg,
+    transparent 26%,
+    rgba(255, 86, 188, 0.44) 38%,
+    rgba(255, 255, 255, 0.9) 48%,
+    rgba(56, 189, 248, 0.5) 57%,
+    rgba(217, 249, 38, 0.38) 65%,
+    transparent 74%
+  );
+  background-repeat: no-repeat;
+  background-size: 260% 260%;
+  animation: foil-rainbow-sweep 2.2s linear infinite;
+}
+.play-card.craft-foil::after {
+  content: '✦';
+  position: absolute;
+  top: 26px;
+  right: 8px;
+  z-index: 9;
+  font-size: 13px;
+  color: #ffffff;
+  text-shadow: 0 0 8px #38bdf8, 0 0 3px #14161e;
+  pointer-events: none;
+  animation: holo-grid-pulse 1.6s ease-in-out infinite;
+}
+@keyframes foil-rainbow-sweep {
+  0% { background-position: 110% 110%; }
+  100% { background-position: -10% -10%; }
+}
+
+/* ===== 2. 浮雕（Emboss）：3D 立体烫金厚边 + 斜切压纹金框 ===== */
+.play-card.craft-emboss {
+  position: relative;
+  border: 3.5px solid #d97706 !important;
+  background-image: repeating-linear-gradient(135deg, rgba(250, 204, 21, 0.16) 0 3px, transparent 3px 8px);
+  box-shadow:
+    inset 0 3px 0 rgba(255, 253, 232, 0.98),
+    inset 0 -4px 0 rgba(146, 64, 14, 0.68),
+    inset 3px 0 0 rgba(254, 240, 138, 0.76),
+    inset -3px 0 0 rgba(180, 83, 9, 0.58),
+    0 5px 0 #92400e,
+    0 0 0 2px #14161e,
+    6px 8px 0 #14161e !important;
+}
+.play-card.craft-emboss .pc-band {
+  box-shadow: inset 0 -2px 0 rgba(254, 240, 138, 0.78);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+}
+.play-card.craft-emboss::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border-radius: 9px;
+  border: 1.5px solid rgba(250, 204, 21, 0.88);
+  pointer-events: none;
+  z-index: 7;
+  box-shadow: inset 0 0 0 1px rgba(146, 64, 14, 0.35);
+}
+
+/* ===== 3. 全息（Holo）：白底可见的紫青棱镜格纹 + 闪烁星点 ===== */
+.play-card.craft-holo {
+  position: relative;
+  overflow: hidden;
+  border-color: #7c3aed !important;
+  box-shadow: 0 0 0 2.5px #a855f7, 0 0 20px rgba(168, 85, 247, 0.6), 4px 4px 0 #14161e !important;
+}
+.play-card.craft-holo::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 7;
+  background:
+    repeating-linear-gradient(45deg, rgba(168, 85, 247, 0.24) 0 4px, transparent 4px 10px),
+    repeating-linear-gradient(-45deg, rgba(6, 182, 212, 0.26) 0 4px, transparent 4px 10px),
+    linear-gradient(130deg, rgba(236, 72, 153, 0.18), rgba(56, 189, 248, 0.18), rgba(217, 249, 38, 0.2));
+  animation: holo-grid-pulse 2.2s ease-in-out infinite;
+}
+.play-card.craft-holo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 8;
+  background-image:
+    radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.94) 0 2.2px, transparent 3.6px),
+    radial-gradient(circle at 80% 42%, rgba(217, 249, 38, 0.96) 0 2.6px, transparent 4px),
+    radial-gradient(circle at 65% 78%, rgba(56, 189, 248, 0.96) 0 2.2px, transparent 3.6px);
+  animation: standee-glitter 2.4s ease-in-out infinite;
+}
+@keyframes holo-grid-pulse {
+  0%, 100% { opacity: 0.62; }
+  50% { opacity: 1; }
+}
+
+/* ===== 4. 出框（Full Art）：真正全画幅无界卡图 + 悬浮磨砂文本框 ===== */
+.play-card.craft-full_art {
+  position: relative;
+  overflow: hidden;
+  border: 3px solid #14161e !important;
+  box-shadow: 0 0 0 3px #d9f926, 0 12px 26px rgba(20, 22, 30, 0.36), 5px 5px 0 #14161e !important;
+}
+.play-card.craft-full_art .pc-art {
+  position: absolute !important;
+  inset: 0 !important;
+  height: 100% !important;
+  flex: none !important;
+  z-index: 0;
+  border-bottom: none !important;
+}
+.play-card.craft-full_art .pc-art svg {
+  width: 96px !important;
+  height: 76px !important;
+  transform: translateY(-22px) rotate(-6deg);
+  filter: drop-shadow(3px 4px 0 rgba(20, 22, 30, 0.35));
+}
+.play-card.craft-full_art .pc-band {
+  position: relative;
+  z-index: 3;
+  background: rgba(20, 22, 30, 0.88) !important;
+  color: #d9f926 !important;
+  border-bottom: 2px solid #d9f926 !important;
+}
+.play-card.craft-full_art .pc-body {
+  position: relative;
+  z-index: 3;
+  margin: auto 6px 6px;
+  flex: 0 0 auto !important;
+  border-radius: 9px;
+  border: 2px solid #14161e !important;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 2px 2px 0 #14161e;
+}
+
+.pc-inst-pill.is-craft-foil { background: linear-gradient(90deg, #bae6fd, #fbcfe8); color: #14161e; }
+.pc-inst-pill.is-craft-emboss { background: #fef08a; color: #854d0e; }
+.pc-inst-pill.is-craft-holo { background: #e9d5ff; color: #581c87; }
+.pc-inst-pill.is-craft-full_art { background: #14161e; color: #d9f926; }
+
+/* ===== 5. 角色 2 种轻工艺（流麻立牌 / 出框海报） ===== */
+.album-card.member-craft-prism_standee {
+  border-color: #0284c7 !important;
+  box-shadow: 0 0 0 3.5px #38bdf8, 0 0 22px rgba(56, 189, 248, 0.72), 5px 5px 0 #14161e !important;
+}
+.album-card.member-craft-prism_standee .ac-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle at 20% 26%, rgba(255, 255, 255, 0.96) 0 2.6px, transparent 4px),
+    radial-gradient(circle at 76% 38%, rgba(217, 249, 38, 0.95) 0 3px, transparent 4.5px),
+    radial-gradient(circle at 52% 68%, rgba(56, 189, 248, 0.95) 0 2.8px, transparent 4.2px),
+    radial-gradient(circle at 30% 78%, rgba(244, 114, 182, 0.9) 0 2.5px, transparent 4px),
+    linear-gradient(125deg, transparent 34%, rgba(255, 255, 255, 0.36) 50%, transparent 66%);
+  animation: standee-glitter 2.6s ease-in-out infinite;
+}
+@keyframes standee-glitter {
+  0%, 100% { transform: translateY(0); opacity: 0.72; }
+  50% { transform: translateY(-7px); opacity: 1; }
+}
+.album-card.member-craft-full_art_stage {
+  border: 3px solid #d9f926 !important;
+  box-shadow: inset 0 0 0 2px #14161e, 0 0 0 3px #14161e, 0 12px 28px rgba(217, 249, 38, 0.42), 6px 6px 0 #14161e !important;
+}
+.album-card.member-craft-full_art_stage .ac-poster-name {
+  background: #d9f926 !important;
+  color: #14161e !important;
+  padding: 1px 7px;
+  border-radius: 5px;
+  border: 2px solid #14161e !important;
+  text-shadow: none !important;
+}
+.ac-craft-badge {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 9;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 2px solid #14161e;
+  font-size: 9.5px;
+  font-weight: 900;
+  background: #fff;
+  color: #14161e;
+  box-shadow: 2px 2px 0 #14161e;
+}
+.ac-craft-badge.is-full_art_stage { background: #14161e; color: #d9f926; }

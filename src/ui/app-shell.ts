@@ -73,7 +73,7 @@ export class AppShell {
       devMode: this.options.devMode,
     });
     this.recoveredNotice = false;
-    this.toastMsg = `已开启新演出（种子 ${seed}），房间存档已自动写入`;
+    this.toastMsg = null;
     this.screen = 'run';
     this.render();
   }
@@ -89,7 +89,7 @@ export class AppShell {
     this.recoveredNotice = restored.recoveredFromBackup;
     this.toastMsg = restored.recoveredFromBackup
       ? '主存档校验异常，已自动从防坏档备份恢复！'
-      : `已从房间存档恢复：${RUN_PHASE_LABELS[this.run.state.phase]}`;
+      : null;
     this.screen = 'run';
     this.render();
   }
@@ -248,17 +248,17 @@ export class AppShell {
       const departMount = this.root.querySelector<HTMLElement>('#depart-view-mount');
       if (departMount) {
         renderDepartView(departMount, s, {
-          onConfirmDepart: () => { run.transitionTo('map'); onRoomChange(`已进入「${RUN_PHASE_LABELS.map}」`, true); },
+          onConfirmDepart: () => { run.transitionTo('map'); onRoomChange('', true); },
           onPreviewDeck: () => openDeckViewerModal(this.root, s.deck),
-          onOpenStarterPack: () => { if (run.openStarterCharPack()) onRoomChange('新手招募包已撕开！'); },
+          onOpenStarterPack: () => { if (run.openStarterCharPack()) onRoomChange(''); },
           onPickStarterMember: (id) => {
             const res = run.pickStarterMember(id);
-            onRoomChange(res.ok ? (res.summary ?? '核心乐手已加入！') : (res.reason ?? '招募失败'));
+            onRoomChange(res.ok ? '' : (res.reason ?? '招募失败'));
           },
           onSwapSlots: (a, b) => {
             if (swapDepartSlots(s.members, a, b)) {
               run.saveCheckpoint('DEPART_REORDER');
-              onRoomChange(`已交换 ${a + 1} 号位与 ${b + 1} 号位`);
+              onRoomChange('');
             }
           },
         });
@@ -270,10 +270,8 @@ export class AppShell {
       const mapMount = this.root.querySelector<HTMLElement>('#act-map-mount');
       if (mapMount) {
         renderActMapView(mapMount, s.map, (nodeId) => {
-          const node = run.enterMapNode(nodeId);
-          const roomLabel = NODE_KIND_META[s.currentRoom?.nodeKind ?? node.kind].label;
-          const prefix = s.currentRoom?.fromQuestionMark ? '❓ 突发事件触发了：' : `已进入第 ${node.floor} 层`;
-          onRoomChange(`${prefix}「${roomLabel}」，房间存档已自动更新`, true);
+          run.enterMapNode(nodeId);
+          onRoomChange('', true);
         });
       }
       return;
@@ -303,7 +301,7 @@ export class AppShell {
       return;
     }
     const roomMounts: Partial<Record<RunPhase, { mount: (el: HTMLElement) => void; id: string }>> = {
-      reward: getActiveReward(s) ? { id: '#reward-view-mount', mount: (el) => mountRewardRoom(el, run, onRoomChange) } : undefined,
+      reward: getActiveReward(s) ? { id: '#reward-view-mount', mount: (el) => mountRewardRoom(el, run, onRoomChange, refreshHudOnly) } : undefined,
       chest: { id: '#chest-view-mount', mount: (el) => mountChestRoom(el, run, onRoomChange) },
       rehearsal: { id: '#rehearsal-view-mount', mount: (el) => mountRehearsalRoom(el, run, onRoomChange) },
       shop: { id: '#shop-view-mount', mount: (el) => mountShopRoom(el, run, onRoomChange) },

@@ -172,6 +172,10 @@ export class BattleApp {
       evictionPreview: this.evictionPreview,
       previewCard: this.isAnimatingPerform ? null : this.getPreviewCard(state),
       choiceMode: activeChoice,
+      onPickCard: (uid) => {
+        if (this.isAnimatingPerform) return;
+        this.applyInPlaceOutcome(stepPickInPlaceCard(uid, this.preCostPicker, this.session.state.pendingChoice, this.pendingPickedUids));
+      },
       tooltip: this.tooltip,
     });
   }

@@ -241,7 +241,7 @@ export function mountRehearsalRoom(
     },
     onLeave: () => {
       leaveRehearsalRoom(run);
-      onChange('已离开排练室，返回巡演路线图', true);
+      onChange('', true);
     },
   });
 }

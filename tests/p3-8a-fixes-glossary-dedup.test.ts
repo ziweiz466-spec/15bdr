@@ -17,13 +17,9 @@ import { resolveNodeEnemyId } from '../src/game/map-config';
 import { generateActMap } from '../src/game/map-gen';
 import { migrateAndValidateRunState } from '../src/game/run-migration';
 import { RunController } from '../src/game/run-state';
-import {
-  buildCardTooltipData,
-  buildMemberTooltipData,
-  highlightCardKeywordsHtml,
-  KEYWORD_GLOSSARY,
-} from '../src/ui/glossary';
+import { buildCardTooltipData, buildMemberTooltipData, highlightCardKeywordsHtml, KEYWORD_GLOSSARY } from '../src/ui/glossary';
 import { toReadonlyCardInstance } from '../src/ui/card-renderer';
+import { detectPreCommitPicker } from '../src/ui/in-place-choice';
 
 describe('P3-8a：暗箱评审团代价修复、关键词加粗/工艺 Tooltip 与敌人防重', () => {
   it('暗箱评审团对 liberate_backstage_color 与所有简写后台代价卡均正确 +1', () => {
@@ -156,5 +152,50 @@ describe('P3-8a：暗箱评审团代价修复、关键词加粗/工艺 Tooltip �
     const migrated = migrateAndValidateRunState(rawClone);
     expect(migrated?.seenEnemyIds).toEqual([]);
     expect(CARD_BY_ID.has('yellow_deep_breath')).toBe(true);
+  });
+
+  it('红茶招待+（sig_soyo_2）先在后台自选 0–2 张取回，再从手牌选 1 张投入后台（不再倒置或强取）', () => {
+    const enemy = ENEMY_BY_ID.get('enemy_cold_crowd')!;
+    const deck = ['sig_soyo_2', 'starter_full_play', 'starter_backstage_prep', 'yellow_full_mic'].map(
+      (id) => CARD_BY_ID.get(id)!,
+    );
+    const session = new BattleSession({
+      enemy,
+      members: PHASE1_MEMBERS,
+      deck,
+      rng: new MultiStreamRng('p3-8-soyo2'),
+    });
+    const st = session.state;
+    st.hand = [...st.hand, ...st.drawPile.splice(0, st.drawPile.length)];
+
+    const bs1 = toReadonlyCardInstance('starter_backstage_prep')!;
+    bs1.uid = 'bs_1';
+    const bs2 = toReadonlyCardInstance('yellow_full_mic')!;
+    bs2.uid = 'bs_2';
+    st.backstage = [bs1, bs2];
+
+    const soyo2 = st.hand.find((c) => c.defId === 'sig_soyo_2')!;
+    // 1) 出牌前不应触发先投入后台的 preCommitPicker
+    expect(detectPreCommitPicker(st, soyo2)).toBeNull();
+
+    // 2) 交互打出：先进入后台自选 0–2 张取回
+    const pRes = session.playCard(soyo2.uid, undefined, true);
+    expect(pRes.ok).toBe(true);
+    expect(st.pendingChoice?.kind).toBe('retrieve_backstage_up_to');
+
+    // 3) 玩家自选仅取回第 2 张（bs_2），保留 bs_1 在后台
+    const r1 = session.resolvePendingChoice({ kind: 'retrieve_backstage_up_to', retrieveUids: ['bs_2'] });
+    expect(r1.ok).toBe(true);
+    expect(st.backstage.map((c) => c.uid)).toEqual(['bs_1']);
+    expect(st.hand.some((c) => c.uid === 'bs_2')).toBe(true);
+    // 自动连锁进入第 2 步：从手牌选 1 张投入后台
+    expect(st.pendingChoice?.kind).toBe('put_hand_backstage');
+
+    const toPut = st.hand.find((c) => c.defId === 'starter_full_play')!;
+    const r2 = session.resolvePendingChoice({ kind: 'put_hand_backstage', putBackstageHandUid: toPut.uid });
+    expect(r2.ok).toBe(true);
+    expect(st.pendingChoice).toBeUndefined();
+    expect(st.backstage[0]!.uid).toBe(toPut.uid);
+    expect(st.backstage.length).toBe(2);
   });
 });

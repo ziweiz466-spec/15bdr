@@ -60,7 +60,9 @@ export function detectPreCommitPicker(
   if (discardCost?.type === 'discard_other_hand') {
     return { mode: 'discard', card, memberSlot, discardCount: discardCost.count, pickedUids: [] };
   }
-  const retrievesBeforePut = Boolean(card.costs?.some((c) => c.type === 'retrieve_backstage_top'));
+  const retrievesBeforePut =
+    Boolean(card.costs?.some((c) => c.type === 'retrieve_backstage_top')) ||
+    Boolean(card.playEffects?.some((e) => e.type === 'retrieve_backstage_up_to'));
   const putEff = card.playEffects?.find((e) => e.type === 'put_hand_card_backstage');
   if (putEff?.type === 'put_hand_card_backstage' && !retrievesBeforePut && state.hand.length >= 2) {
     return { mode: 'put_backstage', card, memberSlot, discardCount: 1, position: putEff.position, pickedUids: [] };
@@ -163,6 +165,23 @@ export function buildInPlaceChoiceView(
     };
   }
 
+  if (pending.kind === 'retrieve_backstage_up_to') {
+    const allBsUids = new Set(state.backstage.map((c) => c.uid));
+    const pickedUids = new Set(pendingPickedUids.filter((uid) => allBsUids.has(uid)));
+    const maxCan = Math.min(pending.maxCount, state.backstage.length);
+    const tail = pending.thenPutHandBackstage ? '，确认后再选 1 张手牌投入后台' : '';
+    return {
+      showBackdrop: true,
+      backstageChoice: { candidateUids: allBsUids, pickedUids },
+      banner: {
+        prompt: `【${pending.card.name}】· 请在右侧后台点选 0–${maxCan} 张牌取回 (${pickedUids.size}/${maxCan})${tail}`,
+        confirmLabel: pickedUids.size === 0 ? '不取回并继续' : `确认取回 (${pickedUids.size}/${maxCan})`,
+        canConfirm: true,
+        cancellable: false,
+      },
+    };
+  }
+
   if (pending.kind !== 'discard_hand') return {};
 
   const pickedUids = new Set(pendingPickedUids.filter((uid) => allHandUids.has(uid)));
@@ -241,6 +260,12 @@ export function stepPickInPlaceCard(
     else if (pendingPickedUids.length < pending.count) pendingPickedUids.push(uid);
     return { action: 'toggle' };
   }
+  if (pending.kind === 'retrieve_backstage_up_to') {
+    const idx = pendingPickedUids.indexOf(uid);
+    if (idx >= 0) pendingPickedUids.splice(idx, 1);
+    else if (pendingPickedUids.length < pending.maxCount) pendingPickedUids.push(uid);
+    return { action: 'toggle' };
+  }
   return { action: 'none' };
 }
 
@@ -262,6 +287,12 @@ export function stepConfirmInPlace(
     return {
       action: 'resolve_pending',
       input: { kind: 'discard_hand', discardHandUids: [...pendingPickedUids] },
+    };
+  }
+  if (pending?.kind === 'retrieve_backstage_up_to' && pendingPickedUids.length <= pending.maxCount) {
+    return {
+      action: 'resolve_pending',
+      input: { kind: 'retrieve_backstage_up_to', retrieveUids: [...pendingPickedUids] },
     };
   }
   return { action: 'none' };

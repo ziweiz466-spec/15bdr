@@ -19,7 +19,7 @@ import {
   pickRewardCharPackMember,
   recycleAllRewardPackCards,
 } from '../game/reward';
-import { RUN_PHASE_LABELS, type RunController } from '../game/run-state';
+import type { RunController } from '../game/run-state';
 import type { BattleRewardPayload, CharPackPityState, RunMemberState } from '../game/run-types';
 import { getSharedCardTooltip, hideSharedCardTooltip, toReadonlyCardInstance } from './card-renderer';
 import { buildCardTooltipData } from './glossary';
@@ -272,44 +272,63 @@ export function mountRewardRoom(
   mount: HTMLElement,
   run: RunController,
   onChange: (toastMsg: string, clearRecovered?: boolean) => void,
+  onHudRefresh?: () => void,
 ): void {
-  const reward = getActiveReward(run.state);
-  if (!reward) return;
+  const rerenderInPlace = () => {
+    const latest = getActiveReward(run.state);
+    if (!latest) return;
+    onHudRefresh?.();
+    render(latest);
+  };
 
-  renderRewardView(mount, reward, {
-    onClaimGold: () => {
-      const res = claimRewardGold(run);
-      onChange(res.ok ? `已领取 +${res.amount} 金币` : '金币已领取');
-    },
-    onClaimRelic: () => {
-      const res = claimRewardRelic(run);
-      const name = res.relicId ? (RELIC_BY_ID.get(res.relicId)?.name ?? res.relicId) : '遗物';
-      onChange(res.ok ? `已收下遗物「${name}」` : '遗物已领取');
-    },
-    onClaimBonusCard: () => {
-      const res = claimRewardBonusCraftedCard(run);
-      const name = res.cardId ? (CARD_BY_ID.get(res.cardId)?.name ?? res.cardId) : '卡牌';
-      onChange(res.ok ? `已收入工艺稀有卡【${name}】` : '奖励已领取');
-    },
-    onOpenCharPack: () => { if (openRewardCharPack(run).ok) onChange('角色招募包已撕开！'); },
-    onPickCharPackMember: (id, slot) => {
-      const res = pickRewardCharPackMember(run, id, slot);
-      onChange(res.ok ? (res.summary ?? '招募完成！') : (res.reason ?? '招募失败'));
-    },
-    onAbandonCharPack: () => {
-      const res = abandonRewardCharPack(run);
-      onChange(res.ok ? `已回收 +${res.goldGained} 金币` : (res.reason ?? '操作失败'));
-    },
-    onOpenPack: () => { if (openRewardPack(run).ok) onChange('卡包已撕开！'); },
-    onDecidePackCard: (idx, decision) => { if (decideRewardPackCard(run, idx, decision).ok) onChange(''); },
-    onRecycleAllPack: () => { if (recycleAllRewardPackCards(run).ok) onChange('已全标回收换金'); },
-    onConfirmPack: () => {
-      const res = confirmRewardPack(run);
-      onChange(res.ok ? `收入 ${res.keptCount} 张牌，回收 +${res.recycledGold} 金` : (res.reason ?? '请完成选择'));
-    },
-    onContinue: () => {
-      const next = leaveRewardRoom(run);
-      onChange(`进入「${RUN_PHASE_LABELS[next]}」`, true);
-    },
-  }, { currentMembers: run.state.members, charPity: run.state.charPity });
+  const render = (reward: BattleRewardPayload) => {
+    renderRewardView(mount, reward, {
+      onClaimGold: () => {
+        claimRewardGold(run);
+        rerenderInPlace();
+      },
+      onClaimRelic: () => {
+        claimRewardRelic(run);
+        rerenderInPlace();
+      },
+      onClaimBonusCard: () => {
+        claimRewardBonusCraftedCard(run);
+        rerenderInPlace();
+      },
+      onOpenCharPack: () => {
+        if (openRewardCharPack(run).ok) rerenderInPlace();
+      },
+      onPickCharPackMember: (id, slot) => {
+        const res = pickRewardCharPackMember(run, id, slot);
+        if (res.ok) rerenderInPlace();
+        else onChange(res.reason ?? '招募失败');
+      },
+      onAbandonCharPack: () => {
+        const res = abandonRewardCharPack(run);
+        if (res.ok) rerenderInPlace();
+        else onChange(res.reason ?? '操作失败');
+      },
+      onOpenPack: () => {
+        if (openRewardPack(run).ok) rerenderInPlace();
+      },
+      onDecidePackCard: (idx, decision) => {
+        if (decideRewardPackCard(run, idx, decision).ok) rerenderInPlace();
+      },
+      onRecycleAllPack: () => {
+        if (recycleAllRewardPackCards(run).ok) rerenderInPlace();
+      },
+      onConfirmPack: () => {
+        const res = confirmRewardPack(run);
+        if (res.ok) rerenderInPlace();
+        else onChange(res.reason ?? '请完成选择');
+      },
+      onContinue: () => {
+        leaveRewardRoom(run);
+        onChange('', true);
+      },
+    }, { currentMembers: run.state.members, charPity: run.state.charPity });
+  };
+
+  const initial = getActiveReward(run.state);
+  if (initial) render(initial);
 }

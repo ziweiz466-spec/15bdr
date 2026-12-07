@@ -254,8 +254,15 @@ describe('P3-2 V5.0 Battle Core: MyGO 1★–3★ Passives, Evolution Signatures
     sSoyoSig.state.hand = [sigSoyo2];
     expect(sSoyoSig.canPlayCard(sigSoyo2.uid).ok).toBe(true);
     expect(sSoyoSig.playCard(sigSoyo2.uid, undefined, true).ok).toBe(true);
+    expect(sSoyoSig.state.pendingChoice?.kind).toBe('retrieve_backstage_up_to');
+    expect(
+      sSoyoSig.resolvePendingChoice({
+        kind: 'retrieve_backstage_up_to',
+        retrieveUids: [sSoyoSig.state.backstage[0]!.uid, sSoyoSig.state.backstage[1]!.uid],
+      }).ok,
+    ).toBe(true);
     expect(sSoyoSig.state.pendingChoice?.kind).toBe('put_hand_backstage');
-    expect(sSoyoSig.state.hand).toHaveLength(2); // retrieved 2 from full 6/6 backstage
+    expect(sSoyoSig.state.hand).toHaveLength(2); // retrieved 2 chosen from full 6/6 backstage
     expect(
       sSoyoSig.resolvePendingChoice({ kind: 'put_hand_backstage', putBackstageHandUid: sSoyoSig.state.hand[0]!.uid })
         .ok,

@@ -94,19 +94,27 @@ export function tryBeginInteractiveEffect(
 
   if (eff.type === 'retrieve_backstage_up_to') {
     const nextEff = card.playEffects?.[1];
-    if (nextEff?.type === 'put_hand_card_backstage' && !target?.putBackstageHandUid) {
-      const leaveHooks = { drawCards: hooks.drawCards, pickRandomIndex: hooks.pickRandomIndex };
-      for (let i = 0; i < eff.maxCount && state.backstage.length > 0; i += 1) {
-        const popped = popBackstageTop(state.backstage, 'hand', state.discardPile, state.hand, state.exhaustPile);
-        if (popped) notifyBackstageLeave(state, popped, 'retrieve', leaveHooks);
-      }
+    const thenPutHandBackstage =
+      nextEff?.type === 'put_hand_card_backstage'
+        ? { position: nextEff.position, allowOverflow: nextEff.allowOverflow }
+        : undefined;
+    if (state.backstage.length > 0 && !target?.retrieveBackstageUids) {
+      return {
+        kind: 'retrieve_backstage_up_to',
+        card,
+        target,
+        maxCount: eff.maxCount,
+        thenPutHandBackstage,
+      };
+    }
+    if (thenPutHandBackstage && !target?.putBackstageHandUid) {
       if (state.hand.length === 0) return null;
       return {
         kind: 'put_hand_backstage',
         card,
         target,
-        position: nextEff.position,
-        allowOverflow: nextEff.allowOverflow,
+        position: thenPutHandBackstage.position,
+        allowOverflow: thenPutHandBackstage.allowOverflow,
       };
     }
   }
@@ -149,15 +157,16 @@ export type ResolveChoiceInput =
   | { kind: 'discard_hand'; discardHandUids: string[] }
   | { kind: 'bury_hand'; buryHandUid: string }
   | { kind: 'put_hand_backstage'; putBackstageHandUid: string }
-  | { kind: 'grant_retain_hand'; retainHandUid: string };
+  | { kind: 'grant_retain_hand'; retainHandUid: string }
+  | { kind: 'retrieve_backstage_up_to'; retrieveUids: string[] };
 
-/** 结算待处理交互选择，返回补全后的 CardPlayTarget（供回放记录） */
+/** 结算待处理交互选择，返回补全后的 CardPlayTarget（支持多步连锁 nextPending） */
 export function applyPendingChoice(
   state: BattleState,
   pending: PendingBattleChoice,
   input: ResolveChoiceInput,
   hooks: InteractiveHooks,
-): { ok: true; fullTarget: CardPlayTarget } | { ok: false; reason: string } {
+): { ok: true; fullTarget: CardPlayTarget; nextPending?: PendingBattleChoice } | { ok: false; reason: string } {
   if (pending.kind !== input.kind) {
     return { ok: false, reason: '选择类型与当前待处理卡牌不匹配' };
   }
@@ -259,6 +268,50 @@ export function applyPendingChoice(
       ok: true,
       fullTarget: { ...(pending.target ?? {}), retainHandUid: input.retainHandUid },
     };
+  }
+
+  if (pending.kind === 'retrieve_backstage_up_to' && input.kind === 'retrieve_backstage_up_to') {
+    const uniqueUids = Array.from(new Set(input.retrieveUids));
+    if (uniqueUids.length > pending.maxCount) {
+      return { ok: false, reason: `至多只能从后台取回 ${pending.maxCount} 张牌` };
+    }
+    for (const uid of uniqueUids) {
+      if (!state.backstage.some((c) => c.uid === uid)) return { ok: false, reason: '所选卡牌不在后台中' };
+    }
+    const handLimit = state.handLimit || 10;
+    for (const uid of uniqueUids) {
+      const idx = state.backstage.findIndex((c) => c.uid === uid);
+      if (idx < 0) continue;
+      const [popped] = state.backstage.splice(idx, 1);
+      if (!popped) continue;
+      const destroyed = popped.color === 'green' || popped.color === 'purple' || Boolean(popped.destroyOnLeaveBackstage);
+      if (!destroyed && state.hand.length < handLimit) {
+        state.hand.push(popped);
+      } else if (!destroyed) {
+        state.discardPile.push(popped);
+      }
+      notifyBackstageLeave(state, popped, 'retrieve', leaveHooks);
+    }
+    const fullTarget: CardPlayTarget = { ...(pending.target ?? {}), retrieveBackstageUids: uniqueUids };
+    const nextPut = pending.thenPutHandBackstage;
+    if (
+      nextPut &&
+      state.hand.length > 0 &&
+      (state.backstage.length < state.backstageCapacity || Boolean(nextPut.allowOverflow) || globalOverflow)
+    ) {
+      return {
+        ok: true,
+        fullTarget,
+        nextPending: {
+          kind: 'put_hand_backstage',
+          card: pending.card,
+          target: fullTarget,
+          position: nextPut.position,
+          allowOverflow: nextPut.allowOverflow,
+        },
+      };
+    }
+    return { ok: true, fullTarget };
   }
 
   return { ok: false, reason: '无法结算当前选择' };

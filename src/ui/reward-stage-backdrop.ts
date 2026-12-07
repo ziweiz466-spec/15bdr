@@ -8,11 +8,12 @@ import { escapeHtml } from './tooltip';
 
 let cachedBattleBackdropEl: HTMLElement | null = null;
 
-/** 战斗胜利切入奖励前，克隆当前真实战后舞台作为暗化底图 */
+/** 战斗胜利切入奖励前，克隆当前真实战后舞台并冻结全部动画作为静态底图（消除卡顿与晃动） */
 export function captureBattleStageBackdrop(root: HTMLElement): void {
   const stage = root.querySelector<HTMLElement>('.battle-stage-viewport');
   if (!stage) return;
   const clone = stage.cloneNode(true) as HTMLElement;
+  clone.classList.add('is-frozen-backdrop');
   clone.querySelectorAll('.floating-tooltip, .toast-banner, .modal-overlay, #aim-line-svg').forEach((n) => n.remove());
   clone.setAttribute('aria-hidden', 'true');
   cachedBattleBackdropEl = clone;

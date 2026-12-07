@@ -22,6 +22,7 @@ import './ui/perform-juice.css';
 import './ui/perform-spotlight.css';
 import './ui/overlays.css';
 import './ui/crafts-and-packs.css';
+import './ui/crafts-vfx.css';
 import './ui/char-pack.css';
 import './ui/pack-stage-modal.css';
 import './ui/event-itabag.css';

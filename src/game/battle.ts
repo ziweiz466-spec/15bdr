@@ -291,12 +291,16 @@ export class BattleSession {
     return { ok: true };
   }
 
-  /** 结算交互式出牌后的抽牌/手牌选择 */
+  /** 结算交互式出牌后的抽牌/手牌/后台选择（支持多步连锁 nextPending） */
   resolvePendingChoice(input: ResolveChoiceInput): ActionResult {
     const pending = this.state.pendingChoice;
     if (!pending) return { ok: false, reason: '当前没有待处理的选牌操作' };
     const res = applyPendingChoice(this.state, pending, input, this.interactiveHooks());
     if (!res.ok) return res;
+    if (res.nextPending) {
+      this.state.pendingChoice = res.nextPending;
+      return { ok: true };
+    }
     this.state.pendingChoice = undefined;
     this.finalizePlayedCard(pending.card, false, res.fullTarget);
     return { ok: true };

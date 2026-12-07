@@ -302,7 +302,7 @@ export function mountEventRoom(
     },
     onLeave: () => {
       const res = leaveEventRoom(run);
-      onRoomChange(res.ok ? '返回巡演路线图' : (res.reason ?? '请先完成当前事件'), res.ok);
+      onRoomChange(res.ok ? '' : (res.reason ?? '请先完成当前事件'), res.ok);
     },
   });
 }

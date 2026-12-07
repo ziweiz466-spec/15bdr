@@ -333,7 +333,7 @@ export function mountShopRoom(mount: HTMLElement, run: RunController, onChange: 
     },
     onLeave: () => {
       leaveShopRoom(run);
-      onChange('返回巡演路线图', true);
+      onChange('', true);
     },
   });
 }

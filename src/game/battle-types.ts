@@ -92,6 +92,8 @@ export interface CardPlayTarget {
   buryHandUid?: string;
   /** 《走后门》/《温柔提醒》等：指定投入后台顶部的手牌 uid */
   putBackstageHandUid?: string;
+  /** 《红茶招待+》等：指定从后台取回的卡牌 uid 列表（0..maxCount 张） */
+  retrieveBackstageUids?: string[];
   /** 《创可贴》等：指定赋予本场「保留」的手牌 uid */
   retainHandUid?: string;
   /** 《即兴编排》等：指定弃置的手牌 uid 列表 */
@@ -285,4 +287,11 @@ export type PendingBattleChoice =
       card: CardInstance;
       target?: CardPlayTarget;
       drawAfterCount: number;
+    }
+  | {
+      kind: 'retrieve_backstage_up_to';
+      card: CardInstance;
+      target?: CardPlayTarget;
+      maxCount: number;
+      thenPutHandBackstage?: { position: 'top' | 'bottom'; allowOverflow?: boolean };
     };

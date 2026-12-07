@@ -141,6 +141,20 @@ export function applyExtraCardPlayEffect(
       return true;
     }
     case 'retrieve_backstage_up_to': {
+      if (target?.retrieveBackstageUids) {
+        const handLimit = state.handLimit || MAX_HAND_LIMIT;
+        for (const uid of target.retrieveBackstageUids.slice(0, eff.maxCount)) {
+          const idx = state.backstage.findIndex((c) => c.uid === uid);
+          if (idx < 0) continue;
+          const [popped] = state.backstage.splice(idx, 1);
+          if (!popped) continue;
+          const destroyed = popped.color === 'green' || popped.color === 'purple' || Boolean(popped.destroyOnLeaveBackstage);
+          if (!destroyed && state.hand.length < handLimit) state.hand.push(popped);
+          else if (!destroyed) state.discardPile.push(popped);
+          notifyBackstageLeave(state, popped, 'retrieve', leaveHooks);
+        }
+        return true;
+      }
       for (let i = 0; i < eff.maxCount && state.backstage.length > 0; i += 1) {
         const popped = popBackstageTop(state.backstage, 'hand', state.discardPile, state.hand, state.exhaustPile);
         if (popped) {
