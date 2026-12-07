@@ -1,4 +1,4 @@
-/* P3-8e 100vh 单屏双层乐器行商店样式（D-031：上排 5 单卡 / 下排卡包立架 + 遗物托盘 + 删牌票根） */
+/* V5.1 100vh 单屏 2×2 四区块乐器行商店样式（D-033） */
 
 .run-shop-container {
   width: min(1140px, 100%);
@@ -10,11 +10,11 @@
   color: var(--u0-ink);
   border: 3px solid var(--u0-ink);
   border-radius: 18px;
-  padding: 12px 18px 14px;
+  padding: 14px 18px 16px;
   box-shadow: 8px 8px 0 var(--u0-ink);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
 .shop-topbar {
@@ -44,79 +44,22 @@
   font-size: 14px !important;
 }
 
-/* 上排：5 张单卡一排横陈 */
-.shop-top-shelf {
+/* 2×2 四区块对称陈列 */
+.shop-2x2-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 12px;
-  padding: 12px;
-  border-radius: 14px;
-  background: var(--u0-surface-soft);
-  border: 2.5px solid var(--u0-ink);
-}
-
-@media (max-width: 940px) {
-  .shop-top-shelf {
-    grid-template-columns: repeat(auto-fit, minmax(156px, 1fr));
-  }
-}
-
-.shop-card-slot {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-}
-
-.shop-card-wrap {
-  position: relative;
-  width: 100%;
-  flex: 1;
-  display: flex;
-}
-
-.shop-card-face {
-  width: 100%;
-  min-width: 0 !important;
-  min-height: 184px !important;
-}
-
-.shop-card-sold-overlay {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%) rotate(-12deg);
-  z-index: 6;
-  font-size: 14px;
-  padding: 4px 14px;
-}
-
-.shop-slot-price-row {
-  width: 100%;
-  display: flex;
-  justify-content: center;
-}
-
-.shop-slot-price-row .price-sticker {
-  width: 100%;
-}
-
-/* 下排：三栏紧凑柜台（卡包立架 | 遗物托盘 | 删牌票根） */
-.shop-counter-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1.15fr) minmax(190px, 0.78fr);
-  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
   align-items: stretch;
 }
 
-@media (max-width: 900px) {
-  .shop-counter-row {
+@media (max-width: 880px) {
+  .shop-2x2-grid {
     grid-template-columns: 1fr;
   }
 }
 
 .shop-counter-box {
-  padding: 12px;
+  padding: 14px;
   border-radius: 14px;
   background: var(--u0-surface-soft);
   border: 2.5px solid var(--u0-ink);
@@ -124,26 +67,27 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-height: 210px;
 }
 
 .shop-counter-label {
   font-family: var(--font-display);
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 900;
   color: var(--u0-ink);
 }
 
-/* 卡包立架 */
-.shop-stand-grid {
+/* ① 卡包货架（2 张大立架） */
+.shop-stand-grid.is-two {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
   flex: 1;
 }
 
 .shop-stand-pack {
-  padding: 10px 8px;
-  border-radius: 11px;
+  padding: 14px 10px;
+  border-radius: 12px;
   border: 2.2px solid var(--u0-ink);
   background: #ffffff;
   box-shadow: 3px 3px 0 var(--u0-ink);
@@ -151,49 +95,100 @@
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  gap: 5px;
+  gap: 6px;
   text-align: center;
 }
 
 .shop-stand-pack.tier-common { background: #fdf6e7; }
 .shop-stand-pack.tier-select { background: #eef2ff; }
-.shop-stand-pack.tier-char { background: #fefce8; }
 .shop-stand-pack.is-sold { opacity: 0.56; }
 
-.shop-stand-icon { font-size: 26px; line-height: 1; }
-.shop-stand-name { font-size: 12.5px; font-weight: 900; color: var(--u0-ink); }
-.shop-stand-sub { font-size: 10.5px; font-weight: 700; color: var(--u0-muted); }
+.shop-stand-icon { font-size: 32px; line-height: 1; }
+.shop-stand-name { font-size: 14px; font-weight: 900; color: var(--u0-ink); }
+.shop-stand-sub { font-size: 11px; font-weight: 700; color: var(--u0-muted); }
 
-/* 遗物托盘（紧凑器材徽章 + 悬停 Tooltip） */
+/* ② 遗物展柜 */
 .shop-relic-tray {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
   flex: 1;
   justify-content: center;
 }
 
 .shop-relic-badge {
-  padding: 8px 10px;
-  border-radius: 10px;
+  padding: 10px 12px;
+  border-radius: 11px;
   background: #ffffff;
   border: 2px solid var(--u0-ink);
-  box-shadow: 2px 2px 0 var(--u0-ink);
+  box-shadow: 3px 3px 0 var(--u0-ink);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
   cursor: help;
 }
 
 .shop-relic-badge.is-sold { opacity: 0.56; }
-.shop-relic-badge-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.shop-relic-badge-icon { font-size: 24px; line-height: 1; flex: 0 0 auto; }
+.shop-relic-badge-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.shop-relic-badge-icon { font-size: 26px; line-height: 1; flex: 0 0 auto; }
 .shop-relic-badge-meta { display: flex; flex-direction: column; min-width: 0; }
-.shop-relic-badge-meta strong { font-size: 13px; font-weight: 900; color: var(--u0-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.shop-relic-badge-meta span { font-size: 10.5px; font-weight: 700; color: var(--u0-muted); }
+.shop-relic-badge-meta strong { font-size: 13.5px; font-weight: 900; color: var(--u0-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.shop-relic-badge-meta span { font-size: 11px; font-weight: 700; color: var(--u0-muted); }
 
-/* 删牌票根卡 */
+/* ③ 声乐排练台 */
+.shop-booth-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  justify-content: center;
+}
+
+.shop-booth-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: #ffffff;
+  border: 1.8px solid var(--u0-ink);
+}
+
+.shop-booth-row.is-muted {
+  background: #f1f5f9;
+  opacity: 0.72;
+}
+
+.shop-booth-meta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.shop-booth-meta strong {
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--u0-ink);
+  white-space: nowrap;
+}
+
+.shop-booth-meta small {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--u0-muted);
+  white-space: nowrap;
+}
+
+.shop-booth-lock {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--u0-muted);
+}
+
+/* ④ 歌单精简台 */
 .shop-remove-ticket {
   background: repeating-linear-gradient(-45deg, #fffdf5 0 10px, #fef9c3 10px 20px);
 }
@@ -204,12 +199,12 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 10px;
   text-align: center;
 }
 
-.shop-ticket-body strong { font-size: 15px; font-weight: 900; color: var(--u0-ink); }
-.shop-ticket-body small { font-size: 11.5px; font-weight: 800; color: var(--u0-muted); }
+.shop-ticket-body strong { font-size: 17px; font-weight: 900; color: var(--u0-ink); }
+.shop-ticket-body small { font-size: 12px; font-weight: 800; color: var(--u0-muted); }
 
 .shop-empty-tip {
   text-align: center;

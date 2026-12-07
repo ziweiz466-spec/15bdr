@@ -162,6 +162,8 @@ export interface BattleTurnCounters {
   freeTopDeckPlaysUsed: number;
   /** N 卡摄影师本回合是否已触发「首次有牌进入后台基本分 +3」 */
   npcPhotographerTriggered: boolean;
+  /** V5.1 出框工艺本回合已触发额外抽 1 的卡牌 uid 列表（每回合每卡限 1 防无限） */
+  fullArtCraftDrawnUids: string[];
 }
 
 export function createEmptyTurnCounters(): BattleTurnCounters {
@@ -190,6 +192,7 @@ export function createEmptyTurnCounters(): BattleTurnCounters {
     dualMixerTriggers: 0,
     freeTopDeckPlaysUsed: 0,
     npcPhotographerTriggered: false,
+    fullArtCraftDrawnUids: [],
   };
 }
 

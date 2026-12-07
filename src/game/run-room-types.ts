@@ -122,6 +122,9 @@ export interface ChestPayload {
 }
 
 export type RehearsalPrimaryAction =
+  | 'free_star_up'
+  | 'free_remove_card'
+  | 'free_craft_card'
   | 'free_char_pack'
   | 'paid_star_up'
   | 'gain_points'
@@ -145,9 +148,12 @@ export interface RehearsalExclusiveChoice {
 export interface RehearsalPayload {
   nodeKind: RunNodeKind;
   primaryAction: RehearsalPrimaryAction | null;
-  /** V5.0 排练室选项 ①：免费普通角色包载荷 */
+  /** V5.1 排练室选项 C 预生成的高阶演出工艺 3 选 1 池 */
+  craftOptions?: CardCraftKind[];
+  craftedCardId?: string | null;
+  craftedKind?: CardCraftKind | null;
+  /** 兼容保留字段 */
   activeCharPack?: CharPackPayload | null;
-  /** V5.0 排练室选项 ②：本房间已完成付费定向升星次数 */
   starUpCount?: number;
   pointsGained: number;
   removedCardId: string | null;

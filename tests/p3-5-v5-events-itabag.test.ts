@@ -5,6 +5,7 @@ import type { StorageAdapter } from '../src/core/save';
 import { addMemberStarPoints } from '../src/game/char-pack';
 import {
   abandonEventCharPack,
+  abandonEventMixedPack,
   applyCraftAtEvent,
   cashOutFlipMinigame,
   chooseEventOption,
@@ -90,8 +91,8 @@ describe('P3-5 V5.0 第一幕 11 事件与《痛包 4×4 网格》纯逻辑引�
     expect(run.state.gold).toBe(160);
     expect(run.state.shopPriceMultiplier).toBeCloseTo(1.25, 4);
     expect(run.state.deck.some((c) => c.defId === 'curse_debt_flyer')).toBe(true);
-    expect(run.state.currentRoom?.event?.activeCharPack).toBeTruthy();
-    expect(abandonEventCharPack(run).ok).toBe(true);
+    expect(run.state.currentRoom?.event?.activeMixedPack).toBeTruthy();
+    expect(abandonEventMixedPack(run).ok).toBe(true);
     expect(leaveEventRoom(run).ok).toBe(true);
 
     // 2. 走音的复古电子管（有 2★ 成员时降 1 星 + 指定高阶工艺 + 全队永久 +3）
@@ -112,9 +113,8 @@ describe('P3-5 V5.0 第一幕 11 事件与《痛包 4×4 网格》纯逻辑引�
     expect(run.state.deck.filter((c) => c.defId === 'curse_high_pitch')).toHaveLength(2);
     expect(run.state.eventFlags?.nextBattleNervous).toBe(2);
     expect(run.state.relicIds.length).toBe(1);
-    expect(run.state.currentRoom?.event?.activePack?.tier).toBe('master');
-    expect(recycleAllEventPackCards(run).ok).toBe(true);
-    expect(confirmEventPack(run).ok).toBe(true);
+    expect(run.state.currentRoom?.event?.activeMixedPack?.tier).toBe('master');
+    expect(abandonEventMixedPack(run).ok).toBe(true);
     expect(leaveEventRoom(run).ok).toBe(true);
   });
 
@@ -192,28 +192,27 @@ describe('P3-5 V5.0 第一幕 11 事件与《痛包 4×4 网格》纯逻辑引�
     }
     expect(flipMinigameTile(run, 0).ok).toBe(true);
     if (!fEv.resolved) expect(cashOutFlipMinigame(run).ok).toBe(true);
+    if (fEv.activeMixedPack) abandonEventMixedPack(run);
     if (fEv.activeCharPack) abandonEventCharPack(run);
     expect(leaveEventRoom(run).ok).toBe(true);
 
-    // 3 拍校准：2/3 命中得 +25 金与普通演出包
+    // 3 拍校准：2/3 命中得普通混搭包
     run.transitionTo('event', { floor: 3, room: { nodeKind: 'event' } });
     const rDef = ACT1_EVENTS.find((e) => e.id === 'event_rhythm_timing')!;
     const rEv = ensureEventRoom(run, [rDef])!;
     expect(resolveRhythmMinigame(run, 2, false).ok).toBe(true);
-    expect(rEv.activePack?.tier).toBe('common');
-    recycleAllEventPackCards(run);
-    confirmEventPack(run);
+    expect(rEv.activeMixedPack?.tier).toBe('common');
+    expect(abandonEventMixedPack(run).ok).toBe(true);
     expect(leaveEventRoom(run).ok).toBe(true);
 
-    // 天台交换歌单：删 1 牌 + 免费普通演出包
+    // 天台交换歌单：删 1 牌 + 免费普通混搭包
     run.transitionTo('event', { floor: 5, room: { nodeKind: 'event' } });
     const roofDef = ACT1_EVENTS.find((e) => e.id === 'evt_rooftop_playlist')!;
     const roofEv = ensureEventRoom(run, [roofDef])!;
     expect(chooseEventOption(run, 'rooftop_exchange', [roofDef]).ok).toBe(true);
     expect(removeCardAtEvent(run, 0).ok).toBe(true);
-    expect(roofEv.activePack?.tier).toBe('common');
-    recycleAllEventPackCards(run);
-    confirmEventPack(run);
+    expect(roofEv.activeMixedPack?.tier).toBe('common');
+    expect(abandonEventMixedPack(run).ok).toBe(true);
     expect(leaveEventRoom(run).ok).toBe(true);
   });
 });

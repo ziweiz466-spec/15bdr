@@ -1,35 +1,25 @@
 /**
- * P3-8c 杀戮尖塔式战内暗化舞台奖励子菜单 + 52px 紧凑战利品胶带条（背板与 MVP 海报拆至 reward-stage-backdrop.ts）
+ * V5.1 杀戮尖塔式战内暗化舞台奖励子菜单 + 5 选 1 混搭卡包舞台接入（背板与 MVP 海报拆至 reward-stage-backdrop.ts）
  */
 import { CARD_BY_ID, RELIC_BY_ID } from '../content/catalog';
-import { PACK_TIER_META } from '../game/card-pack';
-import { CHAR_PACK_TIER_META } from '../game/char-pack';
 import { CARD_CRAFT_META } from '../game/crafts';
+import { MIXED_PACK_TIER_META } from '../game/mixed-pack';
 import {
-  abandonRewardCharPack,
+  abandonRewardMixedPack,
   claimRewardBonusCraftedCard,
   claimRewardGold,
   claimRewardRelic,
-  confirmRewardPack,
-  decideRewardPackCard,
   getActiveReward,
   leaveRewardRoom,
-  openRewardCharPack,
-  openRewardPack,
-  pickRewardCharPackMember,
-  recycleAllRewardPackCards,
+  openRewardMixedPack,
+  pickRewardMixedPackSlot,
 } from '../game/reward';
 import type { RunController } from '../game/run-state';
 import type { BattleRewardPayload, CharPackPityState, RunMemberState } from '../game/run-types';
 import { getSharedCardTooltip, hideSharedCardTooltip, toReadonlyCardInstance } from './card-renderer';
 import { buildCardTooltipData } from './glossary';
 import { NODE_KIND_META } from './map-view';
-import {
-  bindCardPackStageEvents,
-  bindCharPackStageEvents,
-  renderCardPackStageHtml,
-  renderCharPackStageHtml,
-} from './pack-stage-modal';
+import { bindMixedPackStageEvents, renderMixedPackStageHtml } from './mixed-pack-view';
 import { renderMvpPosterHtml } from './reward-stage-backdrop';
 import { escapeHtml } from './tooltip';
 
@@ -37,22 +27,17 @@ export interface RewardViewCallbacks {
   onClaimGold: () => void;
   onClaimRelic: () => void;
   onClaimBonusCard?: () => void;
-  onOpenPack?: () => void;
-  onDecidePackCard?: (slotIndex: number, decision: 'keep' | 'recycle') => void;
-  onRecycleAllPack?: () => void;
-  onConfirmPack?: () => void;
-  onOpenCharPack?: () => void;
-  onPickCharPackMember?: (memberDefId: string, replaceSlotIndex?: number) => void;
-  onAbandonCharPack?: () => void;
+  onOpenMixedPack?: () => void;
+  onPickMixedPackSlot?: (slotIndex: number, replaceSlotIndex?: number) => void;
+  onAbandonMixedPack?: () => void;
   onContinue: () => void;
 }
 
-type RewardModalKind = 'char_pack' | 'card_pack' | null;
-let activeRewardModal: RewardModalKind = null;
+let activeMixedModalOpen = false;
 let stagePeeking = false;
 
 export function resetRewardOverlayUiState(): void {
-  activeRewardModal = null;
+  activeMixedModalOpen = false;
   stagePeeking = false;
 }
 
@@ -84,19 +69,19 @@ export function renderRewardView(
   mount: HTMLElement,
   reward: BattleRewardPayload,
   callbacks: RewardViewCallbacks,
-  extra?: { currentMembers?: readonly RunMemberState[]; charPity?: CharPackPityState },
+  extra?: { currentMembers?: readonly RunMemberState[]; ownedRelics?: readonly string[]; charPity?: CharPackPityState },
 ): void {
   const nodeMeta = NODE_KIND_META[reward.nodeKind];
   const relicDef = reward.relicId ? RELIC_BY_ID.get(reward.relicId) : undefined;
   const bonusCardDef = reward.bonusCraftedCard ? CARD_BY_ID.get(reward.bonusCraftedCard.cardId) : undefined;
   const currentMembers = extra?.currentMembers ?? [];
+  const ownedRelics = extra?.ownedRelics ?? [];
 
-  if (activeRewardModal === 'char_pack' && (!reward.charPack || reward.charPack.resolved)) activeRewardModal = null;
-  if (activeRewardModal === 'card_pack' && (!reward.pack || reward.pack.confirmed)) activeRewardModal = null;
+  if (activeMixedModalOpen && (!reward.mixedPack || reward.mixedPack.resolved)) {
+    activeMixedModalOpen = false;
+  }
 
-  const charPackMeta = reward.charPack ? CHAR_PACK_TIER_META[reward.charPack.tier] : null;
-  const cardPackMeta = reward.pack ? PACK_TIER_META[reward.pack.tier] : null;
-
+  const mixedMeta = reward.mixedPack ? MIXED_PACK_TIER_META[reward.mixedPack.tier] : null;
   const tapes: string[] = [
     renderLootTape({
       id: 'btn-claim-gold',
@@ -104,7 +89,7 @@ export function renderRewardView(
       icon: '💰',
       iconCls: 'is-gold',
       title: `+${reward.totalGold} 金币`,
-      sub: reward.remainingTurns > 0 ? `含速通 ${reward.remainingTurns} 回合` : '基础票房',
+      sub: reward.turnBonusGold > 0 ? `含速通奖 +${reward.turnBonusGold} 金` : '基础票房',
       cta: reward.goldClaimed ? '✓ 已领' : '领取',
       done: reward.goldClaimed,
     }),
@@ -140,41 +125,32 @@ export function renderRewardView(
     );
   }
 
-  if (reward.charPack && charPackMeta) {
+  if (reward.mixedPack && mixedMeta) {
     tapes.push(
       renderLootTape({
-        id: 'btn-open-reward-char-pack',
-        testId: 'reward-char-pack-tape',
-        icon: '🎤',
-        title: escapeHtml(charPackMeta.name),
-        sub: reward.charPack.resolved ? '已完成招募' : '3 选 1 招募乐手 / 同名升星',
-        cta: reward.charPack.resolved ? '✓ 完成' : '拆包',
-        done: reward.charPack.resolved,
-      }),
-    );
-  }
-
-  if (reward.pack && cardPackMeta) {
-    tapes.push(
-      renderLootTape({
-        id: 'btn-open-reward-card-pack',
-        testId: 'reward-pack-tape',
-        icon: reward.pack.tier === 'master' ? '👑' : '🃏',
+        id: 'btn-open-reward-mixed-pack',
+        testId: 'reward-mixed-pack-tape',
+        icon: reward.mixedPack.tier === 'master' ? '👑' : reward.mixedPack.tier === 'select' ? '⚡' : '🎁',
         iconCls: 'is-dark',
-        title: escapeHtml(cardPackMeta.name),
-        sub: reward.pack.confirmed ? '已结算入库 / 回收' : '3 张通用卡 · 逐张收入或回收',
-        cta: reward.pack.confirmed ? '✓ 完成' : '拆包',
-        done: reward.pack.confirmed,
+        title: escapeHtml(mixedMeta.name),
+        sub: reward.mixedPack.resolved
+          ? escapeHtml(reward.mixedPack.resultSummary ?? '已完成选择')
+          : `${reward.mixedPack.slots.length} 选 1 乐手或卡牌 · 0 回收金`,
+        cta: reward.mixedPack.resolved ? '✓ 完成' : '拆包',
+        done: reward.mixedPack.resolved,
       }),
     );
   }
 
   const modalHtml =
-    activeRewardModal === 'char_pack' && reward.charPack
-      ? `<div data-testid="reward-char-pack-section">${renderCharPackStageHtml(reward.charPack, currentMembers, { testPrefix: 'reward-char-pack', pity: extra?.charPity, closeLabel: '返回战利品' })}</div>`
-      : activeRewardModal === 'card_pack' && reward.pack
-        ? `<div data-testid="reward-pack-section">${renderCardPackStageHtml(reward.pack, { testPrefix: 'reward-pack', closeLabel: '返回战利品' })}</div>`
-        : '';
+    activeMixedModalOpen && reward.mixedPack
+      ? `<div data-testid="reward-mixed-pack-section">${renderMixedPackStageHtml(
+          reward.mixedPack,
+          currentMembers,
+          ownedRelics,
+          { testPrefix: 'reward-mixed-pack', pity: extra?.charPity, closeLabel: '返回战利品' },
+        )}</div>`
+      : '';
 
   mount.innerHTML = `
     <div class="reward-overlay-layer ${stagePeeking ? 'is-peeking' : ''}" data-testid="reward-overlay-layer">
@@ -231,13 +207,8 @@ export function renderRewardView(
     stagePeeking = false;
     mount.querySelector('.reward-overlay-layer')?.classList.remove('is-peeking');
   });
-
-  mount.querySelector('#btn-open-reward-char-pack')?.addEventListener('click', () => {
-    activeRewardModal = 'char_pack';
-    renderRewardView(mount, reward, callbacks, extra);
-  });
-  mount.querySelector('#btn-open-reward-card-pack')?.addEventListener('click', () => {
-    activeRewardModal = 'card_pack';
+  mount.querySelector('#btn-open-reward-mixed-pack')?.addEventListener('click', () => {
+    activeMixedModalOpen = true;
     renderRewardView(mount, reward, callbacks, extra);
   });
   mount.querySelector('#btn-reward-continue')?.addEventListener('click', () => {
@@ -246,25 +217,23 @@ export function renderRewardView(
     callbacks.onContinue();
   });
 
-  const charHost = mount.querySelector<HTMLElement>('[data-testid="reward-char-pack-section"]');
-  if (charHost && reward.charPack) {
-    bindCharPackStageEvents(charHost, reward.charPack, currentMembers, {
-      onOpenPack: () => callbacks.onOpenCharPack?.(),
-      onPickMember: (id, slot) => { activeRewardModal = null; callbacks.onPickCharPackMember?.(id, slot); },
-      onAbandonPack: () => { activeRewardModal = null; callbacks.onAbandonCharPack?.(); },
-      onClose: () => { activeRewardModal = null; renderRewardView(mount, reward, callbacks, extra); },
-    }, { testPrefix: 'reward-char-pack', pity: extra?.charPity });
-  }
-
-  const packHost = mount.querySelector<HTMLElement>('[data-testid="reward-pack-section"]');
-  if (packHost && reward.pack) {
-    bindCardPackStageEvents(packHost, reward.pack, {
-      onOpenPack: () => callbacks.onOpenPack?.(),
-      onDecideCard: (idx, dec) => callbacks.onDecidePackCard?.(idx, dec),
-      onRecycleAll: () => callbacks.onRecycleAllPack?.(),
-      onConfirm: () => { activeRewardModal = null; callbacks.onConfirmPack?.(); },
-      onClose: () => { activeRewardModal = null; renderRewardView(mount, reward, callbacks, extra); },
-    }, { testPrefix: 'reward-pack' });
+  const mixedHost = mount.querySelector<HTMLElement>('[data-testid="reward-mixed-pack-section"]');
+  if (mixedHost && reward.mixedPack) {
+    bindMixedPackStageEvents(mixedHost, reward.mixedPack, currentMembers, {
+      onOpenPack: () => callbacks.onOpenMixedPack?.(),
+      onPickSlot: (slotIndex, replaceSlot) => {
+        activeMixedModalOpen = false;
+        callbacks.onPickMixedPackSlot?.(slotIndex, replaceSlot);
+      },
+      onAbandonPack: () => {
+        activeMixedModalOpen = false;
+        callbacks.onAbandonMixedPack?.();
+      },
+      onClose: () => {
+        activeMixedModalOpen = false;
+        renderRewardView(mount, reward, callbacks, extra);
+      },
+    }, { testPrefix: 'reward-mixed-pack' });
   }
 }
 
@@ -283,50 +252,25 @@ export function mountRewardRoom(
 
   const render = (reward: BattleRewardPayload) => {
     renderRewardView(mount, reward, {
-      onClaimGold: () => {
-        claimRewardGold(run);
-        rerenderInPlace();
-      },
-      onClaimRelic: () => {
-        claimRewardRelic(run);
-        rerenderInPlace();
-      },
-      onClaimBonusCard: () => {
-        claimRewardBonusCraftedCard(run);
-        rerenderInPlace();
-      },
-      onOpenCharPack: () => {
-        if (openRewardCharPack(run).ok) rerenderInPlace();
-      },
-      onPickCharPackMember: (id, slot) => {
-        const res = pickRewardCharPackMember(run, id, slot);
+      onClaimGold: () => { claimRewardGold(run); rerenderInPlace(); },
+      onClaimRelic: () => { claimRewardRelic(run); rerenderInPlace(); },
+      onClaimBonusCard: () => { claimRewardBonusCraftedCard(run); rerenderInPlace(); },
+      onOpenMixedPack: () => { if (openRewardMixedPack(run).ok) rerenderInPlace(); },
+      onPickMixedPackSlot: (slotIndex, replaceSlot) => {
+        const res = pickRewardMixedPackSlot(run, slotIndex, replaceSlot);
         if (res.ok) rerenderInPlace();
-        else onChange(res.reason ?? '招募失败');
+        else onChange(res.reason ?? '选择失败');
       },
-      onAbandonCharPack: () => {
-        const res = abandonRewardCharPack(run);
+      onAbandonMixedPack: () => {
+        const res = abandonRewardMixedPack(run);
         if (res.ok) rerenderInPlace();
         else onChange(res.reason ?? '操作失败');
-      },
-      onOpenPack: () => {
-        if (openRewardPack(run).ok) rerenderInPlace();
-      },
-      onDecidePackCard: (idx, decision) => {
-        if (decideRewardPackCard(run, idx, decision).ok) rerenderInPlace();
-      },
-      onRecycleAllPack: () => {
-        if (recycleAllRewardPackCards(run).ok) rerenderInPlace();
-      },
-      onConfirmPack: () => {
-        const res = confirmRewardPack(run);
-        if (res.ok) rerenderInPlace();
-        else onChange(res.reason ?? '请完成选择');
       },
       onContinue: () => {
         leaveRewardRoom(run);
         onChange('', true);
       },
-    }, { currentMembers: run.state.members, charPity: run.state.charPity });
+    }, { currentMembers: run.state.members, ownedRelics: run.state.relicIds, charPity: run.state.charPity });
   };
 
   const initial = getActiveReward(run.state);

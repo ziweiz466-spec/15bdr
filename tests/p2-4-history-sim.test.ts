@@ -7,11 +7,9 @@ import { claimSponsorChest, ensureChestRoom, leaveChestRoom } from '../src/game/
 import { chooseEventOption, ensureEventRoom, leaveEventRoom, removeCardAtEvent } from '../src/game/event';
 import { getSelectableNodeIds } from '../src/game/map-gen';
 import {
-  allocateRehearsalUpgrade,
-  claimRehearsalPoints,
+  chooseRehearsalFreeStarPoint,
   ensureRehearsalRoom,
   leaveRehearsalRoom,
-  pickLv2ExclusiveCard,
 } from '../src/game/rehearsal';
 import {
   claimRewardGold,
@@ -21,7 +19,7 @@ import {
 } from '../src/game/reward';
 import { migrateAndValidateRunState } from '../src/game/run-migration';
 import { RunController } from '../src/game/run-state';
-import { buyShopCard, ensureShopRoom, leaveShopRoom, removeCardAtShop } from '../src/game/shop';
+import { abandonShopMixedPack, buyShopPack, buyShopRelic, ensureShopRoom, leaveShopRoom, pickShopMixedPackSlot, removeCardAtShop } from '../src/game/shop';
 import { buildRunSummaryReport, enterDefeatSummary, formatSummaryReportAsText } from '../src/game/summary';
 
 function createMemoryStorage(): StorageAdapter {
@@ -65,24 +63,24 @@ describe('P2-4 详细战绩历程日志与第一幕千局模拟校验', () => {
     expect(f1Log.deltas.gold).toBe(reward.totalGold);
     expect(f1Log.deltas.cardsAdded).toEqual([pickedId]);
 
-    // F2：测试排练室记录（V5.1 2+3 升星：给乐奈 +2 点升 2★、给爱音 +2 点升 2★）
-    run.addGold(320);
+    // F2：测试排练室记录（V5.1 免费一对一特训，先预置 1 点再免费 +1 突破 2★）
+    run.state.members.find((m) => m.defId === 'member_rana')!.starPoints = 1;
     run.transitionTo('rehearsal', { floor: 2, room: { nodeKind: 'rehearsal' } });
     ensureRehearsalRoom(run);
-    expect(allocateRehearsalUpgrade(run, 'member_rana').ok).toBe(true);
-    const up1 = allocateRehearsalUpgrade(run, 'member_rana');
+    const up1 = chooseRehearsalFreeStarPoint(run, 'member_rana');
     expect(up1.ok).toBe(true);
-    expect(allocateRehearsalUpgrade(run, 'member_anon').ok).toBe(true);
-    const up2 = allocateRehearsalUpgrade(run, 'member_anon');
-    expect(up2.ok).toBe(true);
+    expect(up1.promoted).toBe(true);
     leaveRehearsalRoom(run);
 
-    // F3：测试乐器行商店买牌与删牌记录
-    run.addGold(200);
+    // F3：测试乐器行商店买混搭包与删牌记录
+    run.addGold(250);
     run.transitionTo('shop', { floor: 3, room: { nodeKind: 'shop' } });
     const shop = ensureShopRoom(run)!;
-    const firstOffer = shop.cards[0]!;
-    expect(buyShopCard(run, firstOffer.offerId).ok).toBe(true);
+    expect(buyShopPack(run, 'shop_pack_common').ok).toBe(true);
+    const cardSlot = shop.activeMixedPack?.slots.find((sl) => sl.kind === 'card');
+    if (cardSlot) expect(pickShopMixedPackSlot(run, cardSlot.slotIndex).ok).toBe(true);
+    else expect(abandonShopMixedPack(run).ok).toBe(true);
+    expect(buyShopRelic(run, shop.relics[0]!.offerId).ok).toBe(true);
     expect(removeCardAtShop(run, 0).ok).toBe(true);
     leaveShopRoom(run);
 
@@ -128,7 +126,7 @@ describe('P2-4 详细战绩历程日志与第一幕千局模拟校验', () => {
     expect(defeatRow.outcome).toBe('defeat');
     expect(defeatRow.subtitle).toContain('510');
 
-    expect(report.totals.upgradesCount).toBe(2);
+    expect(report.totals.upgradesCount).toBe(1);
     expect(report.totals.shopsVisited).toBe(1);
     expect(report.totals.eventsVisited).toBe(1);
     expect(report.totals.rehearsalsVisited).toBe(1);

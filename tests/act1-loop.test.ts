@@ -6,11 +6,10 @@ import { BattleSession } from '../src/game/battle';
 import { claimSponsorChest, ensureChestRoom, leaveChestRoom, openSponsorChest } from '../src/game/chest';
 import { getSelectableNodeIds } from '../src/game/map-gen';
 import {
-  allocateRehearsalUpgrade,
-  claimRehearsalPoints,
+  chooseRehearsalFreeRemoveCard,
+  chooseRehearsalFreeStarPoint,
   ensureRehearsalRoom,
   leaveRehearsalRoom,
-  pickLv2ExclusiveCard,
 } from '../src/game/rehearsal';
 import {
   claimRewardGold,
@@ -22,7 +21,7 @@ import {
   skipRewardCard,
 } from '../src/game/reward';
 import { inspectSavedRun, RunController } from '../src/game/run-state';
-import { buyShopCard, ensureShopRoom, leaveShopRoom } from '../src/game/shop';
+import { buyShopRelic, ensureShopRoom, leaveShopRoom } from '../src/game/shop';
 import { buildRunSummaryReport, enterDefeatSummary } from '../src/game/summary';
 
 function createMemoryStorage(): StorageAdapter & { store: Map<string, string> } {
@@ -104,16 +103,18 @@ function simulateRoomStep(run: RunController): void {
 
   if (s.phase === 'rehearsal') {
     ensureRehearsalRoom(run);
-    claimRehearsalPoints(run);
+    const nonN = s.members.find((m) => MEMBER_BY_ID.get(m.defId)?.rarity !== 'N' && m.star < 3);
+    if (nonN) chooseRehearsalFreeStarPoint(run, nonN.defId);
+    else if (s.deck.length > 1) chooseRehearsalFreeRemoveCard(run, 0);
     leaveRehearsalRoom(run);
     return;
   }
 
   if (s.phase === 'shop') {
     const shop = ensureShopRoom(run);
-    const affordable = shop?.cards.find((c) => !c.sold && c.price <= s.gold);
+    const affordable = shop?.relics.find((r) => !r.sold && r.price <= s.gold);
     if (affordable) {
-      buyShopCard(run, affordable.offerId);
+      buyShopRelic(run, affordable.offerId);
     }
     leaveShopRoom(run);
     return;

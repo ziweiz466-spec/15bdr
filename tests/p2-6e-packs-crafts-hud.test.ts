@@ -11,10 +11,20 @@ import {
   recycleAllPackCards,
   setPackCardDecision,
 } from '../src/game/card-pack';
-import { allocateRehearsalUpgrade, pickLv2ExclusiveCard } from '../src/game/rehearsal';
+import {
+  chooseRehearsalFreeCraftCard,
+  chooseRehearsalFreeRemoveCard,
+  chooseRehearsalFreeStarPoint,
+  ensureRehearsalRoom,
+} from '../src/game/rehearsal';
 import { RunController } from '../src/game/run-state';
 import { getMemberCurrentScore } from '../src/game/scoring';
-import { buyShopPack, confirmShopPack, ensureShopRoom, recycleAllShopPackCards } from '../src/game/shop';
+import {
+  abandonShopMixedPack,
+  buyShopPack,
+  buyShopStarPoint,
+  ensureShopRoom,
+} from '../src/game/shop';
 
 function createMemoryStorage(): StorageAdapter {
   const map = new Map<string, string>();
@@ -85,7 +95,7 @@ describe('P2-6e 分档TCG卡包、逐卡回收防套利、4卡工艺+2角色工�
     expect(recycleAllPackCards(radarPack)).toBe(false); // 已结算不可再改
   });
 
-  it('supports shop pack purchase + recycle all and V5.0 rehearsal paid star-up', () => {
+  it('supports V5.1 shop 2x2 mixed pack + vocal booth and free 3-choose-1 rehearsal', () => {
     const storage = createMemoryStorage();
     const run = RunController.startNew(storage, {
       seed: 'SHOP-PACK-HUD',
@@ -94,38 +104,42 @@ describe('P2-6e 分档TCG卡包、逐卡回收防套利、4卡工艺+2角色工�
     run.addGold(260);
     run.transitionTo('map');
 
-    // 排练室付费定向升星：爱音 1★ -> 2★ (2 点 × 45 金)
+    // 排练室免费 3 选 1：选项 A 免费 +1 点（互斥锁死选项 B / C）
     run.transitionTo('rehearsal', { floor: 1, room: { nodeKind: 'rehearsal' } });
-    expect(allocateRehearsalUpgrade(run, 'member_anon').ok).toBe(true);
-    expect(allocateRehearsalUpgrade(run, 'member_anon').ok).toBe(true);
-    expect(run.state.members.find((m) => m.defId === 'member_anon')?.star).toBe(2);
+    const reh = ensureRehearsalRoom(run)!;
+    expect(reh.craftOptions).toHaveLength(3);
+    expect(chooseRehearsalFreeStarPoint(run, 'member_anon').ok).toBe(true);
+    expect(chooseRehearsalFreeRemoveCard(run, 0).ok).toBe(false);
+    expect(chooseRehearsalFreeCraftCard(run, 0, reh.craftOptions![0]!).ok).toBe(false);
+    expect(run.state.gold).toBe(260);
     run.transitionTo('map', { room: null });
 
-    // 商店购买普通演出包并一键全弃（V5.1 零回收金）
+    // 商店购买普通混搭包（45 金）并全弃（0 回收金）+ 声乐排练台 +1 点突破 2★
     run.transitionTo('shop', { floor: 2, room: { nodeKind: 'shop' } });
     const shop = ensureShopRoom(run)!;
     expect(shop.packs).toHaveLength(2);
     expect(buyShopPack(run, 'shop_pack_common').ok).toBe(true);
-    expect(shop.activePack?.opened).toBe(true);
-    expect(recycleAllShopPackCards(run).ok).toBe(true);
-    const conf = confirmShopPack(run);
-    expect(conf.ok).toBe(true);
-    expect(conf.keptCount).toBe(0);
-    expect(conf.recycledGold).toBe(0);
+    expect(shop.activeMixedPack?.opened).toBe(true);
+    expect(abandonShopMixedPack(run)).toEqual({ ok: true, goldGained: 0 });
+    const starBuy = buyShopStarPoint(run, 'member_anon');
+    expect(starBuy.ok).toBe(true);
+    expect(starBuy.newStar).toBe(2);
+    expect(buyShopStarPoint(run, 'member_taki').ok).toBe(false);
   });
 
-  it('scores all 4 card crafts (foil/emboss/holo/full_art) and 2 member crafts (prism_standee/full_art_stage) in battle', () => {
+  it('scores all 4 V5.1 card crafts (foil +5 / emboss retain|+8 / holo +0.25 / full_art draw1) and 2 member crafts in battle', () => {
     const cleanEnemy = { ...ENEMY_BY_ID.get('enemy_cold_crowd')!, traitId: undefined, targetScore: 9999 };
     const session = new BattleSession({
       enemy: cleanEnemy,
       members: PHASE1_MEMBERS,
       memberCrafts: ['prism_standee', 'full_art_stage', undefined, undefined, undefined],
       runDeck: [
-        { uid: 'c1', defId: 'starter_full_play', craft: 'foil' },       // +12 flat when played
+        { uid: 'c1', defId: 'starter_full_play', craft: 'foil' },       // +5 flat when played
         { uid: 'c2', defId: 'starter_full_play', craft: 'emboss' },     // grants retain (non-native retain)
-        { uid: 'c3', defId: 'red_headbang', craft: 'emboss' },          // native retain -> +15 flat when played
-        { uid: 'c4', defId: 'starter_full_play', craft: 'holo' },       // +0.2 baseMult when played
-        { uid: 'c5', defId: 'yellow_full_mic', craft: 'full_art' },     // backstage -> +18 flat & +0.25 baseMult (+0.5 card)
+        { uid: 'c3', defId: 'red_headbang', craft: 'emboss' },          // native retain -> +8 flat when played
+        { uid: 'c4', defId: 'starter_full_play', craft: 'holo' },       // +0.25 baseMult when played
+        { uid: 'c5', defId: 'yellow_full_mic', craft: 'full_art' },     // draws 1 on play (once/turn)
+        { uid: 'c6', defId: 'starter_full_play' },                      // extra card in draw pile for full_art draw
       ],
       rng: new MultiStreamRng('CRAFT-BATTLE'),
       handSize: 5,
@@ -135,22 +149,28 @@ describe('P2-6e 分档TCG卡包、逐卡回收防套利、4卡工艺+2角色工�
     expect(getMemberCurrentScore(session.state.members[0]!)).toBe(8);
     expect(getMemberCurrentScore(session.state.members[1]!)).toBe(14);
 
+    // 确保 5 张工艺卡都在手牌、c6 在抽牌堆供出框抽 1 验证
+    const allCards = [...session.state.hand, ...session.state.drawPile];
+    session.state.hand = allCards.filter((c) => c.runCardUid !== 'c6');
+    session.state.drawPile = allCards.filter((c) => c.runCardUid === 'c6');
+
     const cFoil = session.state.hand.find((c) => c.runCardUid === 'c1')!;
     const cEmbossNew = session.state.hand.find((c) => c.runCardUid === 'c2')!;
     const cEmbossNative = session.state.hand.find((c) => c.runCardUid === 'c3')!;
     const cHolo = session.state.hand.find((c) => c.runCardUid === 'c4')!;
     const cFullArt = session.state.hand.find((c) => c.runCardUid === 'c5')!;
 
-    expect(cEmbossNew.retain).toBe(true); // 浮雕赋予非保留卡「保留」
+    expect(cEmbossNew.retain).toBe(true);
     expect(session.playCard(cFoil.uid, { memberSlot: 0 }).ok).toBe(true);
     expect(session.playCard(cEmbossNative.uid, { memberSlot: 0 }).ok).toBe(true);
     expect(session.playCard(cHolo.uid, { memberSlot: 0 }).ok).toBe(true);
     expect(session.playCard(cFullArt.uid).ok).toBe(true);
+    expect(session.state.hand.some((c) => c.runCardUid === 'c6')).toBe(true); // 出框抽 1 生效
 
     const perf = session.perform();
-    // flatBonus = 12 (foil) + 15 (emboss on native retain) + 18 (full_art backstage) = 45
-    expect(perf.performFlatBonus).toBe(45);
-    // baseMult = 1.0 + 0.2 (holo) + 0.5 (full_mic) + 0.25 (full_art backstage) = 1.95
-    expect(perf.teamBaseMult).toBeCloseTo(1.95, 4);
+    // flatBonus = 5 (foil) + 8 (emboss on native retain) = 13
+    expect(perf.performFlatBonus).toBe(13);
+    // baseMult = 1.0 + 0.25 (holo) + 0.5 (full_mic) = 1.75
+    expect(perf.teamBaseMult).toBeCloseTo(1.75, 4);
   });
 });

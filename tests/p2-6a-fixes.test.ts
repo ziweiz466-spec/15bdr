@@ -81,15 +81,16 @@ describe('P2-6a 技术债清理与 P0 Bug 热修回归', () => {
     expect(buildPresetDeck('lv3_high').deck.length).toBe(35);
   });
 
-  it('商店统一复用 pickWeightedUniqueCard 后仍生成 5 张不重复通用商品卡', () => {
+  it('V5.1 乐器行商店 2×2 四区块结构：0 明牌单卡、2 混搭包、2 不重复遗物', () => {
     const storage = createMemoryStorage();
     const run = RunController.startNew(storage, { seed: 'P26A-SHOP', devMode: false });
     run.transitionTo('map');
     run.transitionTo('shop', { room: { nodeKind: 'shop' } });
     const shop = ensureShopRoom(run);
     expect(shop).not.toBeNull();
-    expect(shop!.cards).toHaveLength(5);
-    const ids = new Set(shop!.cards.map((c) => c.cardId));
-    expect(ids.size).toBe(5);
+    expect(shop!.cards).toHaveLength(0);
+    expect(shop!.packs).toHaveLength(2);
+    expect(shop!.relics).toHaveLength(2);
+    expect(new Set(shop!.relics.map((r) => r.relicId)).size).toBe(2);
   });
 });

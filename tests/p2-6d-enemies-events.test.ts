@@ -6,6 +6,7 @@ import { pushToBackstage } from '../src/game/backstage';
 import { BattleSession, createCardInstance } from '../src/game/battle';
 import {
   abandonEventCharPack,
+  abandonEventMixedPack,
   applyCraftAtEvent,
   cashOutFlipMinigame,
   chooseEventOption,
@@ -131,10 +132,11 @@ describe('P2-6d 第一幕 8 敌特质与 11 个交互/连续事件生态验证',
     if (!run.state.currentRoom?.event?.resolved) {
       expect(cashOutFlipMinigame(run).ok).toBe(true);
     }
+    if (run.state.currentRoom?.event?.activeMixedPack) abandonEventMixedPack(run);
     if (run.state.currentRoom?.event?.activeCharPack) abandonEventCharPack(run);
     expect(leaveEventRoom(run).ok).toBe(true);
 
-    // 2. 节拍校准：3/3 命中获得选卡贴工艺 + 精选巡演包
+    // 2. 节拍校准：3/3 命中获得选卡贴工艺 + 精选混搭包
     run.transitionTo('event', { floor: 3, room: { nodeKind: 'event' } });
     const rhythmDef = ACT1_EVENTS.find((e) => e.id === 'event_rhythm_timing')!;
     ensureEventRoom(run, [rhythmDef]);
@@ -142,6 +144,7 @@ describe('P2-6d 第一幕 8 敌特质与 11 个交互/连续事件生态验证',
     expect(run.state.currentRoom?.event?.pendingCraftPool?.length).toBeGreaterThan(0);
     expect(applyCraftAtEvent(run, 0).ok).toBe(true);
     expect(run.state.deck[0]?.craft).toBeTruthy();
+    if (run.state.currentRoom?.event?.activeMixedPack) abandonEventMixedPack(run);
     if (run.state.currentRoom?.event?.activePack) {
       recycleAllEventPackCards(run);
       confirmEventPack(run);

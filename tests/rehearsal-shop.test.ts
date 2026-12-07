@@ -1,26 +1,30 @@
 import { describe, expect, it } from 'vitest';
-import { ACT1_RELICS, CARD_BY_ID, MYGO_MEMBERS } from '../src/content/catalog';
+import { ACT1_RELICS, MYGO_MEMBERS } from '../src/content/catalog';
 import type { StorageAdapter } from '../src/core/save';
 import {
-  buyRehearsalStarPoint,
-  chooseRehearsalFreeCharPack,
+  chooseRehearsalFreeCraftCard,
+  chooseRehearsalFreeRemoveCard,
+  chooseRehearsalFreeStarPoint,
   ensureRehearsalRoom,
   getActiveRehearsal,
   leaveRehearsalRoom,
-  pickRehearsalCharPackMember,
 } from '../src/game/rehearsal';
 import { RunController } from '../src/game/run-state';
 import {
-  buyShopCard,
+  abandonShopMixedPack,
+  buyShopPack,
   buyShopRelic,
+  buyShopStarPoint,
   ensureShopRoom,
   getActiveShop,
   getShopRemovePrice,
   leaveShopRoom,
+  pickShopMixedPackSlot,
   removeCardAtShop,
   SHOP_CARD_OFFER_COUNT,
   SHOP_RELIC_OFFER_COUNT,
   SHOP_REMOVE_BASE_PRICE,
+  SHOP_REMOVE_MAX_PRICE,
   SHOP_REMOVE_STEP_PRICE,
 } from '../src/game/shop';
 
@@ -28,140 +32,105 @@ function createMemoryStorage(): StorageAdapter {
   const map = new Map<string, string>();
   return {
     getItem: (key) => map.get(key) ?? null,
-    setItem: (key, value) => {
-      map.set(key, value);
-    },
-    removeItem: (key) => {
-      map.delete(key);
-    },
+    setItem: (key, value) => { map.set(key, value); },
+    removeItem: (key) => { map.delete(key); },
   };
 }
 
-describe('P2-1f / V5.0 排练室与乐器行商店', () => {
-  it('supports V5.0 rehearsal 2-choose-1 (free normal char pack vs paid star-up) with SL persistence', () => {
+describe('P3-9c V5.1 免费 3 选 1 排练室与 2×2 四区块乐器行商店', () => {
+  it('排练室 0 金币纯免费互斥 3 选 1（特训+1点 / 删1牌 / 随机3选1工艺精雕）且 SL 锁定工艺池', () => {
     const storage = createMemoryStorage();
     const run = RunController.startNew(storage, {
-      seed: 'REHEARSAL-1',
+      seed: 'REHEARSAL-V51',
       memberIds: MYGO_MEMBERS.map((m) => m.id),
     });
-    run.addGold(200);
     run.transitionTo('map');
     run.transitionTo('rehearsal', { floor: 5, room: { nodeKind: 'rehearsal' } });
 
     const room = ensureRehearsalRoom(run)!;
     expect(room.primaryAction).toBeNull();
+    expect(room.craftOptions).toHaveLength(3);
 
-    // 选项 ①：免费普通角色包（选择后锁定付费升星）
-    expect(chooseRehearsalFreeCharPack(run).ok).toBe(true);
-    expect(buyRehearsalStarPoint(run, 'member_anon').ok).toBe(false);
-    const pack = room.activeCharPack!;
-    expect(pack.opened).toBe(true);
-    expect(pickRehearsalCharPackMember(run, pack.options[0]!.memberDefId, 4).ok).toBe(true);
+    // 刷新 SL 后工艺 3 选 1 池严格锁定
+    const resumed0 = RunController.resume(storage)!;
+    expect(getActiveRehearsal(resumed0.controller.state)?.craftOptions).toEqual(room.craftOptions);
 
-    const resumed = RunController.resume(storage)!;
-    expect(getActiveRehearsal(resumed.controller.state)?.primaryAction).toBe('free_char_pack');
-    leaveRehearsalRoom(resumed.controller);
-    expect(resumed.controller.state.phase).toBe('map');
-
-    // 第二个排练室选择选项 ②：付费定向升星（V5.1 2+3 曲线：爱音 R 2 点升 2★，再 3 点升 3★）
-    resumed.controller.addGold(250);
-    resumed.controller.transitionTo('rehearsal', { floor: 9, room: { nodeKind: 'rehearsal' } });
-    const up1 = buyRehearsalStarPoint(resumed.controller, 'member_anon');
+    // 选项 A：免费 +1 排练点，互斥锁死 B/C
+    const up1 = chooseRehearsalFreeStarPoint(resumed0.controller, 'member_anon');
     expect(up1.ok).toBe(true);
-    expect(up1.newStar).toBe(1);
+    expect(up1.costSpent).toBe(0);
     expect(up1.starPoints).toBe(1);
-    expect(up1.costSpent).toBe(45);
-    expect(chooseRehearsalFreeCharPack(resumed.controller).ok).toBe(false);
+    expect(chooseRehearsalFreeRemoveCard(resumed0.controller, 0).ok).toBe(false);
+    expect(chooseRehearsalFreeCraftCard(resumed0.controller, 0, room.craftOptions![0]!).ok).toBe(false);
+    leaveRehearsalRoom(resumed0.controller);
 
-    const up1b = buyRehearsalStarPoint(resumed.controller, 'member_anon');
-    expect(up1b.ok).toBe(true);
-    expect(up1b.newStar).toBe(2);
+    // 第二个排练室选 B：免费删 1 牌
+    resumed0.controller.transitionTo('rehearsal', { floor: 7, room: { nodeKind: 'rehearsal' } });
+    const deckBefore = resumed0.controller.state.deck.length;
+    expect(chooseRehearsalFreeRemoveCard(resumed0.controller, 0).ok).toBe(true);
+    expect(resumed0.controller.state.deck.length).toBe(deckBefore - 1);
+    leaveRehearsalRoom(resumed0.controller);
 
-    const up2 = buyRehearsalStarPoint(resumed.controller, 'member_anon');
-    expect(up2.ok).toBe(true);
-    expect(up2.newStar).toBe(2);
-    expect(up2.starPoints).toBe(1);
-    expect(buyRehearsalStarPoint(resumed.controller, 'member_anon').starPoints).toBe(2);
-    const up3 = buyRehearsalStarPoint(resumed.controller, 'member_anon');
-    expect(up3.ok).toBe(true);
-    expect(up3.newStar).toBe(3);
-    expect(resumed.controller.state.deck.some((c) => c.defId === 'sig_anon_3' && c.craft === 'holo')).toBe(true);
+    // 第三个排练室选 C：免费工艺精雕
+    resumed0.controller.transitionTo('rehearsal', { floor: 9, room: { nodeKind: 'rehearsal' } });
+    const r9 = ensureRehearsalRoom(resumed0.controller)!;
+    const craft = r9.craftOptions![0]!;
+    expect(chooseRehearsalFreeCraftCard(resumed0.controller, 0, craft).ok).toBe(true);
+    expect(resumed0.controller.state.deck[0]!.craft).toBe(craft);
   });
 
-  it('locks shop inventory deterministically, buys cards/relics, and enforces escalating removal prices', () => {
+  it('商店严格 2×2 四区块（0明牌单卡 / 2混搭包45·80 / 2遗物125·155 / 排练台限1 / 删牌40·65·90封顶）', () => {
     const storage = createMemoryStorage();
-    const run = RunController.startNew(storage, { seed: 'SHOP-1' });
-    run.addGold(500);
+    const run = RunController.startNew(storage, {
+      seed: 'SHOP-V51',
+      memberIds: MYGO_MEMBERS.map((m) => m.id),
+    });
+    run.addGold(600);
     run.transitionTo('map');
     run.transitionTo('shop', { floor: 3, room: { nodeKind: 'shop' } });
 
     const shop = ensureShopRoom(run)!;
-    expect(shop.cards).toHaveLength(SHOP_CARD_OFFER_COUNT);
+    expect(SHOP_CARD_OFFER_COUNT).toBe(0);
+    expect(shop.cards).toEqual([]);
+    expect(shop.packs?.map((p) => p.price)).toEqual([45, 80]);
     expect(shop.relics).toHaveLength(SHOP_RELIC_OFFER_COUNT);
-    expect(new Set(shop.cards.map((c) => c.cardId)).size).toBe(SHOP_CARD_OFFER_COUNT);
-    expect(new Set(shop.relics.map((r) => r.relicId)).size).toBe(SHOP_RELIC_OFFER_COUNT);
-    for (const c of shop.cards) {
-      const def = CARD_BY_ID.get(c.cardId)!;
-      expect(def.ownerMemberId).toBeUndefined();
-      expect(['common', 'uncommon', 'rare']).toContain(def.rarity);
-    }
 
-    // 刷新 SL 后商品列表锁定一致（防 SL 刷货架）
-    const resumed1 = RunController.resume(storage)!;
-    expect(getActiveShop(resumed1.controller.state)).toEqual(shop);
+    // SL 货架锁定一致
+    const resumed = RunController.resume(storage)!;
+    expect(getActiveShop(resumed.controller.state)).toEqual(shop);
 
-    // 买第 1 张卡与第 1 件遗物
-    const firstCard = shop.cards[0]!;
+    // ① 买混搭包并 5 选 1（或全弃 0 金）
+    expect(buyShopPack(resumed.controller, 'shop_pack_common').ok).toBe(true);
+    const cardSlot = getActiveShop(resumed.controller.state)!.activeMixedPack!.slots.find((s) => s.kind === 'card')!;
+    expect(pickShopMixedPackSlot(resumed.controller, cardSlot.slotIndex).ok).toBe(true);
+    expect(buyShopPack(resumed.controller, 'shop_pack_select').ok).toBe(true);
+    expect(abandonShopMixedPack(resumed.controller)).toEqual({ ok: true, goldGained: 0 });
+
+    // ② 买遗物
     const firstRelic = shop.relics[0]!;
-    const goldBefore = resumed1.controller.state.gold;
-    const deckBefore = resumed1.controller.state.deck.length;
+    expect(buyShopRelic(resumed.controller, firstRelic.offerId).ok).toBe(true);
+    expect(resumed.controller.state.relicIds).toContain(firstRelic.relicId);
 
-    expect(buyShopCard(resumed1.controller, firstCard.offerId)).toEqual({
-      ok: true,
-      cardId: firstCard.cardId,
-      price: firstCard.price,
-    });
-    expect(buyShopCard(resumed1.controller, firstCard.offerId).ok).toBe(false); // 不可重复买
-    expect(resumed1.controller.state.deck.length).toBe(deckBefore + 1);
+    // ③ 声乐排练台限购 1 次（R=45）
+    const starRes = buyShopStarPoint(resumed.controller, 'member_anon');
+    expect(starRes.ok).toBe(true);
+    expect(starRes.price).toBe(45);
+    expect(buyShopStarPoint(resumed.controller, 'member_taki').ok).toBe(false);
 
-    expect(buyShopRelic(resumed1.controller, firstRelic.offerId)).toEqual({
-      ok: true,
-      relicId: firstRelic.relicId,
-      price: firstRelic.price,
-    });
-    expect(resumed1.controller.state.relicIds).toContain(firstRelic.relicId);
-    expect(resumed1.controller.state.gold).toBe(goldBefore - firstCard.price - firstRelic.price);
+    // ④ 歌单精简台递增 40 / 65 / 90 封顶
+    expect(getShopRemovePrice(0)).toBe(SHOP_REMOVE_BASE_PRICE);
+    expect(getShopRemovePrice(1)).toBe(SHOP_REMOVE_BASE_PRICE + SHOP_REMOVE_STEP_PRICE);
+    expect(getShopRemovePrice(2)).toBe(SHOP_REMOVE_MAX_PRICE);
+    expect(getShopRemovePrice(5)).toBe(SHOP_REMOVE_MAX_PRICE);
+    expect(removeCardAtShop(resumed.controller, 0).price).toBe(40);
+    expect(removeCardAtShop(resumed.controller, 0).ok).toBe(false);
 
-    // 第 1 次商店删牌：50 金币，同店不可删第 2 次
-    const removePrice1 = getShopRemovePrice(resumed1.controller.state.shopRemoveCount);
-    expect(removePrice1).toBe(SHOP_REMOVE_BASE_PRICE);
-    expect(removeCardAtShop(resumed1.controller, 0).price).toBe(SHOP_REMOVE_BASE_PRICE);
-    expect(resumed1.controller.state.shopRemoveCount).toBe(1);
-    expect(removeCardAtShop(resumed1.controller, 0).ok).toBe(false);
-
-    leaveShopRoom(resumed1.controller);
-    expect(resumed1.controller.state.phase).toBe('map');
-
-    // 第 2 次进商店：删牌涨价至 75 金币，且不会刷出已持有的遗物
-    resumed1.controller.transitionTo('shop', { floor: 7, room: { nodeKind: 'shop' } });
-    const shop2 = ensureShopRoom(resumed1.controller)!;
-    expect(shop2.relics.map((r) => r.relicId)).not.toContain(firstRelic.relicId);
-    expect(getShopRemovePrice(resumed1.controller.state.shopRemoveCount)).toBe(
-      SHOP_REMOVE_BASE_PRICE + SHOP_REMOVE_STEP_PRICE,
-    );
-
-    // 校验金币不足拦截
-    resumed1.controller.state.gold = 10;
-    expect(removeCardAtShop(resumed1.controller, 0).ok).toBe(false);
-    expect(buyShopCard(resumed1.controller, shop2.cards[0]!.offerId).ok).toBe(false);
-
-    // 当所有非 Boss 遗物已持有时，商店遗物栏优雅为空数组
+    // 遗物池空时优雅为空数组
     for (const r of ACT1_RELICS) {
-      if (r.rarity !== 'boss') resumed1.controller.addRelic(r.id);
+      if (r.rarity !== 'boss') resumed.controller.addRelic(r.id);
     }
-    leaveShopRoom(resumed1.controller);
-    resumed1.controller.transitionTo('shop', { floor: 8, room: { nodeKind: 'shop' } });
-    const shop3 = ensureShopRoom(resumed1.controller)!;
-    expect(shop3.relics).toEqual([]);
+    leaveShopRoom(resumed.controller);
+    resumed.controller.transitionTo('shop', { floor: 8, room: { nodeKind: 'shop' } });
+    expect(ensureShopRoom(resumed.controller)!.relics).toEqual([]);
   });
 });

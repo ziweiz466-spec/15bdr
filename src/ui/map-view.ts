@@ -27,8 +27,8 @@ export const NODE_KIND_META: Readonly<Record<RunNodeKind, NodeVisualMeta>> = {
   elite: { icon: '🔥', label: '精英战', desc: '精英特质舞台，必掉遗物与高阶巡演角色包', cssClass: 'node-elite' },
   elite_headliner: { icon: '👑', label: '巡演头牌', desc: '强化精英舞台，必掉遗物、高阶角色包与黑金典藏卡包', cssClass: 'node-headliner' },
   boss: { icon: '💀', label: '本幕 Boss', desc: '第 10 层终极舞台大考，击败完成本幕巡演', cssClass: 'node-boss' },
-  rehearsal: { icon: '🎵', label: '排练室', desc: '二选一：免费拆 1 包普通角色包 vs 付费定向升星', cssClass: 'node-rehearsal' },
-  shop: { icon: '🛍️', label: '乐器行', desc: '购买单卡、卡包/角色包、遗物或递增价删牌', cssClass: 'node-shop' },
+  rehearsal: { icon: '🎵', label: '排练室', desc: '0 金币免费 3 选 1：+1 排练点 / 永久删 1 牌 / 工艺精雕 3 选 1', cssClass: 'node-rehearsal' },
+  shop: { icon: '🛍️', label: '乐器行', desc: '2×2 四区块：2 混搭包 / 2 遗物 / 声乐排练台 / 歌单精简台', cssClass: 'node-shop' },
   event: { icon: '❓', label: '突发事件', desc: '随机触发特殊战、高风险赌约、痛包寻宝等奇遇', cssClass: 'node-event' },
   chest: { icon: '🎁', label: '赞助宝箱', desc: '第 6 层固定赞助宝箱：免费领取遗物与金币', cssClass: 'node-chest' },
 };

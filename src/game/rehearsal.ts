@@ -1,33 +1,29 @@
 /**
- * V5.0 排练室纯逻辑（D-027 二选一：免费拆 1 包普通角色包 vs 付费定向升星）
+ * V5.1 排练室纯逻辑（D-033：0 金币、纯免费互斥 3 选 1）
+ * - 选项 A【一对一特训】：选定队内 1 名 R+ 未满星成员免费 +1 排练点
+ * - 选项 B【曲目精简】：免费永久移除牌库 1 张卡牌
+ * - 选项 C【工艺精雕】：指定牌库 1 张卡牌，从预生成 3 选 1 高阶演出工艺中免费附魔
  * 严禁依赖 DOM 或浏览器 API；全部操作幂等并自动写入房间级存档。
  */
-import { MEMBER_BY_ID } from '../content/catalog';
-import type { CardDef } from '../content/types';
+import { CARD_BY_ID, MEMBER_BY_ID } from '../content/catalog';
+import type { CardCraftKind, CardDef } from '../content/types';
+import { CARD_CRAFT_META } from './crafts';
 import {
-  abandonCharPack,
   addMemberStarPoints,
-  generateCharPack,
-  getMemberStarUpCost,
-  openCharPack,
-  recruitMemberFromCharPack,
+  getMemberMaxStars,
   type AddStarPointsResult,
-  type RecruitMemberResult,
-} from './char-pack';
+} from './member-roster';
 import { recordHistoryNote, syncHistorySnapshot } from './run-history';
 import type { RunController } from './run-state';
 import type { RehearsalLv2Choice, RehearsalPayload, RunState } from './run-types';
 
 export const REHEARSAL_GAIN_POINTS = 0;
-export const REHEARSAL_MEMBER_BASE_BUFF = 4;
-export const REHEARSAL_FALLBACK_GOLD = 20;
 export const MIN_DECK_SIZE_FOR_REMOVE = 1;
+const ALL_CRAFT_KINDS: readonly CardCraftKind[] = ['foil', 'emboss', 'holo', 'full_art'];
 
 export interface RehearsalUpgradeResult extends AddStarPointsResult {
   newLevel?: 1 | 2 | 3;
   costSpent?: number;
-  addedStarterCardId?: string;
-  addedStarterCardCount?: number;
   lv2Choice?: RehearsalLv2Choice | null;
 }
 
@@ -39,11 +35,20 @@ export function getActiveRehearsal(state: RunState): RehearsalPayload | null {
 export function ensureRehearsalRoom(run: RunController): RehearsalPayload | null {
   if (run.state.phase !== 'rehearsal') return null;
   const existing = run.state.currentRoom?.rehearsal;
-  if (existing) return existing;
+  if (existing) {
+    if (!existing.craftOptions || existing.craftOptions.length === 0) {
+      existing.craftOptions = run.rng.stream('band').shuffle(ALL_CRAFT_KINDS).slice(0, 3);
+    }
+    return existing;
+  }
 
+  const craftOptions = run.rng.stream('band').shuffle(ALL_CRAFT_KINDS).slice(0, 3);
   const rehearsal: RehearsalPayload = {
     nodeKind: run.state.currentRoom?.nodeKind ?? 'rehearsal',
     primaryAction: null,
+    craftOptions,
+    craftedCardId: null,
+    craftedKind: null,
     activeCharPack: null,
     starUpCount: 0,
     pointsGained: 0,
@@ -57,125 +62,93 @@ export function ensureRehearsalRoom(run: RunController): RehearsalPayload | null
   return rehearsal;
 }
 
-/** V5.0 排练室选项 ①：免费拆 1 包普通角色包（与付费定向升星互斥） */
-export function chooseRehearsalFreeCharPack(
-  run: RunController,
-): { ok: boolean; reason?: string } {
-  const room = ensureRehearsalRoom(run);
-  if (!room) return { ok: false, reason: '当前不在排练室' };
-  if (room.primaryAction !== null) return { ok: false, reason: '本排练室已选定其他排练方案' };
-
-  const pack = generateCharPack(run.state, 'normal', run.rng.stream('band'));
-  openCharPack(pack);
-  room.primaryAction = 'free_char_pack';
-  room.activeCharPack = pack;
-  recordHistoryNote(run.state, '排练室·免费试音招募：开启 1 包普通角色包', room.nodeKind);
-  run.saveCheckpoint('REHEARSAL_FREE_CHAR_PACK');
-  return { ok: true };
-}
-
-export function pickRehearsalCharPackMember(
-  run: RunController,
-  memberDefId: string,
-  replaceSlotIndex?: number,
-): RecruitMemberResult {
-  const room = ensureRehearsalRoom(run);
-  if (!room?.activeCharPack) return { ok: false, reason: '当前没有待处理角色卡包', goldGained: 0 };
-  const res = recruitMemberFromCharPack(run, room.activeCharPack, memberDefId, replaceSlotIndex);
-  if (res.ok) run.saveCheckpoint('REHEARSAL_PICK_CHAR_PACK');
-  return res;
-}
-
-export function abandonRehearsalCharPack(
-  run: RunController,
-): { ok: boolean; reason?: string; goldGained: number } {
-  const room = ensureRehearsalRoom(run);
-  if (!room?.activeCharPack) return { ok: false, reason: '当前没有待处理角色卡包', goldGained: 0 };
-  const res = abandonCharPack(run, room.activeCharPack);
-  if (res.ok) run.saveCheckpoint('REHEARSAL_ABANDON_CHAR_PACK');
-  return res;
-}
-
-/** V5.0 排练室选项 ②：付费定向升星（R 45 / SR 70 / SSR 105 / UR 150 金，每 1 点；N 不可升星） */
-export function buyRehearsalStarPoint(
+/** 选项 A【一对一特训】：0 金币，选定 1 名队内 R+ 成员免费 +1 排练点 */
+export function chooseRehearsalFreeStarPoint(
   run: RunController,
   memberDefId: string,
 ): RehearsalUpgradeResult {
   const room = ensureRehearsalRoom(run);
   if (!room) return { ok: false, reason: '当前不在排练室' };
-  if (room.primaryAction !== null && room.primaryAction !== 'paid_star_up') {
-    return { ok: false, reason: '本排练室已选择免费拆角色包，无法再进行付费升星' };
-  }
+  if (room.primaryAction !== null) return { ok: false, reason: '本排练室已完成免费项目，不可重复选择' };
+
   const member = run.state.members.find((m) => m.defId === memberDefId);
   const def = MEMBER_BY_ID.get(memberDefId);
   if (!member || !def) return { ok: false, reason: '未找到该成员' };
-  if (def.rarity === 'N') return { ok: false, reason: 'N 卡路人无法升星' };
-  if (member.star >= 3) return { ok: false, reason: `${def.name} 已达满星 3★` };
+  if (def.rarity === 'N') return { ok: false, reason: 'N 卡路人锁死 1★，无法特训升星' };
+  if (member.star >= getMemberMaxStars(def.rarity)) return { ok: false, reason: `${def.name} 已达满星 3★` };
 
-  const price = getMemberStarUpCost(def.rarity);
-  if (price === null) return { ok: false, reason: '该稀有度无法定向升星' };
-  if (!run.spendGold(price)) return { ok: false, reason: `金币不足（需要 ${price} 金币）` };
+  const res = addMemberStarPoints(run, memberDefId, 1, '排练室·一对一特训（免费）');
+  if (!res.ok) return { ok: false, reason: res.reason };
 
-  const res = addMemberStarPoints(run, memberDefId, 1, `排练室特训（-${price} 金）`);
-  if (!res.ok) {
-    run.addGold(price);
-    return { ok: false, reason: res.reason };
+  room.primaryAction = 'free_star_up';
+  room.starUpCount = 1;
+  room.buffedMemberId = memberDefId;
+  run.saveCheckpoint('REHEARSAL_FREE_STAR_UP');
+  return { ...res, newLevel: res.newStar, costSpent: 0, lv2Choice: null };
+}
+
+/** 选项 B【曲目精简】：0 金币，永久移除牌库中 1 张卡牌 */
+export function chooseRehearsalFreeRemoveCard(
+  run: RunController,
+  deckIndex: number,
+): { ok: boolean; reason?: string; removedCardId?: string } {
+  const room = ensureRehearsalRoom(run);
+  if (!room) return { ok: false, reason: '当前不在排练室' };
+  if (room.primaryAction !== null) return { ok: false, reason: '本排练室已完成免费项目，不可重复选择' };
+  if (run.state.deck.length <= MIN_DECK_SIZE_FOR_REMOVE) {
+    return { ok: false, reason: `主牌组至少需保留 ${MIN_DECK_SIZE_FOR_REMOVE} 张卡牌` };
   }
-  room.primaryAction = 'paid_star_up';
-  room.starUpCount = (room.starUpCount ?? 0) + 1;
-  run.saveCheckpoint('REHEARSAL_PAID_STAR_UP');
-  return { ...res, newLevel: res.newStar, costSpent: price, lv2Choice: null };
+  const removed = run.removeCardFromDeck(deckIndex);
+  if (!removed) return { ok: false, reason: '无效的卡牌位置' };
+
+  room.primaryAction = 'free_remove_card';
+  room.removedCardId = removed.defId;
+  const cardName = CARD_BY_ID.get(removed.defId)?.name ?? removed.defId;
+  recordHistoryNote(run.state, `排练室·曲目精简（免费）：永久移除【${cardName}】`, room.nodeKind);
+  run.saveCheckpoint('REHEARSAL_FREE_REMOVE');
+  return { ok: true, removedCardId: removed.defId };
 }
 
-/** 过渡期兼容包装（将在 P3-4/P3-7 清理旧调用点后移除） */
-export function claimRehearsalPoints(run: RunController): { ok: boolean; reason?: string; points: number } {
-  const res = chooseRehearsalFreeCharPack(run);
-  return { ok: res.ok, reason: res.reason, points: 0 };
-}
-
-export function buffMemberBaseScoreAtRehearsal(
+/** 选项 C【工艺精雕】：0 金币，为指定卡牌从 3 选 1 高阶演出工艺中附魔 1 项 */
+export function chooseRehearsalFreeCraftCard(
   run: RunController,
-  memberDefId: string,
-): { ok: boolean; reason?: string; memberName?: string; bonus?: number } {
-  const res = buyRehearsalStarPoint(run, memberDefId);
-  return { ok: res.ok, reason: res.reason, memberName: MEMBER_BY_ID.get(memberDefId)?.name, bonus: 0 };
+  deckIndex: number,
+  craft: CardCraftKind,
+): { ok: boolean; reason?: string; cardId?: string; craft?: CardCraftKind } {
+  const room = ensureRehearsalRoom(run);
+  if (!room) return { ok: false, reason: '当前不在排练室' };
+  if (room.primaryAction !== null) return { ok: false, reason: '本排练室已完成免费项目，不可重复选择' };
+  if (!room.craftOptions?.includes(craft)) {
+    return { ok: false, reason: '所选工艺不在本排练室随机 3 选 1 池内' };
+  }
+  const card = run.state.deck[deckIndex];
+  if (!card) return { ok: false, reason: '无效的卡牌位置' };
+  const def = CARD_BY_ID.get(card.defId);
+
+  card.craft = craft;
+  if (craft === 'emboss' && !def?.retain) {
+    card.permRetain = true;
+  }
+  room.primaryAction = 'free_craft_card';
+  room.craftedCardId = card.defId;
+  room.craftedKind = craft;
+  const meta = CARD_CRAFT_META[craft];
+  recordHistoryNote(
+    run.state,
+    `排练室·工艺精雕（免费）：【${def?.name ?? card.defId}】获得「${meta.name}」`,
+    room.nodeKind,
+  );
+  run.saveCheckpoint('REHEARSAL_FREE_CRAFT');
+  return { ok: true, cardId: card.defId, craft };
 }
 
-export function getUnlockedMemberExclusiveCardsForRehearsal(_state?: unknown, _cardPool?: readonly CardDef[]): CardDef[] {
-  return [];
-}
-
-export function startRehearsalExclusiveChoice(
-  run: RunController,
-  _cardPool?: readonly CardDef[],
-): { ok: boolean; reason?: string; fallbackGranted?: boolean; candidateCardIds?: string[] } {
-  const res = chooseRehearsalFreeCharPack(run);
-  return { ok: res.ok, reason: res.reason };
-}
-
-export function pickRehearsalExclusiveCard(_run: RunController, _cardId: string): { ok: boolean; reason?: string } {
-  return { ok: false, reason: 'V5.0 已改版为角色卡包与定向升星' };
-}
-
-export function skipRehearsalExclusiveCard(_run: RunController): { ok: boolean } {
-  return { ok: true };
-}
-
+/** 兼容包装：指向 V5.1 免费一对一特训 */
 export function allocateRehearsalUpgrade(
   run: RunController,
   memberDefId: string,
   _cardPool?: readonly CardDef[],
 ): RehearsalUpgradeResult {
-  return buyRehearsalStarPoint(run, memberDefId);
-}
-
-export function pickLv2ExclusiveCard(_run: RunController, _cardId: string): { ok: boolean; reason?: string } {
-  return { ok: false, reason: 'V5.0 已废除 LV2 专属三选一' };
-}
-
-export function skipLv2ExclusiveCard(run: RunController): { ok: boolean; reason?: string } {
-  run.state.pendingGlobalLv2Choice = null;
-  return { ok: true };
+  return chooseRehearsalFreeStarPoint(run, memberDefId);
 }
 
 export function leaveRehearsalRoom(run: RunController): void {

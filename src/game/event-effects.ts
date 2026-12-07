@@ -5,19 +5,23 @@ import { ACT1_RELICS, CARD_BY_ID, MEMBER_BY_ID, PHASE1_CARDS, RELIC_BY_ID } from
 import type { CardCraftKind, CharPackTier, EventEffectSpec } from '../content/types';
 import {
   confirmCardPackAllocation,
-  generateCardPack,
-  openCardPack,
   recycleAllPackCards,
   setPackCardDecision,
 } from './card-pack';
 import {
   abandonCharPack,
   demoteMemberStar,
-  generateCharPack,
-  openCharPack,
   recruitMemberFromCharPack,
   type RecruitMemberResult,
 } from './char-pack';
+import {
+  abandonMixedPack,
+  generateMixedPack,
+  MIXED_PACK_TIER_META,
+  openMixedPack,
+  pickMixedPackSlot,
+  type PickMixedPackResult,
+} from './mixed-pack';
 import { rollRelicFromPool } from './relics';
 import { getGeneralRewardPool } from './reward-pool';
 import { recordHistoryNote } from './run-history';
@@ -43,6 +47,7 @@ export function isEventPayloadResolved(payload: EventPayload): boolean {
     payload.pendingRemoveCount <= 0 &&
     !payload.pendingCraftPool &&
     !payload.activePack &&
+    !payload.activeMixedPack &&
     !payload.activeCharPack
   );
 }
@@ -69,19 +74,20 @@ export function grantEventPackOrFallback(
   tier: 'common' | 'select' | 'master',
   payload: EventPayload,
 ): void {
-  const pack = generateCardPack(run.state, tier, run.rng.stream('event'), { isBattleReward: false });
-  openCardPack(pack);
-  payload.activePack = pack;
-  const label = tier === 'master' ? '黑金典藏包' : tier === 'select' ? '精选巡演包' : '普通演出包';
-  payload.resultLines.push(`获得【${label}】×1，请逐张选择收入卡组或回收换金`);
+  const pack = generateMixedPack(run.state, tier, run.rng.stream('event'), { isBattleReward: false });
+  openMixedPack(pack);
+  payload.activeMixedPack = pack;
+  const label = MIXED_PACK_TIER_META[tier].name;
+  payload.resultLines.push(`获得【${label}】×1（5 选 1 乐手或卡牌，0 回收金）`);
 }
 
 export function grantEventCharPack(run: RunController, tier: CharPackTier, payload: EventPayload): void {
-  const pack = generateCharPack(run.state, tier, run.rng.stream('band'));
-  openCharPack(pack);
-  payload.activeCharPack = pack;
-  const label = tier === 'high' ? '高阶巡演包' : '普通角色包';
-  payload.resultLines.push(`获得【${label}】×1，请选 1 位成员留下或全弃回收`);
+  const mixedTier = tier === 'high' ? 'select' : 'common';
+  const pack = generateMixedPack(run.state, mixedTier, run.rng.stream('band'), { isBattleReward: false });
+  openMixedPack(pack);
+  payload.activeMixedPack = pack;
+  const label = MIXED_PACK_TIER_META[mixedTier].name;
+  payload.resultLines.push(`获得【${label}】×1（5 选 1 乐手或卡牌，0 回收金）`);
 }
 
 export function addNextBattleNervous(state: RunState, stacks: number, payload: EventPayload): void {
@@ -245,6 +251,42 @@ export function confirmEventPack(run: RunController): { ok: boolean; reason?: st
   payload.activePack = null;
   payload.resolved = isEventPayloadResolved(payload);
   run.saveCheckpoint('EVENT_CONFIRM_PACK');
+  return res;
+}
+
+export function pickEventMixedPackSlot(
+  run: RunController,
+  slotIndex: number,
+  replaceSlotIndex?: number,
+): PickMixedPackResult {
+  const payload = run.state.currentRoom?.event;
+  if (!payload?.activeMixedPack) return { ok: false, reason: '当前没有待选事件混搭包' };
+  const res = pickMixedPackSlot(run, payload.activeMixedPack, slotIndex, {
+    replaceSlotIndex,
+    origin: 'event',
+    nodeKind: payload.nodeKind,
+  });
+  if (res.ok) {
+    if (res.pickedCardId) payload.addedCardIds.push(res.pickedCardId);
+    if (res.summary) payload.resultLines.push(res.summary);
+    payload.activeMixedPack = null;
+    payload.resolved = isEventPayloadResolved(payload);
+    run.saveCheckpoint('EVENT_PICK_MIXED_PACK');
+  }
+  return res;
+}
+
+export function abandonEventMixedPack(run: RunController): { ok: boolean; reason?: string; goldGained: number } {
+  const payload = run.state.currentRoom?.event;
+  if (!payload?.activeMixedPack) return { ok: false, reason: '当前没有待选事件混搭包', goldGained: 0 };
+  const res = abandonMixedPack(run, payload.activeMixedPack, payload.nodeKind);
+  if (res.ok) {
+    payload.resultLines.push(res.goldGained > 0 ? `放弃混搭包（盲盒指南 +${res.goldGained} 金）` : '放弃混搭包（0 回收金）');
+    payload.goldDelta += res.goldGained;
+    payload.activeMixedPack = null;
+    payload.resolved = isEventPayloadResolved(payload);
+    run.saveCheckpoint('EVENT_ABANDON_MIXED_PACK');
+  }
   return res;
 }
 

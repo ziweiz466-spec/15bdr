@@ -38,17 +38,18 @@ import {
   recruitMemberFromCharPack,
 } from '../src/game/char-pack';
 import {
-  buyRehearsalStarPoint,
-  chooseRehearsalFreeCharPack,
+  chooseRehearsalFreeCraftCard,
+  chooseRehearsalFreeRemoveCard,
+  chooseRehearsalFreeStarPoint,
   ensureRehearsalRoom,
-  pickRehearsalCharPackMember,
 } from '../src/game/rehearsal';
 import { enterBattleReward, openRewardMixedPack, pickRewardMixedPackSlot } from '../src/game/reward';
 import { migrateAndValidateRunState } from '../src/game/run-migration';
 import { RunController } from '../src/game/run-state';
 import {
-  abandonShopCharPack,
-  buyShopCharPack,
+  abandonShopMixedPack,
+  buyShopPack,
+  buyShopStarPoint,
   ensureShopRoom,
   getShopRemovePrice,
 } from '../src/game/shop';
@@ -218,37 +219,34 @@ describe('P3-3 V5.0 角色卡包、共享双保底、升星换人同步与经济
     expect(pickRewardMixedPackSlot(run, firstCardSlot.slotIndex).ok).toBe(true);
     run.transitionTo('map', { room: null });
 
-    // 排练室付费定向升星 vs 免费角色包互斥
-    run.addGold(120);
+    // V5.1 排练室免费 3 选 1 互斥
     run.transitionTo('rehearsal', { floor: 5, room: { nodeKind: 'rehearsal' } });
-    ensureRehearsalRoom(run);
+    const reh5 = ensureRehearsalRoom(run)!;
     expect(getMemberStarUpCost('R')).toBe(MEMBER_STAR_UP_POINT_COST.R);
-    const starRes = buyRehearsalStarPoint(run, 'member_anon');
+    const starRes = chooseRehearsalFreeStarPoint(run, 'member_anon');
     expect(starRes.ok).toBe(true);
-    expect(starRes.costSpent).toBe(45);
-    expect(chooseRehearsalFreeCharPack(run).ok).toBe(false);
+    expect(starRes.costSpent).toBe(0);
+    expect(chooseRehearsalFreeRemoveCard(run, 0).ok).toBe(false);
+    expect(chooseRehearsalFreeCraftCard(run, 0, reh5.craftOptions![0]!).ok).toBe(false);
     run.transitionTo('map', { room: null });
 
-    // 另一个排练室选免费普通角色包
+    // 另一个排练室选工艺精雕
     run.transitionTo('rehearsal', { floor: 9, room: { nodeKind: 'rehearsal' } });
-    expect(chooseRehearsalFreeCharPack(run).ok).toBe(true);
-    const freePack = run.state.currentRoom!.rehearsal!.activeCharPack!;
-    expect(pickRehearsalCharPackMember(run, freePack.options[0]!.memberDefId, 0).ok).toBe(true);
+    const reh9 = ensureRehearsalRoom(run)!;
+    expect(chooseRehearsalFreeCraftCard(run, 0, reh9.craftOptions![0]!).ok).toBe(true);
     run.transitionTo('map', { room: null });
 
-    // 商店涨价 +25% 与限购 1 包角色包（全弃防套利期望远低于售价）
+    // 商店涨价 +25%、2×2 混搭包 + 声乐排练台 + 删牌递增(40/65/90)
     run.multiplyShopPrices(1.25);
     run.addGold(300);
     run.transitionTo('shop', { floor: 7, room: { nodeKind: 'shop' } });
     const shop = ensureShopRoom(run)!;
-    expect(shop.charPack?.price).toBe(Math.round(CHAR_PACK_SHOP_PRICE * 1.25));
-    expect(getShopRemovePrice(0, run.state.shopPriceMultiplier)).toBe(63);
-    expect(buyShopCharPack(run).ok).toBe(true);
-    expect(buyShopCharPack(run).ok).toBe(false);
-    const activeChar = shop.activeCharPack!;
-    const expectedAbandon = getCharPackAbandonGold(activeChar);
-    expect(abandonShopCharPack(run).goldGained).toBe(expectedAbandon);
-    expect(expectedAbandon).toBeLessThanOrEqual(getMemberRecycleGold('UR'));
+    expect(shop.packs?.[0]?.price).toBe(Math.round(45 * 1.25));
+    expect(getShopRemovePrice(0, run.state.shopPriceMultiplier)).toBe(Math.round(40 * 1.25));
+    expect(buyShopPack(run, 'shop_pack_common').ok).toBe(true);
+    expect(abandonShopMixedPack(run).goldGained).toBe(0);
+    expect(buyShopStarPoint(run, 'member_anon').ok).toBe(true);
+    expect(buyShopStarPoint(run, 'member_anon').ok).toBe(false);
   });
 
   it('支持 v2 旧存档无损迁移至 v3（补齐 star / charPity / cardPity / shopPriceMultiplier）', () => {

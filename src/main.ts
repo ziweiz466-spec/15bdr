@@ -26,6 +26,7 @@ import './ui/crafts-vfx.css';
 import './ui/char-pack.css';
 import './ui/char-replace-modal.css';
 import './ui/pack-stage-modal.css';
+import './ui/mixed-pack.css';
 import './ui/event-itabag.css';
 import './ui/u0-magazine-theme.css';
 import { AppShell } from './ui/app-shell';

@@ -239,6 +239,10 @@ export class BattleSession {
         }
       }
     }
+    if (card.craft === 'full_art' && !this.state.turnCounters.fullArtCraftDrawnUids.includes(card.uid)) {
+      this.state.turnCounters.fullArtCraftDrawnUids.push(card.uid);
+      this.drawCards(1);
+    }
     const playWeight = getCardPlayCountWeight(this.state, card);
     this.state.turnCounters.cardsPlayed += playWeight;
     this.state.turnCounters.actualCardsPlayed += 1;

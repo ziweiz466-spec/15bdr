@@ -3,9 +3,9 @@
  */
 import { CARD_BY_ID, EVENT_BY_ID, RELIC_BY_ID } from '../content/catalog';
 import {
-  abandonEventCharPack, applyCraftAtEvent, canPickEventChoice, cashOutFlipMinigame,
+  abandonEventCharPack, abandonEventMixedPack, applyCraftAtEvent, canPickEventChoice, cashOutFlipMinigame,
   chooseEventOption, clearItabagObstacle, confirmEventPack, decideEventPackCard,
-  ensureEventRoom, flipMinigameTile, leaveEventRoom, pickEventCharPackMember,
+  ensureEventRoom, flipMinigameTile, leaveEventRoom, pickEventCharPackMember, pickEventMixedPackSlot,
   placeItabagItem, recycleAllEventPackCards, removeCardAtEvent, resolveRhythmMinigame,
   stopKnobMinigame, turnKnobMinigame, zipItabagAndSettle,
 } from '../game/event';
@@ -13,6 +13,11 @@ import type { RunController } from '../game/run-state';
 import type { EventPayload, RunState } from '../game/run-types';
 import { escapeHtml, openRemoveCardModal } from './card-meta';
 import { bindMinigameEvents, renderMinigameHtml } from './event-minigame-view';
+import {
+  bindMixedPackStageEvents,
+  markMixedPackPendingReveal,
+  renderMixedPackStageHtml,
+} from './mixed-pack-view';
 import { playPackTearSfx } from './pack-audio';
 import {
   bindCardPackStageEvents,
@@ -39,6 +44,8 @@ export interface EventViewCallbacks {
   onConfirmPack?: () => void;
   onPickCharPackMember?: (memberDefId: string, replaceSlotIndex?: number) => void;
   onAbandonCharPack?: () => void;
+  onPickMixedPackSlot?: (slotIndex: number, replaceSlotIndex?: number) => void;
+  onAbandonMixedPack?: () => void;
   onLeave: () => void;
 }
 
@@ -68,6 +75,7 @@ export function renderEventView(
   const needsCraft = Boolean(payload.pendingCraftPool && payload.pendingCraftPool.length > 0);
   const hasPack = Boolean(payload.activePack && !payload.activePack.confirmed);
   const hasCharPack = Boolean(payload.activeCharPack && !payload.activeCharPack.resolved);
+  const hasMixedPack = Boolean(payload.activeMixedPack && !payload.activeMixedPack.resolved);
   const kindBadge = getEventKindBadge(def.kind);
 
   const choicesList = payload.dynamicChoices
@@ -143,6 +151,9 @@ export function renderEventView(
       : '';
 
   const modalPackHtml = [
+    hasMixedPack && payload.activeMixedPack
+      ? `<div data-testid="event-active-mixed-pack">${renderMixedPackStageHtml(payload.activeMixedPack, state.members, state.relicIds, { testPrefix: 'event-mixed-pack', pity: state.charPity })}</div>`
+      : '',
     hasCharPack && payload.activeCharPack
       ? `<div data-testid="event-active-char-pack">${renderCharPackStageHtml(payload.activeCharPack, state.members, { testPrefix: 'event-char-pack', pity: state.charPity })}</div>`
       : '',
@@ -197,6 +208,15 @@ export function renderEventView(
     onItabagZip: callbacks.onItabagZip,
   });
 
+  if (hasMixedPack && payload.activeMixedPack) {
+    const mixedHost = mount.querySelector<HTMLElement>('[data-testid="event-active-mixed-pack"]');
+    if (mixedHost) {
+      bindMixedPackStageEvents(mixedHost, payload.activeMixedPack, state.members, {
+        onPickSlot: (idx, rep) => callbacks.onPickMixedPackSlot?.(idx, rep),
+        onAbandonPack: () => callbacks.onAbandonMixedPack?.(),
+      }, { testPrefix: 'event-mixed-pack' });
+    }
+  }
   if (hasPack && payload.activePack) {
     const packHost = mount.querySelector<HTMLElement>('[data-testid="event-active-pack"]');
     if (packHost) {
@@ -247,6 +267,10 @@ export function mountEventRoom(
   if (!payload) return;
 
   const notifyPackOpened = () => {
+    if (payload.activeMixedPack && !payload.activeMixedPack.resolved) {
+      playPackTearSfx(payload.activeMixedPack.tier === 'master' ? 'super' : 'high');
+      markMixedPackPendingReveal(payload.activeMixedPack, 'event-mixed-pack');
+    }
     if (payload.activePack && !payload.activePack.confirmed) {
       playPackTearSfx(payload.activePack.tier === 'master' ? 'super' : 'high');
       markPackPendingReveal('card', payload.activePack, 'event-pack');
@@ -299,6 +323,14 @@ export function mountEventRoom(
     onAbandonCharPack: () => {
       const res = abandonEventCharPack(run);
       onRoomChange(res.ok ? `已回收 +${res.goldGained} 金` : (res.reason ?? '回收失败'));
+    },
+    onPickMixedPackSlot: (idx, rep) => {
+      const res = pickEventMixedPackSlot(run, idx, rep);
+      onRoomChange(res.ok ? (res.summary ?? '已收下') : (res.reason ?? '选择失败'));
+    },
+    onAbandonMixedPack: () => {
+      const res = abandonEventMixedPack(run);
+      onRoomChange(res.ok ? (res.goldGained > 0 ? `放弃混搭包（+${res.goldGained} 金）` : '已放弃混搭包') : (res.reason ?? '操作失败'));
     },
     onLeave: () => {
       const res = leaveEventRoom(run);

@@ -1,104 +1,53 @@
 /**
- * V5.0 排练室视图（D-027 二选一：免费拆 1 包普通角色包 vs 付费定向升星 R 45 / SR 70 / SSR 105 / UR 150 金）
+ * V5.1 排练室视图（D-033：0 金币纯免费互斥 3 选 1）
+ * A【一对一特训】R+ 成员免费 +1 点 / B【曲目精简】免费删 1 牌 / C【工艺精雕】指定牌随机 3 选 1 工艺附魔
  */
+import { CARD_BY_ID, getMemberBaseScore, MEMBER_BY_ID } from '../content/catalog';
+import type { CardCraftKind } from '../content/types';
+import { CARD_CRAFT_META } from '../game/crafts';
+import { getMemberMaxStars, getRequiredPointsForNextStar } from '../game/member-roster';
 import {
-  CARD_BY_ID,
-  getMemberBaseScore,
-  getMemberBoundCardId,
-  getMemberPassive,
-  MEMBER_BY_ID,
-} from '../content/catalog';
-import type { MemberStar } from '../content/types';
-import { getMemberStarUpCost, getRequiredPointsForNextStar } from '../game/char-pack';
-import { getMemberCraftBaseBonus, MEMBER_CRAFT_META } from '../game/crafts';
-import {
-  abandonRehearsalCharPack,
-  buyRehearsalStarPoint,
-  chooseRehearsalFreeCharPack,
+  chooseRehearsalFreeCraftCard,
+  chooseRehearsalFreeRemoveCard,
+  chooseRehearsalFreeStarPoint,
   ensureRehearsalRoom,
   leaveRehearsalRoom,
-  pickRehearsalCharPackMember,
+  MIN_DECK_SIZE_FOR_REMOVE,
 } from '../game/rehearsal';
 import type { RunController } from '../game/run-state';
 import type { RehearsalPayload, RunMemberState, RunState } from '../game/run-types';
-import { getMemberThemeColor, renderMemberPortraitHtml, renderMemberStarsText } from './battle-art';
-import { escapeHtml } from './card-meta';
-import { playPackTearSfx } from './pack-audio';
-import { bindCharPackStageEvents, markPackPendingReveal, renderCharPackStageHtml } from './pack-stage-modal';
+import { renderMemberStarsText } from './battle-art';
+import { escapeHtml, openRemoveCardModal } from './card-meta';
 
 export interface RehearsalViewCallbacks {
-  onChooseFreeCharPack: () => void;
-  onPickCharPackMember: (memberDefId: string, replaceSlotIndex?: number) => void;
-  onAbandonCharPack: () => void;
-  onBuyStarPoint: (memberDefId: string) => void;
+  onFreeStarPoint: (memberDefId: string) => void;
+  onFreeRemoveCard: (deckIndex: number) => void;
+  onFreeCraftCard: (deckIndex: number, craft: CardCraftKind) => void;
   onLeave: () => void;
 }
 
-function renderStarPips(star: MemberStar, starPoints: number, isN: boolean): string {
-  if (isN) return '<span class="cp-pity-pill">不可升星</span>';
-  if (star >= 3) return '<span class="cp-dup-badge is-gold">MAX 3★ ✨</span>';
-  const need = getRequiredPointsForNextStar(star);
-  const pips = Array.from({ length: need }, (_, i) => `<i class="star-pip ${i < starPoints ? 'is-filled' : ''}"></i>`).join('');
-  return `<span class="star-pips" title="升星进度 ${starPoints}/${need}">${pips}<small style="margin-left:3px;font-size:10.5px;color:#475569">${starPoints}/${need}</small></span>`;
-}
-
-function renderMemberStarCard(member: RunMemberState, gold: number, lockedByFreePack: boolean): string {
+function renderMemberTrainRow(member: RunMemberState, done: boolean): string {
   const def = MEMBER_BY_ID.get(member.defId);
   if (!def) return '';
   const isN = def.rarity === 'N';
-  const cost = getMemberStarUpCost(def.rarity);
-  const isMax = member.star >= 3;
-  const canBuy = !isN && !isMax && cost !== null && gold >= cost && !lockedByFreePack;
-  const curBase = getMemberBaseScore(def, member.star) + (member.permBaseScoreBonus ?? 0) + getMemberCraftBaseBonus(member.craft);
-  const craftTag = member.craft ? ` · ${MEMBER_CRAFT_META[member.craft].badge}` : '';
-  const curPassive = getMemberPassive(def, member.star);
-  const nextStar = (member.star < 3 ? member.star + 1 : 3) as MemberStar;
-  const nextPassive = !isN && !isMax ? getMemberPassive(def, nextStar) : null;
-  const nextSig = !isN && !isMax ? CARD_BY_ID.get(getMemberBoundCardId(def, nextStar)) : null;
-
-  let btnText = 'N 卡不可升星';
-  if (!isN) {
-    if (isMax) btnText = '✓ 已达满星 3★';
-    else if (lockedByFreePack) btnText = '已选免费拆包';
-    else if (cost !== null && gold >= cost) btnText = `💰 ${cost} 金 · 升星进度 +1`;
-    else btnText = `💰 ${cost ?? '-'} 金（金币不足）`;
-  }
+  const maxStars = getMemberMaxStars(def.rarity);
+  const isMax = member.star >= maxStars;
+  const need = getRequiredPointsForNextStar(member.star);
+  const canPick = !done && !isN && !isMax;
+  const curBase = getMemberBaseScore(def, member.star) + (member.permBaseScoreBonus ?? 0);
 
   return `
-    <article class="rehearsal-member-card lv-${member.star}" data-testid="rehearsal-member-${escapeHtml(def.id)}">
-      <div class="rehearsal-member-head">
-        <div>
-          <span class="rehearsal-slot-tag">${member.slotIndex === 2 ? '3号 C位' : `${member.slotIndex + 1} 号位`}</span>
-          <strong>${escapeHtml(def.name)}</strong>
-        </div>
-        <span class="cp-rarity-tag rarity-${def.rarity}" style="position:static">${def.rarity} ${renderMemberStarsText(member.star, def.rarity)}</span>
+    <div class="reh-member-row ${isN || isMax ? 'is-muted' : ''}" data-testid="rehearsal-member-${escapeHtml(def.id)}">
+      <div class="reh-member-info">
+        <span class="cp-rarity-tag rarity-${def.rarity}" style="position:static">${def.rarity}</span>
+        <strong>${escapeHtml(def.name)}</strong>
+        <small>${renderMemberStarsText(member.star, def.rarity)} · 基础${curBase} · ${isN ? 'N锁1★' : isMax ? '满星' : `${member.starPoints}/${need}`}</small>
       </div>
-      <div class="rehearsal-member-thumb" style="--m-color:${getMemberThemeColor(def.id)}">
-        ${renderMemberPortraitHtml(def.id, def.name)}
-      </div>
-      <div class="rehearsal-member-stats">
-        基础分 <strong>${curBase}</strong>${escapeHtml(craftTag)} ${renderStarPips(member.star, member.starPoints, isN)}
-      </div>
-      <ul class="rehearsal-tier-list">
-        <li class="rehearsal-tier-item is-unlocked">
-          <div class="rehearsal-tier-title"><span>当前 · ${escapeHtml(curPassive.title)}</span></div>
-          <p>${escapeHtml(curPassive.desc)}</p>
-        </li>
-        ${
-          nextPassive
-            ? `
-          <li class="rehearsal-tier-item is-next">
-            <div class="rehearsal-tier-title"><span>▶ ${nextStar}★ 进化 · ${escapeHtml(nextPassive.title)}${nextStar === 3 ? ' ✨' : ''}</span><em>基础 ${getMemberBaseScore(def, nextStar)}</em></div>
-            <p>${escapeHtml(nextPassive.desc)}</p>
-            ${nextSig ? `<p style="margin-top:3px;font-weight:800">招牌卡 → 《${escapeHtml(nextSig.name)}》${nextStar === 3 ? '（自动炫彩工艺）' : ''}</p>` : ''}
-          </li>
-        `
-            : ''
-        }
-      </ul>
-      <button type="button" class="shell-btn ${canBuy ? 'shell-btn-primary' : 'shell-btn-ghost'} rehearsal-upgrade-btn"
-        data-star-up-member="${escapeHtml(def.id)}" data-testid="btn-star-up-${escapeHtml(def.id)}" ${canBuy ? '' : 'disabled'}>${btnText}</button>
-    </article>
+      <button type="button" class="shell-btn ${canPick ? 'shell-btn-primary' : 'shell-btn-ghost'} reh-mini-btn"
+        data-star-up-member="${escapeHtml(def.id)}" data-testid="btn-star-up-${escapeHtml(def.id)}" ${canPick ? '' : 'disabled'}>
+        ${isN ? '不可升星' : isMax ? '已满 3★' : '免费 +1 点'}
+      </button>
+    </div>
   `;
 }
 
@@ -109,95 +58,114 @@ export function renderRehearsalView(
   callbacks: RehearsalViewCallbacks,
 ): void {
   const orderedMembers = [...state.members].sort((a, b) => a.slotIndex - b.slotIndex);
-  const choseFreePack = room.primaryAction === 'free_char_pack';
-  const chosePaidStar = room.primaryAction === 'paid_star_up';
-  const hasUnresolvedPack = Boolean(room.activeCharPack && !room.activeCharPack.resolved);
+  const done = room.primaryAction !== null;
+  const choseStar = room.primaryAction === 'free_star_up';
+  const choseRemove = room.primaryAction === 'free_remove_card';
+  const choseCraft = room.primaryAction === 'free_craft_card';
+  const canRemove = !done && state.deck.length > MIN_DECK_SIZE_FOR_REMOVE;
+  const craftChoices = room.craftOptions ?? ['foil', 'holo', 'full_art'];
 
   mount.innerHTML = `
-    <section class="rehearsal-view" data-testid="rehearsal-view">
+    <section class="rehearsal-view reh-v51" data-testid="rehearsal-view">
       <header class="rehearsal-header">
         <div>
-          <div class="rehearsal-eyebrow">REHEARSAL STUDIO · V5.0 成员排练室</div>
-          <h2 class="rehearsal-title">🎵 排练室（二选一）</h2>
-          <p class="rehearsal-subtitle">免费拆 1 包「普通角色包」扩充/换人，或消耗金币为心仪的非 N 核心定向升星（二者互斥）。</p>
+          <h2 class="rehearsal-title">🎵 排练室 · 免费 3 选 1</h2>
+          <p class="rehearsal-subtitle">0 金币专属休整：从「一对一特训」「曲目精简」「工艺精雕」中任选 1 项执行。</p>
         </div>
-        <div class="rehearsal-points-pill" data-testid="rehearsal-gold-pill">
-          <span>当前持有金币</span>
-          <strong>💰 ${state.gold}</strong>
-        </div>
+        <button type="button" class="shell-btn ${done ? 'shell-btn-primary' : 'shell-btn-ghost'}"
+          id="btn-rehearsal-leave" data-testid="btn-rehearsal-leave">
+          ${done ? '完成排练 → 地图' : '跳过离开 →'}
+        </button>
       </header>
 
-      <section class="rehearsal-primary-grid" data-testid="rehearsal-primary-grid">
-        <article class="rehearsal-action-card ${choseFreePack ? 'is-chosen' : chosePaidStar ? 'is-dimmed' : ''}">
-          <div class="rehearsal-action-icon">🎟️</div>
-          <div class="rehearsal-action-body">
-            <h3>方案 ①：免费拆 1 包普通角色包</h3>
-            <p>零费用试音招募 3 选 1（保底 ≥1 位 R+，共享 SR+/SSR+ 双保底），同名自动 +1 升星点或全部放弃换金。</p>
+      <div class="reh-three-grid" data-testid="rehearsal-primary-grid">
+        <article class="rehearsal-action-card ${choseStar ? 'is-chosen' : done ? 'is-dimmed' : ''}" data-testid="rehearsal-opt-star">
+          <div class="reh-opt-head">
+            <span class="rehearsal-action-icon">⭐</span>
+            <div>
+              <h3>选项 A · 一对一特训</h3>
+              <p>免费为 1 名非 N 成员 +1 排练点（1★→2★ 需 2 点，2★→3★ 需 3 点）</p>
+            </div>
           </div>
-          <button type="button" class="shell-btn ${!choseFreePack && !chosePaidStar ? 'shell-btn-primary' : 'shell-btn-ghost'}"
-            id="btn-rehearsal-free-pack" data-testid="btn-rehearsal-free-pack" ${choseFreePack || chosePaidStar ? 'disabled' : ''}>
-            ${choseFreePack ? '✓ 已开启免费角色包' : chosePaidStar ? '已选付费定向升星' : '选择：免费拆普通角色包'}
-          </button>
+          <div class="reh-member-list">
+            ${orderedMembers.map((m) => renderMemberTrainRow(m, done)).join('')}
+          </div>
         </article>
 
-        <article class="rehearsal-action-card ${chosePaidStar ? 'is-chosen' : choseFreePack ? 'is-dimmed' : ''}">
-          <div class="rehearsal-action-icon">⭐</div>
-          <div class="rehearsal-action-body">
-            <h3>方案 ②：付费定向升星（R 45 / SR 70 / SSR 105 / UR 150 金）</h3>
-            <p>直接点击下方非 N 乐手的升星按钮推进星级进度（1★→2★ 需 1 点，2★→3★ 需 2 点；3★ 自动附带炫彩招牌卡）。</p>
+        <article class="rehearsal-action-card ${choseRemove ? 'is-chosen' : done ? 'is-dimmed' : ''}" data-testid="rehearsal-opt-remove">
+          <div class="reh-opt-head">
+            <span class="rehearsal-action-icon">✂️</span>
+            <div>
+              <h3>选项 B · 曲目精简</h3>
+              <p>免费从牌库中永久移除 1 张卡牌，压缩循环直达核心 Combo。</p>
+            </div>
           </div>
-          <div class="cp-pity-pill">${chosePaidStar ? `✓ 本房间已完成 ${room.starUpCount ?? 1} 次特训升星` : choseFreePack ? '已选免费角色包' : '在下方任选非 N 成员特训'}</div>
+          <div class="reh-opt-center">
+            <div class="reh-deck-badge">当前主牌组 <strong>${state.deck.length}</strong> 张</div>
+            <button type="button" class="shell-btn ${canRemove ? 'shell-btn-primary' : 'shell-btn-ghost'}"
+              id="btn-rehearsal-remove" data-testid="btn-rehearsal-remove" ${canRemove ? '' : 'disabled'}>
+              ${choseRemove ? `✓ 已移除【${escapeHtml(CARD_BY_ID.get(room.removedCardId ?? '')?.name ?? '卡牌')}】` : '免费选牌移除'}
+            </button>
+          </div>
         </article>
-      </section>
 
-      ${
-        room.activeCharPack && !room.activeCharPack.resolved
-          ? `<div data-testid="rehearsal-char-pack">${renderCharPackStageHtml(room.activeCharPack, state.members, { testPrefix: 'rehearsal-char-pack', pity: state.charPity })}</div>`
-          : ''
-      }
-
-      <section class="rehearsal-members-section">
-        <div class="rehearsal-section-head">
-          <h3>🎸 当前 5 人阵容 · 付费定向升星面板</h3>
-          <span>1★→2★ 需 1 点 · 2★→3★ 需 2 点 · N 卡不可升星</span>
-        </div>
-        <div class="rehearsal-members-grid">
-          ${orderedMembers.map((m) => renderMemberStarCard(m, state.gold, choseFreePack)).join('')}
-        </div>
-      </section>
-
-      <footer class="rehearsal-footer">
-        <span class="reward-footer-tip">
-          ${hasUnresolvedPack ? '请先完成上方角色招募包的选择或全弃回收。' : '所有操作已实时存档；随时可离开返回路线图。'}
-        </span>
-        <button type="button" class="shell-btn ${room.primaryAction ? 'shell-btn-primary' : 'shell-btn-ghost'}"
-          id="btn-rehearsal-leave" data-testid="btn-rehearsal-leave" ${hasUnresolvedPack ? 'disabled' : ''}>
-          离开排练室 → 返回巡演路线图
-        </button>
-      </footer>
+        <article class="rehearsal-action-card ${choseCraft ? 'is-chosen' : done ? 'is-dimmed' : ''}" data-testid="rehearsal-opt-craft">
+          <div class="reh-opt-head">
+            <span class="rehearsal-action-icon">💎</span>
+            <div>
+              <h3>选项 C · 工艺精雕（随机 3 选 1）</h3>
+              <p>从下方 3 种高阶演出工艺中任选 1 项，免费附魔到指定卡牌上。</p>
+            </div>
+          </div>
+          <div class="reh-craft-list">
+            ${craftChoices
+              .map((craft) => {
+                const meta = CARD_CRAFT_META[craft];
+                const picked = choseCraft && room.craftedKind === craft;
+                return `
+                  <button type="button" class="reh-craft-btn ${picked ? 'is-picked' : ''}"
+                    data-rehearsal-craft="${craft}" data-testid="btn-rehearsal-craft-${craft}" ${done ? 'disabled' : ''}>
+                    <strong>${escapeHtml(meta.badge)}</strong>
+                    <span>${escapeHtml(meta.desc)}</span>
+                  </button>
+                `;
+              })
+              .join('')}
+          </div>
+        </article>
+      </div>
     </section>
   `;
 
-  mount.querySelector('#btn-rehearsal-free-pack')?.addEventListener('click', () => callbacks.onChooseFreeCharPack());
-  const packHost = mount.querySelector<HTMLElement>('[data-testid="rehearsal-char-pack"]');
-  if (packHost && room.activeCharPack && !room.activeCharPack.resolved) {
-    bindCharPackStageEvents(
-      packHost,
-      room.activeCharPack,
-      state.members,
-      {
-        onPickMember: callbacks.onPickCharPackMember,
-        onAbandonPack: callbacks.onAbandonCharPack,
-      },
-      { testPrefix: 'rehearsal-char-pack', pity: state.charPity },
-    );
-  }
   mount.querySelectorAll<HTMLButtonElement>('[data-star-up-member]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const id = btn.dataset.starUpMember;
-      if (id) callbacks.onBuyStarPoint(id);
+      if (btn.dataset.starUpMember) callbacks.onFreeStarPoint(btn.dataset.starUpMember);
     });
   });
+
+  mount.querySelector('#btn-rehearsal-remove')?.addEventListener('click', () => {
+    openRemoveCardModal(mount, state.deck, {
+      title: '✂️ 排练室 · 免费曲目精简',
+      subtitle: '选择 1 张卡牌永久移出主牌组（0 金币）',
+      actionLabel: '免费移除',
+      onPickIndex: (idx) => callbacks.onFreeRemoveCard(idx),
+    });
+  });
+
+  mount.querySelectorAll<HTMLButtonElement>('[data-rehearsal-craft]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const craft = btn.dataset.rehearsalCraft as CardCraftKind | undefined;
+      if (!craft) return;
+      const meta = CARD_CRAFT_META[craft];
+      openRemoveCardModal(mount, state.deck, {
+        title: `💎 工艺精雕 · ${meta.badge}`,
+        subtitle: `${meta.desc}（0 金币，选择目标卡牌）`,
+        actionLabel: `附魔 ${meta.name}`,
+        onPickIndex: (idx) => callbacks.onFreeCraftCard(idx, craft),
+      });
+    });
+  });
+
   mount.querySelector('#btn-rehearsal-leave')?.addEventListener('click', () => callbacks.onLeave());
 }
 
@@ -210,34 +178,24 @@ export function mountRehearsalRoom(
   if (!room) return;
 
   renderRehearsalView(mount, run.state, room, {
-    onChooseFreeCharPack: () => {
-      const res = chooseRehearsalFreeCharPack(run);
-      if (res.ok && room.activeCharPack) {
-        playPackTearSfx('normal');
-        markPackPendingReveal('char', room.activeCharPack, 'rehearsal-char-pack');
-      }
-      onChange(res.ok ? '免费普通角色包已开启！' : (res.reason ?? '开启失败'));
-    },
-    onPickCharPackMember: (memberDefId, replaceSlotIndex) => {
-      const res = pickRehearsalCharPackMember(run, memberDefId, replaceSlotIndex);
-      onChange(res.ok ? (res.summary ?? '招募完成') : (res.reason ?? '招募失败'));
-    },
-    onAbandonCharPack: () => {
-      const res = abandonRehearsalCharPack(run);
-      onChange(res.ok ? `已放弃全部候选并回收 +${res.goldGained} 金币` : (res.reason ?? '回收失败'));
-    },
-    onBuyStarPoint: (memberDefId) => {
-      const res = buyRehearsalStarPoint(run, memberDefId);
+    onFreeStarPoint: (memberDefId) => {
+      const res = chooseRehearsalFreeStarPoint(run, memberDefId);
       const name = MEMBER_BY_ID.get(memberDefId)?.name ?? memberDefId;
-      if (!res.ok) {
-        onChange(res.reason ?? '升星失败');
-        return;
-      }
       onChange(
-        res.promoted
-          ? `✨ ${name} 突破至 ${res.newStar}★（花费 ${res.costSpent} 金）！`
-          : `${name} 升星进度 +1（花费 ${res.costSpent} 金）`,
+        res.ok
+          ? res.promoted ? `✨ ${name} 免费特训突破至 ${res.newStar}★！` : `${name} 免费特训 +1 排练点`
+          : (res.reason ?? '特训失败'),
       );
+    },
+    onFreeRemoveCard: (deckIndex) => {
+      const res = chooseRehearsalFreeRemoveCard(run, deckIndex);
+      const name = res.removedCardId ? (CARD_BY_ID.get(res.removedCardId)?.name ?? res.removedCardId) : '卡牌';
+      onChange(res.ok ? `免费精简移除【${name}】` : (res.reason ?? '移除失败'));
+    },
+    onFreeCraftCard: (deckIndex, craft) => {
+      const res = chooseRehearsalFreeCraftCard(run, deckIndex, craft);
+      const name = res.cardId ? (CARD_BY_ID.get(res.cardId)?.name ?? res.cardId) : '卡牌';
+      onChange(res.ok ? `💎 【${name}】获得「${CARD_CRAFT_META[craft].name}」工艺！` : (res.reason ?? '附魔失败'));
     },
     onLeave: () => {
       leaveRehearsalRoom(run);

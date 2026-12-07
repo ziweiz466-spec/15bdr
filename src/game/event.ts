@@ -7,6 +7,7 @@ import type { EventChoiceDef, EventDef } from '../content/types';
 import type { SeededRngStream } from '../core/rng';
 import {
   abandonEventCharPack,
+  abandonEventMixedPack,
   applyEventEffectList,
   confirmEventPack,
   decideEventPackCard,
@@ -14,6 +15,7 @@ import {
   isEventPayloadResolved,
   MIN_DECK_SIZE_FOR_EVENT_REMOVE,
   pickEventCharPackMember,
+  pickEventMixedPackSlot,
   recycleAllEventPackCards,
 } from './event-effects';
 import {
@@ -37,6 +39,7 @@ import type { EventPayload, EventPityState, RunMapState, RunNodeKind, RunPhase, 
 
 export {
   abandonEventCharPack,
+  abandonEventMixedPack,
   applyCraftAtEvent,
   cashOutFlipMinigame,
   clearItabagObstacle,
@@ -46,6 +49,7 @@ export {
   flipMinigameTile,
   MIN_DECK_SIZE_FOR_EVENT_REMOVE,
   pickEventCharPackMember,
+  pickEventMixedPackSlot,
   placeItabagItem,
   recycleAllEventPackCards,
   resolveRhythmMinigame,
