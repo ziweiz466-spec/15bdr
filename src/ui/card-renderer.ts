@@ -9,7 +9,7 @@ import { type DynamicTextToken, getCardDisplayInfo } from '../game/card-preview'
 import { getCardCraftMeta } from '../game/crafts';
 import type { RunCardInstance } from '../game/run-types';
 import { renderCardArtSvg } from './battle-art';
-import { buildCardTooltipData } from './glossary';
+import { buildCardTooltipData, highlightCardKeywordsHtml } from './glossary';
 import { escapeHtml, TooltipController } from './tooltip';
 
 export type UnifiedCardInput = CardInstance | RunCardInstance | CardDef | string;
@@ -122,7 +122,7 @@ export function renderDynamicTokensHtml(tokens: readonly DynamicTextToken[]): st
       const safe = escapeHtml(t.text);
       if (t.tone === 'buff') return `<span class="dyn-num is-buff">${safe}</span>`;
       if (t.tone === 'nerf') return `<span class="dyn-num is-nerf">${safe}</span>`;
-      return safe;
+      return highlightCardKeywordsHtml(safe);
     })
     .join('');
 }
@@ -187,7 +187,9 @@ export function renderUnifiedCardHtml(
   const variant = opts.variant ?? 'display';
   const tag = opts.tagName ?? 'article';
   const info = opts.battleState ? getCardDisplayInfo(opts.battleState, card) : null;
-  const textHtml = info ? renderDynamicTokensHtml(info.dynamicTokens) : escapeHtml(card.text);
+  const textHtml = info
+    ? renderDynamicTokensHtml(info.dynamicTokens)
+    : highlightCardKeywordsHtml(escapeHtml(card.text));
 
   const craftMeta = getCardCraftMeta(card.craft);
   const classes = [

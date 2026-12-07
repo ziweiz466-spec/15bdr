@@ -1,22 +1,18 @@
 /**
  * V4.5 卡面动态数值、条件亮边、前置代价与满格顶出预览（纯逻辑，严禁依赖 DOM）
+ * 动态文案 Token 与条件亮边拆至 card-preview-text.ts，演奏预估拆至 perform-preview.ts。
  */
 import type { CardColor } from '../content/types';
 import {
   cardMatchesColor,
   getCardBackstageBlockedReason,
-  getStatusStacks,
   isDestroyedOnBackstageLeave,
   previewBackstageEviction,
 } from './backstage';
-import { getAffixFirstRedBonus } from './battle-affixes';
 import type { BattleState, CardInstance } from './battle-types';
-import { MOMENTUM_BONUS_PER_STACK, MOMENTUM_STATUS_ID } from './card-effects';
-import { countCardsInExhaustById } from './card-effects-extra';
+import { buildDynamicCardTokens, evaluateConditionHighlight } from './card-preview-text';
 import { canTargetMemberSlot, getBackstageCostDelta, getEnemyMaxPlaysPerTurn } from './enemy-traits';
-import { PARFAIT_CARD_ID, PEBBLE_CARD_ID } from './member-passives';
-import { isMemberInCenter } from './perform-members';
-import { hasBackstageOverflowRelic, resolveRelicMemberMultiplyFactor } from './relics';
+import { hasBackstageOverflowRelic } from './relics';
 import { NERVOUS_STATUS_ID } from './scoring';
 
 export { getProjectedPerformSummary, type ProjectedPerformSummary } from './perform-preview';
@@ -70,7 +66,7 @@ export function previewCardBackstageEviction(state: BattleState, card: CardInsta
     if ((cost.type === 'liberate_backstage' || cost.type === 'consume_backstage') && !skipYellow) {
       paidCount += cost.count + costDelta;
     } else if (cost.type === 'liberate_backstage_color' && !skipYellow) {
-      paidCount += cost.count;
+      paidCount += cost.count + costDelta;
     } else if (cost.type === 'retrieve_backstage_top') {
       paidCount += cost.count;
     }
@@ -164,10 +160,24 @@ export function getCardDisplayInfo(state: BattleState, card: CardInstance): Card
       }
     } else if (cost.type === 'liberate_backstage_color') {
       const colorName = COLOR_ZH[cost.color] ?? cost.color;
-      costBadges.push(`解放${cost.count}${colorName}`);
+      const need = getEffectiveBackstageCost(state, card, cost.count);
+      if (need === 0) {
+        costBadges.push('免后台代价');
+        costBadgeTone = 'buff';
+        modifierNotes.push({ label: '代价减免', detail: `原需解放 ${cost.count} 张${colorName}牌，当前效果已免除后台代价` });
+      } else {
+        costBadges.push(`解放${need}${colorName}`);
+        if (costDelta > 0) {
+          costBadgeTone = 'nerf';
+          modifierNotes.push({
+            label: '代价增加',
+            detail: `原需解放 ${cost.count} 张${colorName}牌，${state.enemy.name}使后台代价 +${costDelta} → ${need} 张`,
+          });
+        }
+      }
       if (!unplayableReason && !skipYellow) {
         const matchCount = state.backstage.filter((c) => c.color === cost.color).length;
-        if (matchCount < cost.count) unplayableReason = `需要后台至少 ${cost.count} 张${colorName}牌`;
+        if (matchCount < need) unplayableReason = `需要后台至少 ${need} 张${colorName}牌`;
       }
     } else if (cost.type === 'retrieve_backstage_top') {
       costBadges.push(`取回${cost.count}`);
@@ -195,86 +205,7 @@ export function getCardDisplayInfo(state: BattleState, card: CardInstance): Card
     if (!hasLegal) unplayableReason = '场上无合法角色目标';
   }
 
-  let dynamicTokens: DynamicTextToken[] = [{ text: card.text }];
-  const isRed = cardMatchesColor(card.color, 'red');
-  const momentumStacks = isRed ? getStatusStacks(state.backstage, MOMENTUM_STATUS_ID) : 0;
-  const momentum = momentumStacks * MOMENTUM_BONUS_PER_STACK;
-  const affixRedBonus = isRed ? getAffixFirstRedBonus(state.specialAffix, state.turnCounters.redPlayedThisTurn) : 0;
-  const totalRedBonus = momentum + affixRedBonus;
-  if (totalRedBonus > 0 && isRed) {
-    const m = /\+(\d+)/.exec(card.text);
-    if (m) {
-      const baseVal = Number(m[1]);
-      const totalVal = baseVal + totalRedBonus;
-      if (momentum > 0) modifierNotes.push({ label: '气势加成', detail: `气势(${momentumStacks}层) +${momentum}` });
-      if (affixRedBonus > 0) modifierNotes.push({ label: '秘密擂台', detail: `本回合首张红牌能力值额外 +${affixRedBonus}` });
-      dynamicTokens = [];
-      const before = card.text.slice(0, m.index);
-      const after = card.text.slice(m.index + m[0].length);
-      if (before) dynamicTokens.push({ text: before });
-      dynamicTokens.push({ text: `+${totalVal}`, tone: 'buff' });
-      if (after) dynamicTokens.push({ text: after });
-    }
-  }
-
-  // 超频功放动态预览：本回合首次角色乘算倍率额外 +0.4
-  const multEff = card.playEffects?.find((e) => e.type === 'multiply_member_score');
-  if (multEff?.type === 'multiply_member_score') {
-    const previewMult = resolveRelicMemberMultiplyFactor(state, multEff.factor, true);
-    if (previewMult.overriddenBy && previewMult.factor !== multEff.factor) {
-      modifierNotes.push({
-        label: previewMult.overriddenBy.name,
-        detail: `本回合首次角色乘算（×${multEff.factor}）强化为 ×${previewMult.factor}`,
-      });
-      const fromText = `×${multEff.factor}`;
-      const toText = `×${previewMult.factor}`;
-      const nextTokens: DynamicTextToken[] = [];
-      for (const tok of dynamicTokens) {
-        if (tok.tone || !tok.text.includes(fromText)) {
-          nextTokens.push(tok);
-          continue;
-        }
-        const [head, ...rest] = tok.text.split(fromText);
-        if (head) nextTokens.push({ text: head });
-        nextTokens.push({ text: toText, tone: 'buff' });
-        const tail = rest.join(fromText);
-        if (tail) nextTokens.push({ text: tail });
-      }
-      dynamicTokens = nextTokens;
-    }
-  }
-
-  if (costDelta > 0 && !skipYellow) {
-    const nextTokens: DynamicTextToken[] = [];
-    for (const tok of dynamicTokens) {
-      if (tok.tone) {
-        nextTokens.push(tok);
-        continue;
-      }
-      const re = /(解放|消耗)后台(?:顶)? (\d+) 张牌/g;
-      let lastIdx = 0;
-      let match: RegExpExecArray | null;
-      while ((match = re.exec(tok.text)) !== null) {
-        if (match.index > lastIdx) nextTokens.push({ text: tok.text.slice(lastIdx, match.index) });
-        const totalNeed = Number(match[2]) + costDelta;
-        const prefix = match[0].includes('后台顶') ? `${match[1]}后台顶 ` : `${match[1]}后台 `;
-        nextTokens.push({ text: prefix });
-        nextTokens.push({ text: `${totalNeed}`, tone: 'nerf' });
-        nextTokens.push({ text: ' 张牌' });
-        lastIdx = match.index + match[0].length;
-      }
-      if (lastIdx < tok.text.length) nextTokens.push({ text: tok.text.slice(lastIdx) });
-    }
-    dynamicTokens = nextTokens;
-  } else if (skipYellow && card.costs?.some((c) => c.type === 'liberate_backstage' || c.type === 'consume_backstage')) {
-    dynamicTokens = [
-      { text: '免后台代价，', tone: 'buff' },
-      ...dynamicTokens.map((tok) =>
-        tok.tone ? tok : { text: tok.text.replace(/(解放|消耗)后台(?:顶)? (\d+) 张牌，?/g, '') },
-      ),
-    ];
-  }
-
+  const dynamicTokens = buildDynamicCardTokens(state, card, skipYellow, costDelta, modifierNotes);
   const dynamicText = dynamicTokens.map((t) => t.text).join('');
   const { conditionActive, conditionBadge } = evaluateConditionHighlight(state, card, skipYellow);
 
@@ -292,44 +223,6 @@ export function getCardDisplayInfo(state: BattleState, card: CardInstance): Card
     costBadgeTone,
     modifierNotes,
   };
-}
-
-function evaluateConditionHighlight(
-  state: BattleState,
-  card: CardInstance,
-  skipYellow: boolean,
-): { conditionActive: boolean; conditionBadge?: string } {
-  if (card.defId === 'yellow_deep_breath' && state.backstage.some((c) => c.color === 'purple')) {
-    return { conditionActive: true, conditionBadge: '紫牌可解放 +1.2倍率' };
-  }
-  if (card.defId === 'sig_anon_1') {
-    const anon = state.members.find((m) => m.defId === 'member_anon' && !m.absent);
-    if (anon && isMemberInCenter(state, anon)) return { conditionActive: true, conditionBadge: '爱音C位 +0.6倍率' };
-  }
-  if (card.defId === 'sig_taki_3' && state.turnCounters.cardsPlayed + 2 >= 6) {
-    return { conditionActive: true, conditionBadge: '打牌≥6 左侧×1.8' };
-  }
-  if (card.defId === 'red_eject_energy' && state.turnCounters.backstageLeftCount > 0) {
-    const total = (state.turnCounters.backstageLeftCount + 1) * 6;
-    return { conditionActive: true, conditionBadge: `预计 +${total}` };
-  }
-  if (card.playEffects?.some((e) => e.type === 'consume_all_backstage_by_id' && e.cardDefId === PEBBLE_CARD_ID)) {
-    const pebbles = state.backstage.filter((c) => c.defId === PEBBLE_CARD_ID).length;
-    if (pebbles > 0) return { conditionActive: true, conditionBadge: `可消耗 ${pebbles} 颗小石头` };
-  }
-  if (card.defId === 'sig_rana_3') {
-    const exhausted = countCardsInExhaustById(state, PARFAIT_CARD_ID);
-    if (exhausted > 0) return { conditionActive: true, conditionBadge: `已消耗 ${exhausted} 杯芭菲` };
-  }
-  const multPlayEff = card.playEffects?.find((e) => e.type === 'multiply_member_score');
-  if (multPlayEff?.type === 'multiply_member_score') {
-    const preview = resolveRelicMemberMultiplyFactor(state, multPlayEff.factor, true);
-    if (preview.overriddenBy) return { conditionActive: true, conditionBadge: `${preview.overriddenBy.name} ×${preview.factor}` };
-  }
-  if (skipYellow && card.costs?.some((c) => c.type === 'liberate_backstage' || c.type === 'consume_backstage')) {
-    return { conditionActive: true, conditionBadge: '免后台代价' };
-  }
-  return { conditionActive: false };
 }
 
 /** 预览后台区卡牌在本次演奏中是否预期可触发效果（供后台流光提示使用） */

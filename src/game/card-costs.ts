@@ -72,9 +72,10 @@ export function validateCardPlayable(
       }
     } else if (cost.type === 'liberate_backstage_color') {
       if (!skipBackstageCost) {
+        const need = cost.count + costDelta;
         const matchCount = state.backstage.filter((c) => c.color === cost.color).length;
-        if (matchCount < cost.count) {
-          return { ok: false, reason: `需要后台至少 ${cost.count} 张${COLOR_ZH[cost.color] ?? cost.color}牌` };
+        if (matchCount < need) {
+          return { ok: false, reason: `需要后台至少 ${need} 张${COLOR_ZH[cost.color] ?? cost.color}牌` };
         }
       }
     } else if (cost.type === 'retrieve_backstage_top') {
@@ -193,7 +194,8 @@ export function payCardCosts(
         usedSkip = true;
         continue;
       }
-      for (let i = 0; i < cost.count; i += 1) {
+      const total = cost.count + costDelta;
+      for (let i = 0; i < total; i += 1) {
         const popped = popBackstageByColor(state.backstage, cost.color, state.discardPile);
         if (popped) {
           state.turnCounters.liberatedCount += 1;

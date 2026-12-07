@@ -115,9 +115,15 @@ export function tryResolveSpecialBattleChoice(
   if (choiceId === meta.acceptChoiceId) {
     const enemyId =
       (run.state.map
-        ? resolveNodeEnemyId(meta.nodeKind, run.state.map, run.state.floor || 4, run.rng.stream('event'))
+        ? resolveNodeEnemyId(
+            meta.nodeKind,
+            run.state.map,
+            run.state.floor || 4,
+            run.rng.stream('event'),
+            run.state.seenEnemyIds,
+          )
         : undefined) ??
-      (meta.nodeKind === 'elite' ? 'enemy_strict_scout' : 'enemy_seat_scalper');
+      (meta.nodeKind === 'elite' ? 'enemy_strict_scout' : 'enemy_front_row_scalper');
 
     recordHistoryEventChoice(run.state, {
       eventId: def.id,
@@ -136,6 +142,9 @@ export function tryResolveSpecialBattleChoice(
         enemyId,
         specialAffix: meta.affix,
         specialReward: meta.rewardSpec,
+      },
+      mutate: (state) => {
+        state.seenEnemyIds = [...(state.seenEnemyIds ?? []).filter((id) => id !== enemyId), enemyId];
       },
     });
     return { handled: true, enteredBattle: true };

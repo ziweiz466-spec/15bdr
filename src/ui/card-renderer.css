@@ -50,6 +50,14 @@ button.play-card {
   flex: 1;
 }
 
+.pc-text .kw-ref {
+  font-weight: 900;
+  color: inherit;
+  text-decoration: underline dotted currentColor;
+  text-underline-offset: 2px;
+  text-decoration-thickness: 1.5px;
+}
+
 .play-card.is-display-card.is-interactive {
   cursor: pointer;
 }

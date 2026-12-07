@@ -89,6 +89,7 @@ export function resolveMapNodeEntry(
   eventPity: EventPityState,
   rng: SeededRngStream,
   floor = 1,
+  seenEnemyIds?: readonly string[],
 ): { nextPhase: RunPhase; targetKind: RunNodeKind; fromQuestionMark: boolean; enemyId?: string } {
   if (nodeKind !== 'event') {
     eventPity.lastWasShop = nodeKind === 'shop';
@@ -96,7 +97,7 @@ export function resolveMapNodeEntry(
       nextPhase: nodeKindToRunPhase(nodeKind),
       targetKind: nodeKind,
       fromQuestionMark: false,
-      enemyId: resolveNodeEnemyId(nodeKind, map, floor, rng),
+      enemyId: resolveNodeEnemyId(nodeKind, map, floor, rng, seenEnemyIds),
     };
   }
   const outcome = rollQuestionMarkOutcome(eventPity, rng);
@@ -105,7 +106,7 @@ export function resolveMapNodeEntry(
       nextPhase: 'battle',
       targetKind: 'battle_easy',
       fromQuestionMark: true,
-      enemyId: resolveNodeEnemyId('battle_easy', map, floor, rng),
+      enemyId: resolveNodeEnemyId('battle_easy', map, floor, rng, seenEnemyIds),
     };
   }
   if (outcome === 'shop') return { nextPhase: 'shop', targetKind: 'shop', fromQuestionMark: true };

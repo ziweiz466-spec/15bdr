@@ -141,6 +141,8 @@ export interface RunState {
   eventFlags?: Record<string, string | number | boolean>;
   /** 本局已遇到过的事件 ID（避免同幕重复） */
   seenEventIds?: string[];
+  /** 本幕已遇到过的敌人 ID（避免同幕重复遇敌，按遭遇先后排序） */
+  seenEnemyIds?: string[];
   /** V5.0 角色卡包共享双保底计数 */
   charPity: CharPackPityState;
   /** V5.0 通用卡牌包 5 包稀有大保底计数 */

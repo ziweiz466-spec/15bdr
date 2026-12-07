@@ -136,7 +136,7 @@ export function getCardBackstageBlockedReason(
     if ((cost.type === 'liberate_backstage' || cost.type === 'consume_backstage') && !skipBackstageCost) {
       remaining.splice(0, cost.count + costDelta);
     } else if (cost.type === 'liberate_backstage_color' && !skipBackstageCost) {
-      for (let i = 0; i < cost.count; i += 1) {
+      for (let i = 0; i < cost.count + costDelta; i += 1) {
         const idx = remaining.findIndex((item) => item.color === cost.color);
         if (idx >= 0) remaining.splice(idx, 1);
       }

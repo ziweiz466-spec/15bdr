@@ -187,6 +187,7 @@ export class RunController {
       this.state.eventPity,
       this.rng.stream('event'),
       node.floor,
+      this.state.seenEnemyIds,
     );
 
     this.transitionTo(entry.nextPhase, {
@@ -204,6 +205,10 @@ export class RunController {
           state.map.visitedNodeIds.push(node.id);
         }
         node.visited = true;
+        if (entry.enemyId) {
+          const prevSeen = state.seenEnemyIds ?? [];
+          state.seenEnemyIds = [...prevSeen.filter((id) => id !== entry.enemyId), entry.enemyId];
+        }
         if (
           state.relicIds.includes('relic_konbini_stamp') &&
           (entry.targetKind === 'shop' || entry.targetKind === 'event')

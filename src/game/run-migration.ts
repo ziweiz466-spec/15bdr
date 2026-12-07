@@ -175,6 +175,9 @@ export function migrateAndValidateRunState(candidate: unknown): RunState | null 
     charPity,
     cardPity,
     rarePityBonus: cardPity.packsSinceRare * 4,
+    seenEnemyIds: Array.isArray(raw.seenEnemyIds)
+      ? raw.seenEnemyIds.filter((id): id is string => typeof id === 'string' && id.length > 0)
+      : [],
     history: normalizeHistoryList(raw.history),
   };
 }
@@ -258,6 +261,7 @@ export function createInitialRunState(options: CreateRunOptions): RunState {
     deck,
     nextCardUidSeq: uidState.nextCardUidSeq,
     relicIds: [],
+    seenEnemyIds: [],
     charPity,
     cardPity: createDefaultCardPity(),
     rarePityBonus: 0,

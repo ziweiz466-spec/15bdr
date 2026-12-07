@@ -110,14 +110,25 @@ const ACT1_EASY_LATE_POOL = ['enemy_cold_crowd', 'enemy_feedback_tester', 'enemy
 const ACT1_HARD_POOL = ['enemy_feedback_tester', 'enemy_front_row_scalper', 'enemy_picky_blogger'] as const;
 const ACT1_ELITE_POOL = ['enemy_strict_scout', 'enemy_encore_hecklers'] as const;
 
-/** 根据地图节点与层级解析第一幕 8 敌分层出怪池 */
+/** 根据地图节点与层级解析第一幕 8 敌分层出怪池（优先避开本幕已遇敌人，池耗尽时至少避开最近 1 场敌人） */
 export function resolveNodeEnemyId(
   kind: RunNodeKind,
   map: RunMapState,
   floor = 1,
   rng?: SeededRngStream,
+  seenEnemyIds?: readonly string[],
 ): string | undefined {
-  const pick = <T,>(pool: readonly T[]): T => (rng ? rng.pick(pool) : pool[0]!);
+  const seenSet = new Set(seenEnemyIds ?? []);
+  const lastSeen = seenEnemyIds && seenEnemyIds.length > 0 ? seenEnemyIds[seenEnemyIds.length - 1] : undefined;
+  const pick = (pool: readonly string[]): string => {
+    const unseen = pool.filter((id) => !seenSet.has(id));
+    let candidates = unseen.length > 0 ? unseen : pool;
+    if (unseen.length === 0 && lastSeen && pool.length > 1) {
+      const nonRecent = pool.filter((id) => id !== lastSeen);
+      if (nonRecent.length > 0) candidates = nonRecent;
+    }
+    return rng ? rng.pick(candidates) : candidates[0]!;
+  };
   switch (kind) {
     case 'battle_easy':
       return floor <= 1 ? pick(ACT1_EASY_F1_POOL) : pick(ACT1_EASY_LATE_POOL);
