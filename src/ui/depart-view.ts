@@ -1,17 +1,24 @@
 /**
- * V5.0 出发整备页（拆开新手招募包 3 选 1 R+ 核心 + 4 名 N 卡路人 + 1–5 号位站位预调 + 角色正式立绘）
+ * P3-8d 两步式开幕整备视图（D-031 极致减负：Step 1 居中拆新手招募包 → Step 2 全画幅 5 人舞台换位 + ▶ 出发巡演）
  */
 import {
   CARD_BY_ID,
   getMemberBaseScore,
   getMemberBoundCardId,
-  getMemberPassive,
   MEMBER_BY_ID,
 } from '../content/catalog';
 import type { CardDef, MemberDef } from '../content/types';
+import { getMemberCraftBaseBonus, MEMBER_CRAFT_META } from '../game/crafts';
 import type { RunMemberState, RunState } from '../game/run-types';
-import { getMemberThemeColor, renderMemberPortraitHtml, renderMemberStarsText } from './battle-art';
-import { bindCharPackEvents, renderCharPackHtml } from './char-pack-view';
+import {
+  getMemberPortraitUrl,
+  getMemberThemeColor,
+  renderMemberPortraitHtml,
+  renderMemberStarsText,
+} from './battle-art';
+import { getSharedCardTooltip, hideSharedCardTooltip } from './card-renderer';
+import { buildMemberTooltipData } from './glossary';
+import { bindCharPackStageEvents, renderCharPackStageHtml } from './pack-stage-modal';
 import { escapeHtml } from './tooltip';
 
 export const BAND_BUDGET_LIMIT = 15;
@@ -56,12 +63,7 @@ export function buildDepartRosterSummary(members: readonly RunMemberState[]): De
     });
   }
 
-  return {
-    members: resolved,
-    totalCost,
-    budgetLimit: BAND_BUDGET_LIMIT,
-    totalBaseScore,
-  };
+  return { members: resolved, totalCost, budgetLimit: BAND_BUDGET_LIMIT, totalBaseScore };
 }
 
 /** 交换两名出发成员的站位索引 */
@@ -77,163 +79,155 @@ export function swapDepartSlots(members: RunMemberState[], slotA: number, slotB:
   return true;
 }
 
-/** 渲染 V5.0 出发整备页 */
+/** 渲染 D-031 两步聚焦开幕整备页 */
 export function renderDepartView(
   mount: HTMLElement,
   state: RunState,
   callbacks: DepartViewCallbacks,
 ): void {
   let selectedSlot: number | null = null;
+  const tooltip = getSharedCardTooltip();
 
   const render = () => {
     const summary = buildDepartRosterSummary(state.members);
     const starterPack = state.starterCharPack ?? null;
     const needStarterPick = Boolean(starterPack && !starterPack.resolved && state.members.length < 5);
 
-    const bySlot = new Map(summary.members.map((entry) => [entry.state.slotIndex, entry]));
-    const memberCardsHtml = [0, 1, 2, 3, 4]
-      .map((slotIdx) => {
-        const entry = bySlot.get(slotIdx);
-        const isCenter = slotIdx === 2;
-        const slotLabel = isCenter ? '3号位 · C位' : `${slotIdx + 1}号位`;
-        if (!entry) {
-          return `
-            <article class="depart-member-card is-center is-empty-c-slot" data-slot="${slotIdx}" data-testid="depart-empty-c-slot">
-              <span class="depart-slot-tag">${slotLabel}</span>
-              <strong style="font-size:15px">✨ 待招募 R+ 核心</strong>
-              <p class="depart-unlock-desc">请先拆开上方新手招募包，挑选 1 位核心乐手镇守 C 位！</p>
-            </article>
-          `;
-        }
-        const { state: m, def, starterCard } = entry;
+    // ===== Step 1：居中聚焦拆新手招募包 =====
+    if (needStarterPick && starterPack) {
+      mount.innerHTML = `
+        <section class="depart-view is-step-pack" data-testid="depart-view">
+          <div class="depart-step-head">
+            <span class="d031-tag is-ink">STEP 1 / 2</span>
+            <h2 class="depart-title">招募你的首发 C 位核心</h2>
+          </div>
+          <div class="depart-pack-stage" data-testid="depart-starter-pack">
+            ${renderCharPackStageHtml(starterPack, state.members, { testPrefix: 'starter-pack', inline: true })}
+          </div>
+        </section>
+      `;
+
+      const packHost = mount.querySelector<HTMLElement>('[data-testid="depart-starter-pack"]');
+      if (packHost) {
+        bindCharPackStageEvents(
+          packHost,
+          starterPack,
+          state.members,
+          {
+            onOpenPack: () => callbacks.onOpenStarterPack?.(),
+            onPickMember: (id) => callbacks.onPickStarterMember?.(id),
+          },
+          { testPrefix: 'starter-pack' },
+        );
+      }
+      return;
+    }
+
+    // ===== Step 2：1–5 号位战斗同款全画幅舞台换位 + 唯一主推进按钮 =====
+    const cardsHtml = summary.members
+      .map(({ state: m, def }) => {
+        const isCenter = m.slotIndex === 2;
         const isPicked = selectedSlot === m.slotIndex;
-        const passive = getMemberPassive(def, m.star);
-        const score = getMemberBaseScore(def, m.star) + (m.permBaseScoreBonus ?? 0);
+        const score = getMemberBaseScore(def, m.star) + (m.permBaseScoreBonus ?? 0) + getMemberCraftBaseBonus(m.craft);
+        const hasPortrait = Boolean(getMemberPortraitUrl(def.id));
+        const starLabel = def.rarity === 'N' ? 'N' : `${def.rarity} ${renderMemberStarsText(m.star, def.rarity)}`;
 
         return `
-          <article
-            class="depart-member-card ${isCenter ? 'is-center' : ''} ${isPicked ? 'is-picked' : ''}"
-            data-slot="${m.slotIndex}"
-            data-member-id="${escapeHtml(def.id)}"
-            tabindex="0"
-            role="button"
-            aria-pressed="${isPicked ? 'true' : 'false'}"
-            title="点击可与另一位成员交换开局站位"
-          >
-            <div class="depart-member-top">
-              <span class="depart-slot-tag">${slotLabel}</span>
-              <span class="cp-rarity-tag rarity-${def.rarity}" style="position:static">${def.rarity} ${renderMemberStarsText(m.star, def.rarity)}</span>
+          <div class="depart-stage-col ${isCenter ? 'is-center-col' : ''}" data-slot="${m.slotIndex}">
+            <div class="depart-pos-tag ${isCenter ? 'is-center' : ''}">${isCenter ? '3号 · C位' : `${m.slotIndex + 1}号位`}</div>
+            <div
+              class="album-card depart-album-card ${isPicked ? 'is-swap-origin' : ''}"
+              data-slot="${m.slotIndex}"
+              data-member-id="${escapeHtml(def.id)}"
+              style="--m-color:${getMemberThemeColor(def.id)}"
+              tabindex="0"
+              role="button"
+              aria-pressed="${isPicked ? 'true' : 'false'}"
+            >
+              <div class="ac-art ${hasPortrait ? 'has-portrait' : ''}">
+                <span class="ac-star-pill rarity-${def.rarity}">${escapeHtml(starLabel)}</span>
+                ${m.craft ? `<span class="ac-craft-badge is-${m.craft}">${escapeHtml(MEMBER_CRAFT_META[m.craft].badge)}</span>` : ''}
+                ${renderMemberPortraitHtml(def.id, def.name)}
+                <div class="ac-poster-name">${escapeHtml(def.name)}</div>
+                <span class="ac-score">${score}</span>
+              </div>
             </div>
-
-            <div class="depart-member-thumb" style="--m-color:${getMemberThemeColor(def.id)}">
-              ${renderMemberPortraitHtml(def.id, def.name)}
+            <div class="depart-swap-arrows">
+              <button type="button" class="swap-mini" data-depart-swap="${m.slotIndex}" data-dir="-1" ${m.slotIndex === 0 ? 'disabled' : ''}>◀</button>
+              <button type="button" class="swap-mini" data-depart-swap="${m.slotIndex}" data-dir="1" ${m.slotIndex === 4 ? 'disabled' : ''}>▶</button>
             </div>
-
-            <div class="depart-member-head">
-              <strong>${escapeHtml(def.name)}</strong>
-              <span class="depart-lv-tag">分 ${score}</span>
-            </div>
-
-            <div class="depart-unlock-box">
-              <div class="depart-unlock-title">【${escapeHtml(passive.title)}】</div>
-              <p class="depart-unlock-desc">${escapeHtml(passive.desc)}</p>
-              ${
-                starterCard
-                  ? `<div class="depart-starter-card">${def.rarity === 'N' ? '🛠 工具牌' : '✨ 招牌卡'}：《${escapeHtml(starterCard.name)}》</div>`
-                  : ''
-              }
-            </div>
-          </article>
+          </div>
         `;
       })
       .join('');
 
-    const starterPackSection = starterPack
-      ? `<section class="depart-starter-pack-box" data-testid="depart-starter-pack">${renderCharPackHtml(starterPack, state.members, { testPrefix: 'starter-pack' })}</section>`
-      : '';
-
     mount.innerHTML = `
-      <section class="depart-view" data-testid="depart-view">
-        <div class="depart-header">
-          <div>
-            <div class="depart-eyebrow">ACT ${state.act} · V5.0 DEBUT SCOUT & BRIEFING</div>
-            <h2 class="depart-title">出发整备 · 组建你的 15 块巡演乐队</h2>
-            <p class="depart-subtitle">开局自带 4 名 N 卡路人 + 12 张通用初始卡组；拆开新手招募包迎来首位 R+ 核心，后续靠角色卡包换人升星！</p>
-          </div>
-
-          <div class="depart-budget-box" data-testid="depart-budget">
-            <div class="budget-metric">
-              <span>当前阵容</span>
-              <strong>${summary.members.length} / 5 人</strong>
-              <small>${needStarterPick ? '待拆新手招募包' : '全员就绪'}</small>
-            </div>
-            <div class="budget-metric">
-              <span>队伍基础分</span>
-              <strong>${summary.totalBaseScore}</strong>
-              <small>含星级面板</small>
-            </div>
-            <div class="budget-metric">
-              <span>初始卡组</span>
-              <strong>${state.deck.length} 张</strong>
-              <small>12 通用 + 绑定牌</small>
-            </div>
-          </div>
+      <section class="depart-view is-step-lineup" data-testid="depart-view">
+        <div class="depart-step-head">
+          <span class="d031-tag is-acid">STEP 2 / 2</span>
+          <h2 class="depart-title">确认首发站位</h2>
+          <span class="depart-mini-tip">悬停看技能 · 点击换位</span>
         </div>
 
-        ${starterPackSection}
-
-        <div class="depart-swap-bar">
-          <span class="depart-swap-hint">
-            ${selectedSlot !== null ? `已选中 ${selectedSlot + 1} 号位，再点击另一位已上阵成员即可换位` : '提示：点击任意两位已上阵成员可自由交换 1–5 号位开局站位'}
-          </span>
-        </div>
-
-        <div class="depart-roster-grid" data-testid="depart-roster">
-          ${memberCardsHtml}
-        </div>
+        <div class="depart-stage-row" data-testid="depart-roster">${cardsHtml}</div>
 
         <div class="depart-actions">
-          <button type="button" class="shell-btn shell-btn-secondary" id="btn-depart-preview-deck">
-            🃏 预览当前卡组（${state.deck.length} 张）
-          </button>
-          <button
-            type="button"
-            class="shell-btn shell-btn-primary depart-confirm-btn"
-            id="btn-confirm-depart"
-            data-testid="btn-confirm-depart"
-            ${needStarterPick ? 'disabled' : ''}
-          >
-            ${needStarterPick ? '🔒 请先拆包选定 3 号位核心乐手' : `🎸 确认阵容，开启第 ${state.act} 幕巡演 →`}
+          <button type="button" class="shell-btn shell-btn-primary depart-confirm-btn" id="btn-confirm-depart" data-testid="btn-confirm-depart">
+            ▶ 出发巡演
           </button>
         </div>
       </section>
     `;
 
-    const packHost = mount.querySelector<HTMLElement>('[data-testid="depart-starter-pack"]');
-    if (packHost && starterPack) {
-      bindCharPackEvents(
-        packHost,
-        starterPack,
-        state.members,
-        {
-          onOpenPack: () => callbacks.onOpenStarterPack?.(),
-          onPickMember: (id) => callbacks.onPickStarterMember?.(id),
-        },
-        { testPrefix: 'starter-pack' },
-      );
-    }
-
     mount.querySelector('#btn-confirm-depart')?.addEventListener('click', () => {
-      if (!needStarterPick) callbacks.onConfirmDepart();
-    });
-    mount.querySelector('#btn-depart-preview-deck')?.addEventListener('click', () => {
-      callbacks.onPreviewDeck();
+      hideSharedCardTooltip();
+      callbacks.onConfirmDepart();
     });
 
-    mount.querySelectorAll<HTMLElement>('.depart-member-card:not(.is-empty-c-slot)').forEach((card) => {
+    mount.querySelectorAll<HTMLButtonElement>('[data-depart-swap]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        hideSharedCardTooltip();
+        const slot = Number(btn.dataset.departSwap);
+        const dir = Number(btn.dataset.dir);
+        if (!Number.isNaN(slot) && !Number.isNaN(dir)) callbacks.onSwapSlots(slot, slot + dir);
+      });
+    });
+
+    mount.querySelectorAll<HTMLElement>('.depart-album-card').forEach((cardEl) => {
+      const slot = Number(cardEl.dataset.slot);
+      const entry = summary.members.find((item) => item.state.slotIndex === slot);
+      if (!entry) return;
+
+      const tipPayload = buildMemberTooltipData(
+        {
+          defId: entry.def.id,
+          name: entry.def.name,
+          slotIndex: entry.state.slotIndex,
+          level: entry.state.star,
+          star: entry.state.star,
+          rarity: entry.def.rarity,
+          baseScore: getMemberBaseScore(entry.def, entry.state.star),
+          permBonus: (entry.state.permBaseScoreBonus ?? 0) + getMemberCraftBaseBonus(entry.state.craft),
+          tempBonus: 0,
+          absent: false,
+          locked: false,
+          craft: entry.state.craft,
+        },
+        entry.def,
+      );
+
+      cardEl.addEventListener('pointerenter', (e) => {
+        tooltip.show(tipPayload, e.clientX, e.clientY, {
+          anchorEl: cardEl,
+          preferSide: slot <= 2 ? 'right' : 'left',
+          padAnchorX: 8,
+        });
+      });
+      cardEl.addEventListener('pointerleave', () => tooltip.hide());
+
       const handlePick = () => {
-        const slot = Number(card.dataset.slot);
-        if (Number.isNaN(slot)) return;
+        tooltip.hide();
         if (selectedSlot === null) {
           selectedSlot = slot;
           render();
@@ -248,8 +242,8 @@ export function renderDepartView(
         selectedSlot = null;
         callbacks.onSwapSlots(fromSlot, slot);
       };
-      card.addEventListener('click', handlePick);
-      card.addEventListener('keydown', (e) => {
+      cardEl.addEventListener('click', handlePick);
+      cardEl.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           handlePick();

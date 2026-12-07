@@ -23,7 +23,8 @@ import type { RunController } from '../game/run-state';
 import type { RehearsalPayload, RunMemberState, RunState } from '../game/run-types';
 import { getMemberThemeColor, renderMemberPortraitHtml, renderMemberStarsText } from './battle-art';
 import { escapeHtml } from './card-meta';
-import { bindCharPackEvents, renderCharPackHtml } from './char-pack-view';
+import { playPackTearSfx } from './pack-audio';
+import { bindCharPackStageEvents, markPackPendingReveal, renderCharPackStageHtml } from './pack-stage-modal';
 
 export interface RehearsalViewCallbacks {
   onChooseFreeCharPack: () => void;
@@ -150,8 +151,8 @@ export function renderRehearsalView(
       </section>
 
       ${
-        room.activeCharPack
-          ? `<section class="rehearsal-char-pack-slot" data-testid="rehearsal-char-pack">${renderCharPackHtml(room.activeCharPack, state.members, { testPrefix: 'rehearsal-char-pack', pity: state.charPity })}</section>`
+        room.activeCharPack && !room.activeCharPack.resolved
+          ? `<div data-testid="rehearsal-char-pack">${renderCharPackStageHtml(room.activeCharPack, state.members, { testPrefix: 'rehearsal-char-pack', pity: state.charPity })}</div>`
           : ''
       }
 
@@ -179,8 +180,8 @@ export function renderRehearsalView(
 
   mount.querySelector('#btn-rehearsal-free-pack')?.addEventListener('click', () => callbacks.onChooseFreeCharPack());
   const packHost = mount.querySelector<HTMLElement>('[data-testid="rehearsal-char-pack"]');
-  if (packHost && room.activeCharPack) {
-    bindCharPackEvents(
+  if (packHost && room.activeCharPack && !room.activeCharPack.resolved) {
+    bindCharPackStageEvents(
       packHost,
       room.activeCharPack,
       state.members,
@@ -211,7 +212,11 @@ export function mountRehearsalRoom(
   renderRehearsalView(mount, run.state, room, {
     onChooseFreeCharPack: () => {
       const res = chooseRehearsalFreeCharPack(run);
-      onChange(res.ok ? '免费普通角色包已开启！请从 3 位候选中择一或全弃换金' : (res.reason ?? '开启失败'));
+      if (res.ok && room.activeCharPack) {
+        playPackTearSfx('normal');
+        markPackPendingReveal('char', room.activeCharPack, 'rehearsal-char-pack');
+      }
+      onChange(res.ok ? '免费普通角色包已开启！' : (res.reason ?? '开启失败'));
     },
     onPickCharPackMember: (memberDefId, replaceSlotIndex) => {
       const res = pickRehearsalCharPackMember(run, memberDefId, replaceSlotIndex);

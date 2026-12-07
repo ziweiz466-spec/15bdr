@@ -21,11 +21,15 @@ import {
 } from '../game/reward';
 import { RUN_PHASE_LABELS, type RunController } from '../game/run-state';
 import type { BattleRewardPayload, CharPackPityState, RunMemberState } from '../game/run-types';
-import { bindCardPackEvents, renderCardPackHtml } from './card-pack-view';
-import { bindCharPackEvents, renderCharPackHtml } from './char-pack-view';
 import { getSharedCardTooltip, hideSharedCardTooltip, toReadonlyCardInstance } from './card-renderer';
 import { buildCardTooltipData } from './glossary';
 import { NODE_KIND_META } from './map-view';
+import {
+  bindCardPackStageEvents,
+  bindCharPackStageEvents,
+  renderCardPackStageHtml,
+  renderCharPackStageHtml,
+} from './pack-stage-modal';
 import { renderMvpPosterHtml } from './reward-stage-backdrop';
 import { escapeHtml } from './tooltip';
 
@@ -167,9 +171,9 @@ export function renderRewardView(
 
   const modalHtml =
     activeRewardModal === 'char_pack' && reward.charPack
-      ? `<div class="modal-overlay" id="reward-pack-modal"><div class="reward-pack-modal-card" data-testid="reward-char-pack-section"><div class="modal-head"><h3>🎤 拆开角色招募包</h3><button type="button" class="shell-btn shell-btn-ghost" id="btn-close-pack-modal">返回战利品</button></div>${renderCharPackHtml(reward.charPack, currentMembers, { testPrefix: 'reward-char-pack', pity: extra?.charPity })}</div></div>`
+      ? `<div data-testid="reward-char-pack-section">${renderCharPackStageHtml(reward.charPack, currentMembers, { testPrefix: 'reward-char-pack', pity: extra?.charPity, closeLabel: '返回战利品' })}</div>`
       : activeRewardModal === 'card_pack' && reward.pack
-        ? `<div class="modal-overlay" id="reward-pack-modal"><div class="reward-pack-modal-card" data-testid="reward-pack-section"><div class="modal-head"><h3>🃏 拆开演出卡牌包</h3><button type="button" class="shell-btn shell-btn-ghost" id="btn-close-pack-modal">返回战利品</button></div>${renderCardPackHtml(reward.pack, { testPrefix: 'reward-pack' })}</div></div>`
+        ? `<div data-testid="reward-pack-section">${renderCardPackStageHtml(reward.pack, { testPrefix: 'reward-pack', closeLabel: '返回战利品' })}</div>`
         : '';
 
   mount.innerHTML = `
@@ -230,17 +234,10 @@ export function renderRewardView(
 
   mount.querySelector('#btn-open-reward-char-pack')?.addEventListener('click', () => {
     activeRewardModal = 'char_pack';
-    if (reward.charPack && !reward.charPack.opened) callbacks.onOpenCharPack?.();
-    else renderRewardView(mount, reward, callbacks, extra);
+    renderRewardView(mount, reward, callbacks, extra);
   });
   mount.querySelector('#btn-open-reward-card-pack')?.addEventListener('click', () => {
     activeRewardModal = 'card_pack';
-    if (reward.pack && !reward.pack.opened) callbacks.onOpenPack?.();
-    else renderRewardView(mount, reward, callbacks, extra);
-  });
-  mount.querySelector('#btn-close-pack-modal')?.addEventListener('click', () => {
-    hideSharedCardTooltip();
-    activeRewardModal = null;
     renderRewardView(mount, reward, callbacks, extra);
   });
   mount.querySelector('#btn-reward-continue')?.addEventListener('click', () => {
@@ -251,21 +248,23 @@ export function renderRewardView(
 
   const charHost = mount.querySelector<HTMLElement>('[data-testid="reward-char-pack-section"]');
   if (charHost && reward.charPack) {
-    bindCharPackEvents(charHost, reward.charPack, currentMembers, {
+    bindCharPackStageEvents(charHost, reward.charPack, currentMembers, {
       onOpenPack: () => callbacks.onOpenCharPack?.(),
       onPickMember: (id, slot) => { activeRewardModal = null; callbacks.onPickCharPackMember?.(id, slot); },
       onAbandonPack: () => { activeRewardModal = null; callbacks.onAbandonCharPack?.(); },
+      onClose: () => { activeRewardModal = null; renderRewardView(mount, reward, callbacks, extra); },
     }, { testPrefix: 'reward-char-pack', pity: extra?.charPity });
   }
 
   const packHost = mount.querySelector<HTMLElement>('[data-testid="reward-pack-section"]');
   if (packHost && reward.pack) {
-    bindCardPackEvents(packHost, {
+    bindCardPackStageEvents(packHost, reward.pack, {
       onOpenPack: () => callbacks.onOpenPack?.(),
       onDecideCard: (idx, dec) => callbacks.onDecidePackCard?.(idx, dec),
       onRecycleAll: () => callbacks.onRecycleAllPack?.(),
       onConfirm: () => { activeRewardModal = null; callbacks.onConfirmPack?.(); },
-    });
+      onClose: () => { activeRewardModal = null; renderRewardView(mount, reward, callbacks, extra); },
+    }, { testPrefix: 'reward-pack' });
   }
 }
 
