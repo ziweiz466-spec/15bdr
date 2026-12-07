@@ -1,322 +1,118 @@
-/* D-026 战后单页多级战利品 + MVP 高光结算页样式（U-0 明亮杂志海报风） */
+/* P3-8c 杀戮尖塔式战内暗化舞台奖励子菜单 + 立绘主导 MVP + 52px 紧凑胶带条 */
 
-.run-reward-container {
-  width: min(1160px, 100%);
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+.run-shell.is-reward-stage {
+  position: relative;
+  padding: 0;
+  gap: 0;
+  height: 100vh;
+  min-height: 100vh;
+  overflow: hidden;
 }
+.run-shell.is-reward-stage #run-hud-slot { position: relative; z-index: 420; padding: 8px 14px 0; }
+.reward-stage-backdrop { position: fixed; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; user-select: none; }
+.reward-stage-backdrop .battle-stage-viewport { width: 100%; height: 100vh; pointer-events: none; }
+
+.reward-stage-fallback {
+  width: 100%; height: 100%;
+  background: radial-gradient(ellipse 65% 48% at 50% 25%, rgba(255, 255, 255, 0.92), transparent 70%), linear-gradient(160deg, #f4f5f8 0%, #e4e8f2 100%);
+  display: flex; align-items: center; justify-content: center; padding: 72px 40px 28px;
+}
+.reward-fallback-stage-row { display: grid; grid-template-columns: repeat(5, minmax(110px, 168px)); gap: 14px; opacity: 0.72; }
+.reward-fallback-slot {
+  position: relative; height: 230px; border-radius: 14px; border: 2.5px solid var(--u0-ink);
+  overflow: hidden; background: var(--m-color, #1890ff); box-shadow: 4px 4px 0 var(--u0-ink);
+}
+.reward-fallback-slot img { width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block; }
+
+.run-reward-container { position: relative; z-index: 200; flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; }
+
+.reward-overlay-layer {
+  position: fixed; inset: 0; z-index: 220; padding: 76px 20px 18px;
+  background: rgba(14, 17, 26, 0.62); backdrop-filter: blur(5px);
+  display: flex; align-items: center; justify-content: center;
+  transition: background 0.2s ease, backdrop-filter 0.2s ease;
+}
+.reward-overlay-layer.is-peeking { background: transparent; backdrop-filter: none; pointer-events: none; }
+.reward-overlay-layer.is-peeking .reward-view { opacity: 0; transform: translateY(18px) scale(0.96); pointer-events: none; }
+
+.reward-peek-return-bar {
+  position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
+  z-index: 460; pointer-events: auto; display: none;
+}
+.reward-overlay-layer.is-peeking .reward-peek-return-bar { display: flex; }
 
 .reward-view {
-  background: #ffffff;
-  border: 2.5px solid #14161e;
-  border-radius: 16px;
-  padding: 20px 22px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  box-shadow: 6px 6px 0 #14161e;
-}
-
-.reward-singlepage-grid {
+  width: min(860px, 96vw);
+  max-height: min(560px, calc(100vh - 104px));
+  background: var(--u0-surface);
+  color: var(--u0-ink);
+  border: 3px solid var(--u0-ink);
+  border-radius: 18px;
+  box-shadow: 10px 10px 0 var(--u0-ink);
+  overflow: hidden;
   display: grid;
-  grid-template-columns: minmax(270px, 320px) minmax(0, 1fr);
-  gap: 18px;
-  align-items: start;
+  grid-template-columns: 296px minmax(0, 1fr);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+@media (max-width: 780px) {
+  .reward-view { grid-template-columns: 1fr; max-height: calc(100vh - 96px); overflow-y: auto; }
 }
 
-@media (max-width: 920px) {
-  .reward-singlepage-grid {
-    grid-template-columns: 1fr;
-  }
+/* 左列：大幅竖版 MVP 立绘海报（≤2 项精简数据） */
+.reward-mvp-poster {
+  position: relative; min-height: 430px; height: 100%;
+  background: radial-gradient(circle at 50% 24%, rgba(255, 255, 255, 0.35), transparent 62%), linear-gradient(155deg, var(--mvp-color, #ff335c) 0%, #181c28 100%);
+  border-right: 3px solid var(--u0-ink); overflow: hidden;
+  display: flex; flex-direction: column; justify-content: space-between;
 }
-
-.reward-left-col,
-.reward-right-col {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+.reward-mvp-art { position: absolute; inset: 0; z-index: 1; }
+.reward-mvp-art img { width: 100%; height: 100%; object-fit: cover; object-position: center 14%; display: block; }
+.reward-mvp-art .member-portrait-fallback, .reward-mvp-art svg { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+.reward-mvp-art::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(20, 22, 30, 0.48) 0%, rgba(20, 22, 30, 0.04) 28%, rgba(20, 22, 30, 0.08) 54%, rgba(20, 22, 30, 0.92) 100%);
 }
-
-/* 左侧：胜利摘要卡 */
-.reward-clear-card {
-  padding: 16px;
-  border-radius: 14px;
-  border: 2.5px solid #14161e;
-  background: linear-gradient(155deg, #f8fafc, #eff6ff);
-  box-shadow: 4px 4px 0 #14161e;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+.reward-mvp-head { position: relative; z-index: 3; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.reward-mvp-tag {
+  padding: 3px 10px; border-radius: 999px; background: var(--u0-acid); color: var(--u0-ink);
+  border: 2px solid var(--u0-ink); font-size: 11px; font-weight: 900; letter-spacing: 0.08em; box-shadow: 2px 2px 0 var(--u0-ink);
 }
-
-.reward-eyebrow {
-  font-size: 11px;
-  font-weight: 900;
-  letter-spacing: 0.14em;
-  color: #059669;
+.reward-enemy-pill {
+  padding: 3px 9px; border-radius: 999px; background: rgba(20, 22, 30, 0.86); color: #f8fafc;
+  border: 1.5px solid rgba(255, 255, 255, 0.25); font-size: 11px; font-weight: 800;
+  max-width: 145px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-
-.reward-title {
-  margin: 0;
-  font-size: 21px;
-  line-height: 1.25;
-  color: #14161e;
-}
-
-.reward-node-chip {
-  align-self: flex-start;
-  padding: 3px 10px;
-  border-radius: 999px;
-  border: 2px solid #14161e;
-  background: #d9f926;
-  color: #14161e;
-  font-size: 11.5px;
-  font-weight: 900;
-}
-
-.reward-battle-stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.reward-stat-box {
-  padding: 8px 6px;
-  border-radius: 10px;
-  border: 2px solid #14161e;
-  background: #ffffff;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.reward-stat-box span {
-  font-size: 10.5px;
-  font-weight: 800;
-  color: #525b70;
-}
-
-.reward-stat-box strong {
-  font-size: 13.5px;
-  font-weight: 900;
-  color: #14161e;
-}
-
-.reward-save-badge {
-  font-size: 11.5px;
-  font-weight: 800;
-  color: #1d4ed8;
-  background: #dbeafe;
-  border: 1.5px solid #14161e;
-  border-radius: 999px;
-  padding: 4px 10px;
-  align-self: flex-start;
-}
-
-/* 左侧：MVP 高光卡 */
-.reward-mvp-card {
-  padding: 15px;
-  border-radius: 14px;
-  border: 2.5px solid #14161e;
-  background: linear-gradient(145deg, color-mix(in srgb, var(--mvp-color, #ff77aa) 20%, #ffffff), #ffffff 68%);
-  box-shadow: 5px 5px 0 var(--mvp-color, #14161e);
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.reward-mvp-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-}
-
-.reward-mvp-badge {
-  padding: 3px 10px;
-  border-radius: 999px;
-  border: 2px solid #14161e;
-  background: #14161e;
-  color: #d9f926;
-  font-size: 11px;
-  font-weight: 900;
-  letter-spacing: 0.08em;
-}
-
-.reward-mvp-role {
-  font-size: 11.5px;
-  font-weight: 800;
-  color: #475569;
-}
-
-.reward-mvp-hero {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.reward-mvp-portrait {
-  width: 68px;
-  height: 68px;
-  border-radius: 14px;
-  border: 2.5px solid #14161e;
-  background: var(--mvp-color, #ff77aa);
-  box-shadow: 3px 3px 0 #14161e;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.reward-mvp-portrait svg {
-  width: 56px;
-  height: 56px;
-}
-
+.reward-mvp-foot { position: relative; z-index: 3; padding: 16px 16px 14px; display: flex; flex-direction: column; gap: 8px; }
 .reward-mvp-name {
-  font-size: 19px;
-  font-weight: 900;
-  color: #14161e;
+  font-family: var(--font-display); font-size: 26px; font-weight: 900; font-style: italic;
+  color: #ffffff; line-height: 1.05; text-shadow: 3px 3px 0 #14161e;
 }
-
-.reward-mvp-sub {
-  font-size: 12px;
-  font-weight: 700;
-  color: #525b70;
-  margin-top: 2px;
+.reward-mvp-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.reward-mvp-kpi {
+  padding: 6px 8px; border-radius: 9px; background: rgba(20, 22, 30, 0.78);
+  border: 1.5px solid rgba(255, 255, 255, 0.26); backdrop-filter: blur(4px);
+  display: flex; flex-direction: column; gap: 1px;
 }
+.reward-mvp-kpi span { font-size: 10px; font-weight: 800; color: #cbd5e1; }
+.reward-mvp-kpi strong { font-family: var(--num-font); font-size: 17px; font-weight: 900; color: var(--u0-acid); line-height: 1.15; }
 
-.reward-mvp-metrics {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+/* 右列：52px 紧凑战利品胶带条 + 唯一推进按钮 */
+.reward-right-pane { padding: 16px 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; min-height: 0; }
+.reward-pane-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.reward-pane-title { margin: 0; font-size: 20px; font-weight: 900; color: var(--u0-ink); display: flex; align-items: center; gap: 8px; }
+.reward-peek-btn { padding: 5px 10px !important; font-size: 12px !important; }
+.reward-tape-list { display: flex; flex-direction: column; gap: 9px; overflow-y: auto; padding: 2px 4px 4px 0; flex: 1; }
+.reward-tape-cta {
+  padding: 4px 10px; border-radius: 7px; border: 2px solid var(--u0-ink);
+  background: var(--u0-acid); color: var(--u0-ink); font-size: 12px; font-weight: 900; white-space: nowrap; flex-shrink: 0;
 }
+.loot-tape.is-done .reward-tape-cta { background: #dcfce7; color: #065f46; border-color: #047857; }
+.reward-pane-foot { display: flex; justify-content: flex-end; align-items: center; padding-top: 10px; border-top: 2px dashed rgba(20, 22, 30, 0.18); }
+.reward-continue-btn { min-width: 200px; padding: 11px 22px !important; font-size: 15px !important; }
 
-.reward-mvp-metric {
-  padding: 7px 6px;
-  border-radius: 10px;
-  border: 2px solid #14161e;
-  background: #ffffff;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.reward-mvp-metric span {
-  font-size: 10.5px;
-  font-weight: 800;
-  color: #525b70;
-}
-
-.reward-mvp-metric strong {
-  font-size: 15px;
-  font-weight: 900;
-  color: #14161e;
-}
-
-.reward-mvp-fallback-text {
-  font-size: 13px;
-  font-weight: 700;
-  color: #334155;
-  line-height: 1.5;
-}
-
-/* 右侧：多级战利品行 + 卡包区 */
-.reward-loot-stack {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 10px;
-}
-
-.reward-loot-card {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: #fefce8;
-  border: 2.5px solid #14161e;
-  box-shadow: 3px 3px 0 #14161e;
-}
-
-.reward-loot-card.is-rehearsal {
-  background: #f5f3ff;
-}
-
-.reward-loot-card.is-relic {
-  background: #ecfeff;
-}
-
-.reward-loot-card.is-claimed {
-  opacity: 0.72;
-  background: #f1f5f9;
-}
-
-.reward-loot-info {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.reward-loot-title {
-  font-size: 11.5px;
-  font-weight: 800;
-  color: #475569;
-}
-
-.reward-loot-value {
-  font-size: 18px;
-  font-weight: 900;
-  color: #14161e;
-}
-
-.reward-loot-formula {
-  font-size: 11.5px;
-  color: #525b70;
-}
-
-.reward-pack-section {
-  padding: 16px;
-  border-radius: 14px;
-  border: 2.5px solid #14161e;
-  background: #f8fafc;
-  box-shadow: 4px 4px 0 #14161e;
-}
-
-.reward-cards-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 10px;
-}
-
-.reward-cards-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.reward-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding-top: 12px;
-  border-top: 2px dashed rgba(20, 22, 30, 0.2);
-}
-
-.reward-footer-tip {
-  font-size: 12.5px;
-  font-weight: 700;
-  color: #525b70;
-}
-
-.reward-continue-btn {
-  min-width: 220px;
+.reward-pack-modal-card {
+  width: min(820px, 95vw); max-height: 88vh; overflow-y: auto;
+  background: var(--u0-surface); color: var(--u0-ink); border: 3px solid var(--u0-ink);
+  border-radius: 18px; padding: 18px 20px; box-shadow: 10px 10px 0 var(--u0-ink);
+  display: flex; flex-direction: column; gap: 12px;
 }

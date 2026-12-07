@@ -1,7 +1,9 @@
 /**
- * V5.0 单页多级战利品结算视图（左：战绩 + MVP 正式立绘高光；右：金币/遗物/特殊战附加卡/角色卡包/通用卡包）
+ * P3-8c 杀戮尖塔式战内暗化舞台奖励子菜单 + 52px 紧凑战利品胶带条（背板与 MVP 海报拆至 reward-stage-backdrop.ts）
  */
-import { CARD_BY_ID, MEMBER_BY_ID, RELIC_BY_ID } from '../content/catalog';
+import { CARD_BY_ID, RELIC_BY_ID } from '../content/catalog';
+import { PACK_TIER_META } from '../game/card-pack';
+import { CHAR_PACK_TIER_META } from '../game/char-pack';
 import { CARD_CRAFT_META } from '../game/crafts';
 import {
   abandonRewardCharPack,
@@ -11,22 +13,20 @@ import {
   confirmRewardPack,
   decideRewardPackCard,
   getActiveReward,
-  GOLD_PER_REMAINING_TURN,
   leaveRewardRoom,
   openRewardCharPack,
   openRewardPack,
-  pickRewardCard,
   pickRewardCharPackMember,
   recycleAllRewardPackCards,
-  skipRewardCard,
 } from '../game/reward';
 import { RUN_PHASE_LABELS, type RunController } from '../game/run-state';
 import type { BattleRewardPayload, CharPackPityState, RunMemberState } from '../game/run-types';
-import { getMemberThemeColor, renderMemberPortraitHtml } from './battle-art';
 import { bindCardPackEvents, renderCardPackHtml } from './card-pack-view';
 import { bindCharPackEvents, renderCharPackHtml } from './char-pack-view';
-import { hideSharedCardTooltip } from './card-renderer';
+import { getSharedCardTooltip, hideSharedCardTooltip, toReadonlyCardInstance } from './card-renderer';
+import { buildCardTooltipData } from './glossary';
 import { NODE_KIND_META } from './map-view';
+import { renderMvpPosterHtml } from './reward-stage-backdrop';
 import { escapeHtml } from './tooltip';
 
 export interface RewardViewCallbacks {
@@ -40,42 +40,39 @@ export interface RewardViewCallbacks {
   onOpenCharPack?: () => void;
   onPickCharPackMember?: (memberDefId: string, replaceSlotIndex?: number) => void;
   onAbandonCharPack?: () => void;
-  onPickCard: (cardId: string) => void;
-  onSkipCard: () => void;
   onContinue: () => void;
 }
 
-function renderMvpSpotlightHtml(reward: BattleRewardPayload): string {
-  const mvp = reward.mvp;
-  if (!mvp) {
-    return `
-      <div class="reward-mvp-card is-fallback" data-testid="reward-mvp-card">
-        <div class="reward-mvp-badge">★ LIVE ENCORE CLEAR</div>
-        <div class="reward-mvp-fallback-text">全队默契配合完成演出，请挑选右侧战利品继续巡演！</div>
-      </div>
-    `;
-  }
-  const color = getMemberThemeColor(mvp.memberDefId);
-  const memberDef = MEMBER_BY_ID.get(mvp.memberDefId);
+type RewardModalKind = 'char_pack' | 'card_pack' | null;
+let activeRewardModal: RewardModalKind = null;
+let stagePeeking = false;
+
+export function resetRewardOverlayUiState(): void {
+  activeRewardModal = null;
+  stagePeeking = false;
+}
+
+function renderLootTape(opts: {
+  id: string;
+  testId: string;
+  icon: string;
+  iconCls?: string;
+  title: string;
+  sub: string;
+  cta: string;
+  done: boolean;
+}): string {
   return `
-    <div class="reward-mvp-card" style="--mvp-color:${color}" data-testid="reward-mvp-card">
-      <div class="reward-mvp-top">
-        <span class="reward-mvp-badge">★ LIVE MVP</span>
-        <span class="reward-mvp-role">${escapeHtml(memberDef?.passiveTitle ?? '核心乐手')}</span>
-      </div>
-      <div class="reward-mvp-hero">
-        <div class="reward-mvp-portrait">${renderMemberPortraitHtml(mvp.memberDefId, mvp.memberName)}</div>
-        <div class="reward-mvp-identity">
-          <div class="reward-mvp-name">${escapeHtml(mvp.memberName)}</div>
-          <div class="reward-mvp-sub">本场演出最高输出乐手</div>
+    <button type="button" class="loot-tape is-clickable ${opts.done ? 'is-done' : ''}" id="${opts.id}" data-testid="${opts.testId}" ${opts.done ? 'disabled' : ''}>
+      <div class="loot-tape-left">
+        <span class="loot-tape-icon ${opts.iconCls ?? ''}">${opts.icon}</span>
+        <div class="loot-tape-text">
+          <span class="loot-tape-title">${opts.title}</span>
+          <span class="loot-tape-sub">${opts.sub}</span>
         </div>
       </div>
-      <div class="reward-mvp-metrics">
-        <div class="reward-mvp-metric"><span>累计贡献</span><strong>${mvp.contributionScore}</strong></div>
-        <div class="reward-mvp-metric"><span>输出占比</span><strong>${mvp.sharePercent}%</strong></div>
-        <div class="reward-mvp-metric"><span>单回合峰值</span><strong>${mvp.peakSingleTurnScore}</strong></div>
-      </div>
-    </div>
+      <span class="reward-tape-cta">${opts.cta}</span>
+    </button>
   `;
 }
 
@@ -88,164 +85,190 @@ export function renderRewardView(
   const nodeMeta = NODE_KIND_META[reward.nodeKind];
   const relicDef = reward.relicId ? RELIC_BY_ID.get(reward.relicId) : undefined;
   const bonusCardDef = reward.bonusCraftedCard ? CARD_BY_ID.get(reward.bonusCraftedCard.cardId) : undefined;
-  const packDone = reward.pack ? reward.pack.confirmed : Boolean(reward.pickedCardId) || reward.skippedCard;
-  const charPackDone = !reward.charPack || reward.charPack.resolved;
-  const unclaimedCount =
-    (reward.goldClaimed ? 0 : 1) +
-    (reward.relicId && !reward.relicClaimed ? 1 : 0) +
-    (reward.bonusCraftedCard && !reward.bonusCraftedCard.claimed ? 1 : 0);
-
-  const relicGoldPart = reward.relicBonusGold ? ` + 遗物 ${reward.relicBonusGold}` : '';
-  const goldFormula = `基础 ${reward.baseGold} + 剩余 ${reward.remainingTurns} 回合 × ${GOLD_PER_REMAINING_TURN}${relicGoldPart}`;
-  const scoreDisplay =
-    typeof reward.scoreEarned === 'number' && reward.scoreEarned > 0
-      ? `${reward.scoreEarned}${reward.targetScore ? ` / ${reward.targetScore}` : ''}`
-      : reward.targetScore
-        ? `≥ ${reward.targetScore}`
-        : '达标';
-
   const currentMembers = extra?.currentMembers ?? [];
 
+  if (activeRewardModal === 'char_pack' && (!reward.charPack || reward.charPack.resolved)) activeRewardModal = null;
+  if (activeRewardModal === 'card_pack' && (!reward.pack || reward.pack.confirmed)) activeRewardModal = null;
+
+  const charPackMeta = reward.charPack ? CHAR_PACK_TIER_META[reward.charPack.tier] : null;
+  const cardPackMeta = reward.pack ? PACK_TIER_META[reward.pack.tier] : null;
+
+  const tapes: string[] = [
+    renderLootTape({
+      id: 'btn-claim-gold',
+      testId: 'btn-claim-gold',
+      icon: '💰',
+      iconCls: 'is-gold',
+      title: `+${reward.totalGold} 金币`,
+      sub: reward.remainingTurns > 0 ? `含速通 ${reward.remainingTurns} 回合` : '基础票房',
+      cta: reward.goldClaimed ? '✓ 已领' : '领取',
+      done: reward.goldClaimed,
+    }),
+  ];
+
+  if (relicDef) {
+    tapes.push(
+      renderLootTape({
+        id: 'btn-claim-relic',
+        testId: 'btn-claim-relic',
+        icon: relicDef.icon ?? '🏅',
+        iconCls: 'is-blue',
+        title: escapeHtml(relicDef.name),
+        sub: '悬停查看遗物效果',
+        cta: reward.relicClaimed ? '✓ 已收' : '收下',
+        done: Boolean(reward.relicClaimed),
+      }),
+    );
+  }
+
+  if (reward.bonusCraftedCard && bonusCardDef) {
+    tapes.push(
+      renderLootTape({
+        id: 'btn-claim-bonus-card',
+        testId: 'btn-claim-bonus-card',
+        icon: '✨',
+        iconCls: 'is-dark',
+        title: `${escapeHtml(bonusCardDef.name)} · ${escapeHtml(CARD_CRAFT_META[reward.bonusCraftedCard.craft].badge)}`,
+        sub: '特殊战限定工艺稀有卡',
+        cta: reward.bonusCraftedCard.claimed ? '✓ 已收' : '收入',
+        done: reward.bonusCraftedCard.claimed,
+      }),
+    );
+  }
+
+  if (reward.charPack && charPackMeta) {
+    tapes.push(
+      renderLootTape({
+        id: 'btn-open-reward-char-pack',
+        testId: 'reward-char-pack-tape',
+        icon: '🎤',
+        title: escapeHtml(charPackMeta.name),
+        sub: reward.charPack.resolved ? '已完成招募' : '3 选 1 招募乐手 / 同名升星',
+        cta: reward.charPack.resolved ? '✓ 完成' : '拆包',
+        done: reward.charPack.resolved,
+      }),
+    );
+  }
+
+  if (reward.pack && cardPackMeta) {
+    tapes.push(
+      renderLootTape({
+        id: 'btn-open-reward-card-pack',
+        testId: 'reward-pack-tape',
+        icon: reward.pack.tier === 'master' ? '👑' : '🃏',
+        iconCls: 'is-dark',
+        title: escapeHtml(cardPackMeta.name),
+        sub: reward.pack.confirmed ? '已结算入库 / 回收' : '3 张通用卡 · 逐张收入或回收',
+        cta: reward.pack.confirmed ? '✓ 完成' : '拆包',
+        done: reward.pack.confirmed,
+      }),
+    );
+  }
+
+  const modalHtml =
+    activeRewardModal === 'char_pack' && reward.charPack
+      ? `<div class="modal-overlay" id="reward-pack-modal"><div class="reward-pack-modal-card" data-testid="reward-char-pack-section"><div class="modal-head"><h3>🎤 拆开角色招募包</h3><button type="button" class="shell-btn shell-btn-ghost" id="btn-close-pack-modal">返回战利品</button></div>${renderCharPackHtml(reward.charPack, currentMembers, { testPrefix: 'reward-char-pack', pity: extra?.charPity })}</div></div>`
+      : activeRewardModal === 'card_pack' && reward.pack
+        ? `<div class="modal-overlay" id="reward-pack-modal"><div class="reward-pack-modal-card" data-testid="reward-pack-section"><div class="modal-head"><h3>🃏 拆开演出卡牌包</h3><button type="button" class="shell-btn shell-btn-ghost" id="btn-close-pack-modal">返回战利品</button></div>${renderCardPackHtml(reward.pack, { testPrefix: 'reward-pack' })}</div></div>`
+        : '';
+
   mount.innerHTML = `
-    <section class="reward-view" data-testid="reward-view">
-      <div class="reward-singlepage-grid">
-        <aside class="reward-left-col">
-          <div class="reward-clear-card">
-            <div class="reward-eyebrow">LIVE CLEAR · 演出达标</div>
-            <h2 class="reward-title">击败「${escapeHtml(reward.enemyName)}」</h2>
-            <div class="reward-node-chip">${nodeMeta.icon} ${nodeMeta.label}</div>
-            <div class="reward-battle-stats">
-              <div class="reward-stat-box"><span>演出得分</span><strong>${scoreDisplay}</strong></div>
-              <div class="reward-stat-box"><span>用时回合</span><strong>${reward.turnsUsed} / ${reward.maxTurns}</strong></div>
-              <div class="reward-stat-box"><span>速通折算</span><strong>+${reward.turnBonusGold} 金</strong></div>
-            </div>
-            <div class="reward-save-badge">💾 奖励已写入房间级自动存档</div>
+    <div class="reward-overlay-layer ${stagePeeking ? 'is-peeking' : ''}" data-testid="reward-overlay-layer">
+      <section class="reward-view" data-testid="reward-view">
+        ${renderMvpPosterHtml(reward, currentMembers)}
+        <div class="reward-right-pane">
+          <div class="reward-pane-top">
+            <h2 class="reward-pane-title"><span>${nodeMeta.icon}</span><span>战利品</span><span class="d031-tag is-ink">${reward.turnsUsed}/${reward.maxTurns} 回合</span></h2>
+            <button type="button" class="shell-btn shell-btn-ghost reward-peek-btn" id="btn-toggle-stage-peek" data-testid="btn-toggle-stage-peek">👁 查看舞台</button>
           </div>
-          ${renderMvpSpotlightHtml(reward)}
-        </aside>
-
-        <div class="reward-right-col">
-          <div class="reward-loot-stack">
-            <div class="reward-loot-card ${reward.goldClaimed ? 'is-claimed' : ''}" data-testid="reward-gold-box">
-              <div class="reward-loot-info">
-                <div class="reward-loot-title">💰 票房与速通金币</div>
-                <div class="reward-loot-value">+${reward.totalGold} 金币</div>
-                <div class="reward-loot-formula">${goldFormula}</div>
-              </div>
-              <button type="button" class="shell-btn ${reward.goldClaimed ? 'shell-btn-ghost' : 'shell-btn-primary'}"
-                id="btn-claim-gold" data-testid="btn-claim-gold" ${reward.goldClaimed ? 'disabled' : ''}>
-                ${reward.goldClaimed ? '✓ 已领取' : `领取 +${reward.totalGold}`}
-              </button>
-            </div>
-
-            ${
-              relicDef
-                ? `
-              <div class="reward-loot-card is-relic ${reward.relicClaimed ? 'is-claimed' : ''}" data-testid="reward-relic-box">
-                <div class="reward-loot-info">
-                  <div class="reward-loot-title">${relicDef.icon ?? '🏅'} 战利品遗物</div>
-                  <div class="reward-loot-value">${escapeHtml(relicDef.name)}</div>
-                  <div class="reward-loot-formula">${escapeHtml(relicDef.text)}</div>
-                </div>
-                <button type="button" class="shell-btn ${reward.relicClaimed ? 'shell-btn-ghost' : 'shell-btn-primary'}"
-                  id="btn-claim-relic" data-testid="btn-claim-relic" ${reward.relicClaimed ? 'disabled' : ''}>
-                  ${reward.relicClaimed ? '✓ 已收下' : '收下遗物'}
-                </button>
-              </div>
-            `
-                : ''
-            }
-
-            ${
-              reward.bonusCraftedCard && bonusCardDef
-                ? `
-              <div class="reward-loot-card is-relic ${reward.bonusCraftedCard.claimed ? 'is-claimed' : ''}" data-testid="reward-bonus-card-box">
-                <div class="reward-loot-info">
-                  <div class="reward-loot-title">✨ 特殊战限定工艺稀有卡</div>
-                  <div class="reward-loot-value">【${escapeHtml(bonusCardDef.name)}】· ${escapeHtml(CARD_CRAFT_META[reward.bonusCraftedCard.craft].badge)}</div>
-                  <div class="reward-loot-formula">${escapeHtml(bonusCardDef.text)}</div>
-                </div>
-                <button type="button" class="shell-btn ${reward.bonusCraftedCard.claimed ? 'shell-btn-ghost' : 'shell-btn-primary'}"
-                  id="btn-claim-bonus-card" ${reward.bonusCraftedCard.claimed ? 'disabled' : ''}>
-                  ${reward.bonusCraftedCard.claimed ? '✓ 已收入' : '收入卡组'}
-                </button>
-              </div>
-            `
-                : ''
-            }
+          <div class="reward-tape-list">${tapes.join('')}</div>
+          <div class="reward-pane-foot">
+            <button type="button" class="shell-btn shell-btn-primary reward-continue-btn" id="btn-reward-continue" data-testid="btn-reward-continue">
+              ${reward.isBossVictory ? '🏆 巡演战绩 →' : '继续巡演 →'}
+            </button>
           </div>
-
-          ${
-            reward.charPack
-              ? `<section class="reward-pack-section" data-testid="reward-char-pack-section">${renderCharPackHtml(reward.charPack, currentMembers, { testPrefix: 'reward-char-pack', pity: extra?.charPity })}</section>`
-              : ''
-          }
-
-          ${
-            reward.pack
-              ? `<section class="reward-pack-section" data-testid="reward-pack-section">${renderCardPackHtml(reward.pack, { testPrefix: 'reward-pack' })}</section>`
-              : ''
-          }
         </div>
+      </section>
+      <div class="reward-peek-return-bar">
+        <button type="button" class="shell-btn shell-btn-primary" id="btn-return-reward-menu" data-testid="btn-return-reward-menu">← 返回战利品菜单</button>
       </div>
-
-      <footer class="reward-footer">
-        <span class="reward-footer-tip">
-          ${
-            unclaimedCount > 0
-              ? '提示：直接离开时会自动领取未点击的金币与遗物。'
-              : packDone && charPackDone
-                ? '本场战利品已全部结算完毕，继续下一站演出！'
-                : '可以拆开右侧角色招募包或通用卡牌包，也可直接离开。'
-          }
-        </span>
-        <button type="button" class="shell-btn shell-btn-primary reward-continue-btn"
-          id="btn-reward-continue" data-testid="btn-reward-continue">
-          ${reward.isBossVictory ? '🏆 前往巡演战绩结算 →' : '继续前往巡演路线图 →'}
-        </button>
-      </footer>
-    </section>
+    </div>
+    ${modalHtml}
   `;
 
+  const tooltip = getSharedCardTooltip();
   mount.querySelector('#btn-claim-gold')?.addEventListener('click', () => callbacks.onClaimGold());
-  mount.querySelector('#btn-claim-relic')?.addEventListener('click', () => callbacks.onClaimRelic());
-  mount.querySelector('#btn-claim-bonus-card')?.addEventListener('click', () => callbacks.onClaimBonusCard?.());
+  mount.querySelector('#btn-claim-relic')?.addEventListener('click', () => { tooltip.hide(); callbacks.onClaimRelic(); });
+  mount.querySelector('#btn-claim-bonus-card')?.addEventListener('click', () => { tooltip.hide(); callbacks.onClaimBonusCard?.(); });
+
+  if (relicDef) {
+    const relicBtn = mount.querySelector<HTMLElement>('#btn-claim-relic');
+    relicBtn?.addEventListener('pointerenter', (e) =>
+      tooltip.show({ title: `${relicDef.icon ?? '🏅'} ${relicDef.name}`, subtitle: `遗物 · ${relicDef.rarity}`, body: relicDef.text }, e.clientX, e.clientY, { anchorEl: relicBtn, preferSide: 'left', padAnchorX: 8 }),
+    );
+    relicBtn?.addEventListener('pointerleave', () => tooltip.hide());
+  }
+
+  if (reward.bonusCraftedCard && bonusCardDef) {
+    const bonusBtn = mount.querySelector<HTMLElement>('#btn-claim-bonus-card');
+    const cardInst = toReadonlyCardInstance({ uid: 'bonus_preview', defId: bonusCardDef.id, craft: reward.bonusCraftedCard.craft });
+    if (bonusBtn && cardInst) {
+      const tipData = buildCardTooltipData(null, cardInst, cardInst.text, {});
+      bonusBtn.addEventListener('pointerenter', (e) => tooltip.show(tipData, e.clientX, e.clientY, { anchorEl: bonusBtn, preferSide: 'left', padAnchorX: 8 }));
+      bonusBtn.addEventListener('pointerleave', () => tooltip.hide());
+    }
+  }
+
+  mount.querySelector('#btn-toggle-stage-peek')?.addEventListener('click', () => {
+    stagePeeking = true;
+    mount.querySelector('.reward-overlay-layer')?.classList.add('is-peeking');
+  });
+  mount.querySelector('#btn-return-reward-menu')?.addEventListener('click', () => {
+    stagePeeking = false;
+    mount.querySelector('.reward-overlay-layer')?.classList.remove('is-peeking');
+  });
+
+  mount.querySelector('#btn-open-reward-char-pack')?.addEventListener('click', () => {
+    activeRewardModal = 'char_pack';
+    if (reward.charPack && !reward.charPack.opened) callbacks.onOpenCharPack?.();
+    else renderRewardView(mount, reward, callbacks, extra);
+  });
+  mount.querySelector('#btn-open-reward-card-pack')?.addEventListener('click', () => {
+    activeRewardModal = 'card_pack';
+    if (reward.pack && !reward.pack.opened) callbacks.onOpenPack?.();
+    else renderRewardView(mount, reward, callbacks, extra);
+  });
+  mount.querySelector('#btn-close-pack-modal')?.addEventListener('click', () => {
+    hideSharedCardTooltip();
+    activeRewardModal = null;
+    renderRewardView(mount, reward, callbacks, extra);
+  });
   mount.querySelector('#btn-reward-continue')?.addEventListener('click', () => {
     hideSharedCardTooltip();
+    resetRewardOverlayUiState();
     callbacks.onContinue();
   });
 
-  if (reward.charPack) {
-    const charHost = mount.querySelector<HTMLElement>('[data-testid="reward-char-pack-section"]');
-    if (charHost) {
-      bindCharPackEvents(
-        charHost,
-        reward.charPack,
-        currentMembers,
-        {
-          onOpenPack: () => callbacks.onOpenCharPack?.(),
-          onPickMember: (id, slot) => callbacks.onPickCharPackMember?.(id, slot),
-          onAbandonPack: () => callbacks.onAbandonCharPack?.(),
-        },
-        { testPrefix: 'reward-char-pack', pity: extra?.charPity },
-      );
-    }
+  const charHost = mount.querySelector<HTMLElement>('[data-testid="reward-char-pack-section"]');
+  if (charHost && reward.charPack) {
+    bindCharPackEvents(charHost, reward.charPack, currentMembers, {
+      onOpenPack: () => callbacks.onOpenCharPack?.(),
+      onPickMember: (id, slot) => { activeRewardModal = null; callbacks.onPickCharPackMember?.(id, slot); },
+      onAbandonPack: () => { activeRewardModal = null; callbacks.onAbandonCharPack?.(); },
+    }, { testPrefix: 'reward-char-pack', pity: extra?.charPity });
   }
 
-  if (reward.pack) {
-    const packHost = mount.querySelector<HTMLElement>('[data-testid="reward-pack-section"]');
-    if (packHost) {
-      bindCardPackEvents(packHost, {
-        onOpenPack: () => callbacks.onOpenPack?.(),
-        onDecideCard: (idx, dec) => callbacks.onDecidePackCard?.(idx, dec),
-        onRecycleAll: () => callbacks.onRecycleAllPack?.(),
-        onConfirm: () => callbacks.onConfirmPack?.(),
-      });
-    }
+  const packHost = mount.querySelector<HTMLElement>('[data-testid="reward-pack-section"]');
+  if (packHost && reward.pack) {
+    bindCardPackEvents(packHost, {
+      onOpenPack: () => callbacks.onOpenPack?.(),
+      onDecideCard: (idx, dec) => callbacks.onDecidePackCard?.(idx, dec),
+      onRecycleAll: () => callbacks.onRecycleAllPack?.(),
+      onConfirm: () => { activeRewardModal = null; callbacks.onConfirmPack?.(); },
+    });
   }
 }
 
-/** 直接绑定 RunController 到战后单页战利品视图 */
 export function mountRewardRoom(
   mount: HTMLElement,
   run: RunController,
@@ -254,68 +277,40 @@ export function mountRewardRoom(
   const reward = getActiveReward(run.state);
   if (!reward) return;
 
-  renderRewardView(
-    mount,
-    reward,
-    {
-      onClaimGold: () => {
-        const res = claimRewardGold(run);
-        onChange(res.ok ? `已领取 +${res.amount} 金币并自动存档` : '金币已领取');
-      },
-      onClaimRelic: () => {
-        const res = claimRewardRelic(run);
-        const name = res.relicId ? (RELIC_BY_ID.get(res.relicId)?.name ?? res.relicId) : '遗物';
-        onChange(res.ok ? `已收下遗物「${name}」并自动存档` : '遗物已领取');
-      },
-      onClaimBonusCard: () => {
-        const res = claimRewardBonusCraftedCard(run);
-        const name = res.cardId ? (CARD_BY_ID.get(res.cardId)?.name ?? res.cardId) : '卡牌';
-        onChange(res.ok ? `已收入工艺稀有卡【${name}】` : '奖励已领取');
-      },
-      onOpenCharPack: () => {
-        if (openRewardCharPack(run).ok) onChange('角色招募包已撕开！请选择 1 位成员留下或全部放弃回收');
-      },
-      onPickCharPackMember: (memberDefId, replaceSlotIndex) => {
-        const res = pickRewardCharPackMember(run, memberDefId, replaceSlotIndex);
-        onChange(res.ok ? (res.summary ?? '招募完成！') : (res.reason ?? '招募失败'));
-      },
-      onAbandonCharPack: () => {
-        const res = abandonRewardCharPack(run);
-        onChange(res.ok ? `已放弃全部候选并回收 +${res.goldGained} 金币` : (res.reason ?? '操作失败'));
-      },
-      onOpenPack: () => {
-        if (openRewardPack(run).ok) onChange('卡包已撕开！请逐张选择「收入卡组」或「回收换金」');
-      },
-      onDecidePackCard: (idx, decision) => {
-        if (decideRewardPackCard(run, idx, decision).ok) {
-          onChange(decision === 'keep' ? '已标记为收入卡组' : '已标记为回收换金');
-        }
-      },
-      onRecycleAllPack: () => {
-        if (recycleAllRewardPackCards(run).ok) onChange('已将卡包内所有卡牌标记为回收换金');
-      },
-      onConfirmPack: () => {
-        const res = confirmRewardPack(run);
-        onChange(
-          res.ok
-            ? `卡包结算完成：收入 ${res.keptCount} 张卡牌，回收获得 +${res.recycledGold} 金币`
-            : (res.reason ?? '请先完成所有卡牌的去向选择'),
-        );
-      },
-      onPickCard: (cardId) => {
-        const res = pickRewardCard(run, cardId);
-        const name = CARD_BY_ID.get(cardId)?.name ?? cardId;
-        onChange(res.ok ? `已将「${name}」加入主牌组` : (res.reason ?? '选卡失败'));
-      },
-      onSkipCard: () => {
-        const res = skipRewardCard(run);
-        onChange(res.ok ? '已跳过选卡' : (res.reason ?? '跳过失败'));
-      },
-      onContinue: () => {
-        const next = leaveRewardRoom(run);
-        onChange(`已进入「${RUN_PHASE_LABELS[next]}」，房间存档已自动更新`, true);
-      },
+  renderRewardView(mount, reward, {
+    onClaimGold: () => {
+      const res = claimRewardGold(run);
+      onChange(res.ok ? `已领取 +${res.amount} 金币` : '金币已领取');
     },
-    { currentMembers: run.state.members, charPity: run.state.charPity },
-  );
+    onClaimRelic: () => {
+      const res = claimRewardRelic(run);
+      const name = res.relicId ? (RELIC_BY_ID.get(res.relicId)?.name ?? res.relicId) : '遗物';
+      onChange(res.ok ? `已收下遗物「${name}」` : '遗物已领取');
+    },
+    onClaimBonusCard: () => {
+      const res = claimRewardBonusCraftedCard(run);
+      const name = res.cardId ? (CARD_BY_ID.get(res.cardId)?.name ?? res.cardId) : '卡牌';
+      onChange(res.ok ? `已收入工艺稀有卡【${name}】` : '奖励已领取');
+    },
+    onOpenCharPack: () => { if (openRewardCharPack(run).ok) onChange('角色招募包已撕开！'); },
+    onPickCharPackMember: (id, slot) => {
+      const res = pickRewardCharPackMember(run, id, slot);
+      onChange(res.ok ? (res.summary ?? '招募完成！') : (res.reason ?? '招募失败'));
+    },
+    onAbandonCharPack: () => {
+      const res = abandonRewardCharPack(run);
+      onChange(res.ok ? `已回收 +${res.goldGained} 金币` : (res.reason ?? '操作失败'));
+    },
+    onOpenPack: () => { if (openRewardPack(run).ok) onChange('卡包已撕开！'); },
+    onDecidePackCard: (idx, decision) => { if (decideRewardPackCard(run, idx, decision).ok) onChange(''); },
+    onRecycleAllPack: () => { if (recycleAllRewardPackCards(run).ok) onChange('已全标回收换金'); },
+    onConfirmPack: () => {
+      const res = confirmRewardPack(run);
+      onChange(res.ok ? `收入 ${res.keptCount} 张牌，回收 +${res.recycledGold} 金` : (res.reason ?? '请完成选择'));
+    },
+    onContinue: () => {
+      const next = leaveRewardRoom(run);
+      onChange(`进入「${RUN_PHASE_LABELS[next]}」`, true);
+    },
+  }, { currentMembers: run.state.members, charPity: run.state.charPity });
 }

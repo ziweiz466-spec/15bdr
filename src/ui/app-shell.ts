@@ -15,7 +15,12 @@ import { renderDepartView, swapDepartSlots } from './depart-view';
 import { mountEventRoom } from './event-view';
 import { NODE_KIND_META, openMapViewerModal, renderActMapView } from './map-view';
 import { mountRehearsalRoom } from './rehearsal-view';
-import { mountRewardRoom } from './reward-view';
+import {
+  captureBattleStageBackdrop,
+  clearBattleStageBackdrop,
+  mountRewardStageBackdrop,
+} from './reward-stage-backdrop';
+import { mountRewardRoom, resetRewardOverlayUiState } from './reward-view';
 import { mountRunBattleRoom } from './run-battle-bridge';
 import { bindRunHudEvents, openDeckViewerModal, renderRunHudHtml } from './run-hud';
 import { mountShopRoom } from './shop-view';
@@ -194,37 +199,29 @@ export class AppShell {
 
   private renderRunScreen(): void {
     const run = this.run;
-    if (!run) {
-      this.screen = 'title';
-      this.renderTitleScreen();
-      return;
-    }
+    if (!run) { this.screen = 'title'; this.renderTitleScreen(); return; }
     const s = run.state;
-
     const isBattle = s.phase === 'battle';
+    const isRewardStage = s.phase === 'reward' && Boolean(getActiveReward(s));
     if (!isBattle) liveSynth.stopBattleBacking(260);
+    if (!isRewardStage) { clearBattleStageBackdrop(); resetRewardOverlayUiState(); }
+
     this.root.innerHTML = isBattle
       ? `<div class="run-shell is-battle">${this.renderRunBody(s)}</div>`
-      : `
-        <div class="run-shell">
-          <div id="run-hud-slot">${renderRunHudHtml(s)}</div>
-          ${this.renderRunBody(s)}
-        </div>
-      `;
+      : isRewardStage
+        ? `<div class="run-shell is-reward-stage"><div class="reward-stage-backdrop" id="reward-stage-backdrop"></div><div id="run-hud-slot">${renderRunHudHtml(s)}</div>${this.renderRunBody(s)}</div>`
+        : `<div class="run-shell"><div id="run-hud-slot">${renderRunHudHtml(s)}</div>${this.renderRunBody(s)}</div>`;
+
+    if (isRewardStage) {
+      const backdrop = this.root.querySelector<HTMLElement>('#reward-stage-backdrop');
+      if (backdrop) mountRewardStageBackdrop(backdrop, s.members);
+    }
 
     const bindHud = () => {
       bindRunHudEvents(this.root, s, {
-        onReturnTitle: () => {
-          this.screen = 'title';
-          this.toastMsg = null;
-          this.render();
-        },
-        onOpenDeck: () => {
-          openDeckViewerModal(this.root, s.deck);
-        },
-        onOpenMap: () => {
-          if (s.map) openMapViewerModal(this.root, s.map);
-        },
+        onReturnTitle: () => { this.screen = 'title'; this.toastMsg = null; this.render(); },
+        onOpenDeck: () => openDeckViewerModal(this.root, s.deck),
+        onOpenMap: () => { if (s.map) openMapViewerModal(this.root, s.map); },
       });
     };
     if (!isBattle) {
@@ -241,8 +238,9 @@ export class AppShell {
     };
 
     const onRoomChange = (msg: string, clearRecovered?: boolean) => {
+      if (s.phase === 'battle' && run.state.phase === 'reward') captureBattleStageBackdrop(this.root);
       if (clearRecovered) this.recoveredNotice = false;
-      this.toastMsg = msg;
+      this.toastMsg = msg || null;
       this.render();
     };
 
@@ -250,24 +248,17 @@ export class AppShell {
       const departMount = this.root.querySelector<HTMLElement>('#depart-view-mount');
       if (departMount) {
         renderDepartView(departMount, s, {
-          onConfirmDepart: () => {
-            run.transitionTo('map');
-            onRoomChange(`已进入「${RUN_PHASE_LABELS.map}」，房间存档已自动更新`, true);
+          onConfirmDepart: () => { run.transitionTo('map'); onRoomChange(`已进入「${RUN_PHASE_LABELS.map}」`, true); },
+          onPreviewDeck: () => openDeckViewerModal(this.root, s.deck),
+          onOpenStarterPack: () => { if (run.openStarterCharPack()) onRoomChange('新手招募包已撕开！'); },
+          onPickStarterMember: (id) => {
+            const res = run.pickStarterMember(id);
+            onRoomChange(res.ok ? (res.summary ?? '核心乐手已加入！') : (res.reason ?? '招募失败'));
           },
-          onPreviewDeck: () => {
-            openDeckViewerModal(this.root, s.deck);
-          },
-          onOpenStarterPack: () => {
-            if (run.openStarterCharPack()) onRoomChange('新手招募包已撕开！挑选 1 位 R+ 核心镇守 3 号 C 位');
-          },
-          onPickStarterMember: (memberDefId) => {
-            const res = run.pickStarterMember(memberDefId);
-            onRoomChange(res.ok ? (res.summary ?? '核心乐手已加入乐队！') : (res.reason ?? '招募失败'));
-          },
-          onSwapSlots: (slotA, slotB) => {
-            if (swapDepartSlots(s.members, slotA, slotB)) {
+          onSwapSlots: (a, b) => {
+            if (swapDepartSlots(s.members, a, b)) {
               run.saveCheckpoint('DEPART_REORDER');
-              onRoomChange(`已交换 ${slotA + 1} 号位与 ${slotB + 1} 号位站位`);
+              onRoomChange(`已交换 ${a + 1} 号位与 ${b + 1} 号位`);
             }
           },
         });
@@ -329,10 +320,7 @@ export class AppShell {
       if (mount) {
         renderSummaryView(mount, s, {
           onViewDeck: () => openDeckViewerModal(this.root, s.deck),
-          onPlayAgain: () => {
-            run.clearSavedRun();
-            this.startNewRun();
-          },
+          onPlayAgain: () => { run.clearSavedRun(); this.startNewRun(); },
           onReturnTitle: () => {
             run.clearSavedRun();
             this.run = null;
