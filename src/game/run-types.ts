@@ -222,11 +222,11 @@ export const RUN_PHASE_LABELS: Readonly<Record<RunPhase, string>> = {
   summary: '巡演战绩结算',
 };
 
-/** 兼容常量：升级到下一星级所需点数（1★→2★ 需 1 点，2★→3★ 需 2 点） */
+/** 兼容常量：升级到下一星级所需点数（V5.1：1★→2★ 需 2 点，2★→3★ 需 3 点） */
 export const MEMBER_UPGRADE_COSTS: Readonly<Record<0 | 1 | 2, number>> = {
-  0: 1,
-  1: 1,
-  2: 2,
+  0: 2,
+  1: 2,
+  2: 3,
 };
 
 export function canTransitionRunPhase(from: RunPhase, to: RunPhase): boolean {

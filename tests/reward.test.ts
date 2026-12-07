@@ -64,9 +64,9 @@ describe('P2-1d / V5.0 战后奖励结算流', () => {
       new MultiStreamRng('GOLD-1').stream('reward'),
     );
     expect(easyFast.remainingTurns).toBe(3);
-    expect(easyFast.turnBonusGold).toBe(3 * GOLD_PER_REMAINING_TURN);
-    expect(easyFast.baseGold).toBe(25);
-    expect(easyFast.totalGold).toBe(70);
+    expect(easyFast.turnBonusGold).toBe(Math.min(3 * GOLD_PER_REMAINING_TURN, 10));
+    expect(easyFast.baseGold).toBe(20);
+    expect(easyFast.totalGold).toBe(30);
     expect(easyFast.rehearsalPoints).toBe(0);
     expect(easyFast.rehearsalClaimed).toBe(true);
     expect(easyFast.charPack?.tier).toBe('normal');
@@ -77,8 +77,8 @@ describe('P2-1d / V5.0 战后奖励结算流', () => {
       new MultiStreamRng('GOLD-2').stream('reward'),
     );
     expect(eliteLastTurn.remainingTurns).toBe(0);
-    expect(eliteLastTurn.baseGold).toBe(45);
-    expect(eliteLastTurn.totalGold).toBe(45);
+    expect(eliteLastTurn.baseGold).toBe(38);
+    expect(eliteLastTurn.totalGold).toBe(38);
     expect(eliteLastTurn.rehearsalPoints).toBe(0);
     expect(eliteLastTurn.charPack?.tier).toBe('high');
 
@@ -88,8 +88,8 @@ describe('P2-1d / V5.0 战后奖励结算流', () => {
       new MultiStreamRng('GOLD-3').stream('reward'),
     );
     expect(bossFast.remainingTurns).toBe(2);
-    expect(bossFast.baseGold).toBe(80);
-    expect(bossFast.totalGold).toBe(110);
+    expect(bossFast.baseGold).toBe(60);
+    expect(bossFast.totalGold).toBe(70);
     expect(bossFast.isBossVictory).toBe(true);
     expect(bossFast.charPack?.tier).toBe('high');
     expect(bossFast.charPack?.isBossPack).toBe(true);
@@ -130,7 +130,7 @@ describe('P2-1d / V5.0 战后奖励结算流', () => {
     expect(run.state.phase).toBe('reward');
     expect(run.state.stats.battlesWon).toBe(1);
     expect(run.state.stats.elitesWon).toBe(1);
-    expect(generated.totalGold).toBe(45 + 4 * 15);
+    expect(generated.totalGold).toBe(38 + 10);
     expect(generated.charPack?.tier).toBe('high');
 
     const restored1 = RunController.resume(storage);
@@ -139,9 +139,9 @@ describe('P2-1d / V5.0 战后奖励结算流', () => {
     expect(active1.totalGold).toBe(generated.totalGold);
     expect(active1.cardOptions.map((o) => o.cardId)).toEqual(generated.cardOptions.map((o) => o.cardId));
 
-    expect(claimRewardGold(restored1!.controller)).toEqual({ ok: true, amount: 105 });
+    expect(claimRewardGold(restored1!.controller)).toEqual({ ok: true, amount: 48 });
     expect(claimRewardGold(restored1!.controller)).toEqual({ ok: false, amount: 0 });
-    expect(restored1!.controller.state.gold).toBe(105);
+    expect(restored1!.controller.state.gold).toBe(48);
 
     const chosenId = active1.cardOptions[0]!.cardId;
     expect(pickRewardCard(restored1!.controller, chosenId)).toEqual({ ok: true });

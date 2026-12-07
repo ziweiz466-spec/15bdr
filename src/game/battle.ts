@@ -4,7 +4,7 @@
 import type { CardDef, EnemyDef, MemberCraftKind, MemberDef, MemberStar } from '../content/types';
 import type { ReplayRecorder } from '../core/replay';
 import type { MultiStreamRng } from '../core/rng';
-import { cardMatchesColor, pushToBackstage } from './backstage';
+import { cardMatchesColor } from './backstage';
 import { shouldRetreatOnTimeout, type SpecialBattleAffixId } from './battle-affixes';
 import { getCardCraftTriggerBonus } from './crafts';
 import {
@@ -21,6 +21,7 @@ import {
   tryBeginInteractiveEffect,
 } from './battle-interactive';
 import {
+  applyInitialBattleBackstage,
   buildCardEffectContext,
   createInitialBattleState,
   createInteractiveHooks,
@@ -68,6 +69,8 @@ export interface CreateBattleParams {
   relicCounters?: Readonly<Record<string, number>>;
   /** 来自事件等惩罚的开场后台「紧张」层数 */
   initialNervousStacks?: number;
+  /** V5.1 F6+ 战斗开场自动投入后台的「空白筹备」张数 */
+  initialBlankPrepCount?: number;
   deck?: readonly CardDef[];
   runDeck?: readonly RunCardInstance[];
   rng: MultiStreamRng;
@@ -91,10 +94,7 @@ export class BattleSession {
 
     this.drawCards(this.getTurnDrawCount());
     const hooks = this.interactiveHooks();
-    if (params.initialNervousStacks && params.initialNervousStacks > 0) {
-      const nervous = hooks.createStatusInstance('status_nervous', '紧张', params.initialNervousStacks);
-      pushToBackstage(this.state.backstage, nervous, 'top', this.state.discardPile, this.state.backstageCapacity, { allowOverflow: false });
-    }
+    applyInitialBattleBackstage(this.state, params, hooks);
     applyRelicsBattleStart(this.state, {
       drawCards: hooks.drawCards,
       createStatusInstance: hooks.createStatusInstance,
@@ -319,8 +319,9 @@ export class BattleSession {
     if (result.victory) {
       this.state.phase = 'victory';
       const remaining = Math.max(0, this.state.maxTurns - this.state.turn);
-      const goldPerTurn = 15 + getRelicRemainingTurnGoldBonus(this.state.relicIds);
-      this.state.remainingTurnGold = this.state.enemy.tier === 'boss' ? 0 : remaining * goldPerTurn;
+      const baseTurnGold = Math.min(remaining * 5, 10);
+      const relicTurnGold = remaining * getRelicRemainingTurnGoldBonus(this.state.relicIds);
+      this.state.remainingTurnGold = this.state.enemy.tier === 'boss' ? 0 : baseTurnGold + relicTurnGold;
       return result;
     }
 

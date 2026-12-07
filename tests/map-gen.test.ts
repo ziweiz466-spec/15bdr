@@ -60,7 +60,7 @@ describe('三幕通用 5×10 随机拓扑地图引擎', () => {
     expect(mapA).toEqual(mapB);
   });
 
-  it('100 颗种子 × 3 幕批量验证：3 起点、4 锚点、防交叉、禁连、0 精英保底与巡演头牌', () => {
+  it('100 颗种子 × 3 幕批量验证：3 起点、3 锚点（F6 无宝箱改常规分叉）、防交叉、禁连、0 精英保底与巡演头牌', () => {
     for (const act of [1, 2, 3] as const) {
       for (let i = 0; i < 40; i += 1) {
         const seed = `ACT${act}-MAP-${i}`;
@@ -88,7 +88,7 @@ describe('三幕通用 5×10 随机拓扑地图引擎', () => {
         expect(f1).toHaveLength(3);
         expect(f1.every((n) => n.kind === 'battle_easy')).toBe(true);
         expect(f6.length).toBeGreaterThan(0);
-        expect(f6.every((n) => n.kind === 'chest')).toBe(true);
+        expect(f6.every((n) => n.kind !== 'chest')).toBe(true);
         expect(f8.every((n) => n.kind !== 'rehearsal')).toBe(true);
         expect(f9.length).toBeGreaterThan(0);
         expect(f9.every((n) => n.kind === 'rehearsal')).toBe(true);

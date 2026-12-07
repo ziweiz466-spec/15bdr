@@ -45,6 +45,11 @@ export function getAct1TargetScore(kind: RunNodeKind, floor: number): number | n
   return null;
 }
 
+/** V5.1 F6+ 战斗初始后台注入 1 张「空白筹备」 */
+export function getInitialBlankPrepForFloor(floor: number): number {
+  return floor >= 6 ? 1 : 0;
+}
+
 /** 根据当前 RunState 房间上下文解析实际出战敌人定义（含层级目标分缩放） */
 export function resolveRunBattleEnemy(
   state: Pick<RunState, 'act' | 'floor' | 'currentRoom'>,

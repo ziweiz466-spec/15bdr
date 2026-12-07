@@ -79,7 +79,7 @@ describe('P3-5 V5.0 第一幕 11 事件与《痛包 4×4 网格》纯逻辑引�
       seed: 'P35-HIGH-RISK',
       memberIds: MYGO_MEMBERS.map((m) => m.id),
     });
-    addMemberStarPoints(run, 'member_anon', 1); // 升至 2★ 供电子管降星验证
+    addMemberStarPoints(run, 'member_anon', 2); // V5.1 2 点升至 2★ 供电子管降星验证
     run.transitionTo('map');
 
     // 1. 高利贷乐器行

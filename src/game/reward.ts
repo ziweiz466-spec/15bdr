@@ -17,16 +17,21 @@ import type { BattleMvpSummary, BattleRewardPayload, RunNodeKind, RunState } fro
 
 export { getGeneralRewardPool, getUnlockedExclusivePool };
 
-export const GOLD_PER_REMAINING_TURN = 15;
+export const GOLD_PER_REMAINING_TURN = 5;
+export const MAX_TURN_BONUS_GOLD = 10;
 export const DEFAULT_BATTLE_MAX_TURNS = 6;
 
 const BASE_GOLD_BY_NODE: Readonly<Partial<Record<RunNodeKind, number>>> = {
-  battle_easy: 25,
-  battle_hard: 35,
-  elite: 45,
-  elite_headliner: 60,
-  boss: 80,
+  battle_easy: 20,
+  battle_hard: 28,
+  elite: 38,
+  elite_headliner: 48,
+  boss: 60,
 };
+
+export function calcRemainingTurnBonusGold(remainingTurns: number): number {
+  return Math.min(Math.max(0, Math.floor(remainingTurns)) * GOLD_PER_REMAINING_TURN, MAX_TURN_BONUS_GOLD);
+}
 
 export interface BattleVictoryInput {
   nodeKind?: RunNodeKind;
@@ -45,7 +50,7 @@ function resolveTier(nodeKind: RunNodeKind): 'normal' | 'elite' | 'boss' {
 }
 
 export function getBaseGoldForNode(nodeKind: RunNodeKind): number {
-  return BASE_GOLD_BY_NODE[nodeKind] ?? 25;
+  return BASE_GOLD_BY_NODE[nodeKind] ?? 20;
 }
 
 /** V5.0 已废除排练点，战后不再发放排练点 */
@@ -83,7 +88,7 @@ export function generateBattleReward(
 
   const ownedRelics = state.relicIds ?? [];
   const baseGold = getBaseGoldForNode(nodeKind) + (special?.bonusGold ?? 0);
-  const turnBonusGold = remainingTurns * GOLD_PER_REMAINING_TURN;
+  const turnBonusGold = calcRemainingTurnBonusGold(remainingTurns);
   const relicBonusGold =
     getRelicPostBattleGoldBonus(ownedRelics) + remainingTurns * getRelicRemainingTurnGoldBonus(ownedRelics);
   const totalGold = baseGold + turnBonusGold + relicBonusGold;

@@ -22,28 +22,32 @@ export const RARITY_RANK: Readonly<Record<MemberRarity, number>> = {
   UR: 4,
 };
 
-/** 五档角色离队 / 满星同名折现回收价（D-027 定稿） */
+/** 五档角色离队 / 弃包回收价（V5.1 D-032 零回收金铁律） */
 export const MEMBER_RECYCLE_GOLD: Readonly<Record<MemberRarity, number>> = {
-  N: 12,
-  R: 25,
-  SR: 40,
-  SSR: 60,
-  UR: 90,
+  N: 0,
+  R: 0,
+  SR: 0,
+  SSR: 0,
+  UR: 0,
 };
 
-/** 排练室付费定向升星每 1 点单价（N 卡不可升星） */
+/** 商店声乐排练台定向升星每 1 点单价（N 卡不可升星，V5.1 D-033 定稿） */
 export const MEMBER_STAR_UP_POINT_COST: Readonly<Partial<Record<MemberRarity, number>>> = {
   R: 45,
-  SR: 70,
-  SSR: 105,
-  UR: 150,
+  SR: 65,
+  SSR: 95,
+  UR: 140,
 };
 
-/** 升至下一星级所需升星点数：1★→2★ 需 1 点，2★→3★ 需 2 点 */
+/** 升至下一星级所需升星点数：1★→2★ 需 2 点，2★→3★ 需额外 3 点（累计 5 点） */
 export const STAR_UP_REQUIRED_POINTS: Readonly<Record<1 | 2, number>> = {
-  1: 1,
-  2: 2,
+  1: 2,
+  2: 3,
 };
+
+export function getMemberMaxStars(rarity: MemberRarity): 1 | 3 {
+  return rarity === 'N' ? 1 : 3;
+}
 
 export function getMemberRecycleGold(rarity: MemberRarity): number {
   return MEMBER_RECYCLE_GOLD[rarity];
@@ -108,14 +112,20 @@ export function addMemberStarPoints(
   const member = run.state.members.find((m) => m.defId === memberDefId);
   const def = MEMBER_BY_ID.get(memberDefId);
   if (!member || !def) return { ok: false, reason: '未找到该成员' };
-  if (def.rarity === 'N') return { ok: false, reason: 'N 卡路人无法升星' };
+  const maxStars = def.maxStars ?? getMemberMaxStars(def.rarity);
+  if (def.rarity === 'N' || maxStars <= 1) return { ok: false, reason: 'N 卡路人锁死 1★，无法升星' };
 
   const prevStar = member.star;
-  if (member.star >= 3) {
-    const cashoutGold = getMemberRecycleGold(def.rarity);
-    run.addGold(cashoutGold);
-    recordHistoryNote(run.state, `${def.name} 已满 3★，同名折现 +${cashoutGold} 金币`);
-    return { ok: true, prevStar, newStar: 3, starPoints: 0, promoted: false, cashoutGold };
+  if (member.star >= maxStars) {
+    return {
+      ok: false,
+      reason: `${def.name} 已满 ${maxStars}★，无法继续升星`,
+      prevStar,
+      newStar: maxStars,
+      starPoints: 0,
+      promoted: false,
+      cashoutGold: 0,
+    };
   }
 
   let remaining = Math.max(1, Math.floor(points));

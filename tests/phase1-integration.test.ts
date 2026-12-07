@@ -108,7 +108,7 @@ describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
     const t4 = session.perform();
     expect(t4.victory).toBe(true);
     expect(session.state.phase).toBe('victory');
-    expect(session.state.remainingTurnGold).toBe(2 * 15);
+    expect(session.state.remainingTurnGold).toBe(Math.min(2 * 5, 10));
   });
 
   it('verifies V4.5 onDiscarded (废话文学/摸鱼划水), 抢麦独唱 lock, 边路偷家, 走后门, 深呼吸别慌, 全场打Call, 加钱居士', () => {

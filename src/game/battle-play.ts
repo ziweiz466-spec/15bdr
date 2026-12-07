@@ -142,6 +142,24 @@ export function createInitialBattleState(params: BattleInitParams): BattleState 
   };
 }
 
+/** V5.1 战斗开场后台预设注入（负面「紧张」层数 + F6+ 初始「空白筹备」） */
+export function applyInitialBattleBackstage(
+  state: BattleState,
+  opts: { initialNervousStacks?: number; initialBlankPrepCount?: number },
+  hooks: Pick<InteractiveHooks, 'createStatusInstance' | 'createCardById'>,
+): void {
+  if (opts.initialNervousStacks && opts.initialNervousStacks > 0) {
+    const nervous = hooks.createStatusInstance('status_nervous', '紧张', opts.initialNervousStacks);
+    pushToBackstage(state.backstage, nervous, 'top', state.discardPile, state.backstageCapacity, { allowOverflow: false });
+  }
+  const blankCount = Math.max(0, Math.floor(opts.initialBlankPrepCount ?? 0));
+  for (let i = 0; i < blankCount; i += 1) {
+    const blank = hooks.createCardById('token_blank_prep');
+    if (!blank) break;
+    pushToBackstage(state.backstage, blank, 'top', state.discardPile, state.backstageCapacity, { allowOverflow: false });
+  }
+}
+
 export function runEndTurnCleanup(state: BattleState, passiveHooks: MemberPassiveHooks, hooks?: InteractiveHooks): void {
   if (hooks) {
     applyEnemyTurnEndTrait(state, {

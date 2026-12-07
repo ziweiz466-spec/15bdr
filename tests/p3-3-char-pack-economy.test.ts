@@ -102,7 +102,7 @@ describe('P3-3 V5.0 角色卡包、共享双保底、升星换人同步与经济
     expect(bossPack.options.some((o) => RARITY_RANK[o.rarity] >= RARITY_RANK.SR)).toBe(true);
   });
 
-  it('同名升星 1★→2★(1点)→3★(2点) 同步进化招牌卡且 3★ 自动炫彩，满星再抽自动折现', () => {
+  it('同名升星 V5.1 2+3 曲线（1★→2★需2点 / 2★→3★需3点）同步进化招牌卡且 3★ 自动炫彩，满星零折现禁选', () => {
     const storage = new MemoryStorageAdapter();
     const run = RunController.startNew(storage, {
       seed: 'P3-3-STAR',
@@ -112,17 +112,23 @@ describe('P3-3 V5.0 角色卡包、共享双保底、升星换人同步与经济
     // 千早爱音 (R)：初始 1★ + sig_anon_1
     expect(run.state.deck.some((c) => c.defId === 'sig_anon_1')).toBe(true);
 
-    // +1 点 → 2★ + sig_anon_2
+    // +1 点 → 仍是 1★ (1/2)
+    const r0 = addMemberStarPoints(run, 'member_anon', 1);
+    expect(r0.ok).toBe(true);
+    expect(r0.newStar).toBe(1);
+    expect(r0.starPoints).toBe(1);
+
+    // 再 +1 点 → 2★ + sig_anon_2
     const r1 = addMemberStarPoints(run, 'member_anon', 1);
     expect(r1.ok).toBe(true);
     expect(r1.newStar).toBe(2);
     expect(run.state.deck.some((c) => c.defId === 'sig_anon_2')).toBe(true);
     expect(run.state.deck.some((c) => c.defId === 'sig_anon_1')).toBe(false);
 
-    // +1 点 → 仍是 2★ (1/2 进度)
-    const r2 = addMemberStarPoints(run, 'member_anon', 1);
+    // +2 点 → 仍是 2★ (2/3 进度)
+    const r2 = addMemberStarPoints(run, 'member_anon', 2);
     expect(r2.newStar).toBe(2);
-    expect(r2.starPoints).toBe(1);
+    expect(r2.starPoints).toBe(2);
 
     // 再 +1 点 → 3★ + sig_anon_3 自动附带 holo 炫彩工艺
     const r3 = addMemberStarPoints(run, 'member_anon', 1);
@@ -131,11 +137,13 @@ describe('P3-3 V5.0 角色卡包、共享双保底、升星换人同步与经济
     expect(sig3).toBeTruthy();
     expect(sig3!.craft).toBe('holo');
 
-    // 满 3★ 再抽同名自动折现 25 金
+    // V5.1 满 3★ 拒绝继续加点且 0 折现
     const goldBefore = run.state.gold;
     const r4 = addMemberStarPoints(run, 'member_anon', 1);
-    expect(r4.cashoutGold).toBe(MEMBER_RECYCLE_GOLD.R);
-    expect(run.state.gold).toBe(goldBefore + 25);
+    expect(r4.ok).toBe(false);
+    expect(r4.cashoutGold).toBe(0);
+    expect(MEMBER_RECYCLE_GOLD.R).toBe(0);
+    expect(run.state.gold).toBe(goldBefore);
 
     // 降星（事件代价）同步退回 2★ 招牌卡
     const dem = demoteMemberStar(run, 'member_anon');
@@ -144,7 +152,7 @@ describe('P3-3 V5.0 角色卡包、共享双保底、升星换人同步与经济
     expect(run.state.deck.some((c) => c.defId === 'sig_anon_2')).toBe(true);
   });
 
-  it('满编换人自动移除旧成员工具牌/招牌卡、入库新成员绑定牌并按稀有度回收换钱', () => {
+  it('满编换人自动移除旧成员工具牌/招牌卡、入库新成员绑定牌且 V5.1 零回收金', () => {
     const storage = new MemoryStorageAdapter();
     const run = RunController.startNew(storage, { seed: 'P3-3-SWAP' });
     run.pickStarterMember(run.state.starterCharPack!.options[0]!.memberDefId);
@@ -171,17 +179,17 @@ describe('P3-3 V5.0 角色卡包、共享双保底、升星换人同步与经济
     const res = recruitMemberFromCharPack(run, mockPack, candidate.id, 0);
     expect(res.ok).toBe(true);
     expect(res.mode).toBe('replaced');
-    expect(res.goldGained).toBe(12);
-    expect(run.state.gold).toBe(goldBefore + 12);
+    expect(res.goldGained).toBe(0);
+    expect(run.state.gold).toBe(goldBefore);
     expect(run.state.members.find((m) => m.slotIndex === 0)?.defId).toBe(candidate.id);
     // 旧 N 工具牌已彻底移出，新成员 1★ 招牌卡已加入
     expect(run.state.deck.some((c) => getMemberAllBoundCardIds(npcDef).includes(c.defId))).toBe(false);
     expect(run.state.deck.some((c) => c.defId === getMemberBoundCardId(candidate, 1))).toBe(true);
   });
 
-  it('通用卡包定价 50/85、回收 6/12/25 与 5 包稀有大保底生效', () => {
+  it('通用卡包零回收金与 5 包稀有大保底生效', () => {
     expect(PACK_PRICES).toEqual({ common: 50, select: 85 });
-    expect(RECYCLE_BASE_GOLD).toEqual({ common: 6, uncommon: 12, rare: 25 });
+    expect(RECYCLE_BASE_GOLD).toEqual({ common: 0, uncommon: 0, rare: 0 });
 
     const rng = new MultiStreamRng('P3-3-CARD-PITY');
     const st = { relicIds: [], cardPity: { packsSinceRare: 4 }, rarePityBonus: 16 };

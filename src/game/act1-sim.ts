@@ -15,7 +15,7 @@ import {
 } from './act1-sim-policy';
 import { runAutoBattle, type BattleBotSkill } from './ai-battle-bot';
 import { BattleSession } from './battle';
-import { resolveRunBattleEnemy } from './battle-scaling';
+import { getInitialBlankPrepForFloor, resolveRunBattleEnemy } from './battle-scaling';
 import { RARITY_RANK } from './char-pack';
 import { claimSponsorChest, ensureChestRoom, leaveChestRoom, openSponsorChest } from './chest';
 import { getSelectableNodeIds } from './map-gen';
@@ -155,6 +155,7 @@ export function runAct1SimulationBatch(options: {
           relicIds: s.relicIds,
           relicCounters: s.relicCounters,
           initialNervousStacks,
+          initialBlankPrepCount: getInitialBlankPrepForFloor(s.floor),
           runDeck: s.deck,
           rng: run.rng,
         });

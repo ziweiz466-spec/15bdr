@@ -4,7 +4,7 @@
 import { CARD_BY_ID, MEMBER_BY_ID } from '../content/catalog';
 import type { CardDef, EnemyDef, MemberCraftKind, MemberDef, MemberStar } from '../content/types';
 import type { SpecialBattleAffixId } from '../game/battle-affixes';
-import { resolveRunBattleEnemy } from '../game/battle-scaling';
+import { getInitialBlankPrepForFloor, resolveRunBattleEnemy } from '../game/battle-scaling';
 import { enterBattleReward } from '../game/reward';
 import { recordHistoryNote, syncHistorySnapshot } from '../game/run-history';
 import type { RunController } from '../game/run-state';
@@ -24,6 +24,7 @@ export interface BattleRunConfig {
   relicIds: readonly string[];
   relicCounters?: Readonly<Record<string, number>>;
   initialNervousStacks?: number;
+  initialBlankPrepCount?: number;
   deck: readonly CardDef[];
   runDeck: readonly RunCardInstance[];
   onRunStateUpdated: () => void;
@@ -89,6 +90,7 @@ export function mountRunBattleRoom(
     relicIds: s.relicIds,
     relicCounters: s.relicCounters,
     initialNervousStacks,
+    initialBlankPrepCount: getInitialBlankPrepForFloor(s.floor),
     deck,
     runDeck: s.deck,
     onRunStateUpdated,

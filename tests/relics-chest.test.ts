@@ -194,7 +194,7 @@ describe('V4.5 9色枚举、新版10件第一幕遗物钩子与赞助宝箱', ()
       new MultiStreamRng('ELITE-DROP').stream('reward'),
     );
     expect(rewardPreview.relicBonusGold).toBe(15 + 2 * 8);
-    expect(rewardPreview.totalGold).toBe(45 + 2 * 15 + 15 + 2 * 8);
+    expect(rewardPreview.totalGold).toBe(38 + 10 + 15 + 2 * 8);
     expect(rewardPreview.relicId).toBeTruthy();
     expect(rewardPreview.relicId).not.toBe('relic_ticket_stub');
 

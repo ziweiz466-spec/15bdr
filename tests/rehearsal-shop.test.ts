@@ -63,18 +63,25 @@ describe('P2-1f / V5.0 排练室与乐器行商店', () => {
     leaveRehearsalRoom(resumed.controller);
     expect(resumed.controller.state.phase).toBe('map');
 
-    // 第二个排练室选择选项 ②：付费定向升星（爱音 R 45 金 1★→2★，再花 90 金 2★→3★）
+    // 第二个排练室选择选项 ②：付费定向升星（V5.1 2+3 曲线：爱音 R 2 点升 2★，再 3 点升 3★）
+    resumed.controller.addGold(250);
     resumed.controller.transitionTo('rehearsal', { floor: 9, room: { nodeKind: 'rehearsal' } });
     const up1 = buyRehearsalStarPoint(resumed.controller, 'member_anon');
     expect(up1.ok).toBe(true);
-    expect(up1.newStar).toBe(2);
+    expect(up1.newStar).toBe(1);
+    expect(up1.starPoints).toBe(1);
     expect(up1.costSpent).toBe(45);
     expect(chooseRehearsalFreeCharPack(resumed.controller).ok).toBe(false);
+
+    const up1b = buyRehearsalStarPoint(resumed.controller, 'member_anon');
+    expect(up1b.ok).toBe(true);
+    expect(up1b.newStar).toBe(2);
 
     const up2 = buyRehearsalStarPoint(resumed.controller, 'member_anon');
     expect(up2.ok).toBe(true);
     expect(up2.newStar).toBe(2);
     expect(up2.starPoints).toBe(1);
+    expect(buyRehearsalStarPoint(resumed.controller, 'member_anon').starPoints).toBe(2);
     const up3 = buyRehearsalStarPoint(resumed.controller, 'member_anon');
     expect(up3.ok).toBe(true);
     expect(up3.newStar).toBe(3);

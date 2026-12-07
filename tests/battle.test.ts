@@ -390,7 +390,7 @@ describe('V4.5 Battle Core Engine', () => {
     expect(res.turnScore).toBe(171);
     expect(res.victory).toBe(true);
     expect(session.state.phase).toBe('victory');
-    expect(session.state.remainingTurnGold).toBe(5 * 15);
+    expect(session.state.remainingTurnGold).toBe(10);
     expect(res.steps.map((s) => s.block)).toEqual([
       'members', 'members', 'members', 'members', 'members',
       'hand', 'backstage', 'total',

@@ -90,6 +90,7 @@ describe('P2-6c 遗物 4 池分流、新遗物钩子与乘算收敛验证', () =
       memberIds: PHASE1_MEMBERS.map((m) => m.id),
     });
     run.addRelic('relic_fan_basket');
+    expect(run.upgradeMember('member_anon').ok).toBe(true); // 1★ 进度 1/2
     expect(run.upgradeMember('member_anon').ok).toBe(true); // 1★ -> 2★ -> 应援花篮全队永久 +2
     expect(run.state.members.every((m) => (m.permBaseScoreBonus ?? 0) === 2)).toBe(true);
 

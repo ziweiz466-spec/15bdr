@@ -94,13 +94,14 @@ describe('P2-6e 分档TCG卡包、逐卡回收防套利、4卡工艺+2角色工�
     run.addGold(260);
     run.transitionTo('map');
 
-    // 排练室付费定向升星：爱音 1★ -> 2★ (45 金)
+    // 排练室付费定向升星：爱音 1★ -> 2★ (2 点 × 45 金)
     run.transitionTo('rehearsal', { floor: 1, room: { nodeKind: 'rehearsal' } });
+    expect(allocateRehearsalUpgrade(run, 'member_anon').ok).toBe(true);
     expect(allocateRehearsalUpgrade(run, 'member_anon').ok).toBe(true);
     expect(run.state.members.find((m) => m.defId === 'member_anon')?.star).toBe(2);
     run.transitionTo('map', { room: null });
 
-    // 商店购买普通演出包并一键全回收
+    // 商店购买普通演出包并一键全弃（V5.1 零回收金）
     run.transitionTo('shop', { floor: 2, room: { nodeKind: 'shop' } });
     const shop = ensureShopRoom(run)!;
     expect(shop.packs).toHaveLength(2);
@@ -110,7 +111,7 @@ describe('P2-6e 分档TCG卡包、逐卡回收防套利、4卡工艺+2角色工�
     const conf = confirmShopPack(run);
     expect(conf.ok).toBe(true);
     expect(conf.keptCount).toBe(0);
-    expect(conf.recycledGold).toBeGreaterThan(0);
+    expect(conf.recycledGold).toBe(0);
   });
 
   it('scores all 4 card crafts (foil/emboss/holo/full_art) and 2 member crafts (prism_standee/full_art_stage) in battle', () => {

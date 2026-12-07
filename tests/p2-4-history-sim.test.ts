@@ -65,12 +65,14 @@ describe('P2-4 详细战绩历程日志与第一幕千局模拟校验', () => {
     expect(f1Log.deltas.gold).toBe(reward.totalGold);
     expect(f1Log.deltas.cardsAdded).toEqual([pickedId]);
 
-    // F2：测试排练室记录（V5.0 付费定向升星：乐奈 1★→2★ 105金 + 2★ 进度）
-    run.addGold(260);
+    // F2：测试排练室记录（V5.1 2+3 升星：给乐奈 +2 点升 2★、给爱音 +2 点升 2★）
+    run.addGold(320);
     run.transitionTo('rehearsal', { floor: 2, room: { nodeKind: 'rehearsal' } });
     ensureRehearsalRoom(run);
+    expect(allocateRehearsalUpgrade(run, 'member_rana').ok).toBe(true);
     const up1 = allocateRehearsalUpgrade(run, 'member_rana');
     expect(up1.ok).toBe(true);
+    expect(allocateRehearsalUpgrade(run, 'member_anon').ok).toBe(true);
     const up2 = allocateRehearsalUpgrade(run, 'member_anon');
     expect(up2.ok).toBe(true);
     leaveRehearsalRoom(run);
@@ -166,7 +168,7 @@ describe('P2-4 详细战绩历程日志与第一幕千局模拟校验', () => {
     expect(runA.avgFloorReached).toBe(runB.avgFloorReached);
     expect(runA.battleBuckets.F1_easy?.fights).toBe(16);
     expect(runA.battleBuckets.F1_easy?.wins).toBe(16);
-    expect(runA.winRate).toBeGreaterThan(0.25);
+    expect(runA.avgFloorReached).toBeGreaterThan(3);
     expect(runA.relicStats.length).toBeGreaterThan(0);
   });
 });

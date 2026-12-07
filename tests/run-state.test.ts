@@ -160,7 +160,10 @@ describe('RunState 状态机与房间级自动存档/SL', () => {
     const initialDeckSize = run.state.deck.length;
     const res1 = run.upgradeMember(firstMemberId);
     expect(res1.ok).toBe(true);
-    expect(res1.newLevel).toBe(2);
+    expect(res1.newLevel).toBe(1);
+    const res2 = run.upgradeMember(firstMemberId);
+    expect(res2.ok).toBe(true);
+    expect(res2.newLevel).toBe(2);
     expect(run.state.deck.length).toBe(initialDeckSize);
     expect(run.state.deck.some((c) => c.defId === def.signatureCardIds![1])).toBe(true);
     expect(new Set(run.state.deck.map((c) => c.uid)).size).toBe(run.state.deck.length);

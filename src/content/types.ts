@@ -87,6 +87,8 @@ export interface MemberDef {
   bandId: string;
   /** V5.0 五档角色稀有度（N / R / SR / SSR / UR） */
   rarity: MemberRarity;
+  /** V5.1 最大星级上限（N 卡硬锁 1，R+ 默认 3） */
+  maxStars?: 1 | 3;
   /** 兼容费用档位（1..5） */
   cost: number;
   /** 1★ 基础能力值（等同于 starScores[0]，供兼容读取） */

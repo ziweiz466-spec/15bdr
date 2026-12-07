@@ -13,6 +13,7 @@ import type { SeededRngStream } from '../core/rng';
 import {
   addMemberStarPoints,
   demoteMemberStar,
+  getMemberMaxStars,
   getMemberRecycleGold,
   getMemberStarUpCost,
   getRequiredPointsForNextStar,
@@ -37,6 +38,7 @@ import type {
 export {
   addMemberStarPoints,
   demoteMemberStar,
+  getMemberMaxStars,
   getMemberRecycleGold,
   getMemberStarUpCost,
   getRequiredPointsForNextStar,
@@ -257,19 +259,19 @@ export function recruitMemberFromCharPack(
 
   const dup = run.state.members.find((m) => m.defId === memberDefId);
   if (dup && newDef.rarity !== 'N') {
+    if (dup.star >= getMemberMaxStars(newDef.rarity)) {
+      return { ok: false, reason: `${newDef.name} 已满 3★，不可再选`, goldGained: 0 };
+    }
     const res = addMemberStarPoints(run, memberDefId, 1, '角色包同名招募');
-    const goldGained = res.cashoutGold ?? 0;
-    const summary =
-      goldGained > 0
-        ? `${newDef.name} 已满 3★，自动折现 +${goldGained} 金币`
-        : res.promoted
-          ? `${newDef.name} 同名突破至 ${res.newStar}★！`
-          : `${newDef.name} 升星进度 +1（${res.starPoints}/${getRequiredPointsForNextStar(res.newStar ?? 1)}）`;
+    if (!res.ok) return { ok: false, reason: res.reason, goldGained: 0 };
+    const summary = res.promoted
+      ? `${newDef.name} 同名突破至 ${res.newStar}★！`
+      : `${newDef.name} 升星进度 +1（${res.starPoints}/${getRequiredPointsForNextStar(res.newStar ?? 1)}）`;
     pack.resolved = true;
     pack.pickedMemberDefId = memberDefId;
-    pack.recycleGoldGained = goldGained;
+    pack.recycleGoldGained = 0;
     pack.resultSummary = summary;
-    return { ok: true, mode: goldGained > 0 ? 'max_star_cashout' : 'star_up', goldGained, summary };
+    return { ok: true, mode: 'star_up', goldGained: 0, summary };
   }
 
   if (run.state.members.length < 5) {
@@ -300,7 +302,7 @@ export function recruitMemberFromCharPack(
     return { ok: false, reason: '不能用同一名 N 卡替换自己', goldGained: 0 };
   }
   const oldDef = MEMBER_BY_ID.get(oldMember.defId);
-  const recycleGold = oldDef ? getMemberRecycleGold(oldDef.rarity) : 12;
+  const recycleGold = oldDef ? getMemberRecycleGold(oldDef.rarity) : 0;
 
   if (oldDef) run.removeCardsByDefIds(getMemberAllBoundCardIds(oldDef));
   run.state.members[oldIdx] = { defId: memberDefId, level: 1, star: 1, starPoints: 0, slotIndex: replaceSlotIndex };
@@ -309,9 +311,12 @@ export function recruitMemberFromCharPack(
     origin: newDef.rarity === 'N' ? 'member_tool' : 'member_signature',
     acquiredFloor: run.state.floor,
   });
-  run.addGold(recycleGold);
+  if (recycleGold > 0) run.addGold(recycleGold);
 
-  const summary = `${newDef.name}（${newDef.rarity}）替换 ${oldDef?.name ?? oldMember.defId}，回收 +${recycleGold} 金币`;
+  const summary =
+    recycleGold > 0
+      ? `${newDef.name}（${newDef.rarity}）替换 ${oldDef?.name ?? oldMember.defId}，回收 +${recycleGold} 金币`
+      : `${newDef.name}（${newDef.rarity}）替换 ${oldDef?.name ?? oldMember.defId}（无偿换人）`;
   pack.resolved = true;
   pack.pickedMemberDefId = memberDefId;
   pack.replacedSlotIndex = replaceSlotIndex;
@@ -321,7 +326,7 @@ export function recruitMemberFromCharPack(
   return { ok: true, mode: 'replaced', goldGained: recycleGold, summary };
 }
 
-/** 放弃全部角色候选并按包内最高稀有度回收换钱 */
+/** 放弃全部角色候选（V5.1 零回收金） */
 export function abandonCharPack(
   run: RunController,
   pack: CharPackPayload,
@@ -331,11 +336,11 @@ export function abandonCharPack(
   if (pack.tier === 'starter') return { ok: false, reason: '开局新手招募包必须选择 1 名核心成员入队', goldGained: 0 };
 
   const goldGained = getCharPackAbandonGold(pack);
-  run.addGold(goldGained);
+  if (goldGained > 0) run.addGold(goldGained);
   pack.resolved = true;
   pack.abandoned = true;
   pack.recycleGoldGained = goldGained;
-  pack.resultSummary = `放弃全部候选，按最高稀有度回收 +${goldGained} 金币`;
-  recordHistoryNote(run.state, `角色包全弃回收：+${goldGained} 金币`);
+  pack.resultSummary = goldGained > 0 ? `放弃全部候选，回收 +${goldGained} 金币` : '放弃全部候选（0 回收金）';
+  recordHistoryNote(run.state, goldGained > 0 ? `角色包全弃回收：+${goldGained} 金币` : '角色包全弃（0 回收金）');
   return { ok: true, goldGained };
 }
