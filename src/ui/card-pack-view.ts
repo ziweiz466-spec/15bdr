@@ -1,10 +1,9 @@
 /**
- * D-026 可复用 TCG 分档卡包拆封与逐张「收入卡组 / 回收换金」分配组件
- * 供战后单页战利品、乐器行商店买包、突发事件赠包统一复用。
+ * D-026 可复用 TCG 分档卡包拆封与极简分配组件
+ * 拆出的卡牌默认直接加入卡组；下方仅保留单枚「回收」按钮，点击后卡面灰化且按钮隐藏。
  */
-import { CARD_BY_ID, MEMBER_BY_ID } from '../content/catalog';
-import { isPackReadyToConfirm, PACK_TIER_META } from '../game/card-pack';
-import { getCardCraftMeta } from '../game/crafts';
+import { CARD_BY_ID } from '../content/catalog';
+import { PACK_TIER_META } from '../game/card-pack';
 import type { CardPackPayload } from '../game/run-types';
 import { bindUnifiedCardTooltips, hideSharedCardTooltip, renderUnifiedCardHtml, toReadonlyCardInstance } from './card-renderer';
 import { escapeHtml } from './tooltip';
@@ -26,8 +25,7 @@ export function renderCardPackHtml(pack: CardPackPayload, opts?: { testPrefix?: 
         <div class="tcg-pack-foil-strip">${escapeHtml(meta.english)}</div>
         <div class="tcg-pack-emblem">${pack.tier === 'master' ? '👑' : pack.tier === 'select' ? '⚡' : '🎸'}</div>
         <h4 class="tcg-pack-name">${escapeHtml(meta.name)}</h4>
-        <p class="tcg-pack-desc">${escapeHtml(meta.desc)}</p>
-        <div class="tcg-pack-meta">内含 ${pack.cards.length} 张牌 · 逐张自由收入或回收换金</div>
+        <div class="tcg-pack-meta">内含 ${pack.cards.length} 张通用牌</div>
         <button type="button" class="shell-btn shell-btn-primary tcg-tear-btn" data-pack-open="1" data-testid="btn-${prefix}-open">
           ✨ 撕开卡包
         </button>
@@ -39,25 +37,22 @@ export function renderCardPackHtml(pack: CardPackPayload, opts?: { testPrefix?: 
     return `
       <div class="tcg-pack-done" data-testid="${prefix}-confirmed">
         <strong>✓ ${escapeHtml(meta.name)} 已结算</strong>
-        <span>收入 ${pack.keptCardIds.length} 张卡牌 · 回收获得 +${pack.recycledGoldTotal} 金币</span>
+        <span>收入 ${pack.keptCardIds.length} 张 · 回收 +${pack.recycledGoldTotal} 金</span>
       </div>
     `;
   }
 
   const totalRecycleAll = pack.cards.reduce((s, c) => s + (c.recycleGold ?? 8), 0);
   const currentRecycleGold = pack.cards.reduce((s, c) => s + (c.decision === 'recycle' ? (c.recycleGold ?? 8) : 0), 0);
-  const keptCount = pack.cards.filter((c) => c.decision === 'keep').length;
-  const ready = isPackReadyToConfirm(pack);
+  const keptCount = pack.cards.filter((c) => c.decision !== 'recycle').length;
+  const allRecycled = keptCount === 0;
 
   const cardsHtml = pack.cards
     .map((opt) => {
       const card = CARD_BY_ID.get(opt.cardId);
       if (!card) return '';
-      const craftMeta = getCardCraftMeta(opt.craft);
-      const slotTag =
-        opt.slotKind === 'exclusive' && opt.ownerMemberId
-          ? `★ ${MEMBER_BY_ID.get(opt.ownerMemberId)?.name ?? '专属'}专属`
-          : '通用卡池';
+      const isRecycled = opt.decision === 'recycle';
+      const recycleGold = opt.recycleGold ?? 8;
       const inst = {
         uid: `${prefix}_${opt.slotIndex}_${card.id}`,
         defId: card.id,
@@ -66,45 +61,47 @@ export function renderCardPackHtml(pack: CardPackPayload, opts?: { testPrefix?: 
       };
       const cardFace = renderUnifiedCardHtml(inst, {
         variant: 'display',
-        extraClasses: [opt.decision === 'recycle' ? 'is-dimmed' : '', opt.decision === 'keep' ? 'is-selected-keep' : ''],
+        extraClasses: [isRecycled ? 'is-dimmed' : ''],
         attrs: { 'data-pack-card-id': card.id, 'data-pack-craft': opt.craft ?? '' },
       });
       return `
-        <div class="tcg-pack-slot ${opt.decision ? `is-${opt.decision}` : ''}" data-testid="${prefix}-slot-${opt.slotIndex}">
-          <div class="pc-slot-tag">${escapeHtml(slotTag)}${craftMeta ? ` · ${escapeHtml(craftMeta.badge)}` : ''}</div>
-          ${cardFace}
+        <div class="tcg-pack-slot ${isRecycled ? 'is-recycle' : 'is-keep'}" data-testid="${prefix}-slot-${opt.slotIndex}">
+          <div class="tcg-card-stage">
+            ${cardFace}
+            ${isRecycled ? `<span class="tcg-recycled-stamp" data-testid="${prefix}-recycled-${opt.slotIndex}">已回收 +${recycleGold}金</span>` : ''}
+          </div>
           <div class="tcg-slot-actions">
-            <button type="button" class="tcg-decide-btn is-keep ${opt.decision === 'keep' ? 'is-active' : ''}"
-              data-pack-keep="${opt.slotIndex}" data-testid="btn-${prefix}-keep-${opt.slotIndex}">
-              ＋ 收入卡组
-            </button>
-            <button type="button" class="tcg-decide-btn is-recycle ${opt.decision === 'recycle' ? 'is-active' : ''}"
-              data-pack-recycle="${opt.slotIndex}" data-testid="btn-${prefix}-recycle-${opt.slotIndex}">
-              ♻ 回收 +${opt.recycleGold ?? 8}金
-            </button>
+            ${
+              isRecycled
+                ? ''
+                : `<button type="button" class="tcg-decide-btn is-recycle" data-pack-recycle="${opt.slotIndex}" data-testid="btn-${prefix}-recycle-${opt.slotIndex}">♻ 回收 +${recycleGold}金</button>`
+            }
           </div>
         </div>
       `;
     })
     .join('');
 
+  const confirmText = allRecycled
+    ? `确认回收 (+${currentRecycleGold} 金) →`
+    : currentRecycleGold > 0
+      ? `收入 ${keptCount} 张 · 回收 +${currentRecycleGold} 金 →`
+      : `全部收入卡组 (${keptCount} 张) →`;
+
   return `
     <div class="tcg-pack-opened tier-${pack.tier}" data-testid="${prefix}-opened">
       <div class="tcg-pack-bar">
-        <div class="tcg-pack-bar-title">
-          <span class="tcg-tier-chip tier-${pack.tier}">${escapeHtml(meta.name)}</span>
-          <span class="tcg-pack-summary">已选收入 ${keptCount} 张 · 预计回收 +${currentRecycleGold} 金</span>
-        </div>
-        <button type="button" class="shell-btn shell-btn-ghost tcg-recycle-all-btn" data-pack-recycle-all="1" data-testid="btn-${prefix}-recycle-all">
-          ♻ 全部回收 (+${totalRecycleAll} 金)
-        </button>
+        <span class="tcg-pack-summary">默认加入卡组 · 收入 <strong>${keptCount}</strong> 张${currentRecycleGold > 0 ? ` · 回收 <strong>+${currentRecycleGold} 金</strong>` : ''}</span>
+        ${
+          allRecycled
+            ? ''
+            : `<button type="button" class="shell-btn shell-btn-ghost tcg-recycle-all-btn" data-pack-recycle-all="1" data-testid="btn-${prefix}-recycle-all">♻ 全部回收 (+${totalRecycleAll} 金)</button>`
+        }
       </div>
       <div class="tcg-pack-cards is-unified-grid">${cardsHtml}</div>
       <div class="tcg-pack-confirm-row">
-        <span class="tcg-pack-hint">${ready ? '全部分配完毕，点击确认结算。' : '请为每张牌选择「收入卡组」或「回收换金」。'}</span>
-        <button type="button" class="shell-btn ${ready ? 'shell-btn-primary' : 'shell-btn-ghost'}"
-          data-pack-confirm="1" data-testid="btn-${prefix}-confirm" ${ready ? '' : 'disabled'}>
-          确认分配并结算 →
+        <button type="button" class="shell-btn shell-btn-primary tcg-confirm-btn" data-pack-confirm="1" data-testid="btn-${prefix}-confirm">
+          ${confirmText}
         </button>
       </div>
     </div>
@@ -123,12 +120,6 @@ export function bindCardPackEvents(root: HTMLElement, cb: CardPackViewCallbacks)
   root.querySelector('[data-pack-open]')?.addEventListener('click', () => {
     hideSharedCardTooltip();
     cb.onOpenPack?.();
-  });
-  root.querySelectorAll<HTMLButtonElement>('[data-pack-keep]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const idx = Number(btn.dataset.packKeep);
-      if (!Number.isNaN(idx)) cb.onDecideCard(idx, 'keep');
-    });
   });
   root.querySelectorAll<HTMLButtonElement>('[data-pack-recycle]').forEach((btn) => {
     btn.addEventListener('click', () => {

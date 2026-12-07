@@ -1,0 +1,328 @@
+/* V5.0 独立覆盖层「满编替换成员」弹窗（层级 z-8800 位于开包舞台 z-8600 之上，清晰展示 5 位队友完整能力） */
+
+.cp-replace-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 8800;
+  padding: 18px 20px;
+  background: rgba(8, 10, 18, 0.84);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: cpr-fade-in 0.14s ease-out both;
+}
+
+.cp-replace-dialog {
+  width: min(1140px, 97vw);
+  max-height: calc(100vh - 34px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: var(--u0-surface, #f7f6f1);
+  color: var(--u0-ink, #14161e);
+  border: 3px solid var(--u0-ink, #14161e);
+  border-radius: 20px;
+  padding: 16px 20px 18px;
+  box-shadow: 0 26px 64px rgba(0, 0, 0, 0.62), 8px 8px 0 var(--u0-acid, #d9f926);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cpr-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cpr-title-group {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cpr-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 900;
+  color: #14161e;
+}
+
+.cpr-sub {
+  font-size: 12px;
+  font-weight: 700;
+  color: #525b70;
+}
+
+/* 顶部即将入队成员对照条 */
+.cpr-incoming-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 2.5px solid #14161e;
+  background: linear-gradient(90deg, #fefce8, #ffffff 55%);
+  box-shadow: 3px 3px 0 #14161e;
+}
+
+.cpr-incoming-thumb {
+  position: relative;
+  width: 62px;
+  height: 62px;
+  flex: 0 0 62px;
+  border-radius: 10px;
+  border: 2px solid #14161e;
+  background: linear-gradient(155deg, var(--m-color, #64748b), #14161e);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cpr-incoming-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cpr-incoming-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.cpr-incoming-label {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #14161e;
+  color: #d9f926;
+  font-size: 10.5px;
+  font-weight: 900;
+}
+
+.cpr-incoming-head strong {
+  font-size: 15px;
+  font-weight: 900;
+  color: #14161e;
+}
+
+.cpr-incoming-score {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #334155;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: #f1f5f9;
+  border: 1.5px solid #cbd5e1;
+}
+
+.cpr-incoming-passive {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #334155;
+}
+
+.cpr-incoming-passive strong {
+  color: #14161e;
+}
+
+/* 5 列当前队友完整能力对比网格 */
+.cpr-roster-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 11px;
+}
+
+@media (max-width: 960px) {
+  .cpr-roster-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.cpr-member-card {
+  display: flex;
+  flex-direction: column;
+  border: 2.5px solid #14161e;
+  border-radius: 13px;
+  overflow: hidden;
+  background: #ffffff;
+  box-shadow: 3px 3px 0 rgba(20, 22, 30, 0.24);
+  transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+}
+
+.cpr-member-card:hover {
+  transform: translateY(-3px);
+  border-color: #ff335c;
+  box-shadow: 0 10px 22px rgba(255, 51, 92, 0.18), 4px 4px 0 #ff335c;
+}
+
+.cpr-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 6px 8px;
+  background: #f8fafc;
+  border-bottom: 1.5px solid #14161e;
+}
+
+.cpr-pos-chip {
+  font-size: 10.5px;
+  font-weight: 900;
+  color: #334155;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: #e2e8f0;
+}
+
+.cpr-pos-chip.is-center {
+  background: #14161e;
+  color: #d9f926;
+}
+
+.cpr-rarity-pill {
+  position: static !important;
+  font-size: 10px !important;
+  padding: 1px 6px !important;
+  line-height: 1.25;
+}
+
+.cpr-portrait-box {
+  position: relative;
+  height: 112px;
+  background: linear-gradient(155deg, var(--m-color, #64748b), #14161e);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-bottom: 2px solid #14161e;
+}
+
+.cpr-portrait-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 14%;
+  z-index: 1;
+}
+
+.cpr-portrait-box.has-portrait::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 52%;
+  background: linear-gradient(to top, rgba(12, 14, 22, 0.9), transparent);
+  z-index: 2;
+}
+
+.cpr-score-badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 4;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.8);
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 900;
+}
+
+.cpr-craft-badge {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 4;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #d9f926;
+  border: 1.5px solid #14161e;
+  color: #14161e;
+  font-size: 10px;
+  font-weight: 900;
+}
+
+.cpr-name-plate {
+  position: absolute;
+  left: 8px;
+  bottom: 6px;
+  z-index: 4;
+  font-size: 14px;
+  font-weight: 900;
+  color: #ffffff;
+  text-shadow: 2px 2px 0 #000, -1px -1px 0 #000;
+}
+
+.cpr-ability-box {
+  flex: 1;
+  padding: 9px 9px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.cpr-passive-title {
+  font-size: 12px;
+  font-weight: 900;
+  color: #14161e;
+  line-height: 1.25;
+}
+
+.cpr-passive-desc {
+  margin: 0;
+  font-size: 11.2px;
+  line-height: 1.42;
+  color: #334155;
+}
+
+.cpr-sig-chip {
+  margin-top: auto;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: #f1f5f9;
+  border: 1.5px solid #cbd5e1;
+  color: #0f172a;
+  font-size: 10.8px;
+  font-weight: 800;
+  cursor: help;
+}
+
+.cpr-sig-chip.is-inline {
+  margin-top: 0;
+}
+
+.cpr-sig-chip:hover {
+  border-color: #14161e;
+  background: #fef9c3;
+}
+
+.cpr-replace-btn {
+  margin: 0 8px 9px;
+  width: calc(100% - 16px);
+  padding: 7px 6px !important;
+  font-size: 12px !important;
+}
+
+.cpr-member-card:hover .cpr-replace-btn {
+  background: #ff335c;
+  color: #ffffff;
+  border-color: #14161e;
+}
+
+@keyframes cpr-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

@@ -8,6 +8,7 @@ import { CHAR_PACK_TIER_META } from '../game/char-pack';
 import type { CardPackPayload, CharPackPayload, CharPackPityState, RunMemberState } from '../game/run-types';
 import { bindCardPackEvents, type CardPackViewCallbacks, renderCardPackHtml } from './card-pack-view';
 import { bindCharPackEvents, type CharPackViewCallbacks, renderCharPackHtml } from './char-pack-view';
+import { closeCharReplaceModal } from './char-replace-modal';
 import { hideSharedCardTooltip } from './card-renderer';
 import { type PackGrade, playPackCardFlipSfx, playPackClaimSfx, playPackTearSfx } from './pack-audio';
 import { escapeHtml } from './tooltip';
@@ -129,6 +130,7 @@ export function bindCardPackStageEvents(
   });
 
   host.querySelector('[data-pack-stage-close]')?.addEventListener('click', () => {
+    closeCharReplaceModal();
     hideSharedCardTooltip();
     cb.onClose?.();
   });
@@ -217,6 +219,7 @@ export function bindCharPackStageEvents(
   );
 
   host.querySelector('[data-pack-stage-close]')?.addEventListener('click', () => {
+    closeCharReplaceModal();
     hideSharedCardTooltip();
     cb.onClose?.();
   });

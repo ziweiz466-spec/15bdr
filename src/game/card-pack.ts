@@ -177,7 +177,7 @@ export function generateCardPack(
       slotKind: 'general',
       craft,
       recycleGold: calcCardRecycleGold(picked.rarity, craft, ownedRelics),
-      decision: null,
+      decision: 'keep',
     });
   }
 
@@ -222,6 +222,9 @@ export function generateCardPack(
 export function openCardPack(pack: CardPackPayload): boolean {
   if (pack.opened) return false;
   pack.opened = true;
+  for (const card of pack.cards) {
+    if (card.decision === null) card.decision = 'keep';
+  }
   return true;
 }
 
@@ -244,7 +247,7 @@ export function recycleAllPackCards(pack: CardPackPayload): boolean {
 }
 
 export function isPackReadyToConfirm(pack: CardPackPayload): boolean {
-  return pack.opened && !pack.confirmed && pack.cards.every((c) => c.decision === 'keep' || c.decision === 'recycle');
+  return pack.opened && !pack.confirmed;
 }
 
 export function confirmCardPackAllocation(
@@ -255,14 +258,14 @@ export function confirmCardPackAllocation(
 ): { ok: boolean; reason?: string; keptCount: number; recycledGold: number } {
   if (!pack.opened) return { ok: false, reason: '请先撕开卡包', keptCount: 0, recycledGold: 0 };
   if (pack.confirmed) return { ok: false, reason: '该卡包已完成分配', keptCount: 0, recycledGold: 0 };
-  if (!isPackReadyToConfirm(pack)) {
-    return { ok: false, reason: '请为每张卡牌选择「收入卡组」或「回收换金」', keptCount: 0, recycledGold: 0 };
-  }
 
   let recycledGold = 0;
   const keptCardIds: string[] = [];
   for (const card of pack.cards) {
-    if (card.decision === 'keep') {
+    if (card.decision === 'recycle') {
+      recycledGold += card.recycleGold ?? RECYCLE_BASE_GOLD.common;
+    } else {
+      card.decision = 'keep';
       const def = CARD_BY_ID.get(card.cardId);
       run.addCardToDeck(card.cardId, {
         origin,
@@ -271,8 +274,6 @@ export function confirmCardPackAllocation(
         permRetain: card.craft === 'emboss' && !def?.retain ? true : undefined,
       });
       keptCardIds.push(card.cardId);
-    } else if (card.decision === 'recycle') {
-      recycledGold += card.recycleGold ?? RECYCLE_BASE_GOLD.common;
     }
   }
   if (recycledGold > 0) run.addGold(recycledGold);

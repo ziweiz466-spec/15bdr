@@ -53,6 +53,19 @@ describe('P2-6e 分档TCG卡包、逐卡回收防套利、4卡工艺+2角色工�
     expect(commonRecycleSum / 200).toBeLessThan(PACK_PRICES.common - 5);
     expect(selectRecycleSum / 200).toBeLessThan(PACK_PRICES.select - 15);
 
+    // 拆开卡包默认全部加入卡组，支持零额外点击直接确认；单卡点回收后减少入组数并折算金币
+    const defaultKeepPack = generateCardPack(run.state, 'common', rng);
+    expect(defaultKeepPack.cards.every((c) => c.decision === 'keep')).toBe(true);
+    expect(openCardPack(defaultKeepPack)).toBe(true);
+    expect(setPackCardDecision(defaultKeepPack, 0, 'recycle')).toBe(true);
+    const deckBeforeDefault = run.state.deck.length;
+    const goldBeforeDefault = run.state.gold;
+    const defaultRes = confirmCardPackAllocation(run, defaultKeepPack, 'reward', 'battle_easy');
+    expect(defaultRes.ok).toBe(true);
+    expect(defaultRes.keptCount).toBe(defaultKeepPack.cards.length - 1);
+    expect(run.state.deck.length).toBe(deckBeforeDefault + defaultKeepPack.cards.length - 1);
+    expect(run.state.gold).toBe(goldBeforeDefault + defaultRes.recycledGold);
+
     // 持有「周边盲盒指南」：开包变 4 张，每张回收价 +3
     run.addRelic('relic_pack_radar');
     const radarPack = generateCardPack(run.state, 'common', rng);

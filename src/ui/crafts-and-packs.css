@@ -50,30 +50,61 @@
   padding: 3px 10px; border-radius: 999px; border: 2px solid #14161e; font-size: 11px; font-weight: 900; background: #d9f926; color: #14161e;
 }
 .tcg-pack-summary { font-size: 12.5px; font-weight: 800; color: #525b70; }
+.tcg-pack-summary strong { color: #14161e; font-weight: 900; }
 .tcg-pack-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(176px, 1fr));
+  gap: 16px;
 }
-.tcg-pack-slot { display: flex; flex-direction: column; gap: 6px; }
-.pc-slot-tag {
-  text-align: center; font-size: 11px; font-weight: 900; color: #14161e;
-  background: #f1f5f9; border: 1.5px solid #14161e; border-radius: 999px; padding: 2px 8px;
+.tcg-pack-slot { display: flex; flex-direction: column; gap: 8px; }
+.tcg-card-stage { position: relative; display: flex; flex-direction: column; }
+.tcg-pack-slot.is-recycle .play-card {
+  filter: grayscale(1) saturate(0.12) brightness(0.76);
+  opacity: 0.58;
+  transition: filter 0.16s ease, opacity 0.16s ease;
 }
-.tcg-slot-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.tcg-decide-btn {
-  padding: 7px 4px; border-radius: 8px; border: 2px solid #14161e;
-  background: #fff; color: #14161e; font-size: 11px; font-weight: 900; cursor: pointer;
+.tcg-recycled-stamp {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) rotate(-8deg);
+  z-index: 6;
+  padding: 4px 12px;
+  border-radius: 8px;
+  border: 2px solid #14161e;
+  background: rgba(254, 243, 199, 0.96);
+  color: #14161e;
+  font-size: 12px;
+  font-weight: 900;
   white-space: nowrap;
-  box-shadow: 2px 2px 0 #14161e; transition: transform 0.1s ease, background 0.12s ease;
+  pointer-events: none;
+  box-shadow: 3px 3px 0 #14161e;
 }
-.tcg-decide-btn:hover { transform: translateY(-1px); }
-.tcg-decide-btn.is-keep.is-active { background: #12c978; color: #fff; }
-.tcg-decide-btn.is-recycle.is-active { background: #f59e0b; color: #14161e; }
+.tcg-slot-actions {
+  display: flex;
+  justify-content: center;
+  min-height: 36px;
+}
+.tcg-decide-btn {
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 9px;
+  border: 2px solid #14161e;
+  background: #fff;
+  color: #14161e;
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 2px 2px 0 #14161e;
+  transition: transform 0.1s ease, background 0.12s ease;
+}
+.tcg-decide-btn:hover { transform: translateY(-1px); background: #fef3c7; }
 .tcg-pack-confirm-row {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  display: flex; align-items: center; justify-content: flex-end; gap: 12px;
   padding-top: 8px; border-top: 2px dashed rgba(20, 22, 30, 0.2);
 }
+.tcg-confirm-btn { min-width: 188px; }
 .tcg-pack-done {
   padding: 12px 14px; border-radius: 12px; border: 2px solid #12c978; background: #ecfdf5; color: #065f46;
   display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;

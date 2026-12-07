@@ -175,6 +175,10 @@
   box-shadow: 0 0 26px rgba(217, 249, 38, 0.58);
 }
 
+.pack-stage-body .tcg-pack-slot.is-recycle.has-rare-beam::before {
+  opacity: 0;
+}
+
 /* 内联嵌入模式（开幕整备 Step 1） */
 .pack-stage-inline {
   width: 100%;
