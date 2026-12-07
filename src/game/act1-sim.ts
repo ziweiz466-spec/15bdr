@@ -68,6 +68,9 @@ export interface Act1SimBatchReport {
   avgGoldEarnedOnWin: number;
   avgRelicsOnWin: number;
   avgTotalLvOnWin: number;
+  avgTotalStarsAllOnWin: number;
+  avgTwoStarOnWin: number;
+  avgThreeStarOnWin: number;
   avgTurnsOnWin: number;
   deathByKind: Record<string, number>;
   battleBuckets: Record<string, SimBattleBucket>;
@@ -109,6 +112,9 @@ export function runAct1SimulationBatch(options: {
   let winGoldSum = 0;
   let winRelicSum = 0;
   let winStarSum = 0;
+  let winAllStarSum = 0;
+  let winTwoStarSum = 0;
+  let winThreeStarSum = 0;
   let winTurnSum = 0;
   const deathByKind: Record<string, number> = {};
   const battleBuckets: Record<string, SimBattleBucket> = {};
@@ -137,7 +143,7 @@ export function runAct1SimulationBatch(options: {
         const map = run.state.map!;
         const selectable = getSelectableNodeIds(map);
         if (selectable.length === 0) break;
-        run.enterMapNode(chooseNextMapNode(map.nodes, selectable, profile));
+        run.enterMapNode(chooseNextMapNode(map.nodes, selectable, profile, run.state));
       }
 
       const phase = run.state.phase as RunPhase;
@@ -237,6 +243,9 @@ export function runAct1SimulationBatch(options: {
       winGoldSum += s.stats.goldEarned;
       winRelicSum += s.relicIds.length;
       winStarSum += s.members.reduce((sum, m) => sum + (MEMBER_BY_ID.get(m.defId)?.rarity === 'N' ? 0 : m.star), 0);
+      winAllStarSum += s.members.reduce((sum, m) => sum + (m.star ?? 1), 0);
+      winTwoStarSum += s.members.filter((m) => m.star === 2).length;
+      winThreeStarSum += s.members.filter((m) => m.star >= 3).length;
       winTurnSum += s.stats.turnsUsed;
     } else {
       deathByKind[lastDeathKind] = (deathByKind[lastDeathKind] ?? 0) + 1;
@@ -281,6 +290,9 @@ export function runAct1SimulationBatch(options: {
     avgGoldEarnedOnWin: wins > 0 ? winGoldSum / wins : 0,
     avgRelicsOnWin: wins > 0 ? winRelicSum / wins : 0,
     avgTotalLvOnWin: wins > 0 ? winStarSum / wins : 0,
+    avgTotalStarsAllOnWin: wins > 0 ? winAllStarSum / wins : 0,
+    avgTwoStarOnWin: wins > 0 ? winTwoStarSum / wins : 0,
+    avgThreeStarOnWin: wins > 0 ? winThreeStarSum / wins : 0,
     avgTurnsOnWin: wins > 0 ? winTurnSum / wins : 0,
     deathByKind,
     battleBuckets,

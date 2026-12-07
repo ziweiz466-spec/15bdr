@@ -1,43 +1,60 @@
 /**
- * V4.5 启发式战斗 AI 代理（纯逻辑，零 DOM / Math.random 依赖）
- * 用于千局批量模拟校准：体现站位调整、先加再乘、后台存费与防慢热/防星探聚光灯等真实玩家策略。
+ * V5.1 启发式战斗 AI 代理（纯逻辑，零 DOM / Math.random 依赖）
+ * 支持 LIFO 后台防误解放交错出牌、MyGO/NPC 站位优化、先加再乘、防紧张常驻、敌人特质应对与防逃课铁律。
  */
+import { getBackstageCostDelta } from './enemy-traits';
 import type { BattleSession } from './battle';
 import type { BattleState, CardInstance, CardPlayTarget, MemberSlot } from './battle-types';
 
-export type BattleBotSkill = 'casual' | 'smart';
+export type BattleBotSkill = 'casual' | 'smart' | 'expert';
 
-const MAX_ACTIONS_PER_TURN = 24;
+const MAX_ACTIONS_PER_TURN = 28;
 
 function isSlowStartLocked(state: BattleState): boolean {
   return state.enemy.traitId === 'slow_start' && state.turn <= 2;
-}
-
-function isBiasedSpotlight(state: BattleState): boolean {
-  return state.enemy.traitId === 'biased_spotlight';
 }
 
 function getMemberScore(m: MemberSlot): number {
   return Math.max(0, m.baseScore + m.permBonus + m.tempBonus);
 }
 
-/** 根据队伍 LV、特质与手牌协同调整操作阶段站位 */
+function isValuableBackstageCard(c: CardInstance): boolean {
+  return Boolean(c.backstageSupport || (c.backstagePerform && !c.placedWithoutEntry));
+}
+function countTopFodder(state: BattleState): number {
+  let n = 0;
+  for (const c of state.backstage) { if (isValuableBackstageCard(c)) break; n += 1; }
+  return n;
+}
+function getBackstageNeed(state: BattleState, card: CardInstance): { kind: 'none' | 'liberate' | 'consume' | 'purple'; need: number } {
+  const skipYellow = card.color === 'yellow' && state.turnCounters.nextYellowSkipBackstageCost;
+  const delta = getBackstageCostDelta(state.enemy);
+  for (const c of card.costs ?? []) {
+    if (c.type === 'liberate_backstage_color' && c.color === 'purple') return { kind: 'purple', need: skipYellow ? 0 : c.count + delta };
+    if (c.type === 'liberate_backstage') return { kind: 'liberate', need: skipYellow ? 0 : c.count + delta };
+    if (c.type === 'consume_backstage') return { kind: 'consume', need: skipYellow ? 0 : c.count + delta };
+  }
+  return { kind: 'none', need: 0 };
+}
+function wouldSacrificeValuable(state: BattleState, card: CardInstance): boolean {
+  const { kind, need } = getBackstageNeed(state, card);
+  if (need <= 0 || kind === 'purple') return false;
+  for (let i = 0; i < need && i < state.backstage.length; i += 1) { if (isValuableBackstageCard(state.backstage[i]!)) return true; }
+  return false;
+}
+
+/** 根据队伍星级、敌人特质与 MyGO/NPC 机制优化站位 */
 function optimizeStagePositions(session: BattleSession, skill: BattleBotSkill): void {
   if (skill === 'casual') return;
   const { state } = session;
   const members = state.members;
 
-  // 1. 若爱音 LV1+ 或手牌有爱慕虚荣，将爱音换到 3 号位（index 2）
   const anonIdx = members.findIndex((m) => m.defId === 'member_anon');
-  const anon = anonIdx >= 0 ? members[anonIdx] : undefined;
-  const wantAnonCenter =
-    Boolean(anon && (anon.level >= 1 || state.hand.some((c) => c.defId === 'mygo_anon_vanity')));
-  if (wantAnonCenter && anonIdx >= 0 && anonIdx !== 2 && !members[anonIdx]!.locked && !members[2]!.locked) {
+  if (anonIdx >= 0 && anonIdx !== 2 && !members[anonIdx]!.locked && !members[2]!.locked) {
     session.swapMembers(anonIdx, 2);
   }
 
-  // 2. 若面对星探偏见聚光灯（3 号位禁红牌），确保当前核心高分输出不在 3 号位
-  if (isBiasedSpotlight(state)) {
+  if (state.enemy.traitId === 'biased_spotlight') {
     const center = members[2]!;
     if (!center.locked && center.defId !== 'member_anon') {
       const swapTarget = members.findIndex(
@@ -47,29 +64,32 @@ function optimizeStagePositions(session: BattleSession, skill: BattleBotSkill): 
     }
   }
 
-  // 3. 若爱音在 3 号位且已 LV1+，尽量把最高输出（要乐奈/高松灯）摆到 2 号位(idx 1)与 4 号位(idx 3)
-  if (members[2]?.defId === 'member_anon' && members[2].level >= 1) {
-    const flanks = [1, 3];
-    for (const flankIdx of flanks) {
+  if (members[2]?.defId === 'member_anon') {
+    for (const flankIdx of [1, 3]) {
       if (members[flankIdx]?.locked) continue;
-      let bestOutsideIdx = -1;
+      let bestOut = -1;
       let bestScore = getMemberScore(members[flankIdx]!);
       for (const idx of [0, 4]) {
         const cand = members[idx]!;
-        if (cand.locked || cand.defId === 'member_anon') continue;
-        const val = getMemberScore(cand) + (cand.defId === 'member_rana' ? 5 : cand.defId === 'member_tomori' ? 3 : 0);
-        if (val > bestScore) {
-          bestScore = val;
-          bestOutsideIdx = idx;
-        }
+        if (cand.locked || cand.defId === 'member_anon' || cand.defId === 'npc_c_chord_newbie') continue;
+        const val = getMemberScore(cand) + (cand.defId === 'member_rana' ? 5 : cand.defId === 'member_tomori' ? 4 : 0);
+        if (val > bestScore) { bestScore = val; bestOut = idx; }
       }
-      if (bestOutsideIdx >= 0) {
-        session.swapMembers(flankIdx, bestOutsideIdx);
-      }
+      if (bestOut >= 0) session.swapMembers(flankIdx, bestOut);
     }
   }
 
-  // 4. 若面对「资本对赌制作人」偶数回合（2/4号位减半），将高分输出移出 2/4 号位
+  const takiIdx = members.findIndex((m) => m.defId === 'member_taki');
+  if (takiIdx === 0 && !members[0]!.locked && !members[4]!.locked && members[4]!.defId !== 'member_anon') {
+    session.swapMembers(0, 4);
+  }
+
+  const cNewbieIdx = members.findIndex((m) => m.defId === 'npc_c_chord_newbie');
+  if (cNewbieIdx > 0 && cNewbieIdx < 4 && !members[cNewbieIdx]!.locked) {
+    const edgeTarget = !members[0]!.locked && members[0]!.defId !== 'member_rana' ? 0 : !members[4]!.locked ? 4 : -1;
+    if (edgeTarget >= 0) session.swapMembers(cNewbieIdx, edgeTarget);
+  }
+
   if (state.enemy.traitId === 'capital_kpi' && state.turn % 2 === 0) {
     for (const badIdx of [1, 3]) {
       if (members[badIdx]?.locked) continue;
@@ -77,73 +97,70 @@ function optimizeStagePositions(session: BattleSession, skill: BattleBotSkill): 
       let lowest = getMemberScore(members[badIdx]!);
       for (const safeIdx of [0, 2, 4]) {
         const cand = members[safeIdx]!;
-        if (!cand.locked && getMemberScore(cand) < lowest) {
-          lowest = getMemberScore(cand);
-          swapIdx = safeIdx;
-        }
+        if (!cand.locked && getMemberScore(cand) < lowest) { lowest = getMemberScore(cand); swapIdx = safeIdx; }
       }
       if (swapIdx >= 0) session.swapMembers(badIdx, swapIdx);
     }
   }
 }
 
-/** 选出红牌最值得喂分/乘算的角色站位索引 */
 function pickBestRedTargetSlot(state: BattleState, card: CardInstance, skill: BattleBotSkill): number {
-  const forbiddenCenter = isBiasedSpotlight(state);
+  const forbiddenCenter = state.enemy.traitId === 'biased_spotlight';
   const candidates = state.members
     .map((m, idx) => ({ m, idx }))
     .filter(({ m, idx }) => !m.absent && !(forbiddenCenter && idx === 2));
   if (candidates.length === 0) return 0;
   if (skill === 'casual') return candidates[0]!.idx;
 
-  const hasParfaitInHand = state.hand.some((c) => c.defId === 'token_matcha_parfait');
-  const anonCenterLv =
-    state.members[2]?.defId === 'member_anon' ? state.members[2].level : 0;
-  const isMultiplier = Boolean(
-    card.playEffects?.some((e) => e.type === 'multiply_member_score' || e.type === 'conditional_multiply_member_score'),
-  );
+  const hasParfait = state.hand.some((c) => c.defId === 'token_matcha_parfait');
+  const anonCenterStar = state.members[2]?.defId === 'member_anon' ? (state.members[2].star ?? 1) : 0;
+  const isMult = Boolean(card.playEffects?.some((e) => e.type === 'multiply_member_score'));
+  const hasMultInHand = state.hand.some((c) => c.uid !== card.uid && c.playEffects?.some((e) => e.type === 'multiply_member_score'));
+  const evenKpi = state.enemy.traitId === 'capital_kpi' && state.turn % 2 === 0;
 
   let best = candidates[0]!;
   let bestVal = -Infinity;
   for (const item of candidates) {
-    let val = getMemberScore(item.m);
-    if (!isMultiplier && hasParfaitInHand && item.m.defId === 'member_rana') val += 30;
-    if (anonCenterLv >= 1 && (item.idx === 1 || item.idx === 3)) val += anonCenterLv >= 3 ? 25 : 12;
-    if (item.m.defId === 'member_tomori' && state.hand.some((c) => c.defId === 'mygo_tomori_poem')) val += 18;
-    if (val > bestVal) {
-      bestVal = val;
-      best = item;
+    let val = getMemberScore(item.m) * (isMult ? 2.2 : 1.0);
+    if (evenKpi && (item.idx === 1 || item.idx === 3)) val -= 30;
+    if (!isMult && hasParfait && item.m.defId === 'member_rana') val += 14;
+    if (hasMultInHand && !isMult) val += getMemberScore(item.m) * 0.6;
+    if (anonCenterStar >= 1 && (item.idx === 1 || item.idx === 3)) {
+      if (anonCenterStar === 1) {
+        const other = state.members[item.idx === 1 ? 3 : 1];
+        if (other && getMemberScore(item.m) <= getMemberScore(other)) val += 14;
+      } else {
+        val += anonCenterStar >= 3 ? 22 : 14;
+      }
     }
+    if (item.m.defId === 'member_tomori' && state.hand.some((c) => c.defId.startsWith('sig_tomori_'))) val += 10;
+    if (val > bestVal) { bestVal = val; best = item; }
   }
   return best.idx;
 }
 
-/** 评估一张手牌作为弃牌/投入后台“祭品”的保留价值（越低越适合被弃掉） */
 function estimateHandKeepValue(state: BattleState, card: CardInstance, skill: BattleBotSkill): number {
   if (skill === 'casual') return card.rarity === 'rare' ? 30 : 10;
-  // 被弃置时有正收益的卡最优先被弃
-  if (card.onDiscarded && card.onDiscarded.length > 0) return -50;
-  // 本回合无法打出的纯卡手牌优先当祭品
-  if (card.defId === 'mygo_soyo_tea_invite' && state.backstage.length === 0) return -10;
-  if (card.defId === 'yellow_deep_breath' && !state.backstage.some((b) => b.color === 'purple')) return -15;
-  if (card.defId === 'starter_full_play') return 8;
-  if (card.defId === 'token_matcha_parfait') return 70;
-  if (card.playEffects?.some((e) => e.type === 'multiply_member_score')) return 85;
-  if (card.performEffects?.some((e) => e.type === 'perform_team_indep_mult')) return 80;
-  if (card.backstageSupport) return 75;
-  if (card.color === 'yellow') return 45;
-  if (card.color === 'blue') return 35;
-  return 25;
+  if (card.unplayable || card.color === 'black' || card.color === 'gray') return -100;
+  if (card.onDiscarded && card.onDiscarded.length > 0) return -60;
+  if (card.defId === 'yellow_deep_breath' && !state.backstage.some((b) => b.color === 'purple')) return -25;
+  if (card.defId === 'blue_tank_pressure') return -10;
+  if (card.defId === 'npc_tool_prop_box') return -5;
+  if (card.defId === 'starter_full_play' || card.defId === 'npc_tool_strum_c') return 6;
+  if (card.defId === 'starter_backstage_prep' && state.backstage.length >= 4) return 10;
+  if (card.defId === 'token_matcha_parfait') return 55;
+  if (card.playEffects?.some((e) => e.type === 'multiply_member_score')) return 92;
+  if (card.performEffects?.some((e) => e.type === 'perform_team_indep_mult')) return 88;
+  if (card.backstageSupport) return 85;
+  if (card.backstagePerform) return 62;
+  if (card.color === 'blue') return 36;
+  return 26;
 }
 
 function buildTargetForCard(state: BattleState, card: CardInstance, skill: BattleBotSkill): CardPlayTarget | undefined {
   const target: CardPlayTarget = {};
   let hasAny = false;
-
-  if (card.requiresTarget) {
-    target.memberSlot = pickBestRedTargetSlot(state, card, skill);
-    hasAny = true;
-  }
+  if (card.requiresTarget) { target.memberSlot = pickBestRedTargetSlot(state, card, skill); hasAny = true; }
 
   const discardCost = card.costs?.find((c) => c.type === 'discard_other_hand');
   if (discardCost && discardCost.count > 0) {
@@ -151,23 +168,19 @@ function buildTargetForCard(state: BattleState, card: CardInstance, skill: Battl
       .filter((c) => c.uid !== card.uid)
       .sort((a, b) => estimateHandKeepValue(state, a, skill) - estimateHandKeepValue(state, b, skill));
     if (others.length < discardCost.count) return undefined;
-    if (discardCost.count === 1) {
-      target.discardHandUid = others[0]!.uid;
-    } else {
-      target.preCostDiscardUids = others.slice(0, discardCost.count).map((c) => c.uid);
-    }
+    if (discardCost.count === 1) target.discardHandUid = others[0]!.uid;
+    else target.preCostDiscardUids = others.slice(0, discardCost.count).map((c) => c.uid);
     hasAny = true;
   }
 
   const putHandEff = card.playEffects?.find((e) => e.type === 'put_hand_card_backstage');
-  if (putHandEff) {
+  if (putHandEff?.type === 'put_hand_card_backstage') {
     const others = state.hand
-      .filter((c) => c.uid !== card.uid)
-      .sort((a, b) => estimateHandKeepValue(state, a, skill) - estimateHandKeepValue(state, b, skill));
-    if (others.length > 0) {
-      target.putBackstageHandUid = others[0]!.uid;
-      hasAny = true;
-    }
+      .filter((c) => c.uid !== card.uid && (putHandEff.allowSupport || !c.backstageSupport))
+      .sort((a, b) => (a.backstagePerform ? 200 : 0) + estimateHandKeepValue(state, a, skill) - ((b.backstagePerform ? 200 : 0) + estimateHandKeepValue(state, b, skill)));
+    if (others.length === 0) return undefined;
+    target.putBackstageHandUid = others[0]!.uid;
+    hasAny = true;
   }
 
   const retainEff = card.playEffects?.find((e) => e.type === 'grant_retain_hand');
@@ -175,129 +188,112 @@ function buildTargetForCard(state: BattleState, card: CardInstance, skill: Battl
     const others = state.hand
       .filter((c) => c.uid !== card.uid && !c.retain)
       .sort((a, b) => estimateHandKeepValue(state, b, skill) - estimateHandKeepValue(state, a, skill));
-    if (others.length > 0) {
-      target.retainHandUid = others[0]!.uid;
-      hasAny = true;
-    }
+    if (others.length > 0) { target.retainHandUid = others[0]!.uid; hasAny = true; }
   }
-
   return hasAny ? target : undefined;
 }
 
-/** 计算当前手牌打出优先级（负值表示本回合故意保留不打） */
-function scoreCardPriority(state: BattleState, card: CardInstance, skill: BattleBotSkill): number {
-  const slowLocked = isSlowStartLocked(state);
-  const isPureMultPerform =
-    Boolean(card.backstagePerform) &&
-    !card.backstageSupport &&
-    Boolean(card.performEffects?.every((e) => e.type !== 'perform_flat_score' && e.type !== 'perform_rule_dual_center'));
-
-  // 智能玩家在冷场观众第 1-2 回合不浪费纯倍率一次性黄牌
-  if (skill === 'smart' && slowLocked && isPureMultPerform) {
-    return -100;
-  }
-
-  // 小石头留到数量 ≥2 或最后回合再一口气引爆
-  const pebbleCount = state.backstage.filter((b) => b.defId === 'token_pebble').length;
-  if (
-    skill === 'smart' &&
-    (card.defId === 'mygo_tomori_torn_lyrics' ||
-      card.defId === 'mygo_tomori_weirdo' ||
-      card.defId === 'mygo_tomori_poem')
-  ) {
-    if (pebbleCount === 0) return -80;
-    if (pebbleCount < 2 && state.turn < state.maxTurns && state.totalScore + 180 < state.targetScore) return -40;
-  }
-
-  // 避免「红茶招待」拿回刚放进去的后台装备/筹备打死循环
-  if (card.defId === 'mygo_soyo_tea_invite') {
-    const top = state.backstage[state.backstage.length - 1];
-    if (!top || top.backstageSupport || top.backstagePerform) return -60;
-    const soyoLv = state.members.find((m) => m.defId === 'member_soyo')?.level ?? 0;
-    return soyoLv >= 1 ? 35 : -20;
-  }
-  if (card.defId === 'mygo_soyo_gentle_reminder') {
-    const top = state.backstage[state.backstage.length - 1];
-    if (!top || top.backstageSupport || top.backstagePerform) return -60;
-    return 32;
-  }
-
-  // 1. 规则改写 / 过牌 / 生成资源（最先打出，打开手牌选择面）
-  if (card.defId === 'mygo_taki_max_bpm' || card.defId === 'mygo_anon_pink_guitar') return 120;
-  if (card.defId === 'blue_pay_to_win' && state.hand.length <= 5) return 115;
-  if (card.playEffects?.some((e) => e.type === 'generate_card_to_hand' || e.type === 'generate_token_backstage')) {
-    return 108;
-  }
-  if (card.playEffects?.some((e) => e.type === 'draw_cards' && e.count >= 2)) {
-    // 抽 2-3 张牌优先
-    return card.defId === 'blue_tank_pressure' && state.backstage.length >= state.backstageCapacity ? -30 : 104;
-  }
-  if (card.defId === 'red_full_momentum') return 100;
-
-  // 2. 存费蓝牌（筹备后台，为黄牌铺路）
-  if (
-    card.defId === 'starter_backstage_prep' ||
-    card.defId === 'blue_empty_promise' ||
-    card.defId === 'blue_slacking'
-  ) {
-    return 95;
-  }
-  if (card.defId === 'blue_backdoor') {
-    return state.hand.length >= 2 && state.backstage.length < state.backstageCapacity ? 82 : -30;
-  }
-
-  // 3. 后台常驻支援黄牌（越早挂上收益越高）
-  if (card.backstageSupport) return 90;
-
-  // 4. 先加分红牌（必须在乘算红牌前打出）
-  const isAddScore = Boolean(
-    card.playEffects?.some(
-      (e) =>
-        e.type === 'add_member_temp_score' ||
-        e.type === 'conditional_add_member_temp_score' ||
-        e.type === 'add_member_temp_score_per_backstage_left' ||
-        e.type === 'add_member_temp_score_per_exhaust_id' ||
-        (e.type === 'consume_all_backstage_by_id' && e.perCardMode !== 'member_multiply'),
-    ),
-  );
-  if (isAddScore) {
-    if (card.defId === 'red_nonsense_lit' && state.hand.some((c) => c.costs?.some((k) => k.type === 'discard_other_hand'))) {
-      return 38; // 尽量留给弃牌牌当燃料
+/** 敌人特质专项优先级覆写（返回 number 表示接管决策，undefined 则走通用启发式） */
+function scoreTraitOverride(
+  state: BattleState,
+  card: CardInstance,
+  topIsNervous: boolean,
+  bsNeed: { kind: string; need: number },
+): number | undefined {
+  const trait = state.enemy.traitId;
+  if (trait === 'strict_opener') {
+    if (state.turnCounters.actualCardsPlayed === 0) {
+      if ((card.color === 'blue' || card.color === 'prism') && card.defId !== 'blue_tank_pressure' && !wouldSacrificeValuable(state, card)) return 220;
+      const hasBlue = state.hand.some((c) => (c.color === 'blue' || c.color === 'prism') && c.defId !== 'blue_tank_pressure' && !wouldSacrificeValuable(state, c));
+      if (hasBlue) return -150;
     }
-    return skill === 'smart' ? 78 : 60;
+    const pushesNet = card.playEffects?.some((e) => e.type === 'put_self_backstage' || e.type === 'put_hand_card_backstage') && bsNeed.need === 0;
+    if (pushesNet && state.backstage.length >= 4) return -110;
   }
-
-  // 5. 乘算红牌（严格排在加分红牌之后！）
-  const isMultScore = Boolean(
-    card.playEffects?.some(
-      (e) =>
-        e.type === 'multiply_member_score' ||
-        e.type === 'conditional_multiply_member_score' ||
-        (e.type === 'consume_all_backstage_by_id' && e.perCardMode === 'member_multiply'),
-    ),
-  );
-  if (isMultScore) {
-    if (card.defId === 'mygo_taki_leave_her_alone' && state.turnCounters.cardsPlayed < 6) return -25;
-    if (card.defId === 'red_headbang' && skill === 'smart' && state.turn <= 2 && isSlowStartLocked(state)) return -20;
-    return skill === 'smart' ? 55 : 65; // casual 会先乘后加，smart 严格先加再乘
+  if (trait === 'noise_pressure' && state.turnCounters.actualCardsPlayed >= 4) {
+    const highImpact =
+      card.defId === 'yellow_deep_breath' ||
+      card.defId === 'yellow_big_amp' ||
+      card.defId.startsWith('sig_tomori_') ||
+      card.playEffects?.some((e) => e.type === 'multiply_member_score') ||
+      card.performEffects?.some((e) => e.type === 'perform_team_indep_mult');
+    if (!highImpact) return -130;
   }
-
-  // 6. 一次性后台演出黄牌（按乘区强度降序）
-  if (card.backstagePerform) {
-    if (card.performEffects?.some((e) => e.type === 'perform_team_indep_mult')) return 48;
-    if (card.defId === 'yellow_deep_breath' || card.defId === 'mygo_anon_vanity') return 46;
-    if (card.defId === 'yellow_full_mic' || card.defId === 'yellow_crowd_call') return 42;
-    return 38;
+  if (trait === 'capital_kpi' && state.turnCounters.actualCardsPlayed >= 3) {
+    // 剩余出牌额度 ≤3 时，立刻留给乘算爆发与强力黄牌，不再打低价值垫脚/过牌！
+    const remaining = 6 - state.turnCounters.actualCardsPlayed;
+    if (card.playEffects?.some((e) => e.type === 'multiply_member_score') && remaining <= 2) return 145;
+    if (card.defId === 'starter_backstage_prep' || card.defId === 'npc_tool_prop_box' || card.defId === 'npc_tool_borrow_pick') {
+      return remaining <= 2 ? -50 : 25;
+    }
   }
-
-  if (card.defId === 'mygo_rana_parfait_buffet') {
-    return state.hand.length >= 3 ? 62 : -20;
+  if (trait === 'mic_feedback' && topIsNervous && bsNeed.need === 1 && !wouldSacrificeValuable(state, card)) {
+    if (card.color !== 'yellow' || state.turnCounters.enemyYellowFeedbackTriggered) return 135;
   }
-
-  return 30;
+  return undefined;
 }
 
-/** 驱动单场战斗从第 1 回合运行至 victory 或 defeat */
+/** 计算当前手牌打出优先级（负值表示本回合故意留手不打） */
+function scoreCardPriority(state: BattleState, card: CardInstance, skill: BattleBotSkill): number {
+  const slowLocked = isSlowStartLocked(state);
+  const smart = skill !== 'casual';
+  const topFodder = countTopFodder(state);
+  const topIsNervous = state.backstage[0]?.defId === 'status_nervous';
+  const bsNeed = getBackstageNeed(state, card);
+
+  if (smart && wouldSacrificeValuable(state, card)) return -120;
+  if (smart) {
+    const traitPrio = scoreTraitOverride(state, card, topIsNervous, bsNeed);
+    if (traitPrio !== undefined) return traitPrio;
+  }
+
+  const isPureMultPerform =
+    Boolean(card.backstagePerform) && !card.backstageSupport &&
+    Boolean(card.performEffects?.every((e) => e.type !== 'perform_flat_score')) &&
+    !card.playEffects?.some((e) => e.type === 'add_member_temp_score' || e.type === 'equalize_center_trio');
+  if (smart && slowLocked && isPureMultPerform) return -100;
+  if (smart && slowLocked && card.exhaust && card.playEffects?.some((e) => e.type === 'multiply_member_score')) return -95;
+  if (card.defId === 'yellow_deep_breath' && state.backstage.some((b) => b.color === 'purple')) return 126;
+  if (card.defId === 'blue_tank_pressure') {
+    const hasClear = state.hand.some((c) => c.uid !== card.uid && (c.defId === 'yellow_deep_breath' || c.defId === 'blue_clear_field' || c.defId === 'blue_quick_eject'));
+    if (smart && !hasClear && !state.relicIds.includes('relic_earplugs')) return -60;
+    return state.backstage.length >= state.backstageCapacity ? -40 : 102;
+  }
+  const pebbleCount = state.backstage.filter((b) => b.defId === 'token_pebble').length;
+  if (smart && card.defId.startsWith('sig_tomori_')) {
+    if (pebbleCount === 0) return -80;
+    if (pebbleCount < 2 && state.turn < state.maxTurns && state.totalScore + 180 < state.targetScore) return -40;
+    return 86;
+  }
+  if (card.defId === 'sig_soyo_1' || card.defId === 'blue_tape_swap') return smart && state.backstage[0] && isValuableBackstageCard(state.backstage[0]!) ? -80 : 74;
+  if (card.defId === 'sig_soyo_3') return state.backstage.some(isValuableBackstageCard) ? -70 : state.backstage.length >= 2 ? 105 : -30;
+  if (smart && (card.backstageSupport || card.backstagePerform) && bsNeed.need > 0 && topFodder >= bsNeed.need) {
+    let base = (card.backstageSupport ? 118 : 108) + (topIsNervous ? 12 : 0);
+    if (card.performEffects?.some((e) => e.type === 'perform_team_indep_mult')) base += 6;
+    if (card.defId === 'yellow_big_amp' || card.defId === 'sig_anon_2') base += 4;
+    return base;
+  }
+  if (card.defId === 'blue_pay_to_win' && state.hand.length <= 4) return 116;
+  if (card.defId === 'prism_chorus_cue') return 115;
+  if (card.playEffects?.some((e) => e.type === 'generate_card_to_hand')) return 110;
+  if (card.defId === 'red_full_momentum') return 106;
+  if (card.playEffects?.some((e) => e.type === 'draw_cards' && e.count >= 2)) return bsNeed.need > 0 && topFodder < bsNeed.need ? -60 : 104 + (topIsNervous ? 10 : 0);
+  if (card.defId === 'npc_tool_borrow_pick' || card.defId === 'blue_lyrics_sticky') return 100;
+  if (card.defId === 'starter_backstage_prep' || card.defId === 'blue_empty_promise' || card.defId === 'blue_slacking' || card.defId === 'npc_tool_prop_box') return 94;
+  if (card.defId === 'blue_backdoor' || card.defId === 'npc_tool_freeze_shot') {
+    if (smart && !state.hand.some((c) => c.uid !== card.uid && !c.backstageSupport && !c.backstagePerform)) return -40;
+    return state.backstage.length < state.backstageCapacity ? 88 : -30;
+  }
+  if (card.backstagePerform && bsNeed.need === 0) return card.defId === 'sig_anon_3' ? 52 : 82;
+  const isAddScore = Boolean(card.playEffects?.some((e) => e.type === 'add_member_temp_score' || e.type === 'add_member_temp_score_if_red_buffed' || e.type === 'add_member_temp_score_per_backstage_left' || e.type === 'consume_all_backstage_by_id'));
+  if (isAddScore) {
+    if (card.defId === 'red_nonsense_lit' && state.hand.some((c) => c.costs?.some((k) => k.type === 'discard_other_hand'))) return 36;
+    return card.defId === 'red_eject_energy' ? 66 : smart ? 78 : 58;
+  }
+  return card.playEffects?.some((e) => e.type === 'multiply_member_score') ? (smart ? 56 : 66) : 32;
+}
+
+/** 驱动单场战斗从第 1 回合运行至 victory / defeat / retreat */
 export function runAutoBattle(
   session: BattleSession,
   skill: BattleBotSkill = 'smart',
@@ -306,12 +302,10 @@ export function runAutoBattle(
     optimizeStagePositions(session, skill);
     let actions = 0;
     const playedUidsThisTurn = new Set<string>();
-
     while (session.state.phase === 'setup' && actions < MAX_ACTIONS_PER_TURN) {
       let bestCard: CardInstance | null = null;
       let bestTarget: CardPlayTarget | undefined;
       let bestPrio = 0;
-
       for (const card of session.state.hand) {
         if (playedUidsThisTurn.has(card.uid)) continue;
         const prio = scoreCardPriority(session.state, card, skill);
@@ -322,24 +316,15 @@ export function runAutoBattle(
         bestCard = card;
         bestTarget = target;
       }
-
       if (!bestCard) break;
-      const res = session.playCard(bestCard.uid, bestTarget, false);
-      if (!res.ok) break;
+      if (!session.playCard(bestCard.uid, bestTarget, false).ok) break;
       playedUidsThisTurn.add(bestCard.uid);
       actions += 1;
     }
-
     session.perform();
   }
-
   return {
-    outcome:
-      session.state.phase === 'victory'
-        ? 'victory'
-        : session.state.phase === 'retreat'
-          ? 'retreat'
-          : 'defeat',
+    outcome: session.state.phase === 'victory' ? 'victory' : session.state.phase === 'retreat' ? 'retreat' : 'defeat',
     turnsUsed: session.state.turn,
     totalScore: session.state.totalScore,
   };
