@@ -123,8 +123,9 @@ export function getActiveEvent(state: RunState): EventPayload | null {
   return state.currentRoom?.event ?? null;
 }
 
-function isEventEligible(state: RunState, ev: EventDef): boolean {
-  if (ev.act !== state.act) return false;
+function isEventEligible(state: RunState, ev: EventDef, hasActSpecificEvents: boolean): boolean {
+  const targetAct = hasActSpecificEvents ? state.act : 1;
+  if (ev.act !== targetAct) return false;
   const floor = Math.max(1, state.floor);
   if (ev.minFloor !== undefined && floor < ev.minFloor) return false;
   if (ev.maxFloor !== undefined && floor > ev.maxFloor) return false;
@@ -144,7 +145,8 @@ export function ensureEventRoom(
   if (existing) return existing;
 
   const seen = new Set(run.state.seenEventIds ?? []);
-  const eligible = eventPool.filter((e) => isEventEligible(run.state, e));
+  const hasActSpecificEvents = eventPool.some((e) => e.act === run.state.act);
+  const eligible = eventPool.filter((e) => isEventEligible(run.state, e, hasActSpecificEvents));
   const unseen = eligible.filter((e) => !seen.has(e.id));
   const chainFollowups = unseen.filter((e) => Boolean(e.requiresFlag));
   const pool =

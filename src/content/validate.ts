@@ -2,7 +2,16 @@
  * 内容 JSON Schema 校验器（V5.0 扩展）
  * 确保所有数据表字段合法、ID 唯一、成员星级与招牌卡/工具牌映射完备。
  */
-import type { CardColor, CardDef, EnemyDef, EventDef, MemberDef, MemberRarity, RelicDef } from './types';
+import {
+  ALL_ENEMY_TRAIT_IDS,
+  type CardColor,
+  type CardDef,
+  type EnemyDef,
+  type EventDef,
+  type MemberDef,
+  type MemberRarity,
+  type RelicDef,
+} from './types';
 
 const VALID_COLORS = new Set<CardColor>([
   'red',
@@ -29,16 +38,7 @@ const VALID_CARD_RARITIES = new Set([
 const VALID_MEMBER_RARITIES = new Set<MemberRarity>(['N', 'R', 'SR', 'SSR', 'UR']);
 const VALID_RELIC_RARITIES = new Set(['common', 'uncommon', 'rare', 'boss']);
 const VALID_RELIC_POOLS = new Set(['common', 'elite', 'boss', 'event']);
-const VALID_TRAITS = new Set([
-  'slow_start',
-  'mic_feedback',
-  'edge_lock_hand_7',
-  'strict_opener',
-  'biased_spotlight',
-  'noise_pressure',
-  'compressed_backstage',
-  'capital_kpi',
-]);
+const VALID_TRAITS = new Set<string>(ALL_ENEMY_TRAIT_IDS);
 
 export function validateCards(cards: readonly CardDef[]): string[] {
   const errors: string[] = [];
@@ -161,8 +161,9 @@ export function validateEnemies(enemies: readonly EnemyDef[]): string[] {
     }
     seen.add(e.id);
 
-    if (e.maxTurns !== 6) {
-      errors.push(`Enemy ${e.id} maxTurns must be 6 per GAME_SPEC, got ${e.maxTurns}`);
+    const expectedMaxTurns = e.traitId === 'act3_coffin' ? 3 : 6;
+    if (e.maxTurns !== expectedMaxTurns) {
+      errors.push(`Enemy ${e.id} maxTurns must be ${expectedMaxTurns}, got ${e.maxTurns}`);
     }
     if (e.targetScore <= 0) {
       errors.push(`Enemy ${e.id} targetScore must be > 0`);

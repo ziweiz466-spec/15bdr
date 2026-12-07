@@ -2,6 +2,7 @@
  * 开发者调试面板（?dev=1 开启：发牌/抽牌/加遗物/同步局内金币与排练点/调等级/快捷胜负/复制排错包）
  */
 import { ACT1_RELICS, CARD_BY_ID, PHASE1_CARDS, PHASE1_ENEMIES, RELIC_BY_ID } from '../content/catalog';
+import { ACT_STAGE_THEMES } from '../game/battle-scaling';
 import { pushToBackstage } from '../game/backstage';
 import { type BattleSession, createCardInstance, MAX_HAND_SIZE } from '../game/battle';
 import { getBackstageCapacity } from '../game/enemy-traits';
@@ -42,9 +43,17 @@ export function renderDevPanel(container: HTMLElement, cb: DevPanelCallbacks): v
     : `
       <div class="dev-group">
         <select class="dev-select" data-dev="enemy-select">
-          ${PHASE1_ENEMIES.map(
-            (e) => `<option value="${escapeHtml(e.id)}" ${cb.getSession().state.enemy.id === e.id ? 'selected' : ''}>${escapeHtml(e.name)} (${e.tier})</option>`,
-          ).join('')}
+          ${([1, 2, 3] as const)
+            .map((act) => {
+              const opts = PHASE1_ENEMIES.filter((e) => e.act === act)
+                .map(
+                  (e) =>
+                    `<option value="${escapeHtml(e.id)}" ${cb.getSession().state.enemy.id === e.id ? 'selected' : ''}>${escapeHtml(e.name)} (${e.tier})</option>`,
+                )
+                .join('');
+              return `<optgroup label="Act ${act} · ${ACT_STAGE_THEMES[act]}">${opts}</optgroup>`;
+            })
+            .join('')}
         </select>
         <button class="btn-dev" data-dev="jump-enemy">跳敌</button>
       </div>

@@ -1,14 +1,31 @@
 /**
- * 第一幕（及后续多幕）战斗敌人目标分缩放纯逻辑
- * 抽离自 UI 桥接层，确保实战与千局 AI 模拟共享完全一致的敌人目标分基线。
- * P2-4 千局模拟校准：按第 1–3 层（全员 LV0 热身）→ 第 4–5 层（初遇精英/首次排练）→ 第 6–8 层（宝箱+LV2 成型）→ 第 10 层 Boss 平滑爬坡。
+ * 三幕 30 层战斗敌人目标分缩放纯逻辑
+ * 数值锚点严格对齐三幕总难度曲线规划：
+ * - 第一幕（地下 LiveHouse，F1–F10）：280 → 540/780 → 600/720 → 1250
+ * - 第二幕（巡演音乐节，F11–F20）：1500 → 2400/3400 → 2600/3200 → 4800
+ * - 第三幕（武道馆终局，F21–F30）：5500 → 8500/12000 → 9500/11500 → 18000
  */
-import { ENEMY_BY_ID, PHASE1_ENEMIES } from '../content/catalog';
+import { ENEMY_BY_ID, getEnemiesByAct } from '../content/catalog';
 import type { EnemyDef } from '../content/types';
 import type { RunNodeKind, RunState } from './run-types';
 
-/** 第一幕分节点目标分基线（V5.1 GAME_SPEC §7.3 阶梯上调定稿） */
-export const ACT1_TARGET_SCORE_BASELINE = {
+export interface ActTargetBaseline {
+  easyF1: number;
+  easyF2: number;
+  easyF3Plus: number;
+  hardF4: number;
+  hardEarly: number;
+  hardMid: number;
+  hardLate: number;
+  eliteEarly: number;
+  eliteLate: number;
+  eliteHeadlinerEarly: number;
+  eliteHeadlinerLate: number;
+  boss: number;
+}
+
+/** 第一幕分节点目标分基线 */
+export const ACT1_TARGET_SCORE_BASELINE: ActTargetBaseline = {
   easyF1: 280,
   easyF2: 350,
   easyF3Plus: 400,
@@ -19,40 +36,81 @@ export const ACT1_TARGET_SCORE_BASELINE = {
   eliteEarly: 600,
   eliteLate: 680,
   eliteHeadlinerEarly: 640,
-  eliteHeadlinerLate: 780,
+  eliteHeadlinerLate: 720,
   boss: 1250,
-} as const;
+};
 
-export function getAct1TargetScore(kind: RunNodeKind, floor: number): number | null {
+/** 第二幕分节点目标分基线（巡演音乐节 · F11–F20） */
+export const ACT2_TARGET_SCORE_BASELINE: ActTargetBaseline = {
+  easyF1: 1500,
+  easyF2: 1750,
+  easyF3Plus: 2000,
+  hardF4: 2400,
+  hardEarly: 2700,
+  hardMid: 3000,
+  hardLate: 3400,
+  eliteEarly: 2600,
+  eliteLate: 3000,
+  eliteHeadlinerEarly: 2900,
+  eliteHeadlinerLate: 3200,
+  boss: 4800,
+};
+
+/** 第三幕分节点目标分基线（武道馆终局 · F21–F30） */
+export const ACT3_TARGET_SCORE_BASELINE: ActTargetBaseline = {
+  easyF1: 5500,
+  easyF2: 6400,
+  easyF3Plus: 7200,
+  hardF4: 8500,
+  hardEarly: 9500,
+  hardMid: 10800,
+  hardLate: 12000,
+  eliteEarly: 9500,
+  eliteLate: 10800,
+  eliteHeadlinerEarly: 10500,
+  eliteHeadlinerLate: 11500,
+  boss: 18000,
+};
+
+export const ACT_STAGE_THEMES: Readonly<Record<1 | 2 | 3, string>> = {
+  1: '地下 LiveHouse',
+  2: '巡演音乐节',
+  3: '武道馆终局',
+};
+
+export function getActTargetScore(act: 1 | 2 | 3, kind: RunNodeKind, floor: number): number | null {
+  const b = act === 3 ? ACT3_TARGET_SCORE_BASELINE : act === 2 ? ACT2_TARGET_SCORE_BASELINE : ACT1_TARGET_SCORE_BASELINE;
   if (kind === 'battle_easy') {
-    if (floor <= 1) return ACT1_TARGET_SCORE_BASELINE.easyF1;
-    if (floor === 2) return ACT1_TARGET_SCORE_BASELINE.easyF2;
-    return ACT1_TARGET_SCORE_BASELINE.easyF3Plus;
+    if (floor <= 1) return b.easyF1;
+    if (floor === 2) return b.easyF2;
+    return b.easyF3Plus;
   }
   if (kind === 'battle_hard') {
-    if (floor <= 4) return ACT1_TARGET_SCORE_BASELINE.hardF4;
-    if (floor <= 5) return ACT1_TARGET_SCORE_BASELINE.hardEarly;
-    if (floor <= 7) return ACT1_TARGET_SCORE_BASELINE.hardMid;
-    return ACT1_TARGET_SCORE_BASELINE.hardLate;
+    if (floor <= 4) return b.hardF4;
+    if (floor <= 5) return b.hardEarly;
+    if (floor <= 7) return b.hardMid;
+    return b.hardLate;
   }
   if (kind === 'elite') {
-    return floor <= 5 ? ACT1_TARGET_SCORE_BASELINE.eliteEarly : ACT1_TARGET_SCORE_BASELINE.eliteLate;
+    return floor <= 5 ? b.eliteEarly : b.eliteLate;
   }
   if (kind === 'elite_headliner') {
-    return floor <= 5
-      ? ACT1_TARGET_SCORE_BASELINE.eliteHeadlinerEarly
-      : ACT1_TARGET_SCORE_BASELINE.eliteHeadlinerLate;
+    return floor <= 5 ? b.eliteHeadlinerEarly : b.eliteHeadlinerLate;
   }
-  if (kind === 'boss') return ACT1_TARGET_SCORE_BASELINE.boss;
+  if (kind === 'boss') return b.boss;
   return null;
 }
 
-/** V5.1 F6+ 战斗初始后台注入 1 张「空白筹备」 */
-export function getInitialBlankPrepForFloor(floor: number): number {
-  return floor >= 6 ? 1 : 0;
+export function getAct1TargetScore(kind: RunNodeKind, floor: number): number | null {
+  return getActTargetScore(1, kind, floor);
 }
 
-/** 根据当前 RunState 房间上下文解析实际出战敌人定义（含层级目标分缩放） */
+/** V5.1 F6+（及第 2/3 幕全层）战斗初始后台注入 1 张「空白筹备」 */
+export function getInitialBlankPrepForFloor(floor: number, act: 1 | 2 | 3 = 1): number {
+  return act > 1 || floor >= 6 ? 1 : 0;
+}
+
+/** 根据当前 RunState 房间上下文解析实际出战敌人定义（含三幕层级目标分缩放） */
 export function resolveRunBattleEnemy(
   state: Pick<RunState, 'act' | 'floor' | 'currentRoom'>,
 ): EnemyDef {
@@ -64,16 +122,15 @@ export function resolveRunBattleEnemy(
       : kind === 'elite' || kind === 'elite_headliner'
         ? 'elite'
         : 'normal';
+  const actPool = getEnemiesByAct(state.act);
   const base =
     (room?.enemyId ? ENEMY_BY_ID.get(room.enemyId) : undefined) ??
-    PHASE1_ENEMIES.find((e) => e.tier === expectedTier) ??
-    PHASE1_ENEMIES[0]!;
+    actPool.find((e) => e.tier === expectedTier) ??
+    actPool[0]!;
 
   let targetScore = base.targetScore;
-  if (state.act === 1) {
-    const scaled = getAct1TargetScore(kind, state.floor);
-    if (scaled !== null) targetScore = scaled;
-  }
+  const scaled = getActTargetScore(state.act, kind, state.floor);
+  if (scaled !== null) targetScore = scaled;
 
   return targetScore === base.targetScore ? base : { ...base, targetScore };
 }

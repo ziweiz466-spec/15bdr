@@ -137,7 +137,7 @@ export function runAct1SimulationBatch(options: {
 
     let guard = 0;
     let lastDeathKind = 'unknown';
-    while (run.state.phase !== 'summary' && guard < 36) {
+    while (run.state.phase !== 'summary' && run.state.act === 1 && guard < 36) {
       guard += 1;
       if (run.state.phase === 'map') {
         const map = run.state.map!;
@@ -235,8 +235,8 @@ export function runAct1SimulationBatch(options: {
     }
 
     const s = run.state;
-    const isWin = s.currentRoom?.outcome === 'victory' || s.stats.bossesWon > 0;
-    sumFloor += s.floor;
+    const isWin = s.act > 1 || s.currentRoom?.outcome === 'victory' || s.stats.bossesWon > 0;
+    sumFloor += s.act > 1 ? 10 : s.floor;
     if (isWin) {
       wins += 1;
       winDeckSum += s.deck.length;

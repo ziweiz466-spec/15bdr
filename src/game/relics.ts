@@ -6,10 +6,13 @@ import { CARD_BY_ID } from '../content/catalog';
 import type { RelicDef } from '../content/types';
 import { cardMatchesColor, isStatusCard, pushToBackstage } from './backstage';
 import type { BackstageLeaveReason, BattleState, CardInstance, MemberSlot } from './battle-types';
-import { CENTER_SLOT_INDEX } from './enemy-traits';
+import { applyEnemyBackstageLeftTrait, CENTER_SLOT_INDEX, DISTRACTED_STATUS_ID, getEnemyBaseHandLimit } from './enemy-traits';
+import { getAffixHandLimitDelta } from './battle-affixes';
+import { getStatusStacks } from './backstage';
 import { onBackstageCardLeftEffects } from './member-passives';
 import {
   getOwnedRelicDefs,
+  getRelicHandLimitBonus,
   hasBackstageOverflowRelic,
 } from './relic-helpers';
 import { getMemberCurrentScore, multiplyMemberScore } from './scoring';
@@ -275,6 +278,13 @@ export function notifyBackstageLeave(
 ): void {
   state.turnCounters.backstageLeftThisTurn = true;
   state.turnCounters.backstageLeftCount += 1;
+  applyEnemyBackstageLeftTrait(state, reason);
+  if (leftCard.defId === DISTRACTED_STATUS_ID) {
+    const distracted = getStatusStacks(state.backstage, DISTRACTED_STATUS_ID);
+    const delta = state.enemyState?.handLimitDelta ?? 0;
+    const base = getEnemyBaseHandLimit(state.enemy) + getRelicHandLimitBonus(state.relicIds) - distracted + delta;
+    state.handLimit = Math.max(1, base + getAffixHandLimitDelta(state.specialAffix, state.turn));
+  }
   onBackstageCardLeftEffects(state, leftCard, reason, hooks);
   onRelicsBackstageLeft(state, leftCard, reason, hooks);
 }

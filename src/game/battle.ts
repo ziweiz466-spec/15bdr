@@ -8,48 +8,21 @@ import { cardMatchesColor } from './backstage';
 import { shouldRetreatOnTimeout, type SpecialBattleAffixId } from './battle-affixes';
 import { getCardCraftTriggerBonus } from './crafts';
 import {
-  applyEnemyCardPlayedTrait,
-  applyEnemyTurnStartTrait,
-  type EnemyTraitHooks,
+  applyEnemyActiveDrawTrait, applyEnemyBattleStartTrait, applyEnemyCardPlayedTrait,
+  applyEnemyDiscardOrExhaustTrait, applyEnemyPostPerformTrait, applyEnemyPrePlayIntercept,
+  applyEnemyTurnStartTrait, type EnemyTraitHooks, RICKROLL_TAPE_CARD_ID,
 } from './enemy-traits';
+import { applyPendingChoice, createCardInstance, createCardInstanceFromRun, type InteractiveHooks, type ResolveChoiceInput, tryBeginInteractiveEffect } from './battle-interactive';
 import {
-  applyPendingChoice,
-  createCardInstance,
-  createCardInstanceFromRun,
-  type InteractiveHooks,
-  type ResolveChoiceInput,
-  tryBeginInteractiveEffect,
-} from './battle-interactive';
-import {
-  applyInitialBattleBackstage,
-  buildCardEffectContext,
-  createInitialBattleState,
-  createInteractiveHooks,
-  createMemberPassiveHooks,
-  executeCardPlayEffects,
-  getCardPlayCountWeight,
-  MAX_FREE_PLAY_DEPTH,
-  resolveAutoTargetForFreePlay,
-  runEndTurnCleanup,
-  syncBattleHandLimit,
+  applyInitialBattleBackstage, buildCardEffectContext, createInitialBattleState, createInteractiveHooks,
+  createMemberPassiveHooks, executeCardPlayEffects, getCardPlayCountWeight, MAX_FREE_PLAY_DEPTH,
+  resolveAutoTargetForFreePlay, runEndTurnCleanup, syncBattleHandLimit,
 } from './battle-play';
 import type { BattleState, CardInstance, CardPlayTarget, PerformResult } from './battle-types';
 import { payCardCosts, validateCardPlayable } from './card-costs';
 import { MOMENTUM_STATUS_ID } from './card-effects';
-import {
-  type MemberPassiveHooks,
-  onMemberPassivesBattleStart,
-  onMemberPassivesCardPlayed,
-  onMemberPassivesTurnStart,
-} from './member-passives';
-import {
-  applyRelicsBattleStart,
-  applyRelicsTurnStart,
-  getRelicRemainingTurnGoldBonus,
-  getRelicTurnDrawBonus,
-  onRelicsCardPlayed,
-  onRelicsMembersSwapped,
-} from './relics';
+import { type MemberPassiveHooks, onMemberPassivesBattleStart, onMemberPassivesCardPlayed, onMemberPassivesTurnStart } from './member-passives';
+import { applyRelicsBattleStart, applyRelicsTurnStart, getRelicRemainingTurnGoldBonus, getRelicTurnDrawBonus, onRelicsCardPlayed, onRelicsMembersSwapped } from './relics';
 import type { RunCardInstance } from './run-types';
 import { evaluatePerformance, type PerformHooks } from './scoring';
 
@@ -73,6 +46,8 @@ export interface CreateBattleParams {
   initialBlankPrepCount?: number;
   deck?: readonly CardDef[];
   runDeck?: readonly RunCardInstance[];
+  initialGold?: number;
+  onGoldDelta?: (delta: number) => void;
   rng: MultiStreamRng;
   replay?: ReplayRecorder;
   handSize?: number;
@@ -85,21 +60,22 @@ export class BattleSession {
   private readonly rng: MultiStreamRng;
   private readonly replay?: ReplayRecorder;
   private readonly handSize: number;
+  private readonly onGoldDelta?: (delta: number) => void;
 
   constructor(params: CreateBattleParams) {
     this.rng = params.rng;
     this.replay = params.replay;
     this.handSize = params.handSize ?? DEFAULT_HAND_SIZE;
+    this.onGoldDelta = params.onGoldDelta;
     this.state = createInitialBattleState(params);
 
-    this.drawCards(this.getTurnDrawCount());
+    applyEnemyBattleStartTrait(this.state, this.enemyTraitHooks());
+    this.drawCards(this.getTurnDrawCount(), false);
     const hooks = this.interactiveHooks();
     applyInitialBattleBackstage(this.state, params, hooks);
     applyRelicsBattleStart(this.state, {
-      drawCards: hooks.drawCards,
-      createStatusInstance: hooks.createStatusInstance,
-      createCardById: hooks.createCardById,
-      recordEnterBackstage: hooks.recordEnterBackstage,
+      drawCards: hooks.drawCards, createStatusInstance: hooks.createStatusInstance,
+      createCardById: hooks.createCardById, recordEnterBackstage: hooks.recordEnterBackstage,
       pickRandomIndex: hooks.pickRandomIndex,
       shuffleCardIntoDrawPile: (card) => {
         const pos = this.rng.stream('draw').int(0, this.state.drawPile.length);
@@ -109,6 +85,7 @@ export class BattleSession {
     onMemberPassivesBattleStart(this.state, this.memberPassiveHooks());
     applyRelicsTurnStart(this.state);
     applyEnemyTurnStartTrait(this.state, this.enemyTraitHooks());
+    syncBattleHandLimit(this.state);
     onMemberPassivesTurnStart(this.state, this.memberPassiveHooks());
   }
 
@@ -116,12 +93,10 @@ export class BattleSession {
     const ih = this.interactiveHooks();
     const mph = this.memberPassiveHooks();
     return {
-      createStatusInstance: ih.createStatusInstance,
-      createCardById: ih.createCardById,
-      pickRandomIndex: mph.pickRandomIndex,
-      hasOverflowRelic: mph.hasOverflowRelic,
-      onBackstageEvicted: mph.onBackstageEvicted,
-      recordEnterBackstage: ih.recordEnterBackstage,
+      createStatusInstance: ih.createStatusInstance, createCardById: ih.createCardById,
+      pickRandomIndex: mph.pickRandomIndex, hasOverflowRelic: mph.hasOverflowRelic,
+      onBackstageEvicted: mph.onBackstageEvicted, recordEnterBackstage: ih.recordEnterBackstage,
+      onGoldDelta: this.onGoldDelta,
     };
   }
 
@@ -129,8 +104,9 @@ export class BattleSession {
     return this.handSize + getRelicTurnDrawBonus(this.state.relicIds);
   }
 
-  /** 抽取指定数量卡牌；受手牌上限（默认 10 张，可被遗物/敌人修正）限制 */
-  drawCards(count: number): CardInstance[] {
+  /** 抽取指定数量卡牌；受手牌上限与诈骗磁带/雷军等敌方特质约束 */
+  drawCards(count: number, isActiveDraw = false): CardInstance[] {
+    if (isActiveDraw && this.state.enemyState?.noExtraDrawThisTurn) return [];
     const drawn: CardInstance[] = [];
     const limit = this.state.handLimit || MAX_HAND_SIZE;
     for (let i = 0; i < count; i += 1) {
@@ -142,8 +118,19 @@ export class BattleSession {
       }
       const top = this.state.drawPile.shift();
       if (!top) break;
+      if (top.defId === RICKROLL_TAPE_CARD_ID) {
+        this.state.exhaustPile.push(top);
+        if (this.state.enemyState) {
+          this.state.enemyState.noExtraDrawThisTurn = true;
+          this.state.enemyState.lastTraitLog = '抽到「诈骗磁带」：自动消耗并中断本回合额外抽牌！';
+        }
+        break;
+      }
       this.state.hand.push(top);
       drawn.push(top);
+    }
+    if (isActiveDraw && drawn.length > 0) {
+      applyEnemyActiveDrawTrait(this.state, drawn.length, this.enemyTraitHooks());
     }
     return drawn;
   }
@@ -163,6 +150,13 @@ export class BattleSession {
     this.state.members[slotB] = a;
     b.slotIndex = slotA;
     a.slotIndex = slotB;
+    if (this.state.enemyState) {
+      for (const id of [a.defId, b.defId]) {
+        if (!this.state.enemyState.movedMemberIdsThisTurn.includes(id)) {
+          this.state.enemyState.movedMemberIdsThisTurn.push(id);
+        }
+      }
+    }
     onRelicsMembersSwapped(this.state, a, b);
     this.replay?.record('SWAP_MEMBERS', { slotA, slotB }, this.state.turn);
     return { ok: true };
@@ -186,7 +180,7 @@ export class BattleSession {
   }
 
   private interactiveHooks(): InteractiveHooks {
-    return createInteractiveHooks(this.state, this.rng, (n) => this.drawCards(n));
+    return createInteractiveHooks(this.state, this.rng, (n) => this.drawCards(n, true));
   }
 
   private memberPassiveHooks(): MemberPassiveHooks {
@@ -219,38 +213,44 @@ export class BattleSession {
   }
 
   private finalizePlayedCard(card: CardInstance, movedToBackstage: boolean, target?: CardPlayTarget): void {
+    const enemyHooks = this.enemyTraitHooks();
     if (!movedToBackstage) {
-      if (card.exhaust) this.state.exhaustPile.push(card);
-      else this.state.discardPile.push(card);
+      card.zeroedByEnemy = false;
+      if (card.exhaust) {
+        this.state.exhaustPile.push(card);
+        applyEnemyDiscardOrExhaustTrait(this.state, enemyHooks);
+      } else {
+        this.state.discardPile.push(card);
+      }
     }
     if (cardMatchesColor(card.color, 'red') && target?.memberSlot !== undefined) {
       const m = this.state.members[target.memberSlot];
       if (m) this.state.turnCounters.redTargetMemberIds.push(m.defId);
     }
-    if (card.permBonusScore && card.permBonusScore !== 0) {
+    if (card.permBonusScore && card.permBonusScore !== 0 && !card.zeroedByEnemy) {
       this.state.turnFlatBonus += card.permBonusScore;
     }
-    if (!movedToBackstage) {
+    if (!movedToBackstage && !card.zeroedByEnemy) {
       const craftBonus = getCardCraftTriggerBonus(card);
       if (craftBonus) {
         if (craftBonus.flatScore > 0) this.state.turnFlatBonus += craftBonus.flatScore;
-        if (craftBonus.baseMult > 0) {
-          this.state.teamBaseMult = Number((this.state.teamBaseMult + craftBonus.baseMult).toFixed(4));
-        }
+        if (craftBonus.baseMult > 0) this.state.teamBaseMult = Number((this.state.teamBaseMult + craftBonus.baseMult).toFixed(4));
       }
     }
     if (card.craft === 'full_art' && !this.state.turnCounters.fullArtCraftDrawnUids.includes(card.uid)) {
       this.state.turnCounters.fullArtCraftDrawnUids.push(card.uid);
-      this.drawCards(1);
+      this.drawCards(1, true);
     }
+    const prevLastColor = this.state.turnCounters.lastCardColor;
     const playWeight = getCardPlayCountWeight(this.state, card);
     this.state.turnCounters.cardsPlayed += playWeight;
     this.state.turnCounters.actualCardsPlayed += 1;
     this.state.turnCounters.lastCardColor = card.color;
     const hooks = this.interactiveHooks();
-    applyEnemyCardPlayedTrait(this.state, card, this.enemyTraitHooks());
+    applyEnemyCardPlayedTrait(this.state, card, prevLastColor, enemyHooks);
     onMemberPassivesCardPlayed(this.state, card, playWeight, this.memberPassiveHooks());
     onRelicsCardPlayed(this.state, card, hooks);
+    syncBattleHandLimit(this.state);
     this.replay?.record('PLAY_CARD', { cardId: card.defId, target }, this.state.turn);
   }
 
@@ -258,38 +258,27 @@ export class BattleSession {
   playCard(cardUid: string, target?: CardPlayTarget, interactive = false): ActionResult {
     const check = this.canPlayCard(cardUid, target);
     if (!check.ok) return check;
-
     const handIdx = this.state.hand.findIndex((c) => c.uid === cardUid);
     const [card] = this.state.hand.splice(handIdx, 1);
     if (!card) return { ok: false, reason: '手牌移除失败' };
 
     const hooks = this.interactiveHooks();
-    const costCtx = buildCardEffectContext(
-      this.state,
-      this.rng,
-      hooks,
-      card,
-      (nextDepth) => this.playTopDeckFree(nextDepth),
-    );
+    const enemyHooks = this.enemyTraitHooks();
+    const costCtx = buildCardEffectContext(this.state, this.rng, hooks, card, (nextDepth) => this.playTopDeckFree(nextDepth));
+    costCtx.onGoldDelta = this.onGoldDelta;
     const consumedCards = payCardCosts(this.state, card, target, costCtx);
-
+    const intercept = applyEnemyPrePlayIntercept(this.state, card, enemyHooks);
+    if (intercept.cancelEffects) {
+      this.finalizePlayedCard(card, false, target);
+      return { ok: true };
+    }
     if (interactive) {
       const pending = tryBeginInteractiveEffect(this.state, card, target, hooks);
-      if (pending) {
-        this.state.pendingChoice = pending;
-        return { ok: true };
-      }
+      if (pending) { this.state.pendingChoice = pending; return { ok: true }; }
     }
-
     const movedToBackstage = executeCardPlayEffects(
-      this.state,
-      this.rng,
-      hooks,
-      card,
-      target,
-      consumedCards,
-      (nextDepth) => this.playTopDeckFree(nextDepth),
-      0,
+      this.state, this.rng, hooks, card, target, consumedCards,
+      (nextDepth) => this.playTopDeckFree(nextDepth), 0, this.onGoldDelta,
     );
     this.finalizePlayedCard(card, movedToBackstage, target);
     return { ok: true };
@@ -314,11 +303,13 @@ export class BattleSession {
   perform(hooks?: PerformHooks): PerformResult {
     if (this.state.phase !== 'setup') throw new Error(`Cannot perform in phase: ${this.state.phase}`);
     if (this.state.pendingChoice) throw new Error('Cannot perform while pendingChoice is active');
+    if (this.state.enemyState) this.state.enemyState.forceEndTurnPending = false;
     this.state.phase = 'perform';
     const result = evaluatePerformance(this.state, hooks);
     this.state.totalScore = result.newTotalScore;
     this.state.lastPerform = result;
     this.replay?.record('PERFORM', { turnScore: result.turnScore, totalScore: result.newTotalScore }, this.state.turn);
+    applyEnemyPostPerformTrait(this.state, result.turnScore, this.enemyTraitHooks());
 
     if (result.victory) {
       this.state.phase = 'victory';
@@ -329,7 +320,7 @@ export class BattleSession {
       return result;
     }
 
-    runEndTurnCleanup(this.state, this.memberPassiveHooks(), this.interactiveHooks());
+    runEndTurnCleanup(this.state, this.memberPassiveHooks(), this.interactiveHooks(), this.onGoldDelta);
     if (this.state.turn >= this.state.maxTurns) {
       this.state.phase = shouldRetreatOnTimeout(this.state.specialAffix) ? 'retreat' : 'defeat';
       return result;
@@ -338,9 +329,10 @@ export class BattleSession {
     this.state.turn += 1;
     this.state.phase = 'setup';
     syncBattleHandLimit(this.state);
-    this.drawCards(this.getTurnDrawCount());
+    this.drawCards(this.getTurnDrawCount(), false);
     applyRelicsTurnStart(this.state);
     applyEnemyTurnStartTrait(this.state, this.enemyTraitHooks());
+    syncBattleHandLimit(this.state);
     onMemberPassivesTurnStart(this.state, this.memberPassiveHooks());
     return result;
   }

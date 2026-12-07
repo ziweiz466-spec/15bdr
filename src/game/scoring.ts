@@ -6,15 +6,11 @@ import type { CardEffectSpec } from '../content/types';
 import { cardMatchesColor } from './backstage';
 import type { BattleState, CardInstance, MemberSlot, PerformResult, ScoreStep } from './battle-types';
 import { getCardCraftTriggerBonus } from './crafts';
-import { getEnemyPerformFlatPenalty, isPerformMultLocked } from './enemy-traits';
+import { applyEnemyPreScoreTargetDelta, capTurnScoreByEnemyTrait, getCardMultGainFactor, getEnemyPerformFlatPenalty, getPerformMultCap, isBackstageTimeStopped, isPerformMultLocked, OFF_PITCH_MULT_PENALTY, OFF_PITCH_STATUS_ID } from './enemy-traits';
 import { computeBattleMvp, computeMemberPerformSnapshot, getMemberRawScore, isMemberInCenter, recordMemberContribution } from './perform-members';
+import { collectRelicPerformModifiers, getRelicPostPerformStatusClear, hasDoubleFirstYellowBackstageRelic } from './relics';
 
 export { computeBattleMvp };
-import {
-  collectRelicPerformModifiers,
-  getRelicPostPerformStatusClear,
-  hasDoubleFirstYellowBackstageRelic,
-} from './relics';
 
 export const NERVOUS_STATUS_ID = 'status_nervous';
 export const NERVOUS_PENALTY_PER_STACK = 15;
@@ -55,79 +51,70 @@ export interface PerformHooks {
 }
 
 function addBaseMult(
-  state: BattleState,
-  steps: ScoreStep[],
-  block: 'members' | 'hand' | 'backstage',
-  sourceId: string,
-  sourceName: string,
-  amount: number,
-  noteOverride?: string,
+  state: BattleState, steps: ScoreStep[], block: 'members' | 'hand' | 'backstage',
+  sourceId: string, sourceName: string, amount: number, noteOverride?: string,
 ): void {
   state.teamBaseMult = Number((state.teamBaseMult + amount).toFixed(4));
-  steps.push({
-    block,
-    sourceId,
-    sourceName,
-    deltaBaseMult: amount,
-    note: noteOverride ?? `演奏倍率 +${amount}`,
-  });
+  steps.push({ block, sourceId, sourceName, deltaBaseMult: amount, note: noteOverride ?? `演奏倍率 +${amount}` });
 }
 
 function addIndepMult(
-  state: BattleState,
-  steps: ScoreStep[],
-  block: 'members' | 'hand' | 'backstage',
-  sourceId: string,
-  sourceName: string,
-  amount: number,
-  noteOverride?: string,
+  state: BattleState, steps: ScoreStep[], block: 'members' | 'hand' | 'backstage',
+  sourceId: string, sourceName: string, amount: number, noteOverride?: string,
 ): void {
   state.teamIndepMults.push(amount);
-  steps.push({
-    block,
-    sourceId,
-    sourceName,
-    indepMult: amount,
-    note: noteOverride ?? `演奏倍率 ×${amount}`,
-  });
+  steps.push({ block, sourceId, sourceName, indepMult: amount, note: noteOverride ?? `演奏倍率 ×${amount}` });
 }
 
 function applyPerformEffects(
   effects: readonly CardEffectSpec[] | undefined,
-  sourceId: string,
-  sourceName: string,
+  sourceCard: Pick<CardInstance, 'uid' | 'name' | 'color' | 'zeroedByEnemy'>,
   block: 'hand' | 'backstage',
   state: BattleState,
   steps: ScoreStep[],
   acc: { flatBonus: number; nervousPenalty: number; backstageSnapshot: readonly CardInstance[] },
 ): void {
   if (!effects || effects.length === 0) return;
+  const sourceId = sourceCard.uid;
+  const sourceName = sourceCard.name;
+  const multFactor = getCardMultGainFactor(state, sourceCard);
+  const scaleBase = (v: number) => Number((v * multFactor).toFixed(4));
+  const scaleIndep = (v: number) => (multFactor === 0 ? 1 : Number((1 + (v - 1) * multFactor).toFixed(4)));
   for (const eff of effects) {
-    if (eff.type === 'perform_team_base_mult') addBaseMult(state, steps, block, sourceId, sourceName, eff.amount);
-    else if (eff.type === 'perform_team_indep_mult') addIndepMult(state, steps, block, sourceId, sourceName, eff.amount);
-    else if (eff.type === 'perform_flat_score') {
-      acc.flatBonus += eff.amount;
-      steps.push({ block, sourceId, sourceName, deltaScore: eff.amount, note: `演出固定分 +${eff.amount}` });
+    if (eff.type === 'perform_team_base_mult') {
+      const amt = scaleBase(eff.amount);
+      if (amt !== 0) addBaseMult(state, steps, block, sourceId, sourceName, amt);
+    } else if (eff.type === 'perform_team_indep_mult') {
+      const m = scaleIndep(eff.amount);
+      if (m !== 1) addIndepMult(state, steps, block, sourceId, sourceName, m);
+    } else if (eff.type === 'perform_flat_score') {
+      const amt = sourceCard.zeroedByEnemy ? 0 : eff.amount;
+      if (amt !== 0) {
+        acc.flatBonus += amt;
+        steps.push({ block, sourceId, sourceName, deltaScore: amt, note: `演出固定分 +${amt}` });
+      }
     } else if (eff.type === 'perform_per_backstage_base_mult' && acc.backstageSnapshot.length > 0) {
-      addBaseMult(state, steps, block, sourceId, sourceName, Number((eff.amount * acc.backstageSnapshot.length).toFixed(4)));
+      const amt = scaleBase(eff.amount * acc.backstageSnapshot.length);
+      if (amt !== 0) addBaseMult(state, steps, block, sourceId, sourceName, amt);
     } else if (eff.type === 'perform_encore_frenzy') {
-      addIndepMult(state, steps, block, sourceId, sourceName, eff.indepMult);
-      if (acc.backstageSnapshot.length === 1) addBaseMult(state, steps, block, sourceId, sourceName, eff.soloBaseMultBonus);
+      const m = scaleIndep(eff.indepMult);
+      if (m !== 1) addIndepMult(state, steps, block, sourceId, sourceName, m);
+      if (acc.backstageSnapshot.length === 1) {
+        const amt = scaleBase(eff.soloBaseMultBonus);
+        if (amt !== 0) addBaseMult(state, steps, block, sourceId, sourceName, amt);
+      }
     } else if (eff.type === 'perform_if_member_center_base_mult') {
       const member = state.members.find((m) => m.defId === eff.memberDefId && !m.absent);
-      if (member && isMemberInCenter(state, member)) addBaseMult(state, steps, block, sourceId, sourceName, eff.amount);
+      const amt = scaleBase(eff.amount);
+      if (member && isMemberInCenter(state, member) && amt !== 0) addBaseMult(state, steps, block, sourceId, sourceName, amt);
     } else if (eff.type === 'perform_per_cards_played_base_mult') {
       const groups = eff.every > 0 ? Math.floor(state.turnCounters.cardsPlayed / eff.every) : 0;
-      if (groups > 0) {
-        const gain = Number((groups * eff.amount).toFixed(4));
-        addBaseMult(state, steps, block, sourceId, sourceName, gain, `已打 ${state.turnCounters.cardsPlayed} 牌：演奏倍率 +${gain}`);
-      }
+      const gain = scaleBase(groups * eff.amount);
+      if (groups > 0 && gain !== 0) addBaseMult(state, steps, block, sourceId, sourceName, gain, `已打 ${state.turnCounters.cardsPlayed} 牌：演奏倍率 +${gain}`);
     } else if (eff.type === 'perform_per_backstage_card_base_mult') {
       const count = acc.backstageSnapshot.filter((c) => c.defId === eff.cardDefId).length;
-      if (count > 0) {
-        const gain = Number((count * eff.amount).toFixed(4));
-        addBaseMult(state, steps, block, sourceId, sourceName, gain, `后台 ${count} 张目标牌：演奏倍率 +${gain}`);
-      }
+      const gain = scaleBase(count * eff.amount);
+      if (count > 0 && gain !== 0) addBaseMult(state, steps, block, sourceId, sourceName, gain, `后台 ${count} 张目标牌：演奏倍率 +${gain}`);
     } else if (eff.type === 'perform_rule_dual_center') steps.push({ block, sourceId, sourceName, note: '双C位宣言生效：2 号位视为 3 号位' });
     else if (eff.type === 'perform_rule_anon_tokyo') steps.push({ block, sourceId, sourceName, note: 'Anon Tokyo 生效：1/5 号位复制 3 号位' });
     else if (eff.type === 'perform_rule_anon_tokyo_half') steps.push({ block, sourceId, sourceName, note: 'Anon Tokyo 生效：1/5 号位各复制 3 号位 50%' });
@@ -190,7 +177,7 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
   }
   for (const card of state.hand) {
     if (!card.backstageSupport && !card.backstagePerform) {
-      applyPerformEffects(card.performEffects, card.uid, card.name, 'hand', state, steps, acc);
+      applyPerformEffects(card.performEffects, card, 'hand', state, steps, acc);
     }
     if (card.permBonusScore && card.permBonusScore > 0) {
       acc.flatBonus += card.permBonusScore;
@@ -209,6 +196,7 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
   // 4. 后台区（顶→底：后台支援保留，后台演出触发后自动移入弃牌堆，紫色「紧张」扣基础分并 -1 层）
   const remainingBackstage: typeof state.backstage = [];
   const hasCondenserMic = hasDoubleFirstYellowBackstageRelic(state.relicIds);
+  const timeStopped = isBackstageTimeStopped(state);
   let condenserMicTriggered = false;
   for (const card of backstageSnapshot) {
     if (card.defId === NERVOUS_STATUS_ID && card.stacks > 0) {
@@ -216,28 +204,29 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
       const relicClear = getRelicPostPerformStatusClear(state.relicIds, NERVOUS_STATUS_ID);
       acc.nervousPenalty += penalty;
       steps.push({
-        block: 'backstage',
-        sourceId: card.uid,
-        sourceName: card.name,
-        deltaScore: -penalty,
-        note:
-          relicClear > 0
-            ? `「紧张」×${card.stacks} 层：演奏分 -${penalty}（遗物清除 ${relicClear} 层）`
-            : `「紧张」×${card.stacks} 层：演奏分 -${penalty}（常驻占格）`,
+        block: 'backstage', sourceId: card.uid, sourceName: card.name, deltaScore: -penalty,
+        note: relicClear > 0 ? `「紧张」×${card.stacks} 层：演奏分 -${penalty}（遗物清除 ${relicClear} 层）` : `「紧张」×${card.stacks} 层：演奏分 -${penalty}（常驻占格）`,
       });
       card.stacks -= relicClear;
       if (card.stacks > 0) remainingBackstage.push(card);
       continue;
     }
+    if (card.defId === OFF_PITCH_STATUS_ID && card.stacks > 0) {
+      const multDrop = Number((card.stacks * OFF_PITCH_MULT_PENALTY).toFixed(4));
+      addBaseMult(state, steps, 'backstage', card.uid, card.name, -multDrop, `「破音」×${card.stacks} 层：演奏倍率 -${multDrop}`);
+      remainingBackstage.push(card);
+      continue;
+    }
+    const skipTimeStop = timeStopped && (Boolean(card.backstageSupport) || card.color === 'green');
     const skipPlacedEntry = Boolean(card.placedWithoutEntry && card.backstagePerform);
-    if (!skipPlacedEntry && (card.backstageSupport || card.backstagePerform)) {
-      applyPerformEffects(card.performEffects, card.uid, card.name, 'backstage', state, steps, acc);
+    if (!skipPlacedEntry && !skipTimeStop && (card.backstageSupport || card.backstagePerform)) {
+      applyPerformEffects(card.performEffects, card, 'backstage', state, steps, acc);
       if (hasCondenserMic && !condenserMicTriggered && card.backstagePerform && cardMatchesColor(card.color, 'yellow')) {
         condenserMicTriggered = true;
-        applyPerformEffects(card.performEffects, card.uid, `${card.name}（电容麦复鸣）`, 'backstage', state, steps, acc);
+        applyPerformEffects(card.performEffects, { ...card, name: `${card.name}（电容麦复鸣）` }, 'backstage', state, steps, acc);
       }
     }
-    const craftBonus = !skipPlacedEntry ? getCardCraftTriggerBonus(card) : null;
+    const craftBonus = !skipPlacedEntry && !skipTimeStop ? getCardCraftTriggerBonus(card) : null;
     if (craftBonus) {
       if (craftBonus.flatScore > 0) {
         acc.flatBonus += craftBonus.flatScore;
@@ -248,6 +237,7 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
       }
     }
     if (card.backstagePerform && !skipPlacedEntry) {
+      card.zeroedByEnemy = false;
       if (card.exhaust) state.exhaustPile.push(card);
       else state.discardPile.push(card);
     } else {
@@ -272,14 +262,15 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
     addIndepMult(state, steps, 'backstage', mod.relic.id, mod.relic.name, mod.amount);
   }
 
-  // 5. 敌人效果（外部干扰扣分、敌人演奏扣分、诅咒留手扣分与「慢热」锁定倍率）
+  // 5. 敌人效果（目标分动态变动、外部干扰扣分、敌人演奏扣分、诅咒留手扣分、倍率锁定/封顶与护盾封顶）
+  applyEnemyPreScoreTargetDelta(state, backstageSnapshot, steps);
   const hookPenalty = Math.max(0, hooks?.enemyPenalty ?? 0);
-  const traitFlatPenalty = getEnemyPerformFlatPenalty(state.enemy, backstageSnapshot.length);
+  const traitFlatPenalty = getEnemyPerformFlatPenalty(state);
   const cursePenalty = Math.max(0, state.turnCursePenalty ?? 0);
   const debtFlyerCount = state.hand.filter((c) => c.defId === DEBT_FLYER_CARD_ID).length;
   const debtFlyerPenalty = debtFlyerCount * DEBT_FLYER_PENALTY;
   if (hookPenalty > 0) steps.push({ block: 'enemy', sourceId: state.enemy.id, sourceName: state.enemy.name, deltaScore: -hookPenalty, note: `${state.enemy.name} 干扰扣分 -${hookPenalty}` });
-  if (traitFlatPenalty > 0) steps.push({ block: 'enemy', sourceId: state.enemy.id, sourceName: state.enemy.name, deltaScore: -traitFlatPenalty, note: `${state.enemy.name} 后台拥挤扣分 -${traitFlatPenalty}` });
+  if (traitFlatPenalty > 0) steps.push({ block: 'enemy', sourceId: state.enemy.id, sourceName: state.enemy.name, deltaScore: -traitFlatPenalty, note: `${state.enemy.name} 连打扣分 -${traitFlatPenalty}` });
   if (cursePenalty > 0) steps.push({ block: 'enemy', sourceId: 'curse_high_pitch', sourceName: '高音啸叫', deltaScore: -cursePenalty, note: `诅咒留手惩罚 -${cursePenalty}` });
   if (debtFlyerPenalty > 0) {
     steps.push({ block: 'enemy', sourceId: DEBT_FLYER_CARD_ID, sourceName: '催债传单', deltaScore: -debtFlyerPenalty, note: `催债传单×${debtFlyerCount} 留手：本回合基本分 -${debtFlyerPenalty}` });
@@ -287,20 +278,26 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
   const enemyPenalty = hookPenalty + traitFlatPenalty + cursePenalty + debtFlyerPenalty + acc.nervousPenalty;
 
   const locked = isPerformMultLocked(state.enemy, state.turn);
-  const finalBaseMult = locked ? 1.0 : state.teamBaseMult;
-  const finalIndepProduct = locked ? 1.0 : calcTeamIndepMultProduct(state.teamIndepMults);
+  let finalBaseMult = locked ? 1.0 : Math.max(0.1, Number(state.teamBaseMult.toFixed(4)));
+  let finalIndepProduct = locked ? 1.0 : calcTeamIndepMultProduct(state.teamIndepMults);
   if (locked) {
-    steps.push({
-      block: 'enemy',
-      sourceId: state.enemy.id,
-      sourceName: state.enemy.name,
-      note: `${state.enemy.name}【慢热】：前 2 回合演奏倍率锁定 ×1.0`,
-    });
+    steps.push({ block: 'enemy', sourceId: state.enemy.id, sourceName: state.enemy.name, note: `${state.enemy.name}【${state.enemy.traitTitle || '锁倍'}】：演奏倍率锁定 ×1.0` });
+  }
+  const multCap = getPerformMultCap(state);
+  if (multCap !== null && finalBaseMult * finalIndepProduct > multCap) {
+    finalBaseMult = multCap;
+    finalIndepProduct = 1.0;
+    steps.push({ block: 'enemy', sourceId: state.enemy.id, sourceName: state.enemy.name, note: `${state.enemy.name}【电子歌姬墙】：单回合 <6 牌，倍率封印至 ×${multCap}` });
   }
 
-  // 6. 总分区汇总（基础分扣减最低至 0）
+  // 6. 总分区汇总（基础分扣减最低至 0，芙兰朵露四重护盾封顶）
   const baseAfterPenalty = Math.max(0, sumMemberSegments + acc.flatBonus - enemyPenalty);
-  const turnScore = Math.max(0, Math.floor(baseAfterPenalty * finalBaseMult * finalIndepProduct));
+  const rawTurnScore = Math.max(0, Math.floor(baseAfterPenalty * finalBaseMult * finalIndepProduct));
+  const cappedRes = capTurnScoreByEnemyTrait(state, rawTurnScore);
+  const turnScore = cappedRes.turnScore;
+  if (cappedRes.capped) {
+    steps.push({ block: 'enemy', sourceId: state.enemy.id, sourceName: state.enemy.name, note: `${state.enemy.name}【四重存在】：单回合护盾封顶 ${cappedRes.cap} 分` });
+  }
   const newTotalScore = state.totalScore + turnScore;
   const victory = newTotalScore >= state.targetScore;
 

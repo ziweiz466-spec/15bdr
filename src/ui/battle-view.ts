@@ -226,7 +226,10 @@ export class BattleApp {
     if (!res.ok) { this.fx.clearSnapshot(); sound.play('invalid'); this.showToast(res.reason, true); }
     else sound.play('play_blue');
     this.renderAll();
-    if (res.ok) this.fx.playPostMutationFx(this.root, this.session.state, this.speed);
+    if (res.ok) {
+      this.fx.playPostMutationFx(this.root, this.session.state, this.speed);
+      this.checkAutoForcePerform();
+    }
   }
 
   private handlePlayCardAttempt(cardUid: string, memberSlot?: number): void {
@@ -261,6 +264,18 @@ export class BattleApp {
     this.evictionPreview = null; this.hoverCard = null; this.pendingPickedUids = [];
     this.renderAll();
     this.fx.playPostMutationFx(this.root, this.session.state, this.speed);
+    this.checkAutoForcePerform();
+  }
+
+  private checkAutoForcePerform(): void {
+    const es = this.session.state.enemyState;
+    if (es?.lastTraitLog) {
+      this.showToast(es.lastTraitLog);
+      es.lastTraitLog = undefined;
+    }
+    if (es?.forceEndTurnPending && this.session.state.phase === 'setup' && !this.session.state.pendingChoice) {
+      void this.runPerformSequence();
+    }
   }
 
   private async runPerformSequence(): Promise<void> {

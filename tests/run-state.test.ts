@@ -204,7 +204,7 @@ describe('RunState 状态机与房间级自动存档/SL', () => {
     expect(extra.uid).toBe(`rc_${STARTER_DECK_IDS.length + 2}`);
 
     const session = new BattleSession({
-      enemy: ENEMY_BY_ID.get('enemy_cold_crowd')!,
+      enemy: ENEMY_BY_ID.get('enemy_act1_nyanpasu')!,
       members: PHASE1_MEMBERS,
       runDeck: st.deck,
       rng: new MultiStreamRng('MIGRATE-BATTLE'),

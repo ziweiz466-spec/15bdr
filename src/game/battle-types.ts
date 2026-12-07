@@ -13,6 +13,7 @@ import type {
   MemberStar,
 } from '../content/types';
 import type { SpecialBattleAffixId } from './battle-affixes';
+import type { EnemyBattleRuntimeState } from './enemy-trait-types';
 
 export type BattlePhase = 'setup' | 'perform' | 'victory' | 'defeat' | 'retreat';
 
@@ -77,6 +78,8 @@ export interface CardInstance {
   countdown?: number;
   /** 是否是通过「置入」不经正常打出塞入后台（V5.1 防逃课铁律①：不触发【入场】） */
   placedWithoutEntry?: boolean;
+  /** 是否被敌方特质归零（如五条悟无下限前 2 张牌） */
+  zeroedByEnemy?: boolean;
   /** 局内持久实例标识与跨战改造字段（来自 RunCardInstance） */
   runCardUid?: string;
   permBonusScore?: number;
@@ -256,6 +259,8 @@ export interface BattleState {
   teamIndepMults: number[];
   turnCounters: BattleTurnCounters;
   battleCounters: BattleLifetimeCounters;
+  /** 三幕 45 敌人运行时特质状态 */
+  enemyState?: EnemyBattleRuntimeState;
   pendingChoice?: PendingBattleChoice;
   lastPerform?: PerformResult;
 }

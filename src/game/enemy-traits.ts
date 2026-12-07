@@ -1,134 +1,224 @@
 /**
- * V4.5 敌人机制特质（第一幕 8 敌全覆盖：4 普通 + 2 精英 + 2 Boss）
+ * 三幕 45 敌人机制特质主入口（出牌拦截 / 出牌响应 / 主动抽牌 / 离场与弃消响应）
+ * 类型定义见 ./enemy-trait-types.ts，只读查询见 ./enemy-traits-query.ts，回合周期见 ./enemy-traits-turns.ts。
  */
-import type { EnemyDef } from '../content/types';
-import { BACKSTAGE_CAPACITY, cardMatchesColor, pushToBackstage } from './backstage';
-import type { BattleState, CardInstance } from './battle-types';
+import { cardMatchesColor, pushToBackstage } from './backstage';
+import type { BackstageLeaveReason, BattleState, CardInstance } from './battle-types';
+import {
+  DISTRACTED_STATUS_ID,
+  type EnemyTraitHooks,
+  OFF_PITCH_STATUS_ID,
+} from './enemy-trait-types';
+import {
+  pushEnemyStatusToBackstage,
+  shuffleMembersPositions,
+} from './enemy-traits-turns';
 
-export const CENTER_SLOT_INDEX = 2;
+export {
+  colorToZh,
+  createEmptyEnemyRuntimeState,
+  DISTRACTED_STATUS_ID,
+  MIMIC_CHEST_CARD_ID,
+  OFF_PITCH_MULT_PENALTY,
+  OFF_PITCH_STATUS_ID,
+  RICKROLL_TAPE_CARD_ID,
+  type EnemyBattleRuntimeState,
+  type EnemyTraitHooks,
+  type PrimaryColor,
+} from './enemy-trait-types';
+export {
+  adjustMemberPerformScoresByEnemy,
+  canPlayCardByEnemyTrait,
+  canTargetMemberSlot,
+  capTurnScoreByEnemyTrait,
+  CENTER_SLOT_INDEX,
+  getBackstageCapacity,
+  getBackstageCostDelta,
+  getCardMultGainFactor,
+  getCardRedScoreModifier,
+  getEnemyBaseHandLimit,
+  getEnemyMaxPlaysPerTurn,
+  getEnemyPerformFlatPenalty,
+  getEnemyPerformMemberFactor,
+  getPerformMultCap,
+  isBackstageTimeStopped,
+  isMikuExhaustingUnplayedHand,
+  isPerformMultLocked,
+} from './enemy-traits-query';
+export {
+  applyEnemyBattleStartTrait,
+  applyEnemyGoldDelta,
+  applyEnemyPostPerformTrait,
+  applyEnemyPreScoreTargetDelta,
+  applyEnemyTurnEndTrait,
+  applyEnemyTurnStartTrait,
+} from './enemy-traits-turns';
 
-export interface EnemyTraitHooks {
-  createStatusInstance: (id: string, name: string, stacks: number) => CardInstance;
-  createCardById: (id: string) => CardInstance | null;
-  pickRandomIndex: (length: number) => number;
-  hasOverflowRelic: () => boolean;
-  onBackstageEvicted: (evicted: CardInstance) => void;
-  recordEnterBackstage: () => void;
-}
-
-/** 获取当前战斗的后台上限（暗箱评审团降为 4 格，其余为 6 格） */
-export function getBackstageCapacity(enemy: EnemyDef): number {
-  return enemy.traitId === 'compressed_backstage' ? 4 : BACKSTAGE_CAPACITY;
-}
-
-/** 获取「解放后台」与「消耗后台」所需张数的额外修正（暗箱评审团 +1） */
-export function getBackstageCostDelta(enemy: EnemyDef): number {
-  return enemy.traitId === 'compressed_backstage' ? 1 : 0;
-}
-
-/** 获取敌人修正后的基础手牌上限（前排占位黄牛降为 7 张，其余为 10 张） */
-export function getEnemyBaseHandLimit(enemy: EnemyDef): number {
-  return enemy.traitId === 'edge_lock_hand_7' ? 7 : 10;
-}
-
-/** 获取每回合出牌次数上限（资本对赌制作人限 6 张，其余不限） */
-export function getEnemyMaxPlaysPerTurn(enemy: EnemyDef): number {
-  return enemy.traitId === 'capital_kpi' ? 6 : Number.POSITIVE_INFINITY;
-}
-
-/** 校验某张牌是否可指定目标站位（严苛的唱片星探：3 号位无法被指定为红牌目标） */
-export function canTargetMemberSlot(
-  enemy: EnemyDef,
-  card: Pick<CardInstance, 'color'>,
-  slotIndex: number,
-): boolean {
-  if (
-    enemy.traitId === 'biased_spotlight' &&
-    cardMatchesColor(card.color, 'red') &&
-    slotIndex === CENTER_SLOT_INDEX
-  ) {
-    return false;
-  }
-  return true;
-}
-
-/** 冷场观众：第 1、2 回合演奏阶段，演奏倍率锁定为 ×1.0 */
-export function isPerformMultLocked(enemy: EnemyDef, turn: number): boolean {
-  return enemy.traitId === 'slow_start' && (turn === 1 || turn === 2);
-}
-
-/** 资本对赌制作人：偶数回合演奏时 2/4 号位（slotIndex 1/3）能力值减半 */
-export function getEnemyPerformMemberFactor(enemy: EnemyDef, turn: number, slotIndex: number): number {
-  if (enemy.traitId === 'capital_kpi' && turn % 2 === 0 && (slotIndex === 1 || slotIndex === 3)) {
-    return 0.5;
-  }
-  return 1;
-}
-
-/** 挑剔的乐评博主：演奏时后台 ≥5 张则基本分 -25 */
-export function getEnemyPerformFlatPenalty(enemy: EnemyDef, backstageCount: number): number {
-  if (enemy.traitId === 'strict_opener' && backstageCount >= 5) {
-    return 25;
-  }
-  return 0;
-}
-
-function pushEnemyNervous(state: BattleState, hooks: EnemyTraitHooks, stacks = 1): void {
-  const nervous = hooks.createStatusInstance('status_nervous', '紧张', stacks);
-  const res = pushToBackstage(
-    state.backstage,
-    nervous,
-    'top',
-    state.discardPile,
-    state.backstageCapacity,
-    { allowOverflow: hooks.hasOverflowRelic() },
-  );
-  if (res.evicted) hooks.onBackstageEvicted(res.evicted);
-  if (res.pushed) hooks.recordEnterBackstage();
-}
-
-/** 每回合开始触发敌人特质（死守边栏 / 噪点压迫） */
-export function applyEnemyTurnStartTrait(state: BattleState, hooks: EnemyTraitHooks): void {
-  if (state.enemy.traitId === 'edge_lock_hand_7') {
-    if (state.members[0] && !state.members[0].absent) state.members[0].locked = true;
-    if (state.members[4] && !state.members[4].absent) state.members[4].locked = true;
-  } else if (state.enemy.traitId === 'noise_pressure') {
-    const blank = hooks.createCardById('token_blank_prep');
-    if (blank) state.drawPile.unshift(blank);
-    const active = state.members.filter((m) => !m.absent);
-    if (active.length > 0) {
-      const picked = active[Math.min(active.length - 1, Math.max(0, hooks.pickRandomIndex(active.length)))];
-      if (picked) picked.locked = true;
-    }
-  }
-}
-
-/** 每次出牌后触发敌人特质（麦克风啸叫 / 苛刻开场白 / 噪点压迫） */
-export function applyEnemyCardPlayedTrait(
+/** 出牌前拦截（虎先锋首红弹反 / 五条悟前 2 张数值归 0 / 卡芙卡言灵） */
+export function applyEnemyPrePlayIntercept(
   state: BattleState,
   card: CardInstance,
   hooks: EnemyTraitHooks,
+): { cancelEffects: boolean; zeroed: boolean } {
+  const trait = state.enemy.traitId;
+  const es = state.enemyState;
+  if (!trait || !es) return { cancelEffects: false, zeroed: false };
+
+  if (trait === 'act2_tiger' && !es.tigerParriedThisTurn && cardMatchesColor(card.color, 'red')) {
+    es.tigerParriedThisTurn = true;
+    pushEnemyStatusToBackstage(state, hooks, OFF_PITCH_STATUS_ID, '破音', 1);
+    es.lastTraitLog = '铜头铁臂：首张红牌被弹反，生 1 张「破音」！';
+    return { cancelEffects: true, zeroed: false };
+  }
+
+  if (trait === 'act3_kafka' && es.kafkaForcedUid && !es.kafkaResolvedThisTurn) {
+    es.kafkaResolvedThisTurn = true;
+    if (card.uid !== es.kafkaForcedUid) {
+      const curse = hooks.createCardById('curse_high_pitch');
+      if (curse) state.discardPile.push(curse);
+      es.lastTraitLog = '违背言灵：生成 1 张黑牌「高音啸叫」！';
+    }
+    es.kafkaForcedUid = undefined;
+  }
+
+  if (trait === 'act3_gojo' && state.turnCounters.actualCardsPlayed < 2) {
+    card.zeroedByEnemy = true;
+    es.lastTraitLog = `无下限：第 ${state.turnCounters.actualCardsPlayed + 1} 张牌数值归 0`;
+    return { cancelEffects: false, zeroed: true };
+  }
+
+  return { cancelEffects: false, zeroed: false };
+}
+
+/** 每次出牌结算后触发敌人特质 */
+export function applyEnemyCardPlayedTrait(
+  state: BattleState,
+  card: CardInstance,
+  prevLastColor: CardInstance['color'] | undefined,
+  hooks: EnemyTraitHooks,
 ): void {
   const trait = state.enemy.traitId;
-  if (trait === 'mic_feedback') {
-    if (cardMatchesColor(card.color, 'yellow') && !state.turnCounters.enemyYellowFeedbackTriggered) {
-      state.turnCounters.enemyYellowFeedbackTriggered = true;
-      pushEnemyNervous(state, hooks, 1);
+  const es = state.enemyState;
+  if (!trait || !es) return;
+
+  switch (trait) {
+    case 'act1_dingzhen':
+      if (cardMatchesColor(card.color, 'yellow') && !state.turnCounters.enemyYellowFeedbackTriggered) {
+        state.turnCounters.enemyYellowFeedbackTriggered = true;
+        pushEnemyStatusToBackstage(state, hooks, DISTRACTED_STATUS_ID, '走神', 1);
+      }
+      break;
+    case 'act1_lanlanlu':
+      if (state.turnCounters.actualCardsPlayed >= 4) es.lanlanluPenaltyThisTurn += 20;
+      break;
+    case 'act1_xuewang': {
+      const sameColor =
+        prevLastColor !== undefined &&
+        (prevLastColor === card.color ||
+          (cardMatchesColor(prevLastColor, 'red') && cardMatchesColor(card.color, 'red')) ||
+          (cardMatchesColor(prevLastColor, 'blue') && cardMatchesColor(card.color, 'blue')) ||
+          (cardMatchesColor(prevLastColor, 'yellow') && cardMatchesColor(card.color, 'yellow')));
+      if (sameColor) {
+        const blank = hooks.createCardById('token_blank_prep');
+        if (blank) state.drawPile.unshift(blank);
+      }
+      break;
     }
-  } else if (trait === 'strict_opener') {
-    if (state.turnCounters.actualCardsPlayed === 1 && !cardMatchesColor(card.color, 'blue')) {
-      pushEnemyNervous(state, hooks, 1);
-    }
-  } else if (trait === 'noise_pressure') {
-    if (state.turnCounters.actualCardsPlayed >= 5) {
-      pushEnemyNervous(state, hooks, 1);
-    }
+    case 'act1_tiancan':
+      if (state.turnCounters.actualCardsPlayed === 1 && !cardMatchesColor(card.color, 'red') && !cardMatchesColor(card.color, 'blue')) {
+        pushEnemyStatusToBackstage(state, hooks, OFF_PITCH_STATUS_ID, '破音', 1);
+      }
+      break;
+    case 'act1_venti':
+      if (state.turnCounters.actualCardsPlayed >= 3 && state.hand.length > 0) {
+        const idx = Math.min(state.hand.length - 1, Math.max(0, hooks.pickRandomIndex(state.hand.length)));
+        const [picked] = state.hand.splice(idx, 1);
+        if (picked) {
+          picked.placedWithoutEntry = true;
+          const res = pushToBackstage(state.backstage, picked, 'top', state.discardPile, state.backstageCapacity, { allowOverflow: hooks.hasOverflowRelic() });
+          if (res.evicted) hooks.onBackstageEvicted(res.evicted);
+          if (res.pushed) hooks.recordEnterBackstage();
+          else { picked.placedWithoutEntry = false; state.discardPile.push(picked); }
+        }
+      }
+      break;
+    case 'act1_mambo':
+      es.mamboPlayCount += 1;
+      if (es.mamboPlayCount > 0 && es.mamboPlayCount % 6 === 0) {
+        es.forceEndTurnPending = true;
+        es.lastTraitLog = '曼波节拍 6/6：强制结束回合进入演奏！';
+      }
+      break;
+    case 'act2_dashima':
+      if (state.turnCounters.actualCardsPlayed === 1) es.firstPlayedCardUid = card.uid;
+      break;
+    case 'act2_wangjingze':
+      if (cardMatchesColor(card.color, 'blue') || cardMatchesColor(card.color, 'yellow')) es.nextTurnRedBonus += 3;
+      break;
+    case 'act2_zhiyin':
+      if (state.turnCounters.actualCardsPlayed % 2 === 0 && state.members.length >= 4) {
+        const neighbor = hooks.pickRandomIndex(2) === 0 ? 1 : 3;
+        const c = state.members[2]!;
+        const n = state.members[neighbor]!;
+        state.members[2] = n;
+        state.members[neighbor] = c;
+        n.slotIndex = 2;
+        c.slotIndex = neighbor;
+      }
+      break;
+    case 'act2_furina':
+      if (es.furinaBannedColor && cardMatchesColor(card.color, es.furinaBannedColor)) {
+        const debt = hooks.createCardById('curse_debt_flyer');
+        if (debt) {
+          if (state.hand.length < state.handLimit) state.hand.push(debt);
+          else state.discardPile.push(debt);
+        }
+      }
+      break;
+    case 'act2_aventurine':
+      if (state.turnCounters.actualCardsPlayed >= 3 && state.hand.length > 0) {
+        const idx = Math.min(state.hand.length - 1, Math.max(0, hooks.pickRandomIndex(state.hand.length)));
+        const [disc] = state.hand.splice(idx, 1);
+        if (disc) state.discardPile.push(disc);
+      }
+      break;
+    case 'act3_malenia':
+      if (state.turnCounters.actualCardsPlayed === 4 || state.turnCounters.actualCardsPlayed === 5) {
+        pushEnemyStatusToBackstage(state, hooks, 'status_nervous', '紧张', 2);
+        const curse = hooks.createCardById('curse_high_pitch');
+        if (curse) state.discardPile.push(curse);
+      }
+      break;
+    default:
+      break;
   }
 }
 
-/** 回合结束（演奏后、清场前）触发敌人特质（资本对赌制作人：后台未满塞 1 张紧张） */
-export function applyEnemyTurnEndTrait(state: BattleState, hooks: EnemyTraitHooks): void {
-  if (state.enemy.traitId === 'capital_kpi' && state.backstage.length < state.backstageCapacity) {
-    pushEnemyNervous(state, hooks, 1);
+/** 雷军：每回合主动抽牌（除回合初抽牌外）时，随机弃 1 张手牌 */
+export function applyEnemyActiveDrawTrait(
+  state: BattleState,
+  drawnCount: number,
+  hooks: EnemyTraitHooks,
+): void {
+  if (drawnCount <= 0) return;
+  if (state.enemy.traitId === 'act1_leijun' && state.hand.length > 0) {
+    const idx = Math.min(state.hand.length - 1, Math.max(0, hooks.pickRandomIndex(state.hand.length)));
+    const [disc] = state.hand.splice(idx, 1);
+    if (disc) state.discardPile.push(disc);
+  }
+}
+
+/** 弗洛洛：每解放或消耗 1 张后台牌，目标分 +20 */
+export function applyEnemyBackstageLeftTrait(state: BattleState, reason: BackstageLeaveReason): void {
+  if (state.enemy.traitId === 'act1_phrolova' && (reason === 'liberate' || reason === 'consume')) {
+    state.targetScore += 20;
+    if (state.enemyState) state.enemyState.phrolovaTargetAdded += 20;
+  }
+}
+
+/** 星神阿哈：每次触发弃置或消耗时，随机改变全队站位 */
+export function applyEnemyDiscardOrExhaustTrait(state: BattleState, hooks: EnemyTraitHooks): void {
+  if (state.enemy.traitId === 'act3_aha') {
+    shuffleMembersPositions(state, hooks);
   }
 }

@@ -25,6 +25,8 @@ export interface BattleRunConfig {
   relicCounters?: Readonly<Record<string, number>>;
   initialNervousStacks?: number;
   initialBlankPrepCount?: number;
+  initialGold?: number;
+  onGoldDelta?: (delta: number) => void;
   deck: readonly CardDef[];
   runDeck: readonly RunCardInstance[];
   onRunStateUpdated: () => void;
@@ -90,7 +92,13 @@ export function mountRunBattleRoom(
     relicIds: s.relicIds,
     relicCounters: s.relicCounters,
     initialNervousStacks,
-    initialBlankPrepCount: getInitialBlankPrepForFloor(s.floor),
+    initialBlankPrepCount: getInitialBlankPrepForFloor(s.floor, s.act),
+    initialGold: s.gold,
+    onGoldDelta: (delta) => {
+      if (delta > 0) run.addGold(delta);
+      else if (delta < 0) run.spendGold(-delta);
+      onRunStateUpdated();
+    },
     deck,
     runDeck: s.deck,
     onRunStateUpdated,

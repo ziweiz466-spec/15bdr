@@ -5,7 +5,7 @@
 import { CARD_BY_ID, getMemberBaseScore } from '../content/catalog';
 import type { CardColor, CardDef, EnemyDef, MemberCraftKind, MemberDef, MemberStar } from '../content/types';
 import type { MultiStreamRng } from '../core/rng';
-import { pushToBackstage } from './backstage';
+import { getStatusStacks, pushToBackstage } from './backstage';
 import { getAffixHandLimitDelta, resolveAffixBattleSetup, type SpecialBattleAffixId } from './battle-affixes';
 import { getMemberCraftBaseBonus } from './crafts';
 import { createCardInstance, createCardInstanceFromRun, type InteractiveHooks } from './battle-interactive';
@@ -21,8 +21,12 @@ import { applyCardPlayEffect, type EffectContext } from './card-effects';
 import {
   applyEnemyTurnEndTrait,
   canTargetMemberSlot,
+  createEmptyEnemyRuntimeState,
+  DISTRACTED_STATUS_ID,
   getBackstageCapacity,
   getEnemyBaseHandLimit,
+  isMikuExhaustingUnplayedHand,
+  OFF_PITCH_STATUS_ID,
 } from './enemy-traits';
 import {
   type MemberPassiveHooks,
@@ -54,12 +58,15 @@ export interface BattleInitParams {
   relicCounters?: Readonly<Record<string, number>>;
   deck?: readonly CardDef[];
   runDeck?: readonly RunCardInstance[];
+  initialGold?: number;
   rng: MultiStreamRng;
 }
 
-/** 同步当前回合的有效手牌上限（结合敌人特质、遗物与特殊战斗词缀） */
+/** 同步当前回合的有效手牌上限（结合敌人特质、走神紫牌、遗物与特殊战斗词缀） */
 export function syncBattleHandLimit(state: BattleState): void {
-  const base = getEnemyBaseHandLimit(state.enemy) + getRelicHandLimitBonus(state.relicIds);
+  const distracted = getStatusStacks(state.backstage, DISTRACTED_STATUS_ID);
+  const delta = state.enemyState?.handLimitDelta ?? 0;
+  const base = getEnemyBaseHandLimit(state.enemy) + getRelicHandLimitBonus(state.relicIds) - distracted + delta;
   state.handLimit = Math.max(1, base + getAffixHandLimitDelta(state.specialAffix, state.turn));
 }
 
@@ -139,6 +146,7 @@ export function createInitialBattleState(params: BattleInitParams): BattleState 
     teamIndepMults: [],
     turnCounters: createEmptyTurnCounters(),
     battleCounters: createEmptyBattleCounters(),
+    enemyState: createEmptyEnemyRuntimeState(params.initialGold),
   };
 }
 
@@ -160,7 +168,12 @@ export function applyInitialBattleBackstage(
   }
 }
 
-export function runEndTurnCleanup(state: BattleState, passiveHooks: MemberPassiveHooks, hooks?: InteractiveHooks): void {
+export function runEndTurnCleanup(
+  state: BattleState,
+  passiveHooks: MemberPassiveHooks,
+  hooks?: InteractiveHooks,
+  onGoldDelta?: (delta: number) => void,
+): void {
   if (hooks) {
     applyEnemyTurnEndTrait(state, {
       createStatusInstance: hooks.createStatusInstance,
@@ -169,19 +182,25 @@ export function runEndTurnCleanup(state: BattleState, passiveHooks: MemberPassiv
       hasOverflowRelic: passiveHooks.hasOverflowRelic,
       onBackstageEvicted: passiveHooks.onBackstageEvicted,
       recordEnterBackstage: hooks.recordEnterBackstage,
+      onGoldDelta,
     });
   }
   onMemberPassivesTurnEnd(state, passiveHooks);
   const curseInHand = state.hand.filter((c) => c.defId === 'curse_high_pitch').length;
   const retained: CardInstance[] = [];
   const toDiscard: CardInstance[] = [];
-  for (const c of state.hand) {
-    if (c.retain) retained.push(c);
-    else toDiscard.push(c);
+  if (isMikuExhaustingUnplayedHand(state)) {
+    for (const c of state.hand) { c.zeroedByEnemy = false; state.exhaustPile.push(c); }
+    state.hand = [];
+  } else {
+    for (const c of state.hand) {
+      if (c.retain) retained.push(c);
+      else toDiscard.push(c);
+    }
+    applyRelicsTurnEndRetain(state, retained, toDiscard, passiveHooks.pickRandomIndex);
+    for (const c of toDiscard) { c.zeroedByEnemy = false; state.discardPile.push(c); }
+    state.hand = retained;
   }
-  applyRelicsTurnEndRetain(state, retained, toDiscard, passiveHooks.pickRandomIndex);
-  for (const c of toDiscard) state.discardPile.push(c);
-  state.hand = retained;
   for (const m of state.members) {
     m.tempBonus = 0;
     m.locked = false;
@@ -210,7 +229,8 @@ export function createInteractiveHooks(
     createStatusInstance: (id, name, stacks) => {
       const def = CARD_BY_ID.get(id);
       if (def) return createCardInstance(def, stacks);
-      const color: CardColor = id === NERVOUS_STATUS_ID ? 'purple' : 'green';
+      const isPurple = id === NERVOUS_STATUS_ID || id === OFF_PITCH_STATUS_ID || id === DISTRACTED_STATUS_ID;
+      const color: CardColor = isPurple ? 'purple' : 'green';
       return createCardInstance({ id, name, color, rarity: 'status', text: `状态牌（层数：${stacks}）` }, stacks);
     },
     createCardById: (id) => {
@@ -219,6 +239,7 @@ export function createInteractiveHooks(
     },
     recordEnterBackstage: () => {
       state.turnCounters.backstageEnteredThisTurn += 1;
+      syncBattleHandLimit(state);
       onMemberPassivesBackstageEntered(state);
       onRelicsBackstageEntered(state);
     },
@@ -250,68 +271,41 @@ export function getCardPlayCountWeight(state: BattleState, card: CardInstance): 
 }
 
 export function buildCardEffectContext(
-  state: BattleState,
-  rng: MultiStreamRng,
-  hooks: InteractiveHooks,
-  card: CardInstance,
+  state: BattleState, rng: MultiStreamRng, hooks: InteractiveHooks, card: CardInstance,
   playTopDeckFreeFn: (nextDepth: number) => CardInstance | null,
-  consumedCards: CardInstance[] = [],
-  freePlayDepth = 0,
+  consumedCards: CardInstance[] = [], freePlayDepth = 0, onGoldDelta?: (delta: number) => void,
 ): EffectContext {
   return {
-    drawCards: hooks.drawCards,
-    reshuffleDrawPileIfEmpty: hooks.reshuffleDrawPileIfEmpty,
-    createInstance: hooks.createStatusInstance,
-    createCardById: hooks.createCardById,
+    drawCards: hooks.drawCards, reshuffleDrawPileIfEmpty: hooks.reshuffleDrawPileIfEmpty,
+    createInstance: hooks.createStatusInstance, createCardById: hooks.createCardById,
     pickRandomIndex: (len) => rng.stream('battle').int(0, Math.max(0, len - 1)),
     onEnterBackstage: hooks.recordEnterBackstage,
-    playTopDeckFree: () => {
-      playTopDeckFreeFn(freePlayDepth + 1);
-    },
+    playTopDeckFree: () => { playTopDeckFreeFn(freePlayDepth + 1); },
     currentPlayWeight: getCardPlayCountWeight(state, card),
-    consumedCards,
+    consumedCards, onGoldDelta,
   };
 }
 
 export function executeCardPlayEffects(
-  state: BattleState,
-  rng: MultiStreamRng,
-  hooks: InteractiveHooks,
-  card: CardInstance,
-  target: CardPlayTarget | undefined,
-  consumedCards: CardInstance[],
-  playTopDeckFreeFn: (nextDepth: number) => CardInstance | null,
-  freePlayDepth = 0,
+  state: BattleState, rng: MultiStreamRng, hooks: InteractiveHooks, card: CardInstance,
+  target: CardPlayTarget | undefined, consumedCards: CardInstance[],
+  playTopDeckFreeFn: (nextDepth: number) => CardInstance | null, freePlayDepth = 0,
+  onGoldDelta?: (delta: number) => void,
 ): boolean {
   const globalOverflow = hasBackstageOverflowRelic(state.relicIds);
   const leaveHooks = { drawCards: hooks.drawCards, pickRandomIndex: hooks.pickRandomIndex };
-  const playCtx = buildCardEffectContext(
-    state,
-    rng,
-    hooks,
-    card,
-    playTopDeckFreeFn,
-    consumedCards,
-    freePlayDepth,
-  );
+  const playCtx = buildCardEffectContext(state, rng, hooks, card, playTopDeckFreeFn, consumedCards, freePlayDepth, onGoldDelta);
   let movedToBackstage = false;
 
   for (const eff of card.playEffects ?? []) {
     if (eff.type === 'put_self_backstage') {
       card.placedWithoutEntry = false;
       const res = pushToBackstage(
-        state.backstage,
-        card,
-        eff.position,
-        state.discardPile,
-        state.backstageCapacity,
+        state.backstage, card, eff.position, state.discardPile, state.backstageCapacity,
         { allowOverflow: Boolean(eff.allowOverflow) || globalOverflow },
       );
       if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict', leaveHooks);
-      if (res.pushed) {
-        hooks.recordEnterBackstage();
-        movedToBackstage = true;
-      }
+      if (res.pushed) { hooks.recordEnterBackstage(); movedToBackstage = true; }
     } else {
       applyCardPlayEffect(state, card, eff, playCtx, target);
     }

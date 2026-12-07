@@ -114,8 +114,8 @@ describe('V5.0 Data Validation (11 Members / 63 Cards / 21 Relics / 8 Enemies / 
     expect(v5Deck.some((c) => c.id === 'sig_anon_3')).toBe(true);
     expect(v5Deck.some((c) => c.id === 'npc_tool_borrow_pick')).toBe(true);
 
-    // 63 张全量卡组成校验：4 starter + 3 token + 28 general + 6 npc_tool + 15 signature + 2 status + 5 event/curse/gray
-    expect(PHASE1_CARDS).toHaveLength(63);
+    // 67 张全量卡组成校验：4 starter + 10 token + 28 general + 6 npc_tool + 15 signature + 4 status
+    expect(PHASE1_CARDS).toHaveLength(67);
     expect(PHASE1_CARDS.filter((c) => c.rarity === 'signature')).toHaveLength(15);
     expect(PHASE1_CARDS.filter((c) => c.rarity === 'npc_tool')).toHaveLength(6);
     for (const c of PHASE1_CARDS) {
@@ -167,7 +167,9 @@ describe('V5.0 Data Validation (11 Members / 63 Cards / 21 Relics / 8 Enemies / 
       'gray_scratched_disc',
       'token_blank_prep',
       'token_matcha_parfait',
+      'token_mimic_chest',
       'token_pebble',
+      'token_rickroll_tape',
     ]);
     // 校验新诅咒【催债传单】定义
     const debtFlyer = CARD_BY_ID.get('curse_debt_flyer');
@@ -198,17 +200,21 @@ describe('V5.0 Data Validation (11 Members / 63 Cards / 21 Relics / 8 Enemies / 
     expect(RELIC_BY_ID.get('relic_fan_basket')?.text).toContain('2★+');
   });
 
-  it('D-025 Act 1 enemies have 8 entries (4 normal / 2 elite / 2 boss) with 6 turns', () => {
-    expect(PHASE1_ENEMIES).toHaveLength(8);
-    expect(PHASE1_ENEMIES.filter((e) => e.tier === 'normal')).toHaveLength(4);
-    expect(PHASE1_ENEMIES.filter((e) => e.tier === 'elite')).toHaveLength(2);
-    expect(PHASE1_ENEMIES.filter((e) => e.tier === 'boss')).toHaveLength(2);
-    expect(ENEMY_BY_ID.get('enemy_cold_crowd')?.targetScore).toBe(280);
-    expect(ENEMY_BY_ID.get('enemy_strict_scout')?.targetScore).toBe(750);
-    expect(ENEMY_BY_ID.get('enemy_rigged_jury')?.targetScore).toBe(1350);
-    expect(ENEMY_BY_ID.get('enemy_capital_producer')?.targetScore).toBe(1350);
+  it('Three-act enemy pool has 45 entries (15 per act: 9 normal / 3 elite / 3 boss)', () => {
+    expect(PHASE1_ENEMIES).toHaveLength(45);
+    for (const act of [1, 2, 3] as const) {
+      const list = PHASE1_ENEMIES.filter((e) => e.act === act);
+      expect(list).toHaveLength(15);
+      expect(list.filter((e) => e.tier === 'normal')).toHaveLength(9);
+      expect(list.filter((e) => e.tier === 'elite')).toHaveLength(3);
+      expect(list.filter((e) => e.tier === 'boss')).toHaveLength(3);
+    }
+    expect(ENEMY_BY_ID.get('enemy_act1_nyanpasu')?.targetScore).toBe(280);
+    expect(ENEMY_BY_ID.get('enemy_act1_phrolova')?.targetScore).toBe(1250);
+    expect(ENEMY_BY_ID.get('enemy_act2_furina')?.targetScore).toBe(4800);
+    expect(ENEMY_BY_ID.get('enemy_act3_flandre')?.targetScore).toBe(18000);
     for (const e of PHASE1_ENEMIES) {
-      expect(e.maxTurns).toBe(6);
+      expect(e.maxTurns).toBe(e.traitId === 'act3_coffin' ? 3 : 6);
     }
   });
 

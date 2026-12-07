@@ -112,20 +112,63 @@ export interface MemberDef {
   lv3Desc: string;
 }
 
-export type EnemyTraitId =
-  | 'slow_start'
-  | 'mic_feedback'
-  | 'edge_lock_hand_7'
-  | 'strict_opener'
-  | 'biased_spotlight'
-  | 'noise_pressure'
-  | 'compressed_backstage'
-  | 'capital_kpi';
+export type EnemyPoolKind = 'easy' | 'hard' | 'elite' | 'boss';
+
+export const ALL_ENEMY_TRAIT_IDS = [
+  'act1_nyanpasu',
+  'act1_dingzhen',
+  'act1_lanlanlu',
+  'act1_bolange',
+  'act1_maodie',
+  'act1_teio',
+  'act1_mianjin',
+  'act1_xuewang',
+  'act1_leijun',
+  'act1_tiancan',
+  'act1_sadaharu',
+  'act1_viola',
+  'act1_phrolova',
+  'act1_venti',
+  'act1_mambo',
+  'act2_dashima',
+  'act2_wangjingze',
+  'act2_zhiyin',
+  'act2_jinkela',
+  'act2_frieren',
+  'act2_pangmailang',
+  'act2_happycat',
+  'act2_dazhangwei',
+  'act2_laoba',
+  'act2_tiger',
+  'act2_huaqiang',
+  'act2_zhuge',
+  'act2_furina',
+  'act2_aventurine',
+  'act2_robin',
+  'act3_coffin',
+  'act3_rickroll',
+  'act3_gojo',
+  'act3_kafka',
+  'act3_dio',
+  'act3_kanna',
+  'act3_okabe',
+  'act3_madara',
+  'act3_treesentinel',
+  'act3_wukong',
+  'act3_bainan',
+  'act3_malenia',
+  'act3_miku',
+  'act3_aha',
+  'act3_flandre',
+] as const;
+
+export type EnemyTraitId = (typeof ALL_ENEMY_TRAIT_IDS)[number];
 
 export interface EnemyDef {
   id: string;
   name: string;
   tier: 'normal' | 'elite' | 'boss';
+  pool?: EnemyPoolKind;
   act: 1 | 2 | 3;
   targetScore: number;
   maxTurns: number;

@@ -11,6 +11,7 @@ import {
   type EffectContext,
   resolveMemberTargets,
 } from './card-effects';
+import { getCardMultGainFactor } from './enemy-traits';
 import { MAX_HAND_LIMIT } from './member-passives';
 import { hasBackstageOverflowRelic, notifyBackstageLeave } from './relics';
 
@@ -84,18 +85,18 @@ export function applyExtraCardPlayEffect(
         const targets = resolveMemberTargets(state, eff.target ?? 'selected', target, ctx.pickRandomIndex, eff.memberDefId);
         if (eff.perCardMode === 'member_temp_score' && eff.amount) {
           for (const m of targets) {
-            addMemberScore(state, m, eff.amount * count, card.color, false);
+            addMemberScore(state, m, eff.amount * count, card.color, false, false, card.zeroedByEnemy);
           }
         } else if (eff.perCardMode === 'member_multiply' && eff.factor) {
           for (const m of targets) {
             for (let i = 0; i < count; i += 1) {
-              applyMemberMultiply(state, m, eff.factor);
+              applyMemberMultiply(state, m, eff.factor, card);
             }
           }
         } else if (eff.perCardMode === 'member_linear_multiply') {
           const totalFactor = Number((1 + (eff.step ?? 0.4) * count).toFixed(4));
           for (const m of targets) {
-            applyMemberMultiply(state, m, totalFactor);
+            applyMemberMultiply(state, m, totalFactor, card);
           }
         } else if (eff.perCardMode === 'team_and_owner_temp_score') {
           const teamGain = (eff.amount ?? 0) * count;
@@ -156,7 +157,9 @@ export function applyExtraCardPlayEffect(
       return true;
     }
     case 'add_turn_indep_mult': {
-      state.teamIndepMults.push(eff.amount);
+      const mf = getCardMultGainFactor(state, card);
+      const scaled = mf === 0 ? 1 : Number((1 + (eff.amount - 1) * mf).toFixed(4));
+      if (scaled !== 1) state.teamIndepMults.push(scaled);
       return true;
     }
     case 'retrieve_backstage_up_to': {

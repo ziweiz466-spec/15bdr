@@ -1,6 +1,7 @@
 /**
  * 战斗设置弹窗（收拢倍速、音效、沙盒调试切换与返回主界面等低频项）
  */
+import { ACT_STAGE_THEMES } from '../game/battle-scaling';
 import { PHASE1_ENEMIES, PHASE1_MEMBERS } from '../content/catalog';
 import { BattleSession } from '../game/battle';
 import type { BattleState, CardInstance } from '../game/battle-types';
@@ -42,12 +43,20 @@ export function openBattleSettingsModal(host: HTMLElement, opts: SettingsModalOp
   };
 
   const renderInner = () => {
-    const enemyOpts = PHASE1_ENEMIES.map(
-      (e) =>
-        `<option value="${escapeHtml(e.id)}" ${e.id === opts.enemyId ? 'selected' : ''}>${escapeHtml(e.name)} (${
-          e.tier === 'normal' ? '普通' : e.tier === 'elite' ? '精英' : 'Boss'
-        })</option>`,
-    ).join('');
+    const enemyOpts = ([1, 2, 3] as const)
+      .map((act) => {
+        const list = PHASE1_ENEMIES.filter((e) => e.act === act);
+        const optionsHtml = list
+          .map(
+            (e) =>
+              `<option value="${escapeHtml(e.id)}" ${e.id === opts.enemyId ? 'selected' : ''}>${escapeHtml(e.name)} (${
+                e.tier === 'normal' ? (e.pool === 'hard' ? '困难' : '普通') : e.tier === 'elite' ? '精英' : 'Boss'
+              })</option>`,
+          )
+          .join('');
+        return `<optgroup label="第 ${act} 幕 · ${ACT_STAGE_THEMES[act]} (${list.length})">${optionsHtml}</optgroup>`;
+      })
+      .join('');
 
     const showcaseCount = buildPresetDeck('showcase').deck.length;
     const starterCount = buildPresetDeck('starter_lv1').deck.length;
@@ -197,6 +206,8 @@ export function createBattleSessionForView(opts: {
     relicCounters: opts.runConfig?.relicCounters,
     initialNervousStacks: opts.runConfig?.initialNervousStacks,
     initialBlankPrepCount: opts.runConfig?.initialBlankPrepCount,
+    initialGold: opts.runConfig?.initialGold,
+    onGoldDelta: opts.runConfig?.onGoldDelta,
     deck: opts.runConfig?.deck ?? opts.presetDeck!.deck,
     runDeck: opts.runConfig?.runDeck,
     rng: opts.engine.rng,

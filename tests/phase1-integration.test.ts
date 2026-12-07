@@ -20,8 +20,8 @@ function card(id: string): CardDef {
 }
 
 describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
-  it('simulates multi-turn battle against 冷场观众 (280) with new 9-card starter deck', () => {
-    const enemy = ENEMY_BY_ID.get('enemy_cold_crowd')!;
+  it('simulates multi-turn battle against 喵帕斯 (280) with starter deck', () => {
+    const enemy = ENEMY_BY_ID.get('enemy_act1_nyanpasu')!;
     const session = new BattleSession({
       enemy,
       members: PHASE1_MEMBERS,
@@ -52,13 +52,13 @@ describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
     // V5.1 乐奈 base 9 -> +5 = 14 -> ×1.5 = 21
     expect(getMemberCurrentScore(session.state.members[4]!)).toBe(21);
 
-    // 慢热前两回合锁定倍率 ×1.0；基础 37 - 9 + 21 = 49
+    // 喵帕斯第 1 回合锁定倍率 ×1.0；基础 37 - 9 + 21 = 49
     const t1 = session.perform();
     expect(t1.teamBaseMult).toBe(1.0);
     expect(t1.turnScore).toBe(49);
     expect(session.state.backstage).toHaveLength(0);
 
-    // Turn 2: 依然锁定 ×1.0
+    // Turn 2: 无新倍率卡，默认 ×1.0
     const t2 = session.perform();
     expect(t2.teamBaseMult).toBe(1.0);
 
@@ -186,37 +186,29 @@ describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
     expect(session.state.backstage.some((c) => c.defId === 'yellow_big_amp')).toBe(true);
   });
 
-  it('enforces enemy traits (星探 biased_spotlight / 暗箱评审团 compressed_backstage) and 10-card hand cap', () => {
-    const elite = ENEMY_BY_ID.get('enemy_strict_scout')!;
+  it('enforces Act 1 elite traits (天残地缺 / 丰川定治) and 10-card hand cap', () => {
+    const elite = ENEMY_BY_ID.get('enemy_act1_tiancan')!;
     const eliteSession = new BattleSession({
       enemy: elite,
       members: PHASE1_MEMBERS,
       deck: buildStarterDeck(),
       rng: new MultiStreamRng('ELITE-V45'),
     });
-    const fullPlay = createCardInstance(card('starter_full_play'));
-    const micGrab = createCardInstance(card('red_mic_grab'));
-    eliteSession.state.hand = [fullPlay, micGrab];
-    // 星探禁止红牌指定 3 号位，但非指定的「抢麦独唱」仍可作用于 3 号位
-    expect(eliteSession.canPlayCard(fullPlay.uid, { memberSlot: 2 }).ok).toBe(false);
-    expect(eliteSession.playCard(fullPlay.uid, { memberSlot: 4 }).ok).toBe(true);
-    expect(eliteSession.playCard(micGrab.uid).ok).toBe(true);
-    expect(eliteSession.state.members[2]?.tempBonus).toBe(10);
+    expect(eliteSession.state.members[0]?.locked).toBe(true);
+    expect(eliteSession.state.members[4]?.locked).toBe(true);
+    expect(eliteSession.swapMembers(0, 1).ok).toBe(false);
 
-    // Boss 暗箱评审团：后台上限 4 格，解放/消耗后台需求 +1
-    const boss = ENEMY_BY_ID.get('enemy_rigged_jury')!;
+    // 丰川定治：后台上限 4 格，无金则回合初塞 1 张紧张
+    const sadaharu = ENEMY_BY_ID.get('enemy_act1_sadaharu')!;
     const bossSession = new BattleSession({
-      enemy: boss,
+      enemy: sadaharu,
       members: PHASE1_MEMBERS,
+      initialGold: 0,
       deck: buildDeckWithMemberStarters(PHASE1_MEMBERS.map((def) => ({ def, level: 1 as const }))),
       rng: new MultiStreamRng('BOSS-V45'),
     });
     expect(bossSession.state.backstageCapacity).toBe(4);
-    pushToBackstage(bossSession.state.backstage, createCardInstance(card('starter_backstage_prep')), 'top', bossSession.state.discardPile, 4);
-    const light = createCardInstance(card('starter_backstage_light'));
-    bossSession.state.hand = [light];
-    // 正常需解放 1 张，Boss 使需求 +1 = 2 张，仅 1 张后台时不可打出
-    expect(bossSession.canPlayCard(light.uid).ok).toBe(false);
+    expect(bossSession.state.backstage.some((c) => c.defId === NERVOUS_STATUS_ID)).toBe(true);
 
     // 10 张手牌上限校验
     bossSession.drawCards(20);
@@ -224,7 +216,7 @@ describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
   });
 
   it('covers remaining Act 1 general cards: 大力出奇迹, 边路偷家, 气势拉满, 先画大饼, 拔掉电源, 一键清场, 安可返场', () => {
-    const enemy = ENEMY_BY_ID.get('enemy_cold_crowd')!;
+    const enemy = ENEMY_BY_ID.get('enemy_act1_nyanpasu')!;
     const session = new BattleSession({
       enemy: { ...enemy, traitId: undefined, targetScore: 9999 },
       members: PHASE1_MEMBERS,

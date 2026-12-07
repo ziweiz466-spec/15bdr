@@ -37,10 +37,10 @@ function createRunAtBattle(seed = 'REWARD-SEED', nodeKind: 'battle_easy' | 'elit
   run.transitionTo('map');
   const enemyId =
     nodeKind === 'boss'
-      ? 'enemy_rigged_jury'
+      ? 'enemy_act1_phrolova'
       : nodeKind === 'elite'
-        ? 'enemy_strict_scout'
-        : 'enemy_cold_crowd';
+        ? 'enemy_act1_tiancan'
+        : 'enemy_act1_nyanpasu';
   run.transitionTo('battle', {
     floor: nodeKind === 'boss' ? 10 : nodeKind === 'elite' ? 5 : 1,
     room: { nodeKind, enemyId },
@@ -161,15 +161,26 @@ describe('P2-1d / V5.0 战后奖励结算流', () => {
     expect(restored2.controller.state.currentRoom).toBeNull();
   });
 
-  it('未手动点领金币直接离开时自动补领，且 Boss 胜利离开后进入 summary 胜利结算', () => {
+  it('未手动点领金币直接离开时自动补领，第 1 幕 Boss 胜利推进至第 2 幕，第 3 幕 Boss 进入 summary 胜利结算', () => {
     const { run } = createRunAtBattle('BOSS-AUTO-CLAIM', 'boss');
     const reward = enterBattleReward(run, { turnsUsed: 5 });
     expect(skipRewardCard(run)).toEqual({ ok: true });
 
+    // 第 1 幕 Boss 离开后应推进至第 2 幕地图并自动补领金币
     const next = leaveRewardRoom(run);
-    expect(next).toBe('summary');
+    expect(next).toBe('map');
+    expect(run.state.phase).toBe('map');
+    expect(run.state.act).toBe(2);
+    expect(run.state.map?.act).toBe(2);
+    expect(run.state.gold).toBe(reward.totalGold);
+
+    // 第 3 幕 Boss 胜利离开后进入 summary 胜利终态
+    run.state.act = 3;
+    run.transitionTo('battle', { floor: 10, room: { nodeKind: 'boss', enemyId: 'enemy_act3_flandre' } });
+    enterBattleReward(run, { turnsUsed: 5 });
+    const finalNext = leaveRewardRoom(run);
+    expect(finalNext).toBe('summary');
     expect(run.state.phase).toBe('summary');
     expect(run.state.currentRoom?.outcome).toBe('victory');
-    expect(run.state.gold).toBe(reward.totalGold);
   });
 });

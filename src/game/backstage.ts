@@ -155,7 +155,10 @@ export function getCardBackstageBlockedReason(
     } else if (eff.type === 'put_self_backstage') {
       if (!canPushToBackstage(remaining, card, cap, Boolean(eff.allowOverflow) || globalAllowOverflow)) return fullReason;
     } else if (eff.type === 'add_status_backstage') {
-      const color: CardColor = eff.statusId === 'status_nervous' ? 'purple' : 'green';
+      const color: CardColor =
+        eff.statusId === 'status_nervous' || eff.statusId === 'status_off_pitch' || eff.statusId === 'status_distracted'
+          ? 'purple'
+          : 'green';
       if (!canPushToBackstage(remaining, { defId: eff.statusId, color }, cap, Boolean(eff.allowOverflow) || globalAllowOverflow)) {
         return fullReason;
       }

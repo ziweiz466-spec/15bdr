@@ -23,7 +23,18 @@ export const MYGO_MEMBERS: readonly MemberDef[] = ALL_MEMBERS.filter((m) => m.ba
 /** 兼容默认 5 人标准阵容（MyGO!!!!! 5 人），供沙盒与过渡期单测使用 */
 export const PHASE1_MEMBERS: readonly MemberDef[] = MYGO_MEMBERS;
 
-export const PHASE1_ENEMIES: readonly EnemyDef[] = enemiesData as EnemyDef[];
+export const ALL_ENEMIES: readonly EnemyDef[] = enemiesData as EnemyDef[];
+export const ACT1_ENEMIES: readonly EnemyDef[] = ALL_ENEMIES.filter((e) => e.act === 1);
+export const ACT2_ENEMIES: readonly EnemyDef[] = ALL_ENEMIES.filter((e) => e.act === 2);
+export const ACT3_ENEMIES: readonly EnemyDef[] = ALL_ENEMIES.filter((e) => e.act === 3);
+/** 兼容导出：全量三幕敌人列表（供沙盒/调试器及全量查找） */
+export const PHASE1_ENEMIES: readonly EnemyDef[] = ALL_ENEMIES;
+
+export function getEnemiesByAct(act: 1 | 2 | 3): readonly EnemyDef[] {
+  if (act === 2) return ACT2_ENEMIES;
+  if (act === 3) return ACT3_ENEMIES;
+  return ACT1_ENEMIES;
+}
 export const ACT1_RELICS: readonly RelicDef[] = relicsData as RelicDef[];
 export const ACT1_EVENTS: readonly EventDef[] = eventsData as EventDef[];
 export const STARTER_DECK_IDS: readonly string[] = starterDeckIds as string[];

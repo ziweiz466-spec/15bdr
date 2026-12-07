@@ -19,7 +19,7 @@ describe('D-2.6A Task 1 计分板红蓝反转与三档热度', () => {
 
   it('renderScoreBannerHtml 输出蓝=基础/红=倍率双盒、移除 .mult-tip、支持热度与碰撞态', () => {
     const { deck, levels } = buildPresetDeck('starter_lv1');
-    const nonSlowEnemy = PHASE1_ENEMIES.find((e) => e.traitId !== 'slow_start') ?? PHASE1_ENEMIES[1]!;
+    const nonSlowEnemy = PHASE1_ENEMIES.find((e) => e.traitId !== 'act1_nyanpasu') ?? PHASE1_ENEMIES[1]!;
     const session = new BattleSession({
       rng: new MultiStreamRng('score-board-test'),
       enemy: nonSlowEnemy,

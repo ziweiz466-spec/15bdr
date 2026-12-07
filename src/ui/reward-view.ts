@@ -69,7 +69,7 @@ export function renderRewardView(
   mount: HTMLElement,
   reward: BattleRewardPayload,
   callbacks: RewardViewCallbacks,
-  extra?: { currentMembers?: readonly RunMemberState[]; ownedRelics?: readonly string[]; charPity?: CharPackPityState },
+  extra?: { act?: 1 | 2 | 3; currentMembers?: readonly RunMemberState[]; ownedRelics?: readonly string[]; charPity?: CharPackPityState },
 ): void {
   const nodeMeta = NODE_KIND_META[reward.nodeKind];
   const relicDef = reward.relicId ? RELIC_BY_ID.get(reward.relicId) : undefined;
@@ -164,7 +164,13 @@ export function renderRewardView(
           <div class="reward-tape-list">${tapes.join('')}</div>
           <div class="reward-pane-foot">
             <button type="button" class="shell-btn shell-btn-primary reward-continue-btn" id="btn-reward-continue" data-testid="btn-reward-continue">
-              ${reward.isBossVictory ? '🏆 巡演战绩 →' : '继续巡演 →'}
+              ${
+                reward.isBossVictory
+                  ? (extra?.act ?? 1) < 3
+                    ? `🚀 进入第 ${(extra?.act ?? 1) + 1} 幕 →`
+                    : '🏆 巡演战绩 →'
+                  : '继续巡演 →'
+              }
             </button>
           </div>
         </div>
@@ -270,7 +276,7 @@ export function mountRewardRoom(
         leaveRewardRoom(run);
         onChange('', true);
       },
-    }, { currentMembers: run.state.members, ownedRelics: run.state.relicIds, charPity: run.state.charPity });
+    }, { act: run.state.act, currentMembers: run.state.members, ownedRelics: run.state.relicIds, charPity: run.state.charPity });
   };
 
   const initial = getActiveReward(run.state);

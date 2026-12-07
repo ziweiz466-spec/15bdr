@@ -11,7 +11,7 @@ export type BattleBotSkill = 'casual' | 'smart' | 'expert';
 const MAX_ACTIONS_PER_TURN = 28;
 
 function isSlowStartLocked(state: BattleState): boolean {
-  return state.enemy.traitId === 'slow_start' && state.turn <= 2;
+  return state.enemy.traitId === 'act1_nyanpasu' && state.turn === 1;
 }
 
 function getMemberScore(m: MemberSlot): number {
@@ -54,13 +54,18 @@ function optimizeStagePositions(session: BattleSession, skill: BattleBotSkill): 
     session.swapMembers(anonIdx, 2);
   }
 
-  if (state.enemy.traitId === 'biased_spotlight') {
-    const center = members[2]!;
-    if (!center.locked && center.defId !== 'member_anon') {
-      const swapTarget = members.findIndex(
-        (m, idx) => idx !== 2 && !m.locked && (m.defId === 'member_anon' || getMemberScore(m) < getMemberScore(center)),
-      );
-      if (swapTarget >= 0) session.swapMembers(2, swapTarget);
+  if (state.enemy.traitId === 'act2_furina') {
+    const safeSlots = state.turn % 2 === 1 ? [0, 1, 2] : [2, 3, 4];
+    const badSlots = state.turn % 2 === 1 ? [3, 4] : [0, 1];
+    for (const badIdx of badSlots) {
+      if (members[badIdx]?.locked) continue;
+      let swapIdx = -1;
+      let lowest = getMemberScore(members[badIdx]!);
+      for (const safeIdx of safeSlots) {
+        const cand = members[safeIdx]!;
+        if (!cand.locked && getMemberScore(cand) < lowest) { lowest = getMemberScore(cand); swapIdx = safeIdx; }
+      }
+      if (swapIdx >= 0) session.swapMembers(badIdx, swapIdx);
     }
   }
 
@@ -90,25 +95,22 @@ function optimizeStagePositions(session: BattleSession, skill: BattleBotSkill): 
     if (edgeTarget >= 0) session.swapMembers(cNewbieIdx, edgeTarget);
   }
 
-  if (state.enemy.traitId === 'capital_kpi' && state.turn % 2 === 0) {
-    for (const badIdx of [1, 3]) {
-      if (members[badIdx]?.locked) continue;
-      let swapIdx = -1;
-      let lowest = getMemberScore(members[badIdx]!);
-      for (const safeIdx of [0, 2, 4]) {
-        const cand = members[safeIdx]!;
-        if (!cand.locked && getMemberScore(cand) < lowest) { lowest = getMemberScore(cand); swapIdx = safeIdx; }
+  if (state.enemy.traitId === 'act1_maodie') {
+    const center = members[2]!;
+    if (!center.locked) {
+      const maxOther = Math.max(...members.filter((_, i) => i !== 2).map(getMemberScore));
+      if (getMemberScore(center) >= maxOther) {
+        const swapIdx = members.findIndex((m, idx) => idx !== 2 && !m.locked && getMemberScore(m) < getMemberScore(center));
+        if (swapIdx >= 0) session.swapMembers(2, swapIdx);
       }
-      if (swapIdx >= 0) session.swapMembers(badIdx, swapIdx);
     }
   }
 }
 
 function pickBestRedTargetSlot(state: BattleState, card: CardInstance, skill: BattleBotSkill): number {
-  const forbiddenCenter = state.enemy.traitId === 'biased_spotlight';
   const candidates = state.members
     .map((m, idx) => ({ m, idx }))
-    .filter(({ m, idx }) => !m.absent && !(forbiddenCenter && idx === 2));
+    .filter(({ m }) => !m.absent);
   if (candidates.length === 0) return 0;
   if (skill === 'casual') return candidates[0]!.idx;
 
@@ -116,13 +118,14 @@ function pickBestRedTargetSlot(state: BattleState, card: CardInstance, skill: Ba
   const anonCenterStar = state.members[2]?.defId === 'member_anon' ? (state.members[2].star ?? 1) : 0;
   const isMult = Boolean(card.playEffects?.some((e) => e.type === 'multiply_member_score'));
   const hasMultInHand = state.hand.some((c) => c.uid !== card.uid && c.playEffects?.some((e) => e.type === 'multiply_member_score'));
-  const evenKpi = state.enemy.traitId === 'capital_kpi' && state.turn % 2 === 0;
+  const furinaActive = state.enemy.traitId === 'act2_furina';
 
   let best = candidates[0]!;
   let bestVal = -Infinity;
   for (const item of candidates) {
     let val = getMemberScore(item.m) * (isMult ? 2.2 : 1.0);
-    if (evenKpi && (item.idx === 1 || item.idx === 3)) val -= 30;
+    if (furinaActive && ((state.turn % 2 === 1 && item.idx >= 3) || (state.turn % 2 === 0 && item.idx <= 1))) val -= 40;
+    if (state.enemy.traitId === 'act1_maodie' && item.idx === 2) val -= 20;
     if (!isMult && hasParfait && item.m.defId === 'member_rana') val += 14;
     if (hasMultInHand && !isMult) val += getMemberScore(item.m) * 0.6;
     if (anonCenterStar >= 1 && (item.idx === 1 || item.idx === 3)) {
@@ -201,16 +204,13 @@ function scoreTraitOverride(
   bsNeed: { kind: string; need: number },
 ): number | undefined {
   const trait = state.enemy.traitId;
-  if (trait === 'strict_opener') {
-    if (state.turnCounters.actualCardsPlayed === 0) {
-      if ((card.color === 'blue' || card.color === 'prism') && card.defId !== 'blue_tank_pressure' && !wouldSacrificeValuable(state, card)) return 220;
-      const hasBlue = state.hand.some((c) => (c.color === 'blue' || c.color === 'prism') && c.defId !== 'blue_tank_pressure' && !wouldSacrificeValuable(state, c));
-      if (hasBlue) return -150;
-    }
-    const pushesNet = card.playEffects?.some((e) => e.type === 'put_self_backstage' || e.type === 'put_hand_card_backstage') && bsNeed.need === 0;
-    if (pushesNet && state.backstage.length >= 4) return -110;
+  if (trait === 'act3_kafka' && state.enemyState?.kafkaForcedUid === card.uid) return 240;
+  if (trait === 'act1_tiancan' && state.turnCounters.actualCardsPlayed === 0) {
+    if ((card.color === 'red' || card.color === 'blue' || card.color === 'prism') && !wouldSacrificeValuable(state, card)) return 210;
+    const hasRB = state.hand.some((c) => (c.color === 'red' || c.color === 'blue' || c.color === 'prism') && !wouldSacrificeValuable(state, c));
+    if (hasRB) return -140;
   }
-  if (trait === 'noise_pressure' && state.turnCounters.actualCardsPlayed >= 4) {
+  if ((trait === 'act1_lanlanlu' || trait === 'act3_malenia') && state.turnCounters.actualCardsPlayed >= 3) {
     const highImpact =
       card.defId === 'yellow_deep_breath' ||
       card.defId === 'yellow_big_amp' ||
@@ -219,15 +219,7 @@ function scoreTraitOverride(
       card.performEffects?.some((e) => e.type === 'perform_team_indep_mult');
     if (!highImpact) return -130;
   }
-  if (trait === 'capital_kpi' && state.turnCounters.actualCardsPlayed >= 3) {
-    // 剩余出牌额度 ≤3 时，立刻留给乘算爆发与强力黄牌，不再打低价值垫脚/过牌！
-    const remaining = 6 - state.turnCounters.actualCardsPlayed;
-    if (card.playEffects?.some((e) => e.type === 'multiply_member_score') && remaining <= 2) return 145;
-    if (card.defId === 'starter_backstage_prep' || card.defId === 'npc_tool_prop_box' || card.defId === 'npc_tool_borrow_pick') {
-      return remaining <= 2 ? -50 : 25;
-    }
-  }
-  if (trait === 'mic_feedback' && topIsNervous && bsNeed.need === 1 && !wouldSacrificeValuable(state, card)) {
+  if (trait === 'act1_dingzhen' && topIsNervous && bsNeed.need === 1 && !wouldSacrificeValuable(state, card)) {
     if (card.color !== 'yellow' || state.turnCounters.enemyYellowFeedbackTriggered) return 135;
   }
   return undefined;
@@ -320,6 +312,7 @@ export function runAutoBattle(
       if (!session.playCard(bestCard.uid, bestTarget, false).ok) break;
       playedUidsThisTurn.add(bestCard.uid);
       actions += 1;
+      if (session.state.enemyState?.forceEndTurnPending) break;
     }
     session.perform();
   }

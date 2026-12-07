@@ -22,60 +22,33 @@ import { toReadonlyCardInstance } from '../src/ui/card-renderer';
 import { detectPreCommitPicker } from '../src/ui/in-place-choice';
 
 describe('P3-8a：暗箱评审团代价修复、关键词加粗/工艺 Tooltip 与敌人防重', () => {
-  it('暗箱评审团对 liberate_backstage_color 与所有简写后台代价卡均正确 +1', () => {
-    const jury = ENEMY_BY_ID.get('enemy_rigged_jury')!;
-    const deck = [
-      'yellow_deep_breath',
-      'sig_anon_1',
-      'sig_anon_2',
-      'prism_chorus_cue',
-      'red_eject_energy',
-      'yellow_dense_arrange',
-    ].map((id) => CARD_BY_ID.get(id)!);
+  it('丰川定治 4 格后台上限与 liberate_backstage_color 紫牌解放校验正确', () => {
+    const sadaharu = ENEMY_BY_ID.get('enemy_act1_sadaharu')!;
+    const deck = ['yellow_deep_breath', 'sig_anon_1', 'sig_anon_2'].map((id) => CARD_BY_ID.get(id)!);
     const session = new BattleSession({
-      enemy: jury,
+      enemy: sadaharu,
       members: PHASE1_MEMBERS,
       deck,
-      rng: new MultiStreamRng('p3-8a-jury'),
+      initialGold: 20,
+      rng: new MultiStreamRng('p3-8a-sadaharu'),
     });
     const state = session.state;
-    // 把测试牌全放进手牌
-    state.hand = [
-      ...state.hand,
-      ...state.drawPile.splice(0, state.drawPile.length),
-    ];
+    expect(state.backstageCapacity).toBe(4);
+    state.hand = [...state.hand, ...state.drawPile.splice(0, state.drawPile.length)];
 
     const deepBreath = state.hand.find((c) => c.defId === 'yellow_deep_breath')!;
-    // 后台仅放 1 张紫牌：面对暗箱评审团应需 2 张紫牌，禁止打出
+    state.backstage = [];
+    const info0 = getCardDisplayInfo(state, deepBreath);
+    expect(info0.playable).toBe(false);
+    expect(info0.unplayableReason).toContain('1 张紫牌');
+
     const nervous1 = toReadonlyCardInstance('status_nervous')!;
     nervous1.uid = 'n1';
     state.backstage = [nervous1];
-
-    const info1 = getCardDisplayInfo(state, deepBreath);
-    expect(info1.playable).toBe(false);
-    expect(info1.unplayableReason).toContain('2 张紫牌');
-    expect(info1.dynamicText).toContain('2');
-    expect(info1.dynamicTokens.some((t) => t.tone === 'nerf' && t.text === '2')).toBe(true);
-    expect(session.playCard(deepBreath.uid).ok).toBe(false);
-
-    // 后台放入第 2 张独立紫牌（绕过同名合并构造 2 张紫牌校验实际消耗数量）
-    const nervous2 = toReadonlyCardInstance('status_nervous')!;
-    nervous2.uid = 'n2';
-    state.backstage.push(nervous2);
-    const info2 = getCardDisplayInfo(state, deepBreath);
-    expect(info2.playable).toBe(true);
-    const playRes = session.playCard(deepBreath.uid);
-    expect(playRes.ok).toBe(true);
-    // 2 张紫牌都被解放销毁，深呼吸别慌自己投入后台（仅剩 1 张）
+    expect(getCardDisplayInfo(state, deepBreath).playable).toBe(true);
+    expect(session.playCard(deepBreath.uid).ok).toBe(true);
     expect(state.backstage.length).toBe(1);
     expect(state.backstage[0]!.defId).toBe('yellow_deep_breath');
-
-    // 验证所有简写文案卡的动态卡面均标红 +1
-    for (const defId of ['sig_anon_1', 'sig_anon_2', 'prism_chorus_cue', 'red_eject_energy', 'yellow_dense_arrange']) {
-      const card = state.hand.find((c) => c.defId === defId)!;
-      const info = getCardDisplayInfo(state, card);
-      expect(info.dynamicTokens.some((t) => t.tone === 'nerf' && t.text === '2')).toBe(true);
-    }
   });
 
   it('KEYWORD_GLOSSARY 完整覆盖 cards.json 所有 keywords，且支持正文自动加粗与工艺悬浮窗释义', () => {
@@ -155,7 +128,7 @@ describe('P3-8a：暗箱评审团代价修复、关键词加粗/工艺 Tooltip �
   });
 
   it('红茶招待+（sig_soyo_2）先在后台自选 0–2 张取回，再从手牌选 1 张投入后台（不再倒置或强取）', () => {
-    const enemy = ENEMY_BY_ID.get('enemy_cold_crowd')!;
+    const enemy = ENEMY_BY_ID.get('enemy_act1_nyanpasu')!;
     const deck = ['sig_soyo_2', 'starter_full_play', 'starter_backstage_prep', 'yellow_full_mic'].map(
       (id) => CARD_BY_ID.get(id)!,
     );

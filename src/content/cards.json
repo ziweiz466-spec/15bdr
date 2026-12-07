@@ -871,7 +871,47 @@
     "color": "purple",
     "rarity": "status",
     "text": "占 1 格后台，演奏总分 -15（常驻占格，需主动解放/消耗/清除）。",
-    "keywords": ["状态"]
+    "keywords": ["状态"],
+    "unplayable": true
+  },
+  {
+    "id": "status_off_pitch",
+    "name": "破音",
+    "color": "purple",
+    "rarity": "status",
+    "text": "占 1 格后台，演奏倍率 -0.2（常驻占格，需主动解放/消耗/清除）。",
+    "keywords": ["状态"],
+    "unplayable": true
+  },
+  {
+    "id": "status_distracted",
+    "name": "走神",
+    "color": "purple",
+    "rarity": "status",
+    "text": "占 1 格后台，手牌上限 -1（常驻占格，需主动解放/消耗/清除）。",
+    "keywords": ["状态"],
+    "unplayable": true
+  },
+  {
+    "id": "token_mimic_chest",
+    "name": "闪耀宝箱",
+    "color": "white",
+    "rarity": "token",
+    "text": "消耗。打出后立即获得 15 金，但本战手牌上限 -2。",
+    "keywords": ["消耗"],
+    "exhaust": true,
+    "playEffects": [
+      { "type": "mimic_chest_gamble", "gold": 15, "handLimitDelta": -2 }
+    ]
+  },
+  {
+    "id": "token_rickroll_tape",
+    "name": "诈骗磁带",
+    "color": "gray",
+    "rarity": "token",
+    "text": "抽到时自动打出并消耗，本回合禁止额外抽牌。",
+    "keywords": ["消耗", "杂音"],
+    "exhaust": true
   },
   {
     "id": "event_late_bento",

@@ -85,7 +85,7 @@ export function generateBattleReward(
   cardPool: readonly CardDef[] = PHASE1_CARDS,
 ): BattleRewardPayload {
   const nodeKind = input.nodeKind ?? state.currentRoom?.nodeKind ?? 'battle_easy';
-  const enemyId = input.enemyId ?? state.currentRoom?.enemyId ?? 'enemy_cold_crowd';
+  const enemyId = input.enemyId ?? state.currentRoom?.enemyId ?? 'enemy_act1_nyanpasu';
   const enemyDef = ENEMY_BY_ID.get(enemyId);
   const maxTurns = Math.max(1, input.maxTurns ?? enemyDef?.maxTurns ?? DEFAULT_BATTLE_MAX_TURNS);
   const turnsUsed = Math.min(maxTurns, Math.max(1, Math.floor(input.turnsUsed)));
@@ -275,16 +275,24 @@ export function claimRewardBonusCraftedCard(run: RunController): { ok: boolean; 
 
 export function leaveRewardRoom(run: RunController): 'map' | 'summary' {
   const reward = getActiveReward(run.state);
-  const nextPhase: 'map' | 'summary' = reward?.isBossVictory ? 'summary' : 'map';
+  const advanceNextAct = Boolean(reward?.isBossVictory && run.state.act < 3);
+  const nextPhase: 'map' | 'summary' = reward?.isBossVictory && !advanceNextAct ? 'summary' : 'map';
   run.transitionTo(nextPhase, {
     room: nextPhase === 'summary' ? { outcome: 'victory' } : null,
     mutate: (state) => {
-      if (!reward) return;
-      if (!reward.goldClaimed) { reward.goldClaimed = true; run.addGold(reward.totalGold); }
-      if (reward.relicId && !reward.relicClaimed) { reward.relicClaimed = true; run.addRelic(reward.relicId); }
-      if (reward.bonusCraftedCard && !reward.bonusCraftedCard.claimed) {
-        reward.bonusCraftedCard.claimed = true;
-        run.addCardToDeck(reward.bonusCraftedCard.cardId, { origin: 'reward', acquiredFloor: state.floor, craft: reward.bonusCraftedCard.craft });
+      if (reward) {
+        if (!reward.goldClaimed) { reward.goldClaimed = true; run.addGold(reward.totalGold); }
+        if (reward.relicId && !reward.relicClaimed) { reward.relicClaimed = true; run.addRelic(reward.relicId); }
+        if (reward.bonusCraftedCard && !reward.bonusCraftedCard.claimed) {
+          reward.bonusCraftedCard.claimed = true;
+          run.addCardToDeck(reward.bonusCraftedCard.cardId, { origin: 'reward', acquiredFloor: state.floor, craft: reward.bonusCraftedCard.craft });
+        }
+      }
+      if (advanceNextAct) {
+        state.act = (state.act + 1) as 2 | 3;
+        state.floor = 0;
+        state.map = null;
+        state.seenEnemyIds = [];
       }
       syncHistorySnapshot(state);
     },

@@ -3,6 +3,7 @@
  * 严格使用与 SVG 相同的百分比坐标系，确保任意桌面分辨率下连线精准穿过节点中心。
  */
 import { ENEMY_BY_ID } from '../content/catalog';
+import { ACT_STAGE_THEMES } from '../game/battle-scaling';
 import { getSelectableNodeIds, MAP_FLOORS } from '../game/map-gen';
 import type { RunMapNode, RunMapState, RunNodeKind } from '../game/run-types';
 import { escapeHtml } from './tooltip';
@@ -57,7 +58,7 @@ function renderBossBanner(map: RunMapState): string {
   return `
     <section class="map-boss-banner" data-testid="boss-banner">
       <div class="map-boss-main">
-        <span class="map-boss-tag">第 ${map.act} 幕 · 第 10 层 BOSS 公示</span>
+        <span class="map-boss-tag">第 ${map.act} 幕 · ${ACT_STAGE_THEMES[map.act]} · 第 10 层 BOSS 公示</span>
         <div class="map-boss-title-row">
           <span class="map-boss-icon">💀</span>
           <strong class="map-boss-name">${escapeHtml(bossName)}</strong>

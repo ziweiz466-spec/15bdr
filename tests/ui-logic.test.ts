@@ -35,7 +35,7 @@ import {
 
 describe('Interactive Choices & Dynamic Card Preview (V4.5)', () => {
   it('supports interactive pendingChoice flow for 创可贴 and 走后门', () => {
-    const enemy = ENEMY_BY_ID.get('enemy_cold_crowd')!;
+    const enemy = ENEMY_BY_ID.get('enemy_act1_nyanpasu')!;
     const replay = new ReplayRecorder('INTERACTIVE-V45');
     const session = new BattleSession({
       enemy,
@@ -68,17 +68,18 @@ describe('Interactive Choices & Dynamic Card Preview (V4.5)', () => {
     expect(session.state.backstage[0]?.uid).toBe(targetCard.uid);
   });
 
-  it('computes dynamic momentum text, boss cost penalty, hard-cap block, overflow preview, and flat score projection', () => {
-    const boss = ENEMY_BY_ID.get('enemy_rigged_jury')!;
+  it('computes dynamic momentum text, 4-slot hard-cap block, overflow preview, and flat score projection', () => {
+    const boss = ENEMY_BY_ID.get('enemy_act1_sadaharu')!;
     const session = new BattleSession({
       enemy: boss,
       members: PHASE1_MEMBERS,
       memberLevels: [0, 0, 0, 0, 0],
+      initialGold: 20,
       deck: buildStarterDeck(),
       rng: new MultiStreamRng('PREVIEW-V45'),
     });
 
-    // Fill 4-slot boss backstage with 1 momentum + 2 大功率音响 (+0.5 each) + 1 全场打Call (+35 flat)
+    // Fill 4-slot backstage with 1 momentum + 2 大功率音响 (+0.6 each) + 1 全场打Call (+38 flat)
     const status = createCardInstance(CARD_BY_ID.get(MOMENTUM_STATUS_ID)!, 2);
     pushToBackstage(session.state.backstage, status, 'bottom', session.state.discardPile, 4);
     pushToBackstage(session.state.backstage, createCardInstance(CARD_BY_ID.get('yellow_big_amp')!), 'top', session.state.discardPile, 4);
@@ -97,11 +98,9 @@ describe('Interactive Choices & Dynamic Card Preview (V4.5)', () => {
     expect(playInfo.dynamicTokens.some((t) => t.text === '+9' && t.tone === 'buff')).toBe(true);
     expect(playInfo.modifierNotes.some((n) => n.label === '气势加成' && n.detail.includes('+4'))).toBe(true);
 
-    // 暗箱评审团 -> 后台打光 解放 1 -> 解放 2 (nerf)
+    // 后台打光 解放 1
     const lightInfo = getCardDisplayInfo(session.state, light);
-    expect(lightInfo.costBadge).toBe('解放2');
-    expect(lightInfo.costBadgeTone).toBe('nerf');
-    expect(lightInfo.dynamicText).toContain('解放后台 2 张牌');
+    expect(lightInfo.costBadge).toBe('解放1');
     expect(lightInfo.playable).toBe(true);
 
     // 王炸破音需弃置 2 张手牌
@@ -144,7 +143,7 @@ describe('Interactive Choices & Dynamic Card Preview (V4.5)', () => {
   });
 
   it('builds in-place choice states for pre-cost discard (single/multi) and pendingChoice', () => {
-    const enemy = ENEMY_BY_ID.get('enemy_cold_crowd')!;
+    const enemy = ENEMY_BY_ID.get('enemy_act1_nyanpasu')!;
     const session = new BattleSession({
       enemy,
       members: PHASE1_MEMBERS,
@@ -205,7 +204,7 @@ describe('Interactive Choices & Dynamic Card Preview (V4.5)', () => {
   });
 
   it('evaluates four-dimensional ready states and detects triggered activation events', () => {
-    const crowd = ENEMY_BY_ID.get('enemy_cold_crowd')!;
+    const crowd = ENEMY_BY_ID.get('enemy_act1_nyanpasu')!;
     const session = new BattleSession({
       enemy: crowd,
       members: PHASE1_MEMBERS,
@@ -289,7 +288,7 @@ describe('Interactive Choices & Dynamic Card Preview (V4.5)', () => {
 
     // 3. 6-track mix progression across 1->5 members + backstage synth
     const session = new BattleSession({
-      enemy: ENEMY_BY_ID.get('enemy_cold_crowd')!,
+      enemy: ENEMY_BY_ID.get('enemy_act1_nyanpasu')!,
       members: PHASE1_MEMBERS,
       deck: buildStarterDeck(),
       rng: new MultiStreamRng('LIVE-MIX-P23C'),
@@ -354,7 +353,7 @@ describe('Interactive Choices & Dynamic Card Preview (V4.5)', () => {
   });
 
   it('renders unified 5-element card HTML for battle instances, run instances, and deck summaries', () => {
-    const enemy = ENEMY_BY_ID.get('enemy_cold_crowd')!;
+    const enemy = ENEMY_BY_ID.get('enemy_act1_nyanpasu')!;
     const session = new BattleSession({
       enemy,
       members: PHASE1_MEMBERS,

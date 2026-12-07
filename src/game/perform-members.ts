@@ -8,7 +8,7 @@
  * 5. 长崎素世 LV1/LV3（本回合后台每离场 1 牌，基础倍率 +0.3 / 独立倍率 ×1.3）
  */
 import type { BattleState, MemberSlot } from './battle-types';
-import { CENTER_SLOT_INDEX, getEnemyPerformMemberFactor } from './enemy-traits';
+import { adjustMemberPerformScoresByEnemy, CENTER_SLOT_INDEX } from './enemy-traits';
 import type { BattleMvpSummary } from './run-room-types';
 
 export const DUAL_CENTER_SLOT_INDEX = 1; // 2 号位（0-based index 1）
@@ -131,10 +131,11 @@ export function computeMemberPerformSnapshot(state: BattleState): MemberPerformS
     }
   }
 
+  const enemyAdj = adjustMemberPerformScoresByEnemy(state, ordered, scores);
   const entries: MemberPerformEntry[] = ordered.map((member, idx) => {
-    const factor = getEnemyPerformMemberFactor(state.enemy, state.turn, member.slotIndex);
-    const finalScore = factor < 1 ? Math.floor(scores[idx]! * factor) : scores[idx]!;
-    const finalNote = factor < 1 ? `${notes[idx]} (KPI减半→${finalScore})` : notes[idx]!;
+    const finalScore = enemyAdj.scores[idx]!;
+    const suffix = enemyAdj.notes[idx];
+    const finalNote = suffix ? `${notes[idx]} (${suffix})` : notes[idx]!;
     return { member, score: finalScore, note: finalNote };
   });
 

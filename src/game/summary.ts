@@ -251,7 +251,7 @@ export function buildRunSummaryReport(state: RunState): RunSummaryReport {
   const ratingBadge = isVictory
     ? state.stats.elitesWon >= 2
       ? 'ALL PERFECT!! · 传奇巡演'
-      : 'LIVE CLEAR · 第一幕通关'
+      : `LIVE CLEAR · 第 ${state.act} 幕通关`
     : 'ENCORE FAILED · 遗憾退场';
 
   const headline = isVictory

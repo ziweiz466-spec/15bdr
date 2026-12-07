@@ -6,13 +6,9 @@ import { cardMatchesColor, getStatusStacks, popBackstageTop, pushToBackstage } f
 import { getAffixFirstRedBonus } from './battle-affixes';
 import type { BattleState, CardInstance, CardPlayTarget, MemberSlot } from './battle-types';
 import { applyExtraCardPlayEffect } from './card-effects-extra';
-import { CENTER_SLOT_INDEX } from './enemy-traits';
+import { applyEnemyGoldDelta, CENTER_SLOT_INDEX, getCardRedScoreModifier, isBackstageTimeStopped } from './enemy-traits';
 import { DUAL_CENTER_SLOT_INDEX, isDualCenterActive } from './perform-members';
-import {
-  hasBackstageOverflowRelic,
-  notifyBackstageLeave,
-  resolveRelicMemberMultiplyFactor,
-} from './relics';
+import { hasBackstageOverflowRelic, notifyBackstageLeave, resolveRelicMemberMultiplyFactor } from './relics';
 import { getMemberCurrentScore, multiplyMemberScore } from './scoring';
 
 export const MOMENTUM_STATUS_ID = 'status_momentum';
@@ -28,6 +24,7 @@ export interface EffectContext {
   playTopDeckFree: () => void;
   currentPlayWeight: number;
   consumedCards: CardInstance[];
+  onGoldDelta?: (delta: number) => void;
 }
 
 export function resolveMemberTargets(
@@ -85,21 +82,27 @@ export function addMemberScore(
   cardColor: CardColor,
   perm: boolean,
   fromDiscard = false,
+  zeroedByEnemy = false,
 ): void {
+  const mod = getCardRedScoreModifier(state, { color: cardColor, zeroedByEnemy });
+  if (mod.mult === 0) return;
   const isRed = cardMatchesColor(cardColor, 'red');
-  const momentumStacks = getStatusStacks(state.backstage, MOMENTUM_STATUS_ID);
+  const momentumStacks = isBackstageTimeStopped(state) ? 0 : getStatusStacks(state.backstage, MOMENTUM_STATUS_ID);
   const momentumBonus = isRed ? momentumStacks * MOMENTUM_BONUS_PER_STACK : 0;
   const affixBonus =
     isRed && !fromDiscard ? getAffixFirstRedBonus(state.specialAffix, state.turnCounters.redPlayedThisTurn) : 0;
-  const total = baseAmount + momentumBonus + affixBonus;
+  const rawTotal = baseAmount + momentumBonus + affixBonus + (fromDiscard ? 0 : mod.flatAdd);
+  const total = mod.mult === 1 ? rawTotal : Math.floor(rawTotal * mod.mult);
   if (perm) member.permBonus += total;
   else member.tempBonus += total;
 }
 
-/** 带遗物钩子（超频功放）的角色能力值即时乘算 */
-export function applyMemberMultiply(state: BattleState, member: MemberSlot, factor: number): number {
-  const resolved = resolveRelicMemberMultiplyFactor(state, factor);
-  return multiplyMemberScore(member, resolved.factor);
+/** 带遗物钩子（超频功放）与敌方修正的角色能力值即时乘算 */
+export function applyMemberMultiply(state: BattleState, member: MemberSlot, factor: number, card?: Pick<CardInstance, 'color' | 'zeroedByEnemy'>): number {
+  const mod = card ? getCardRedScoreModifier(state, card) : { mult: 1, flatAdd: 0 };
+  if (mod.mult === 0) return getMemberCurrentScore(member);
+  const adjusted = mod.mult === 1 ? factor : Number((1 + (factor - 1) * mod.mult).toFixed(4));
+  return multiplyMemberScore(member, resolveRelicMemberMultiplyFactor(state, adjusted).factor);
 }
 
 /** 当卡牌因其他牌的弃置代价被弃置时，触发其 onDiscarded 效果（如《废话文学》《摸鱼划水》） */
@@ -154,14 +157,14 @@ export function applyCardPlayEffect(
     case 'add_member_temp_score':
     case 'add_member_perm_score': {
       for (const m of resolveMemberTargets(state, eff.target ?? 'selected', target, ctx.pickRandomIndex, eff.memberDefId)) {
-        addMemberScore(state, m, eff.amount, card.color, eff.type === 'add_member_perm_score', fromDiscard);
+        addMemberScore(state, m, eff.amount, card.color, eff.type === 'add_member_perm_score', fromDiscard, card.zeroedByEnemy);
       }
       break;
     }
     case 'multiply_member_score': {
       const targets = resolveMemberTargets(state, eff.target ?? 'selected', target, ctx.pickRandomIndex, eff.memberDefId);
       for (const m of targets) {
-        applyMemberMultiply(state, m, eff.factor);
+        applyMemberMultiply(state, m, eff.factor, card);
       }
       break;
     }
@@ -316,6 +319,17 @@ export function applyCardPlayEffect(
         }
       }
       state.turnCounters.nextYellowSkipBackstageCost = true;
+      break;
+    }
+    case 'mimic_chest_gamble': {
+      if (state.enemyState) {
+        state.enemyState.handLimitDelta += eff.handLimitDelta;
+        applyEnemyGoldDelta(state, eff.gold, {
+          createStatusInstance: ctx.createInstance, createCardById: ctx.createCardById,
+          pickRandomIndex: ctx.pickRandomIndex, hasOverflowRelic: () => globalOverflow,
+          onBackstageEvicted: () => {}, recordEnterBackstage: () => {}, onGoldDelta: ctx.onGoldDelta,
+        });
+      }
       break;
     }
     default:

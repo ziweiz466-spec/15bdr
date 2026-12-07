@@ -124,7 +124,7 @@ export function tryResolveSpecialBattleChoice(
             run.state.seenEnemyIds,
           )
         : undefined) ??
-      (meta.nodeKind === 'elite' ? 'enemy_strict_scout' : 'enemy_front_row_scalper');
+      (meta.nodeKind === 'elite' ? 'enemy_act1_tiancan' : 'enemy_act1_maodie');
 
     recordHistoryEventChoice(run.state, {
       eventId: def.id,

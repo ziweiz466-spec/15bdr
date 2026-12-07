@@ -1,6 +1,7 @@
 /**
  * 三幕通用地图配置（ActMapConfig）与地图节点导航辅助函数（纯逻辑层）
  */
+import { getEnemiesByAct } from '../content/catalog';
 import type { SeededRngStream } from '../core/rng';
 import type { RunMapState, RunNodeKind, RunPhase } from './run-types';
 
@@ -39,7 +40,7 @@ export const ACT_MAP_CONFIGS: Readonly<Record<1 | 2 | 3, ActMapConfig>> = {
     minPaths: 4,
     maxPaths: 5,
     headlinerCount: 1,
-    bossPool: ['enemy_rigged_jury', 'enemy_capital_producer'],
+    bossPool: ['enemy_act1_phrolova', 'enemy_act1_venti', 'enemy_act1_mambo'],
     earlyWeights: { battle_easy: 42, event: 40, shop: 18 },
     midWeights: { battle_easy: 20, battle_hard: 18, elite: 20, rehearsal: 16, event: 18, shop: 8 },
     lateWeights: { battle_hard: 28, elite: 24, shop: 16, event: 20, rehearsal: 12 },
@@ -50,7 +51,7 @@ export const ACT_MAP_CONFIGS: Readonly<Record<1 | 2 | 3, ActMapConfig>> = {
     minPaths: 4,
     maxPaths: 5,
     headlinerCount: 1,
-    bossPool: ['enemy_rigged_jury'],
+    bossPool: ['enemy_act2_furina', 'enemy_act2_aventurine', 'enemy_act2_robin'],
     earlyWeights: { battle_easy: 38, event: 40, shop: 22 },
     midWeights: { battle_hard: 34, elite: 24, rehearsal: 14, event: 18, shop: 10 },
     lateWeights: { battle_hard: 30, elite: 28, shop: 16, event: 16, rehearsal: 10 },
@@ -61,7 +62,7 @@ export const ACT_MAP_CONFIGS: Readonly<Record<1 | 2 | 3, ActMapConfig>> = {
     minPaths: 4,
     maxPaths: 5,
     headlinerCount: 1,
-    bossPool: ['enemy_rigged_jury'],
+    bossPool: ['enemy_act3_miku', 'enemy_act3_aha', 'enemy_act3_flandre'],
     earlyWeights: { battle_easy: 34, event: 42, shop: 24 },
     midWeights: { battle_hard: 32, elite: 26, rehearsal: 14, event: 18, shop: 10 },
     lateWeights: { battle_hard: 28, elite: 30, shop: 16, event: 16, rehearsal: 10 },
@@ -105,19 +106,18 @@ export function nodeKindToRunPhase(kind: RunNodeKind): RunPhase {
   }
 }
 
-const ACT1_EASY_F1_POOL = ['enemy_cold_crowd', 'enemy_feedback_tester'] as const;
-const ACT1_EASY_LATE_POOL = ['enemy_cold_crowd', 'enemy_feedback_tester', 'enemy_front_row_scalper'] as const;
-const ACT1_HARD_POOL = ['enemy_feedback_tester', 'enemy_front_row_scalper', 'enemy_picky_blogger'] as const;
-const ACT1_ELITE_POOL = ['enemy_strict_scout', 'enemy_encore_hecklers'] as const;
-
-/** 根据地图节点与层级解析第一幕 8 敌分层出怪池（优先避开本幕已遇敌人，池耗尽时至少避开最近 1 场敌人） */
+/** 根据地图所属幕数、节点与层级解析三幕 45 敌分层出怪池（优先避开本幕已遇敌人，池耗尽时避开最近 1 场） */
 export function resolveNodeEnemyId(
   kind: RunNodeKind,
   map: RunMapState,
-  floor = 1,
+  _floor = 1,
   rng?: SeededRngStream,
   seenEnemyIds?: readonly string[],
 ): string | undefined {
+  const actEnemies = getEnemiesByAct(map.act);
+  const easyPool = actEnemies.filter((e) => e.pool === 'easy').map((e) => e.id);
+  const hardPool = actEnemies.filter((e) => e.pool === 'hard').map((e) => e.id);
+  const elitePool = actEnemies.filter((e) => e.tier === 'elite').map((e) => e.id);
   const seenSet = new Set(seenEnemyIds ?? []);
   const lastSeen = seenEnemyIds && seenEnemyIds.length > 0 ? seenEnemyIds[seenEnemyIds.length - 1] : undefined;
   const pick = (pool: readonly string[]): string => {
@@ -131,12 +131,12 @@ export function resolveNodeEnemyId(
   };
   switch (kind) {
     case 'battle_easy':
-      return floor <= 1 ? pick(ACT1_EASY_F1_POOL) : pick(ACT1_EASY_LATE_POOL);
+      return pick(easyPool.length > 0 ? easyPool : actEnemies.filter((e) => e.tier === 'normal').map((e) => e.id));
     case 'battle_hard':
-      return pick(ACT1_HARD_POOL);
+      return pick(hardPool.length > 0 ? hardPool : actEnemies.filter((e) => e.tier === 'normal').map((e) => e.id));
     case 'elite':
     case 'elite_headliner':
-      return pick(ACT1_ELITE_POOL);
+      return pick(elitePool);
     case 'boss':
       return map.bossEnemyId;
     default:

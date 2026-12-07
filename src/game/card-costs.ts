@@ -11,7 +11,13 @@ import {
 } from './backstage';
 import type { BattleState, CardInstance, CardPlayTarget } from './battle-types';
 import { applyOnDiscardedEffects, type EffectContext } from './card-effects';
-import { canTargetMemberSlot, getBackstageCostDelta, getEnemyMaxPlaysPerTurn } from './enemy-traits';
+import {
+  applyEnemyDiscardOrExhaustTrait,
+  canPlayCardByEnemyTrait,
+  canTargetMemberSlot,
+  getBackstageCostDelta,
+  getEnemyMaxPlaysPerTurn,
+} from './enemy-traits';
 import { onMemberPassivesBackstagePaid } from './member-passives';
 import {
   hasBackstageOverflowRelic,
@@ -40,6 +46,8 @@ export function validateCardPlayable(
   if (card.unplayable || card.color === 'black') {
     return { ok: false, reason: '诅咒牌无法打出' };
   }
+  const enemyCheck = canPlayCardByEnemyTrait(state, card);
+  if (!enemyCheck.ok) return enemyCheck;
   const maxPlays = getEnemyMaxPlaysPerTurn(state.enemy);
   if (state.turnCounters.actualCardsPlayed >= maxPlays) {
     return { ok: false, reason: `${state.enemy.name}：本回合已达出牌上限（${maxPlays} 张）` };
@@ -165,6 +173,11 @@ export function payCardCosts(
       }
       if (discardedList.length > 0) {
         onRelicsDiscardCostPaid(state, ctx.drawCards);
+        applyEnemyDiscardOrExhaustTrait(state, {
+          createStatusInstance: ctx.createInstance, createCardById: ctx.createCardById,
+          pickRandomIndex: ctx.pickRandomIndex, hasOverflowRelic: () => hasBackstageOverflowRelic(state.relicIds),
+          onBackstageEvicted: () => {}, recordEnterBackstage: () => {},
+        });
       }
     } else if (cost.type === 'discard_random_other_hand') {
       const discardedList: CardInstance[] = [];
@@ -181,6 +194,11 @@ export function payCardCosts(
       }
       if (discardedList.length > 0) {
         onRelicsDiscardCostPaid(state, ctx.drawCards);
+        applyEnemyDiscardOrExhaustTrait(state, {
+          createStatusInstance: ctx.createInstance, createCardById: ctx.createCardById,
+          pickRandomIndex: ctx.pickRandomIndex, hasOverflowRelic: () => hasBackstageOverflowRelic(state.relicIds),
+          onBackstageEvicted: () => {}, recordEnterBackstage: () => {},
+        });
       }
     } else if (cost.type === 'liberate_backstage') {
       if (skipBackstageCost) {
@@ -223,6 +241,11 @@ export function payCardCosts(
           paidBackstageCount += 1;
           consumedCards.push(popped);
           notifyBackstageLeave(state, popped, 'consume', leaveHooks);
+          applyEnemyDiscardOrExhaustTrait(state, {
+            createStatusInstance: ctx.createInstance, createCardById: ctx.createCardById,
+            pickRandomIndex: ctx.pickRandomIndex, hasOverflowRelic: () => hasBackstageOverflowRelic(state.relicIds),
+            onBackstageEvicted: () => {}, recordEnterBackstage: () => {},
+          });
         }
       }
     } else if (cost.type === 'retrieve_backstage_top') {

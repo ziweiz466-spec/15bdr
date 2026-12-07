@@ -151,7 +151,8 @@ export type CardEffectSpec =
   | { type: 'runaway_solo'; otherPenalty: number }
   | { type: 'bury_hand_card'; drawCount: number; allowOverflow?: boolean }
   | { type: 'improv_arrange'; drawCount: number; discardCount: number }
-  | { type: 'full_flood' };
+  | { type: 'full_flood' }
+  | { type: 'mimic_chest_gamble'; gold: number; handLimitDelta: number };
 
 /** 数据驱动的遗物钩子效果（严禁函数或 eval） */
 export type RelicEffectSpec =
