@@ -75,6 +75,11 @@
   position: relative;
   overflow: hidden;
   transition: transform 0.22s cubic-bezier(0.22, 1.3, 0.36, 1), box-shadow 0.22s ease;
+}
+
+.pack-stage-sealed-wrap .tcg-pack-emblem,
+.pack-stage-sealed-wrap .cp-sealed-icon {
+  display: inline-block;
   animation: pack-float 2.8s ease-in-out infinite;
 }
 

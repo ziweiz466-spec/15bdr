@@ -238,7 +238,7 @@ export class AppShell {
     };
 
     const onRoomChange = (msg: string, clearRecovered?: boolean) => {
-      if (s.phase === 'battle' && run.state.phase === 'reward') captureBattleStageBackdrop(this.root);
+      if (isBattle && run.state.phase === 'reward') captureBattleStageBackdrop(this.root);
       if (clearRecovered) this.recoveredNotice = false;
       this.toastMsg = msg || null;
       this.render();

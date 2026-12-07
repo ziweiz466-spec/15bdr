@@ -10,11 +10,11 @@
   color: var(--u0-ink);
   border: 3px solid var(--u0-ink);
   border-radius: 18px;
-  padding: 16px 20px 18px;
+  padding: 12px 18px 14px;
   box-shadow: 8px 8px 0 var(--u0-ink);
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
 }
 
 .shop-topbar {
@@ -78,7 +78,7 @@
 .shop-card-face {
   width: 100%;
   min-width: 0 !important;
-  min-height: 196px !important;
+  min-height: 184px !important;
 }
 
 .shop-card-sold-overlay {
