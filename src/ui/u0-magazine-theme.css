@@ -248,6 +248,21 @@ body {
   color: #1d4ed8 !important;
   font-weight: 800;
 }
+.tcg-pack-sealed.tier-master .tcg-pack-name,
+.tcg-pack-sealed.tier-master .tcg-pack-desc,
+.tcg-pack-sealed.tier-master .tcg-pack-meta,
+.tcg-pack-mini.tier-master strong,
+.tcg-pack-mini.tier-master p {
+  color: #f8fafc !important;
+}
+.char-pack-sealed.tier-high {
+  background: linear-gradient(145deg, #14161e, #24283b) !important;
+  color: #f8fafc !important;
+}
+.char-pack-sealed.tier-high .cp-name,
+.char-pack-sealed.tier-high .cp-desc {
+  color: #f8fafc !important;
+}
 .map-boss-score, .map-boss-trait-pill {
   background: #fee2e2 !important;
   color: #b91c1c !important;

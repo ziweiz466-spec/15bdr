@@ -1,4 +1,4 @@
-/* 排练室房间与删牌弹窗样式 */
+/* 排练室房间样式（亮底潮酷高对比版） */
 
 .run-rehearsal-container {
   width: min(1120px, 100%);
@@ -9,14 +9,15 @@
 }
 
 .rehearsal-view {
-  background: linear-gradient(160deg, rgba(22, 30, 50, 0.96), rgba(13, 18, 30, 0.98));
-  border: 1px solid rgba(94, 234, 212, 0.32);
-  border-radius: 16px;
-  padding: 24px 26px;
+  background: var(--u0-surface);
+  color: var(--u0-ink);
+  border: 3px solid var(--u0-ink);
+  border-radius: 18px;
+  padding: 22px 24px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
+  gap: 18px;
+  box-shadow: 8px 8px 0 var(--u0-ink);
 }
 
 .rehearsal-header {
@@ -28,43 +29,51 @@
 }
 
 .rehearsal-eyebrow {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--u0-ink);
+  color: var(--u0-acid);
   font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  color: #5eead4;
+  font-weight: 900;
+  letter-spacing: 0.1em;
   margin-bottom: 4px;
 }
 
 .rehearsal-title {
   margin: 0;
   font-size: 24px;
-  color: #f0fdfa;
+  font-weight: 900;
+  color: var(--u0-ink);
 }
 
 .rehearsal-subtitle {
-  margin: 6px 0 0;
+  margin: 5px 0 0;
   font-size: 13.5px;
-  color: #9cb0d1;
+  color: var(--u0-muted);
 }
 
 .rehearsal-points-pill {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  padding: 10px 16px;
+  padding: 8px 14px;
   border-radius: 12px;
-  background: rgba(20, 184, 166, 0.16);
-  border: 1px solid rgba(94, 234, 212, 0.45);
+  background: var(--u0-gold-bg);
+  border: 2.5px solid var(--u0-ink);
+  box-shadow: 3px 3px 0 var(--u0-ink);
 }
 
 .rehearsal-points-pill span {
   font-size: 11.5px;
-  color: #99f6e4;
+  font-weight: 800;
+  color: var(--u0-muted);
 }
 
 .rehearsal-points-pill strong {
-  font-size: 24px;
-  color: #f0fdfa;
+  font-size: 22px;
+  font-weight: 900;
+  color: var(--u0-gold-deep);
   line-height: 1.2;
 }
 
@@ -80,17 +89,19 @@
   gap: 12px;
   padding: 16px 18px;
   border-radius: 12px;
-  background: rgba(16, 22, 38, 0.85);
-  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: var(--u0-surface-soft);
+  border: 2.5px solid var(--u0-ink);
+  box-shadow: 4px 4px 0 var(--u0-ink);
+  color: var(--u0-ink);
 }
 
 .rehearsal-action-card.is-chosen {
-  border-color: rgba(52, 211, 153, 0.65);
-  background: rgba(16, 42, 40, 0.72);
+  border-color: var(--u0-green-deep);
+  background: #ecfdf5;
 }
 
 .rehearsal-action-card.is-dimmed {
-  opacity: 0.6;
+  opacity: 0.56;
 }
 
 .rehearsal-action-icon {
@@ -101,14 +112,15 @@
 .rehearsal-action-body h3 {
   margin: 0 0 6px;
   font-size: 16px;
-  color: #f8fafc;
+  font-weight: 900;
+  color: var(--u0-ink);
 }
 
 .rehearsal-action-body p {
   margin: 0;
   font-size: 13px;
   line-height: 1.5;
-  color: #a8b7d4;
+  color: var(--u0-muted);
 }
 
 .rehearsal-section-head {
@@ -117,23 +129,25 @@
   align-items: baseline;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 
 .rehearsal-section-head h3 {
   margin: 0;
   font-size: 16px;
-  color: #e2e8f0;
+  font-weight: 900;
+  color: var(--u0-ink);
 }
 
 .rehearsal-section-head span {
   font-size: 12px;
-  color: #94a3b8;
+  font-weight: 700;
+  color: var(--u0-muted);
 }
 
 .rehearsal-members-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 12px;
 }
 
@@ -141,22 +155,12 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 14px;
+  padding: 12px;
   border-radius: 12px;
-  background: rgba(18, 25, 42, 0.9);
-  border: 1px solid rgba(135, 160, 240, 0.25);
-}
-
-.rehearsal-member-card.lv-1 {
-  border-color: rgba(96, 165, 250, 0.45);
-}
-
-.rehearsal-member-card.lv-2 {
-  border-color: rgba(192, 132, 252, 0.55);
-}
-
-.rehearsal-member-card.lv-3 {
-  border-color: rgba(251, 191, 36, 0.65);
+  background: #ffffff;
+  border: 2.5px solid var(--u0-ink);
+  box-shadow: 4px 4px 0 var(--u0-ink);
+  color: var(--u0-ink);
 }
 
 .rehearsal-member-head {
@@ -168,27 +172,34 @@
 
 .rehearsal-member-head strong {
   font-size: 15px;
-  color: #f8fafc;
+  font-weight: 900;
+  color: var(--u0-ink);
 }
 
 .rehearsal-slot-tag {
   font-size: 11px;
-  color: #93c5fd;
-  margin-right: 6px;
+  font-weight: 900;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: #e2e8f0;
+  color: var(--u0-ink);
+  border: 1.5px solid var(--u0-ink);
+  margin-right: 4px;
 }
 
 .rehearsal-lv-badge {
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 900;
   padding: 2px 8px;
   border-radius: 999px;
-  background: rgba(59, 130, 246, 0.22);
-  color: #bfdbfe;
+  background: var(--u0-ink);
+  color: var(--u0-acid);
 }
 
 .rehearsal-member-stats {
   font-size: 12px;
-  color: #94a3b8;
+  font-weight: 700;
+  color: var(--u0-muted);
 }
 
 .rehearsal-tier-list {
@@ -204,49 +215,52 @@
 .rehearsal-tier-item {
   padding: 8px;
   border-radius: 8px;
-  background: rgba(12, 17, 30, 0.72);
-  border: 1px solid rgba(148, 163, 184, 0.16);
+  background: var(--u0-surface-soft);
+  border: 1.5px solid rgba(20, 22, 30, 0.25);
   font-size: 11.5px;
+  color: var(--u0-ink);
 }
 
 .rehearsal-tier-item.is-unlocked {
-  border-color: rgba(52, 211, 153, 0.42);
-  background: rgba(16, 44, 38, 0.45);
+  border-color: var(--u0-green-deep);
+  background: #ecfdf5;
+  color: #065f46;
 }
 
 .rehearsal-tier-item.is-next {
-  border-color: rgba(96, 165, 250, 0.48);
+  border-color: var(--u0-ink);
+  background: #fef9c3;
 }
 
 .rehearsal-tier-item.is-locked {
-  opacity: 0.68;
+  opacity: 0.7;
 }
 
 .rehearsal-tier-title {
   display: flex;
   justify-content: space-between;
   gap: 6px;
-  font-weight: 700;
-  color: #e2e8f0;
+  font-weight: 900;
+  color: var(--u0-ink);
   margin-bottom: 4px;
 }
 
 .rehearsal-tier-title em {
   font-style: normal;
-  color: #5eead4;
+  color: var(--u0-blue-deep);
   white-space: nowrap;
 }
 
 .rehearsal-tier-item p {
   margin: 0;
-  color: #a8b7d4;
+  color: var(--u0-muted);
   line-height: 1.4;
 }
 
 .rehearsal-upgrade-btn {
   width: 100%;
   font-size: 12.5px;
-  padding: 9px 10px;
+  padding: 8px 10px;
 }
 
 .rehearsal-footer {
@@ -260,24 +274,18 @@
 .remove-modal-sub {
   margin: 4px 0 0;
   font-size: 12.5px;
-  color: #94a3b8;
+  color: var(--u0-muted);
 }
 
 .remove-card-choice {
   text-align: left;
   cursor: pointer;
-  transition: transform 0.12s ease, border-color 0.12s ease;
-}
-
-.remove-card-choice:hover {
-  transform: translateY(-2px);
-  border-color: rgba(248, 113, 113, 0.75);
 }
 
 .remove-card-cta {
   margin-top: auto;
   padding-top: 6px;
   font-size: 12px;
-  font-weight: 700;
-  color: #fca5a5;
+  font-weight: 900;
+  color: var(--u0-red-deep);
 }

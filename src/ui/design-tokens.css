@@ -1,0 +1,218 @@
+/* P3-8b 设计令牌：免费潮酷字体体系 + 高对比色彩规范 + D-031 实体贴纸基建 */
+
+:root {
+  color-scheme: light;
+
+  /* 潮酷杂志字体栈（Chakra Petch 机能数字/英文字体 + 思源黑体 / 鸿蒙黑体 / 得意黑回退） */
+  --font-display: 'Chakra Petch', 'Smiley Sans', 'Noto Sans SC', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --font-body: 'Noto Sans SC', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  --num-font: 'Chakra Petch', 'DIN Alternate', 'Arial Narrow', 'Noto Sans SC', sans-serif;
+
+  /* 亮底杂志高对比基底 */
+  --u0-bg: #f3f4ef;
+  --u0-surface: #ffffff;
+  --u0-surface-soft: #f8f9f5;
+  --u0-ink: #14161e;
+  --u0-muted: #475569;
+  --u0-border-soft: rgba(20, 22, 30, 0.22);
+
+  /* D-031 三色语义系统 */
+  --u0-acid: #d9f926;       /* 主推进 / 可购买 / 聚光强调 */
+  --u0-blue: #1890ff;       /* 辅助 / 信息 / 蓝色系 */
+  --u0-blue-deep: #0b63ce;  /* 白底文字用深电光蓝（WCAG AA+） */
+  --u0-red: #ff335c;        /* 风险 / 代价 / 危险 */
+  --u0-red-deep: #be123c;   /* 白底文字用深朱红（WCAG AA+） */
+  --u0-green: #12c978;      /* 正向确认 / 收入 */
+  --u0-green-deep: #047857; /* 白底文字用深翡翠绿 */
+  --u0-gold-deep: #92400e;  /* 白底金币数字用深琥珀金 */
+  --u0-gold-bg: #fef3c7;    /* 金币徽章底色 */
+  --u0-shadow: 5px 5px 0 #14161e;
+
+  /* 兼容旧变量名：统一映射到亮底高对比色，杜绝旧样式继承浅灰字 */
+  --bg: var(--u0-bg);
+  --panel: var(--u0-surface);
+  --panel-alt: var(--u0-surface-soft);
+  --border: rgba(20, 22, 30, 0.26);
+  --text: var(--u0-ink);
+  --muted: var(--u0-muted);
+  --accent: var(--u0-gold-deep);
+  --red: var(--u0-red);
+  --blue: var(--u0-blue);
+  --yellow: #eab308;
+  --status: var(--u0-green-deep);
+  --danger: var(--u0-red-deep);
+}
+
+/* 标题与大号数字统一启用潮酷展示字体与等宽数字 */
+h1, h2, h3,
+.brand-tag, .title-heading, .ac-poster-name, .ac-score, .fc-val, .fc-total-val,
+.price-sticker, .sold-stamp, .loot-tape-title {
+  font-family: var(--font-display);
+}
+
+.ac-score, .fc-val, .fc-total-val, .price-sticker, .hud-stat-val, .hud-chip {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ===== D-031 实体价格贴纸 / 胶带标签 / SOLD 印章 ===== */
+.price-sticker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 7px;
+  border: 2.5px solid var(--u0-ink);
+  background: var(--u0-acid);
+  color: var(--u0-ink);
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1.1;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 3px 3px 0 var(--u0-ink);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+}
+
+.price-sticker:hover:not(:disabled) {
+  transform: translate(-1px, -2px) rotate(-1.5deg);
+  box-shadow: 4px 5px 0 var(--u0-ink);
+}
+
+.price-sticker.is-blue {
+  background: var(--u0-blue);
+  color: #ffffff;
+}
+
+.price-sticker.is-danger {
+  background: var(--u0-red);
+  color: #ffffff;
+}
+
+.price-sticker.is-cant-afford,
+.price-sticker:disabled {
+  background: #e2e8f0;
+  color: #64748b;
+  border-style: dashed;
+  border-color: #64748b;
+  box-shadow: none;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.sold-stamp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 12px;
+  border-radius: 6px;
+  border: 2.5px solid var(--u0-red-deep);
+  background: rgba(255, 241, 242, 0.96);
+  color: var(--u0-red-deep);
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  transform: rotate(-8deg);
+  box-shadow: 2px 2px 0 rgba(190, 18, 60, 0.25);
+  pointer-events: none;
+}
+
+/* 52px 紧凑战利品胶带条基建（供 P3-8c 战内奖励 & P3-8e 事件共用） */
+.loot-tape {
+  position: relative;
+  min-height: 52px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 2.5px solid var(--u0-ink);
+  background: #ffffff;
+  color: var(--u0-ink);
+  box-shadow: 4px 4px 0 var(--u0-ink);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+}
+
+.loot-tape.is-clickable {
+  cursor: pointer;
+}
+
+.loot-tape.is-clickable:hover:not(:disabled) {
+  transform: translate(-1px, -2px);
+  background: #fefce8;
+  box-shadow: 6px 6px 0 var(--u0-ink);
+}
+
+.loot-tape.is-done {
+  background: #ecfdf5;
+  border-color: var(--u0-green-deep);
+  color: var(--u0-green-deep);
+  box-shadow: 2px 2px 0 var(--u0-green-deep);
+}
+
+.loot-tape-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.loot-tape-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 2px solid var(--u0-ink);
+  background: var(--u0-acid);
+  color: var(--u0-ink);
+  display: grid;
+  place-items: center;
+  font-size: 17px;
+  flex: 0 0 auto;
+}
+
+.loot-tape-icon.is-blue { background: #dbeafe; color: var(--u0-blue-deep); }
+.loot-tape-icon.is-gold { background: var(--u0-gold-bg); color: var(--u0-gold-deep); }
+.loot-tape-icon.is-dark { background: var(--u0-ink); color: var(--u0-acid); }
+
+.loot-tape-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.loot-tape-title {
+  font-size: 14px;
+  font-weight: 900;
+  color: var(--u0-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.loot-tape-sub {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--u0-muted);
+}
+
+/* 三色极简语义胶囊（事件得失标签 / 商店涨价签等） */
+.d031-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1.8px solid var(--u0-ink);
+  font-size: 11.5px;
+  font-weight: 900;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.d031-tag.is-gain { background: #dcfce7; color: #166534; }
+.d031-tag.is-info { background: #dbeafe; color: #1e40af; }
+.d031-tag.is-risk { background: #ffe4e6; color: #9f1239; }
+.d031-tag.is-acid { background: var(--u0-acid); color: var(--u0-ink); }
+.d031-tag.is-ink { background: var(--u0-ink); color: var(--u0-acid); }
