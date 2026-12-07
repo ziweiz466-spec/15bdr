@@ -17,7 +17,7 @@ import {
 } from './relics';
 
 export const NERVOUS_STATUS_ID = 'status_nervous';
-export const NERVOUS_PENALTY_PER_STACK = 6;
+export const NERVOUS_PENALTY_PER_STACK = 15;
 export const DEBT_FLYER_CARD_ID = 'curse_debt_flyer';
 export const DEBT_FLYER_PENALTY = 15;
 
@@ -213,28 +213,31 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
   for (const card of backstageSnapshot) {
     if (card.defId === NERVOUS_STATUS_ID && card.stacks > 0) {
       const penalty = card.stacks * NERVOUS_PENALTY_PER_STACK;
-      const extraClear = getRelicPostPerformStatusClear(state.relicIds, NERVOUS_STATUS_ID);
-      const decay = 1 + extraClear;
+      const relicClear = getRelicPostPerformStatusClear(state.relicIds, NERVOUS_STATUS_ID);
       acc.nervousPenalty += penalty;
       steps.push({
         block: 'backstage',
         sourceId: card.uid,
         sourceName: card.name,
         deltaScore: -penalty,
-        note: `「紧张」×${card.stacks} 层：基础分 -${penalty}（结算后 -${decay} 层）`,
+        note:
+          relicClear > 0
+            ? `「紧张」×${card.stacks} 层：演奏分 -${penalty}（遗物清除 ${relicClear} 层）`
+            : `「紧张」×${card.stacks} 层：演奏分 -${penalty}（常驻占格）`,
       });
-      card.stacks -= decay;
+      card.stacks -= relicClear;
       if (card.stacks > 0) remainingBackstage.push(card);
       continue;
     }
-    if (card.backstageSupport || card.backstagePerform) {
+    const skipPlacedEntry = Boolean(card.placedWithoutEntry && card.backstagePerform);
+    if (!skipPlacedEntry && (card.backstageSupport || card.backstagePerform)) {
       applyPerformEffects(card.performEffects, card.uid, card.name, 'backstage', state, steps, acc);
       if (hasCondenserMic && !condenserMicTriggered && card.backstagePerform && cardMatchesColor(card.color, 'yellow')) {
         condenserMicTriggered = true;
         applyPerformEffects(card.performEffects, card.uid, `${card.name}（电容麦复鸣）`, 'backstage', state, steps, acc);
       }
     }
-    const craftBonus = getCardCraftTriggerBonus(card);
+    const craftBonus = !skipPlacedEntry ? getCardCraftTriggerBonus(card) : null;
     if (craftBonus) {
       if (craftBonus.flatScore > 0) {
         acc.flatBonus += craftBonus.flatScore;
@@ -244,7 +247,7 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
         addBaseMult(state, steps, 'backstage', card.uid, card.name, craftBonus.baseMult, `${craftBonus.label}工艺：全队倍率 +${craftBonus.baseMult}`);
       }
     }
-    if (card.backstagePerform) {
+    if (card.backstagePerform && !skipPlacedEntry) {
       if (card.exhaust) state.exhaustPile.push(card);
       else state.discardPile.push(card);
     } else {

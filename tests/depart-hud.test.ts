@@ -23,7 +23,7 @@ function createMemoryStorage(): StorageAdapter {
 }
 
 describe('P2-1c Depart Roster & Persistent Run HUD', () => {
-  it('summarizes MyGO 5-member roster with 15/15 budget and 46 total base score', () => {
+  it('summarizes MyGO 5-member roster with 15/15 budget and 37 total base score', () => {
     const state = createInitialRunState({
       seed: 'DEPART-CHECK',
       memberIds: MYGO_MEMBERS.map((m) => m.id),
@@ -33,7 +33,7 @@ describe('P2-1c Depart Roster & Persistent Run HUD', () => {
     expect(summary.members).toHaveLength(5);
     expect(summary.budgetLimit).toBe(BAND_BUDGET_LIMIT);
     expect(summary.totalCost).toBe(15);
-    expect(summary.totalBaseScore).toBe(46);
+    expect(summary.totalBaseScore).toBe(37);
     expect(summary.members.every((m) => m.starterCard !== null)).toBe(true);
     expect(summary.members.map((m) => m.state.slotIndex)).toEqual([0, 1, 2, 3, 4]);
   });

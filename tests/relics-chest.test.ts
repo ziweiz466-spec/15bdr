@@ -46,7 +46,7 @@ describe('V4.5 9色枚举、新版10件第一幕遗物钩子与赞助宝箱', ()
     expect(validateCards(mockCards)).toEqual([]);
   });
 
-  it('treats 紧张 as purple backstage status and clears extra stack with 隔音耳塞', () => {
+  it('treats 紧张 as purple backstage status (-15 constant) and clears 1 stack with 隔音耳塞', () => {
     const enemy = ENEMY_BY_ID.get('enemy_cold_crowd')!;
     const session = new BattleSession({
       enemy: { ...enemy, traitId: undefined, targetScore: 9999 },
@@ -59,14 +59,13 @@ describe('V4.5 9色枚举、新版10件第一幕遗物钩子与赞助宝箱', ()
     const nervousDef = CARD_BY_ID.get(NERVOUS_STATUS_ID)!;
     pushToBackstage(session.state.backstage, createCardInstance(nervousDef, 4), 'top', session.state.discardPile);
     const res1 = session.perform();
-    expect(res1.enemyPenalty).toBe(24);
-    // 常规 -1 层 + 隔音耳塞额外 -1 层 = 剩余 2 层
-    expect(session.state.backstage[0]?.stacks).toBe(2);
+    expect(res1.enemyPenalty).toBe(60);
+    // V5.1 常驻占格不自减；隔音耳塞清除 1 层 = 剩余 3 层
+    expect(session.state.backstage[0]?.stacks).toBe(3);
 
     const res2 = session.perform();
-    expect(res2.enemyPenalty).toBe(12);
-    // 2 - 2 = 0 -> 自动销毁
-    expect(session.state.backstage).toHaveLength(0);
+    expect(res2.enemyPenalty).toBe(45);
+    expect(session.state.backstage[0]?.stacks).toBe(2);
   });
 
   it('executes V4.5 utility relics: 备用拨片 / 节能节拍器 / 二手调音器 / 应援荧光棒 / 神秘假面残片', () => {
@@ -168,17 +167,17 @@ describe('V4.5 9色枚举、新版10件第一幕遗物钩子与赞助宝箱', ()
     session.state.hand = [hb1, hb2];
 
     const preview1 = getCardDisplayInfo(session.state, hb1);
-    expect(preview1.dynamicText).toContain('×1.9');
-    expect(preview1.dynamicTokens.some((t) => t.text === '×1.9' && t.tone === 'buff')).toBe(true);
+    expect(preview1.dynamicText).toContain('×1.8');
+    expect(preview1.dynamicTokens.some((t) => t.text === '×1.8' && t.tone === 'buff')).toBe(true);
 
-    // slot 4 要乐奈 base 12 -> 首次乘算 ×1.5 + 0.4 = ×1.9 => floor(12*1.9) = 22；第二次正常 ×1.5 => floor(22*1.5) = 33
+    // slot 4 要乐奈 V5.1 base 9 -> 首次乘算 ×1.4 + 0.4 = ×1.8 => floor(9*1.8) = 16；第二次正常 ×1.4 => floor(16*1.4) = 22
     expect(session.playCard(hb1.uid, { memberSlot: 4 }).ok).toBe(true);
-    expect(getMemberCurrentScore(session.state.members[4]!)).toBe(22);
+    expect(getMemberCurrentScore(session.state.members[4]!)).toBe(16);
     expect(session.state.turnCounters.overclockAmpUsedThisTurn).toBe(true);
     expect(session.state.exhaustPile.some((c) => c.uid === hb1.uid)).toBe(true);
-    expect(getCardDisplayInfo(session.state, hb2).dynamicText).toContain('×1.5');
+    expect(getCardDisplayInfo(session.state, hb2).dynamicText).toContain('×1.4');
     expect(session.playCard(hb2.uid, { memberSlot: 4 }).ok).toBe(true);
-    expect(getMemberCurrentScore(session.state.members[4]!)).toBe(33);
+    expect(getMemberCurrentScore(session.state.members[4]!)).toBe(22);
   });
 
   it('applies 门票存根 (+10 gold/remaining turn) and elite/boss relic drops in battle reward', () => {
@@ -187,14 +186,14 @@ describe('V4.5 9色枚举、新版10件第一幕遗物钩子与赞助宝箱', ()
     run.addRelic('relic_ticket_stub');
     run.transitionTo('map');
 
-    // 精英战 4/6 回合胜利 -> 剩 2 回合，门票存根：战后 +15 且每剩余 1 回合额外 +8 = +31 金币
+    // 精英战 4/6 回合胜利 -> 剩 2 回合，V5.1 门票存根：战后 +10 且剩余 ≥2 额外 +6 = +16 金币
     const rewardPreview = generateBattleReward(
       run.state,
       { nodeKind: 'elite', enemyId: 'enemy_strict_scout', turnsUsed: 4 },
       new MultiStreamRng('ELITE-DROP').stream('reward'),
     );
-    expect(rewardPreview.relicBonusGold).toBe(15 + 2 * 8);
-    expect(rewardPreview.totalGold).toBe(38 + 10 + 15 + 2 * 8);
+    expect(rewardPreview.relicBonusGold).toBe(10 + 6);
+    expect(rewardPreview.totalGold).toBe(38 + 10 + 10 + 6);
     expect(rewardPreview.relicId).toBeTruthy();
     expect(rewardPreview.relicId).not.toBe('relic_ticket_stub');
 

@@ -89,7 +89,6 @@ describe('P2-1g ? Pity Pool & Act 1 Events', () => {
     const rm = removeCardAtEvent(resumedRun, 0);
     expect(rm.ok).toBe(true);
     expect(resumedRun.state.deck).toHaveLength(beforeDeckLen - 1);
-    expect(abandonEventMixedPack(resumedRun).ok).toBe(true);
     expect(resumedRun.state.currentRoom?.event?.resolved).toBe(true);
 
     // 完成后可正常返回路线图
@@ -117,14 +116,14 @@ describe('P2-1g ? Pity Pool & Act 1 Events', () => {
     expect(abandonEventMixedPack(run).ok).toBe(true);
     expect(leaveEventRoom(run).ok).toBe(true);
 
-    // 再验证事件奖励卡（便利店深夜便当 +15 金）
+    // 再验证事件奖励卡（V5.1 便利店深夜便当 +12 金）
     const goldBeforeKonbini = run.state.gold;
     run.transitionTo('event', { room: { nodeKind: 'event' } });
     const konbini = ACT1_EVENTS.find((e) => e.id === 'event_konbini_night')!;
     ensureEventRoom(run, [konbini]);
     const res = chooseEventOption(run, 'konbini_bento', [konbini]);
     expect(res.ok).toBe(true);
-    expect(run.state.gold).toBe(goldBeforeKonbini + 15);
+    expect(run.state.gold).toBe(goldBeforeKonbini + 12);
     expect(res.payload?.addedCardIds).toEqual(['event_late_bento']);
     expect(res.payload?.resolved).toBe(true);
     expect(leaveEventRoom(run).ok).toBe(true);

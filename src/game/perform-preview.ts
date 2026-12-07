@@ -68,17 +68,20 @@ export function getProjectedPerformSummary(state: BattleState): ProjectedPerform
   const hasCondenser = hasDoubleFirstYellowBackstageRelic(state.relicIds);
   let condenserUsed = false;
   for (const c of state.backstage) {
-    if (c.backstageSupport || c.backstagePerform) {
+    const skipPlacedEntry = Boolean(c.placedWithoutEntry && c.backstagePerform);
+    if (!skipPlacedEntry && (c.backstageSupport || c.backstagePerform)) {
       scanPerform(c.performEffects);
       if (hasCondenser && !condenserUsed && c.backstagePerform && cardMatchesColor(c.color, 'yellow')) {
         condenserUsed = true;
         scanPerform(c.performEffects);
       }
     }
-    const craftBonus = getCardCraftTriggerBonus(c);
-    if (craftBonus) {
-      performFlatBonus += craftBonus.flatScore;
-      baseMult += craftBonus.baseMult;
+    if (!skipPlacedEntry) {
+      const craftBonus = getCardCraftTriggerBonus(c);
+      if (craftBonus) {
+        performFlatBonus += craftBonus.flatScore;
+        baseMult += craftBonus.baseMult;
+      }
     }
   }
 

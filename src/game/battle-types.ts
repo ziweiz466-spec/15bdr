@@ -75,6 +75,8 @@ export interface CardInstance {
   /** 可选计数器/倒计时角标 */
   counter?: number;
   countdown?: number;
+  /** 是否是通过「置入」不经正常打出塞入后台（V5.1 防逃课铁律①：不触发【入场】） */
+  placedWithoutEntry?: boolean;
   /** 局内持久实例标识与跨战改造字段（来自 RunCardInstance） */
   runCardUid?: string;
   permBonusScore?: number;
@@ -283,6 +285,7 @@ export type PendingBattleChoice =
       target?: CardPlayTarget;
       position: 'top' | 'bottom';
       allowOverflow?: boolean;
+      allowSupport?: boolean;
       drawAfterCount?: number;
     }
   | {
@@ -296,5 +299,5 @@ export type PendingBattleChoice =
       card: CardInstance;
       target?: CardPlayTarget;
       maxCount: number;
-      thenPutHandBackstage?: { position: 'top' | 'bottom'; allowOverflow?: boolean };
+      thenPutHandBackstage?: { position: 'top' | 'bottom'; allowOverflow?: boolean; allowSupport?: boolean };
     };

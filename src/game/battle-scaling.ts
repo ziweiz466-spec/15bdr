@@ -7,19 +7,20 @@ import { ENEMY_BY_ID, PHASE1_ENEMIES } from '../content/catalog';
 import type { EnemyDef } from '../content/types';
 import type { RunNodeKind, RunState } from './run-types';
 
-/** 第一幕分节点目标分基线（V5.0 P3-7 千局模拟校准定稿） */
+/** 第一幕分节点目标分基线（V5.1 GAME_SPEC §7.3 阶梯上调定稿） */
 export const ACT1_TARGET_SCORE_BASELINE = {
   easyF1: 280,
   easyF2: 350,
   easyF3Plus: 400,
-  hardEarly: 540,
-  hardMid: 640,
-  hardLate: 720,
-  eliteEarly: 540,
-  eliteLate: 650,
-  eliteHeadlinerEarly: 600,
-  eliteHeadlinerLate: 720,
-  boss: 1120,
+  hardF4: 540,
+  hardEarly: 600,
+  hardMid: 680,
+  hardLate: 780,
+  eliteEarly: 600,
+  eliteLate: 680,
+  eliteHeadlinerEarly: 640,
+  eliteHeadlinerLate: 780,
+  boss: 1250,
 } as const;
 
 export function getAct1TargetScore(kind: RunNodeKind, floor: number): number | null {
@@ -29,6 +30,7 @@ export function getAct1TargetScore(kind: RunNodeKind, floor: number): number | n
     return ACT1_TARGET_SCORE_BASELINE.easyF3Plus;
   }
   if (kind === 'battle_hard') {
+    if (floor <= 4) return ACT1_TARGET_SCORE_BASELINE.hardF4;
     if (floor <= 5) return ACT1_TARGET_SCORE_BASELINE.hardEarly;
     if (floor <= 7) return ACT1_TARGET_SCORE_BASELINE.hardMid;
     return ACT1_TARGET_SCORE_BASELINE.hardLate;

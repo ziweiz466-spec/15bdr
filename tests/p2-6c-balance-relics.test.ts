@@ -74,10 +74,10 @@ describe('P2-6c 遗物 4 池分流、新遗物钩子与乘算收敛验证', () =
     expect(session.state.battleCounters.iemMonitorTriggered).toBe(true);
     expect(session.state.teamIndepMults).toContain(1.25);
 
-    // 全开麦（免解放直接投入后台）+ 高敏电容麦：首张后台演出黄牌触发两次 (+0.5 * 2 = +1.0)
+    // 全开麦（免解放直接投入后台，V5.1 +0.3）+ 高敏电容麦：首张后台演出黄牌触发两次 (+0.3 * 2 = +0.6)
     expect(session.playCard(fullMic.uid).ok).toBe(true);
     const perf = session.perform();
-    expect(perf.teamBaseMult).toBeCloseTo(2.0, 4);
+    expect(perf.teamBaseMult).toBeCloseTo(1.6, 4);
     expect(perf.teamIndepMultProduct).toBeCloseTo(1.25, 4);
     // 折叠谱架：回合末额外保留 1 张非状态手牌并 +2 永久基本分
     expect(session.state.hand.some((c) => (c.permBonusScore ?? 0) >= 2)).toBe(true);
@@ -106,20 +106,20 @@ describe('P2-6c 遗物 4 池分流、新遗物钩子与乘算收敛验证', () =
       rng: new MultiStreamRng('EVENT-RELIC-BATTLE'),
     });
 
-    // 过载改装失真器：1/5 号位额外 +4，牌库塞入空白筹备（V5.0 爱音基础分 6）
-    expect(getMemberCurrentScore(session.state.members[0]!)).toBe(6 + 2 + 4);
-    expect(getMemberCurrentScore(session.state.members[4]!)).toBe(12 + 2 + 4);
+    // 过载改装失真器：1/5 号位额外 +4，牌库塞入空白筹备（V5.1 爱音基础分 5，乐奈 9）
+    expect(getMemberCurrentScore(session.state.members[0]!)).toBe(5 + 2 + 4);
+    expect(getMemberCurrentScore(session.state.members[4]!)).toBe(9 + 2 + 4);
 
-    // 抢麦独唱：未锁位 +14 并锁位；已锁位再打 +20；同时触发旧款效果器踏板首红 +0.2
+    // 抢麦独唱：V5.1 固定 3 号位 +10 并锁位；同时触发旧款效果器踏板首红 +0.2
     const m1 = createCardInstance(CARD_BY_ID.get('red_mic_grab')!);
     const m2 = createCardInstance(CARD_BY_ID.get('red_mic_grab')!);
     const b1 = createCardInstance(CARD_BY_ID.get('starter_backstage_prep')!);
     session.state.hand = [m1, m2, b1];
     const cBefore = getMemberCurrentScore(session.state.members[2]!);
     expect(session.playCard(m1.uid).ok).toBe(true);
-    expect(getMemberCurrentScore(session.state.members[2]!)).toBe(cBefore + 14);
+    expect(getMemberCurrentScore(session.state.members[2]!)).toBe(cBefore + 10);
     expect(session.playCard(m2.uid).ok).toBe(true);
-    expect(getMemberCurrentScore(session.state.members[2]!)).toBe(cBefore + 34);
+    expect(getMemberCurrentScore(session.state.members[2]!)).toBe(cBefore + 20);
     expect(session.playCard(b1.uid).ok).toBe(true);
 
     const perf = session.perform();

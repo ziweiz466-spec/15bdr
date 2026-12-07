@@ -40,9 +40,9 @@ describe('P3-1 MyGO!!!!! V5.0 Roster, 6 NPCs, 8 Promoted General Cards & Signatu
     const totalBase2 = PHASE1_MEMBERS.reduce((sum, m) => sum + getMemberBaseScore(m, 2), 0);
     const totalBase3 = PHASE1_MEMBERS.reduce((sum, m) => sum + getMemberBaseScore(m, 3), 0);
     expect(totalCost).toBe(15);
-    expect(totalBase1).toBe(46);
-    expect(totalBase2).toBe(58);
-    expect(totalBase3).toBe(75);
+    expect(totalBase1).toBe(37);
+    expect(totalBase2).toBe(49);
+    expect(totalBase3).toBe(62);
 
     // 每名 MyGO 成员严格拥有 3 档进化招牌卡（1★/2★/3★），共 15 张
     const allSignatures = PHASE1_CARDS.filter((c) => c.rarity === 'signature');
@@ -94,32 +94,32 @@ describe('P3-1 MyGO!!!!! V5.0 Roster, 6 NPCs, 8 Promoted General Cards & Signatu
     s.state.hand = [chorusCue, duoSpot, twinWings, fodder, denseArrange, sigAnon1];
     s.state.drawPile = Array.from({ length: 8 }, () => createCardInstance(card('starter_full_play')));
 
-    // 副歌切入轨入后台后，首张红牌（双人聚光和弦：2/4号位各+8）额外抽 1 张
+    // 副歌切入轨入后台后，首张红牌（双人聚光和弦：V5.1 2/4号位各+6）额外抽 1 张
     expect(s.playCard(chorusCue.uid).ok).toBe(true);
     const handBeforeRed = s.state.hand.length;
     expect(s.playCard(duoSpot.uid).ok).toBe(true);
     expect(s.state.hand.length).toBe(handBeforeRed); // -1 +1
-    expect(getMemberCurrentScore(s.state.members[1]!)).toBe(19); // tomori 11+8
-    expect(getMemberCurrentScore(s.state.members[3]!)).toBe(17); // taki 9+8
+    expect(getMemberCurrentScore(s.state.members[1]!)).toBe(15); // tomori 9+6
+    expect(getMemberCurrentScore(s.state.members[3]!)).toBe(13); // taki 7+6
 
-    // 双翼高光灯：2/4 号位各 ×1.5 -> tomori 28, taki 25
+    // 双翼高光灯：V5.1 2/4 号位各 ×1.35 -> tomori floor(15*1.35)=20, taki floor(13*1.35)=17
     expect(s.playCard(twinWings.uid, { discardHandUid: fodder.uid }).ok).toBe(true);
-    expect(getMemberCurrentScore(s.state.members[1]!)).toBe(28);
-    expect(getMemberCurrentScore(s.state.members[3]!)).toBe(25);
+    expect(getMemberCurrentScore(s.state.members[1]!)).toBe(20);
+    expect(getMemberCurrentScore(s.state.members[3]!)).toBe(17);
 
-    // 高密编排 + 爱音 1★ 招牌卡（爱慕虚荣 +0.6）
+    // 高密编排 + 爱音 1★ 招牌卡（V5.1 爱慕虚荣：2/3/4号位各+3 -> tomori 23, anon 12, taki 20）
     expect(s.playCard(denseArrange.uid).ok).toBe(true);
     pushToBackstage(s.state.backstage, createCardInstance(card('token_blank_prep')), 'top', s.state.discardPile, 6);
     expect(s.playCard(sigAnon1.uid).ok).toBe(true);
 
-    // 演奏快照：已打 5 张牌 -> 高密编排 floor(5/3)=1 => +0.4，爱慕虚荣 +0.6 => baseMult = 2.0
-    // 爱音 LV3 在 3 号位 = 28 + 25 = 53 => [8, 28, 53, 25, 12] = 126
+    // 演奏快照：已打 5 张牌 -> 高密编排 floor(5/3)=1 => +0.4（素世 LV0 无被动）=> baseMult = 1.4
+    // 爱音 3★ 在 3 号位 = 23 + 20 = 43 => [7, 23, 43, 20, 9] = 102
     const proj = getProjectedPerformSummary(s.state);
-    expect(proj.sumMembers).toBe(126);
-    expect(proj.baseMult).toBeCloseTo(2.0, 4);
+    expect(proj.sumMembers).toBe(102);
+    expect(proj.baseMult).toBeCloseTo(1.4, 4);
     const res = s.perform();
-    expect(res.sumMemberSegments).toBe(126);
-    expect(res.teamBaseMult).toBeCloseTo(2.0, 4);
+    expect(res.sumMemberSegments).toBe(102);
+    expect(res.teamBaseMult).toBeCloseTo(1.4, 4);
   });
 
   it('plays promoted tape general cards (后台换带 / 一键退带 / 退带能量) and 1★ signature cards (哈？ / 红茶招待 / 撕碎的歌词 / 猫猫点单)', () => {
@@ -139,7 +139,7 @@ describe('P3-1 MyGO!!!!! V5.0 Roster, 6 NPCs, 8 Promoted General Cards & Signatu
       createCardInstance(card('token_blank_prep')),
     ];
 
-    // 1. 立希 1★ 招牌卡【哈？】：弃 1 抽 2，立希左侧（素世 8）+6 -> 14
+    // 1. 立希 1★ 招牌卡【哈？】：V5.1 弃 1 抽 2，立希左侧（素世 7）+3 -> 10
     const takiSlotIdx = session.state.members.findIndex((m) => m.defId === 'member_taki');
     const leftOfTaki = session.state.members[takiSlotIdx - 1]!;
     const leftBefore = getMemberCurrentScore(leftOfTaki);
@@ -147,7 +147,7 @@ describe('P3-1 MyGO!!!!! V5.0 Roster, 6 NPCs, 8 Promoted General Cards & Signatu
     const f1 = createCardInstance(card('starter_full_play'));
     session.state.hand = [sigTaki1, f1];
     expect(session.playCard(sigTaki1.uid, { discardHandUid: f1.uid }).ok).toBe(true);
-    expect(getMemberCurrentScore(leftOfTaki)).toBe(leftBefore + 6);
+    expect(getMemberCurrentScore(leftOfTaki)).toBe(leftBefore + 3);
 
     // 2. 素世 1★ 招牌卡【红茶招待】（取回 1 + 抽 1）+ 通用【后台换带】【一键退带】【退带能量】
     const sigSoyo1 = createCardInstance(card('sig_soyo_1'));
@@ -162,13 +162,13 @@ describe('P3-1 MyGO!!!!! V5.0 Roster, 6 NPCs, 8 Promoted General Cards & Signatu
     expect(session.playCard(tapeSwap.uid, { putBackstageHandUid: putTarget.uid }).ok).toBe(true);
     expect(session.state.backstage[0]?.uid).toBe(putTarget.uid);
     expect(session.playCard(quickEject.uid).ok).toBe(true);
-    // 退带能量解放 1 牌，此时 leftCount = 1 + 1 + 2 + 1 = 5 -> 目标 +30
+    // 退带能量解放 1 牌，V5.1 每离场 +5，leftCount = 1 + 1 + 2 + 1 = 5 -> 目标 +25
     const soyoSlot = session.state.members.findIndex((m) => m.defId === 'member_soyo');
     const soyoBefore = getMemberCurrentScore(session.state.members[soyoSlot]!);
     expect(session.playCard(ejectEnergy.uid, { memberSlot: soyoSlot }).ok).toBe(true);
-    expect(getMemberCurrentScore(session.state.members[soyoSlot]!)).toBe(soyoBefore + 30);
+    expect(getMemberCurrentScore(session.state.members[soyoSlot]!)).toBe(soyoBefore + 25);
 
-    // 3. 高松灯 1★ 招牌卡【撕碎的歌词】：消耗全部小石头每张灯 +10
+    // 3. 高松灯 1★ 招牌卡【撕碎的歌词】：V5.1 消耗全部小石头每张灯 +7
     pushToBackstage(session.state.backstage, createCardInstance(card('token_pebble')), 'top', session.state.discardPile, 6);
     pushToBackstage(session.state.backstage, createCardInstance(card('token_pebble')), 'top', session.state.discardPile, 6);
     const sigTomori1 = createCardInstance(card('sig_tomori_1'));
@@ -176,13 +176,14 @@ describe('P3-1 MyGO!!!!! V5.0 Roster, 6 NPCs, 8 Promoted General Cards & Signatu
     const tomoriSlot = session.state.members.find((m) => m.defId === 'member_tomori')!;
     const tomoriBefore = getMemberCurrentScore(tomoriSlot);
     expect(session.playCard(sigTomori1.uid).ok).toBe(true);
-    expect(getMemberCurrentScore(tomoriSlot)).toBe(tomoriBefore + 20);
+    expect(getMemberCurrentScore(tomoriSlot)).toBe(tomoriBefore + 14);
     expect(session.state.backstage.filter((c) => c.defId === 'token_pebble')).toHaveLength(0);
 
-    // 4. 要乐奈 1★ 招牌卡【猫猫点单】：随机弃 1 生成 2 张抹茶芭菲
+    // 4. 要乐奈 1★ 招牌卡【猫猫点单】：V5.1 弃 1 生成 2 张抹茶芭菲
     const sigRana1 = createCardInstance(card('sig_rana_1'));
-    session.state.hand = [sigRana1, createCardInstance(card('starter_full_play'))];
-    expect(session.playCard(sigRana1.uid).ok).toBe(true);
+    const ranaFodder = createCardInstance(card('starter_full_play'));
+    session.state.hand = [sigRana1, ranaFodder];
+    expect(session.playCard(sigRana1.uid, { discardHandUid: ranaFodder.uid }).ok).toBe(true);
     expect(session.state.hand.filter((c) => c.defId === 'token_matcha_parfait')).toHaveLength(2);
   });
 

@@ -9,11 +9,10 @@ import { MOMENTUM_BONUS_PER_STACK, MOMENTUM_STATUS_ID } from './card-effects';
 import { countCardsInExhaustById } from './card-effects-extra';
 import type { DynamicTextToken, ModifierNote } from './card-preview';
 import { PARFAIT_CARD_ID, PEBBLE_CARD_ID } from './member-passives';
-import { isMemberInCenter } from './perform-members';
 import { resolveRelicMemberMultiplyFactor } from './relics';
 
-/** 匹配全量与简写形式的后台解放/消耗代价文本（如“解放后台 1 张牌”“解放后台 1 牌”“解放 1 牌”“解放 1 张紫牌”“消耗后台顶 2 张牌”） */
-const BACKSTAGE_COST_TEXT_RE = /(解放|消耗)(后台(?:顶)?)?\s*(\d+)\s*(张?(?:[红蓝黄绿紫黑白灰彩])?牌)/g;
+/** 匹配全量与简写形式的后台解放/消耗代价文本（含“解放 1”“解放后台 1 牌”“消耗后台 2 牌”等） */
+const BACKSTAGE_COST_TEXT_RE = /(解放|消耗)(后台(?:顶)?)?\s*(\d+)\s*(张?(?:[红蓝黄绿紫黑白灰彩])?牌)?/g;
 
 export function hasBackstagePaidCost(card: CardInstance): boolean {
   return Boolean(
@@ -99,10 +98,10 @@ export function buildDynamicCardTokens(
           if (match.index > lastIdx) nextTokens.push({ text: tok.text.slice(lastIdx, match.index) });
           const totalNeed = Number(match[3]) + costDelta;
           const zone = match[2] ?? '';
-          const suffix = match[4] ?? '张牌';
+          const suffix = match[4] ?? '';
           nextTokens.push({ text: `${match[1]}${zone} ` });
           nextTokens.push({ text: `${totalNeed}`, tone: 'nerf' });
-          nextTokens.push({ text: ` ${suffix}` });
+          if (suffix) nextTokens.push({ text: ` ${suffix}` });
           lastIdx = match.index + match[0].length;
         }
         if (lastIdx < tok.text.length) nextTokens.push({ text: tok.text.slice(lastIdx) });
@@ -128,15 +127,8 @@ export function evaluateConditionHighlight(
   if (card.defId === 'yellow_deep_breath' && state.backstage.some((c) => c.color === 'purple')) {
     return { conditionActive: true, conditionBadge: '紫牌可解放 +1.2倍率' };
   }
-  if (card.defId === 'sig_anon_1') {
-    const anon = state.members.find((m) => m.defId === 'member_anon' && !m.absent);
-    if (anon && isMemberInCenter(state, anon)) return { conditionActive: true, conditionBadge: '爱音C位 +0.6倍率' };
-  }
-  if (card.defId === 'sig_taki_3' && state.turnCounters.cardsPlayed + 2 >= 6) {
-    return { conditionActive: true, conditionBadge: '打牌≥6 左侧×1.8' };
-  }
   if (card.defId === 'red_eject_energy' && state.turnCounters.backstageLeftCount > 0) {
-    const total = (state.turnCounters.backstageLeftCount + 1) * 6;
+    const total = (state.turnCounters.backstageLeftCount + 1) * 5;
     return { conditionActive: true, conditionBadge: `预计 +${total}` };
   }
   if (card.playEffects?.some((e) => e.type === 'consume_all_backstage_by_id' && e.cardDefId === PEBBLE_CARD_ID)) {

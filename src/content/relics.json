@@ -55,10 +55,10 @@
     "relicPool": "common",
     "act": 1,
     "icon": "🎫",
-    "text": "战后金币 +15；提前胜利时每剩余 1 回合额外 +8 金币。",
+    "text": "战后 +10 金；提前胜利且剩余回合 ≥2 时额外 +6 金。",
     "effects": [
-      { "type": "post_battle_bonus_gold", "amount": 15 },
-      { "type": "remaining_turn_bonus_gold", "amountPerTurn": 8 }
+      { "type": "post_battle_bonus_gold", "amount": 10 },
+      { "type": "remaining_turn_threshold_bonus_gold", "minRemainingTurns": 2, "amount": 6 }
     ]
   },
   {
@@ -68,10 +68,10 @@
     "relicPool": "common",
     "act": 1,
     "icon": "📦",
-    "text": "开卡包时多展示 1 张牌（共 4 张）；单张回收价 +3 金。",
+    "text": "混搭包展示 +1 张牌（6 选 1）；若完全放弃混搭包不拿任何牌，获得 12 金。",
     "effects": [
       { "type": "pack_extra_card", "count": 1 },
-      { "type": "pack_recycle_bonus_gold", "amount": 3 }
+      { "type": "pack_abandon_bonus_gold", "amount": 12 }
     ]
   },
   {

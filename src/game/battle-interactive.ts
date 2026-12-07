@@ -96,7 +96,7 @@ export function tryBeginInteractiveEffect(
     const nextEff = card.playEffects?.[1];
     const thenPutHandBackstage =
       nextEff?.type === 'put_hand_card_backstage'
-        ? { position: nextEff.position, allowOverflow: nextEff.allowOverflow }
+        ? { position: nextEff.position, allowOverflow: nextEff.allowOverflow, allowSupport: nextEff.allowSupport }
         : undefined;
     if (state.backstage.length > 0 && !target?.retrieveBackstageUids) {
       return {
@@ -115,6 +115,7 @@ export function tryBeginInteractiveEffect(
         target,
         position: thenPutHandBackstage.position,
         allowOverflow: thenPutHandBackstage.allowOverflow,
+        allowSupport: thenPutHandBackstage.allowSupport,
       };
     }
   }
@@ -122,7 +123,8 @@ export function tryBeginInteractiveEffect(
   if (eff.type === 'put_hand_card_backstage' && !target?.putBackstageHandUid) {
     const nextEff = card.playEffects?.[1];
     const drawAfterCount = nextEff?.type === 'draw_cards' ? nextEff.count : 0;
-    if (state.hand.length === 0) {
+    const hasEligible = state.hand.some((c) => Boolean(eff.allowSupport) || !c.backstageSupport);
+    if (!hasEligible) {
       if (drawAfterCount > 0) hooks.drawCards(drawAfterCount);
       return null;
     }
@@ -132,6 +134,7 @@ export function tryBeginInteractiveEffect(
       target,
       position: eff.position,
       allowOverflow: eff.allowOverflow,
+      allowSupport: eff.allowSupport,
       drawAfterCount: drawAfterCount > 0 ? drawAfterCount : undefined,
     };
   }
@@ -239,15 +242,22 @@ export function applyPendingChoice(
   if (pending.kind === 'put_hand_backstage' && input.kind === 'put_hand_backstage') {
     const idx = state.hand.findIndex((c) => c.uid === input.putBackstageHandUid);
     if (idx < 0) return { ok: false, reason: '所选手牌不在手牌中' };
+    if (!pending.allowSupport && state.hand[idx]?.backstageSupport) {
+      return { ok: false, reason: '普通调度卡无法直接置入「驻场」装备牌' };
+    }
     const [picked] = state.hand.splice(idx, 1);
     if (picked) {
+      picked.placedWithoutEntry = true;
       const allowOverflow = Boolean(pending.allowOverflow) || globalOverflow;
       const res = pushToBackstage(state.backstage, picked, pending.position, state.discardPile, state.backstageCapacity, {
         allowOverflow,
       });
       if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict', leaveHooks);
       if (res.pushed) hooks.recordEnterBackstage();
-      else state.hand.splice(idx, 0, picked);
+      else {
+        picked.placedWithoutEntry = false;
+        state.hand.splice(idx, 0, picked);
+      }
     }
     if (pending.drawAfterCount && pending.drawAfterCount > 0) {
       hooks.drawCards(pending.drawAfterCount);
@@ -296,7 +306,7 @@ export function applyPendingChoice(
     const nextPut = pending.thenPutHandBackstage;
     if (
       nextPut &&
-      state.hand.length > 0 &&
+      state.hand.some((c) => Boolean(nextPut.allowSupport) || !c.backstageSupport) &&
       (state.backstage.length < state.backstageCapacity || Boolean(nextPut.allowOverflow) || globalOverflow)
     ) {
       return {
@@ -308,6 +318,7 @@ export function applyPendingChoice(
           target: fullTarget,
           position: nextPut.position,
           allowOverflow: nextPut.allowOverflow,
+          allowSupport: nextPut.allowSupport,
         },
       };
     }

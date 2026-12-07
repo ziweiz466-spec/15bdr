@@ -60,11 +60,11 @@
     "name": "抹茶芭菲",
     "color": "red",
     "rarity": "token",
-    "text": "使要乐奈本回合能力值 +7。",
+    "text": "消耗。使要乐奈本回合能力值 +4。",
     "keywords": ["消耗"],
     "exhaust": true,
     "playEffects": [
-      { "type": "add_member_temp_score", "amount": 7, "target": "member_id", "memberDefId": "member_rana" }
+      { "type": "add_member_temp_score", "amount": 4, "target": "member_id", "memberDefId": "member_rana" }
     ]
   },
   {
@@ -96,14 +96,14 @@
     "name": "大力出奇迹",
     "color": "red",
     "rarity": "common",
-    "text": "弃置 1 张其他手牌，使 1 名角色本回合能力值 +18。",
+    "text": "弃置 2 张其他手牌，使 1 名角色本回合能力值 +16。",
     "keywords": ["弃置", "前置需求"],
     "requiresTarget": true,
     "costs": [
-      { "type": "discard_other_hand", "count": 1 }
+      { "type": "discard_other_hand", "count": 2 }
     ],
     "playEffects": [
-      { "type": "add_member_temp_score", "amount": 18, "target": "selected" }
+      { "type": "add_member_temp_score", "amount": 16, "target": "selected" }
     ]
   },
   {
@@ -111,10 +111,10 @@
     "name": "抢麦独唱",
     "color": "red",
     "rarity": "common",
-    "text": "使 3 号位本回合能力值 +14 并锁位；若已锁位，改为 +20。",
+    "text": "使 3 号位本回合能力值 +10 并锁位。",
     "keywords": ["锁位"],
     "playEffects": [
-      { "type": "add_member_temp_score_if_locked", "baseAmount": 14, "lockedAmount": 20, "target": "center" },
+      { "type": "add_member_temp_score", "amount": 10, "target": "center" },
       { "type": "lock_member_position", "target": "center" }
     ]
   },
@@ -138,13 +138,13 @@
     "name": "甩头燃起来",
     "color": "red",
     "rarity": "uncommon",
-    "text": "保留。消耗。使 1 名角色本回合能力值 ×1.5。",
+    "text": "保留。消耗。使 1 名角色本回合能力值 ×1.4。",
     "keywords": ["保留", "消耗"],
     "requiresTarget": true,
     "retain": true,
     "exhaust": true,
     "playEffects": [
-      { "type": "multiply_member_score", "factor": 1.5, "target": "selected" }
+      { "type": "multiply_member_score", "factor": 1.4, "target": "selected" }
     ]
   },
   {
@@ -152,13 +152,13 @@
     "name": "边路偷家",
     "color": "red",
     "rarity": "uncommon",
-    "text": "弃置 1 张其他手牌，使 1/5 号位能力值各 +15。",
+    "text": "弃置 1 张其他手牌，使 1/5 号位能力值各 +9。",
     "keywords": ["弃置", "前置需求"],
     "costs": [
       { "type": "discard_other_hand", "count": 1 }
     ],
     "playEffects": [
-      { "type": "add_member_temp_score", "amount": 15, "target": "edge" }
+      { "type": "add_member_temp_score", "amount": 9, "target": "edge" }
     ]
   },
   {
@@ -177,7 +177,7 @@
     "name": "王炸破音",
     "color": "red",
     "rarity": "rare",
-    "text": "消耗。弃置 2 张其他手牌，使 1 名角色能力值 ×2.5。",
+    "text": "消耗。弃置 2 张其他手牌，使 1 名角色能力值 ×2.0。",
     "keywords": ["消耗", "弃置", "前置需求"],
     "requiresTarget": true,
     "exhaust": true,
@@ -185,7 +185,7 @@
       { "type": "discard_other_hand", "count": 2 }
     ],
     "playEffects": [
-      { "type": "multiply_member_score", "factor": 2.5, "target": "selected" }
+      { "type": "multiply_member_score", "factor": 2.0, "target": "selected" }
     ]
   },
   {
@@ -206,8 +206,8 @@
     "name": "走后门",
     "color": "blue",
     "rarity": "common",
-    "text": "选择 1 张其他手牌投入后台。",
-    "keywords": ["投入"],
+    "text": "置入 1 张非驻场手牌至后台（不触发入场）。",
+    "keywords": ["置入"],
     "playEffects": [
       { "type": "put_hand_card_backstage", "position": "top" }
     ]
@@ -245,11 +245,11 @@
     "name": "硬扛压力",
     "color": "blue",
     "rarity": "uncommon",
-    "text": "抽 3 张牌；生成 1 张「紧张」（紫）投入后台。",
+    "text": "抽 3 张牌；生成 2 张「紧张」（紫）投入后台。",
     "keywords": ["投入", "紧张"],
     "playEffects": [
       { "type": "draw_cards", "count": 3 },
-      { "type": "add_status_backstage", "statusId": "status_nervous", "statusName": "紧张", "stacks": 1, "position": "top" }
+      { "type": "add_status_backstage", "statusId": "status_nervous", "statusName": "紧张", "stacks": 2, "position": "top" }
     ]
   },
   {
@@ -271,11 +271,11 @@
     "name": "加钱居士",
     "color": "blue",
     "rarity": "rare",
-    "text": "消耗。抽牌直至手牌达到 7 张。",
+    "text": "消耗。抽牌直至手牌达到 6 张。",
     "keywords": ["消耗"],
     "exhaust": true,
     "playEffects": [
-      { "type": "draw_until_hand_size", "targetSize": 7 }
+      { "type": "draw_until_hand_size", "targetSize": 6 }
     ]
   },
   {
@@ -283,14 +283,14 @@
     "name": "全开麦",
     "color": "yellow",
     "rarity": "common",
-    "text": "直接投入后台。演奏时全队基础倍率 +0.5。",
-    "keywords": ["投入", "后台演出"],
+    "text": "入场（占 1 格）。演奏时全队基础倍率 +0.3。",
+    "keywords": ["入场", "投入", "后台演出"],
     "backstagePerform": true,
     "playEffects": [
       { "type": "put_self_backstage", "position": "top" }
     ],
     "performEffects": [
-      { "type": "perform_team_base_mult", "amount": 0.5 }
+      { "type": "perform_team_base_mult", "amount": 0.3 }
     ]
   },
   {
@@ -298,8 +298,8 @@
     "name": "全场打Call",
     "color": "yellow",
     "rarity": "common",
-    "text": "解放后台 1 张牌，投入后台。演奏时演奏分 +65。",
-    "keywords": ["解放", "投入", "后台演出"],
+    "text": "入场（解放后台 1 牌）。演奏时演奏分 +38。",
+    "keywords": ["解放", "入场", "后台演出"],
     "backstagePerform": true,
     "costs": [
       { "type": "liberate_backstage", "count": 1 }
@@ -308,7 +308,7 @@
       { "type": "put_self_backstage", "position": "top" }
     ],
     "performEffects": [
-      { "type": "perform_flat_score", "amount": 65 }
+      { "type": "perform_flat_score", "amount": 38 }
     ]
   },
   {
@@ -334,8 +334,8 @@
     "name": "灯光拉满",
     "color": "yellow",
     "rarity": "uncommon",
-    "text": "解放后台 1 张牌，投入后台。演奏时独立倍率 ×1.35。",
-    "keywords": ["解放", "投入", "后台演出"],
+    "text": "入场（解放后台 1 牌）。演奏时独立倍率 ×1.25。",
+    "keywords": ["解放", "入场", "后台演出"],
     "backstagePerform": true,
     "costs": [
       { "type": "liberate_backstage", "count": 1 }
@@ -344,7 +344,7 @@
       { "type": "put_self_backstage", "position": "top" }
     ],
     "performEffects": [
-      { "type": "perform_team_indep_mult", "amount": 1.35 }
+      { "type": "perform_team_indep_mult", "amount": 1.25 }
     ]
   },
   {
@@ -352,9 +352,9 @@
     "name": "大功率音响",
     "color": "yellow",
     "rarity": "uncommon",
-    "text": "解放后台 2 张牌，投入后台。演奏时全队倍率 +0.5。",
-    "keywords": ["解放", "投入", "后台支援"],
-    "backstageSupport": true,
+    "text": "入场（解放后台 2 牌）。演奏时全队倍率 +0.6。",
+    "keywords": ["解放", "入场", "后台演出"],
+    "backstagePerform": true,
     "costs": [
       { "type": "liberate_backstage", "count": 2 }
     ],
@@ -362,7 +362,7 @@
       { "type": "put_self_backstage", "position": "top" }
     ],
     "performEffects": [
-      { "type": "perform_team_base_mult", "amount": 0.5 }
+      { "type": "perform_team_base_mult", "amount": 0.6 }
     ]
   },
   {
@@ -370,9 +370,9 @@
     "name": "安可返场",
     "color": "yellow",
     "rarity": "rare",
-    "text": "消耗后台 2 张牌，投入后台。演奏时独立倍率 ×1.6。",
-    "keywords": ["消耗", "投入", "后台支援"],
-    "backstageSupport": true,
+    "text": "入场（消耗后台 2 牌）。演奏时独立倍率 ×1.45。",
+    "keywords": ["消耗后台", "入场", "后台演出"],
+    "backstagePerform": true,
     "costs": [
       { "type": "consume_backstage", "count": 2 }
     ],
@@ -380,7 +380,7 @@
       { "type": "put_self_backstage", "position": "top" }
     ],
     "performEffects": [
-      { "type": "perform_team_indep_mult", "amount": 1.6 }
+      { "type": "perform_team_indep_mult", "amount": 1.45 }
     ]
   },
   {
@@ -388,9 +388,9 @@
     "name": "双人聚光和弦",
     "color": "red",
     "rarity": "common",
-    "text": "使 2 号位与 4 号位本回合能力值各 +8。",
+    "text": "使 2 号位与 4 号位本回合能力值各 +6。",
     "playEffects": [
-      { "type": "add_member_temp_score", "amount": 8, "target": "flank_center" }
+      { "type": "add_member_temp_score", "amount": 6, "target": "flank_center" }
     ]
   },
   {
@@ -410,8 +410,8 @@
     "name": "后台换带",
     "color": "blue",
     "rarity": "common",
-    "text": "从后台取回 1 张牌，再将 1 张手牌投入后台。",
-    "keywords": ["取回", "投入", "前置需求"],
+    "text": "从后台取回顶 1 张牌，再置入 1 张非驻场手牌至后台。",
+    "keywords": ["取回", "置入", "前置需求"],
     "costs": [
       { "type": "retrieve_backstage_top", "count": 1 }
     ],
@@ -438,8 +438,8 @@
     "name": "副歌切入轨",
     "color": "prism",
     "rarity": "uncommon",
-    "text": "解放后台 1 牌入后台。每回合首张红牌额外抽 1 牌。",
-    "keywords": ["解放", "投入", "后台支援"],
+    "text": "驻场（解放后台 1 牌）。每回合首张红牌额外抽 1 牌（视作红黄蓝 3 色）。",
+    "keywords": ["解放", "驻场", "后台支援"],
     "backstageSupport": true,
     "backstageTrigger": "pink_guitar",
     "costs": [
@@ -454,14 +454,14 @@
     "name": "退带能量",
     "color": "red",
     "rarity": "uncommon",
-    "text": "解放后台 1 牌；本回合后台每离场 1 牌，1 角色 +6。",
+    "text": "解放后台 1 牌；本回合后台每离场 1 牌，1 角色 +5。",
     "keywords": ["解放", "前置需求"],
     "requiresTarget": true,
     "costs": [
       { "type": "liberate_backstage", "count": 1 }
     ],
     "playEffects": [
-      { "type": "add_member_temp_score_per_backstage_left", "amountPerLeave": 6, "target": "selected" }
+      { "type": "add_member_temp_score_per_backstage_left", "amountPerLeave": 5, "target": "selected" }
     ]
   },
   {
@@ -487,14 +487,14 @@
     "name": "双翼高光灯",
     "color": "red",
     "rarity": "rare",
-    "text": "保留。弃 1 张手牌，使 2 号位与 4 号位能力值各 ×1.5。",
+    "text": "保留。弃 1 张手牌，使 2 号位与 4 号位能力值各 ×1.35。",
     "keywords": ["保留", "弃置", "前置需求"],
     "retain": true,
     "costs": [
       { "type": "discard_other_hand", "count": 1 }
     ],
     "playEffects": [
-      { "type": "multiply_member_score", "factor": 1.5, "target": "flank_center" }
+      { "type": "multiply_member_score", "factor": 1.35, "target": "flank_center" }
     ]
   },
   {
@@ -557,8 +557,8 @@
     "color": "blue",
     "rarity": "npc_tool",
     "ownerMemberId": "npc_gear_photographer",
-    "text": "将 1 张其他手牌投入后台，抽 1 张牌。",
-    "keywords": ["投入", "抽取"],
+    "text": "将 1 张非驻场手牌置入后台，抽 1 张牌。",
+    "keywords": ["置入", "抽取"],
     "playEffects": [
       { "type": "put_hand_card_backstage", "position": "top" },
       { "type": "draw_cards", "count": 1 }
@@ -583,17 +583,18 @@
     "rarity": "signature",
     "ownerMemberId": "member_anon",
     "signatureStar": 1,
-    "text": "解放后台 1 牌投入后台。爱音在 3 号位时全队倍率 +0.6。",
-    "keywords": ["解放", "投入", "后台演出"],
+    "text": "入场（解放 1）。使 2/3/4 号位本回合能力值各 +3。",
+    "keywords": ["解放", "入场", "后台演出"],
     "backstagePerform": true,
     "costs": [
       { "type": "liberate_backstage", "count": 1 }
     ],
     "playEffects": [
-      { "type": "put_self_backstage", "position": "top" }
+      { "type": "put_self_backstage", "position": "top" },
+      { "type": "add_member_temp_score", "amount": 3, "target": "center_trio" }
     ],
     "performEffects": [
-      { "type": "perform_if_member_center_base_mult", "memberDefId": "member_anon", "amount": 0.6 }
+      { "type": "perform_rule_note", "note": "聚光入场助威" }
     ]
   },
   {
@@ -603,19 +604,18 @@
     "rarity": "signature",
     "ownerMemberId": "member_anon",
     "signatureStar": 2,
-    "text": "解放 1 牌入后台。本回合 2 号位同视为 3 号位，全队倍率 +0.8。",
-    "keywords": ["解放", "投入", "后台演出"],
+    "text": "入场（解放 1）。使 2/3/4 号位各 +5，演奏时全队倍率 +0.4。",
+    "keywords": ["解放", "入场", "后台演出"],
     "backstagePerform": true,
     "costs": [
       { "type": "liberate_backstage", "count": 1 }
     ],
     "playEffects": [
       { "type": "put_self_backstage", "position": "top" },
-      { "type": "enable_dual_center" }
+      { "type": "add_member_temp_score", "amount": 5, "target": "center_trio" }
     ],
     "performEffects": [
-      { "type": "perform_rule_dual_center" },
-      { "type": "perform_team_base_mult", "amount": 0.8 }
+      { "type": "perform_team_base_mult", "amount": 0.4 }
     ]
   },
   {
@@ -626,15 +626,15 @@
     "ownerMemberId": "member_anon",
     "signatureStar": 3,
     "defaultCraft": "holo",
-    "text": "直接投入后台。全队倍率 +1.2，且 1/5 号位各复制 3 号位 50%。",
-    "keywords": ["投入", "后台演出"],
+    "text": "入场（免解放）。2/3/4 号位拉齐至三者最高，演奏时全队倍率 +0.8。",
+    "keywords": ["入场", "后台演出"],
     "backstagePerform": true,
     "playEffects": [
-      { "type": "put_self_backstage", "position": "top" }
+      { "type": "put_self_backstage", "position": "top" },
+      { "type": "equalize_center_trio" }
     ],
     "performEffects": [
-      { "type": "perform_team_base_mult", "amount": 1.2 },
-      { "type": "perform_rule_anon_tokyo_half" }
+      { "type": "perform_team_base_mult", "amount": 0.8 }
     ]
   },
   {
@@ -644,14 +644,14 @@
     "rarity": "signature",
     "ownerMemberId": "member_taki",
     "signatureStar": 1,
-    "text": "弃置 1 张其他手牌，抽 2 牌；立希左侧角色能力值 +6。",
+    "text": "弃置 1 张其他手牌，抽 2 牌；立希左侧角色能力值 +3。",
     "keywords": ["弃置", "前置需求"],
     "costs": [
       { "type": "discard_other_hand", "count": 1 }
     ],
     "playEffects": [
       { "type": "draw_cards", "count": 2 },
-      { "type": "add_member_temp_score", "amount": 6, "target": "left_of_member", "memberDefId": "member_taki" }
+      { "type": "add_member_temp_score", "amount": 3, "target": "left_of_member", "memberDefId": "member_taki" }
     ]
   },
   {
@@ -661,7 +661,7 @@
     "rarity": "signature",
     "ownerMemberId": "member_taki",
     "signatureStar": 2,
-    "text": "弃 1 抽 2；本牌计为打出 2 张牌，立希左侧角色 +10。",
+    "text": "弃 1 抽 2；本牌计为打出 2 张牌，立希左侧角色 +5。",
     "keywords": ["弃置", "前置需求"],
     "playCountValue": 2,
     "costs": [
@@ -669,7 +669,7 @@
     ],
     "playEffects": [
       { "type": "draw_cards", "count": 2 },
-      { "type": "add_member_temp_score", "amount": 10, "target": "left_of_member", "memberDefId": "member_taki" }
+      { "type": "add_member_temp_score", "amount": 5, "target": "left_of_member", "memberDefId": "member_taki" }
     ]
   },
   {
@@ -680,16 +680,15 @@
     "ownerMemberId": "member_taki",
     "signatureStar": 3,
     "defaultCraft": "holo",
-    "text": "保留。抽 2 牌，本回合每张牌计为 2 张；打牌 ≥6 时左侧 ×1.8。",
+    "text": "保留。抽 2 牌，本牌计为打出 2 张牌，立希左侧角色能力值 ×1.6。",
     "keywords": ["保留", "抽取"],
     "retain": true,
+    "playCountValue": 2,
     "playEffects": [
       { "type": "draw_cards", "count": 2 },
-      { "type": "enable_double_card_count" },
       {
-        "type": "conditional_multiply_member_score",
-        "factor": 1.8,
-        "minCardsPlayed": 6,
+        "type": "multiply_member_score",
+        "factor": 1.6,
         "target": "left_of_member",
         "memberDefId": "member_taki"
       }
@@ -702,7 +701,7 @@
     "rarity": "signature",
     "ownerMemberId": "member_soyo",
     "signatureStar": 1,
-    "text": "从后台取回 1 张牌至手牌，抽 1 张牌。",
+    "text": "从后台取回顶 1 张牌至手牌，抽 1 张牌。",
     "keywords": ["取回", "抽取", "前置需求"],
     "costs": [
       { "type": "retrieve_backstage_top", "count": 1 }
@@ -718,8 +717,8 @@
     "rarity": "signature",
     "ownerMemberId": "member_soyo",
     "signatureStar": 2,
-    "text": "从后台取回至多 2 张牌，再将 1 张手牌投入后台。",
-    "keywords": ["取回", "投入"],
+    "text": "从后台取回至多 2 张牌，再置入 1 张非驻场手牌至后台。",
+    "keywords": ["取回", "置入"],
     "playEffects": [
       { "type": "retrieve_backstage_up_to", "maxCount": 2 },
       { "type": "put_hand_card_backstage", "position": "top" }
@@ -733,12 +732,11 @@
     "ownerMemberId": "member_soyo",
     "signatureStar": 3,
     "defaultCraft": "holo",
-    "text": "保留。解放后台所有牌，每张抽 1 牌，全队独立倍率 ×1.5。",
+    "text": "保留。解放后台所有牌，每解放 1 张抽 1 张牌。",
     "keywords": ["保留", "解放", "抽取"],
     "retain": true,
     "playEffects": [
-      { "type": "liberate_all_backstage_draw", "drawPerCard": 1 },
-      { "type": "add_turn_indep_mult", "amount": 1.5 }
+      { "type": "liberate_all_backstage_draw", "drawPerCard": 1 }
     ]
   },
   {
@@ -748,7 +746,7 @@
     "rarity": "signature",
     "ownerMemberId": "member_tomori",
     "signatureStar": 1,
-    "text": "保留。消耗后台所有「小石头」，每张使灯能力值 +10。",
+    "text": "保留。消耗后台所有「小石头」，每张使灯能力值 +7。",
     "keywords": ["保留", "消耗后台"],
     "retain": true,
     "playEffects": [
@@ -756,7 +754,7 @@
         "type": "consume_all_backstage_by_id",
         "cardDefId": "token_pebble",
         "perCardMode": "member_temp_score",
-        "amount": 10,
+        "amount": 7,
         "target": "member_id",
         "memberDefId": "member_tomori"
       }
@@ -769,7 +767,7 @@
     "rarity": "signature",
     "ownerMemberId": "member_tomori",
     "signatureStar": 2,
-    "text": "保留。消耗全部「小石头」，每张使全队 +6（灯改为 +12）。",
+    "text": "保留。消耗全部「小石头」，每张使全队 +4（灯改为 +9）。",
     "keywords": ["保留", "消耗后台"],
     "retain": true,
     "playEffects": [
@@ -777,8 +775,8 @@
         "type": "consume_all_backstage_by_id",
         "cardDefId": "token_pebble",
         "perCardMode": "team_and_owner_temp_score",
-        "amount": 6,
-        "ownerAmount": 12,
+        "amount": 4,
+        "ownerAmount": 9,
         "memberDefId": "member_tomori"
       }
     ]
@@ -791,7 +789,7 @@
     "ownerMemberId": "member_tomori",
     "signatureStar": 3,
     "defaultCraft": "holo",
-    "text": "保留。消耗全部「小石头」，每张使灯倍率 +0.4 且全队 +8。",
+    "text": "保留。消耗全部「小石头」，每张使灯倍率 +0.3 且全队 +6。",
     "keywords": ["保留", "消耗后台"],
     "retain": true,
     "playEffects": [
@@ -799,8 +797,8 @@
         "type": "consume_all_backstage_by_id",
         "cardDefId": "token_pebble",
         "perCardMode": "owner_linear_mult_and_team_score",
-        "step": 0.4,
-        "amount": 8,
+        "step": 0.3,
+        "amount": 6,
         "memberDefId": "member_tomori"
       }
     ]
@@ -812,10 +810,10 @@
     "rarity": "signature",
     "ownerMemberId": "member_rana",
     "signatureStar": 1,
-    "text": "随机弃 1 张其他手牌，生成 2 张「抹茶芭菲」。",
+    "text": "弃置 1 张其他手牌，生成 2 张「抹茶芭菲」。",
     "keywords": ["弃置", "生成", "前置需求"],
     "costs": [
-      { "type": "discard_random_other_hand", "count": 1 }
+      { "type": "discard_other_hand", "count": 1 }
     ],
     "playEffects": [
       { "type": "generate_card_to_hand", "cardDefId": "token_matcha_parfait", "count": 2 }
@@ -828,8 +826,11 @@
     "rarity": "signature",
     "ownerMemberId": "member_rana",
     "signatureStar": 2,
-    "text": "生成 2 张「抹茶芭菲」，抽 1 张牌。",
-    "keywords": ["生成", "抽取"],
+    "text": "弃置 1 张其他手牌，生成 2 张「抹茶芭菲」并抽 1 张牌。",
+    "keywords": ["弃置", "生成", "抽取", "前置需求"],
+    "costs": [
+      { "type": "discard_other_hand", "count": 1 }
+    ],
     "playEffects": [
       { "type": "generate_card_to_hand", "cardDefId": "token_matcha_parfait", "count": 2 },
       { "type": "draw_cards", "count": 1 }
@@ -843,7 +844,7 @@
     "ownerMemberId": "member_rana",
     "signatureStar": 3,
     "defaultCraft": "holo",
-    "text": "保留。生 2 张芭菲；每消耗 2 张芭菲免费打牌库顶 1 牌（限 3 次）。",
+    "text": "保留。生 2 张芭菲；每消耗 2 张芭菲免费打牌库顶 1 牌（限 2 次）。",
     "keywords": ["保留", "生成", "免费打出"],
     "retain": true,
     "playEffects": [
@@ -852,7 +853,7 @@
         "type": "play_top_deck_free_per_exhaust",
         "cardDefId": "token_matcha_parfait",
         "divisor": 2,
-        "maxFreePlaysPerTurn": 3
+        "maxFreePlaysPerTurn": 2
       }
     ]
   },
@@ -869,7 +870,7 @@
     "name": "紧张",
     "color": "purple",
     "rarity": "status",
-    "text": "演奏到后台区块时，每层使本次基础分 -6（最低扣至 0），结算后自动 -1 层。",
+    "text": "占 1 格后台，演奏总分 -15（常驻占格，需主动解放/消耗/清除）。",
     "keywords": ["状态"]
   },
   {

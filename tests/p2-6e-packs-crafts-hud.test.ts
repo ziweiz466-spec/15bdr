@@ -145,9 +145,9 @@ describe('P2-6e 分档TCG卡包、逐卡回收防套利、4卡工艺+2角色工�
       handSize: 5,
     });
 
-    // 角色轻工艺：slot 0 (6+2 => 8), slot 1 (11+3 => 14)
-    expect(getMemberCurrentScore(session.state.members[0]!)).toBe(8);
-    expect(getMemberCurrentScore(session.state.members[1]!)).toBe(14);
+    // 角色轻工艺：slot 0 (5+2 => 7), slot 1 (9+3 => 12)
+    expect(getMemberCurrentScore(session.state.members[0]!)).toBe(7);
+    expect(getMemberCurrentScore(session.state.members[1]!)).toBe(12);
 
     // 确保 5 张工艺卡都在手牌、c6 在抽牌堆供出框抽 1 验证
     const allCards = [...session.state.hand, ...session.state.drawPile];
@@ -170,7 +170,7 @@ describe('P2-6e 分档TCG卡包、逐卡回收防套利、4卡工艺+2角色工�
     const perf = session.perform();
     // flatBonus = 5 (foil) + 8 (emboss on native retain) = 13
     expect(perf.performFlatBonus).toBe(13);
-    // baseMult = 1.0 + 0.25 (holo) + 0.5 (full_mic) = 1.75
-    expect(perf.teamBaseMult).toBeCloseTo(1.75, 4);
+    // baseMult = 1.0 + 0.25 (holo) + 0.3 (full_mic) = 1.55
+    expect(perf.teamBaseMult).toBeCloseTo(1.55, 4);
   });
 });

@@ -14,6 +14,7 @@ export interface PreCostPickerState {
   memberSlot?: number;
   discardCount: number;
   position?: 'top' | 'bottom';
+  allowSupport?: boolean;
   pickedUids: string[];
 }
 
@@ -65,7 +66,15 @@ export function detectPreCommitPicker(
     Boolean(card.playEffects?.some((e) => e.type === 'retrieve_backstage_up_to'));
   const putEff = card.playEffects?.find((e) => e.type === 'put_hand_card_backstage');
   if (putEff?.type === 'put_hand_card_backstage' && !retrievesBeforePut && state.hand.length >= 2) {
-    return { mode: 'put_backstage', card, memberSlot, discardCount: 1, position: putEff.position, pickedUids: [] };
+    return {
+      mode: 'put_backstage',
+      card,
+      memberSlot,
+      discardCount: 1,
+      position: putEff.position,
+      allowSupport: putEff.allowSupport,
+      pickedUids: [],
+    };
   }
   const retainEff = card.playEffects?.find((e) => e.type === 'grant_retain_hand');
   if (retainEff?.type === 'grant_retain_hand' && state.hand.length >= 2) {
@@ -91,13 +100,22 @@ export function buildInPlaceChoiceView(
 } {
   if (preCostPicker) {
     const count = resolvePreCostDiscardCount(preCostPicker);
-    const candidateUids = new Set(state.hand.filter((c) => c.uid !== preCostPicker.card.uid).map((c) => c.uid));
+    const candidateUids = new Set(
+      state.hand
+        .filter(
+          (c) =>
+            c.uid !== preCostPicker.card.uid &&
+            (preCostPicker.mode !== 'put_backstage' || preCostPicker.allowSupport || !c.backstageSupport),
+        )
+        .map((c) => c.uid),
+    );
     const pickedUids = new Set(preCostPicker.pickedUids.filter((uid) => candidateUids.has(uid)));
 
     let prompt: string;
     if (preCostPicker.mode === 'put_backstage') {
       const posText = preCostPicker.position === 'bottom' ? '底部' : '顶部';
-      prompt = `【${preCostPicker.card.name}】· 请在手牌中点击 1 张牌投入后台${posText}（右键取消）`;
+      const typeLabel = preCostPicker.allowSupport ? '手牌' : '非驻场手牌';
+      prompt = `【${preCostPicker.card.name}】· 请在手牌中点击 1 张${typeLabel}置入后台${posText}（右键取消）`;
     } else if (preCostPicker.mode === 'grant_retain') {
       prompt = `【${preCostPicker.card.name}】· 请在手牌中点击 1 张牌赋予本场「保留」（右键取消）`;
     } else {
@@ -142,12 +160,16 @@ export function buildInPlaceChoiceView(
 
   if (pending.kind === 'put_hand_backstage') {
     const posText = pending.position === 'bottom' ? '底部' : '顶部';
+    const eligibleUids = new Set(
+      state.hand.filter((c) => pending.allowSupport || !c.backstageSupport).map((c) => c.uid),
+    );
+    const typeLabel = pending.allowSupport ? '手牌' : '非驻场手牌';
     return {
       showBackdrop: true,
-      handChoice: { candidateUids: allHandUids, pickedUids: new Set(), multiSelect: false },
+      handChoice: { candidateUids: eligibleUids, pickedUids: new Set(), multiSelect: false },
       backstageChoice: { candidateUids: new Set(), pickedUids: new Set(), insertHint: pending.position },
       banner: {
-        prompt: `【${pending.card.name}】· 请在手牌中点击 1 张牌投入后台${posText}`,
+        prompt: `【${pending.card.name}】· 请在手牌中点击 1 张${typeLabel}置入后台${posText}`,
         cancellable: false,
       },
     };

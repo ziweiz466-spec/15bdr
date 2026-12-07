@@ -6,8 +6,7 @@
  * 纯逻辑模块：严禁依赖 DOM / 浏览器 API / Math.random。
  */
 import type { SeededRngStream } from '../core/rng';
-import { openCardPack, generateCardPack } from './card-pack';
-import { generateCharPack, openCharPack } from './char-pack';
+import { generateMixedPack, openMixedPack } from './mixed-pack';
 import { recordHistoryNote } from './run-history';
 import type { RunController } from './run-state';
 import type {
@@ -36,12 +35,12 @@ export function createInitialItabagState(rng: SeededRngStream): ItabagState {
   };
 
   const baseQueue: ItabagPendingItem[] = [
-    { itemId: 'item_standee_1', kind: 'standee', name: '角色立牌', w: 1, h: 3, valueRank: 4, rewardDesc: '普通角色包 ×1' },
+    { itemId: 'item_standee_1', kind: 'standee', name: '角色立牌', w: 1, h: 3, valueRank: 4, rewardDesc: '精选混搭包 ×1' },
     { itemId: 'item_badge_1', kind: 'glitter_badge', name: '闪粉徽章', w: 2, h: 2, valueRank: 3, rewardDesc: '指定 1 牌贴「闪膜」' },
-    { itemId: 'item_sticker_1', kind: 'sticker_pack', name: '贴纸包', w: 2, h: 1, valueRank: 2, rewardDesc: '普通演出包 ×1' },
-    { itemId: 'item_sticker_2', kind: 'sticker_pack', name: '限定贴纸包', w: 2, h: 1, valueRank: 2, rewardDesc: '普通演出包 / 进阶通用卡' },
-    { itemId: 'item_ticket_1', kind: 'ticket', name: '门票券 A', w: 1, h: 2, valueRank: 1, rewardDesc: '+25 金币' },
-    { itemId: 'item_ticket_2', kind: 'ticket', name: '门票券 B', w: 1, h: 2, valueRank: 1, rewardDesc: '+25 金币' },
+    { itemId: 'item_sticker_1', kind: 'sticker_pack', name: '贴纸包', w: 2, h: 1, valueRank: 2, rewardDesc: '普通混搭包 ×1' },
+    { itemId: 'item_sticker_2', kind: 'sticker_pack', name: '限定贴纸包', w: 2, h: 1, valueRank: 2, rewardDesc: '普通混搭包 / +18 金' },
+    { itemId: 'item_ticket_1', kind: 'ticket', name: '门票券 A', w: 1, h: 2, valueRank: 1, rewardDesc: '+18 金币' },
+    { itemId: 'item_ticket_2', kind: 'ticket', name: '门票券 B', w: 1, h: 2, valueRank: 1, rewardDesc: '+18 金币' },
   ];
   if (rng.next() < 0.6) {
     baseQueue.push({
@@ -51,7 +50,7 @@ export function createInitialItabagState(rng: SeededRngStream): ItabagState {
       w: 1,
       h: 2,
       valueRank: 1,
-      rewardDesc: '+25 金币',
+      rewardDesc: '+18 金币',
     });
   }
 
@@ -125,40 +124,39 @@ export function clearItabagObstacle(run: RunController): { ok: boolean; reason?:
 
 function settleItabagContents(run: RunController, payload: EventPayload, mg: ItabagState): void {
   const lootItems = mg.placed.filter((p) => p.kind !== 'cardboard_box');
-  let grantedCardPack = false;
-  let grantedCharPack = false;
+  let grantedMixedPackTier: 'common' | 'select' | null = null;
   let bonusGold = 0;
 
   for (const item of lootItems) {
     if (item.kind === 'ticket') {
-      bonusGold += 25;
-      payload.resultLines.push(`痛包带出【${item.name}】：+25 金币`);
+      bonusGold += 18;
+      payload.resultLines.push(`痛包带出【${item.name}】：+18 金币`);
     } else if (item.kind === 'sticker_pack') {
-      if (!grantedCardPack) {
-        const pack = generateCardPack(run.state, 'common', run.rng.stream('event'), { isBattleReward: false });
-        openCardPack(pack);
-        payload.activePack = pack;
-        grantedCardPack = true;
-        payload.resultLines.push(`痛包带出【${item.name}】：开启 1 个普通演出包`);
+      if (!grantedMixedPackTier) {
+        grantedMixedPackTier = 'common';
+        payload.resultLines.push(`痛包带出【${item.name}】：开启 1 个普通混搭包`);
       } else {
-        bonusGold += 25;
-        payload.resultLines.push(`痛包带出额外【${item.name}】：折算 +25 金币`);
+        bonusGold += 18;
+        payload.resultLines.push(`痛包带出额外【${item.name}】：折算 +18 金币`);
       }
     } else if (item.kind === 'glitter_badge') {
       payload.pendingCraftPool = ['foil'];
       payload.resultLines.push(`痛包带出【${item.name}】：请选择 1 张卡贴「闪膜」工艺`);
     } else if (item.kind === 'standee') {
-      if (!grantedCharPack) {
-        const cp = generateCharPack(run.state, 'normal', run.rng.stream('band'));
-        openCharPack(cp);
-        payload.activeCharPack = cp;
-        grantedCharPack = true;
-        payload.resultLines.push(`痛包带出【${item.name}】：开启 1 包普通角色包`);
+      if (grantedMixedPackTier !== 'select') {
+        grantedMixedPackTier = 'select';
+        payload.resultLines.push(`痛包带出【${item.name}】：升级开启 1 个精选混搭包`);
       } else {
-        bonusGold += 40;
-        payload.resultLines.push(`痛包带出额外【${item.name}】：折算 +40 金币`);
+        bonusGold += 25;
+        payload.resultLines.push(`痛包带出额外【${item.name}】：折算 +25 金币`);
       }
     }
+  }
+
+  if (grantedMixedPackTier) {
+    const mp = generateMixedPack(run.state, grantedMixedPackTier, run.rng.stream('event'), { isBattleReward: false });
+    openMixedPack(mp);
+    payload.activeMixedPack = mp;
   }
 
   if (bonusGold > 0) {
@@ -168,7 +166,7 @@ function settleItabagContents(run: RunController, payload: EventPayload, mg: Ita
   if (lootItems.length === 0) {
     payload.resultLines.push('空包拉上拉链离开，颗粒未收但安全撤离');
   }
-  payload.resolved = !payload.pendingCraftPool && !payload.activePack && !payload.activeCharPack;
+  payload.resolved = !payload.pendingCraftPool && !payload.activeMixedPack && !payload.activePack && !payload.activeCharPack;
 }
 
 /** 将待装区谷子放入 (row, col)；若空间重叠/越界且传入 allowOverflowTrigger=true（强塞），触发爆包溢出挤掉 1 件最高价值物并强制撤离 */

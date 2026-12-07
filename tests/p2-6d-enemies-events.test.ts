@@ -109,9 +109,9 @@ describe('P2-6d 第一幕 8 敌特质与 11 个交互/连续事件生态验证',
     expect(boss2.state.turn).toBe(2);
     expect(boss2.state.turnCursePenalty).toBe(12);
     expect(boss2.state.backstage.some((c) => c.defId === NERVOUS_STATUS_ID)).toBe(true);
-    const t2Perf = boss2.perform(); // 偶数回合 2 号位(11→5) + 4 号位(9→4)：总成员分 6+5+8+4+12=35
-    expect(t2Perf.sumMemberSegments).toBe(35);
-    expect(t2Perf.enemyPenalty).toBeGreaterThanOrEqual(12 + 6);
+    const t2Perf = boss2.perform(); // 偶数回合 2 号位(9→4) + 4 号位(7→3)：总成员分 5+4+7+3+9=28
+    expect(t2Perf.sumMemberSegments).toBe(28);
+    expect(t2Perf.enemyPenalty).toBeGreaterThanOrEqual(12 + 15);
   });
 
   it('runs V5.0 interactive minigames (flip, rhythm, itabag) and konbini event', () => {

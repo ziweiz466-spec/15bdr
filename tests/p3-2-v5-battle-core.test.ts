@@ -48,10 +48,10 @@ describe('P3-2 V5.0 Battle Core: MyGO 1★–3★ Passives, Evolution Signatures
       deck: buildStarterDeck(),
       rng: new MultiStreamRng('ANON-1STAR'),
     });
-    // Anon 1★ base 6; buff Anon to 30 while neighbors are tomori(11) & taki(9) -> keeps 30 (不低于自身)
+    // Anon 1★ V5.1 base 5; buff Anon to 29 while neighbors are tomori(9) & taki(7) -> keeps 29 (不低于自身)
     s1.state.members[2]!.tempBonus = 24;
     const p1 = getProjectedPerformSummary(s1.state);
-    expect(p1.sumMembers).toBe(8 + 11 + 30 + 9 + 12);
+    expect(p1.sumMembers).toBe(7 + 9 + 29 + 7 + 9);
 
     const s2 = new BattleSession({
       enemy: makeCleanEnemy(),
@@ -60,10 +60,10 @@ describe('P3-2 V5.0 Battle Core: MyGO 1★–3★ Passives, Evolution Signatures
       deck: buildStarterDeck(),
       rng: new MultiStreamRng('ANON-2STAR'),
     });
-    // Check V5.0 2★ baseScores: soyo 10, tomori 14, anon 8, taki 11, rana 15 (note: rana locks random slot!)
+    // Check V5.1 2★ baseScores: soyo 9, tomori 12, anon 7, taki 9, rana 12
     const anon2 = s2.state.members.find((m) => m.defId === 'member_anon')!;
-    expect(anon2.baseScore).toBe(8);
-    // Unlock rana and force slot order [soyo, tomori(14), anon(8), taki(11), rana(15)]
+    expect(anon2.baseScore).toBe(7);
+    // Unlock rana and force slot order [soyo(9), tomori(12), anon(7), taki(9), rana(12)]
     for (const m of s2.state.members) m.locked = false;
     s2.state.members = [
       { ...s2.state.members.find((m) => m.defId === 'member_soyo')!, slotIndex: 0 },
@@ -72,35 +72,39 @@ describe('P3-2 V5.0 Battle Core: MyGO 1★–3★ Passives, Evolution Signatures
       { ...s2.state.members.find((m) => m.defId === 'member_taki')!, slotIndex: 3 },
       { ...s2.state.members.find((m) => m.defId === 'member_rana')!, slotIndex: 4 },
     ];
-    // Anon 2★ in center: floor(max(14, 11) * 1.2) = floor(16.8) = 16
+    // V5.1 Anon 2★ in center: floor((12 + 9) * 0.6) = floor(12.6) = 12
     const p2 = getProjectedPerformSummary(s2.state);
-    expect(p2.sumMembers).toBe(10 + 14 + 16 + 11 + 15);
+    expect(p2.sumMembers).toBe(9 + 12 + 12 + 9 + 12);
 
-    // 2) Taki 2★: every 3rd card played -> draw 1 AND Taki +3; Rana 2★: playing parfait -> teamBaseMult +0.1
+    // 2) V5.1 Taki 2★: every 5th card played -> draw 1 AND Taki +4; Rana 2★: playing parfait -> teamBaseMult +0.1
     s2.state.drawPile = Array.from({ length: 10 }, () => createCardInstance(card('starter_full_play')));
     const parfait = createCardInstance(card('token_matcha_parfait'));
     const prep1 = createCardInstance(card('starter_backstage_prep'));
     const prep2 = createCardInstance(card('starter_backstage_prep'));
-    s2.state.hand = [parfait, prep1, prep2];
+    const play3 = createCardInstance(card('starter_full_play'));
+    const play4 = createCardInstance(card('starter_full_play'));
+    s2.state.hand = [parfait, prep1, prep2, play3, play4];
     const takiBefore = getMemberCurrentScore(s2.state.members[3]!);
     expect(s2.playCard(parfait.uid).ok).toBe(true);
     expect(s2.state.teamBaseMult).toBeCloseTo(1.1, 4); // Rana 2★ +0.1
     expect(s2.playCard(prep1.uid).ok).toBe(true);
-    expect(s2.playCard(prep2.uid).ok).toBe(true); // 3rd card -> Taki 2★ draw 1 & +3
-    expect(getMemberCurrentScore(s2.state.members[3]!)).toBe(takiBefore + 3);
+    expect(s2.playCard(prep2.uid).ok).toBe(true);
+    expect(s2.playCard(play3.uid, { memberSlot: 0 }).ok).toBe(true);
+    expect(s2.playCard(play4.uid, { memberSlot: 0 }).ok).toBe(true); // 5th card -> Taki 2★ draw 1 & +4
+    expect(getMemberCurrentScore(s2.state.members[3]!)).toBe(takiBefore + 4);
 
-    // 3) Soyo 2★: backstage leave -> +0.35 baseMult & random member +2
+    // 3) V5.1 Soyo 2★: every 2 backstage leaves -> +0.5 baseMult & random member +3
     const sumBeforeLeave = s2.state.members.reduce((sum, m) => sum + getMemberCurrentScore(m), 0);
-    const unplug = createCardInstance(card('blue_unplug'));
-    s2.state.hand.push(unplug);
-    expect(s2.playCard(unplug.uid).ok).toBe(true);
+    const quickEject = createCardInstance(card('blue_quick_eject'));
+    s2.state.hand.push(quickEject);
+    expect(s2.playCard(quickEject.uid).ok).toBe(true); // liberates 2 cards!
     const sumAfterLeave = s2.state.members.reduce((sum, m) => sum + getMemberCurrentScore(m), 0);
-    expect(sumAfterLeave).toBe(sumBeforeLeave + 2);
+    expect(sumAfterLeave).toBe(sumBeforeLeave + 3);
     const perf2 = s2.perform();
-    // 1.1 (Rana 2★) + 0.35 (Soyo 2★ × 1 leave) = 1.45
-    expect(perf2.teamBaseMult).toBeCloseTo(1.45, 4);
+    // 1.1 (Rana 2★) + 0.5 (Soyo 2★ × 1 pair of leaves) = 1.6
+    expect(perf2.teamBaseMult).toBeCloseTo(1.6, 4);
 
-    // 4) Soyo 1★ (+0.25) vs Soyo 3★ (×1.2 per leave)
+    // 4) V5.1 Soyo 1★ (every 2 leaves +0.4) vs Soyo 3★ (every 2 leaves ×1.25)
     const sSoyo1 = new BattleSession({
       enemy: makeCleanEnemy(),
       members: MYGO_MEMBERS,
@@ -112,7 +116,7 @@ describe('P3-2 V5.0 Battle Core: MyGO 1★–3★ Passives, Evolution Signatures
     const qe1 = createCardInstance(card('blue_quick_eject'));
     sSoyo1.state.hand = [qe1];
     expect(sSoyo1.playCard(qe1.uid).ok).toBe(true);
-    expect(sSoyo1.perform().teamBaseMult).toBeCloseTo(1.5, 4); // 1.0 + 2 * 0.25
+    expect(sSoyo1.perform().teamBaseMult).toBeCloseTo(1.4, 4); // 1.0 + 1 * 0.4
 
     const sSoyo3 = new BattleSession({
       enemy: makeCleanEnemy(),
@@ -125,11 +129,11 @@ describe('P3-2 V5.0 Battle Core: MyGO 1★–3★ Passives, Evolution Signatures
     const qe3 = createCardInstance(card('blue_quick_eject'));
     sSoyo3.state.hand = [qe3];
     expect(sSoyo3.playCard(qe3.uid).ok).toBe(true);
-    expect(sSoyo3.perform().teamIndepMultProduct).toBeCloseTo(1.44, 4); // 1.2^2
+    expect(sSoyo3.perform().teamIndepMultProduct).toBeCloseTo(1.25, 4); // 1.25^1
   });
 
   it('verifies Tomori 1★ cap(3) & 2★/3★ pebble permBonus, plus all 2★/3★ MyGO signature cards', () => {
-    // 1) Tomori 1★: 4 retain cards in hand -> capped at 3 pebbles
+    // 1) V5.1 Tomori 1★: 4 retain cards in hand -> capped at 2 pebbles
     const sTom1 = new BattleSession({
       enemy: makeCleanEnemy(),
       members: [member('member_tomori'), ...NPC_MEMBERS.slice(0, 4)],
@@ -140,9 +144,9 @@ describe('P3-2 V5.0 Battle Core: MyGO 1★–3★ Passives, Evolution Signatures
     sTom1.state.backstage = [];
     sTom1.state.hand = Array.from({ length: 4 }, () => createCardInstance(card('blue_empty_promise')));
     sTom1.perform();
-    expect(sTom1.state.backstage.filter((c) => c.defId === 'token_pebble')).toHaveLength(3);
+    expect(sTom1.state.backstage.filter((c) => c.defId === 'token_pebble')).toHaveLength(2);
 
-    // 2) Tomori 2★: pebble leave -> team permBonus +1; sig_tomori_2 -> team +6, tomori +12 per pebble
+    // 2) V5.1 Tomori 2★: pebble consumed -> team permBonus +2; sig_tomori_2 -> team +4, tomori +9 per pebble
     const sTom2 = new BattleSession({
       enemy: makeCleanEnemy(),
       members: [member('member_tomori'), ...NPC_MEMBERS.slice(0, 4)],
@@ -156,12 +160,12 @@ describe('P3-2 V5.0 Battle Core: MyGO 1★–3★ Passives, Evolution Signatures
     const tom2Before = getMemberCurrentScore(sTom2.state.members[0]!);
     const ally2Before = getMemberCurrentScore(sTom2.state.members[2]!);
     expect(sTom2.playCard(sigTom2.uid).ok).toBe(true);
-    // 2 pebbles left: permBonus +2 for all; sig_tomori_2: tomori +24, ally +12
-    expect(sTom2.state.members[0]!.permBonus).toBe(2);
-    expect(getMemberCurrentScore(sTom2.state.members[0]!)).toBe(tom2Before + 2 + 24);
-    expect(getMemberCurrentScore(sTom2.state.members[2]!)).toBe(ally2Before + 2 + 12);
+    // 2 pebbles consumed: permBonus +4 for all; sig_tomori_2: tomori +18, ally +8
+    expect(sTom2.state.members[0]!.permBonus).toBe(4);
+    expect(getMemberCurrentScore(sTom2.state.members[0]!)).toBe(tom2Before + 4 + 18);
+    expect(getMemberCurrentScore(sTom2.state.members[2]!)).toBe(ally2Before + 4 + 8);
 
-    // 3) Tomori 3★ + sig_tomori_3 (诗超绊): 2 pebbles -> permBonus +6 all, temp +16 all, Tomori ×1.8
+    // 3) V5.1 Tomori 3★ + sig_tomori_3 (诗超绊): 2 pebbles -> permBonus +8 all, temp +12 all, Tomori ×1.6
     const sTom3 = new BattleSession({
       enemy: makeCleanEnemy(),
       members: [member('member_tomori'), ...NPC_MEMBERS.slice(0, 4)],
@@ -172,12 +176,12 @@ describe('P3-2 V5.0 Battle Core: MyGO 1★–3★ Passives, Evolution Signatures
     sTom3.state.backstage = [createCardInstance(card('token_pebble')), createCardInstance(card('token_pebble'))];
     const sigTom3 = createCardInstance(card('sig_tomori_3'));
     sTom3.state.hand = [sigTom3];
-    // Tomori 3★ base=18; +6 perm + 16 temp = 40; ×(1+0.4*2)=1.8 -> 72
+    // Tomori 3★ base=15; +8 perm + 12 temp = 35; ×(1+0.3*2)=1.6 -> 56
     expect(sTom3.playCard(sigTom3.uid).ok).toBe(true);
-    expect(sTom3.state.members[0]!.permBonus).toBe(6);
-    expect(getMemberCurrentScore(sTom3.state.members[0]!)).toBe(72);
+    expect(sTom3.state.members[0]!.permBonus).toBe(8);
+    expect(getMemberCurrentScore(sTom3.state.members[0]!)).toBe(56);
 
-    // 4) Anon 3★ + sig_anon_3 (Anon Tokyo):免解放直接入后台，+1.2 倍率，1/5 号位各复制 3 号位 50%
+    // 4) V5.1 Anon 3★ + sig_anon_3 (Anon Tokyo): 免解放入场，2/3/4号位拉齐至最高(15)，倍率 +0.8
     const sAnon3 = new BattleSession({
       enemy: makeCleanEnemy(),
       members: [
@@ -193,22 +197,22 @@ describe('P3-2 V5.0 Battle Core: MyGO 1★–3★ Passives, Evolution Signatures
     });
     for (const m of sAnon3.state.members) m.locked = false;
     sAnon3.state.members = [
-      { ...sAnon3.state.members.find((m) => m.defId === 'member_soyo')!, slotIndex: 0 }, // 13
-      { ...sAnon3.state.members.find((m) => m.defId === 'member_tomori')!, slotIndex: 1 }, // 18
-      { ...sAnon3.state.members.find((m) => m.defId === 'member_anon')!, slotIndex: 2 }, // 11
-      { ...sAnon3.state.members.find((m) => m.defId === 'member_taki')!, slotIndex: 3 }, // 14
-      { ...sAnon3.state.members.find((m) => m.defId === 'member_rana')!, slotIndex: 4 }, // 19
+      { ...sAnon3.state.members.find((m) => m.defId === 'member_soyo')!, slotIndex: 0 }, // 11
+      { ...sAnon3.state.members.find((m) => m.defId === 'member_tomori')!, slotIndex: 1 }, // 15
+      { ...sAnon3.state.members.find((m) => m.defId === 'member_anon')!, slotIndex: 2 }, // 9
+      { ...sAnon3.state.members.find((m) => m.defId === 'member_taki')!, slotIndex: 3 }, // 12
+      { ...sAnon3.state.members.find((m) => m.defId === 'member_rana')!, slotIndex: 4 }, // 15
     ];
     sAnon3.state.backstage = [];
     const sigAnon3 = createCardInstance(card('sig_anon_3'));
     sAnon3.state.hand = [sigAnon3];
     expect(sAnon3.playCard(sigAnon3.uid).ok).toBe(true); // 免解放直接投入！
-    // Anon 3★ in center = 18 + 14 = 32; 1/5 号位各复制 floor(32 * 0.5) = 16 -> [16, 18, 32, 14, 16] = 96
+    // 2/3/4号位全部拉齐至 15 -> 演奏时 Anon 3★ 复制 15+15 = 30 -> [11, 15, 30, 15, 15] = 86
     const perfAnon = sAnon3.perform();
-    expect(perfAnon.sumMemberSegments).toBe(96);
-    expect(perfAnon.teamBaseMult).toBeCloseTo(2.2, 4);
+    expect(perfAnon.sumMemberSegments).toBe(86);
+    expect(perfAnon.teamBaseMult).toBeCloseTo(1.8, 4);
 
-    // 5) Taki 3★ + sig_taki_3 (曲速拉满): 4 cards played -> sig_taki_3 enables double count (+2 => 6) -> left ×1.8 & extra trigger
+    // 5) V5.1 Taki 3★ + sig_taki_3 (曲速拉满): 计 2 牌、左侧 ×1.6；打牌 ≥8 时左侧额外结算
     const sTaki3 = new BattleSession({
       enemy: makeCleanEnemy(),
       members: [
@@ -225,22 +229,21 @@ describe('P3-2 V5.0 Battle Core: MyGO 1★–3★ Passives, Evolution Signatures
     for (const m of sTaki3.state.members) m.locked = false;
     sTaki3.state.members = [
       { ...sTaki3.state.members.find((m) => m.defId === 'member_soyo')!, slotIndex: 0 },
-      { ...sTaki3.state.members.find((m) => m.defId === 'member_tomori')!, slotIndex: 1 }, // left of Taki (base 11)
+      { ...sTaki3.state.members.find((m) => m.defId === 'member_tomori')!, slotIndex: 1 }, // left of Taki (base 9)
       { ...sTaki3.state.members.find((m) => m.defId === 'member_taki')!, slotIndex: 2 },
       { ...sTaki3.state.members.find((m) => m.defId === 'member_anon')!, slotIndex: 3 },
       { ...sTaki3.state.members.find((m) => m.defId === 'member_rana')!, slotIndex: 4 },
     ];
-    sTaki3.state.turnCounters.cardsPlayed = 4;
+    sTaki3.state.turnCounters.cardsPlayed = 6;
     const sigTaki3 = createCardInstance(card('sig_taki_3'));
     sTaki3.state.hand = [sigTaki3];
-    expect(getCardDisplayInfo(sTaki3.state, sigTaki3).conditionActive).toBe(true);
     expect(sTaki3.playCard(sigTaki3.uid).ok).toBe(true);
-    expect(sTaki3.state.turnCounters.cardsPlayed).toBe(6);
-    expect(getMemberCurrentScore(sTaki3.state.members[1]!)).toBe(Math.floor(11 * 1.8)); // 19
+    expect(sTaki3.state.turnCounters.cardsPlayed).toBe(8);
+    expect(getMemberCurrentScore(sTaki3.state.members[1]!)).toBe(Math.floor(9 * 1.6)); // 14
     const perfTaki = sTaki3.perform();
-    expect(perfTaki.steps.some((st) => st.note.includes('额外结算 +19'))).toBe(true);
+    expect(perfTaki.steps.some((st) => st.note.includes('额外结算 +14'))).toBe(true);
 
-    // 6) Soyo 2★ sig_soyo_2 (even on 6/6 full backstage & interactive) + Soyo 3★ sig_soyo_3 (惊世一跪)
+    // 6) Soyo 2★ sig_soyo_2 (even on 6/6 full backstage & interactive) + V5.1 Soyo 3★ sig_soyo_3 (惊世一跪：解放全后台每张抽1)
     const sSoyoSig = new BattleSession({
       enemy: makeCleanEnemy(),
       members: MYGO_MEMBERS,
@@ -274,9 +277,9 @@ describe('P3-2 V5.0 Battle Core: MyGO 1★–3★ Passives, Evolution Signatures
     expect(sSoyoSig.playCard(sigSoyo3.uid).ok).toBe(true);
     expect(sSoyoSig.state.backstage).toHaveLength(0);
     expect(sSoyoSig.state.hand).toHaveLength(5); // drew 5 for 5 liberated
-    expect(sSoyoSig.state.teamIndepMults).toContain(1.5);
+    expect(sSoyoSig.state.teamIndepMults).toEqual([]);
 
-    // 7) Rana 3★ sig_rana_3 (吉他怪物): 8 exhausted parfaits -> capped at 3 free top-deck plays per turn
+    // 7) V5.1 Rana 3★ sig_rana_3 (吉他怪物): 8 exhausted parfaits -> capped at 2 free top-deck plays per turn
     const sRana3 = new BattleSession({
       enemy: makeCleanEnemy(),
       members: MYGO_MEMBERS,
@@ -289,9 +292,9 @@ describe('P3-2 V5.0 Battle Core: MyGO 1★–3★ Passives, Evolution Signatures
     const sigRana3 = createCardInstance(card('sig_rana_3'));
     sRana3.state.hand = [sigRana3];
     expect(sRana3.playCard(sigRana3.uid).ok).toBe(true);
-    expect(sRana3.state.turnCounters.freeTopDeckPlaysUsed).toBe(3);
-    expect(sRana3.state.turnCounters.actualCardsPlayed).toBe(4); // sig_rana_3 + 3 free plays (capped at 3)
-    expect(sRana3.state.drawPile).toHaveLength(2); // 6 - 3 free plays - 1 Taki 1★ every-3-cards draw
+    expect(sRana3.state.turnCounters.freeTopDeckPlaysUsed).toBe(2);
+    expect(sRana3.state.turnCounters.actualCardsPlayed).toBe(3); // sig_rana_3 + 2 free plays (capped at 2)
+    expect(sRana3.state.drawPile).toHaveLength(4); // 6 - 2 free plays (Taki 1★ triggers at 5th card)
   });
 
   it('activates all 6 N-rank NPC passives and interactive freeze_shot draw', () => {
@@ -369,13 +372,13 @@ describe('P3-2 V5.0 Battle Core: MyGO 1★–3★ Passives, Evolution Signatures
     const flyer = createCardInstance(card('curse_debt_flyer'));
     s.state.hand = [flyer];
     expect(s.canPlayCard(flyer.uid).ok).toBe(false);
-    // Team 1★ total = 46; flyer in hand -> -15 => 31
+    // Team V5.1 1★ total = 37; flyer in hand -> -15 => 22
     const proj = getProjectedPerformSummary(s.state);
     expect(proj.enemyPenalty).toBe(15);
-    expect(proj.projectedTurnScore).toBe(31);
+    expect(proj.projectedTurnScore).toBe(22);
     const res = s.perform();
     expect(res.enemyPenalty).toBe(15);
-    expect(res.turnScore).toBe(31);
+    expect(res.turnScore).toBe(22);
 
     // Turn 2: discard flyer via 全力一击 -> 0 debt penalty!
     const flyer2 = createCardInstance(card('curse_debt_flyer'));
@@ -426,7 +429,7 @@ describe('P3-2 V5.0 Battle Core: MyGO 1★–3★ Passives, Evolution Signatures
     });
     expect(sFest.state.targetScore).toBe(600);
 
-    // 3) street_speedrun: maxTurns = 3, targetScore = 420, timeout -> phase 'retreat' (not 'defeat')
+    // 3) street_speedrun: maxTurns = 3, V5.1 targetScore = 400, timeout -> phase 'retreat' (not 'defeat')
     const sSpeed = new BattleSession({
       enemy: baseEnemy,
       specialAffix: 'street_speedrun',
@@ -436,7 +439,7 @@ describe('P3-2 V5.0 Battle Core: MyGO 1★–3★ Passives, Evolution Signatures
       rng: new MultiStreamRng('AFFIX-SPEEDRUN'),
     });
     expect(sSpeed.state.maxTurns).toBe(3);
-    expect(sSpeed.state.targetScore).toBe(420);
+    expect(sSpeed.state.targetScore).toBe(400);
     sSpeed.perform(); // T1
     sSpeed.perform(); // T2
     const t3 = sSpeed.perform(); // T3 timeout

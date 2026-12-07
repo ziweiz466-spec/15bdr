@@ -70,11 +70,11 @@ describe('P3-5 V5.0 第一幕 11 事件与《痛包 4×4 网格》纯逻辑引�
     expect(acc.enteredBattle).toBe(true);
     expect(run.state.phase).toBe('battle');
     expect(run.state.currentRoom?.specialAffix).toBe('street_speedrun');
-    expect(run.state.currentRoom?.specialReward?.bonusGold).toBe(120);
-    expect(run.state.currentRoom?.specialReward?.bonusCharPackTier).toBe('normal');
+    expect(run.state.currentRoom?.specialReward?.bonusGold).toBe(65);
+    expect(run.state.currentRoom?.specialReward?.bonusMixedPackTier).toBe('common');
   });
 
-  it('3 个高风险负面事件：高利贷(+160金/角色包/催债传单/商店+25%)、复古电子管(高阶工艺+全队+3 vs 降星/2啸叫)、魔改失真器(黑金包+事件遗物 vs 2啸叫+2紧张)', () => {
+  it('3 个高风险负面事件：高利贷(+95金/普通混搭包/催债传单/商店+25%)、复古电子管(高阶工艺+全队+3 vs 降星/2啸叫)、魔改失真器(黑金包+事件遗物 vs 2啸叫+2紧张)', () => {
     const storage = createMemoryStorage();
     const run = RunController.startNew(storage, {
       seed: 'P35-HIGH-RISK',
@@ -88,7 +88,7 @@ describe('P3-5 V5.0 第一幕 11 事件与《痛包 4×4 网格》纯逻辑引�
     const loanDef = ACT1_EVENTS.find((e) => e.id === 'evt_risk_loan_shark')!;
     ensureEventRoom(run, [loanDef]);
     expect(chooseEventOption(run, 'loan_accept', [loanDef]).ok).toBe(true);
-    expect(run.state.gold).toBe(160);
+    expect(run.state.gold).toBe(95);
     expect(run.state.shopPriceMultiplier).toBeCloseTo(1.25, 4);
     expect(run.state.deck.some((c) => c.defId === 'curse_debt_flyer')).toBe(true);
     expect(run.state.currentRoom?.event?.activeMixedPack).toBeTruthy();
@@ -147,11 +147,11 @@ describe('P3-5 V5.0 第一幕 11 事件与《痛包 4×4 网格》纯逻辑引�
     expect(placeItabagItem(run, standee.itemId, 0, 0, true).ok).toBe(true);
     expect(placeItabagItem(run, ticket.itemId, 1, 0, false).ok).toBe(true);
 
-    // 主动拉上拉链撤离：拿到 +25 金与 1 包普通角色包
+    // 主动拉上拉链撤离：V5.1 拿到 +18 金与 1 包精选混搭包
     expect(zipItabagAndSettle(run).ok).toBe(true);
-    expect(run.state.gold).toBe(25);
-    expect(ev.activeCharPack?.tier).toBe('normal');
-    expect(abandonEventCharPack(run).ok).toBe(true);
+    expect(run.state.gold).toBe(18);
+    expect(ev.activeMixedPack?.tier).toBe('select');
+    expect(abandonEventMixedPack(run).ok).toBe(true);
     expect(leaveEventRoom(run).ok).toBe(true);
 
     // 另一局测试贪心强塞触发爆包溢出：挤掉最高价值物（角色立牌）并强制结算剩余门票
@@ -170,11 +170,11 @@ describe('P3-5 V5.0 第一幕 11 事件与《痛包 4×4 网格》纯逻辑引�
     expect(ov.overflowed).toBe(true);
     expect(ev2.minigame.overflowed).toBe(true);
     expect(ev2.minigame.evictedItemName).toBe('角色立牌');
-    expect(ev2.activeCharPack).toBeUndefined(); // 立牌被挤飞，不再给角色包
+    expect(ev2.activeMixedPack).toBeUndefined(); // 立牌被挤飞，不再给精选混搭包
     expect(leaveEventRoom(run).ok).toBe(true);
   });
 
-  it('升级版翻牌寻宝（含 +40 金/角色包/工艺）、3 拍校准与天台交换歌单完整跑通', () => {
+  it('升级版翻牌寻宝（含 +25 金/普通混搭包/工艺）、3 拍校准与天台交换歌单完整跑通', () => {
     const storage = createMemoryStorage();
     const run = RunController.startNew(storage, {
       seed: 'P35-MINIGAMES',
@@ -196,7 +196,7 @@ describe('P3-5 V5.0 第一幕 11 事件与《痛包 4×4 网格》纯逻辑引�
     if (fEv.activeCharPack) abandonEventCharPack(run);
     expect(leaveEventRoom(run).ok).toBe(true);
 
-    // 3 拍校准：2/3 命中得普通混搭包
+    // 3 拍校准：2/3 命中得普通混搭包 + 15 金
     run.transitionTo('event', { floor: 3, room: { nodeKind: 'event' } });
     const rDef = ACT1_EVENTS.find((e) => e.id === 'event_rhythm_timing')!;
     const rEv = ensureEventRoom(run, [rDef])!;
@@ -205,13 +205,18 @@ describe('P3-5 V5.0 第一幕 11 事件与《痛包 4×4 网格》纯逻辑引�
     expect(abandonEventMixedPack(run).ok).toBe(true);
     expect(leaveEventRoom(run).ok).toBe(true);
 
-    // 天台交换歌单：删 1 牌 + 免费普通混搭包
+    // V5.1 天台交换歌单：删 1 牌 / 普通混搭包 / +15 金三选一
     run.transitionTo('event', { floor: 5, room: { nodeKind: 'event' } });
     const roofDef = ACT1_EVENTS.find((e) => e.id === 'evt_rooftop_playlist')!;
-    const roofEv = ensureEventRoom(run, [roofDef])!;
+    ensureEventRoom(run, [roofDef]);
     expect(chooseEventOption(run, 'rooftop_exchange', [roofDef]).ok).toBe(true);
     expect(removeCardAtEvent(run, 0).ok).toBe(true);
-    expect(roofEv.activeMixedPack?.tier).toBe('common');
+    expect(leaveEventRoom(run).ok).toBe(true);
+
+    run.transitionTo('event', { floor: 6, room: { nodeKind: 'event' } });
+    const roofEv2 = ensureEventRoom(run, [roofDef])!;
+    expect(chooseEventOption(run, 'rooftop_pack', [roofDef]).ok).toBe(true);
+    expect(roofEv2.activeMixedPack?.tier).toBe('common');
     expect(abandonEventMixedPack(run).ok).toBe(true);
     expect(leaveEventRoom(run).ok).toBe(true);
   });

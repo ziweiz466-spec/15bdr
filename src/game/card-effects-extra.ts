@@ -128,6 +128,25 @@ export function applyExtraCardPlayEffect(
       }
       return true;
     }
+    case 'add_member_temp_score_if_red_buffed': {
+      for (const m of resolveMemberTargets(state, eff.target ?? 'selected', target, ctx.pickRandomIndex, eff.memberDefId)) {
+        const wasRedBuffed = state.turnCounters.redTargetMemberIds.includes(m.defId);
+        const amount = wasRedBuffed ? eff.boostedAmount : eff.baseAmount;
+        addMemberScore(state, m, amount, card.color, false);
+      }
+      return true;
+    }
+    case 'equalize_center_trio': {
+      const trio = state.members.filter((m) => !m.absent && (m.slotIndex === 1 || m.slotIndex === 2 || m.slotIndex === 3));
+      if (trio.length > 0) {
+        const maxScore = Math.max(...trio.map((m) => Math.max(0, m.baseScore + m.permBonus + m.tempBonus)));
+        for (const m of trio) {
+          const cur = Math.max(0, m.baseScore + m.permBonus + m.tempBonus);
+          if (maxScore > cur) m.tempBonus += maxScore - cur;
+        }
+      }
+      return true;
+    }
     case 'enable_dual_center': {
       state.turnCounters.dualCenterActive = true;
       return true;

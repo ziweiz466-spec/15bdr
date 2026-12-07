@@ -114,16 +114,14 @@ export function cashOutFlipMinigame(run: RunController): { ok: boolean; reason?:
     if (!mg.revealed[i] || tile === 'noise') return;
     gainedAny = true;
     if (tile === 'gold_40' || tile === 'gold_35') {
-      const amt = tile === 'gold_40' ? 40 : 35;
+      const amt = 25;
       run.addGold(amt);
       payload.goldDelta += amt;
       payload.resultLines.push(`带走 +${amt} 金币`);
     } else if (tile === 'craft_random') {
       applyCraftToRandomDeckCard(run, 'foil', payload);
-    } else if (tile === 'pack_common') {
+    } else if (tile === 'pack_common' || tile === 'char_pack_normal') {
       grantEventPackOrFallback(run, 'common', payload);
-    } else if (tile === 'char_pack_normal') {
-      grantEventCharPack(run, 'normal', payload);
     }
   });
   if (!gainedAny) payload.resultLines.push('谨慎收手离开，全身而退');
@@ -149,25 +147,25 @@ export function resolveRhythmMinigame(
   payload.chosenId = leaveDirectly ? 'rhythm_leave' : `rhythm_hits_${mg.hits}`;
 
   if (leaveDirectly) {
-    run.addGold(15);
-    payload.goldDelta += 15;
-    payload.resultLines.push('婉拒试音，领走 +15 金币车马费');
+    run.addGold(10);
+    payload.goldDelta += 10;
+    payload.resultLines.push('婉拒试音，领走 +10 金币车马费');
     payload.resolved = true;
   } else if (mg.hits >= 3) {
-    payload.resultLines.push('3/3 完美校准！请选择 1 张卡贴高阶工艺（全息/出框），并获赠 1 个精选巡演包');
+    payload.resultLines.push('3/3 完美校准！请选择 1 张卡贴高阶工艺（全息/出框），并获赠 1 个精选混搭包');
     payload.pendingCraftPool = ['holo', 'full_art'];
     grantEventPackOrFallback(run, 'select', payload);
     payload.resolved = false;
   } else if (mg.hits === 2) {
-    run.addGold(25);
-    payload.goldDelta += 25;
-    payload.resultLines.push('2/3 精准命中！获得 +25 金币与 1 个普通演出包');
+    run.addGold(15);
+    payload.goldDelta += 15;
+    payload.resultLines.push('2/3 精准命中！获得 +15 金币与 1 个普通混搭包');
     grantEventPackOrFallback(run, 'common', payload);
     payload.resolved = isEventPayloadResolved(payload);
   } else {
-    run.addGold(15);
-    payload.goldDelta += 15;
-    payload.resultLines.push(`${mg.hits}/3 拍手忙脚乱，仅得 +15 金币`);
+    run.addGold(10);
+    payload.goldDelta += 10;
+    payload.resultLines.push(`${mg.hits}/3 拍手忙脚乱，仅得 +10 金币`);
     addNextBattleNervous(run.state, 1, payload);
     payload.resolved = true;
   }

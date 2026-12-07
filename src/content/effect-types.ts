@@ -37,6 +37,7 @@ export type MemberTargetMode =
   | 'center'
   | 'edge'
   | 'flank_center'
+  | 'center_trio'
   | 'random'
   | 'member_id'
   | 'left_of_member';
@@ -62,7 +63,7 @@ export type CardEffectSpec =
   | { type: 'draw_cards'; count: number }
   | { type: 'draw_until_hand_size'; targetSize: number }
   | { type: 'put_self_backstage'; position: 'top' | 'bottom'; allowOverflow?: boolean }
-  | { type: 'put_hand_card_backstage'; position: 'top' | 'bottom'; allowOverflow?: boolean }
+  | { type: 'put_hand_card_backstage'; position: 'top' | 'bottom'; allowOverflow?: boolean; allowSupport?: boolean }
   | { type: 'retrieve_backstage_top'; count: number }
   | { type: 'retrieve_backstage_up_to'; maxCount: number }
   | { type: 'add_status_backstage'; statusId: string; statusName: string; stacks: number; position?: 'top' | 'bottom'; allowOverflow?: boolean }
@@ -91,6 +92,14 @@ export type CardEffectSpec =
       target?: MemberTargetMode;
       memberDefId?: string;
     }
+  | {
+      type: 'add_member_temp_score_if_red_buffed';
+      baseAmount: number;
+      boostedAmount: number;
+      target?: MemberTargetMode;
+      memberDefId?: string;
+    }
+  | { type: 'equalize_center_trio' }
   | { type: 'enable_dual_center' }
   | { type: 'enable_double_card_count' }
   | { type: 'add_turn_indep_mult'; amount: number }

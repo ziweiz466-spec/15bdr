@@ -5,7 +5,7 @@
     "act": 1,
     "kind": "special_battle",
     "icon": "💿",
-    "narrative": "地下音像店拉下铁闸，老板拍了拍台面的黑胶唱片机：“敢不敢打一场秘密擂台？前 2 回合手牌上限 -2，但每回合第一张红牌额外 +6 能力值。赢了我送你精选巡演包和一件通用池遗物！”",
+    "narrative": "地下音像店拉下铁闸，老板拍了拍台面的黑胶唱片机：“敢不敢打一场秘密擂台？前 2 回合手牌上限 -2，但每回合第一张红牌额外 +6 能力值。赢了我送你精选混搭包和一件通用池遗物！”",
     "choices": []
   },
   {
@@ -14,7 +14,7 @@
     "act": 1,
     "kind": "special_battle",
     "icon": "🔥",
-    "narrative": "戴墨镜的地下演出商递来一份加演赌约：“接下这场目标分 +20% 的强化精英加演，赢了直接拿走高阶巡演角色包、随机工艺稀有通用卡和 60 金币！不敢接现在转身也行。”",
+    "narrative": "戴墨镜的地下演出商递来一份加演赌约：“接下这场目标分 +20% 的强化精英加演，赢了直接拿走精选混搭包（角色位保底 R+）、随机工艺稀有卡和 35 金币！不敢接现在转身也行。”",
     "choices": []
   },
   {
@@ -23,7 +23,7 @@
     "act": 1,
     "kind": "special_battle",
     "icon": "⚡",
-    "narrative": "街头直播主举着倒计时牌拦住去路：“三回合内打够 420 分，立刻领走 120 金币和普通角色包！超时也不用怕，安全脱战不算输！”",
+    "narrative": "街头直播主举着倒计时牌拦住去路：“三回合内打够 400 分，立刻领走 65 金币和普通混搭包！超时也不用怕，安全脱战不算输！”",
     "choices": []
   },
   {
@@ -32,15 +32,15 @@
     "act": 1,
     "kind": "standard",
     "icon": "💸",
-    "narrative": "霓虹灯管滋滋作响的地下借贷柜台后，老板笑着推来一沓现钞与招募函：“急用钱？160 金币外加一包普通角色包立刻拿走——只是以后每间商店都得涨价 25%，再顺手替我发张催债传单。”",
+    "narrative": "霓虹灯管滋滋作响的地下借贷柜台后，老板笑着推来一沓现钞与混搭包：“急用钱？95 金币外加一包普通混搭包立刻拿走——只是以后每间商店都得涨价 25%，再顺手替我发张催债传单。”",
     "choices": [
       {
         "id": "loan_accept",
-        "label": "签下借据：立刻拿走 160 金 + 普通角色包",
+        "label": "签下借据：立刻拿走 95 金 + 普通混搭包",
         "resultHint": "高风险：塞入永久诅咒【催债传单】（留手扣 15 基本分），本幕后续商店全商品涨价 +25%",
         "effects": [
-          { "type": "gain_gold", "amount": 160 },
-          { "type": "grant_char_pack_reward", "tier": "normal" },
+          { "type": "gain_gold", "amount": 95 },
+          { "type": "grant_pack_reward", "tier": "common" },
           { "type": "add_card_by_id", "cardId": "curse_debt_flyer" },
           { "type": "multiply_shop_prices", "factor": 1.25 }
         ]
@@ -118,7 +118,7 @@
     "act": 1,
     "kind": "minigame_flip",
     "icon": "🃏",
-    "narrative": "失物招领箱里扣着 5 张泛黄黑胶封套，藏有「+40 金币」「普通角色包」「工艺附魔」和 2 张「冷场杂音」。随时可打包带走；翻出第 2 张杂音则当场炸局并塞 1 张【划伤唱片】！",
+    "narrative": "失物招领箱里扣着 5 张泛黄黑胶封套，藏有「+25 金币」「普通混搭包」「工艺附魔」和 2 张「冷场杂音」。随时可打包带走；翻出第 2 张杂音则当场炸局并塞 1 张【划伤唱片】！",
     "choices": []
   },
   {
@@ -127,7 +127,7 @@
     "act": 1,
     "kind": "minigame_rhythm",
     "icon": "🥁",
-    "narrative": "主舞台调音台正在跑 3 拍节拍校准脉冲。3/3 全中赢取指定卡高阶工艺与精选巡演包，2/3 得普通演出包 + 25 金，不想冒险也可拿 15 金车马费离开。",
+    "narrative": "主舞台调音台正在跑 3 拍节拍校准脉冲。3/3 全中赢取指定卡高阶工艺与精选混搭包，2/3 得普通混搭包 + 15 金，失误则得 10 金与下战 1 层紧张。",
     "choices": []
   },
   {
@@ -136,7 +136,7 @@
     "act": 1,
     "kind": "minigame_itabag",
     "icon": "🎒",
-    "narrative": "巡演周边摊打烊大甩卖！一只 4×4 透明痛包里还占着个防震废纸盒，摊位上摆着门票券、贴纸包、闪粉徽章和角色立牌——旋转巧摆、随时拉上拉链撤离，小心贪心强塞触发爆包溢出！",
+    "narrative": "巡演周边摊打烊大甩卖！一只 4×4 透明痛包里还占着个防震废纸盒，摊位上摆着 18 金门票券、普通混搭贴纸包、闪粉徽章和精选混搭立牌——旋转巧摆、随时拉上拉链撤离！",
     "choices": []
   },
   {
@@ -150,19 +150,19 @@
       {
         "id": "konbini_bento",
         "label": "拿走暖胃的临期限定便当并领走找零",
-        "resultHint": "获得限定卡【深夜便当】+ 15 金币",
+        "resultHint": "获得限定卡【深夜便当】+ 12 金币",
         "effects": [
           { "type": "add_card_by_id", "cardId": "event_late_bento" },
-          { "type": "gain_gold", "amount": 15 }
+          { "type": "gain_gold", "amount": 12 }
         ]
       },
       {
         "id": "konbini_help",
-        "label": "花 35 金币帮店员补齐差额账款",
-        "resultHint": "失去 35 金币，获得事件专属遗物【便利店集点卡】（每进商店/事件永久 +5 基本分）",
-        "requires": { "minGold": 35 },
+        "label": "花 25 金币帮店员补齐差额账款",
+        "resultHint": "失去 25 金币，获得事件专属遗物【便利店集点卡】（每进商店/事件永久 +5 基本分）",
+        "requires": { "minGold": 25 },
         "effects": [
-          { "type": "lose_gold", "amount": 35 },
+          { "type": "lose_gold", "amount": 25 },
           { "type": "add_relic_by_id", "relicId": "relic_konbini_stamp" }
         ]
       }
@@ -174,24 +174,31 @@
     "act": 1,
     "kind": "standard",
     "icon": "🌆",
-    "narrative": "傍晚天台微风拂过，隔壁独立乐队的吉他手递来一叠手写歌单：“帮我们划掉一首不顺手的曲子，这包刚拆箱的演出卡包就归你们啦！”",
+    "narrative": "傍晚天台微风拂过，隔壁独立乐队的吉他手递来一叠手写歌单：“想精简一首曲子，还是拆一包我们刚进货的普通混搭包？二选一！”",
     "choices": [
       {
         "id": "rooftop_exchange",
-        "label": "交换歌单：永久删除 1 张牌 + 免费开 1 个普通演出包",
-        "resultHint": "从主牌组永久移除 1 张卡牌，并免费开启 1 个普通演出卡包",
+        "label": "精简歌单：永久删除 1 张卡牌",
+        "resultHint": "从主牌组永久移除 1 张卡牌",
         "requires": { "minDeckSize": 2 },
         "effects": [
-          { "type": "remove_deck_card", "count": 1 },
+          { "type": "remove_deck_card", "count": 1 }
+        ]
+      },
+      {
+        "id": "rooftop_pack",
+        "label": "拆一包普通混搭包（5 选 1）",
+        "resultHint": "免费开启 1 个普通混搭卡包",
+        "effects": [
           { "type": "grant_pack_reward", "tier": "common" }
         ]
       },
       {
         "id": "rooftop_chat",
-        "label": "留着现有歌单，在天台聊完天顺路收点周边零钱",
-        "resultHint": "获得 +20 金币",
+        "label": "聊完天顺路收点周边零钱",
+        "resultHint": "获得 +15 金币",
         "effects": [
-          { "type": "gain_gold", "amount": 20 }
+          { "type": "gain_gold", "amount": 15 }
         ]
       }
     ]

@@ -86,7 +86,7 @@ export function computeMemberPerformSnapshot(state: BattleState): MemberPerformS
   const anonTokyoActive = isAnonTokyoActive(state);
   const anonTokyoHalfActive = isAnonTokyoHalfActive(state);
 
-  // 1. 千早爱音 C 位复制（1★ 取相邻较高且不低于自身 / 2★ 120% 且不低于自身 / 3★ 左右相邻之和）
+  // 1. 千早爱音 V5.1 C 位复制（1★ 左右邻位较低者 100% / 2★ 左右之和 60% / 3★ 左右之和 100%，均不低于自身）
   const anonIdx = ordered.findIndex((m) => m.defId === 'member_anon' && !m.absent && m.level >= 1);
   if (anonIdx >= 0) {
     const anon = ordered[anonIdx]!;
@@ -97,17 +97,17 @@ export function computeMemberPerformSnapshot(state: BattleState): MemberPerformS
       const rightScore = rightMember && !rightMember.absent ? scores[anonIdx + 1]! : 0;
       const selfScore = scores[anonIdx]!;
       if (anon.level >= 3) {
-        const merged = leftScore + rightScore;
+        const merged = Math.max(selfScore, leftScore + rightScore);
         scores[anonIdx] = merged;
-        notes[anonIdx] = `${anon.slotIndex + 1}号位 ${anon.name}【圣爱音】: ${leftScore}+${rightScore} = ${merged}`;
+        notes[anonIdx] = `${anon.slotIndex + 1}号位 ${anon.name}【圣爱音】: 左右之和 ${leftScore}+${rightScore} → ${merged}`;
       } else if (anon.level === 2) {
-        const boosted = Math.max(selfScore, Math.floor(Math.max(leftScore, rightScore) * 1.2));
+        const boosted = Math.max(selfScore, Math.floor((leftScore + rightScore) * 0.6));
         scores[anonIdx] = boosted;
-        notes[anonIdx] = `${anon.slotIndex + 1}号位 ${anon.name}【我要当 C 位 2★】: 相邻最高 120% → ${boosted}`;
+        notes[anonIdx] = `${anon.slotIndex + 1}号位 ${anon.name}【我要当 C 位 2★】: 左右之和 60% → ${boosted}`;
       } else {
-        const copied = Math.max(selfScore, leftScore, rightScore);
+        const copied = Math.max(selfScore, Math.min(leftScore, rightScore));
         scores[anonIdx] = copied;
-        notes[anonIdx] = `${anon.slotIndex + 1}号位 ${anon.name}【我要当 C 位】: 复制相邻最高 ${copied}`;
+        notes[anonIdx] = `${anon.slotIndex + 1}号位 ${anon.name}【我要当 C 位】: 复制左右较低者 ${copied}`;
       }
     }
   }
@@ -138,10 +138,10 @@ export function computeMemberPerformSnapshot(state: BattleState): MemberPerformS
     return { member, score: finalScore, note: finalNote };
   });
 
-  // 3. 椎名立希 LV3：本回合打牌 >= 6 张，演奏时左侧角色额外结算 1 次
+  // 3. 椎名立希 V5.1 3★：本回合打牌 >= 8 张，演奏时左侧角色额外结算 1 次
   let extraTrigger: MemberPerformSnapshot['extraTrigger'];
   const takiIdx = ordered.findIndex((m) => m.defId === 'member_taki' && !m.absent && m.level >= 3);
-  if (takiIdx > 0 && state.turnCounters.cardsPlayed >= 6) {
+  if (takiIdx > 0 && state.turnCounters.cardsPlayed >= 8) {
     const leftMember = ordered[takiIdx - 1];
     if (leftMember && !leftMember.absent) {
       const extraScore = scores[takiIdx - 1]!;
@@ -154,23 +154,24 @@ export function computeMemberPerformSnapshot(state: BattleState): MemberPerformS
     }
   }
 
-  // 4. 长崎素世 1★/2★/3★：本回合后台每离场 1 牌，基础倍率 +0.25 / +0.35 / 独立倍率 ×1.2
+  // 4. 长崎素世 V5.1 1★/2★/3★：本回合后台每离场 2 牌，基础倍率 +0.4 / +0.5 / 独立倍率 ×1.25
   let soyoBaseMult: MemberPerformSnapshot['soyoBaseMult'];
   let soyoIndepMult: MemberPerformSnapshot['soyoIndepMult'];
   const leftCount = state.turnCounters.backstageLeftCount;
+  const leaveGroups = Math.floor(leftCount / 2);
   const soyo = ordered.find((m) => m.defId === 'member_soyo' && !m.absent && m.level >= 1);
-  if (soyo && leftCount > 0) {
+  if (soyo && leaveGroups > 0) {
     if (soyo.level >= 3) {
       soyoIndepMult = {
         member: soyo,
-        mult: Number(Math.pow(1.2, leftCount).toFixed(4)),
+        mult: Number(Math.pow(1.25, leaveGroups).toFixed(4)),
         leftCount,
       };
     } else {
-      const perCard = soyo.level === 2 ? 0.35 : 0.25;
+      const perGroup = soyo.level === 2 ? 0.5 : 0.4;
       soyoBaseMult = {
         member: soyo,
-        amount: Number((perCard * leftCount).toFixed(4)),
+        amount: Number((perGroup * leaveGroups).toFixed(4)),
         leftCount,
       };
     }

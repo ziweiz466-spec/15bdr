@@ -193,8 +193,13 @@ export function getCardDisplayInfo(state: BattleState, card: CardInstance): Card
   const retrievesBeforePut =
     Boolean(card.costs?.some((c) => c.type === 'retrieve_backstage_top')) ||
     (Boolean(card.playEffects?.some((e) => e.type === 'retrieve_backstage_up_to')) && state.backstage.length > 0);
-  if (!unplayableReason && !retrievesBeforePut && card.playEffects?.some((e) => e.type === 'put_hand_card_backstage') && state.hand.length < 2) {
-    unplayableReason = '需要至少 1 张其他手牌';
+  const putHandEff = card.playEffects?.find((e) => e.type === 'put_hand_card_backstage');
+  if (!unplayableReason && !retrievesBeforePut && putHandEff?.type === 'put_hand_card_backstage') {
+    const others = state.hand.filter((c) => c.uid !== card.uid);
+    const eligible = putHandEff.allowSupport ? others : others.filter((c) => !c.backstageSupport);
+    if (eligible.length === 0) {
+      unplayableReason = putHandEff.allowSupport ? '需要至少 1 张其他手牌' : '需要至少 1 张非驻场其他手牌';
+    }
   }
   if (!unplayableReason) {
     const blocked = getCardBackstageBlockedReason(state, card, skipYellow, costDelta, globalOverflow);
@@ -231,8 +236,11 @@ export function getBackstageTriggerPreview(
   card: CardInstance,
 ): { willTrigger: boolean; badge?: string } {
   if (!card.backstageSupport && !card.backstagePerform) return { willTrigger: false };
+  if (card.placedWithoutEntry && card.backstagePerform) {
+    return { willTrigger: false, badge: '置入 · 不触发入场' };
+  }
   if (card.backstageTrigger === 'tea_charge') {
     return { willTrigger: true, badge: `计数: ${card.counter ?? 0}` };
   }
-  return { willTrigger: true, badge: card.backstagePerform ? '后台演出 · 演后回弃' : '后台支援 · 常驻' };
+  return { willTrigger: true, badge: card.backstagePerform ? '入场演出 · 演后回弃' : '驻场支援 · 常驻' };
 }

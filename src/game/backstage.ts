@@ -106,6 +106,7 @@ export function pushToBackstage(
       return { pushed: false, merged: false, blocked: true, evicted: null };
     }
     evicted = position === 'top' ? (backstage.pop() ?? null) : (backstage.shift() ?? null);
+    if (evicted) evicted.placedWithoutEntry = false;
     if (evicted && !isDestroyedOnBackstageLeave(evicted)) {
       discardPile.push(evicted);
     }
@@ -179,6 +180,7 @@ export function popBackstageTop(
 ): CardInstance | null {
   const top = backstage.shift();
   if (!top) return null;
+  top.placedWithoutEntry = false;
 
   if (isDestroyedOnBackstageLeave(top) || destination === 'exhaust') {
     if (!isDestroyedOnBackstageLeave(top) && destination === 'exhaust') {
@@ -205,6 +207,7 @@ export function popBackstageByColor(
   if (idx < 0) return null;
   const [picked] = backstage.splice(idx, 1);
   if (!picked) return null;
+  picked.placedWithoutEntry = false;
   if (!isDestroyedOnBackstageLeave(picked)) {
     discardPile.push(picked);
   }
