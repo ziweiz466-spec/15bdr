@@ -263,7 +263,7 @@ body {
 .char-pack-sealed.tier-high .cp-desc {
   color: #f8fafc !important;
 }
-.map-boss-score, .map-boss-trait-pill {
+.map-boss-score {
   background: #fee2e2 !important;
   color: #b91c1c !important;
   border: 1.5px solid var(--u0-ink) !important;

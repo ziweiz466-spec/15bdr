@@ -25,55 +25,55 @@ export const NODE_KIND_META: Readonly<Record<RunNodeKind, NodeVisualMeta>> = {
   battle_easy: {
     icon: '🎸',
     label: '普通战',
-    desc: '简单普通战：基础演出对决，胜利获得金币与战后三选一抓牌',
+    desc: '基础演出对决，胜利获得金币与演出卡包',
     cssClass: 'node-battle-easy',
   },
   battle_hard: {
     icon: '⚔️',
     label: '困难战',
-    desc: '困难普通战：更高目标分的演出对决，适合检验成型构筑',
+    desc: '高目标分演出对决，掉落精选巡演卡包',
     cssClass: 'node-battle-hard',
   },
   elite: {
     icon: '🔥',
     label: '精英战',
-    desc: '精英演出：高难度特质敌人，胜利额外获得 +1 排练点与丰厚奖励',
+    desc: '精英特质舞台，必掉遗物与高阶巡演角色包',
     cssClass: 'node-elite',
   },
   elite_headliner: {
     icon: '👑',
     label: '巡演头牌',
-    desc: '强化精英「巡演头牌」：本幕最具威胁的精英舞台，击败回报极高',
+    desc: '强化精英舞台，必掉遗物、高阶角色包与黑金典藏卡包',
     cssClass: 'node-headliner',
   },
   boss: {
     icon: '💀',
     label: '本幕 Boss',
-    desc: '本幕终极舞台大考，通关获得 +2 排练点与遗物',
+    desc: '第 10 层终极舞台大考，击败完成本幕巡演',
     cssClass: 'node-boss',
   },
   rehearsal: {
     icon: '🎵',
     label: '排练室',
-    desc: '成员休整节点：3 选 1（+2 排练点 / 指定成员永久基础分 +4 / 已解锁成员专属卡 3 选 1）',
+    desc: '二选一：免费拆 1 包普通角色包 vs 付费定向升星',
     cssClass: 'node-rehearsal',
   },
   shop: {
     icon: '🛍️',
     label: '乐器行',
-    desc: '商店节点：消耗金币购买卡牌、遗物或精简卡组',
+    desc: '购买单卡、卡包/角色包、遗物或递增价删牌',
     cssClass: 'node-shop',
   },
   event: {
     icon: '❓',
     label: '突发事件',
-    desc: '未知节点：按 85/10/3/2 动态保底池触发随机事件、战斗、商店或宝箱',
+    desc: '随机触发特殊战、高风险赌约、痛包寻宝等奇遇',
     cssClass: 'node-event',
   },
   chest: {
     icon: '🎁',
     label: '赞助宝箱',
-    desc: '第 6 层固定赞助宝箱：免费领取一件强力遗物',
+    desc: '第 6 层固定赞助宝箱：免费领取遗物与金币',
     cssClass: 'node-chest',
   },
 };
@@ -120,12 +120,12 @@ function renderBossBanner(map: RunMapState): string {
 
 function renderLegendBar(map: RunMapState, selectableCount: number, readOnly = false): string {
   const guideText = readOnly
-    ? '当前巡演路线图总览（仅预览 · 按 ESC 或点击关闭返回）'
+    ? '巡演日程预览 · 按 ESC 关闭'
     : !map.currentNodeId
-      ? `请从底部第 1 层的 ${selectableCount} 个起点中任选 1 个出发`
+      ? `从底部第 1 层选择出发站（${selectableCount} 选 1）`
       : selectableCount > 0
-        ? `请点击上方高亮的下一层节点继续巡演（可选 ${selectableCount} 个分支）`
-        : '本幕路线已到达终点！';
+        ? `选择下一站演出节点（${selectableCount} 个可选分支）`
+        : '本幕巡演终点！';
 
   const legendKinds: RunNodeKind[] = [
     'battle_easy',

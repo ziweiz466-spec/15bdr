@@ -1,53 +1,97 @@
-/* `?` 突发事件房间样式（P2-1g） */
+/* P3-8e 双栏杂志跨页突发事件样式（D-031：左栏氛围封面+叙事 / 右栏极简选项或小游戏） */
+
 .run-event-container {
-  width: min(860px, 100%);
+  width: min(1020px, 100%);
   margin: 0 auto;
 }
 
-.event-view {
-  background: linear-gradient(160deg, rgba(22, 28, 50, 0.96), rgba(12, 16, 30, 0.98));
-  border: 1px solid rgba(145, 170, 255, 0.25);
+.event-view.event-spread {
+  background: var(--u0-surface);
+  color: var(--u0-ink);
+  border: 3px solid var(--u0-ink);
   border-radius: 18px;
-  padding: 26px;
+  box-shadow: 8px 8px 0 var(--u0-ink);
+  min-height: min(560px, calc(100vh - 156px));
+  display: grid;
+  grid-template-columns: minmax(270px, 320px) minmax(0, 1fr);
+  overflow: hidden;
+}
+
+@media (max-width: 820px) {
+  .event-view.event-spread {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 左栏：杂志氛围封面与简短叙事 */
+.event-spread-left {
+  padding: 20px;
+  background:
+    radial-gradient(circle at 20% 15%, rgba(217, 249, 38, 0.22), transparent 55%),
+    linear-gradient(160deg, #f8fafc 0%, #eef2ff 100%);
+  border-right: 3px solid var(--u0-ink);
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.42);
+  gap: 14px;
 }
 
-.event-header {
+.event-cover-box {
+  padding: 16px 14px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 2.5px solid var(--u0-ink);
+  box-shadow: 4px 4px 0 var(--u0-ink);
   display: flex;
-  justify-content: space-between;
+  flex-direction: column;
   align-items: flex-start;
-  gap: 16px;
-  flex-wrap: wrap;
+  gap: 8px;
 }
 
-.event-eyebrow {
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  color: #9cb4ff;
-  margin-bottom: 4px;
+.event-cover-icon {
+  font-size: 46px;
+  line-height: 1;
 }
 
 .event-title {
   margin: 0;
-  font-size: 24px;
-  color: #f4f7ff;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1.25;
+  color: var(--u0-ink);
 }
 
 .event-narrative {
-  background: rgba(10, 14, 26, 0.65);
-  border: 1px solid rgba(135, 160, 240, 0.18);
+  flex: 1;
+  background: #ffffff;
+  border: 2px solid var(--u0-ink);
   border-radius: 12px;
-  padding: 16px 18px;
+  padding: 14px 16px;
   line-height: 1.65;
-  color: #dce4ff;
-  font-size: 15px;
+  color: var(--u0-ink);
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .event-narrative p {
   margin: 0;
+}
+
+/* 右栏：极简图标得失选项 / 小游戏盘面 / 结算记录 */
+.event-spread-right {
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  min-width: 0;
+}
+
+.event-right-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
 }
 
 .event-choices {
@@ -59,99 +103,87 @@
 .event-choice-btn {
   width: 100%;
   text-align: left;
-  background: rgba(30, 39, 68, 0.85);
-  border: 1px solid rgba(135, 165, 255, 0.28);
+  background: #ffffff;
+  border: 2.5px solid var(--u0-ink);
   border-radius: 12px;
-  padding: 14px 18px;
-  color: #f0f4ff;
+  padding: 12px 15px;
+  color: var(--u0-ink);
+  box-shadow: 4px 4px 0 var(--u0-ink);
   cursor: pointer;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 16px;
-  transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+  gap: 14px;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
 }
 
 .event-choice-btn:hover:not(:disabled) {
-  transform: translateY(-1px);
-  border-color: rgba(155, 190, 255, 0.65);
-  background: rgba(42, 54, 92, 0.92);
+  transform: translate(-1px, -2px);
+  background: #fefce8;
+  box-shadow: 6px 6px 0 var(--u0-ink);
+}
+
+.event-choice-btn.is-special-battle {
+  background: #fff1f2;
+  border-color: var(--u0-red-deep);
 }
 
 .event-choice-btn.is-disabled,
 .event-choice-btn:disabled {
-  opacity: 0.52;
+  opacity: 0.48;
+  box-shadow: none;
   cursor: not-allowed;
 }
 
 .event-choice-main {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
 }
 
 .event-choice-main strong {
-  font-size: 15px;
-  color: #ffffff;
+  font-size: 14.5px;
+  font-weight: 900;
+  color: var(--u0-ink);
 }
 
-.event-choice-hint {
-  font-size: 13px;
-  color: #a9c4ff;
+.event-choice-tag {
+  white-space: normal;
+  text-align: left;
 }
 
 .event-choice-arrow {
   font-size: 13px;
-  font-weight: 600;
-  color: #8ce99a;
+  font-weight: 900;
+  color: var(--u0-blue-deep);
   white-space: nowrap;
 }
 
 .event-choice-lock {
   font-size: 12px;
-  color: #ff9f9f;
+  font-weight: 900;
+  color: var(--u0-red-deep);
   white-space: nowrap;
 }
 
-.event-pending-remove {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-  flex-wrap: wrap;
-  padding: 14px 16px;
-  border-radius: 12px;
-  background: rgba(255, 180, 70, 0.12);
-  border: 1px solid rgba(255, 190, 95, 0.38);
-}
-
-.event-pending-remove p {
-  margin: 4px 0 0;
-  font-size: 13px;
-  color: #ffe3b3;
-}
-
 .event-result-box {
-  background: rgba(18, 34, 42, 0.65);
-  border: 1px solid rgba(110, 220, 175, 0.3);
+  background: var(--u0-surface-soft);
+  border: 2.5px solid var(--u0-ink);
   border-radius: 12px;
-  padding: 16px 18px;
+  padding: 14px 16px;
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
-.event-result-title {
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: #8ce99a;
-}
-
 .event-result-list {
   margin: 0;
   padding-left: 18px;
-  color: #e7fff1;
+  color: var(--u0-ink);
+  font-size: 13.5px;
+  font-weight: 700;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -160,28 +192,30 @@
 .event-loot-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-top: 4px;
+  gap: 7px;
 }
 
 .event-loot-chip {
-  background: rgba(10, 16, 30, 0.65);
-  border: 1px solid rgba(145, 170, 255, 0.22);
+  background: #ffffff;
+  border: 2px solid var(--u0-ink);
   border-radius: 10px;
-  padding: 10px 12px;
+  padding: 8px 12px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  font-size: 13px;
-  color: #dbe5ff;
+  gap: 2px;
+  font-size: 12.5px;
+  color: var(--u0-ink);
+}
+
+.event-loot-chip span {
+  color: var(--u0-muted);
+  font-size: 12px;
 }
 
 .event-footer {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding-top: 8px;
-  border-top: 1px solid rgba(135, 160, 240, 0.16);
+  padding-top: 10px;
+  border-top: 2px dashed rgba(20, 22, 30, 0.18);
 }

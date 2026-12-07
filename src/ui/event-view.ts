@@ -1,5 +1,5 @@
 /**
- * V5.0 `?` 突发事件房间视图（覆盖 3 特殊战 + 3 高风险 + 5 奖励/小游戏含痛包 4×4、事件内卡包与角色包）
+ * P3-8e 双栏杂志跨页突发事件视图（D-031：左栏氛围视觉+叙事；右栏极简得失选项/小游戏/战利品 + 全局模态开包舞台）
  */
 import { CARD_BY_ID, EVENT_BY_ID, RELIC_BY_ID } from '../content/catalog';
 import {
@@ -12,9 +12,15 @@ import {
 import type { RunController } from '../game/run-state';
 import type { EventPayload, RunState } from '../game/run-types';
 import { escapeHtml, openRemoveCardModal } from './card-meta';
-import { bindCardPackEvents, renderCardPackHtml } from './card-pack-view';
-import { bindCharPackEvents, renderCharPackHtml } from './char-pack-view';
 import { bindMinigameEvents, renderMinigameHtml } from './event-minigame-view';
+import { playPackTearSfx } from './pack-audio';
+import {
+  bindCardPackStageEvents,
+  bindCharPackStageEvents,
+  markPackPendingReveal,
+  renderCardPackStageHtml,
+  renderCharPackStageHtml,
+} from './pack-stage-modal';
 
 export interface EventViewCallbacks {
   onChooseOption: (choiceId: string) => void;
@@ -36,6 +42,14 @@ export interface EventViewCallbacks {
   onLeave: () => void;
 }
 
+function getEventKindBadge(kind: string | undefined): { label: string; cls: string } {
+  if (kind === 'special_battle') return { label: '⚔ 特殊演出挑战', cls: 'is-risk' };
+  if (kind === 'minigame_flip' || kind === 'minigame_rhythm' || kind === 'minigame_knob' || kind === 'minigame_itabag') {
+    return { label: '🎮 互动小游戏', cls: 'is-info' };
+  }
+  return { label: '❓ 街头奇遇', cls: 'is-acid' };
+}
+
 export function renderEventView(
   mount: HTMLElement,
   state: RunState,
@@ -54,14 +68,11 @@ export function renderEventView(
   const needsCraft = Boolean(payload.pendingCraftPool && payload.pendingCraftPool.length > 0);
   const hasPack = Boolean(payload.activePack && !payload.activePack.confirmed);
   const hasCharPack = Boolean(payload.activeCharPack && !payload.activeCharPack.resolved);
+  const kindBadge = getEventKindBadge(def.kind);
 
   const choicesList = payload.dynamicChoices
     ? payload.dynamicChoices.map((c) => ({
-        id: c.id,
-        label: c.label,
-        resultHint: c.resultHint,
-        ok: !c.disabled,
-        reason: c.disabledReason,
+        id: c.id, label: c.label, resultHint: c.resultHint, ok: !c.disabled, reason: c.disabledReason,
       }))
     : def.choices.map((c) => {
         const check = canPickEventChoice(state, c);
@@ -69,122 +80,104 @@ export function renderEventView(
       });
 
   const choicesHtml = isChoosing
-    ? `
-      <div class="event-choices" data-testid="event-choices">
+    ? `<div class="event-choices" data-testid="event-choices">
         ${choicesList
           .map((choice) => {
             const isBattleAccept = def.kind === 'special_battle' && choice.id.startsWith('accept_');
-            const isRisk = choice.resultHint.includes('高风险');
-            const toneCls = isBattleAccept ? 'is-special-battle' : isRisk ? 'is-high-risk' : '';
+            const isRisk = choice.resultHint.includes('高风险') || choice.resultHint.includes('诅咒') || choice.resultHint.includes('降');
+            const tagCls = isBattleAccept || isRisk ? 'is-risk' : choice.resultHint.includes('离开') ? 'is-info' : 'is-gain';
             return `
-              <button type="button" class="event-choice-btn ${toneCls} ${choice.ok ? '' : 'is-disabled'}"
-                data-choice-id="${escapeHtml(choice.id)}" data-testid="event-choice-${escapeHtml(choice.id)}"
-                ${choice.ok ? '' : 'disabled'}>
+              <button type="button" class="event-choice-btn ${isBattleAccept ? 'is-special-battle' : ''} ${choice.ok ? '' : 'is-disabled'}"
+                data-choice-id="${escapeHtml(choice.id)}" data-testid="event-choice-${escapeHtml(choice.id)}" ${choice.ok ? '' : 'disabled'}>
                 <div class="event-choice-main">
                   <strong>${escapeHtml(choice.label)}</strong>
-                  <span class="event-choice-hint">${escapeHtml(choice.resultHint)}</span>
+                  <span class="d031-tag ${tagCls} event-choice-tag">${escapeHtml(choice.resultHint)}</span>
                 </div>
                 ${choice.ok ? `<span class="event-choice-arrow">${isBattleAccept ? '开战 →' : '选择 →'}</span>` : `<span class="event-choice-lock">${escapeHtml(choice.reason ?? '条件不足')}</span>`}
               </button>
             `;
           })
           .join('')}
-      </div>
-    `
+      </div>`
     : '';
 
   const minigameHtml = isMinigame ? renderMinigameHtml(payload) : '';
-  const activeCharPackHtml =
-    hasCharPack && payload.activeCharPack
-      ? `<section class="event-pack-slot" data-testid="event-active-char-pack">${renderCharPackHtml(payload.activeCharPack, state.members, { testPrefix: 'event-char-pack', pity: state.charPity })}</section>`
-      : '';
-  const activePackHtml =
-    hasPack && payload.activePack
-      ? `<section class="event-pack-slot" data-testid="event-active-pack">${renderCardPackHtml(payload.activePack, { testPrefix: 'event-pack' })}</section>`
-      : '';
+  const pendingHtml = [
+    needsRemove
+      ? `<div class="loot-tape" data-testid="event-pending-remove">
+          <div class="loot-tape-left">
+            <span class="loot-tape-icon is-dark">✂️</span>
+            <div class="loot-tape-text"><span class="loot-tape-title">永久移除 ${payload.pendingRemoveCount} 张卡牌</span><span class="loot-tape-sub">点击打开选牌面板</span></div>
+          </div>
+          <button type="button" class="shell-btn shell-btn-primary" id="btn-event-open-remove" data-testid="btn-event-open-remove">选牌移除</button>
+        </div>`
+      : '',
+    needsCraft
+      ? `<div class="loot-tape" data-testid="event-pending-craft">
+          <div class="loot-tape-left">
+            <span class="loot-tape-icon">💎</span>
+            <div class="loot-tape-text"><span class="loot-tape-title">分配 1 次卡牌工艺贴膜</span><span class="loot-tape-sub">跨战永久生效</span></div>
+          </div>
+          <button type="button" class="shell-btn shell-btn-primary" id="btn-event-open-craft" data-testid="btn-event-open-craft">选牌贴膜</button>
+        </div>`
+      : '',
+  ].filter(Boolean).join('');
 
-  const pendingRemoveHtml = needsRemove
-    ? `
-      <div class="event-pending-remove" data-testid="event-pending-remove">
-        <div><strong>✂️ 还有 ${payload.pendingRemoveCount} 张卡牌待移除</strong><p>请从主牌组中选择要永久移除的卡牌。</p></div>
-        <button type="button" class="shell-btn shell-btn-primary" id="btn-event-open-remove" data-testid="btn-event-open-remove">选择要移除的卡牌</button>
-      </div>
-    `
-    : '';
-
-  const pendingCraftHtml = needsCraft
-    ? `
-      <div class="event-pending-remove" data-testid="event-pending-craft">
-        <div><strong>💎 还有 1 次卡牌工艺附魔待分配</strong><p>请从主牌组中选择 1 张卡牌贴上工艺特效。</p></div>
-        <button type="button" class="shell-btn shell-btn-primary" id="btn-event-open-craft" data-testid="btn-event-open-craft">选择卡牌贴工艺</button>
-      </div>
-    `
-    : '';
-
-  const addedCardsHtml = payload.addedCardIds
-    .map((id) => {
+  const lootChipsHtml = [
+    ...payload.addedCardIds.map((id) => {
       const card = CARD_BY_ID.get(id);
-      return card ? `<div class="event-loot-chip">🃏 获得卡牌：<strong>${escapeHtml(card.name)}</strong><span>${escapeHtml(card.text)}</span></div>` : '';
-    })
-    .join('');
-  const addedRelicsHtml = payload.addedRelicIds
-    .map((id) => {
+      return card ? `<div class="event-loot-chip">🃏 <strong>${escapeHtml(card.name)}</strong><span>${escapeHtml(card.text)}</span></div>` : '';
+    }),
+    ...payload.addedRelicIds.map((id) => {
       const relic = RELIC_BY_ID.get(id);
-      return relic ? `<div class="event-loot-chip">🏅 获得遗物：<strong>${escapeHtml(relic.name)}</strong><span>${escapeHtml(relic.text)}</span></div>` : '';
-    })
-    .join('');
+      return relic ? `<div class="event-loot-chip">🏅 <strong>${escapeHtml(relic.name)}</strong><span>${escapeHtml(relic.text)}</span></div>` : '';
+    }),
+  ].filter(Boolean).join('');
 
   const resultHtml =
     payload.resultLines.length > 0
-      ? `
-        <div class="event-result-box" data-testid="event-result">
-          <div class="event-result-title">事件记录</div>
+      ? `<div class="event-result-box" data-testid="event-result">
           <ul class="event-result-list">${payload.resultLines.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ul>
-          ${addedCardsHtml || addedRelicsHtml ? `<div class="event-loot-list">${addedCardsHtml}${addedRelicsHtml}</div>` : ''}
-        </div>
-      `
+          ${lootChipsHtml ? `<div class="event-loot-list">${lootChipsHtml}</div>` : ''}
+        </div>`
       : '';
 
-  const footerTip = payload.resolved
-    ? '事件已结算完毕，可以继续巡演路线。'
-    : hasCharPack
-      ? '请先完成角色招募包的选择或全弃回收。'
-      : hasPack
-        ? '请先完成通用卡牌包的逐张分配。'
-        : needsRemove
-          ? '完成删牌后即可离开当前房间。'
-          : needsCraft
-            ? '完成工艺附魔后即可离开。'
-            : '请完成当前事件互动或选择。';
+  const modalPackHtml = [
+    hasCharPack && payload.activeCharPack
+      ? `<div data-testid="event-active-char-pack">${renderCharPackStageHtml(payload.activeCharPack, state.members, { testPrefix: 'event-char-pack', pity: state.charPity })}</div>`
+      : '',
+    hasPack && payload.activePack
+      ? `<div data-testid="event-active-pack">${renderCardPackStageHtml(payload.activePack, { testPrefix: 'event-pack' })}</div>`
+      : '',
+  ].filter(Boolean).join('');
 
   mount.innerHTML = `
-    <section class="event-view" data-testid="event-view" data-event-id="${escapeHtml(def.id)}">
-      <header class="event-header">
-        <div>
-          <div class="event-eyebrow">RANDOM EVENT · 第 ${state.act} 幕突发事件</div>
-          <h2 class="event-title">${escapeHtml(def.icon ?? '❓')} ${escapeHtml(def.title)}</h2>
+    <section class="event-view event-spread" data-testid="event-view" data-event-id="${escapeHtml(def.id)}">
+      <aside class="event-spread-left">
+        <div class="event-cover-box">
+          <span class="d031-tag ${kindBadge.cls}">${kindBadge.label}</span>
+          <div class="event-cover-icon">${escapeHtml(def.icon ?? '❓')}</div>
+          <h2 class="event-title">${escapeHtml(def.title)}</h2>
         </div>
-        <div class="reward-save-badge">💾 事件状态自动存档</div>
-      </header>
+        <div class="event-narrative" data-testid="event-narrative"><p>${escapeHtml(def.narrative)}</p></div>
+      </aside>
 
-      <div class="event-narrative" data-testid="event-narrative"><p>${escapeHtml(def.narrative)}</p></div>
-
-      ${minigameHtml}
-      ${choicesHtml}
-      ${activeCharPackHtml}
-      ${activePackHtml}
-      ${pendingRemoveHtml}
-      ${pendingCraftHtml}
-      ${resultHtml}
-
-      <footer class="event-footer">
-        <span class="reward-footer-tip">${footerTip}</span>
-        <button type="button" class="shell-btn ${payload.resolved ? 'shell-btn-primary' : 'shell-btn-ghost'}"
-          id="btn-event-leave" data-testid="btn-event-leave" ${payload.resolved ? '' : 'disabled'}>
-          返回路线图 →
-        </button>
-      </footer>
+      <div class="event-spread-right">
+        <div class="event-right-body">
+          ${minigameHtml}
+          ${choicesHtml}
+          ${pendingHtml}
+          ${resultHtml}
+        </div>
+        <footer class="event-footer">
+          <button type="button" class="shell-btn ${payload.resolved ? 'shell-btn-primary' : 'shell-btn-ghost'}"
+            id="btn-event-leave" data-testid="btn-event-leave" ${payload.resolved ? '' : 'disabled'}>
+            继续巡演 →
+          </button>
+        </footer>
+      </div>
     </section>
+    ${modalPackHtml}
   `;
 
   mount.querySelectorAll<HTMLButtonElement>('[data-choice-id]').forEach((btn) => {
@@ -204,36 +197,30 @@ export function renderEventView(
     onItabagZip: callbacks.onItabagZip,
   });
 
-  if (hasPack) {
+  if (hasPack && payload.activePack) {
     const packHost = mount.querySelector<HTMLElement>('[data-testid="event-active-pack"]');
     if (packHost) {
-      bindCardPackEvents(packHost, {
+      bindCardPackStageEvents(packHost, payload.activePack, {
         onDecideCard: (i, d) => callbacks.onDecidePackCard?.(i, d),
         onRecycleAll: () => callbacks.onRecycleAllPack?.(),
         onConfirm: () => callbacks.onConfirmPack?.(),
-      });
+      }, { testPrefix: 'event-pack' });
     }
   }
   if (hasCharPack && payload.activeCharPack) {
     const charHost = mount.querySelector<HTMLElement>('[data-testid="event-active-char-pack"]');
     if (charHost) {
-      bindCharPackEvents(
-        charHost,
-        payload.activeCharPack,
-        state.members,
-        {
-          onPickMember: (id, slot) => callbacks.onPickCharPackMember?.(id, slot),
-          onAbandonPack: () => callbacks.onAbandonCharPack?.(),
-        },
-        { testPrefix: 'event-char-pack', pity: state.charPity },
-      );
+      bindCharPackStageEvents(charHost, payload.activeCharPack, state.members, {
+        onPickMember: (id, slot) => callbacks.onPickCharPackMember?.(id, slot),
+        onAbandonPack: () => callbacks.onAbandonCharPack?.(),
+      }, { testPrefix: 'event-char-pack', pity: state.charPity });
     }
   }
 
   mount.querySelector('#btn-event-open-remove')?.addEventListener('click', () => {
     openRemoveCardModal(document.body, state.deck, {
-      title: `${def.title} · 永久移除 1 张卡牌`,
-      subtitle: '被移除的卡牌将在本局余下旅程中永久离开主牌组。',
+      title: `${def.title} · 移除 1 张卡牌`,
+      subtitle: '永久移出主牌组',
       actionLabel: '永久移除',
       onPickIndex: (idx) => callbacks.onRemoveCard(idx),
     });
@@ -241,7 +228,7 @@ export function renderEventView(
   mount.querySelector('#btn-event-open-craft')?.addEventListener('click', () => {
     openRemoveCardModal(document.body, state.deck, {
       title: `${def.title} · 选择卡牌贴工艺`,
-      subtitle: '为选中的卡牌贴上工艺效果，跨战永久生效。',
+      subtitle: '跨战永久生效',
       actionLabel: '贴上工艺',
       onPickIndex: (idx) => callbacks.onCraftCard(idx),
     });
@@ -259,44 +246,51 @@ export function mountEventRoom(
   const payload = ensureEventRoom(run);
   if (!payload) return;
 
+  const notifyPackOpened = () => {
+    if (payload.activePack && !payload.activePack.confirmed) {
+      playPackTearSfx(payload.activePack.tier === 'master' ? 'super' : 'high');
+      markPackPendingReveal('card', payload.activePack, 'event-pack');
+    }
+    if (payload.activeCharPack && !payload.activeCharPack.resolved) {
+      playPackTearSfx('high');
+      markPackPendingReveal('char', payload.activeCharPack, 'event-char-pack');
+    }
+  };
+
   renderEventView(mount, run.state, payload, {
     onChooseOption: (choiceId) => {
       const res = chooseEventOption(run, choiceId);
-      if (!res.ok) { onRoomChange(res.reason ?? '无法选择该事件选项'); return; }
-      if (res.enteredBattle) { onRoomChange('⚔ 进入特殊事件挑战战斗！', true); return; }
-      onRoomChange(res.payload?.pendingRemoveCount ? '请选择要永久移除的卡牌' : '突发事件已更新，存档已自动落盘', true);
+      if (!res.ok) { onRoomChange(res.reason ?? '无法选择'); return; }
+      if (res.enteredBattle) { onRoomChange('⚔ 进入特殊演出挑战！', true); return; }
+      notifyPackOpened();
+      onRoomChange('', true);
     },
-    onRemoveCard: (deckIndex) => {
-      const rm = removeCardAtEvent(run, deckIndex);
-      if (rm.ok) {
-        const card = rm.removedCardId ? CARD_BY_ID.get(rm.removedCardId) : undefined;
-        onRoomChange(`已永久移除【${card?.name ?? rm.removedCardId ?? ''}】`, true);
-      } else onRoomChange(rm.reason ?? '删牌失败');
+    onRemoveCard: (idx) => {
+      const rm = removeCardAtEvent(run, idx);
+      const card = rm.removedCardId ? CARD_BY_ID.get(rm.removedCardId) : undefined;
+      onRoomChange(rm.ok ? `已移除【${card?.name ?? rm.removedCardId ?? ''}】` : (rm.reason ?? '删牌失败'), rm.ok);
     },
-    onCraftCard: (deckIndex) => {
-      const res = applyCraftAtEvent(run, deckIndex);
+    onCraftCard: (idx) => {
+      const res = applyCraftAtEvent(run, idx);
       onRoomChange(res.ok ? '工艺贴膜完成！' : (res.reason ?? '贴膜失败'), res.ok);
     },
-    onFlipTile: (index) => { const r = flipMinigameTile(run, index); onRoomChange(r.ok ? '翻开了黑胶封套' : (r.reason ?? '无法翻牌'), r.ok); },
-    onCashOutFlip: () => { const r = cashOutFlipMinigame(run); onRoomChange(r.ok ? '翻牌寻宝已收手结算' : (r.reason ?? '收手失败'), r.ok); },
-    onResolveRhythm: (hits, leaveDirectly) => { const r = resolveRhythmMinigame(run, hits, leaveDirectly); onRoomChange(r.ok ? (leaveDirectly ? '领走车马费离开' : `节拍校准命中 ${hits}/3 拍`) : (r.reason ?? '结算失败'), r.ok); },
-    onTurnKnob: () => { const r = turnKnobMinigame(run); onRoomChange(r.ok ? '旋钮档位已切换' : (r.reason ?? '操作失败'), r.ok); },
-    onStopKnob: () => { const r = stopKnobMinigame(run); onRoomChange(r.ok ? '已收手离开' : (r.reason ?? '操作失败'), r.ok); },
-    onItabagClear: () => { const r = clearItabagObstacle(run); onRoomChange(r.ok ? '清除了 2×2 防震废纸盒！' : (r.reason ?? '清理失败'), r.ok); },
+    onFlipTile: (i) => { const r = flipMinigameTile(run, i); onRoomChange(r.ok ? '' : (r.reason ?? '无法翻牌'), r.ok); },
+    onCashOutFlip: () => { const r = cashOutFlipMinigame(run); notifyPackOpened(); onRoomChange(r.ok ? '寻宝收手结算' : (r.reason ?? '收手失败'), r.ok); },
+    onResolveRhythm: (hits, leave) => { const r = resolveRhythmMinigame(run, hits, leave); notifyPackOpened(); onRoomChange(r.ok ? '' : (r.reason ?? '结算失败'), r.ok); },
+    onTurnKnob: () => { const r = turnKnobMinigame(run); notifyPackOpened(); onRoomChange(r.ok ? '' : (r.reason ?? '操作失败'), r.ok); },
+    onStopKnob: () => { const r = stopKnobMinigame(run); notifyPackOpened(); onRoomChange(r.ok ? '' : (r.reason ?? '操作失败'), r.ok); },
+    onItabagClear: () => { const r = clearItabagObstacle(run); onRoomChange(r.ok ? '清除了防震废纸盒' : (r.reason ?? '清理失败'), r.ok); },
     onItabagPlace: (id, r, c, rot, ov) => {
       const res = placeItabagItem(run, id, r, c, rot, ov);
-      onRoomChange(res.ok ? (res.overflowed ? '💥 爆包溢出！拉链崩开，已强制结算剩余战利品' : '周边已装入痛包！') : (res.reason ?? '放置失败'), res.ok);
+      notifyPackOpened();
+      onRoomChange(res.ok ? (res.overflowed ? '💥 爆包溢出！已结算剩余战利品' : '') : (res.reason ?? '放置失败'), res.ok);
     },
-    onItabagZip: () => { const r = zipItabagAndSettle(run); onRoomChange(r.ok ? '🎒 已拉上拉链撤离并结算全部战利品！' : (r.reason ?? '撤离失败'), r.ok); },
-    onDecidePackCard: (slot, dec) => {
-      if (decideEventPackCard(run, slot, dec).ok) onRoomChange(dec === 'keep' ? '已标记收入卡组' : '已标记回收换金');
-    },
-    onRecycleAllPack: () => {
-      if (recycleAllEventPackCards(run).ok) onRoomChange('已标记全包回收换金');
-    },
+    onItabagZip: () => { const r = zipItabagAndSettle(run); notifyPackOpened(); onRoomChange(r.ok ? '🎒 拉链撤离结算！' : (r.reason ?? '撤离失败'), r.ok); },
+    onDecidePackCard: (s, d) => { if (decideEventPackCard(run, s, d).ok) onRoomChange(''); },
+    onRecycleAllPack: () => { if (recycleAllEventPackCards(run).ok) onRoomChange(''); },
     onConfirmPack: () => {
       const res = confirmEventPack(run);
-      onRoomChange(res.ok ? `卡包结算完成：收入 ${res.keptCount} 张，回收 +${res.recycledGold} 金` : (res.reason ?? '结算失败'));
+      onRoomChange(res.ok ? `收入 ${res.keptCount} 张牌，回收 +${res.recycledGold} 金` : (res.reason ?? '结算失败'));
     },
     onPickCharPackMember: (id, slot) => {
       const res = pickEventCharPackMember(run, id, slot);
@@ -304,12 +298,11 @@ export function mountEventRoom(
     },
     onAbandonCharPack: () => {
       const res = abandonEventCharPack(run);
-      onRoomChange(res.ok ? `已放弃全部候选并回收 +${res.goldGained} 金币` : (res.reason ?? '回收失败'));
+      onRoomChange(res.ok ? `已回收 +${res.goldGained} 金` : (res.reason ?? '回收失败'));
     },
     onLeave: () => {
       const res = leaveEventRoom(run);
-      if (res.ok) onRoomChange('已返回巡演路线图', true);
-      else onRoomChange(res.reason ?? '尚无法离开事件房间');
+      onRoomChange(res.ok ? '返回巡演路线图' : (res.reason ?? '请先完成当前事件'), res.ok);
     },
   });
 }
