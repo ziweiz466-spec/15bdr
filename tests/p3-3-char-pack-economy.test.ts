@@ -43,7 +43,7 @@ import {
   ensureRehearsalRoom,
   pickRehearsalCharPackMember,
 } from '../src/game/rehearsal';
-import { enterBattleReward, openRewardCharPack, pickRewardCharPackMember } from '../src/game/reward';
+import { enterBattleReward, openRewardMixedPack, pickRewardMixedPackSlot } from '../src/game/reward';
 import { migrateAndValidateRunState } from '../src/game/run-migration';
 import { RunController } from '../src/game/run-state';
 import {
@@ -208,14 +208,14 @@ describe('P3-3 V5.0 角色卡包、共享双保底、升星换人同步与经济
     });
     run.transitionTo('map');
 
-    // F1 首战必掉普通角色包
+    // F1 首战必掉普通混搭包（带 R/SR 首战保护）
     run.transitionTo('battle', { floor: 1, room: { nodeKind: 'battle_easy', enemyId: 'enemy_cold_crowd' } });
     const f1Reward = enterBattleReward(run, { turnsUsed: 3, scoreEarned: 300 });
     expect(f1Reward.rehearsalPoints).toBe(0);
-    expect(f1Reward.charPack?.tier).toBe('normal');
-    expect(openRewardCharPack(run).ok).toBe(true);
-    const f1Candidate = f1Reward.charPack!.options[0]!.memberDefId;
-    expect(pickRewardCharPackMember(run, f1Candidate, 4).ok).toBe(true);
+    expect(f1Reward.mixedPack?.tier).toBe('common');
+    expect(openRewardMixedPack(run).ok).toBe(true);
+    const firstCardSlot = f1Reward.mixedPack!.slots.find((s) => s.kind === 'card')!;
+    expect(pickRewardMixedPackSlot(run, firstCardSlot.slotIndex).ok).toBe(true);
     run.transitionTo('map', { room: null });
 
     // 排练室付费定向升星 vs 免费角色包互斥

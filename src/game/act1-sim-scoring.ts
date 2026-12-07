@@ -3,8 +3,9 @@
  */
 import { CARD_BY_ID, MEMBER_BY_ID } from '../content/catalog';
 import { RARITY_RANK } from './char-pack';
+import { inspectMixedPackSlot } from './mixed-pack';
 import type { RunController } from './run-state';
-import type { CardPackPayload, CharPackPayload, RunMapNode, RunNodeKind } from './run-types';
+import type { CardPackPayload, CharPackPayload, MixedPackPayload, RunMapNode, RunNodeKind } from './run-types';
 
 export type SimPlayerProfile = 'casual' | 'balanced' | 'greedy_elite';
 
@@ -173,4 +174,69 @@ export function resolveSimCharPack(
     }
   }
   onAbandon();
+}
+
+/** V5.1 混搭卡包（5 选 1 强互斥）AI 决策辅助 */
+export function resolveSimMixedPack(
+  run: RunController,
+  pack: MixedPackPayload,
+  profile: SimPlayerProfile,
+  onPickSlot: (slotIndex: number, replaceSlotIndex?: number) => void,
+  onAbandon: () => void,
+): void {
+  if (pack.resolved) return;
+  const s = run.state;
+  const members = s.members;
+  const npcSlot = members.find((m) => MEMBER_BY_ID.get(m.defId)?.rarity === 'N');
+
+  let bestSlot: { slotIndex: number; score: number; replaceSlot?: number } | null = null;
+  for (const slot of pack.slots) {
+    const check = inspectMixedPackSlot(s, pack, slot.slotIndex);
+    if (!check.ok) continue;
+
+    if (slot.kind === 'member') {
+      if (slot.rarity === 'N') continue;
+      if (check.mode === 'member_star_up') {
+        const cur = members.find((m) => m.defId === slot.memberDefId);
+        const nearBreak = cur && ((cur.star === 1 && cur.starPoints >= 1) || (cur.star === 2 && cur.starPoints >= 2));
+        const score = 90 + RARITY_RANK[slot.rarity] * 6 + (nearBreak ? 18 : 0);
+        if (!bestSlot || score > bestSlot.score) bestSlot = { slotIndex: slot.slotIndex, score };
+      } else if (check.mode === 'member_add') {
+        const score = 96 + RARITY_RANK[slot.rarity] * 6;
+        if (!bestSlot || score > bestSlot.score) bestSlot = { slotIndex: slot.slotIndex, score };
+      } else if (check.mode === 'member_replace') {
+        if (npcSlot) {
+          const score = 92 + RARITY_RANK[slot.rarity] * 6;
+          if (!bestSlot || score > bestSlot.score) {
+            bestSlot = { slotIndex: slot.slotIndex, score, replaceSlot: npcSlot.slotIndex };
+          }
+        } else {
+          const weakest = members
+            .filter((m) => m.star === 1 && m.starPoints === 0)
+            .map((m) => ({ m, rank: RARITY_RANK[MEMBER_BY_ID.get(m.defId)?.rarity ?? 'N'] }))
+            .sort((a, b) => a.rank - b.rank)[0];
+          if (weakest && RARITY_RANK[slot.rarity] > weakest.rank) {
+            const score = 78 + (RARITY_RANK[slot.rarity] - weakest.rank) * 8;
+            if (!bestSlot || score > bestSlot.score) {
+              bestSlot = { slotIndex: slot.slotIndex, score, replaceSlot: weakest.m.slotIndex };
+            }
+          }
+        }
+      }
+    } else {
+      const baseVal = evaluateCardForDeck(slot.cardId, s.deck.length);
+      const craftBonus = slot.craft === 'full_art' ? 18 : slot.craft === 'holo' ? 14 : slot.craft ? 9 : 0;
+      const score = baseVal + craftBonus;
+      const minThreshold = profile === 'casual' ? 50 : s.deck.length >= 22 ? 84 : 68;
+      if (score >= minThreshold && (!bestSlot || score > bestSlot.score)) {
+        bestSlot = { slotIndex: slot.slotIndex, score };
+      }
+    }
+  }
+
+  if (bestSlot) {
+    onPickSlot(bestSlot.slotIndex, bestSlot.replaceSlot);
+  } else {
+    onAbandon();
+  }
 }

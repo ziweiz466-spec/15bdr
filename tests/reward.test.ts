@@ -69,7 +69,8 @@ describe('P2-1d / V5.0 战后奖励结算流', () => {
     expect(easyFast.totalGold).toBe(30);
     expect(easyFast.rehearsalPoints).toBe(0);
     expect(easyFast.rehearsalClaimed).toBe(true);
-    expect(easyFast.charPack?.tier).toBe('normal');
+    expect(easyFast.mixedPack?.tier).toBe('common');
+    expect(easyFast.mixedPack?.slots).toHaveLength(5);
 
     const eliteLastTurn = generateBattleReward(
       { members, floor: 5, currentRoom: { nodeKind: 'elite', enemyId: 'enemy_strict_scout' } },
@@ -80,7 +81,7 @@ describe('P2-1d / V5.0 战后奖励结算流', () => {
     expect(eliteLastTurn.baseGold).toBe(38);
     expect(eliteLastTurn.totalGold).toBe(38);
     expect(eliteLastTurn.rehearsalPoints).toBe(0);
-    expect(eliteLastTurn.charPack?.tier).toBe('high');
+    expect(eliteLastTurn.mixedPack?.tier).toBe('select');
 
     const bossFast = generateBattleReward(
       { members, floor: 10, currentRoom: { nodeKind: 'boss', enemyId: 'enemy_rigged_jury' } },
@@ -91,8 +92,8 @@ describe('P2-1d / V5.0 战后奖励结算流', () => {
     expect(bossFast.baseGold).toBe(60);
     expect(bossFast.totalGold).toBe(70);
     expect(bossFast.isBossVictory).toBe(true);
-    expect(bossFast.charPack?.tier).toBe('high');
-    expect(bossFast.charPack?.isBossPack).toBe(true);
+    expect(bossFast.mixedPack?.tier).toBe('master');
+    expect(bossFast.mixedPack?.slots.filter((s) => s.kind === 'member')).toHaveLength(2);
   });
 
   it('V5.0 战后通用卡牌包严格纯通用卡池且三卡不重复，绝不泄漏角色绑定牌', () => {
@@ -131,7 +132,7 @@ describe('P2-1d / V5.0 战后奖励结算流', () => {
     expect(run.state.stats.battlesWon).toBe(1);
     expect(run.state.stats.elitesWon).toBe(1);
     expect(generated.totalGold).toBe(38 + 10);
-    expect(generated.charPack?.tier).toBe('high');
+    expect(generated.mixedPack?.tier).toBe('select');
 
     const restored1 = RunController.resume(storage);
     expect(restored1).not.toBeNull();

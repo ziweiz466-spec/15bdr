@@ -11,6 +11,9 @@ import type {
   RelicPool,
 } from '../content/types';
 import type { SpecialBattleAffixId } from './battle-affixes';
+import type { MixedPackPayload, MixedPackTier } from './mixed-pack-types';
+
+export type { MixedPackPayload, MixedPackSlot, MixedPackTier } from './mixed-pack-types';
 
 /** 地图节点类型 */
 export type RunNodeKind =
@@ -95,9 +98,10 @@ export interface BattleRewardPayload {
   relicBonusGold?: number;
   relicId?: string | null;
   relicClaimed?: boolean;
-  /** 分档通用卡牌包载荷 */
+  /** V5.1 5 选 1 混搭卡包（统一替代分立的通用包+角色包） */
+  mixedPack?: MixedPackPayload | null;
+  /** 兼容保留字段（旧存档用） */
   pack?: CardPackPayload;
-  /** V5.0 角色卡包掉落载荷（F1 普通包 / 精英头牌 Boss 高阶包 / 特殊战奖励） */
   charPack?: CharPackPayload | null;
   /** 特殊战附加奖励：随机工艺稀有通用卡 */
   bonusCraftedCard?: { cardId: string; craft: CardCraftKind; claimed: boolean } | null;
@@ -186,7 +190,12 @@ export interface ShopPayload {
   relics: ShopRelicOffer[];
   packs?: ShopPackOffer[];
   activePack?: CardPackPayload | null;
-  /** V5.0 商店限购 1 包普通角色包（基础 75 金 × 涨价系数） */
+  /** V5.1 商店当前拆封中的 5 选 1 混搭包 */
+  activeMixedPack?: MixedPackPayload | null;
+  /** V5.1 商店声乐排练台限购 1 次标记 */
+  starUpUsed?: boolean;
+  starUpMemberId?: string | null;
+  /** 兼容保留字段 */
   charPack?: ShopCharPackOffer | null;
   activeCharPack?: CharPackPayload | null;
   removeUsed: boolean;
@@ -271,7 +280,9 @@ export interface EventPayload {
   pendingRemoveCount: number;
   pendingCraftPool?: CardCraftKind[];
   activePack?: CardPackPayload | null;
-  /** V5.0 事件奖励待拆角色卡包 */
+  /** V5.1 事件奖励待拆 5 选 1 混搭包 */
+  activeMixedPack?: MixedPackPayload | null;
+  /** 兼容保留字段 */
   activeCharPack?: CharPackPayload | null;
   minigame?: EventMinigameState;
   dynamicChoices?: DynamicEventChoiceView[];
@@ -288,6 +299,8 @@ export interface EventPayload {
 export interface SpecialBattleRewardSpec {
   eventId: string;
   bonusGold?: number;
+  bonusMixedPackTier?: MixedPackTier;
+  guaranteeRoleRarity?: 'R_OR_SR' | 'R_PLUS';
   bonusCardPackTier?: CardPackTier;
   bonusCharPackTier?: CharPackTier;
   bonusRelicPool?: RelicPool;

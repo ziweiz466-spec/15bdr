@@ -13,6 +13,7 @@ import {
   resolveSimCharPack,
   type SimPlayerProfile,
 } from './act1-sim-policy';
+import { resolveSimMixedPack } from './act1-sim-scoring';
 import { runAutoBattle, type BattleBotSkill } from './ai-battle-bot';
 import { BattleSession } from './battle';
 import { getInitialBlankPrepForFloor, resolveRunBattleEnemy } from './battle-scaling';
@@ -21,6 +22,7 @@ import { claimSponsorChest, ensureChestRoom, leaveChestRoom, openSponsorChest } 
 import { getSelectableNodeIds } from './map-gen';
 import {
   abandonRewardCharPack,
+  abandonRewardMixedPack,
   claimRewardBonusCraftedCard,
   claimRewardGold,
   claimRewardRelic,
@@ -29,8 +31,10 @@ import {
   enterBattleReward,
   leaveRewardRoom,
   openRewardCharPack,
+  openRewardMixedPack,
   openRewardPack,
   pickRewardCharPackMember,
+  pickRewardMixedPackSlot,
 } from './reward';
 import { RunController } from './run-state';
 import type { RunNodeKind, RunPhase } from './run-types';
@@ -176,6 +180,16 @@ export function runAct1SimulationBatch(options: {
           claimRewardGold(run);
           if (reward.relicId) claimRewardRelic(run);
           if (reward.bonusCraftedCard) claimRewardBonusCraftedCard(run);
+          if (reward.mixedPack) {
+            openRewardMixedPack(run);
+            resolveSimMixedPack(
+              run,
+              reward.mixedPack,
+              profile,
+              (slotIndex, replaceSlot) => { pickRewardMixedPackSlot(run, slotIndex, replaceSlot); },
+              () => { abandonRewardMixedPack(run); },
+            );
+          }
           if (reward.charPack) {
             openRewardCharPack(run);
             resolveSimCharPack(

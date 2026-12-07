@@ -77,6 +77,21 @@ export function getRelicRemainingTurnGoldBonus(relicIds: readonly string[]): num
   return perTurn;
 }
 
+export function getRelicRemainingTurnThresholdBonusGold(
+  relicIds: readonly string[],
+  remainingTurns: number,
+): number {
+  let bonus = 0;
+  for (const r of getOwnedRelicDefs(relicIds)) {
+    for (const eff of r.effects ?? []) {
+      if (eff.type === 'remaining_turn_threshold_bonus_gold' && remainingTurns >= eff.minRemainingTurns) {
+        bonus += eff.amount;
+      }
+    }
+  }
+  return bonus;
+}
+
 export function getRelicPostBattleGoldBonus(relicIds: readonly string[]): number {
   let bonus = 0;
   for (const r of getOwnedRelicDefs(relicIds)) {
@@ -102,6 +117,16 @@ export function getRelicPackRecycleGoldBonus(relicIds: readonly string[]): numbe
   for (const r of getOwnedRelicDefs(relicIds)) {
     for (const eff of r.effects ?? []) {
       if (eff.type === 'pack_recycle_bonus_gold') bonus += eff.amount;
+    }
+  }
+  return bonus;
+}
+
+export function getRelicPackAbandonBonusGold(relicIds: readonly string[]): number {
+  let bonus = 0;
+  for (const r of getOwnedRelicDefs(relicIds)) {
+    for (const eff of r.effects ?? []) {
+      if (eff.type === 'pack_abandon_bonus_gold') bonus += eff.amount;
     }
   }
   return bonus;

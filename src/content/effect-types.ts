@@ -161,6 +161,7 @@ export type RelicEffectSpec =
   | { type: 'turn_end_extra_retain_and_buff'; retainCount: number; bonusScore: number }
   | { type: 'double_first_backstage_perform_yellow' }
   | { type: 'remaining_turn_bonus_gold'; amountPerTurn: number }
+  | { type: 'remaining_turn_threshold_bonus_gold'; minRemainingTurns: number; amount: number }
   | { type: 'post_perform_clear_status'; statusId: string; stacks: number }
   | { type: 'on_liberate_status_bonus'; drawCount: number; teamBaseMult: number }
   | { type: 'backstage_capacity_bonus'; amount: number }
@@ -180,5 +181,6 @@ export type RelicEffectSpec =
   | { type: 'post_battle_bonus_gold'; amount: number }
   | { type: 'pack_extra_card'; count: number }
   | { type: 'pack_recycle_bonus_gold'; amount: number }
+  | { type: 'pack_abandon_bonus_gold'; amount: number }
   | { type: 'pack_craft_rate_bonus'; bonus: number }
   | { type: 'on_member_lv2_plus_team_perm_bonus'; amount: number };

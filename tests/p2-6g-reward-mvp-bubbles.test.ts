@@ -75,8 +75,8 @@ describe('P2-6g：单页战利品 MVP 统计、跨存档保留与 MyGO 气泡频
     expect(active).not.toBeNull();
     expect(active!.mvp).toEqual(mvp);
     expect(active!.scoreEarned).toBe(350);
-    expect(active!.pack).toBeDefined();
-    expect(active!.pack!.opened).toBe(false);
+    expect(active!.mixedPack).toBeDefined();
+    expect(active!.mixedPack!.opened).toBe(false);
   });
 
   it('MyGO 五成员均有专属台词，气泡频控严格遵守门槛 >=+12 或乘算、每回合最多 2 条、同成员每回合最多 1 条', () => {
