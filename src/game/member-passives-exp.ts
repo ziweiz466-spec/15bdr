@@ -11,6 +11,7 @@ import {
 } from './card-keywords';
 import { CENTER_SLOT_INDEX } from './enemy-traits';
 import type { BackstageLeaveEffectHooks, MemberPassiveHooks } from './member-passives';
+import { applyGbcAndAvePerformSnapshot } from './member-passives-flip';
 
 export const STRAWBERRY_CAKE_PLUS_CARD_ID = 'token_strawberry_cake_plus';
 
@@ -233,5 +234,7 @@ export function applyExpPassivesToPerformSnapshot(
     });
   }
 
-  return { extraBaseMults, extraIndepMults };
+  const out: ExpMemberPerformExtra = { extraBaseMults, extraIndepMults };
+  applyGbcAndAvePerformSnapshot(state, ordered, scores, notes, out);
+  return out;
 }

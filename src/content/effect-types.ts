@@ -202,7 +202,23 @@ export type CardEffectSpec =
   | { type: 'retrieve_top_and_double_values' }
   | { type: 'add_next_turn_draw'; count: number }
   | { type: 'add_member_temp_score_center_and_self'; amount: number; memberDefId: string }
-  | { type: 'multiply_center_and_flanks'; factor: number };
+  | { type: 'multiply_center_and_flanks'; factor: number }
+  | {
+      type: 'discard_all_hand_bonus';
+      drawPerCard?: number;
+      teamScorePerCard?: number;
+      selfScorePerCard?: number;
+      memberDefId?: string;
+      indepMult?: number;
+      flipMemberDefId?: string;
+    }
+  | { type: 'unlock_all_members'; teamScorePerUnlocked?: number }
+  | { type: 'add_member_score_per_missing_hand'; baseline: number; amountPerMissing: number; memberDefId: string }
+  | { type: 'consume_backstage_up_to'; maxCount: number }
+  | { type: 'flip_member'; memberDefId: string }
+  | { type: 'lock_random_members'; count: number }
+  | { type: 'liberate_backstage_effect'; count: number }
+  | { type: 'grant_retain_all_hand' };
 
 /** 数据驱动的遗物钩子效果（严禁函数或 eval） */
 export type RelicEffectSpec =

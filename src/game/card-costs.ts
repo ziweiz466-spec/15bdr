@@ -20,6 +20,7 @@ import {
 } from './enemy-traits';
 import { onMemberPassivesBackstagePaid } from './member-passives';
 import { onExpPassivesDiscardOrSpendGold } from './member-passives-exp';
+import { onGbcAndAveDiscard } from './member-passives-flip';
 import {
   hasBackstageOverflowRelic,
   notifyBackstageLeave,
@@ -180,6 +181,7 @@ export function payCardCosts(
       }
       if (discardedList.length > 0) {
         onExpPassivesDiscardOrSpendGold(state, discardedList.length);
+        onGbcAndAveDiscard(state, discardedList.length);
         onRelicsDiscardCostPaid(state, ctx.drawCards);
         applyEnemyDiscardOrExhaustTrait(state, {
           createStatusInstance: ctx.createInstance, createCardById: ctx.createCardById,
@@ -202,6 +204,7 @@ export function payCardCosts(
       }
       if (discardedList.length > 0) {
         onExpPassivesDiscardOrSpendGold(state, discardedList.length);
+        onGbcAndAveDiscard(state, discardedList.length);
         onRelicsDiscardCostPaid(state, ctx.drawCards);
         applyEnemyDiscardOrExhaustTrait(state, {
           createStatusInstance: ctx.createInstance, createCardById: ctx.createCardById,

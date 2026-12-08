@@ -51,6 +51,10 @@ export interface MemberSlot {
   absent?: boolean;
   /** 角色轻工艺（流麻立牌 / 出框海报） */
   craft?: MemberCraftKind;
+  /** V5.1 Ave Mujica 【翻面】状态：表·素颜(false) ↔ 里·假面(true) */
+  flipped?: boolean;
+  flipProgress?: number;
+  flipTarget?: number;
 }
 
 export interface CardInstance {
@@ -200,6 +204,9 @@ export interface BattleTurnCounters {
   firstRedSupportBonusUsed: boolean;
   nijikaLiberateTriggers: number;
   ritsuRedBlueCount: number;
+  discardedCountThisTurn: number;
+  sakikoFirstConsumeUsed: boolean;
+  umiriTriColorTriggered: boolean;
 }
 
 export function createEmptyTurnCounters(): BattleTurnCounters {
@@ -212,7 +219,8 @@ export function createEmptyTurnCounters(): BattleTurnCounters {
     nonGuitarRedPlayed: 0, ranaParfaitRegenCount: 0, redPlayedThisTurn: false, bluePlayedThisTurn: false,
     colorStreakCount: 0, dualMixerTriggers: 0, freeTopDeckPlaysUsed: 0, npcPhotographerTriggered: false,
     fullArtCraftDrawnUids: [], turnHandLimitDelta: 0, firstRetrieveDrawUsed: false, firstRedSupportBonusUsed: false,
-    nijikaLiberateTriggers: 0, ritsuRedBlueCount: 0,
+    nijikaLiberateTriggers: 0, ritsuRedBlueCount: 0, discardedCountThisTurn: 0,
+    sakikoFirstConsumeUsed: false, umiriTriColorTriggered: false,
   };
 }
 
@@ -224,6 +232,9 @@ export interface BattleLifetimeCounters {
   postBattleBonusGold: number;
   nextTurnDrawBonus: number;
   nextTurnMemberTempBonuses: Record<string, number>;
+  prevTurnMemberSlots: Record<string, number>;
+  backstageConsumedTotal: number;
+  mutsumiLockedTurns: number;
   memberContribution: Record<string, number>;
   memberPeakTurn: Record<string, number>;
 }
@@ -232,6 +243,7 @@ export function createEmptyBattleCounters(): BattleLifetimeCounters {
   return {
     firstDiscardCostTriggered: false, iemMonitorTriggered: false, npcLightingTriggered: false,
     purpleGeneratedOrConsumed: 0, postBattleBonusGold: 0, nextTurnDrawBonus: 0, nextTurnMemberTempBonuses: {},
+    prevTurnMemberSlots: {}, backstageConsumedTotal: 0, mutsumiLockedTurns: 0,
     memberContribution: {}, memberPeakTurn: {},
   };
 }

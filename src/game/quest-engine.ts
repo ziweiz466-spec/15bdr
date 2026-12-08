@@ -4,6 +4,7 @@
  */
 import type { CardColor, QuestId } from '../content/types';
 import type { BattleState, CardInstance } from './battle-types';
+import { onGbcPurpleGenerated } from './member-passives-flip';
 
 export interface BattleQuestState {
   id: QuestId;
@@ -98,10 +99,11 @@ export function activateBattleQuest(state: BattleState, questId: QuestId): Battl
   return created;
 }
 
-/** 记录本战生成紫牌（供【任务】向世界竖起中指累计） */
+/** 记录本战生成紫牌（供【任务】向世界竖起中指累计与井芹仁菜被动触发） */
 export function recordPurpleGenerated(state: BattleState, count = 1): void {
   if (count <= 0) return;
   state.battleCounters.purpleGeneratedOrConsumed += count;
+  onGbcPurpleGenerated(state);
   syncBattleQuests(state);
 }
 

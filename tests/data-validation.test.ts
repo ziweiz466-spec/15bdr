@@ -60,11 +60,13 @@ describe('V5.0 Data Validation (11 Members / 63 Cards / 21 Relics / 8 Enemies / 
   });
 
   it('validates all 11 V5.0 members (6 N NPCs + MyGO 5), star scores, passives, and bound cards', () => {
-    expect(ALL_MEMBERS).toHaveLength(21);
+    expect(ALL_MEMBERS).toHaveLength(31);
     expect(NPC_MEMBERS).toHaveLength(6);
     expect(MYGO_MEMBERS).toHaveLength(5);
     expect(ALL_MEMBERS.filter((m) => m.bandId === 'kessoku')).toHaveLength(5);
     expect(ALL_MEMBERS.filter((m) => m.bandId === 'htt')).toHaveLength(5);
+    expect(ALL_MEMBERS.filter((m) => m.bandId === 'gbc')).toHaveLength(5);
+    expect(ALL_MEMBERS.filter((m) => m.bandId === 'avemujica')).toHaveLength(5);
     expect(PHASE1_MEMBERS).toEqual(MYGO_MEMBERS);
 
     expect(validateMembers(ALL_MEMBERS)).toEqual([]);
@@ -116,9 +118,9 @@ describe('V5.0 Data Validation (11 Members / 63 Cards / 21 Relics / 8 Enemies / 
     expect(v5Deck.some((c) => c.id === 'sig_anon_3')).toBe(true);
     expect(v5Deck.some((c) => c.id === 'npc_tool_borrow_pick')).toBe(true);
 
-    // 129 张全量卡组成校验：4 starter + 13 token + 54 general + 6 npc_tool + 45 signature(15人×3) + 7 status
-    expect(PHASE1_CARDS).toHaveLength(129);
-    expect(PHASE1_CARDS.filter((c) => c.rarity === 'signature')).toHaveLength(45);
+    // 159 张全量卡组成校验：4 starter + 13 token + 54 general + 6 npc_tool + 75 signature(25人×3) + 7 status
+    expect(PHASE1_CARDS).toHaveLength(159);
+    expect(PHASE1_CARDS.filter((c) => c.rarity === 'signature')).toHaveLength(75);
     expect(PHASE1_CARDS.filter((c) => c.rarity === 'npc_tool')).toHaveLength(6);
     for (const c of PHASE1_CARDS) {
       expect(c.text.length, `Card ${c.id} text too long: ${c.text}`).toBeLessThanOrEqual(40);

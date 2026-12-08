@@ -115,6 +115,10 @@ export interface MemberDef {
   passiveTitle: string;
   /** V5.0 三档星级被动 [1★, 2★, 3★]（N 卡三项相同） */
   starPassives: [MemberStarPassive, MemberStarPassive, MemberStarPassive];
+  /** V5.1 Ave Mujica 专属：里·假面代号与三档假面形态被动 */
+  maskAlias?: string;
+  flipConditionDesc?: string;
+  maskPassives?: [MemberStarPassive, MemberStarPassive, MemberStarPassive];
   /** V5.0 非 N 角色三档进化招牌卡 ID 映射 [1★, 2★, 3★] */
   signatureCardIds?: [string, string, string];
   /** V5.0 N 卡路人随行应急工具牌 ID */

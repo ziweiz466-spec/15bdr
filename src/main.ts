@@ -13,6 +13,7 @@ import './ui/shop.css';
 import './ui/event.css';
 import './ui/summary.css';
 import './ui/battle-cards.css';
+import './ui/member-flip.css';
 import './ui/card-renderer.css';
 import './ui/card-colors.css';
 import './ui/backstage.css';

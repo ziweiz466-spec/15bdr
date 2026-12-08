@@ -5,11 +5,12 @@
 import type { CardEffectSpec } from '../content/types';
 import { popBackstageTop, pushToBackstage } from './backstage';
 import type { BattleState, CardInstance, CardPlayTarget } from './battle-types';
-import { clearBackstageByColor, countBackstageDistinctColors, getBrewedEffectValue } from './card-keywords';
-import { addMemberScore, applyMemberMultiply, type EffectContext, resolveMemberTargets } from './card-effects';
+import { clearBackstageByColor, countBackstageDistinctColors, getBrewedEffectValue, isTeamLockImmuneBySupport } from './card-keywords';
+import { addMemberScore, applyMemberMultiply, applyOnDiscardedEffects, type EffectContext, resolveMemberTargets } from './card-effects';
 import { getCardMultGainFactor } from './enemy-traits';
 import { relocateAndLockMember } from './member-passives';
-import { onExpPassivesGrayTriggered } from './member-passives-exp';
+import { onExpPassivesDiscardOrSpendGold, onExpPassivesGrayTriggered } from './member-passives-exp';
+import { flipMemberToMask, onGbcAndAveDiscard } from './member-passives-flip';
 import { activateBattleQuest, syncBattleQuests } from './quest-engine';
 import { hasBackstageOverflowRelic, notifyBackstageLeave } from './relics';
 
@@ -195,6 +196,101 @@ export function applyExpCardPlayEffect(
         applyMemberMultiply(state, m, eff.factor, card);
       }
       syncBattleQuests(state);
+      return true;
+    }
+    case 'discard_all_hand_bonus': {
+      const discarded = [...state.hand];
+      state.hand = [];
+      for (const d of discarded) state.discardPile.push(d);
+      for (const d of discarded) applyOnDiscardedEffects(state, d, ctx);
+      const count = discarded.length;
+      if (count > 0) {
+        onExpPassivesDiscardOrSpendGold(state, count);
+        onGbcAndAveDiscard(state, count);
+        if (eff.drawPerCard) ctx.drawCards(eff.drawPerCard * count);
+        if (eff.teamScorePerCard) {
+          for (const m of state.members) {
+            if (!m.absent) addMemberScore(state, m, eff.teamScorePerCard * count, card.color, false, false, card.zeroedByEnemy);
+          }
+        }
+        if (eff.selfScorePerCard && eff.memberDefId) {
+          for (const m of resolveMemberTargets(state, 'member_id', undefined, undefined, eff.memberDefId)) {
+            addMemberScore(state, m, eff.selfScorePerCard * count, card.color, false, false, card.zeroedByEnemy);
+          }
+        }
+      }
+      if (eff.indepMult) {
+        const mf = getCardMultGainFactor(state, card);
+        const scaled = mf === 0 ? 1 : Number((1 + (eff.indepMult - 1) * mf).toFixed(4));
+        if (scaled !== 1) state.teamIndepMults.push(scaled);
+      }
+      if (eff.flipMemberDefId) flipMemberToMask(state, eff.flipMemberDefId);
+      syncBattleQuests(state);
+      return true;
+    }
+    case 'unlock_all_members': {
+      let unlocked = 0;
+      for (const m of state.members) {
+        if (!m.absent && m.locked) {
+          m.locked = false;
+          unlocked += 1;
+        }
+      }
+      if (unlocked > 0 && eff.teamScorePerUnlocked) {
+        for (const m of state.members) {
+          if (!m.absent) addMemberScore(state, m, eff.teamScorePerUnlocked * unlocked, card.color, false, false, card.zeroedByEnemy);
+        }
+      }
+      return true;
+    }
+    case 'add_member_score_per_missing_hand': {
+      const missing = Math.max(0, eff.baseline - state.hand.length);
+      if (missing > 0) {
+        for (const m of resolveMemberTargets(state, 'member_id', undefined, undefined, eff.memberDefId)) {
+          addMemberScore(state, m, missing * eff.amountPerMissing, card.color, false, false, card.zeroedByEnemy);
+        }
+      }
+      return true;
+    }
+    case 'consume_backstage_up_to': {
+      for (let i = 0; i < eff.maxCount && state.backstage.length > 0; i += 1) {
+        const popped = popBackstageTop(state.backstage, 'exhaust', state.discardPile, state.hand, state.exhaustPile);
+        if (popped) {
+          state.turnCounters.liberatedCount += 1;
+          notifyBackstageLeave(state, popped, 'consume', leaveHooks);
+        }
+      }
+      return true;
+    }
+    case 'flip_member': {
+      flipMemberToMask(state, eff.memberDefId);
+      return true;
+    }
+    case 'lock_random_members': {
+      if (isTeamLockImmuneBySupport(state)) return true;
+      const pool = state.members.filter((m) => !m.absent && !m.locked);
+      for (let i = 0; i < eff.count && pool.length > 0; i += 1) {
+        const idx = Math.min(pool.length - 1, Math.max(0, ctx.pickRandomIndex(pool.length)));
+        const [picked] = pool.splice(idx, 1);
+        if (picked) picked.locked = true;
+      }
+      return true;
+    }
+    case 'liberate_backstage_effect': {
+      for (let i = 0; i < eff.count && state.backstage.length > 0; i += 1) {
+        const popped = popBackstageTop(state.backstage, 'discard', state.discardPile, state.hand, state.exhaustPile);
+        if (popped) {
+          state.turnCounters.liberatedCount += 1;
+          notifyBackstageLeave(state, popped, 'liberate', leaveHooks);
+        }
+      }
+      return true;
+    }
+    case 'grant_retain_all_hand': {
+      for (const h of state.hand) {
+        h.retain = true;
+        if (!h.keywords.includes('保留')) h.keywords.unshift('保留');
+      }
       return true;
     }
     default:

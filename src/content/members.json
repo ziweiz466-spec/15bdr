@@ -500,5 +500,260 @@
     "lv1Desc": "处于 2/4 号位时，同步获得 3 号位单次红牌增益的 50%。",
     "lv3Title": "真梓喵",
     "lv3Desc": "处于 2/4 号位时，同步获得 3 号位单次红牌增益的 100%。"
+  },
+  {
+    "id": "member_nina",
+    "name": "井芹仁菜",
+    "bandId": "gbc",
+    "rarity": "SSR",
+    "maxStars": 3,
+    "cost": 4,
+    "baseScore": 9,
+    "starScores": [9, 9, 9],
+    "passiveTitle": "竖起中指",
+    "starPassives": [
+      { "title": "竖起中指", "desc": "每次生成紫牌时，全队本回合能力值 +3。" },
+      { "title": "竖起中指+", "desc": "每次生成紫牌时，全队本回合能力值 +5。" },
+      { "title": "摇滚反叛", "desc": "每次生成紫牌时，全队本回合能力值 +8。" }
+    ],
+    "signatureCardIds": ["sig_nina_1", "sig_nina_2", "sig_nina_3"],
+    "starterCardId": "sig_nina_1",
+    "lv1Title": "竖起中指",
+    "lv1Desc": "每次生成紫牌时，全队本回合能力值 +3。",
+    "lv3Title": "摇滚反叛",
+    "lv3Desc": "每次生成紫牌时，全队本回合能力值 +8。"
+  },
+  {
+    "id": "member_momoka",
+    "name": "河原木桃香",
+    "bandId": "gbc",
+    "rarity": "SSR",
+    "maxStars": 3,
+    "cost": 4,
+    "baseScore": 9,
+    "starScores": [9, 9, 9],
+    "passiveTitle": "绝不认错",
+    "starPassives": [
+      { "title": "绝不认错", "desc": "每弃置 1 张牌，全队本回合能力值 +2。" },
+      { "title": "绝不认错+", "desc": "每弃置 1 张牌，全队本回合能力值 +3。" },
+      { "title": "空之箱", "desc": "每弃置 1 张牌，全队本回合能力值 +5。" }
+    ],
+    "signatureCardIds": ["sig_momoka_1", "sig_momoka_2", "sig_momoka_3"],
+    "starterCardId": "sig_momoka_1",
+    "lv1Title": "绝不认错",
+    "lv1Desc": "每弃置 1 张牌，全队本回合能力值 +2。",
+    "lv3Title": "空之箱",
+    "lv3Desc": "每弃置 1 张牌，全队本回合能力值 +5。"
+  },
+  {
+    "id": "member_subaru",
+    "name": "安和昴",
+    "bandId": "gbc",
+    "rarity": "SR",
+    "maxStars": 3,
+    "cost": 3,
+    "baseScore": 7,
+    "starScores": [7, 7, 7],
+    "passiveTitle": "演技派鼓手",
+    "starPassives": [
+      { "title": "演技派鼓手", "desc": "回合初若与上回合站位不同，抽 1 张牌且全队 +3。" },
+      { "title": "演技派鼓手+", "desc": "回合初若与上回合站位不同，抽 1 张牌且全队 +5。" },
+      { "title": "千面鼓点", "desc": "回合初若与上回合站位不同，抽 2 张牌且全队 +6。" }
+    ],
+    "signatureCardIds": ["sig_subaru_1", "sig_subaru_2", "sig_subaru_3"],
+    "starterCardId": "sig_subaru_1",
+    "lv1Title": "演技派鼓手",
+    "lv1Desc": "回合初若与上回合站位不同，抽 1 张牌且全队 +3。",
+    "lv3Title": "千面鼓点",
+    "lv3Desc": "回合初若与上回合站位不同，抽 2 张牌且全队 +6。"
+  },
+  {
+    "id": "member_tomo",
+    "name": "海老冢智",
+    "bandId": "gbc",
+    "rarity": "R",
+    "maxStars": 3,
+    "cost": 2,
+    "baseScore": 6,
+    "starScores": [6, 6, 6],
+    "passiveTitle": "精打细算",
+    "starPassives": [
+      { "title": "精打细算", "desc": "演奏时若手牌 ≤ 2 张，自身能力值 +10。" },
+      { "title": "精打细算+", "desc": "演奏时若手牌 ≤ 2 张，自身能力值 +15。" },
+      { "title": "极简键盘", "desc": "演奏时若手牌 ≤ 2 张，全队能力值 +8。" }
+    ],
+    "signatureCardIds": ["sig_tomo_1", "sig_tomo_2", "sig_tomo_3"],
+    "starterCardId": "sig_tomo_1",
+    "lv1Title": "精打细算",
+    "lv1Desc": "演奏时若手牌 ≤ 2 张，自身能力值 +10。",
+    "lv3Title": "极简键盘",
+    "lv3Desc": "演奏时若手牌 ≤ 2 张，全队能力值 +8。"
+  },
+  {
+    "id": "member_rupa",
+    "name": "RUPA",
+    "bandId": "gbc",
+    "rarity": "SR",
+    "maxStars": 3,
+    "cost": 3,
+    "baseScore": 8,
+    "starScores": [8, 8, 8],
+    "passiveTitle": "微醺律动",
+    "starPassives": [
+      { "title": "微醺律动", "desc": "后台每有 1 张绿/紫牌，演奏时全队能力值 +3。" },
+      { "title": "微醺律动+", "desc": "后台每有 1 张绿/紫牌，演奏时全队能力值 +5。" },
+      { "title": "满格狂欢", "desc": "后台每有 1 张绿/紫牌全队 +5；满 6 格时独立倍率 ×1.3。" }
+    ],
+    "signatureCardIds": ["sig_rupa_1", "sig_rupa_2", "sig_rupa_3"],
+    "starterCardId": "sig_rupa_1",
+    "lv1Title": "微醺律动",
+    "lv1Desc": "后台每有 1 张绿/紫牌，演奏时全队能力值 +3。",
+    "lv3Title": "满格狂欢",
+    "lv3Desc": "后台每有 1 张绿/紫牌全队 +5；满 6 格时独立倍率 ×1.3。"
+  },
+  {
+    "id": "member_sakiko",
+    "name": "丰川祥子",
+    "bandId": "avemujica",
+    "rarity": "SSR",
+    "maxStars": 3,
+    "cost": 4,
+    "baseScore": 8,
+    "starScores": [8, 8, 8],
+    "passiveTitle": "忘却人偶",
+    "maskAlias": "Oblivionis",
+    "flipConditionDesc": "本战累计消耗 3 张后台牌后翻面",
+    "starPassives": [
+      { "title": "表·素颜", "desc": "每回合首次消耗后台牌全队 +3（累计消耗 3 后台翻面）。" },
+      { "title": "表·素颜+", "desc": "每回合首次消耗后台牌全队 +5（累计消耗 3 后台翻面）。" },
+      { "title": "表·素颜★", "desc": "每回合首次消耗后台牌全队 +8（累计消耗 3 后台翻面）。" }
+    ],
+    "maskPassives": [
+      { "title": "里·Oblivionis", "desc": "每消耗 1 张后台牌，本回合独立倍率 ×1.15。" },
+      { "title": "里·Oblivionis+", "desc": "每消耗 1 张后台牌，本回合独立倍率 ×1.2。" },
+      { "title": "里·Oblivionis★", "desc": "每消耗 1 张后台牌，本回合独立倍率 ×1.3。" }
+    ],
+    "signatureCardIds": ["sig_sakiko_1", "sig_sakiko_2", "sig_sakiko_3"],
+    "starterCardId": "sig_sakiko_1",
+    "lv1Title": "表·素颜",
+    "lv1Desc": "每回合首次消耗后台牌全队 +3（累计消耗 3 后台翻面）。",
+    "lv3Title": "里·Oblivionis",
+    "lv3Desc": "翻面后每消耗 1 后台牌，独立倍率 ×1.3。"
+  },
+  {
+    "id": "member_mutsumi",
+    "name": "若叶睦",
+    "bandId": "avemujica",
+    "rarity": "SSR",
+    "maxStars": 3,
+    "cost": 4,
+    "baseScore": 8,
+    "starScores": [8, 8, 8],
+    "passiveTitle": "沉默人偶",
+    "maskAlias": "Mortis",
+    "flipConditionDesc": "本战累计锁位达 2 个回合后翻面",
+    "starPassives": [
+      { "title": "表·素颜", "desc": "自身处于锁位时演奏自身 +12（累计锁位 2 回合翻面）。" },
+      { "title": "表·素颜+", "desc": "自身处于锁位时演奏自身 +18（累计锁位 2 回合翻面）。" },
+      { "title": "表·素颜★", "desc": "自身处于锁位时演奏自身 +26（累计锁位 2 回合翻面）。" }
+    ],
+    "maskPassives": [
+      { "title": "里·Mortis", "desc": "解自身锁并锁位其余全员；每 1 锁位角色倍率 +0.35。" },
+      { "title": "里·Mortis+", "desc": "解自身锁并锁位其余全员；每 1 锁位角色倍率 +0.5。" },
+      { "title": "里·Mortis★", "desc": "解自身锁并锁位其余全员；每 1 锁位角色倍率 +0.7。" }
+    ],
+    "signatureCardIds": ["sig_mutsumi_1", "sig_mutsumi_2", "sig_mutsumi_3"],
+    "starterCardId": "sig_mutsumi_1",
+    "lv1Title": "表·素颜",
+    "lv1Desc": "自身处于锁位时演奏自身 +12（累计锁位 2 回合翻面）。",
+    "lv3Title": "里·Mortis",
+    "lv3Desc": "翻面后锁位其余全员，每 1 锁位倍率 +0.7。"
+  },
+  {
+    "id": "member_uika",
+    "name": "三角初华",
+    "bandId": "avemujica",
+    "rarity": "SR",
+    "maxStars": 3,
+    "cost": 3,
+    "baseScore": 7,
+    "starScores": [7, 7, 7],
+    "passiveTitle": "悲伤人偶",
+    "maskAlias": "Doloris",
+    "flipConditionDesc": "单回合末保留手牌 ≥ 3 张后翻面",
+    "starPassives": [
+      { "title": "表·素颜", "desc": "回合末每保留 1 牌生 1「星屑」（限 2；单回合保留 ≥3 翻面）。" },
+      { "title": "表·素颜+", "desc": "回合末每保留 1 牌生 1「星屑」（限 2；单回合保留 ≥3 翻面）。" },
+      { "title": "表·素颜★", "desc": "回合末每保留 1 牌生 1「星屑」（限 3；单回合保留 ≥3 翻面）。" }
+    ],
+    "maskPassives": [
+      { "title": "里·Doloris", "desc": "演奏时后台每有 1 张灰/紫牌，独立倍率 ×1.08。" },
+      { "title": "里·Doloris+", "desc": "演奏时后台每有 1 张灰/紫牌，独立倍率 ×1.12。" },
+      { "title": "里·Doloris★", "desc": "演奏时后台每有 1 张灰/紫牌，独立倍率 ×1.18。" }
+    ],
+    "signatureCardIds": ["sig_uika_1", "sig_uika_2", "sig_uika_3"],
+    "starterCardId": "sig_uika_1",
+    "lv1Title": "表·素颜",
+    "lv1Desc": "回合末每保留 1 牌生 1「星屑」（单回合保留 ≥3 翻面）。",
+    "lv3Title": "里·Doloris",
+    "lv3Desc": "翻面后后台每 1 灰/紫牌，独立倍率 ×1.18。"
+  },
+  {
+    "id": "member_umiri",
+    "name": "八幡海铃",
+    "bandId": "avemujica",
+    "rarity": "R",
+    "maxStars": 3,
+    "cost": 2,
+    "baseScore": 6,
+    "starScores": [6, 6, 6],
+    "passiveTitle": "恐惧人偶",
+    "maskAlias": "Timoris",
+    "flipConditionDesc": "后台集齐红/黄/蓝 3 色后翻面",
+    "starPassives": [
+      { "title": "表·素颜", "desc": "同回合打出红黄蓝抽 1（后台集齐 3 色翻面）。" },
+      { "title": "表·素颜+", "desc": "同回合打出红黄蓝抽 1 且全队 +3（后台集齐 3 色翻面）。" },
+      { "title": "表·素颜★", "desc": "同回合打出红黄蓝抽 2 且全队 +5（后台集齐 3 色翻面）。" }
+    ],
+    "maskPassives": [
+      { "title": "里·Timoris", "desc": "演奏时后台每有 1 种颜色，基础倍率 +0.25。" },
+      { "title": "里·Timoris+", "desc": "演奏时后台每有 1 种颜色，基础倍率 +0.35。" },
+      { "title": "里·Timoris★", "desc": "演奏时后台每有 1 种颜色，基础倍率 +0.5。" }
+    ],
+    "signatureCardIds": ["sig_umiri_1", "sig_umiri_2", "sig_umiri_3"],
+    "starterCardId": "sig_umiri_1",
+    "lv1Title": "表·素颜",
+    "lv1Desc": "同回合打出红黄蓝抽 1（后台集齐 3 色翻面）。",
+    "lv3Title": "里·Timoris",
+    "lv3Desc": "翻面后后台每 1 种颜色，基础倍率 +0.5。"
+  },
+  {
+    "id": "member_nyamu",
+    "name": "祐天寺若麦",
+    "bandId": "avemujica",
+    "rarity": "SR",
+    "maxStars": 3,
+    "cost": 3,
+    "baseScore": 7,
+    "starScores": [7, 7, 7],
+    "passiveTitle": "慈爱人偶",
+    "maskAlias": "Amoris",
+    "flipConditionDesc": "单回合累计弃置 ≥ 3 张牌后翻面",
+    "starPassives": [
+      { "title": "表·素颜", "desc": "每弃置 1 牌自身 +3（单回合弃置 ≥3 翻面）。" },
+      { "title": "表·素颜+", "desc": "每弃置 1 牌自身 +4（单回合弃置 ≥3 翻面）。" },
+      { "title": "表·素颜★", "desc": "每弃置 1 牌自身 +6（单回合弃置 ≥3 翻面）。" }
+    ],
+    "maskPassives": [
+      { "title": "里·Amoris", "desc": "演奏时吸取左右邻位各 40% 能力值，自身演奏分 ×1.4。" },
+      { "title": "里·Amoris+", "desc": "演奏时吸取左右邻位各 40% 能力值，自身演奏分 ×1.6。" },
+      { "title": "里·Amoris★", "desc": "演奏时吸取左右邻位各 40% 能力值，自身演奏分 ×1.9。" }
+    ],
+    "signatureCardIds": ["sig_nyamu_1", "sig_nyamu_2", "sig_nyamu_3"],
+    "starterCardId": "sig_nyamu_1",
+    "lv1Title": "表·素颜",
+    "lv1Desc": "每弃置 1 牌自身 +3（单回合弃置 ≥3 翻面）。",
+    "lv3Title": "里·Amoris",
+    "lv3Desc": "翻面后吸取邻位 40% 能力值，自身演奏分 ×1.9。"
   }
 ]

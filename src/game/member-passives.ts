@@ -11,6 +11,14 @@ import {
   onExpPassivesTurnEnd,
   onExpPassivesTurnStart,
 } from './member-passives-exp';
+import {
+  initFlipProgressState,
+  onAveBackstageEntered,
+  onAveBackstageLeft,
+  onGbcAndAveCardPlayed,
+  onGbcAndAveTurnEnd,
+  onGbcAndAveTurnStart,
+} from './member-passives-flip';
 
 export const PEBBLE_CARD_ID = 'token_pebble';
 export const PARFAIT_CARD_ID = 'token_matcha_parfait';
@@ -62,8 +70,9 @@ function addTokenToHand(state: BattleState, cardDefId: string, count: number, cr
   }
 }
 
-/** 战斗开始时触发角色被动（N 卡器材搬运工：生成 1 张「空白筹备」投入后台） */
+/** 战斗开始时触发角色被动（Ave Mujica 翻面阈值初始化 / N 卡搬运工生成空白筹备） */
 export function onMemberPassivesBattleStart(state: BattleState, hooks: MemberPassiveHooks): void {
+  initFlipProgressState(state);
   const roadie = findMemberById(state, 'npc_ac_roadie');
   if (!roadie) return;
   const blank = hooks.createCardById(BLANK_PREP_CARD_ID);
@@ -102,6 +111,7 @@ export function onMemberPassivesTurnStart(state: BattleState, hooks: MemberPassi
     if (drummerNpc) drummerNpc.tempBonus += 2;
   }
   onExpPassivesTurnStart(state, hooks);
+  onGbcAndAveTurnStart(state, hooks);
 }
 
 /** 打牌后触发角色被动与后台支援（立希 1★–3★ / 乐奈 2★–3★ / N 卡灯光小哥 / 副歌切入轨） */
@@ -157,11 +167,13 @@ export function onMemberPassivesCardPlayed(
     }
   }
   onExpPassivesCardPlayed(state, card, hooks);
+  onGbcAndAveCardPlayed(state, card, hooks);
 }
 
 /** 回合结束（弃牌前）触发角色被动（高松灯 / 秋山澪等） */
 export function onMemberPassivesTurnEnd(state: BattleState, hooks: MemberPassiveHooks): void {
   onExpPassivesTurnEnd(state, hooks);
+  onGbcAndAveTurnEnd(state, hooks);
   const tomori = findMemberById(state, 'member_tomori');
   if (!tomori || tomori.level < 1) return;
 
@@ -240,15 +252,17 @@ export function onBackstageCardLeftEffects(
     }
   }
   onExpPassivesBackstageLeft(state, leftCard, reason, hooks);
+  onAveBackstageLeft(state, leftCard, reason);
 }
 
-/** 卡牌进入后台时钩子（N 卡器材党摄影：每回合首次有牌进入后台，本回合基本分 +3） */
+/** 卡牌进入后台时钩子（N 卡器材党摄影 + 八幡海铃 3 色翻面检测） */
 export function onMemberPassivesBackstageEntered(state: BattleState): void {
   const photographer = findMemberById(state, 'npc_gear_photographer');
   if (photographer && !state.turnCounters.npcPhotographerTriggered) {
     state.turnCounters.npcPhotographerTriggered = true;
     state.turnFlatBonus += 3;
   }
+  onAveBackstageEntered(state);
 }
 
 /** 保留兼容导出：支付后台代价时钩子（V4.5 素世/立希已升级为演奏离场倍率与每 3 牌抽 1） */

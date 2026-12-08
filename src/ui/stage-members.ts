@@ -35,6 +35,8 @@ export interface StageRenderOptions {
   isCountIn?: boolean;
 }
 
+const prevFlippedMap = new WeakMap<HTMLElement, Set<string>>();
+
 export function renderStageMembers(
   container: HTMLElement,
   state: BattleState,
@@ -43,6 +45,8 @@ export function renderStageMembers(
 ): void {
   const ordered = [...state.members].sort((a, b) => a.slotIndex - b.slotIndex);
   const doubleCenter = isDualCenterActive(state);
+  const prevFlipped = prevFlippedMap.get(container) ?? new Set<string>();
+  const nextFlipped = new Set<string>();
 
   container.innerHTML = ordered
     .map((m) => {
@@ -60,8 +64,17 @@ export function renderStageMembers(
       const isDrained = Boolean(opts.drainedMemberIds?.has(m.defId));
       const memberFx = evaluateMemberVisualState(state, m);
 
+      const def = MEMBER_BY_ID.get(m.defId);
+      const hasFlip = Boolean(def?.maskAlias);
+      const isFlipped = Boolean(m.flipped);
+      if (isFlipped) nextFlipped.add(m.defId);
+      const justFlipped = isFlipped && !prevFlipped.has(m.defId);
+
       const cardClasses = [
         'album-card',
+        hasFlip ? 'has-flip-mechanic' : '',
+        isFlipped ? 'is-flipped' : '',
+        justFlipped ? 'is-just-flipped' : '',
         m.craft ? `member-craft-${m.craft}` : '',
         m.locked ? 'is-locked' : '',
         memberFx.readyGlow ? 'has-member-ready' : '',
@@ -94,19 +107,24 @@ export function renderStageMembers(
       const disableRight =
         m.slotIndex === 4 || m.locked || Boolean(rightPartner?.locked) || Boolean(targeting) || Boolean(opts.interactionDisabled);
 
-      const def = MEMBER_BY_ID.get(m.defId);
       const rarity = m.rarity ?? def?.rarity ?? 'R';
       const star = m.star ?? 1;
       const hasPortrait = Boolean(getMemberPortraitUrl(m.defId));
       const starLabel = rarity === 'N' ? 'N' : `${rarity} ${renderMemberStarsText(star, rarity)}`;
+      const flipBadgeHtml = hasFlip
+        ? isFlipped
+          ? `<span class="ac-mask-alias" data-testid="member-mask-alias">🎭 ${escapeHtml(def!.maskAlias!)}</span>`
+          : `<span class="ac-flip-progress" data-testid="member-flip-progress">🎭 ${m.flipProgress ?? 0}/${m.flipTarget ?? 3}</span>`
+        : '';
 
       return `
         <div class="${colClasses}" data-slot="${m.slotIndex}" data-member-id="${escapeHtml(m.defId)}">
-          <div class="${cardClasses}" data-slot="${m.slotIndex}" style="--m-color: ${getMemberThemeColor(m.defId)}; --slot-idx: ${m.slotIndex}">
+          <div class="${cardClasses}" data-slot="${m.slotIndex}" data-flipped="${isFlipped ? '1' : '0'}" style="--m-color: ${getMemberThemeColor(m.defId)}; --slot-idx: ${m.slotIndex}">
             ${isPop && opts.activeStepText ? `<div class="step-float-pop">${escapeHtml(opts.activeStepText)}</div>` : ''}
             ${isPerforming ? '<span class="member-eq-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>' : ''}
             <div class="ac-art ${hasPortrait ? 'has-portrait' : ''}">
               <span class="ac-star-pill rarity-${rarity}">${escapeHtml(starLabel)}</span>
+              ${flipBadgeHtml}
               ${m.locked ? '<span class="ac-lock">🔒</span>' : ''}
               ${m.craft ? `<span class="ac-craft-badge is-${m.craft}">${escapeHtml(MEMBER_CRAFT_META[m.craft].badge)}</span>` : ''}
               ${renderMemberPortraitHtml(m.defId, m.name)}
@@ -122,6 +140,7 @@ export function renderStageMembers(
       `;
     })
     .join('');
+  prevFlippedMap.set(container, nextFlipped);
 
   container.querySelectorAll<HTMLButtonElement>('.swap-mini').forEach((btn) => {
     btn.addEventListener('pointerdown', (e) => e.stopPropagation());

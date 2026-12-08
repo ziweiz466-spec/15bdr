@@ -267,11 +267,24 @@ export function buildMemberTooltipData(
   const star: MemberStar = (slot.star ?? (slot.level >= 1 ? slot.level : 1)) as MemberStar;
   const rarity = slot.rarity ?? def?.rarity ?? 'R';
   if (def) {
-    const curPassive = getMemberPassive(def, star);
+    const idx = Math.max(0, Math.min(2, star - 1));
+    const isFlipped = Boolean(slot.flipped && def.maskPassives);
+    const curPassive = isFlipped ? def.maskPassives![idx]! : getMemberPassive(def, star);
     entries.push({
-      term: `${rarity === 'N' ? 'N 被动' : `${star}★ 被动`} · ${curPassive.title}`,
+      term: `${rarity === 'N' ? 'N 被动' : `${star}★ ${isFlipped ? '里·假面' : '被动'}`} · ${curPassive.title}`,
       desc: curPassive.desc,
     });
+    if (def.maskAlias && def.maskPassives) {
+      if (isFlipped) {
+        entries.push({ term: `🎭 假面形态 · ${def.maskAlias}`, desc: '已翻面，里·假面被动持续生效。' });
+      } else {
+        const maskP = def.maskPassives[idx]!;
+        entries.push({
+          term: `🎭 翻面进度 ${slot.flipProgress ?? 0}/${slot.flipTarget ?? 3} → ${def.maskAlias}`,
+          desc: `${def.flipConditionDesc ?? '满足条件后翻面'}；里形态：${maskP.desc}`,
+        });
+      }
+    }
     const boundCard = CARD_BY_ID.get(getMemberBoundCardId(def, star));
     if (boundCard) {
       entries.push({

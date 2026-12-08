@@ -1746,6 +1746,445 @@
     "playEffects": [{ "type": "multiply_center_and_flanks", "factor": 1.35 }]
   },
   {
+    "id": "sig_nina_1",
+    "name": "砸碎伪善",
+    "color": "yellow",
+    "rarity": "signature",
+    "ownerMemberId": "member_nina",
+    "signatureStar": 1,
+    "text": "消耗后台全紫牌，每张使本回合独立倍率 ×1.2。",
+    "keywords": ["消耗后台", "独立倍率"],
+    "playEffects": [
+      { "type": "consume_all_backstage_by_colors", "colors": ["purple"], "perCardMode": "team_indep_mult", "factor": 1.2 }
+    ]
+  },
+  {
+    "id": "sig_nina_2",
+    "name": "砸碎伪善+",
+    "color": "yellow",
+    "rarity": "signature",
+    "ownerMemberId": "member_nina",
+    "signatureStar": 2,
+    "text": "消耗后台全紫牌，每张使本回合独立倍率 ×1.3。",
+    "keywords": ["消耗后台", "独立倍率"],
+    "playEffects": [
+      { "type": "consume_all_backstage_by_colors", "colors": ["purple"], "perCardMode": "team_indep_mult", "factor": 1.3 }
+    ]
+  },
+  {
+    "id": "sig_nina_3",
+    "name": "杂踏、仆らの街",
+    "color": "yellow",
+    "rarity": "signature",
+    "ownerMemberId": "member_nina",
+    "signatureStar": 3,
+    "defaultCraft": "holo",
+    "text": "保留。消耗后台全紫牌，每张使独立倍率 ×1.4。",
+    "keywords": ["保留", "消耗后台", "独立倍率"],
+    "retain": true,
+    "playEffects": [
+      { "type": "consume_all_backstage_by_colors", "colors": ["purple"], "perCardMode": "team_indep_mult", "factor": 1.4 }
+    ]
+  },
+  {
+    "id": "sig_momoka_1",
+    "name": "掀桌开演",
+    "color": "red",
+    "rarity": "signature",
+    "ownerMemberId": "member_momoka",
+    "signatureStar": 1,
+    "text": "弃置全部手牌，每弃 1 张抽 1 且全队 +4。",
+    "keywords": ["弃置"],
+    "playEffects": [
+      { "type": "discard_all_hand_bonus", "drawPerCard": 1, "teamScorePerCard": 4 }
+    ]
+  },
+  {
+    "id": "sig_momoka_2",
+    "name": "掀桌开演+",
+    "color": "red",
+    "rarity": "signature",
+    "ownerMemberId": "member_momoka",
+    "signatureStar": 2,
+    "text": "弃置全部手牌，每弃 1 张抽 1 且全队 +6。",
+    "keywords": ["弃置"],
+    "playEffects": [
+      { "type": "discard_all_hand_bonus", "drawPerCard": 1, "teamScorePerCard": 6 }
+    ]
+  },
+  {
+    "id": "sig_momoka_3",
+    "name": "爆裂空之箱",
+    "color": "red",
+    "rarity": "signature",
+    "ownerMemberId": "member_momoka",
+    "signatureStar": 3,
+    "defaultCraft": "holo",
+    "text": "弃全手牌，每弃 1 张抽 1、全队 +6 且 ×1.35。",
+    "keywords": ["弃置", "独立倍率"],
+    "playEffects": [
+      { "type": "discard_all_hand_bonus", "drawPerCard": 1, "teamScorePerCard": 6, "indepMult": 1.35 }
+    ]
+  },
+  {
+    "id": "sig_subaru_1",
+    "name": "假面鼓点",
+    "color": "blue",
+    "rarity": "signature",
+    "ownerMemberId": "member_subaru",
+    "signatureStar": 1,
+    "text": "抽 2 张牌，解除全体锁位。",
+    "keywords": ["锁位"],
+    "playEffects": [
+      { "type": "draw_cards", "count": 2 },
+      { "type": "unlock_all_members" }
+    ]
+  },
+  {
+    "id": "sig_subaru_2",
+    "name": "假面鼓点+",
+    "color": "blue",
+    "rarity": "signature",
+    "ownerMemberId": "member_subaru",
+    "signatureStar": 2,
+    "text": "抽 2，解除全体锁位，每解 1 人全队 +6。",
+    "keywords": ["锁位"],
+    "playEffects": [
+      { "type": "draw_cards", "count": 2 },
+      { "type": "unlock_all_members", "teamScorePerUnlocked": 6 }
+    ]
+  },
+  {
+    "id": "sig_subaru_3",
+    "name": "自由律动",
+    "color": "blue",
+    "rarity": "signature",
+    "ownerMemberId": "member_subaru",
+    "signatureStar": 3,
+    "defaultCraft": "holo",
+    "text": "驻场：投入后台，每回合初全队 +4 且免疫锁位。",
+    "keywords": ["驻场", "投入", "锁位"],
+    "backstageSupport": true,
+    "supportAura": { "type": "turn_start_team_score_and_immune_lock", "amount": 4 },
+    "playEffects": [{ "type": "put_self_backstage", "position": "top" }]
+  },
+  {
+    "id": "sig_tomo_1",
+    "name": "极限省流",
+    "color": "red",
+    "rarity": "signature",
+    "ownerMemberId": "member_tomo",
+    "signatureStar": 1,
+    "text": "弃 1，手牌每比 7 张少 1 张，自身 +3。",
+    "keywords": ["弃置"],
+    "costs": [{ "type": "discard_other_hand", "count": 1 }],
+    "playEffects": [
+      { "type": "add_member_score_per_missing_hand", "baseline": 7, "amountPerMissing": 3, "memberDefId": "member_tomo" }
+    ]
+  },
+  {
+    "id": "sig_tomo_2",
+    "name": "极限省流+",
+    "color": "red",
+    "rarity": "signature",
+    "ownerMemberId": "member_tomo",
+    "signatureStar": 2,
+    "text": "弃 1，手牌每比 7 张少 1 张，自身 +4。",
+    "keywords": ["弃置"],
+    "costs": [{ "type": "discard_other_hand", "count": 1 }],
+    "playEffects": [
+      { "type": "add_member_score_per_missing_hand", "baseline": 7, "amountPerMissing": 4, "memberDefId": "member_tomo" }
+    ]
+  },
+  {
+    "id": "sig_tomo_3",
+    "name": "零冗余独奏",
+    "color": "red",
+    "rarity": "signature",
+    "ownerMemberId": "member_tomo",
+    "signatureStar": 3,
+    "defaultCraft": "holo",
+    "text": "弃 1，手牌距 7 每少 1 张自身 +6；倒计时 1 抽 2。",
+    "keywords": ["弃置", "倒计时", "投入"],
+    "initialCountdown": 1,
+    "costs": [{ "type": "discard_other_hand", "count": 1 }],
+    "playEffects": [
+      { "type": "add_member_score_per_missing_hand", "baseline": 7, "amountPerMissing": 6, "memberDefId": "member_tomo" },
+      { "type": "put_self_backstage", "position": "top" }
+    ],
+    "countdownEffects": [{ "type": "draw_cards", "count": 2 }]
+  },
+  {
+    "id": "sig_rupa_1",
+    "name": "微醺安可",
+    "color": "yellow",
+    "rarity": "signature",
+    "ownerMemberId": "member_rupa",
+    "signatureStar": 1,
+    "text": "倒计时 2：解放 1 投入，归 0 清后台紫牌并全队 +15。",
+    "keywords": ["倒计时", "解放", "投入"],
+    "initialCountdown": 2,
+    "costs": [{ "type": "liberate_backstage", "count": 1 }],
+    "playEffects": [{ "type": "put_self_backstage", "position": "top" }],
+    "countdownEffects": [
+      { "type": "clear_backstage_by_color", "color": "purple" },
+      { "type": "add_member_temp_score", "amount": 15, "target": "all" }
+    ]
+  },
+  {
+    "id": "sig_rupa_2",
+    "name": "微醺安可+",
+    "color": "yellow",
+    "rarity": "signature",
+    "ownerMemberId": "member_rupa",
+    "signatureStar": 2,
+    "text": "倒计时 2：解放 1 投入，归 0 清紫牌全队 +15 倍率 +1.2。",
+    "keywords": ["倒计时", "解放", "投入"],
+    "initialCountdown": 2,
+    "costs": [{ "type": "liberate_backstage", "count": 1 }],
+    "playEffects": [{ "type": "put_self_backstage", "position": "top" }],
+    "countdownEffects": [
+      { "type": "clear_backstage_by_color", "color": "purple" },
+      { "type": "add_member_temp_score", "amount": 15, "target": "all" },
+      { "type": "add_turn_base_mult", "amount": 1.2 }
+    ]
+  },
+  {
+    "id": "sig_rupa_3",
+    "name": "无刺终章",
+    "color": "yellow",
+    "rarity": "signature",
+    "ownerMemberId": "member_rupa",
+    "signatureStar": 3,
+    "defaultCraft": "holo",
+    "text": "倒计时 2：解放 1 投入，归 0 清紫牌全队 +15 且 ×1.6。",
+    "keywords": ["倒计时", "解放", "投入", "独立倍率"],
+    "initialCountdown": 2,
+    "costs": [{ "type": "liberate_backstage", "count": 1 }],
+    "playEffects": [{ "type": "put_self_backstage", "position": "top" }],
+    "countdownEffects": [
+      { "type": "clear_backstage_by_color", "color": "purple" },
+      { "type": "add_member_temp_score", "amount": 15, "target": "all" },
+      { "type": "add_turn_indep_mult", "amount": 1.6 }
+    ]
+  },
+  {
+    "id": "sig_sakiko_1",
+    "name": "人偶戏幕",
+    "color": "yellow",
+    "rarity": "signature",
+    "ownerMemberId": "member_sakiko",
+    "signatureStar": 1,
+    "text": "消耗后台 1 牌，生成 1 张「余韵」投入后台。",
+    "keywords": ["消耗后台", "余韵", "投入"],
+    "costs": [{ "type": "consume_backstage", "count": 1 }],
+    "playEffects": [
+      { "type": "add_status_backstage", "statusId": "status_afterglow", "statusName": "余韵", "stacks": 1, "position": "top" }
+    ]
+  },
+  {
+    "id": "sig_sakiko_2",
+    "name": "人偶戏幕+",
+    "color": "yellow",
+    "rarity": "signature",
+    "ownerMemberId": "member_sakiko",
+    "signatureStar": 2,
+    "text": "消耗后台 2 牌，生成 2 张「余韵」投入后台。",
+    "keywords": ["消耗后台", "余韵", "投入"],
+    "costs": [{ "type": "consume_backstage", "count": 2 }],
+    "playEffects": [
+      { "type": "add_status_backstage", "statusId": "status_afterglow", "statusName": "余韵", "stacks": 2, "position": "top" }
+    ]
+  },
+  {
+    "id": "sig_sakiko_3",
+    "name": "欢迎来到Ave Mujica",
+    "color": "yellow",
+    "rarity": "signature",
+    "ownerMemberId": "member_sakiko",
+    "signatureStar": 3,
+    "defaultCraft": "holo",
+    "text": "保留。消耗后台至多 3 牌，立即翻面并抽 2 张牌。",
+    "keywords": ["保留", "消耗后台", "翻面"],
+    "retain": true,
+    "playEffects": [
+      { "type": "consume_backstage_up_to", "maxCount": 3 },
+      { "type": "flip_member", "memberDefId": "member_sakiko" },
+      { "type": "draw_cards", "count": 2 }
+    ]
+  },
+  {
+    "id": "sig_mutsumi_1",
+    "name": "人偶牵丝",
+    "color": "blue",
+    "rarity": "signature",
+    "ownerMemberId": "member_mutsumi",
+    "signatureStar": 1,
+    "text": "锁位自身，抽 2 张牌。",
+    "keywords": ["锁位"],
+    "playEffects": [
+      { "type": "lock_member_position", "target": "member_id", "memberDefId": "member_mutsumi" },
+      { "type": "draw_cards", "count": 2 }
+    ]
+  },
+  {
+    "id": "sig_mutsumi_2",
+    "name": "人偶牵丝+",
+    "color": "blue",
+    "rarity": "signature",
+    "ownerMemberId": "member_mutsumi",
+    "signatureStar": 2,
+    "text": "锁位 1 名角色，生 1 层「和声」入后台，抽 2 牌。",
+    "keywords": ["锁位", "和声", "投入"],
+    "requiresTarget": true,
+    "playEffects": [
+      { "type": "lock_member_position", "target": "selected" },
+      { "type": "add_status_backstage", "statusId": "status_harmony", "statusName": "和声", "stacks": 1, "position": "top" },
+      { "type": "draw_cards", "count": 2 }
+    ]
+  },
+  {
+    "id": "sig_mutsumi_3",
+    "name": "Mortis觉醒",
+    "color": "blue",
+    "rarity": "signature",
+    "ownerMemberId": "member_mutsumi",
+    "signatureStar": 3,
+    "defaultCraft": "holo",
+    "text": "保留。锁位 2 名随机角色，立即翻面并解放 1。",
+    "keywords": ["保留", "锁位", "翻面", "解放"],
+    "retain": true,
+    "playEffects": [
+      { "type": "lock_random_members", "count": 2 },
+      { "type": "flip_member", "memberDefId": "member_mutsumi" },
+      { "type": "liberate_backstage_effect", "count": 1 }
+    ]
+  },
+  {
+    "id": "sig_uika_1",
+    "name": "星夜祈祷",
+    "color": "yellow",
+    "rarity": "signature",
+    "ownerMemberId": "member_uika",
+    "signatureStar": 1,
+    "text": "保留。使 1 张手牌获得保留，抽 1 张牌。",
+    "keywords": ["保留"],
+    "retain": true,
+    "playEffects": [{ "type": "grant_retain_hand", "drawAfterCount": 1 }]
+  },
+  {
+    "id": "sig_uika_2",
+    "name": "星夜祈祷+",
+    "color": "yellow",
+    "rarity": "signature",
+    "ownerMemberId": "member_uika",
+    "signatureStar": 2,
+    "text": "保留。使全部手牌本回合获得保留。",
+    "keywords": ["保留"],
+    "retain": true,
+    "playEffects": [{ "type": "grant_retain_all_hand" }]
+  },
+  {
+    "id": "sig_uika_3",
+    "name": "哀悼星屑",
+    "color": "yellow",
+    "rarity": "signature",
+    "ownerMemberId": "member_uika",
+    "signatureStar": 3,
+    "defaultCraft": "holo",
+    "text": "消耗后台全部灰牌与紫牌，每张使本回合倍率 +0.35。",
+    "keywords": ["消耗后台"],
+    "playEffects": [
+      { "type": "consume_all_backstage_by_colors", "colors": ["gray", "purple"], "perCardMode": "team_base_mult", "amount": 0.35 }
+    ]
+  },
+  {
+    "id": "sig_umiri_1",
+    "name": "冷面多轨",
+    "color": "prism",
+    "rarity": "signature",
+    "ownerMemberId": "member_umiri",
+    "signatureStar": 1,
+    "text": "抽 1 张牌，将本牌投入后台。",
+    "keywords": ["投入"],
+    "playEffects": [
+      { "type": "draw_cards", "count": 1 },
+      { "type": "put_self_backstage", "position": "top" }
+    ]
+  },
+  {
+    "id": "sig_umiri_2",
+    "name": "冷面多轨+",
+    "color": "prism",
+    "rarity": "signature",
+    "ownerMemberId": "member_umiri",
+    "signatureStar": 2,
+    "text": "解放 1，抽 2 张牌，将本牌投入后台。",
+    "keywords": ["解放", "投入"],
+    "costs": [{ "type": "liberate_backstage", "count": 1 }],
+    "playEffects": [
+      { "type": "draw_cards", "count": 2 },
+      { "type": "put_self_backstage", "position": "top" }
+    ]
+  },
+  {
+    "id": "sig_umiri_3",
+    "name": "全能雇佣兵",
+    "color": "prism",
+    "rarity": "signature",
+    "ownerMemberId": "member_umiri",
+    "signatureStar": 3,
+    "defaultCraft": "holo",
+    "text": "驻场：投入后台，视作三色且每回合初抽 1 张牌。",
+    "keywords": ["驻场", "投入"],
+    "backstageSupport": true,
+    "supportAura": { "type": "turn_start_draw", "count": 1 },
+    "playEffects": [{ "type": "put_self_backstage", "position": "top" }]
+  },
+  {
+    "id": "sig_nyamu_1",
+    "name": "流量密码",
+    "color": "red",
+    "rarity": "signature",
+    "ownerMemberId": "member_nyamu",
+    "signatureStar": 1,
+    "text": "弃 2，自身能力值 +12。",
+    "keywords": ["弃置"],
+    "costs": [{ "type": "discard_other_hand", "count": 2 }],
+    "playEffects": [
+      { "type": "add_member_temp_score", "amount": 12, "target": "member_id", "memberDefId": "member_nyamu" }
+    ]
+  },
+  {
+    "id": "sig_nyamu_2",
+    "name": "流量密码+",
+    "color": "red",
+    "rarity": "signature",
+    "ownerMemberId": "member_nyamu",
+    "signatureStar": 2,
+    "text": "弃 2，抽 2 张牌，自身能力值 +14。",
+    "keywords": ["弃置"],
+    "costs": [{ "type": "discard_other_hand", "count": 2 }],
+    "playEffects": [
+      { "type": "draw_cards", "count": 2 },
+      { "type": "add_member_temp_score", "amount": 14, "target": "member_id", "memberDefId": "member_nyamu" }
+    ]
+  },
+  {
+    "id": "sig_nyamu_3",
+    "name": "撕毁假面",
+    "color": "red",
+    "rarity": "signature",
+    "ownerMemberId": "member_nyamu",
+    "signatureStar": 3,
+    "defaultCraft": "holo",
+    "text": "弃置全部手牌，每弃 1 张自身 +8 并立即翻面。",
+    "keywords": ["弃置", "翻面"],
+    "playEffects": [
+      { "type": "discard_all_hand_bonus", "selfScorePerCard": 8, "memberDefId": "member_nyamu", "flipMemberDefId": "member_nyamu" }
+    ]
+  },
+  {
     "id": "status_nervous",
     "name": "紧张",
     "color": "purple",
