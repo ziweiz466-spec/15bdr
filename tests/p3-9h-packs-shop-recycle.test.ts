@@ -342,7 +342,7 @@ describe('P3-9h V5.2 1+3 回收包、3 栏商店、冷落潜规则与 SL 保护'
     const normalIdx = run.state.deck.findIndex((c) => !isCardLockedForShopRemove(c));
     const rm1 = removeCardAtShop(run, normalIdx);
     expect(rm1.ok).toBe(true);
-    expect(rm1.price).toBe(getShopRemovePrice(0, 1.25, 1));
+    expect(rm1.price).toBe(getShopRemovePrice(0, 1.25, 1, run.state.relicIds));
     expect(removeCardAtShop(run, 0).ok).toBe(false); // 本店不补货
     leaveShopRoom(run);
 
@@ -354,7 +354,7 @@ describe('P3-9h V5.2 1+3 回收包、3 栏商店、冷落潜规则与 SL 保护'
     const rm2 = removeCardAtShop(run, normalIdx2);
     expect(rm2.ok).toBe(true);
     expect(rm2.price).toBe(
-      Math.round((SHOP_REMOVE_BASE_PRICE + SHOP_REMOVE_STEP_PRICE + SHOP_REMOVE_ACT_SURCHARGE) * 1.25),
+      getShopRemovePrice(1, 1.25, 2, run.state.relicIds),
     );
     expect(rm2.price!).toBeGreaterThan(rm1.price!);
   });

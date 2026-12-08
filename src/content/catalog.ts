@@ -40,6 +40,7 @@ export function getEnemiesByAct(act: 1 | 2 | 3): readonly EnemyDef[] {
   return ACT1_ENEMIES;
 }
 export const ACT1_RELICS: readonly RelicDef[] = relicsData as RelicDef[];
+export const ALL_RELICS: readonly RelicDef[] = ACT1_RELICS;
 export const ACT1_EVENTS: readonly EventDef[] = eventsData as EventDef[];
 export const STARTER_DECK_IDS: readonly string[] = starterDeckIds as string[];
 

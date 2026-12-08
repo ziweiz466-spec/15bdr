@@ -51,7 +51,7 @@ describe('P3-1 MyGO!!!!! V5.0 Roster, 6 NPCs, 8 Promoted General Cards & Signatu
       const mine = allSignatures.filter((c) => c.ownerMemberId === m.id);
       expect(mine).toHaveLength(3);
       expect(mine.map((c) => c.signatureStar).sort()).toEqual([1, 2, 3]);
-      expect(CARD_BY_ID.get(getMemberBoundCardId(m, 3))?.defaultCraft).toBe('holo');
+      expect(CARD_BY_ID.get(getMemberBoundCardId(m, 3))?.defaultCraft).toBe('full_art');
     }
 
     // 6 名 N 卡路人各有 1 张 npc_tool 工具牌

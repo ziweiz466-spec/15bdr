@@ -102,7 +102,7 @@ describe('V5.0 Data Validation (11 Members / 63 Cards / 21 Relics / 8 Enemies / 
         expect(sig?.rarity).toBe('signature');
         expect(sig?.ownerMemberId).toBe(m.id);
         expect(sig?.signatureStar).toBe(star);
-        if (star === 3) expect(sig?.defaultCraft).toBe('holo');
+        if (star === 3) expect(sig?.defaultCraft).toBe('full_art');
       }
     }
 
@@ -136,7 +136,7 @@ describe('V5.0 Data Validation (11 Members / 63 Cards / 21 Relics / 8 Enemies / 
     expect(STARTER_DECK_IDS.filter((id) => id === 'starter_full_strike')).toHaveLength(1);
   });
 
-  it('V5.1 full general pool has 54 cards (28 Act1 + 26 Exp: 18普/23进/13稀) and excludes tokens/signatures/npc tools', () => {
+  it('V5.1 full general pool has 54 cards (28 Act1 + 26 Exp: 16普/25进/13稀) and excludes tokens/signatures/npc tools', () => {
     const generalCards = getGeneralRewardPool(PHASE1_CARDS);
     expect(generalCards).toHaveLength(54);
     expect(generalCards.filter((c) => c.color === 'red')).toHaveLength(17);
@@ -144,8 +144,8 @@ describe('V5.0 Data Validation (11 Members / 63 Cards / 21 Relics / 8 Enemies / 
     expect(generalCards.filter((c) => c.color === 'yellow')).toHaveLength(15);
     expect(generalCards.filter((c) => c.color === 'prism')).toHaveLength(4);
     expect(generalCards.filter((c) => c.color === 'purple')).toHaveLength(1);
-    expect(generalCards.filter((c) => c.rarity === 'common')).toHaveLength(18);
-    expect(generalCards.filter((c) => c.rarity === 'uncommon')).toHaveLength(23);
+    expect(generalCards.filter((c) => c.rarity === 'common')).toHaveLength(16);
+    expect(generalCards.filter((c) => c.rarity === 'uncommon')).toHaveLength(25);
     expect(generalCards.filter((c) => c.rarity === 'rare')).toHaveLength(13);
 
     // 确认 8 张原 MyGO 专属并入通用池的新 ID 全部就位
@@ -194,18 +194,18 @@ describe('V5.0 Data Validation (11 Members / 63 Cards / 21 Relics / 8 Enemies / 
     expect(CARD_BY_ID.get('status_nervous')?.color).toBe('purple');
   });
 
-  it('D-024/V5.0 Act 1 relics have 21 items across 4 pools and align 2★+ wording', () => {
-    expect(ACT1_RELICS).toHaveLength(21);
-    expect(ACT1_RELICS.filter((r) => r.relicPool === 'common')).toHaveLength(8);
-    expect(ACT1_RELICS.filter((r) => r.relicPool === 'elite')).toHaveLength(5);
-    expect(ACT1_RELICS.filter((r) => r.relicPool === 'boss')).toHaveLength(4);
-    expect(ACT1_RELICS.filter((r) => r.relicPool === 'event')).toHaveLength(4);
+  it('D-024/V5.0/D-7 relics have 44 items across 4 pools and align 2★/3★ wording', () => {
+    expect(ACT1_RELICS).toHaveLength(44);
+    expect(ACT1_RELICS.filter((r) => r.relicPool === 'common')).toHaveLength(16);
+    expect(ACT1_RELICS.filter((r) => r.relicPool === 'elite')).toHaveLength(12);
+    expect(ACT1_RELICS.filter((r) => r.relicPool === 'boss')).toHaveLength(8);
+    expect(ACT1_RELICS.filter((r) => r.relicPool === 'event')).toHaveLength(8);
     expect(validateRelics(ACT1_RELICS)).toEqual([]);
-    // V5.0 遗物文案不再残留旧 LV2/LV3，统一对齐 2★+
+    // V5.0 遗物文案不再残留旧 LV2/LV3，统一对齐 2★/3★
     for (const r of ACT1_RELICS) {
       expect(r.text).not.toMatch(/LV[23]/);
     }
-    expect(RELIC_BY_ID.get('relic_fan_basket')?.text).toContain('2★+');
+    expect(RELIC_BY_ID.get('relic_fan_basket')?.text).toContain('2★/3★');
   });
 
   it('Three-act enemy pool has 45 entries (15 per act: 9 normal / 3 elite / 3 boss)', () => {

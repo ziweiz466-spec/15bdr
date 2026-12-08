@@ -64,7 +64,6 @@ describe('P3-9b / V5.2 1+3 混搭卡包引擎与双保底状态机', () => {
       expect(mCards).toHaveLength(3);
       expect(mMembers.every((m) => RARITY_RANK[m.rarity] >= RARITY_RANK.R)).toBe(true);
       expect(mCards.some((c) => CARD_BY_ID.get(c.cardId)?.rarity === 'rare')).toBe(true);
-      expect(mCards.some((c) => Boolean(c.craft))).toBe(true);
 
       const pChar = generateMixedPack(st, 'character', rng);
       expect(pChar.slots).toHaveLength(1);

@@ -112,13 +112,13 @@ describe('P3-10e ② 升星改善方案：排练点与重复卡片双线并进�
     expect(r1.starPoints).toBe(1);
     expect(run.state.members.find((m) => m.defId === 'member_taki')?.star).toBe(1);
 
-    // 2. 重复同名卡 +1 与刚才的排练点合流 → 升至 2★，招牌卡同步进化且触发应援花篮全队 +2
+    // 2. 重复同名卡 +1 与刚才的排练点合流 → 升至 2★，招牌卡同步进化且触发应援花篮全队 +3
     const dupRes = addMemberStarPoints(run, 'member_taki', 1);
     expect(dupRes.ok).toBe(true);
     expect(dupRes.promoted).toBe(true);
     expect(dupRes.newStar).toBe(2);
     expect(run.state.deck.some((c) => c.defId === 'sig_taki_2')).toBe(true);
-    expect(run.state.members.find((m) => m.defId === 'member_anon')?.permBaseScoreBonus).toBe(2);
+    expect(run.state.members.find((m) => m.defId === 'member_anon')?.permBaseScoreBonus).toBe(3);
 
     // 3. 再用 3 点排练点直接从 2★ 升至 3★（同时每次 +2 能力，突破后解锁 3★ 炫彩招牌卡）
     expect(allocateRehearsalPoint(run.state, 'member_taki').promoted).toBe(false);
@@ -126,7 +126,7 @@ describe('P3-10e ② 升星改善方案：排练点与重复卡片双线并进�
     const r3 = allocateRehearsalPoint(run.state, 'member_taki');
     expect(r3.promoted).toBe(true);
     expect(r3.newStar).toBe(3);
-    expect(run.state.deck.some((c) => c.defId === 'sig_taki_3' && c.craft === 'holo')).toBe(true);
+    expect(run.state.deck.some((c) => c.defId === 'sig_taki_3' && c.craft === 'full_art')).toBe(true);
 
     // 4. 满 3★ 后再分配排练点，仍保留双倍 +4 能力值成长
     run.addRehearsalPoints(1);

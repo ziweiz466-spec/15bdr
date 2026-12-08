@@ -104,6 +104,7 @@ describe('P2-1g ? Pity Pool & Act 1 Events', () => {
     for (const r of ACT1_RELICS) {
       run.addRelic(r.id);
     }
+    const goldBeforeFallback = run.state.gold;
     run.transitionTo('map');
     run.transitionTo('event', { room: { nodeKind: 'event' } });
 
@@ -111,7 +112,7 @@ describe('P2-1g ? Pity Pool & Act 1 Events', () => {
     ensureEventRoom(run, [modAmp]);
     const fallbackRes = chooseEventOption(run, 'amp_accept', [modAmp]);
     expect(fallbackRes.ok).toBe(true);
-    expect(run.state.gold).toBe(60);
+    expect(run.state.gold - goldBeforeFallback).toBe(60);
     expect(fallbackRes.payload?.addedRelicIds).toEqual([]);
     expect(abandonEventMixedPack(run).ok).toBe(true);
     expect(leaveEventRoom(run).ok).toBe(true);

@@ -186,12 +186,10 @@ export function rollRelicFromPool(
   const owned = new Set(ownedRelicIds);
   const allowedRarities = options.rarities ? new Set(options.rarities) : null;
   const allowedPools = new Set<RelicPool>(options.pools ?? ['common']);
-  const hasActRelics = options.act !== undefined && pool.some((r) => r.act === options.act);
   const candidates = pool.filter((r) => {
     if (owned.has(r.id)) return false;
-    if (options.act !== undefined && r.act !== undefined) {
-      if (hasActRelics ? r.act !== options.act : r.act > options.act) return false;
-    }
+    const minAct = r.minAct ?? r.act ?? 1;
+    if (options.act !== undefined && minAct > options.act) return false;
     if (allowedRarities && !allowedRarities.has(r.rarity)) return false;
     const effectivePool: RelicPool = r.relicPool ?? 'common';
     return allowedPools.has(effectivePool);

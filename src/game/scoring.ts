@@ -10,6 +10,7 @@ import { applyEnemyPreScoreTargetDelta, capTurnScoreByEnemyTrait, getCardMultGai
 import { getBrewedEffectValue } from './card-keywords';
 import { computeBattleMvp, computeMemberPerformSnapshot, getMemberRawScore, isMemberInCenter, recordMemberContribution } from './perform-members';
 import { collectRelicPerformModifiers, hasDoubleFirstYellowBackstageRelic } from './relics';
+import { onRelicCardExhausted } from './relic-hooks-extra';
 import { applyExpPerformEffect, applyQuestPerformModifiers, resolveBackstageStatusPerform } from './scoring-exp';
 
 export { computeBattleMvp };
@@ -239,8 +240,10 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
     }
     if (card.backstagePerform) {
       card.zeroedByEnemy = false;
-      if (card.exhaust) state.exhaustPile.push(card);
-      else state.discardPile.push(card);
+      if (card.exhaust) {
+        state.exhaustPile.push(card);
+        onRelicCardExhausted(state, 1);
+      } else state.discardPile.push(card);
     } else {
       remainingBackstage.push(card);
     }

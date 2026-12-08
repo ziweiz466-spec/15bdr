@@ -129,12 +129,12 @@ describe('P3-3 V5.0 角色卡包、共享双保底、升星换人同步与经济
     expect(r2.newStar).toBe(2);
     expect(r2.starPoints).toBe(2);
 
-    // 再 +1 点 → 3★ + sig_anon_3 自动附带 holo 炫彩工艺
+    // 再 +1 点 → 3★ + sig_anon_3 自动附带 full_art 炫彩工艺
     const r3 = addMemberStarPoints(run, 'member_anon', 1);
     expect(r3.newStar).toBe(3);
     const sig3 = run.state.deck.find((c) => c.defId === 'sig_anon_3');
     expect(sig3).toBeTruthy();
-    expect(sig3!.craft).toBe('holo');
+    expect(sig3!.craft).toBe('full_art');
 
     // V5.2 满 3★ 同名重复入队直接赋予双倍 +4 永久能力值且 0 折现
     const goldBefore = run.state.gold;

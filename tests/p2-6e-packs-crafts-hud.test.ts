@@ -35,17 +35,16 @@ function createMemoryStorage(): StorageAdapter {
 }
 
 describe('P2-6e 分档TCG卡包、逐卡回收防套利、4卡工艺+2角色工艺与HUD随时排练', () => {
-  it('enforces master box double guarantee (>=1 rare & >=1 craft), pack_radar 4 cards, and zero shop arbitrage', () => {
+  it('enforces master box rare guarantee (>=1 rare, no guaranteed craft), pack_radar 4 cards, and zero shop arbitrage', () => {
     const storage = createMemoryStorage();
     const run = RunController.startNew(storage, { seed: 'PACK-GUARANTEE' });
     const rng = new MultiStreamRng('PACK-RNG').stream('reward');
 
-    // 黑金典藏包 30 次抽样：每次必含 >=1 Rare 且 >=1 Craft
+    // 黑金典藏包 30 次抽样：每次必含 >=1 Rare（D-7 已取消必出工艺保底，改为 22% 独立判定）
     for (let i = 0; i < 30; i += 1) {
       const pack = generateCardPack(run.state, 'master', rng, { isBattleReward: true });
       expect(pack.cards).toHaveLength(3);
       expect(pack.cards.some((c) => CARD_BY_ID.get(c.cardId)?.rarity === 'rare')).toBe(true);
-      expect(pack.cards.some((c) => Boolean(c.craft))).toBe(true);
     }
 
     // 商店防刷钱验算：200 次全回收普通包(55金)与精选包(95金)均严格净亏，杜绝套利
@@ -128,7 +127,7 @@ describe('P2-6e 分档TCG卡包、逐卡回收防套利、4卡工艺+2角色工�
     expect(abRes.goldGained).toBeGreaterThan(0);
   });
 
-  it('scores all 4 V5.1 card crafts (foil +5 / emboss retain no extra bonus / holo +0.25 / full_art draw1) and 2 member crafts in battle', () => {
+  it('scores all 4 D-7 card crafts (foil +5 / emboss retain / holo put backstage / full_art +0.25) and 2 member crafts in battle', () => {
     const cleanEnemy = { ...ENEMY_BY_ID.get('enemy_cold_crowd')!, traitId: undefined, targetScore: 9999 };
     const session = new BattleSession({
       enemy: cleanEnemy,
@@ -137,10 +136,10 @@ describe('P2-6e 分档TCG卡包、逐卡回收防套利、4卡工艺+2角色工�
       runDeck: [
         { uid: 'c1', defId: 'starter_full_play', craft: 'foil' },       // +5 flat when played
         { uid: 'c2', defId: 'starter_full_play', craft: 'emboss' },     // grants retain (non-native retain)
-        { uid: 'c3', defId: 'red_headbang', craft: 'emboss' },          // native retain -> +8 flat when played
-        { uid: 'c4', defId: 'starter_full_play', craft: 'holo' },       // +0.25 baseMult when played
-        { uid: 'c5', defId: 'yellow_full_mic', craft: 'full_art' },     // draws 1 on play (once/turn)
-        { uid: 'c6', defId: 'starter_full_play' },                      // extra card in draw pile for full_art draw
+        { uid: 'c3', defId: 'red_headbang', craft: 'emboss' },          // native retain -> no extra bonus
+        { uid: 'c4', defId: 'starter_full_play', craft: 'holo' },       // put self backstage on play
+        { uid: 'c5', defId: 'yellow_full_mic', craft: 'full_art' },     // +0.25 baseMult on perform
+        { uid: 'c6', defId: 'starter_full_play' },                      // extra card in draw pile
       ],
       rng: new MultiStreamRng('CRAFT-BATTLE'),
       handSize: 5,
@@ -150,7 +149,6 @@ describe('P2-6e 分档TCG卡包、逐卡回收防套利、4卡工艺+2角色工�
     expect(getMemberCurrentScore(session.state.members[0]!)).toBe(7);
     expect(getMemberCurrentScore(session.state.members[1]!)).toBe(12);
 
-    // 确保 5 张工艺卡都在手牌、c6 在抽牌堆供出框抽 1 验证
     const allCards = [...session.state.hand, ...session.state.drawPile];
     session.state.hand = allCards.filter((c) => c.runCardUid !== 'c6');
     session.state.drawPile = allCards.filter((c) => c.runCardUid === 'c6');
@@ -165,13 +163,14 @@ describe('P2-6e 分档TCG卡包、逐卡回收防套利、4卡工艺+2角色工�
     expect(session.playCard(cFoil.uid, { memberSlot: 0 }).ok).toBe(true);
     expect(session.playCard(cEmbossNative.uid, { memberSlot: 0 }).ok).toBe(true);
     expect(session.playCard(cHolo.uid, { memberSlot: 0 }).ok).toBe(true);
+    expect(session.state.backstage.some((c) => c.runCardUid === 'c4')).toBe(true); // 全息投入后台
     expect(session.playCard(cFullArt.uid).ok).toBe(true);
-    expect(session.state.hand.some((c) => c.runCardUid === 'c6')).toBe(true); // 出框抽 1 生效
+    expect(session.state.hand.some((c) => c.runCardUid === 'c6')).toBe(false); // 出框不再抽牌
 
     const perf = session.perform();
     // 浮雕遵循“原卡优先且不做补偿”：flatBonus = 5 (foil)，原生保留卡不再额外 +8
     expect(perf.performFlatBonus).toBe(5);
-    // baseMult = 1.0 + 0.25 (holo) + 0.3 (full_mic) = 1.55
+    // baseMult = 1.0 + 0.25 (full_art) + 0.3 (full_mic) = 1.55
     expect(perf.teamBaseMult).toBeCloseTo(1.55, 4);
   });
 });

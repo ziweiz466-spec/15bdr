@@ -168,14 +168,16 @@ describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
     expect(session.state.backstage.some((c) => c.defId === NERVOUS_STATUS_ID)).toBe(false);
     expect(session.state.backstage.some((c) => c.defId === 'yellow_big_amp')).toBe(true);
 
-    // 4. 全场打Call (+38 演奏固定分) & 加钱居士 (V5.1 抽至 6 张手牌并消耗)
+    // 4. 全场打Call (+38 演奏固定分) & 加钱居士 (D-7 需花费 12 金币抽至 6 张手牌并消耗)
     const crowdCall = createCardInstance(card('yellow_crowd_call'));
     const payWin = createCardInstance(card('blue_pay_to_win'));
+    session.state.enemyState!.availableGold = 20;
     session.state.hand = [crowdCall, payWin];
     session.state.drawPile = Array.from({ length: 10 }, () => createCardInstance(card('starter_full_play')));
     expect(session.playCard(crowdCall.uid).ok).toBe(true);
     expect(session.playCard(payWin.uid).ok).toBe(true);
     expect(session.state.hand).toHaveLength(6);
+    expect(session.state.enemyState!.availableGold).toBe(8);
     expect(session.state.exhaustPile.some((c) => c.defId === 'blue_pay_to_win')).toBe(true);
 
     // 5. 演奏结算：包含全场打Call +38 固定分，以及经走后门投入的「大功率音响」正常触发 +0.6 倍率并演后离场回牌库循环
@@ -249,18 +251,18 @@ describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
     expect(getMemberCurrentScore(session.state.members[0]!)).toBe(18);
     expect(getMemberCurrentScore(session.state.members[4]!)).toBe(22);
 
-    // 4. 先画大饼：带保留属性，打出抽 1 张并投入后台
-    expect(emptyPromise.retain).toBe(true);
+    // 4. 先画大饼：D-7 移除保留属性，打出抽 1 张并投入后台
+    expect(emptyPromise.retain).toBeUndefined();
     const handBeforePromise = session.state.hand.length;
     expect(session.playCard(emptyPromise.uid).ok).toBe(true);
     expect(session.state.hand.length).toBe(handBeforePromise); // -1 +1
     expect(session.state.backstage[0]?.defId).toBe('blue_empty_promise');
 
-    // 5. 拔掉电源：解放后台 1 张牌（先画大饼），抽 2 张
+    // 5. 拔掉电源：解放后台 1 张牌（先画大饼），抽 1 张
     const unplug = createCardInstance(card('blue_unplug'));
     session.state.hand = [unplug];
     expect(session.playCard(unplug.uid).ok).toBe(true);
-    expect(session.state.hand).toHaveLength(2);
+    expect(session.state.hand).toHaveLength(1);
     expect(session.state.discardPile.some((c) => c.defId === 'blue_empty_promise')).toBe(true);
 
     // 6. 一键清场：消耗后台顶 2 张牌，抽 2 张

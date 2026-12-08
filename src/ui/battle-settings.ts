@@ -196,6 +196,7 @@ export function createBattleSessionForView(opts: {
 }): BattleSession {
   return new BattleSession({
     enemy: opts.runConfig?.enemy ?? PHASE1_ENEMIES.find((e) => e.id === opts.enemyId) ?? PHASE1_ENEMIES[0]!,
+    runFloor: opts.runConfig?.runFloor,
     specialAffix: opts.runConfig?.specialAffix,
     members: opts.runConfig?.members ?? PHASE1_MEMBERS,
     memberLevels: opts.runConfig?.memberLevels ?? opts.presetDeck!.levels,

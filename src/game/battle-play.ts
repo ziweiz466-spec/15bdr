@@ -10,11 +10,13 @@ import { createCardInstance, type InteractiveHooks } from './battle-interactive'
 import { applyInitialBattleBackstage, type BattleInitParams, createInitialBattleState, syncBattleHandLimit } from './battle-setup';
 import { type BattleState, type CardInstance, type CardPlayTarget, createEmptyTurnCounters } from './battle-types';
 import { applyCardPlayEffect, type EffectContext } from './card-effects';
+import { triggerCardPerformEffectsImmediately } from './card-effects-exp';
 import { applySupportAuraExtraRetain, type KeywordTurnHooks, runKeywordsTurnEnd, runKeywordsTurnStart } from './card-keywords';
 import { applyEnemyTurnEndTrait, canTargetMemberSlot, DISTRACTED_STATUS_ID, isMikuExhaustingUnplayedHand, OFF_PITCH_STATUS_ID } from './enemy-traits';
 import { type MemberPassiveHooks, onMemberPassivesBackstageEntered, onMemberPassivesTurnEnd } from './member-passives';
 import { syncBattleQuests } from './quest-engine';
 import { applyRelicsTurnEndRetain, getRelicMemberLv2PlusTeamPermBonus, hasBackstageOverflowRelic, notifyBackstageLeave, onRelicsBackstageEntered } from './relics';
+import { hasFirstCardEchoRelic, onRelicCardExhausted } from './relic-hooks-extra';
 import type { RunMemberState } from './run-types';
 import { NERVOUS_STATUS_ID } from './scoring';
 
@@ -67,8 +69,10 @@ export function runEndTurnCleanup(
   const retained: CardInstance[] = [];
   const toDiscard: CardInstance[] = [];
   if (isMikuExhaustingUnplayedHand(state)) {
+    const count = state.hand.length;
     for (const c of state.hand) { c.zeroedByEnemy = false; state.exhaustPile.push(c); }
     state.hand = [];
+    if (count > 0) onRelicCardExhausted(state, count);
   } else {
     for (const c of state.hand) {
       if (c.retain) retained.push(c);
@@ -188,6 +192,46 @@ export function executeCardPlayEffects(
   return movedToBackstage;
 }
 
+/** 全息工艺（holo）：打出后投入后台（遵循原卡优先原则，消耗牌或原已投入后台时不重复） */
+export function applyHoloCraftBackstage(
+  state: BattleState,
+  card: CardInstance,
+  alreadyMoved: boolean,
+  hooks: Pick<InteractiveHooks, 'drawCards' | 'pickRandomIndex' | 'recordEnterBackstage'>,
+): boolean {
+  if (alreadyMoved || card.exhaust || card.craft !== 'holo') return alreadyMoved;
+  const allowOverflow = hasBackstageOverflowRelic(state.relicIds);
+  const res = pushToBackstage(state.backstage, card, 'top', state.discardPile, state.backstageCapacity, { allowOverflow });
+  if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict', { drawCards: hooks.drawCards, pickRandomIndex: hooks.pickRandomIndex });
+  if (res.pushed) {
+    hooks.recordEnterBackstage();
+    return true;
+  }
+  return false;
+}
+
+/** 超载零帧踏板：每回合打出的第 1 张牌额外触发 1 次效果（不重复扣费与重复入后台） */
+export function tryEchoFirstPlayedCard(
+  state: BattleState,
+  rng: MultiStreamRng,
+  hooks: InteractiveHooks,
+  card: CardInstance,
+  target: CardPlayTarget | undefined,
+  playTopDeckFreeFn: (nextDepth: number) => CardInstance | null,
+  onGoldDelta?: (delta: number) => void,
+): void {
+  if (state.turnCounters.firstCardEchoUsed || !hasFirstCardEchoRelic(state.relicIds)) return;
+  state.turnCounters.firstCardEchoUsed = true;
+  const playCtx = buildCardEffectContext(state, rng, hooks, card, playTopDeckFreeFn, [], 0, onGoldDelta);
+  for (const eff of card.playEffects ?? []) {
+    if (eff.type === 'put_self_backstage') continue;
+    applyCardPlayEffect(state, card, eff, playCtx, target);
+  }
+  if (card.backstagePerform && state.backstage.some((c) => c.uid === card.uid)) {
+    triggerCardPerformEffectsImmediately(state, card);
+  }
+}
+
 /** 为免费打出的牌库顶卡牌构造合法随机目标（若需指定角色但无合法目标则标记跳过） */
 export function resolveAutoTargetForFreePlay(
   state: BattleState,
@@ -258,7 +302,7 @@ export function syncBattleMemberRehearsalFromRun(
       card.playEffects = evolved.playEffects;
       card.onDiscarded = evolved.onDiscarded;
       card.performEffects = evolved.performEffects;
-      if (rm.star === 3 && !card.craft) card.craft = targetDef.defaultCraft ?? 'holo';
+      if (rm.star === 3 && !card.craft) card.craft = targetDef.defaultCraft ?? 'full_art';
     }
   }
 }

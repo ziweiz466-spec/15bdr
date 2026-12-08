@@ -138,7 +138,7 @@ export function getCardBackstageBlockedReason(
   for (const cost of card.costs ?? []) {
     if ((cost.type === 'liberate_backstage' || cost.type === 'consume_backstage') && !skipBackstageCost) {
       remaining.splice(0, cost.count + costDelta);
-    } else if (cost.type === 'liberate_backstage_color' && !skipBackstageCost) {
+    } else if ((cost.type === 'liberate_backstage_color' || cost.type === 'consume_backstage_color') && !skipBackstageCost) {
       for (let i = 0; i < cost.count + costDelta; i += 1) {
         const idx = remaining.findIndex((item) => item.color === cost.color);
         if (idx >= 0) remaining.splice(idx, 1);
@@ -201,18 +201,21 @@ export function popBackstageTop(
   return top;
 }
 
-/** 从后台优先解放最靠顶的指定颜色卡牌（如《深呼吸别慌》解放最靠顶的 1 张紫牌） */
+/** 从后台优先解放/消耗最靠顶的指定颜色卡牌（如《深呼吸别慌》消耗最靠顶的 1 张紫牌） */
 export function popBackstageByColor(
   backstage: CardInstance[],
   color: CardColor,
   discardPile: CardInstance[],
+  destination: 'discard' | 'exhaust' = 'discard',
+  exhaustPile?: CardInstance[],
 ): CardInstance | null {
   const idx = backstage.findIndex((item) => item.color === color);
   if (idx < 0) return null;
   const [picked] = backstage.splice(idx, 1);
   if (!picked) return null;
   if (!isDestroyedOnBackstageLeave(picked)) {
-    discardPile.push(picked);
+    if (destination === 'exhaust' && exhaustPile) exhaustPile.push(picked);
+    else discardPile.push(picked);
   }
   return picked;
 }

@@ -6,6 +6,7 @@
 import type { ReplayRecorder } from '../core/replay';
 import { shouldRetreatOnTimeout } from './battle-affixes';
 import type { BattleState, PerformResult } from './battle-types';
+import { onRelicStaminaOvertime } from './relic-hooks-extra';
 
 export interface OvertimeResolveHooks {
   onConsumeStamina?: () => boolean;
@@ -44,6 +45,7 @@ export function resolveTimeoutOutcome(
   state.staminaRemaining = nextStamina;
   state.maxTurns += 1;
   state.overtimeTurnsUsed = (state.overtimeTurnsUsed ?? 0) + 1;
+  onRelicStaminaOvertime(state);
 
   const message = `⚡ 体力续命！消耗 1 点体力，追加第 ${state.maxTurns} 回合（剩余体力 ${nextStamina}）`;
   state.lastOvertimeEvent = {

@@ -60,7 +60,7 @@ export function getRequiredPointsForNextStar(star: MemberStar): number {
   return star === 1 ? STAR_UP_REQUIRED_POINTS[1] : star === 2 ? STAR_UP_REQUIRED_POINTS[2] : 0;
 }
 
-/** 纯状态版：将某成员的绑定招牌卡原地同步进化至目标星级（3★ 自动附带 defaultCraft/holo 炫彩工艺） */
+/** 纯状态版：将某成员的绑定招牌卡原地同步进化至目标星级（3★ 自动附带 defaultCraft/full_art 炫彩工艺） */
 export function syncMemberBoundCardInState(
   state: RunState,
   memberDefId: string,
@@ -76,8 +76,8 @@ export function syncMemberBoundCardInState(
   if (existing) {
     existing.defId = targetCardId;
     if (newStar === 3) {
-      existing.craft = targetCardDef.defaultCraft ?? 'holo';
-    } else if (existing.craft === 'holo' && targetCardDef.signatureStar !== 3) {
+      existing.craft = targetCardDef.defaultCraft ?? 'full_art';
+    } else if ((existing.craft === 'full_art' || existing.craft === 'holo') && targetCardDef.signatureStar !== 3) {
       delete existing.craft;
     }
   } else {
@@ -85,7 +85,7 @@ export function syncMemberBoundCardInState(
       allocateRunCardInstance(state, targetCardId, {
         origin: 'member_signature',
         acquiredFloor: state.floor,
-        craft: newStar === 3 ? (targetCardDef.defaultCraft ?? 'holo') : undefined,
+        craft: newStar === 3 ? (targetCardDef.defaultCraft ?? 'full_art') : undefined,
       }),
     );
     state.stats.cardsAdded += 1;

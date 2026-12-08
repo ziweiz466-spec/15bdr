@@ -159,7 +159,7 @@ export function handleSimShop(
   }
 
   // 2. 第 3 栏删卡区（跨幕递增，严格避开锁定招牌/工具牌）
-  const rmPrice = getShopRemovePrice(s.shopRemoveCount, s.shopPriceMultiplier, s.act);
+  const rmPrice = getShopRemovePrice(s.shopRemoveCount, s.shopPriceMultiplier, s.act, s.relicIds);
   const removableIdx = findWeakestDeckIndex(run.getDeckCardIds(), s);
   const canRemoveTarget =
     removableIdx >= 0 && removableIdx < s.deck.length && !isCardLockedForShopRemove(s.deck[removableIdx]!);

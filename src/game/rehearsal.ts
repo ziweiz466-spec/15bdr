@@ -4,6 +4,7 @@
  * - 选项 B【专项排练】：获得 +1 排练点（进入待分配池，不设上限）
  * 彻底移除旧版删牌与工艺附魔逻辑；严禁依赖 DOM 或浏览器 API；全部操作幂等并落盘自动存档。
  */
+import { onRelicLeaveRehearsal } from './relic-hooks-extra';
 import { recordHistoryNote, syncHistorySnapshot } from './run-history';
 import type { RunController } from './run-state';
 import type { RehearsalPayload, RunState } from './run-types';
@@ -124,11 +125,14 @@ export function chooseRehearsalGainPoint(run: RunController): RehearsalGainPoint
   };
 }
 
-export function leaveRehearsalRoom(run: RunController): void {
+export function leaveRehearsalRoom(run: RunController): { bonusGold: number } {
+  if (run.state.phase !== 'rehearsal') return { bonusGold: 0 };
   const room = ensureRehearsalRoom(run);
   if (room) {
     room.pendingLv2Choice = null;
     room.pendingExclusiveChoice = null;
   }
+  const bonusGold = onRelicLeaveRehearsal(run);
   run.transitionTo('map', { room: null, mutate: (state) => syncHistorySnapshot(state) });
+  return { bonusGold };
 }

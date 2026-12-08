@@ -136,8 +136,8 @@ export function renderShopView(
   callbacks: ShopViewCallbacks,
 ): void {
   const priceMult = state.shopPriceMultiplier > 0 ? state.shopPriceMultiplier : 1;
-  const removePrice = getShopRemovePrice(state.shopRemoveCount, priceMult, state.act);
-  const nextRemovePrice = getShopRemovePrice(state.shopRemoveCount + 1, priceMult, state.act);
+  const removePrice = getShopRemovePrice(state.shopRemoveCount, priceMult, state.act, state.relicIds);
+  const nextRemovePrice = getShopRemovePrice(state.shopRemoveCount + 1, priceMult, state.act, state.relicIds);
   const canAffordRemove = state.gold >= removePrice;
   const hasActiveMixed = Boolean(shop.activeMixedPack && !shop.activeMixedPack.resolved);
   const removableCount = state.deck.filter((c) => !isCardLockedForShopRemove(c)).length;
@@ -151,7 +151,7 @@ export function renderShopView(
   const inflationTag =
     priceMult > 1.001
       ? `<span class="d031-tag is-risk">⚠ 全场涨价 +${Math.round((priceMult - 1) * 100)}%</span>`
-      : '';
+      : priceMult < 0.999 ? `<span class="d031-tag is-acid">🏷 全场 ${Math.round(priceMult * 10)} 折</span>` : '';
   const packBuyBadge =
     (shop.packBuyCount ?? 0) > 0
       ? `<span class="d031-tag is-acid">本店已购 ${shop.packBuyCount} 包 · 补货涨价中</span>`

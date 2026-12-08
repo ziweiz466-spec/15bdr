@@ -36,7 +36,7 @@ describe('P3-10b 26 张 [Exp] 拓展通用卡池与倒计时/酝酿/任务联动
     expect(session.state.members[0]!.baseScore + session.state.members[0]!.tempBonus).toBe(s0 + 14);
     expect(session.state.backstage.some((c) => c.defId === 'status_nervous')).toBe(true);
 
-    // 破音失真潮：生 2 破音 + 本牌入后台（×1.45）
+    // 破音失真潮：生 2 破音 + 本牌入后台（×1.25）
     expect(session.playCard(wave.uid).ok).toBe(true);
     expect(session.state.backstage.some((c) => c.defId === 'status_off_pitch' && c.stacks === 2)).toBe(true);
 
@@ -59,8 +59,8 @@ describe('P3-10b 26 张 [Exp] 拓展通用卡池与倒计时/酝酿/任务联动
     expect(session.playCard(vinyl.uid).ok).toBe(true);
     expect(session.playCard(rainbow.uid).ok).toBe(true);
     const res = session.perform();
-    // 后台至少满 4 格，黑胶典藏版独立倍率 ×1.15^2，彩虹灯阵按色加倍率
-    expect(res.teamIndepMultProduct).toBeGreaterThan(1.3);
+    // 后台至少满 4 格，黑胶典藏版独立倍率 ×1.15^2，彩虹灯阵按色加倍率，破音失真潮 ×1.25
+    expect(res.teamIndepMultProduct).toBeGreaterThan(1.2);
   });
 
   it('2. 地下试音带 / 压箱底Solo / 绝版母带【酝酿】动态预览、Tooltip 与出牌兑现', () => {

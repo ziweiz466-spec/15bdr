@@ -6,6 +6,7 @@
 import type { CardColor, QuestId } from '../content/types';
 import type { BattleState, CardInstance } from './battle-types';
 import { onGbcPurpleGenerated } from './member-passives-flip';
+import { onRelicCardExhausted, onRelicPurpleGenerated } from './relic-hooks-extra';
 
 export interface BattleQuestState {
   id: QuestId;
@@ -48,9 +49,9 @@ export const QUEST_CATALOG: Readonly<Record<QuestId, QuestMeta>> = {
     id: 'quest_speed_beat',
     name: '极速节拍挑战',
     color: 'blue',
-    target: 10,
-    goalText: '单回合打出 10 张牌',
-    rewardText: '每回合多抽 2 张牌',
+    target: 8,
+    goalText: '单回合打出 8 张牌',
+    rewardText: '每回合多抽 1 张牌',
   },
   quest_colorful_live: {
     id: 'quest_colorful_live',
@@ -135,6 +136,7 @@ export function getQuestProgressSnapshot(
 export function recordPurpleGenerated(state: BattleState, count = 1): void {
   if (count <= 0) return;
   state.battleCounters.purpleGeneratedOrConsumed += count;
+  onRelicPurpleGenerated(state);
   onGbcPurpleGenerated(state);
   syncBattleQuests(state);
 }
@@ -189,6 +191,7 @@ export function syncBattleQuests(state: BattleState): boolean {
         if (doneCard) {
           doneCard.zeroedByEnemy = false;
           state.exhaustPile.push(doneCard);
+          onRelicCardExhausted(state, 1);
           if (!state.pendingQuestCompletions) state.pendingQuestCompletions = [];
           state.pendingQuestCompletions.push({
             questId: quest.id,
@@ -222,9 +225,9 @@ export function isPurpleInverted(state: BattleState): boolean {
   return isQuestCompleted(state, 'quest_middle_finger');
 }
 
-/** 任务【极速节拍挑战】完成后，每回合多抽 2 牌 */
+/** 任务【极速节拍挑战】完成后，每回合多抽 1 牌 */
 export function getCompletedQuestDrawBonus(state: BattleState): number {
-  return isQuestCompleted(state, 'quest_speed_beat') ? 2 : 0;
+  return isQuestCompleted(state, 'quest_speed_beat') ? 1 : 0;
 }
 
 /** 任务【吉他英雄之路】完成后，单人演奏能力值超过 30 分时额外 ×1.5 */

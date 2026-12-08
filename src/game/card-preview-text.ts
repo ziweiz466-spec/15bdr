@@ -22,7 +22,8 @@ export function hasBackstagePaidCost(card: CardInstance): boolean {
       (c) =>
         c.type === 'liberate_backstage' ||
         c.type === 'consume_backstage' ||
-        c.type === 'liberate_backstage_color',
+        c.type === 'liberate_backstage_color' ||
+        c.type === 'consume_backstage_color',
     ),
   );
 }
@@ -187,9 +188,12 @@ export function applyInlineGrantedTraits(
       const label = hasPermScore ? `闪膜 +${craftMeta.flatScore}` : `基本分 +${craftMeta.flatScore}`;
       suffix.push({ text: ' ' }, { text: label, tone: 'granted' }, { text: '。' });
     } else if (craftMeta.id === 'holo') {
-      suffix.push({ text: ' ' }, { text: `倍率 +${craftMeta.baseMult}`, tone: 'granted' }, { text: '。' });
+      const hasNativeBackstage = Boolean(card.exhaust) || Boolean(card.playEffects?.some((e) => e.type === 'put_self_backstage'));
+      if (!hasNativeBackstage) {
+        suffix.push({ text: ' ' }, { text: '投入后台', tone: 'granted' }, { text: '。' });
+      }
     } else if (craftMeta.id === 'full_art') {
-      suffix.push({ text: ' ' }, { text: '额外抽 1', tone: 'granted' }, { text: '。' });
+      suffix.push({ text: ' ' }, { text: `倍率 +${craftMeta.baseMult}`, tone: 'granted' }, { text: '。' });
     }
   }
 
@@ -220,7 +224,7 @@ export function evaluateConditionHighlight(
   skipYellow: boolean,
 ): { conditionActive: boolean; conditionBadge?: string } {
   if (card.defId === 'yellow_deep_breath' && state.backstage.some((c) => c.color === 'purple')) {
-    return { conditionActive: true, conditionBadge: '紫牌可解放 +1.2倍率' };
+    return { conditionActive: true, conditionBadge: '紫牌可消耗 +0.8倍率' };
   }
   if (card.defId === 'red_eject_energy' && state.turnCounters.backstageLeftCount > 0) {
     const total = (state.turnCounters.backstageLeftCount + 1) * 5;

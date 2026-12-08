@@ -30,7 +30,7 @@ describe('P2-6c 遗物 4 池分流、新遗物钩子与乘算收敛验证', () =
     const eventRelicIds = new Set(ACT1_RELICS.filter((r) => r.relicPool === 'event').map((r) => r.id));
     const allNonEventIds = ACT1_RELICS.filter((r) => r.relicPool !== 'event').map((r) => r.id);
     expect(rollRelicFromPool(allNonEventIds, { act: 1, pools: ['common', 'elite', 'boss'] }, rng)).toBeNull();
-    expect(eventRelicIds.size).toBe(4);
+    expect(eventRelicIds.size).toBe(8);
   });
 
   it('executes new elite & boss relics: 高敏电容麦 / 无线返听耳机 / 双轨混音台 / 地下巡演通票 / 折叠谱架', () => {
@@ -44,11 +44,11 @@ describe('P2-6c 遗物 4 池分流、新遗物钩子与乘算收敛验证', () =
       handSize: 5,
     });
 
-    // 地下巡演通票：开局抽 5+2=7 张，手牌上限 10+2=12，后台生成 2 层紧张
-    expect(session.state.hand).toHaveLength(7);
-    expect(session.state.handLimit).toBe(12);
-    expect(session.state.backstage[0]?.defId).toBe('status_nervous');
-    expect(session.state.backstage[0]?.stacks).toBe(2);
+    // 地下巡演通票：开局抽 5+1=6 张，手牌上限维持 10，后台上限 6-1=5（不再生成紧张）
+    expect(session.state.hand).toHaveLength(6);
+    expect(session.state.handLimit).toBe(10);
+    expect(session.state.backstageCapacity).toBe(5);
+    expect(session.state.backstage).toHaveLength(0);
 
     // 双轨混音台：手动换位双方各 +6（每回合限 2 次）
     const s0Before = getMemberCurrentScore(session.state.members[0]!);
@@ -61,7 +61,7 @@ describe('P2-6c 遗物 4 池分流、新遗物钩子与乘算收敛验证', () =
     expect(session.swapMembers(0, 1).ok).toBe(true); // 第 3 次不加分
     expect(getMemberCurrentScore(session.state.members[1]!)).toBe(afterTwoSwaps);
 
-    // 无线返听耳机：连续打出 3 张红牌 -> 抽 2 且独立倍率 ×1.25
+    // 无线返听耳机：连续打出 3 张红牌 -> 不再抽牌，独立倍率 ×1.35
     const r1 = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
     const r2 = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
     const r3 = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
@@ -72,15 +72,19 @@ describe('P2-6c 遗物 4 池分流、新遗物钩子与乘算收敛验证', () =
     expect(session.playCard(r2.uid, { memberSlot: 0 }).ok).toBe(true);
     expect(session.playCard(r3.uid, { memberSlot: 0 }).ok).toBe(true);
     expect(session.state.battleCounters.iemMonitorTriggered).toBe(true);
-    expect(session.state.teamIndepMults).toContain(1.25);
+    expect(session.state.teamIndepMults).toContain(1.35);
 
-    // 全开麦（免解放直接投入后台，V5.1 +0.3）+ 高敏电容麦：首张后台演出黄牌触发两次 (+0.3 * 2 = +0.6)
+    // 全开麦（直接投入后台 +0.3）+ 高敏电容麦：首张后台演出黄牌触发两次 (+0.3 * 2 = +0.6)；留 1 张卡在手测试折叠谱架保留
+    const keepFodder = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
+    session.state.hand.push(keepFodder);
     expect(session.playCard(fullMic.uid).ok).toBe(true);
     const perf = session.perform();
     expect(perf.teamBaseMult).toBeCloseTo(1.6, 4);
-    expect(perf.teamIndepMultProduct).toBeCloseTo(1.25, 4);
-    // 折叠谱架：回合末额外保留 1 张非状态手牌并 +2 永久基本分
-    expect(session.state.hand.some((c) => (c.permBonusScore ?? 0) >= 2)).toBe(true);
+    expect(perf.teamIndepMultProduct).toBeCloseTo(1.35, 4);
+    // 折叠谱架：回合末额外保留 1 张非状态手牌（无额外基本分）+ 下回合抽 5+1=6 张 = 7 张
+    expect(session.state.hand).toHaveLength(7);
+    expect(session.state.hand.some((c) => c.uid === keepFodder.uid)).toBe(true);
+    expect(keepFodder.permBonusScore ?? 0).toBe(0);
   });
 
   it('executes event relics & buffed cards: 抢麦独唱已锁位+20 / 效果器踏板 / 集点卡 / 失真器 / 应援花篮', () => {
@@ -91,15 +95,15 @@ describe('P2-6c 遗物 4 池分流、新遗物钩子与乘算收敛验证', () =
     });
     run.addRelic('relic_fan_basket');
     expect(run.upgradeMember('member_anon').ok).toBe(true); // 1★ 进度 1/2
-    expect(run.upgradeMember('member_anon').ok).toBe(true); // 1★ -> 2★ -> 应援花篮全队永久 +2
-    expect(run.state.members.every((m) => (m.permBaseScoreBonus ?? 0) === 2)).toBe(true);
+    expect(run.upgradeMember('member_anon').ok).toBe(true); // 1★ -> 2★ -> 应援花篮全队永久 +3
+    expect(run.state.members.every((m) => (m.permBaseScoreBonus ?? 0) === 3)).toBe(true);
 
     const cleanEnemy = { ...ENEMY_BY_ID.get('enemy_cold_crowd')!, traitId: undefined, targetScore: 9999 };
     const session = new BattleSession({
       enemy: cleanEnemy,
       members: PHASE1_MEMBERS,
       memberLevels: [2, 0, 0, 0, 0],
-      memberPermBonuses: [2, 2, 2, 2, 2],
+      memberPermBonuses: [3, 3, 3, 3, 3],
       relicIds: ['relic_vintage_pedal', 'relic_konbini_stamp', 'relic_modded_distortion', 'relic_fan_basket'],
       relicCounters: { konbiniStamps: 3 },
       deck: buildStarterDeck(),
@@ -107,8 +111,8 @@ describe('P2-6c 遗物 4 池分流、新遗物钩子与乘算收敛验证', () =
     });
 
     // 过载改装失真器：1/5 号位额外 +4，牌库塞入空白筹备（V5.1 爱音基础分 5，乐奈 9）
-    expect(getMemberCurrentScore(session.state.members[0]!)).toBe(5 + 2 + 4);
-    expect(getMemberCurrentScore(session.state.members[4]!)).toBe(9 + 2 + 4);
+    expect(getMemberCurrentScore(session.state.members[0]!)).toBe(5 + 3 + 4);
+    expect(getMemberCurrentScore(session.state.members[4]!)).toBe(9 + 3 + 4);
 
     // 抢麦独唱：V5.1 固定 3 号位 +10 并锁位；同时触发旧款效果器踏板首红 +0.2
     const m1 = createCardInstance(CARD_BY_ID.get('red_mic_grab')!);
@@ -123,9 +127,9 @@ describe('P2-6c 遗物 4 池分流、新遗物钩子与乘算收敛验证', () =
     expect(session.playCard(b1.uid).ok).toBe(true);
 
     const perf = session.perform();
-    // 效果器踏板首红+0.2 + 首蓝+0.2 = 1.4；集点卡 3*5=+15 基本分；应援花篮第1回合 ×1.2
+    // 效果器踏板首红+0.2 + 首蓝+0.2 = 1.4；集点卡 3*5=+15 基本分；应援花篮已移除 T1 ×1.2
     expect(perf.teamBaseMult).toBeCloseTo(1.4, 4);
     expect(perf.performFlatBonus).toBe(15);
-    expect(perf.teamIndepMultProduct).toBeCloseTo(1.2, 4);
+    expect(perf.teamIndepMultProduct).toBeCloseTo(1.0, 4);
   });
 });

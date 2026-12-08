@@ -7,6 +7,7 @@ import { isStatusCard, pushToBackstage } from './backstage';
 import type { BattleState, CardInstance } from './battle-types';
 import { isBackstageTimeStopped } from './enemy-traits';
 import { countBackstageDistinctColors, recordPurpleGenerated, syncBattleQuests } from './quest-engine';
+import { applyRelicTurnStartCountdownAndBrew, onRelicCardExhausted } from './relic-hooks-extra';
 
 export { countBackstageDistinctColors };
 
@@ -159,7 +160,8 @@ export function runKeywordsTurnStart(state: BattleState, hooks: KeywordTurnHooks
     }
   }
 
-  // 3. 【倒计时】归 0 爆发结算并离场
+  // 3. 【倒计时】与【酝酿】遗物加速（二倍速播放键 / 陈酿母带盒），随后归 0 爆发结算并离场
+  applyRelicTurnStartCountdownAndBrew(state);
   const readyCards = state.backstage.filter((c) => c.countdown === 0 && c.countdownReady);
   for (const card of readyCards) {
     const idx = state.backstage.indexOf(card);
@@ -169,8 +171,10 @@ export function runKeywordsTurnStart(state: BattleState, hooks: KeywordTurnHooks
       hooks.applyEffect(card, eff);
     }
     hooks.syncHandLimit();
-    if (card.exhaust) state.exhaustPile.push(card);
-    else if (!isStatusCard(card) && !card.destroyOnLeaveBackstage) state.discardPile.push(card);
+    if (card.exhaust) {
+      state.exhaustPile.push(card);
+      onRelicCardExhausted(state, 1);
+    } else if (!isStatusCard(card) && !card.destroyOnLeaveBackstage) state.discardPile.push(card);
     hooks.onBackstageLeave(card, 'perform_end');
   }
 

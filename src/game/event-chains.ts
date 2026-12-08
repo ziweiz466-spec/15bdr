@@ -149,7 +149,7 @@ export function resolveChainOrDynamicChoice(
     const starterIdx = run.state.deck.findIndex((c) => c.defId === 'starter_full_play' || c.defId === 'starter_backstage_prep');
     const anonCards = PHASE1_CARDS.filter((c) => c.id === 'red_duo_spotlight' || c.id === 'prism_chorus_cue' || c.id === 'sig_anon_1');
     const picked = run.rng.stream('event').pick(anonCards);
-    if (starterIdx >= 0) run.removeCardFromDeck(starterIdx);
+    if (starterIdx >= 0) run.removeCardFromDeck(starterIdx, { triggerRelics: false });
     run.addCardToDeck(picked.id, { origin: 'event', acquiredFloor: run.state.floor });
     payload.addedCardIds.push(picked.id);
     payload.resultLines.push(`蜕变成功！获得卡牌【${picked.name}】`);

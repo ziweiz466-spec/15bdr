@@ -66,20 +66,25 @@ describe('P3-11b: inline dynamic card keywords, skill-track roster & live enemy 
     // 原生保留牌贴浮雕：绝不重复拼接「保留」
     const nativeRetainCard = toReadonlyCardInstance({
       uid: 'rc_native_ret',
-      defId: 'blue_empty_promise',
+      defId: 'red_headbang',
       origin: 'reward',
       craft: 'emboss',
     })!;
     const nativeText = buildStaticCardTokens(nativeRetainCard).map((t) => t.text).join('');
     expect(nativeText.match(/保留/g)?.length).toBe(1);
 
-    // 全息工艺 + 数值翻倍直显
+    // 全息工艺（投入后台）+ 出框工艺（倍率 +0.25）+ 数值翻倍直显
     const holoCard = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
     holoCard.craft = 'holo';
     holoCard.valueMultiplier = 2;
     const holoHtml = renderUnifiedCardHtml(holoCard, { variant: 'hand', battleState: session.state });
-    expect(holoHtml).toContain('<strong class="kw-ref is-granted">倍率 +0.25</strong>');
+    expect(holoHtml).toContain('<strong class="kw-ref is-granted">投入后台</strong>');
     expect(holoHtml).toContain('<strong class="kw-ref is-granted">数值 ×2</strong>');
+
+    const fullArtCard = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
+    fullArtCard.craft = 'full_art';
+    const fullArtHtml = renderUnifiedCardHtml(fullArtCard, { variant: 'hand', battleState: session.state });
+    expect(fullArtHtml).toContain('<strong class="kw-ref is-granted">倍率 +0.25</strong>');
   });
 
   it('maps member star/starPoints onto a 5-node graphical skill track with milestones & overclock node', () => {

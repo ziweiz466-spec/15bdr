@@ -156,7 +156,9 @@ export function runAct1SimulationBatch(options: {
         if (initialNervousStacks > 0 && s.eventFlags) s.eventFlags.nextBattleNervous = 0;
         const session = new BattleSession({
           enemy,
+          runFloor: (s.act - 1) * 10 + s.floor,
           specialAffix: s.currentRoom?.specialAffix,
+          initialGold: s.gold,
           members: sortedMembers.map((m) => MEMBER_BY_ID.get(m.defId)!),
           memberLevels: sortedMembers.map((m) => m.level),
           memberStars: sortedMembers.map((m) => m.star ?? 1),

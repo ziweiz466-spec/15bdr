@@ -159,8 +159,8 @@ export function mountRehearsalRoom(
     },
     onOpenRoster: () => openAllocateModal(),
     onLeave: () => {
-      leaveRehearsalRoom(run);
-      onChange('', true);
+      const { bonusGold } = leaveRehearsalRoom(run);
+      onChange(bonusGold > 0 ? `🔋 共享充电宝：满体力离开排练室，获得 +${bonusGold} 金币！` : '', true);
     },
   });
 }

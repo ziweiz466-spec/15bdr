@@ -17,9 +17,15 @@ import {
   getRelicHandLimitBonus,
   hasBackstageOverflowRelic,
 } from './relic-helpers';
+import {
+  applyRelicsBattleStartExtra,
+  collectExtraRelicPerformModifiers,
+  onRelicCardExhausted,
+} from './relic-hooks-extra';
 import { getMemberCurrentScore, multiplyMemberScore } from './scoring';
 
 export * from './relic-helpers';
+export { applyRelicsTurnEndRetain } from './relic-hooks-extra';
 
 export interface RelicBattleHooks {
   drawCards: (count: number) => void;
@@ -98,8 +104,11 @@ export function applyRelicsBattleStart(state: BattleState, hooks: RelicBattleHoo
         const card = hooks.createStatusInstance(eff.statusId, eff.statusName, eff.stacks);
         pushRelicCardToBackstage(state, card, eff.position ?? 'top', hooks);
       } else if (eff.type === 'battle_start_token_backstage' && CARD_BY_ID.has(eff.cardId)) {
-        const token = hooks.createCardById(eff.cardId);
-        if (token) pushRelicCardToBackstage(state, token, eff.position ?? 'top', hooks);
+        const count = Math.max(1, eff.count ?? 1);
+        for (let i = 0; i < count; i += 1) {
+          const token = hooks.createCardById(eff.cardId);
+          if (token) pushRelicCardToBackstage(state, token, eff.position ?? 'top', hooks);
+        }
       } else if (eff.type === 'battle_start_edge_perm_score') {
         for (const m of state.members) {
           if (!m.absent && (m.slotIndex === 0 || m.slotIndex === 4)) m.permBonus += eff.amount;
@@ -114,6 +123,7 @@ export function applyRelicsBattleStart(state: BattleState, hooks: RelicBattleHoo
       }
     }
   }
+  applyRelicsBattleStartExtra(state);
 }
 
 /** 每回合开始触发遗物钩子 */
@@ -197,7 +207,7 @@ export function onRelicsCardPlayed(
         state.turnCounters.colorStreakCount >= eff.streak
       ) {
         state.battleCounters.iemMonitorTriggered = true;
-        hooks?.drawCards(eff.drawCount);
+        if (eff.drawCount > 0) hooks?.drawCards(eff.drawCount);
         state.teamIndepMults.push(eff.indepMult);
       } else if (
         eff.type === 'on_card_played_threshold' &&
@@ -210,35 +220,7 @@ export function onRelicsCardPlayed(
   }
 }
 
-/** 回合结束前执行「折叠谱架」额外保留与保留牌加分 */
-export function applyRelicsTurnEndRetain(
-  state: BattleState,
-  retained: CardInstance[],
-  toDiscard: CardInstance[],
-  pickRandomIndex: (length: number) => number,
-): void {
-  for (const relic of getOwnedRelicDefs(state.relicIds)) {
-    for (const eff of relic.effects ?? []) {
-      if (eff.type !== 'turn_end_extra_retain_and_buff') continue;
-      for (let i = 0; i < eff.retainCount; i += 1) {
-        const candidates = toDiscard.filter((c) => !isStatusCard(c) && c.color !== 'black' && c.color !== 'gray');
-        if (candidates.length === 0) break;
-        const picked = candidates[Math.min(candidates.length - 1, Math.max(0, pickRandomIndex(candidates.length)))]!;
-        const idx = toDiscard.indexOf(picked);
-        if (idx >= 0) {
-          toDiscard.splice(idx, 1);
-          retained.push(picked);
-        }
-      }
-      if (eff.bonusScore > 0) {
-        for (const c of retained) {
-          c.permBonusScore = (c.permBonusScore ?? 0) + eff.bonusScore;
-        }
-      }
-    }
-  }
-}
-
+/** 触发后台入场遗物钩子 */
 export function onRelicsBackstageEntered(state: BattleState): void {
   for (const relic of getOwnedRelicDefs(state.relicIds)) {
     for (const eff of relic.effects ?? []) {
@@ -262,6 +244,10 @@ export function onRelicsBackstageLeft(
         if (reason === 'liberate' && isStatusCard(leftCard)) {
           if (eff.drawCount > 0) hooks?.drawCards?.(eff.drawCount);
           if (eff.teamBaseMult !== 0) state.teamBaseMult = Number((state.teamBaseMult + eff.teamBaseMult).toFixed(4));
+        }
+      } else if (eff.type === 'on_consume_status_bonus') {
+        if (reason === 'consume' && isStatusCard(leftCard) && eff.teamBaseMult !== 0) {
+          state.teamBaseMult = Number((state.teamBaseMult + eff.teamBaseMult).toFixed(4));
         }
       } else if (eff.type === 'on_backstage_leave_bonus') {
         if (eff.oncePerTurn && state.turnCounters.relicLeaveTriggered) continue;
@@ -287,7 +273,10 @@ export function notifyBackstageLeave(
     const base = getEnemyBaseHandLimit(state.enemy) + getRelicHandLimitBonus(state.relicIds) + sign * stacks + (state.enemyState?.handLimitDelta ?? 0) + (state.turnCounters.turnHandLimitDelta ?? 0);
     state.handLimit = Math.max(1, base + getAffixHandLimitDelta(state.specialAffix, state.turn));
   }
-  if (reason === 'consume' && leftCard.color === 'purple') recordPurpleConsumed(state, Math.max(1, leftCard.stacks));
+  if (reason === 'consume') {
+    onRelicCardExhausted(state, 1);
+    if (leftCard.color === 'purple') recordPurpleConsumed(state, Math.max(1, leftCard.stacks));
+  }
   if (reason === 'retrieve') onSupportBackstageRetrieved(state, hooks?.drawCards);
   onBackstageCardLeftEffects(state, leftCard, reason, hooks);
   onRelicsBackstageLeft(state, leftCard, reason, hooks);
@@ -343,5 +332,6 @@ export function collectRelicPerformModifiers(
       }
     }
   }
+  collectExtraRelicPerformModifiers(state, backstageList, { flatScoreBonuses, baseMultBonuses, indepMultBonuses });
   return { flatScoreBonuses, baseMultBonuses, indepMultBonuses };
 }

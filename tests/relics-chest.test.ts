@@ -97,11 +97,12 @@ describe('V4.5 9色枚举、新版10件第一幕遗物钩子与赞助宝箱', ()
       handSize: 5,
     });
 
-    // 1. 节能节拍器(+2) + 备用拨片(+1)：第 1 回合 5 + 3 = 8 张手牌
-    expect(session.state.hand).toHaveLength(8);
-    // 2. 备用拨片：开局生成 1 张「空白筹备」投入后台（带离场销毁）
-    expect(session.state.backstage).toHaveLength(1);
+    // 1. 节能节拍器(+1) + 备用拨片(0抽)：第 1 回合 5 + 1 = 6 张手牌
+    expect(session.state.hand).toHaveLength(6);
+    // 2. 备用拨片：开局生成 2 张「空白筹备」投入后台（带离场销毁）
+    expect(session.state.backstage).toHaveLength(2);
     expect(session.state.backstage[0]?.defId).toBe('token_blank_prep');
+    expect(session.state.backstage[1]?.defId).toBe('token_blank_prep');
 
     // 3. 首次支付弃牌代价（全力一击）：触发二手调音器抽 1 张（手牌 -2 + 1 = 3）
     const strike = createCardInstance(CARD_BY_ID.get('starter_full_strike')!);
@@ -124,11 +125,12 @@ describe('V4.5 9色枚举、新版10件第一幕遗物钩子与赞助宝箱', ()
     expect(session.state.backstage[0]?.defId).toBe('status_momentum');
     expect(session.state.backstage[1]?.defId).toBe('starter_backstage_light');
 
-    // 5. 再打第 2 张需要解放后台的黄牌（后台打光）：解放栈顶「气势」(绿状态) -> 触发神秘假面残片（抽 1 + 全队倍率 +0.3），且荧光棒本回合不再重复触发
-    const handBeforeLight2 = session.state.hand.length;
-    expect(session.playCard(light2.uid).ok).toBe(true);
-    expect(session.state.hand).toHaveLength(handBeforeLight2); // -light2 + 1 draw from mask shard
-    expect(session.state.teamBaseMult).toBeCloseTo(1.3, 4);
+    // 5. 消耗栈顶「气势」(绿状态) -> 触发神秘假面残片（不抽牌，全队倍率 +0.4）
+    const clearField = createCardInstance(CARD_BY_ID.get('blue_clear_field')!);
+    session.state.hand = [clearField];
+    expect(session.playCard(clearField.uid).ok).toBe(true);
+    expect(session.state.hand).toHaveLength(2); // 只抽清场本身的 2 张，假面残片不再抽牌
+    expect(session.state.teamBaseMult).toBeCloseTo(1.4, 4);
     expect(session.state.backstage.some((c) => c.defId === 'status_momentum')).toBe(false);
   });
 
@@ -243,6 +245,7 @@ describe('V4.5 9色枚举、新版10件第一幕遗物钩子与赞助宝箱', ()
 
     const fullRun = RunController.startNew(createMemoryStorage(), { seed: 'CHEST-EMPTY' });
     for (const r of ACT1_RELICS) fullRun.addRelic(r.id);
+    const goldBeforeChest = fullRun.state.gold;
     fullRun.transitionTo('map');
     fullRun.transitionTo('chest', { floor: 6, room: { nodeKind: 'chest' } });
     const fallbackChest = ensureChestRoom(fullRun)!;
@@ -251,6 +254,6 @@ describe('V4.5 9色枚举、新版10件第一幕遗物钩子与赞助宝箱', ()
     expect(CHEST_FALLBACK_GOLD).toBe(0);
     expect(fallbackChest.bonusGold).toBe(0);
     leaveChestRoom(fullRun);
-    expect(fullRun.state.gold).toBe(0);
+    expect(fullRun.state.gold).toBe(goldBeforeChest);
   });
 });

@@ -70,7 +70,7 @@ describe('P3-8a：暗箱评审团代价修复、关键词加粗/工艺 Tooltip �
       craft: 'holo',
     })!;
     const cardTip = buildCardTooltipData(null, craftedCard, craftedCard.text, {});
-    expect(cardTip.entries.some((e) => e.term.includes('全息') && e.desc.includes('+0.2'))).toBe(true);
+    expect(cardTip.entries.some((e) => e.term.includes('全息') && e.desc.includes('投入后台'))).toBe(true);
     expect(cardTip.entries.some((e) => e.term === '独立倍率')).toBe(true);
     expect(cardTip.entries.some((e) => e.term === '后台演出')).toBe(true);
 

@@ -13,6 +13,7 @@ export interface CardCraftMeta {
   flatScore: number;
   baseMult: number;
   grantsRetain?: boolean;
+  grantsPutSelfBackstage?: boolean;
   alreadyRetainFlatScore?: number;
   recycleBonusGold: number;
 }
@@ -41,18 +42,19 @@ export const CARD_CRAFT_META: Readonly<Record<CardCraftKind, CardCraftMeta>> = {
     id: 'holo',
     name: '全息',
     badge: '❖ 全息',
-    desc: '演奏倍率 +0.25',
+    desc: '打出后投入后台',
     flatScore: 0,
-    baseMult: 0.25,
-    recycleBonusGold: 8,
+    baseMult: 0,
+    grantsPutSelfBackstage: true,
+    recycleBonusGold: 6,
   },
   full_art: {
     id: 'full_art',
     name: '出框',
     badge: '★ 出框',
-    desc: '打出时额外抽 1 张（每回合限 1 次）',
+    desc: '演奏倍率 +0.25',
     flatScore: 0,
-    baseMult: 0,
+    baseMult: 0.25,
     recycleBonusGold: 12,
   },
 };

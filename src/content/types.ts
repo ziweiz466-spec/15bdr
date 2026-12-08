@@ -206,6 +206,7 @@ export interface RelicDef {
   rarity: RelicRarity;
   relicPool?: RelicPool;
   act?: 1 | 2 | 3;
+  minAct?: 1 | 2 | 3;
   icon?: string;
   text: string;
   effects?: RelicEffectSpec[];

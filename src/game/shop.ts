@@ -20,6 +20,7 @@ import {
   type RecycleMixedPackSlotResult,
 } from './mixed-pack';
 import { rollRelicFromPool } from './relics';
+import { getRelicShopRemoveDiscountFactor } from './relic-hooks-extra';
 import { recordHistoryNote, syncHistorySnapshot } from './run-history';
 import type { RunController } from './run-state';
 import type {
@@ -63,17 +64,19 @@ export function getShopPackPrice(
   return Math.round(base * mult);
 }
 
-/** 计算第 3 栏删卡区跨幕递增售价（随累计删牌次数与所在幕数递增，并乘以 shopPriceMultiplier） */
+/** 计算第 3 栏删卡区跨幕递增售价（随累计删牌次数、所在幕数、shopPriceMultiplier 与遗物折扣变化） */
 export function getShopRemovePrice(
   shopRemoveCount: number,
   priceMultiplier = 1,
   act: 1 | 2 | 3 = 1,
+  relicIds?: readonly string[],
 ): number {
   const count = Math.max(0, Math.floor(shopRemoveCount));
   const actBonus = Math.max(0, Math.floor(act) - 1) * SHOP_REMOVE_ACT_SURCHARGE;
   const base = SHOP_REMOVE_BASE_PRICE + count * SHOP_REMOVE_STEP_PRICE + actBonus;
   const mult = priceMultiplier > 0 ? priceMultiplier : 1;
-  return Math.round(base * mult);
+  const discount = relicIds ? getRelicShopRemoveDiscountFactor(relicIds) : 1;
+  return Math.round(base * mult * discount);
 }
 
 /** 判断牌组中某张卡是否为锁定卡（角色绑定招牌卡 / 路人随行工具牌不可在商店删除） */
@@ -294,7 +297,7 @@ export function removeCardAtShop(
     return { ok: false, reason: '角色绑定牌为锁定卡牌，不可在商店删除' };
   }
 
-  const price = getShopRemovePrice(run.state.shopRemoveCount, run.state.shopPriceMultiplier, run.state.act);
+  const price = getShopRemovePrice(run.state.shopRemoveCount, run.state.shopPriceMultiplier, run.state.act, run.state.relicIds);
   if (!run.spendGold(price)) return { ok: false, reason: `金币不足（当前删牌需 ${price} 金币）` };
   const removed = run.removeCardFromDeck(deckIndex);
   if (!removed) {

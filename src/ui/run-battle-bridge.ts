@@ -16,6 +16,7 @@ import { BattleApp } from './battle-view';
 export interface BattleRunConfig {
   run: RunController;
   enemy: EnemyDef;
+  runFloor?: number;
   specialAffix?: SpecialBattleAffixId;
   members: readonly MemberDef[];
   memberLevels: readonly (0 | 1 | 2 | 3)[];
@@ -86,6 +87,7 @@ export function mountRunBattleRoom(
   const runConfig: BattleRunConfig = {
     run,
     enemy,
+    runFloor: (s.act - 1) * 10 + s.floor,
     specialAffix: s.currentRoom?.specialAffix,
     members,
     memberLevels,

@@ -142,7 +142,7 @@ describe('P3-2 V5.0 Battle Core: MyGO 1★–3★ Passives, Evolution Signatures
       rng: new MultiStreamRng('TOMORI-1-CAP'),
     });
     sTom1.state.backstage = [];
-    sTom1.state.hand = Array.from({ length: 4 }, () => createCardInstance(card('blue_empty_promise')));
+    sTom1.state.hand = Array.from({ length: 4 }, () => createCardInstance(card('red_headbang')));
     sTom1.perform();
     expect(sTom1.state.backstage.filter((c) => c.defId === 'token_pebble')).toHaveLength(2);
 

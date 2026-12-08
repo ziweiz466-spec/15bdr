@@ -28,6 +28,7 @@ import type { RunCardInstance } from './run-types';
 
 export interface BattleInitParams {
   enemy: EnemyDef;
+  runFloor?: number;
   specialAffix?: SpecialBattleAffixId;
   members: readonly MemberDef[];
   memberLevels?: readonly (0 | 1 | 2 | 3)[];
@@ -107,10 +108,11 @@ export function createInitialBattleState(params: BattleInitParams): BattleState 
     maxTurns: setup.maxTurns,
     phase: 'setup',
     enemy: params.enemy,
+    runFloor: params.runFloor ?? 1,
     specialAffix: params.specialAffix,
     relicIds,
     relicCounters: params.relicCounters ? { ...params.relicCounters } : undefined,
-    backstageCapacity: getBackstageCapacity(params.enemy) + getRelicBackstageCapacityBonus(relicIds),
+    backstageCapacity: Math.max(1, getBackstageCapacity(params.enemy) + getRelicBackstageCapacityBonus(relicIds)),
     handLimit,
     turnFlatBonus: 0,
     turnCursePenalty: 0,

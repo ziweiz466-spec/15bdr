@@ -15,6 +15,7 @@ import {
   rollBattleRewardRelic,
   rollRelicFromPool,
 } from './relics';
+import { hasDisablePostBattleGoldRelic } from './relic-hooks-extra';
 import { getGeneralRewardPool, getUnlockedExclusivePool, pickWeightedUniqueCard } from './reward-pool';
 import { recordHistoryBattleOutcome, recordHistoryNote, syncHistorySnapshot } from './run-history';
 import type { RunController } from './run-state';
@@ -97,12 +98,14 @@ export function generateBattleReward(
   const special = state.currentRoom?.specialReward;
 
   const ownedRelics = state.relicIds ?? [];
-  const baseGold = getBaseGoldForNode(nodeKind, enemyId) + (special?.bonusGold ?? 0);
-  const turnBonusGold = calcRemainingTurnBonusGold(remainingTurns);
-  const relicBonusGold =
-    getRelicPostBattleGoldBonus(ownedRelics) +
-    remainingTurns * getRelicRemainingTurnGoldBonus(ownedRelics) +
-    getRelicRemainingTurnThresholdBonusGold(ownedRelics, remainingTurns);
+  const disableGold = hasDisablePostBattleGoldRelic(ownedRelics);
+  const baseGold = disableGold ? 0 : getBaseGoldForNode(nodeKind, enemyId) + (special?.bonusGold ?? 0);
+  const turnBonusGold = disableGold ? 0 : calcRemainingTurnBonusGold(remainingTurns);
+  const relicBonusGold = disableGold
+    ? 0
+    : getRelicPostBattleGoldBonus(ownedRelics) +
+      remainingTurns * getRelicRemainingTurnGoldBonus(ownedRelics) +
+      getRelicRemainingTurnThresholdBonusGold(ownedRelics, remainingTurns);
   const totalGold = baseGold + turnBonusGold + relicBonusGold;
 
   const tier = resolveTier(nodeKind);
@@ -164,7 +167,7 @@ export function generateBattleReward(
     relicBonusGold,
     totalGold,
     rehearsalPoints: 0,
-    goldClaimed: false,
+    goldClaimed: disableGold,
     rehearsalClaimed: true,
     relicId,
     relicClaimed: !relicId,

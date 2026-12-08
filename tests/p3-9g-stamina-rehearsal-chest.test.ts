@@ -365,6 +365,7 @@ describe('P3-9g V5.2 局外 3 体力续命、排练点解耦成长、F6 纯遗�
       memberIds: MYGO_MEMBERS.map((m) => m.id),
     });
     for (const r of ACT1_RELICS) emptyRun.addRelic(r.id);
+    const goldBeforeEmptyChest = emptyRun.state.gold;
     emptyRun.transitionTo('map');
     emptyRun.transitionTo('chest', { floor: 6, room: { nodeKind: 'chest' } });
     const emptyChest = ensureChestRoom(emptyRun)!;
@@ -372,7 +373,7 @@ describe('P3-9g V5.2 局外 3 体力续命、排练点解耦成长、F6 纯遗�
     expect(emptyChest.relicId).toBeNull();
     expect(emptyChest.bonusGold).toBe(0);
     claimSponsorChest(emptyRun);
-    expect(emptyRun.state.gold).toBe(0);
+    expect(emptyRun.state.gold).toBe(goldBeforeEmptyChest);
   });
 
   it('6. 排练室互斥免费二选一（休息回体不超过 maxStamina vs +1 排练点）与旧存档无损迁移', () => {

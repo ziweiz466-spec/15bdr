@@ -18,6 +18,7 @@ import {
   getEnemyMaxPlaysPerTurn,
 } from './enemy-traits';
 import { hasBackstageOverflowRelic } from './relics';
+import { getRelicTurnPlayCap } from './relic-hooks-extra';
 import { NERVOUS_STATUS_ID } from './scoring';
 
 export { getProjectedPerformSummary, type ProjectedPerformSummary } from './perform-preview';
@@ -70,7 +71,7 @@ export function previewCardBackstageEviction(state: BattleState, card: CardInsta
   for (const cost of card.costs ?? []) {
     if ((cost.type === 'liberate_backstage' || cost.type === 'consume_backstage') && !skipYellow) {
       paidCount += cost.count + costDelta;
-    } else if (cost.type === 'liberate_backstage_color' && !skipYellow) {
+    } else if ((cost.type === 'liberate_backstage_color' || cost.type === 'consume_backstage_color') && !skipYellow) {
       paidCount += cost.count + costDelta;
     } else if (cost.type === 'retrieve_backstage_top') {
       paidCount += cost.count;
@@ -123,7 +124,7 @@ export function getCardDisplayInfo(state: BattleState, card: CardInstance): Card
 
   let unplayableReason: string | undefined;
   const enemyPlayCheck = canPlayCardByEnemyTrait(state, card);
-  const maxPlays = getEnemyMaxPlaysPerTurn(state.enemy);
+  const maxPlays = Math.min(getEnemyMaxPlaysPerTurn(state.enemy), getRelicTurnPlayCap(state.relicIds));
   if (state.phase !== 'setup') unplayableReason = '当前不在操作阶段';
   else if (state.pendingChoice) unplayableReason = '请先完成当前选牌';
   else if (card.unplayable || card.color === 'black') unplayableReason = '诅咒牌无法打出';
@@ -165,20 +166,21 @@ export function getCardDisplayInfo(state: BattleState, card: CardInstance): Card
       if (!unplayableReason && !skipYellow && state.backstage.length < need) {
         unplayableReason = `需要后台至少 ${need} 张牌`;
       }
-    } else if (cost.type === 'liberate_backstage_color') {
+    } else if (cost.type === 'liberate_backstage_color' || cost.type === 'consume_backstage_color') {
+      const actionLabel = cost.type === 'consume_backstage_color' ? '消耗' : '解放';
       const colorName = COLOR_ZH[cost.color] ?? cost.color;
       const need = getEffectiveBackstageCost(state, card, cost.count);
       if (need === 0) {
         costBadges.push('免后台代价');
         costBadgeTone = 'buff';
-        modifierNotes.push({ label: '代价减免', detail: `原需解放 ${cost.count} 张${colorName}牌，当前效果已免除后台代价` });
+        modifierNotes.push({ label: '代价减免', detail: `原需${actionLabel} ${cost.count} 张${colorName}牌，当前效果已免除后台代价` });
       } else {
-        costBadges.push(`解放${need}${colorName}`);
+        costBadges.push(`${actionLabel}${need}${colorName}`);
         if (costDelta > 0) {
           costBadgeTone = 'nerf';
           modifierNotes.push({
             label: '代价增加',
-            detail: `原需解放 ${cost.count} 张${colorName}牌，${state.enemy.name}使后台代价 +${costDelta} → ${need} 张`,
+            detail: `原需${actionLabel} ${cost.count} 张${colorName}牌，${state.enemy.name}使后台代价 +${costDelta} → ${need} 张`,
           });
         }
       }

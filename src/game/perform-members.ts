@@ -11,6 +11,7 @@ import type { BattleState, MemberSlot } from './battle-types';
 import { adjustMemberPerformScoresByEnemy, CENTER_SLOT_INDEX } from './enemy-traits';
 import { applyExpPassivesToPerformSnapshot } from './member-passives-exp';
 import { getQuestGuitarHeroBonusFactor } from './quest-engine';
+import { applyRelicMemberPerformBonuses, getRelicMemberPerformThresholdFactor } from './relic-hooks-extra';
 import type { BattleMvpSummary } from './run-room-types';
 
 export const DUAL_CENTER_SLOT_INDEX = 1; // 2 号位（0-based index 1）
@@ -90,6 +91,7 @@ export function computeMemberPerformSnapshot(state: BattleState): MemberPerformS
   const anonTokyoActive = isAnonTokyoActive(state);
   const anonTokyoHalfActive = isAnonTokyoHalfActive(state);
   const expExtras = applyExpPassivesToPerformSnapshot(state, ordered, scores, notes);
+  applyRelicMemberPerformBonuses(state, ordered, scores, notes);
 
   // 1. 千早爱音 V5.1 C 位复制（1★ 左右邻位较低者 100% / 2★ 左右之和 60% / 3★ 左右之和 100%，均不低于自身）
   const anonIdx = ordered.findIndex((m) => m.defId === 'member_anon' && !m.absent && m.level >= 1);
@@ -145,6 +147,11 @@ export function computeMemberPerformSnapshot(state: BattleState): MemberPerformS
     if (heroFactor > 1) {
       finalScore = Math.floor(finalScore * heroFactor);
       finalNote = `${finalNote} [吉他英雄 ×${heroFactor} → ${finalScore}]`;
+    }
+    const scouterFactor = getRelicMemberPerformThresholdFactor(state.relicIds, finalScore);
+    if (scouterFactor > 1) {
+      finalScore = Math.floor(finalScore * scouterFactor);
+      finalNote = `${finalNote} [战力探测 ×${scouterFactor} → ${finalScore}]`;
     }
     return { member, score: finalScore, note: finalNote };
   });

@@ -3,6 +3,7 @@
  */
 import { isStatusCard } from '../game/backstage';
 import type { BattleState, CardInstance, MemberSlot } from '../game/battle-types';
+import { countBackstageDistinctColors } from '../game/card-keywords';
 import { type EnemyLiveBuffItem, evaluateEnemyLiveStatus } from '../game/enemy-buff-status';
 import { isMemberInCenter } from '../game/perform-members';
 import { getMemberCurrentScore } from '../game/scoring';
@@ -56,6 +57,20 @@ export function evaluateRelicVisualState(state: BattleState, relicId: string): R
       return state.backstage.length >= state.backstageCapacity ? 'ready' : 'active';
     case 'relic_overclock_amp':
       return state.turnCounters.overclockAmpUsedThisTurn ? 'spent' : 'ready';
+    case 'relic_velvet_choker':
+      return state.turnCounters.actualCardsPlayed >= 5 ? 'spent' : 'active';
+    case 'relic_zero_frame':
+      return state.turnCounters.firstCardEchoUsed ? 'spent' : 'ready';
+    case 'relic_burning_soul':
+      return typeof state.staminaRemaining === 'number' && state.staminaRemaining <= 1 ? 'ready' : 'idle';
+    case 'relic_crazy_thursday':
+      return state.battleCounters.extraFlags?.crazyThursdayActive ? 'active' : 'idle';
+    case 'relic_ten_year_promise':
+      return (state.runFloor ?? 1) >= 10 ? 'active' : 'idle';
+    case 'relic_red_comet':
+      return state.turnCounters.cardsPlayed >= 7 ? 'active' : 'ready';
+    case 'relic_rainbow_uo':
+      return countBackstageDistinctColors(state.backstage) >= 3 ? 'active' : 'ready';
     default:
       return 'active';
   }

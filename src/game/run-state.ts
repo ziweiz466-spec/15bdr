@@ -10,6 +10,7 @@ import { openCharPack, recruitMemberFromCharPack } from './char-pack';
 import { resolveMapNodeEntry } from './event';
 import { generateActMap, getSelectableNodeIds } from './map-gen';
 import { addMemberStarPoints } from './member-roster';
+import { onRelicAcquired, onRelicDeckCardRemoved } from './relic-hooks-extra';
 import {
   recordHistoryCardAdded, recordHistoryCardRemoved, recordHistoryGoldDelta,
   recordHistoryRehearsalDelta, recordHistoryRelicAdded, startNodeHistoryEntry,
@@ -264,12 +265,13 @@ export class RunController {
     return instance;
   }
 
-  removeCardFromDeck(deckIndex: number): RunCardInstance | null {
+  removeCardFromDeck(deckIndex: number, opts?: { triggerRelics?: boolean }): RunCardInstance | null {
     if (deckIndex < 0 || deckIndex >= this.state.deck.length) return null;
     const [removed] = this.state.deck.splice(deckIndex, 1);
     if (!removed) return null;
     this.state.stats.cardsRemoved += 1;
     if (this.state.floor > 0) recordHistoryCardRemoved(this.state, removed.defId);
+    if (opts?.triggerRelics !== false) onRelicDeckCardRemoved(this);
     return removed;
   }
 
@@ -284,7 +286,7 @@ export class RunController {
     const removed: RunCardInstance[] = [];
     for (let i = this.state.deck.length - 1; i >= 0; i -= 1) {
       if (idSet.has(this.state.deck[i]!.defId)) {
-        const card = this.removeCardFromDeck(i);
+        const card = this.removeCardFromDeck(i, { triggerRelics: false });
         if (card) removed.push(card);
       }
     }
@@ -305,6 +307,7 @@ export class RunController {
     if (!this.state.relicIds.includes(relicId)) {
       this.state.relicIds.push(relicId);
       if (this.state.floor > 0) recordHistoryRelicAdded(this.state, relicId);
+      onRelicAcquired(this, relicId);
     }
   }
 

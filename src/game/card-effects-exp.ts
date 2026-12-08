@@ -13,6 +13,7 @@ import { onExpPassivesDiscardOrSpendGold, onExpPassivesGrayTriggered } from './m
 import { flipMemberToMask, onGbcAndAveDiscard } from './member-passives-flip';
 import { activateBattleQuest, syncBattleQuests } from './quest-engine';
 import { hasBackstageOverflowRelic, notifyBackstageLeave } from './relics';
+import { onRelicCardExhausted } from './relic-hooks-extra';
 
 /** 暗度陈仓专用：将手牌投入后台后，立刻结算一次其演出阶段加成（写入本回合 flatBonus/baseMult/indepMult） */
 export function triggerCardPerformEffectsImmediately(state: BattleState, card: CardInstance): void {
@@ -120,6 +121,7 @@ export function applyExpCardPlayEffect(
             if (h.color === 'gray') removedHandGrayCount += 1;
           }
         }
+        if (removedHandCount > 0) onRelicCardExhausted(state, removedHandCount);
       }
       if (removedHandGrayCount > 0) onExpPassivesGrayTriggered(state, removedHandGrayCount);
       const totalCount = removedBs.length + removedHandCount;

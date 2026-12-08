@@ -207,6 +207,9 @@ export function validateRelics(relics: readonly RelicDef[]): string[] {
     if (!r.relicPool || !VALID_RELIC_POOLS.has(r.relicPool)) {
       errors.push(`Relic ${r.id} has invalid or missing relicPool: ${String(r.relicPool)}`);
     }
+    if (r.minAct !== undefined && r.minAct !== 1 && r.minAct !== 2 && r.minAct !== 3) {
+      errors.push(`Relic ${r.id} has invalid minAct: ${String(r.minAct)}`);
+    }
   }
 
   return errors;

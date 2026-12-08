@@ -193,9 +193,8 @@
     "name": "先画大饼",
     "color": "blue",
     "rarity": "common",
-    "text": "保留。抽 1 张牌，将本牌投入后台。",
-    "keywords": ["保留", "投入"],
-    "retain": true,
+    "text": "抽 1 张牌，将本牌投入后台。",
+    "keywords": ["投入"],
     "playEffects": [
       { "type": "draw_cards", "count": 1 },
       { "type": "put_self_backstage", "position": "top" }
@@ -231,13 +230,13 @@
     "name": "拔掉电源",
     "color": "blue",
     "rarity": "common",
-    "text": "解放后台 1 张牌，抽 2 张牌。",
+    "text": "解放后台 1 张牌，抽 1 张牌。",
     "keywords": ["解放"],
     "costs": [
       { "type": "liberate_backstage", "count": 1 }
     ],
     "playEffects": [
-      { "type": "draw_cards", "count": 2 }
+      { "type": "draw_cards", "count": 1 }
     ]
   },
   {
@@ -245,10 +244,12 @@
     "name": "硬扛压力",
     "color": "blue",
     "rarity": "uncommon",
-    "text": "抽 3 张牌，生成 2 层「紧张」投入后台。",
-    "keywords": ["投入", "紧张"],
+    "text": "消耗。抽 3 张牌，下回合少抽 1 张，生成 2 层「紧张」投入后台。",
+    "keywords": ["消耗", "投入", "紧张"],
+    "exhaust": true,
     "playEffects": [
       { "type": "draw_cards", "count": 3 },
+      { "type": "add_next_turn_draw", "count": -1 },
       { "type": "add_status_backstage", "statusId": "status_nervous", "statusName": "紧张", "stacks": 2, "position": "top" }
     ]
   },
@@ -271,9 +272,12 @@
     "name": "加钱居士",
     "color": "blue",
     "rarity": "rare",
-    "text": "消耗。抽牌直至手牌达到 6 张。",
+    "text": "消耗。花费 12 金币，抽牌直至手牌达到 6 张。",
     "keywords": ["消耗"],
     "exhaust": true,
+    "costs": [
+      { "type": "spend_gold", "amount": 12 }
+    ],
     "playEffects": [
       { "type": "draw_until_hand_size", "targetSize": 6 }
     ]
@@ -315,18 +319,18 @@
     "id": "yellow_deep_breath",
     "name": "深呼吸别慌",
     "color": "yellow",
-    "rarity": "common",
-    "text": "解放 1 张紫牌，投入后台。演奏时全队倍率 +1.2。",
-    "keywords": ["解放", "投入", "后台演出"],
+    "rarity": "uncommon",
+    "text": "消耗 1 张紫牌，投入后台。演奏时全队倍率 +0.8。",
+    "keywords": ["消耗", "投入", "后台演出"],
     "backstagePerform": true,
     "costs": [
-      { "type": "liberate_backstage_color", "color": "purple", "count": 1 }
+      { "type": "consume_backstage_color", "color": "purple", "count": 1 }
     ],
     "playEffects": [
       { "type": "put_self_backstage", "position": "top" }
     ],
     "performEffects": [
-      { "type": "perform_team_base_mult", "amount": 1.2 }
+      { "type": "perform_team_base_mult", "amount": 0.8 }
     ]
   },
   {
@@ -423,9 +427,10 @@
     "id": "blue_quick_eject",
     "name": "一键退带",
     "color": "blue",
-    "rarity": "common",
-    "text": "解放后台 2 张牌，抽 3 张牌。",
-    "keywords": ["解放"],
+    "rarity": "uncommon",
+    "text": "消耗。解放后台 2 张牌，抽 3 张牌。",
+    "keywords": ["消耗", "解放"],
+    "exhaust": true,
     "costs": [
       { "type": "liberate_backstage", "count": 2 }
     ],
@@ -624,15 +629,14 @@
     "name": "延时效果器",
     "color": "blue",
     "rarity": "uncommon",
-    "text": "倒计时 2：投入后台，归 0 时抽 3 且手牌上限 +2。",
+    "text": "倒计时 2：投入后台，归 0 时抽 2 张牌。",
     "keywords": ["倒计时", "投入"],
     "initialCountdown": 2,
     "playEffects": [
       { "type": "put_self_backstage", "position": "top" }
     ],
     "countdownEffects": [
-      { "type": "add_turn_hand_limit", "amount": 2 },
-      { "type": "draw_cards", "count": 3 }
+      { "type": "draw_cards", "count": 2 }
     ]
   },
   {
@@ -656,10 +660,10 @@
     "name": "自动调音台",
     "color": "blue",
     "rarity": "uncommon",
-    "text": "驻场：弃 1 投入后台，回合末额外保留 2 张手牌。",
+    "text": "驻场：弃 1 投入后台，回合末额外保留 1 张手牌。",
     "keywords": ["驻场", "弃置", "投入", "保留"],
     "backstageSupport": true,
-    "supportAura": { "type": "turn_end_extra_retain", "count": 2 },
+    "supportAura": { "type": "turn_end_extra_retain", "count": 1 },
     "costs": [
       { "type": "discard_other_hand", "count": 1 }
     ],
@@ -690,7 +694,7 @@
     "name": "破音失真潮",
     "color": "yellow",
     "rarity": "uncommon",
-    "text": "生 2 张「破音」入后台，本牌投入后台。独立倍率 ×1.45。",
+    "text": "生 2 张「破音」入后台，本牌投入后台。独立倍率 ×1.25。",
     "keywords": ["破音", "投入", "后台演出", "独立倍率"],
     "backstagePerform": true,
     "playEffects": [
@@ -698,7 +702,7 @@
       { "type": "put_self_backstage", "position": "top" }
     ],
     "performEffects": [
-      { "type": "perform_team_indep_mult", "amount": 1.45 }
+      { "type": "perform_team_indep_mult", "amount": 1.25 }
     ]
   },
   {
@@ -855,7 +859,7 @@
     "name": "【任务】极速节拍挑战",
     "color": "blue",
     "rarity": "rare",
-    "text": "驻场。在后台达成单回合打 10 牌时消耗，每回合多抽 2 牌。",
+    "text": "驻场。单回合打 8 牌消耗，每回合多抽 1 牌。",
     "keywords": ["任务", "驻场", "消耗"],
     "backstageSupport": true,
     "questId": "quest_speed_beat",
@@ -1018,7 +1022,7 @@
     "rarity": "signature",
     "ownerMemberId": "member_anon",
     "signatureStar": 3,
-    "defaultCraft": "holo",
+    "defaultCraft": "full_art",
     "text": "投入后台。2/3/4 号位拉齐至最高，演奏时全队倍率 +0.8。",
     "keywords": ["投入", "后台演出"],
     "backstagePerform": true,
@@ -1072,7 +1076,7 @@
     "rarity": "signature",
     "ownerMemberId": "member_taki",
     "signatureStar": 3,
-    "defaultCraft": "holo",
+    "defaultCraft": "full_art",
     "text": "保留。抽 2 张牌（计为 2 牌），立希左侧角色能力值 ×1.6。",
     "keywords": ["保留"],
     "retain": true,
@@ -1124,7 +1128,7 @@
     "rarity": "signature",
     "ownerMemberId": "member_soyo",
     "signatureStar": 3,
-    "defaultCraft": "holo",
+    "defaultCraft": "full_art",
     "text": "保留。解放后台所有牌，每解放 1 张抽 1 张牌。",
     "keywords": ["保留", "解放"],
     "retain": true,
@@ -1181,7 +1185,7 @@
     "rarity": "signature",
     "ownerMemberId": "member_tomori",
     "signatureStar": 3,
-    "defaultCraft": "holo",
+    "defaultCraft": "full_art",
     "text": "保留。消耗后台所有「小石头」，每张灯倍率 +0.3、全队 +6。",
     "keywords": ["保留", "消耗后台", "小石头"],
     "retain": true,
@@ -1236,7 +1240,7 @@
     "rarity": "signature",
     "ownerMemberId": "member_rana",
     "signatureStar": 3,
-    "defaultCraft": "holo",
+    "defaultCraft": "full_art",
     "text": "保留。生成 2 张芭菲；每消耗 2 张免费打牌库顶 1 牌（限 2 次）。",
     "keywords": ["保留", "抹茶芭菲", "免费打出"],
     "retain": true,
@@ -1359,7 +1363,7 @@
     "rarity": "signature",
     "ownerMemberId": "member_bocchi",
     "signatureStar": 3,
-    "defaultCraft": "holo",
+    "defaultCraft": "full_art",
     "text": "解放 1，移至 3 号位并锁位，自身能力值 ×2.3。",
     "keywords": ["解放", "C位", "锁位"],
     "costs": [{ "type": "liberate_backstage", "count": 1 }],
@@ -1403,7 +1407,7 @@
     "rarity": "signature",
     "ownerMemberId": "member_kita",
     "signatureStar": 3,
-    "defaultCraft": "holo",
+    "defaultCraft": "full_art",
     "text": "驻场：解放 1 投入后台，每回合末生成 1 层「余韵」。",
     "keywords": ["驻场", "解放", "投入", "余韵"],
     "backstageSupport": true,
@@ -1444,7 +1448,7 @@
     "rarity": "signature",
     "ownerMemberId": "member_nijika",
     "signatureStar": 3,
-    "defaultCraft": "holo",
+    "defaultCraft": "full_art",
     "text": "保留。取回后台顶 1 张牌，使其本战数值翻倍。",
     "keywords": ["保留", "取回"],
     "retain": true,
@@ -1485,7 +1489,7 @@
     "rarity": "signature",
     "ownerMemberId": "member_ryo",
     "signatureStar": 3,
-    "defaultCraft": "holo",
+    "defaultCraft": "full_art",
     "text": "花费 15 金，抽 3 张牌，本回合独立倍率 ×1.35。",
     "keywords": ["独立倍率"],
     "costs": [{ "type": "spend_gold", "amount": 15 }],
@@ -1529,7 +1533,7 @@
     "rarity": "signature",
     "ownerMemberId": "member_kikuri",
     "signatureStar": 3,
-    "defaultCraft": "holo",
+    "defaultCraft": "full_art",
     "text": "投入后台。后台每有 1 张紫牌，演奏独立倍率 ×1.12。",
     "keywords": ["投入", "后台演出", "独立倍率"],
     "backstagePerform": true,
@@ -1569,7 +1573,7 @@
     "rarity": "signature",
     "ownerMemberId": "member_yui",
     "signatureStar": 3,
-    "defaultCraft": "holo",
+    "defaultCraft": "full_art",
     "text": "消耗手牌与后台全部灰牌，每张使自身 ×1.5。",
     "keywords": ["消耗"],
     "playEffects": [
@@ -1611,7 +1615,7 @@
     "rarity": "signature",
     "ownerMemberId": "member_mugi",
     "signatureStar": 3,
-    "defaultCraft": "holo",
+    "defaultCraft": "full_art",
     "text": "驻场：解放 1 投入，每回合末生 1「和声」与 1「灵感」。",
     "keywords": ["驻场", "解放", "投入", "和声", "灵感"],
     "backstageSupport": true,
@@ -1660,7 +1664,7 @@
     "rarity": "signature",
     "ownerMemberId": "member_mio",
     "signatureStar": 3,
-    "defaultCraft": "holo",
+    "defaultCraft": "full_art",
     "text": "保留。自身 +6；酝酿 +10；被取回时抽 1 且自身 ×1.5。",
     "keywords": ["保留", "酝酿", "取回"],
     "retain": true,
@@ -1701,7 +1705,7 @@
     "rarity": "signature",
     "ownerMemberId": "member_ritsu",
     "signatureStar": 3,
-    "defaultCraft": "holo",
+    "defaultCraft": "full_art",
     "text": "倒计时 2：投入后台，归 0 时全队 +12 并抽 3 张牌。",
     "keywords": ["倒计时", "投入"],
     "initialCountdown": 2,
@@ -1742,7 +1746,7 @@
     "rarity": "signature",
     "ownerMemberId": "member_azusa",
     "signatureStar": 3,
-    "defaultCraft": "holo",
+    "defaultCraft": "full_art",
     "text": "解放 1，使 3 号位与 2/4 号位能力值各 ×1.35。",
     "keywords": ["解放", "C位"],
     "costs": [{ "type": "liberate_backstage", "count": 1 }],
@@ -1781,7 +1785,7 @@
     "rarity": "signature",
     "ownerMemberId": "member_nina",
     "signatureStar": 3,
-    "defaultCraft": "holo",
+    "defaultCraft": "full_art",
     "text": "保留。消耗后台全紫牌，每张使独立倍率 ×1.4。",
     "keywords": ["保留", "消耗后台", "独立倍率"],
     "retain": true,
@@ -1822,7 +1826,7 @@
     "rarity": "signature",
     "ownerMemberId": "member_momoka",
     "signatureStar": 3,
-    "defaultCraft": "holo",
+    "defaultCraft": "full_art",
     "text": "弃全手牌，每弃 1 张抽 1、全队 +6 且 ×1.35。",
     "keywords": ["弃置", "独立倍率"],
     "playEffects": [
@@ -1864,7 +1868,7 @@
     "rarity": "signature",
     "ownerMemberId": "member_subaru",
     "signatureStar": 3,
-    "defaultCraft": "holo",
+    "defaultCraft": "full_art",
     "text": "驻场：投入后台，每回合初全队 +4 且免疫锁位。",
     "keywords": ["驻场", "投入", "锁位"],
     "backstageSupport": true,
@@ -1906,7 +1910,7 @@
     "rarity": "signature",
     "ownerMemberId": "member_tomo",
     "signatureStar": 3,
-    "defaultCraft": "holo",
+    "defaultCraft": "full_art",
     "text": "弃 1，手牌距 7 每少 1 张自身 +6；倒计时 1 抽 2。",
     "keywords": ["弃置", "倒计时", "投入"],
     "initialCountdown": 1,
@@ -1959,7 +1963,7 @@
     "rarity": "signature",
     "ownerMemberId": "member_rupa",
     "signatureStar": 3,
-    "defaultCraft": "holo",
+    "defaultCraft": "full_art",
     "text": "倒计时 2：解放 1 投入，归 0 清紫牌全队 +15 且 ×1.6。",
     "keywords": ["倒计时", "解放", "投入", "独立倍率"],
     "initialCountdown": 2,
@@ -2006,7 +2010,7 @@
     "rarity": "signature",
     "ownerMemberId": "member_sakiko",
     "signatureStar": 3,
-    "defaultCraft": "holo",
+    "defaultCraft": "full_art",
     "text": "保留。消耗后台至多 3 牌，立即翻面并抽 2 张牌。",
     "keywords": ["保留", "消耗后台", "翻面"],
     "retain": true,
@@ -2053,7 +2057,7 @@
     "rarity": "signature",
     "ownerMemberId": "member_mutsumi",
     "signatureStar": 3,
-    "defaultCraft": "holo",
+    "defaultCraft": "full_art",
     "text": "保留。锁位 2 名随机角色，立即翻面并解放 1。",
     "keywords": ["保留", "锁位", "翻面", "解放"],
     "retain": true,
@@ -2094,7 +2098,7 @@
     "rarity": "signature",
     "ownerMemberId": "member_uika",
     "signatureStar": 3,
-    "defaultCraft": "holo",
+    "defaultCraft": "full_art",
     "text": "消耗后台全部灰牌与紫牌，每张使本回合倍率 +0.35。",
     "keywords": ["消耗后台"],
     "playEffects": [
@@ -2137,7 +2141,7 @@
     "rarity": "signature",
     "ownerMemberId": "member_umiri",
     "signatureStar": 3,
-    "defaultCraft": "holo",
+    "defaultCraft": "full_art",
     "text": "驻场：投入后台，视作三色且每回合初抽 1 张牌。",
     "keywords": ["驻场", "投入"],
     "backstageSupport": true,
@@ -2180,7 +2184,7 @@
     "rarity": "signature",
     "ownerMemberId": "member_nyamu",
     "signatureStar": 3,
-    "defaultCraft": "holo",
+    "defaultCraft": "full_art",
     "text": "弃置全部手牌，每弃 1 张自身 +8 并立即翻面。",
     "keywords": ["弃置", "翻面"],
     "playEffects": [

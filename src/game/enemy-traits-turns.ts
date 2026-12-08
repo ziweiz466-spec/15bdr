@@ -4,6 +4,7 @@
  */
 import { pushToBackstage } from './backstage';
 import type { BattleState, CardInstance, ScoreStep } from './battle-types';
+import { onRelicCardExhausted, onRelicPurpleGenerated } from './relic-hooks-extra';
 import {
   colorToZh,
   DISTRACTED_STATUS_ID,
@@ -24,7 +25,10 @@ export function pushEnemyStatusToBackstage(
     allowOverflow: hooks.hasOverflowRelic(),
   });
   if (res.evicted) hooks.onBackstageEvicted(res.evicted);
-  if (res.pushed) hooks.recordEnterBackstage();
+  if (res.pushed) {
+    if (inst.color === 'purple') onRelicPurpleGenerated(state);
+    hooks.recordEnterBackstage();
+  }
 }
 
 export function shuffleCardIntoDrawPile(state: BattleState, card: CardInstance, hooks: EnemyTraitHooks): void {
@@ -275,6 +279,7 @@ export function applyEnemyTurnEndTrait(state: BattleState, hooks: EnemyTraitHook
         const bottom = state.backstage.pop();
         if (bottom && bottom.color !== 'green' && bottom.color !== 'purple' && !bottom.destroyOnLeaveBackstage) {
           state.exhaustPile.push(bottom);
+          onRelicCardExhausted(state, 1);
         }
         state.targetScore += 40;
       }

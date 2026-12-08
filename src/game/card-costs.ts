@@ -26,6 +26,7 @@ import {
   notifyBackstageLeave,
   onRelicsDiscardCostPaid,
 } from './relics';
+import { getRelicTurnPlayCap } from './relic-hooks-extra';
 
 const COLOR_ZH: Partial<Record<CardColor, string>> = {
   red: '红',
@@ -50,9 +51,12 @@ export function validateCardPlayable(
   }
   const enemyCheck = canPlayCardByEnemyTrait(state, card);
   if (!enemyCheck.ok) return enemyCheck;
-  const maxPlays = getEnemyMaxPlaysPerTurn(state.enemy);
+  const enemyCap = getEnemyMaxPlaysPerTurn(state.enemy);
+  const relicCap = getRelicTurnPlayCap(state.relicIds);
+  const maxPlays = Math.min(enemyCap, relicCap);
   if (state.turnCounters.actualCardsPlayed >= maxPlays) {
-    return { ok: false, reason: `${state.enemy.name}：本回合已达出牌上限（${maxPlays} 张）` };
+    const sourceLabel = relicCap < enemyCap ? '遗物限制' : state.enemy.name;
+    return { ok: false, reason: `${sourceLabel}：本回合已达出牌上限（${maxPlays} 张）` };
   }
   const skipBackstageCost =
     cardMatchesColor(card.color, 'yellow') && state.turnCounters.nextYellowSkipBackstageCost;
@@ -80,7 +84,7 @@ export function validateCardPlayable(
       if (!skipBackstageCost && state.backstage.length < cost.count + costDelta) {
         return { ok: false, reason: `需要后台至少 ${cost.count + costDelta} 张牌` };
       }
-    } else if (cost.type === 'liberate_backstage_color') {
+    } else if (cost.type === 'liberate_backstage_color' || cost.type === 'consume_backstage_color') {
       if (!skipBackstageCost) {
         const need = cost.count + costDelta;
         const matchCount = state.backstage.filter((c) => c.color === cost.color).length;
@@ -238,6 +242,26 @@ export function payCardCosts(
           state.turnCounters.liberatedCount += 1;
           paidBackstageCount += 1;
           notifyBackstageLeave(state, popped, 'liberate', leaveHooks);
+        }
+      }
+    } else if (cost.type === 'consume_backstage_color') {
+      if (skipBackstageCost) {
+        usedSkip = true;
+        continue;
+      }
+      const total = cost.count + costDelta;
+      for (let i = 0; i < total; i += 1) {
+        const popped = popBackstageByColor(state.backstage, cost.color, state.discardPile, 'exhaust', state.exhaustPile);
+        if (popped) {
+          state.turnCounters.liberatedCount += 1;
+          paidBackstageCount += 1;
+          consumedCards.push(popped);
+          notifyBackstageLeave(state, popped, 'consume', leaveHooks);
+          applyEnemyDiscardOrExhaustTrait(state, {
+            createStatusInstance: ctx.createInstance, createCardById: ctx.createCardById,
+            pickRandomIndex: ctx.pickRandomIndex, hasOverflowRelic: () => hasBackstageOverflowRelic(state.relicIds),
+            onBackstageEvicted: () => {}, recordEnterBackstage: () => {},
+          });
         }
       }
     } else if (cost.type === 'consume_backstage') {

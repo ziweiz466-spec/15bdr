@@ -207,6 +207,7 @@ export interface BattleTurnCounters {
   discardedCountThisTurn: number;
   sakikoFirstConsumeUsed: boolean;
   umiriTriColorTriggered: boolean;
+  firstCardEchoUsed?: boolean;
 }
 
 export function createEmptyTurnCounters(): BattleTurnCounters {
@@ -237,6 +238,7 @@ export interface BattleLifetimeCounters {
   mutsumiLockedTurns: number;
   memberContribution: Record<string, number>;
   memberPeakTurn: Record<string, number>;
+  extraFlags?: Record<string, number | boolean>;
 }
 
 export function createEmptyBattleCounters(): BattleLifetimeCounters {
@@ -253,6 +255,7 @@ export interface BattleState {
   maxTurns: number;
   phase: BattlePhase;
   enemy: EnemyDef;
+  runFloor?: number;
   /** V5.0 特殊战斗事件词缀（如地下擂台 / 加演赌约 / 三回合速通） */
   specialAffix?: SpecialBattleAffixId;
   relicIds: string[];
