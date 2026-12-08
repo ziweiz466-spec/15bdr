@@ -173,7 +173,7 @@
 .eh-tier.tier-elite { background: var(--b-yellow); color: var(--ink); }
 .eh-tier.tier-boss { background: var(--b-red); color: #fff; }
 .eh-portrait-box {
-  flex: 1; min-height: clamp(90px, 14vh, 170px); border-radius: 9px; border: 2px solid #000;
+  flex: 1; min-height: clamp(66px, 10vh, 136px); border-radius: 9px; border: 2px solid #000;
   background: radial-gradient(circle at 50% 42%, #3a435d 0%, #1b1f2b 78%);
   display: flex; align-items: center; justify-content: center; overflow: hidden;
   box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.45);

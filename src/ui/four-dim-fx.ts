@@ -3,8 +3,7 @@
  */
 import { isStatusCard } from '../game/backstage';
 import type { BattleState, CardInstance, MemberSlot } from '../game/battle-types';
-import { colorToZh } from '../game/enemy-traits';
-import { getCardDisplayInfo } from '../game/card-preview';
+import { type EnemyLiveBuffItem, evaluateEnemyLiveStatus } from '../game/enemy-buff-status';
 import { isMemberInCenter } from '../game/perform-members';
 import { getMemberCurrentScore } from '../game/scoring';
 
@@ -18,6 +17,7 @@ export interface MemberVisualState {
 export interface EnemyVisualState {
   traitActive: boolean;
   badge?: string;
+  items: EnemyLiveBuffItem[];
 }
 
 export interface FourDimSnapshot {
@@ -96,62 +96,8 @@ export function evaluateMemberVisualState(state: BattleState, member: MemberSlot
   return { readyGlow: false };
 }
 
-export function evaluateEnemyVisualState(state: BattleState, _activeCard?: CardInstance | null): EnemyVisualState {
-  const trait = state.enemy.traitId;
-  const es = state.enemyState;
-  if (trait === 'act1_nyanpasu') {
-    return state.turn === 1 ? { traitActive: true, badge: '倍率锁×1.0' } : { traitActive: false };
-  }
-  if (trait === 'act1_mambo') {
-    const cnt = (es?.mamboPlayCount ?? 0) % 6;
-    return { traitActive: cnt >= 4 || Boolean(es?.forceEndTurnPending), badge: `节拍 ${es?.forceEndTurnPending ? 6 : cnt}/6` };
-  }
-  if (trait === 'act1_phrolova') {
-    return { traitActive: true, badge: state.turn % 2 === 1 ? '红牌减半' : '黄牌减半' };
-  }
-  if (trait === 'act1_sadaharu') {
-    return { traitActive: state.backstage.length >= Math.max(1, state.backstageCapacity - 1), badge: '4格·-4金/回合' };
-  }
-  if (trait === 'act2_wangjingze') {
-    if (state.turn % 2 === 0) return { traitActive: true, badge: '禁打红牌' };
-    const bonus = es?.currentTurnRedBonus ?? 0;
-    return bonus > 0 ? { traitActive: true, badge: `红牌+${bonus}` } : { traitActive: false };
-  }
-  if (trait === 'act2_tiger') {
-    return !es?.tigerParriedThisTurn ? { traitActive: true, badge: '首红弹反' } : { traitActive: false, badge: '已破防' };
-  }
-  if (trait === 'act2_furina') {
-    const ban = es?.furinaBannedColor ? `禁${colorToZh(es.furinaBannedColor)}` : '';
-    const side = state.turn % 2 === 1 ? '前3人计分' : '后3人计分';
-    return { traitActive: true, badge: `${ban} · ${side}` };
-  }
-  if (trait === 'act3_dio') {
-    return state.turn === 2 || state.turn === 4 ? { traitActive: true, badge: '时停生效' } : { traitActive: false };
-  }
-  if (trait === 'act3_kafka') {
-    return es?.kafkaForcedUid ? { traitActive: true, badge: '言灵指定' } : { traitActive: false };
-  }
-  if (trait === 'act3_gojo') {
-    return state.turnCounters.actualCardsPlayed < 2
-      ? { traitActive: true, badge: `无下限 ${state.turnCounters.actualCardsPlayed}/2` }
-      : { traitActive: false };
-  }
-  if (trait === 'act3_malenia') {
-    return { traitActive: state.turnCounters.actualCardsPlayed >= 3, badge: `出牌 ${state.turnCounters.actualCardsPlayed}/5` };
-  }
-  if (trait === 'act3_miku') {
-    return state.turnCounters.cardsPlayed < 6
-      ? { traitActive: true, badge: `歌姬墙 ${state.turnCounters.cardsPlayed}/6` }
-      : { traitActive: false, badge: '倍率解封' };
-  }
-  if (trait === 'act3_aha' && es?.ahaDoubleColor && es?.ahaZeroColor) {
-    return { traitActive: true, badge: `${colorToZh(es.ahaDoubleColor)}×2 / ${colorToZh(es.ahaZeroColor)}×0` };
-  }
-  if (trait === 'act3_flandre') {
-    const left = Math.max(0, 4 - (es?.flandreShieldsBroken ?? 0));
-    return { traitActive: left > 0, badge: `护盾 ${left}/4` };
-  }
-  return { traitActive: false };
+export function evaluateEnemyVisualState(state: BattleState, activeCard?: CardInstance | null): EnemyVisualState {
+  return evaluateEnemyLiveStatus(state, activeCard);
 }
 
 export function captureFourDimSnapshot(state: BattleState): FourDimSnapshot {

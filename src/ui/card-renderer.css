@@ -58,6 +58,15 @@ button.play-card {
   text-decoration-thickness: 1.5px;
 }
 
+.pc-text .kw-ref.is-granted {
+  color: #047857;
+  background: rgba(16, 185, 129, 0.16);
+  padding: 0 3px;
+  border-radius: 4px;
+  text-decoration: underline solid #059669;
+  text-decoration-thickness: 1.5px;
+}
+
 .play-card.is-display-card.is-interactive {
   cursor: pointer;
 }

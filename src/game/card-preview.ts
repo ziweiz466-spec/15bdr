@@ -24,7 +24,7 @@ export { getProjectedPerformSummary, type ProjectedPerformSummary } from './perf
 
 export interface DynamicTextToken {
   text: string;
-  tone?: 'buff' | 'nerf';
+  tone?: 'buff' | 'nerf' | 'granted';
 }
 
 export interface ModifierNote {

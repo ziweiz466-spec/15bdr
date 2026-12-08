@@ -4,6 +4,7 @@
 import { buildDeckWithMemberStarters, CARD_BY_ID, PHASE1_MEMBERS, RELIC_BY_ID } from '../content/catalog';
 import type { CardDef } from '../content/types';
 import type { BattleState, CardInstance } from '../game/battle-types';
+import type { EnemyLiveBuffItem } from '../game/enemy-buff-status';
 import { getCardDisplayInfo } from '../game/card-preview';
 import { renderEnemyEmblemSvg } from './battle-art';
 import type { PileViewKind } from './choice-overlay';
@@ -150,6 +151,27 @@ export function renderBattleRelicBar(bar: HTMLElement, state: BattleState, activ
   bar.innerHTML = `${relicsHtml}${questsHtml}`;
 }
 
+function renderEnemyLiveBuffsHtml(items: readonly EnemyLiveBuffItem[]): string {
+  if (items.length === 0) return '';
+  const rows = items
+    .map((item) => {
+      const meterHtml = item.progress && item.progress.max > 0
+        ? `<div class="eh-buff-meter" aria-hidden="true">${Array.from({ length: item.progress.max }, (_, idx) => `<span class="eh-buff-seg ${idx < item.progress!.current ? 'is-lit' : ''}"></span>`).join('')}</div>`
+        : '';
+      return `
+        <div class="eh-buff-bar tone-${item.tone}" data-buff-id="${escapeHtml(item.id)}" data-buff-tone="${item.tone}"${item.detail ? ` title="${escapeHtml(item.detail)}"` : ''}>
+          <div class="eh-buff-row">
+            <span class="eh-buff-left">${escapeHtml(item.icon)} ${escapeHtml(item.label)}</span>
+            <span class="eh-buff-val">${escapeHtml(item.value)}</span>
+          </div>
+          ${meterHtml}
+        </div>
+      `;
+    })
+    .join('');
+  return `<div class="eh-live-buffs" data-testid="enemy-live-buffs">${rows}</div>`;
+}
+
 export function renderScoreAndEnemy(
   scoreEl: HTMLElement,
   enemyEl: HTMLElement,
@@ -164,14 +186,18 @@ export function renderScoreAndEnemy(
   const enemyFx = evaluateEnemyVisualState(state, activeCard);
   enemyEl.classList.toggle('is-trait-active', enemyFx.traitActive);
   enemyEl.classList.toggle('is-enemy-triggered', Boolean(stepVisual?.activeStepEnemy));
+  const liveDetails = enemyFx.items
+    .map((it) => `<div>• <b>${escapeHtml(it.label)}</b>：${escapeHtml(it.value)}${it.detail ? `（${escapeHtml(it.detail)}）` : ''}</div>`)
+    .join('');
   enemyEl.innerHTML = `
     <div class="eh-head">
       <span class="eh-name">${escapeHtml(state.enemy.name)}</span>
       <span class="eh-tier tier-${state.enemy.tier}">${tierLabel}</span>
     </div>
     <div class="eh-portrait-box">${renderEnemyEmblemSvg(state.enemy.tier)}</div>
+    ${renderEnemyLiveBuffsHtml(enemyFx.items)}
     <div class="eh-trait-box">
-      <div class="eh-trait">⚡ ${escapeHtml(state.enemy.traitTitle || '敌方特质')}${enemyFx.badge ? `<span class="eh-trait-badge">${escapeHtml(enemyFx.badge)}</span>` : ''}</div>
+      <div class="eh-trait">⚡ ${escapeHtml(state.enemy.traitTitle || '敌方特质')}</div>
       <p class="eh-trait-desc">${escapeHtml(state.enemy.traitText)}</p>
     </div>
     <div class="eh-target-foot">
@@ -181,6 +207,7 @@ export function renderScoreAndEnemy(
     <div class="ep-tip">
       <b>${escapeHtml(state.enemy.traitTitle || '敌人特质')}</b><br/>
       ${escapeHtml(state.enemy.traitText)}
+      ${liveDetails ? `<div style="margin-top:6px;padding-top:5px;border-top:1px dashed rgba(255,255,255,0.22);">${liveDetails}</div>` : ''}
     </div>
   `;
   return metrics;

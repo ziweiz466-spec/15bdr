@@ -6,6 +6,7 @@ import { CARD_BY_ID } from '../content/catalog';
 import type { CardDef } from '../content/types';
 import type { BattleState, CardInstance } from '../game/battle-types';
 import { type DynamicTextToken, getCardDisplayInfo } from '../game/card-preview';
+import { buildStaticCardTokens } from '../game/card-preview-text';
 import { getCardCraftMeta } from '../game/crafts';
 import type { RunCardInstance } from '../game/run-types';
 import { renderCardArtSvg } from './battle-art';
@@ -72,7 +73,8 @@ export function toReadonlyCardInstance(input: UnifiedCardInput): CardInstance | 
       tooltip: def.tooltip,
       keywords: [...(def.keywords ?? [])],
       requiresTarget: def.requiresTarget,
-      retain: def.retain || Boolean(input.permRetain),
+      retain: def.retain || Boolean(input.permRetain) || input.craft === 'emboss',
+      nativeRetain: Boolean(def.retain),
       exhaust: def.exhaust,
       backstageSupport: def.backstageSupport,
       backstagePerform: def.backstagePerform,
@@ -122,6 +124,7 @@ export function renderDynamicTokensHtml(tokens: readonly DynamicTextToken[]): st
       const safe = escapeHtml(t.text);
       if (t.tone === 'buff') return `<span class="dyn-num is-buff">${safe}</span>`;
       if (t.tone === 'nerf') return `<span class="dyn-num is-nerf">${safe}</span>`;
+      if (t.tone === 'granted') return `<strong class="kw-ref is-granted">${safe}</strong>`;
       return highlightCardKeywordsHtml(safe);
     })
     .join('');
@@ -132,18 +135,11 @@ function renderInstanceBadgesHtml(card: CardInstance): string {
   if (card.stacks > 1) {
     pills.push(`<span class="pc-inst-pill is-stacks">×${card.stacks}层</span>`);
   }
-  if (card.retain && !card.text.includes('保留')) {
-    pills.push('<span class="pc-inst-pill is-retain">📌 保留</span>');
-  }
   if (typeof card.counter === 'number') {
     pills.push(`<span class="pc-inst-pill is-counter">计数 ${card.counter}</span>`);
   }
   if (typeof card.countdown === 'number') {
     pills.push(`<span class="pc-inst-pill is-counter">倒计时 ${card.countdown}</span>`);
-  }
-  if (typeof card.permBonusScore === 'number' && card.permBonusScore !== 0) {
-    const sign = card.permBonusScore > 0 ? `+${card.permBonusScore}` : `${card.permBonusScore}`;
-    pills.push(`<span class="pc-inst-pill is-perm">${sign} 持久</span>`);
   }
   const craftMeta = getCardCraftMeta(card.craft);
   if (craftMeta) {
@@ -187,9 +183,7 @@ export function renderUnifiedCardHtml(
   const variant = opts.variant ?? 'display';
   const tag = opts.tagName ?? 'article';
   const info = opts.battleState ? getCardDisplayInfo(opts.battleState, card) : null;
-  const textHtml = info
-    ? renderDynamicTokensHtml(info.dynamicTokens)
-    : highlightCardKeywordsHtml(escapeHtml(card.text));
+  const textHtml = renderDynamicTokensHtml(info ? info.dynamicTokens : buildStaticCardTokens(card));
 
   const craftMeta = getCardCraftMeta(card.craft);
   const classes = [
@@ -252,7 +246,9 @@ export function bindUnifiedCardTooltips(
   container.querySelectorAll<HTMLElement>(selector).forEach((el) => {
     const card = resolveCard(el);
     if (!card) return;
-    const dynamicText = battleState ? getCardDisplayInfo(battleState, card).dynamicText : card.text;
+    const dynamicText = battleState
+      ? getCardDisplayInfo(battleState, card).dynamicText
+      : buildStaticCardTokens(card).map((t) => t.text).join('');
     const modifierNotes = battleState ? getCardDisplayInfo(battleState, card).modifierNotes : undefined;
     const payload = buildCardTooltipData(battleState, card, dynamicText, { modifierNotes });
 

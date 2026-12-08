@@ -380,7 +380,7 @@ describe('Interactive Choices & Dynamic Card Preview (V4.5)', () => {
     expect(battleCardHtml).toContain('pc-band');
     expect(battleCardHtml).toContain('rarity-gem starter');
     expect(battleCardHtml).toContain('×3');
-    expect(battleCardHtml).toContain('📌 保留');
+    expect(battleCardHtml).toContain('<strong class="kw-ref is-granted">保留</strong>');
     expect(battleCardHtml).toContain('+9');
 
     // RunCardInstance should list every card individually in items without collapsing

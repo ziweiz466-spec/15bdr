@@ -9,6 +9,7 @@ import { MOMENTUM_BONUS_PER_STACK, MOMENTUM_STATUS_ID } from './card-effects';
 import { countCardsInExhaustById } from './card-effects-extra';
 import { consumeSupportFirstRedBonus, getBrewedEffectValue } from './card-keywords';
 import type { DynamicTextToken, ModifierNote } from './card-preview';
+import { getCardCraftMeta } from './crafts';
 import { PARFAIT_CARD_ID, PEBBLE_CARD_ID } from './member-passives';
 import { resolveRelicMemberMultiplyFactor } from './relics';
 
@@ -143,7 +144,74 @@ export function buildDynamicCardTokens(
     }
   }
 
-  return dynamicTokens;
+  return applyInlineGrantedTraits(card, dynamicTokens, modifierNotes);
+}
+
+/** 将卡牌/遗物/工艺动态赋予的保留、持久加分、数值翻倍与工艺效果直接拼入卡面正文 Token */
+export function applyInlineGrantedTraits(
+  card: CardInstance,
+  baseTokens: DynamicTextToken[],
+  modifierNotes?: ModifierNote[],
+): DynamicTextToken[] {
+  const prefix: DynamicTextToken[] = [];
+  const suffix: DynamicTextToken[] = [];
+  const craftMeta = getCardCraftMeta(card.craft);
+  const hasRetainInText = card.text.includes('保留');
+  const hasDynamicRetain = Boolean(card.retain || craftMeta?.grantsRetain) && !hasRetainInText;
+
+  if (hasDynamicRetain) {
+    prefix.push({ text: '保留', tone: 'granted' }, { text: '。' });
+    modifierNotes?.push({
+      label: '动态保留',
+      detail: craftMeta?.grantsRetain ? '浮雕工艺赋予：回合末留在手牌中' : '已获得「保留」，回合末不会被弃置',
+    });
+  }
+
+  if (card.exhaust && !card.text.includes('消耗')) {
+    prefix.push({ text: '消耗', tone: 'granted' }, { text: '。' });
+  }
+
+  const hasPermScore = typeof card.permBonusScore === 'number' && card.permBonusScore !== 0;
+  if (hasPermScore) {
+    const val = card.permBonusScore!;
+    const sign = val > 0 ? `+${val}` : `${val}`;
+    suffix.push({ text: ' ' }, { text: `基本分 ${sign}`, tone: val > 0 ? 'granted' : 'nerf' }, { text: '。' });
+    modifierNotes?.push({
+      label: '持久加分',
+      detail: `本牌附带基本分 ${sign}（打出或留手演奏时生效）`,
+    });
+  }
+
+  if (craftMeta) {
+    if (craftMeta.id === 'foil') {
+      const label = hasPermScore ? `闪膜 +${craftMeta.flatScore}` : `基本分 +${craftMeta.flatScore}`;
+      suffix.push({ text: ' ' }, { text: label, tone: 'granted' }, { text: '。' });
+    } else if (craftMeta.id === 'holo') {
+      suffix.push({ text: ' ' }, { text: `倍率 +${craftMeta.baseMult}`, tone: 'granted' }, { text: '。' });
+    } else if (craftMeta.id === 'full_art') {
+      suffix.push({ text: ' ' }, { text: '额外抽 1', tone: 'granted' }, { text: '。' });
+    }
+  }
+
+  if (typeof card.valueMultiplier === 'number' && card.valueMultiplier > 1) {
+    suffix.push({ text: ' ' }, { text: `数值 ×${card.valueMultiplier}`, tone: 'granted' }, { text: '。' });
+    modifierNotes?.push({
+      label: '数值增幅',
+      detail: `本战卡牌数值放大至 ×${card.valueMultiplier}`,
+    });
+  }
+
+  if (card.zeroedByEnemy) {
+    suffix.push({ text: ' ' }, { text: '数值归 0', tone: 'nerf' }, { text: '。' });
+  }
+
+  if (prefix.length === 0 && suffix.length === 0) return baseTokens;
+  return [...prefix, ...baseTokens, ...suffix];
+}
+
+/** 非战斗展示态（卡组/开包/商店/牌堆）的动态正文 Token 构造 */
+export function buildStaticCardTokens(card: CardInstance): DynamicTextToken[] {
+  return applyInlineGrantedTraits(card, [{ text: card.text }]);
 }
 
 export function evaluateConditionHighlight(
