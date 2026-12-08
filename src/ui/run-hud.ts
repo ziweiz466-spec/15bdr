@@ -13,6 +13,7 @@ import {
   toReadonlyCardInstance,
   type UnifiedCardInput,
 } from './card-renderer';
+import { renderBatteryStaminaHtml } from './roster-modal';
 import { escapeHtml } from './tooltip';
 
 export interface DeckCardGroup {
@@ -37,6 +38,7 @@ export interface RunHudCallbacks {
   onReturnTitle: () => void;
   onOpenDeck?: () => void;
   onOpenMap?: () => void;
+  onOpenRoster?: () => void;
   onOpenRehearsal?: () => void;
 }
 
@@ -133,6 +135,17 @@ function renderRelicStrip(relicIds: readonly string[]): string {
 
 /** 渲染局内持久顶部 HUD HTML */
 export function renderRunHudHtml(state: RunState): string {
+  const coreCount = state.members.filter((m) => MEMBER_BY_ID.get(m.defId)?.rarity !== 'N').length;
+  const totalStars = state.members.reduce(
+    (s, m) => s + (MEMBER_BY_ID.get(m.defId)?.rarity === 'N' ? 0 : m.star),
+    0,
+  );
+  const pts = state.rehearsalPoints ?? 0;
+  const rosterTitle =
+    pts > 0
+      ? `点击查看阵容详情并分配 ${pts} 点排练点（1★/2★ +2，3★双倍 +4）`
+      : '点击查看当前 5 名乐队成员详情、能力值与绑定招牌卡';
+
   return `
     <header class="run-hud" data-testid="run-hud">
       <div class="run-hud-main">
@@ -142,16 +155,23 @@ export function renderRunHudHtml(state: RunState): string {
         </div>
 
         <div class="run-hud-stats">
-          <div class="hud-stat hud-gold" data-testid="hud-gold" title="当前持有金币，可用于乐器行购买卡包/遗物/删牌或在排练室付费定向升星">
+          ${renderBatteryStaminaHtml(state.stamina, state.maxStamina)}
+          <div class="hud-stat hud-gold" data-testid="hud-gold" title="当前持有金币，可用于乐器行购买卡包、遗物与删牌">
             <span class="hud-stat-icon">💰</span>
             <span class="hud-stat-label">金币</span>
             <strong class="hud-stat-val">${state.gold}</strong>
           </div>
-          <div class="hud-stat hud-roster-stars" data-testid="hud-roster-stars" title="当前乐队核心成员数与星级总览">
-            <span class="hud-stat-icon">★</span>
-            <span class="hud-stat-label">阵容</span>
-            <strong class="hud-stat-val">${state.members.filter((m) => MEMBER_BY_ID.get(m.defId)?.rarity !== 'N').length}核 · ${state.members.reduce((s, m) => s + (MEMBER_BY_ID.get(m.defId)?.rarity === 'N' ? 0 : m.star), 0)}★</strong>
-          </div>
+          <button
+            type="button"
+            class="hud-deck-btn hud-roster-btn ${pts > 0 ? 'has-rehearsal-pts' : ''}"
+            id="btn-hud-roster"
+            data-testid="hud-roster-stars"
+            title="${escapeHtml(rosterTitle)}"
+          >
+            <span>★ 阵容</span>
+            <strong class="hud-stat-val">${coreCount}核·${totalStars}★</strong>
+            ${pts > 0 ? `<span class="hud-pts-badge" data-testid="hud-rehearsal-badge">⚡+${pts}</span>` : ''}
+          </button>
           <button type="button" class="hud-deck-btn" id="btn-hud-deck" data-testid="btn-hud-deck" title="查看当前完整主牌组">
             <span>🃏 卡组</span>
             <strong class="hud-deck-count">${state.deck.length}</strong>
@@ -192,6 +212,10 @@ export function bindRunHudEvents(
 
   container.querySelector('#btn-hud-map')?.addEventListener('click', () => {
     callbacks.onOpenMap?.();
+  });
+
+  container.querySelector('#btn-hud-roster')?.addEventListener('click', () => {
+    callbacks.onOpenRoster?.();
   });
 
   container.querySelector('#btn-hud-rehearsal')?.addEventListener('click', () => {

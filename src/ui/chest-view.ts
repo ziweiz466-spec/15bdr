@@ -1,9 +1,7 @@
 /**
- * 第 6 层赞助宝箱视图（P2-1e）
- * 展示未开箱占位态与开箱后遗物/金币掉落明细，全部操作触发房间级自动存档。
+ * V5.2 第 6 层纯遗物赞助宝箱视图（D-037 #7：纯遗物展示与领取，无金币/无能力加成文案）
  */
-import { MEMBER_BY_ID, RELIC_BY_ID } from '../content/catalog';
-import { MEMBER_CRAFT_META } from '../game/crafts';
+import { RELIC_BY_ID } from '../content/catalog';
 import {
   claimSponsorChest,
   ensureChestRoom,
@@ -38,121 +36,75 @@ export function renderChestView(
     ? `
       <div class="chest-stage" data-testid="chest-closed">
         <div class="chest-crate-icon">🎁</div>
-        <p class="chest-crate-desc">第 6 层巡演赞助商送来了纯遗物物资箱！开启可获得 1 件随机遗物，助你备战后半程。</p>
-        <button type="button" class="shell-btn shell-btn-primary" id="btn-open-chest" data-testid="btn-open-chest">
+        <p class="chest-crate-desc">第 6 层巡演补给箱 · 开启获得 1 件随机遗物</p>
+        <button type="button" class="shell-btn shell-btn-primary chest-open-btn" id="btn-open-chest" data-testid="btn-open-chest">
           ✨ 开启赞助宝箱
         </button>
       </div>
     `
     : `
-      <div class="chest-stage" data-testid="chest-opened">
-        <div class="chest-loot-grid">
-          ${
-            relic
-              ? `
-                <article class="chest-relic-card rarity-${relic.rarity}" data-testid="chest-relic-card" data-relic-id="${escapeHtml(relic.id)}">
-                  <div class="chest-relic-icon">${relic.icon ?? '🏅'}</div>
-                  <div class="chest-relic-body">
-                    <div class="chest-relic-head">
-                      <strong>${escapeHtml(relic.name)}</strong>
-                      <span class="chest-relic-rarity">${RARITY_LABEL[relic.rarity] ?? relic.rarity}</span>
-                    </div>
-                    <p class="chest-relic-text">${escapeHtml(relic.text)}</p>
+      <div class="chest-stage is-opened" data-testid="chest-opened">
+        ${
+          relic
+            ? `
+              <article class="chest-relic-card rarity-${relic.rarity}" data-testid="chest-relic-card" data-relic-id="${escapeHtml(relic.id)}">
+                <div class="chest-relic-icon">${relic.icon ?? '🏅'}</div>
+                <div class="chest-relic-body">
+                  <div class="chest-relic-head">
+                    <strong>${escapeHtml(relic.name)}</strong>
+                    <span class="chest-relic-rarity">${RARITY_LABEL[relic.rarity] ?? relic.rarity}</span>
                   </div>
-                </article>
-              `
-              : `
-                <article class="chest-relic-card" data-testid="chest-fallback-card">
-                  <div class="chest-relic-icon">✨</div>
-                  <div class="chest-relic-body">
-                    <div class="chest-relic-head">
-                      <strong>赞助遗物池已全收集</strong>
-                    </div>
-                    <p class="chest-relic-text">普通遗物池已全部集齐，本次空箱返回。</p>
+                  <p class="chest-relic-text">${escapeHtml(relic.text)}</p>
+                </div>
+              </article>
+            `
+            : `
+              <article class="chest-relic-card" data-testid="chest-fallback-card">
+                <div class="chest-relic-icon">✨</div>
+                <div class="chest-relic-body">
+                  <div class="chest-relic-head">
+                    <strong>赞助遗物池已全收集</strong>
                   </div>
-                </article>
-              `
-          }
-          ${
-            chest.bonusGold > 0
-              ? `
-                <article class="chest-gold-card" data-testid="chest-gold-card">
-                  <div class="reward-loot-title">💰 赞助经费</div>
-                  <div class="chest-gold-val">+${chest.bonusGold} 金币</div>
-                  <div class="reward-loot-formula">第 6 层固定赞助补给</div>
-                </article>
-              `
-              : ''
-          }
-          ${
-            chest.memberCraftReward
-              ? (() => {
-                  const mName = MEMBER_BY_ID.get(chest.memberCraftReward.memberDefId)?.name ?? chest.memberCraftReward.memberDefId;
-                  const cm = MEMBER_CRAFT_META[chest.memberCraftReward.craft];
-                  return `
-                    <article class="chest-relic-card rarity-rare" data-testid="chest-member-craft-card">
-                      <div class="chest-relic-icon">✨</div>
-                      <div class="chest-relic-body">
-                        <div class="chest-relic-head">
-                          <strong>${escapeHtml(mName)} · ${escapeHtml(cm.name)}</strong>
-                          <span class="chest-relic-rarity">角色工艺</span>
-                        </div>
-                        <p class="chest-relic-text">${escapeHtml(cm.desc)}</p>
-                      </div>
-                    </article>
-                  `;
-                })()
-              : ''
-          }
-        </div>
+                  <p class="chest-relic-text">普通遗物池已全部集齐。</p>
+                </div>
+              </article>
+            `
+        }
       </div>
     `;
 
   mount.innerHTML = `
     <section class="chest-view" data-testid="chest-view">
       <header class="chest-header">
-        <div>
-          <div class="chest-eyebrow">SPONSOR CHEST · 第 6 层补给站</div>
-          <h2 class="chest-title">🎁 赞助宝箱</h2>
-          <p class="chest-subtitle">开箱结果已在进入房间时锁定于当前种子流，确保可复现与 SL 一致性。</p>
+        <div class="chest-head-left">
+          <h2 class="chest-title">🎁 第 6 层赞助宝箱</h2>
+          <span class="d031-tag is-info">纯遗物补给</span>
         </div>
-        <div class="reward-save-badge">💾 宝箱状态自动存档</div>
+        <button
+          type="button"
+          class="shell-btn ${!chest.opened || chest.claimed ? 'shell-btn-primary' : 'shell-btn-ghost'}"
+          id="btn-chest-continue"
+          data-testid="btn-chest-continue"
+        >继续巡演 →</button>
       </header>
 
       ${stageHtml}
 
-      <footer class="chest-footer">
-        <span class="reward-footer-tip">
-          ${
-            !chest.opened
-              ? '点击开启赞助宝箱即可查看并领取奖励。'
-              : chest.claimed
-                ? '奖励已全部收入行囊，继续前进吧！'
-                : '可直接点击收入行囊，或离开时自动补领。'
-          }
-        </span>
-        <div class="chest-footer-actions">
-          ${
-            chest.opened
-              ? `
-                <button
-                  type="button"
-                  class="shell-btn ${chest.claimed ? 'shell-btn-ghost' : 'shell-btn-primary'}"
-                  id="btn-claim-chest"
-                  data-testid="btn-claim-chest"
-                  ${chest.claimed ? 'disabled' : ''}
-                >${chest.claimed ? '✓ 已收入行囊' : '收入行囊'}</button>
-              `
-              : ''
-          }
-          <button
-            type="button"
-            class="shell-btn ${!chest.opened || chest.claimed ? 'shell-btn-primary' : 'shell-btn-ghost'}"
-            id="btn-chest-continue"
-            data-testid="btn-chest-continue"
-          >返回巡演路线图 →</button>
-        </div>
-      </footer>
+      ${
+        chest.opened
+          ? `
+            <footer class="chest-footer">
+              <button
+                type="button"
+                class="shell-btn ${chest.claimed ? 'shell-btn-ghost' : 'shell-btn-primary'} chest-claim-btn"
+                id="btn-claim-chest"
+                data-testid="btn-claim-chest"
+                ${chest.claimed ? 'disabled' : ''}
+              >${chest.claimed ? '✓ 已收入行囊' : '🏅 收下遗物'}</button>
+            </footer>
+          `
+          : ''
+      }
     </section>
   `;
 
@@ -179,23 +131,17 @@ export function mountChestRoom(
           ? relicName
             ? `开启赞助宝箱！发现遗物「${relicName}」`
             : '开启赞助宝箱！普通遗物池已全收集'
-          : '宝箱已开启',
+          : '',
       );
     },
     onClaimChest: () => {
       const res = claimSponsorChest(run);
       const relicName = res.relicId ? (RELIC_BY_ID.get(res.relicId)?.name ?? res.relicId) : null;
-      onChange(
-        res.ok
-          ? relicName
-            ? `已获得遗物「${relicName}」并自动存档`
-            : '已确认空箱并自动存档'
-          : '宝箱奖励已领取',
-      );
+      onChange(res.ok && relicName ? `已收下遗物「${relicName}」` : '');
     },
     onLeave: () => {
       leaveChestRoom(run);
-      onChange('已返回「巡演路线图」，房间存档已自动更新', true);
+      onChange('', true);
     },
   });
 }

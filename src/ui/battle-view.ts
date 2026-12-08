@@ -41,6 +41,7 @@ export class BattleApp {
   private pileView: PileViewKind | null = null;
   private isAnimatingPerform = false;
   private runVictoryDispatched = false;
+  private staminaDrainFlash = false;
   private toastTimer: number | null = null;
   private readonly fx = new BattleFxCoordinator();
 
@@ -121,6 +122,7 @@ export class BattleApp {
     const scoreTargets = renderBattleChrome({
       root: this.root, state, engine: this.engine, session: this.session, runConfig: this.runConfig,
       isAnimatingPerform: this.isAnimatingPerform, isPreCostPicking: Boolean(this.preCostPicker),
+      staminaDraining: this.staminaDrainFlash,
       previewCard: this.getPreviewCard(state),
       onOpenSettings: () => this.openSettings(),
       onOpenPile: (kind) => { this.pileView = kind; this.renderOverlay(); },
@@ -293,8 +295,10 @@ export class BattleApp {
     this.isAnimatingPerform = false;
     if (this.tryAutoEnterRunReward()) return;
     if (this.session.state.lastOvertimeEvent) {
-      this.showToast(this.session.state.lastOvertimeEvent.message);
+      this.staminaDrainFlash = true;
+      this.showToast(this.session.state.lastOvertimeEvent.message, true);
       this.session.state.lastOvertimeEvent = null;
+      window.setTimeout(() => { this.staminaDrainFlash = false; }, 650);
     }
     this.renderAll();
     this.fx.playPostMutationFx(this.root, this.session.state, this.speed, ejectedBackstageUids);

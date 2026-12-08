@@ -1,7 +1,7 @@
-/* 第 6 层赞助宝箱样式（亮底潮酷高对比版） */
+/* V5.2 第 6 层纯遗物赞助宝箱样式（亮底潮酷极简版） */
 
 .run-chest-container {
-  width: min(1040px, 100%);
+  width: min(820px, 100%);
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -13,7 +13,7 @@
   color: var(--u0-ink);
   border: 3px solid var(--u0-ink);
   border-radius: 18px;
-  padding: 22px 26px;
+  padding: 20px 24px 22px;
   display: flex;
   flex-direction: column;
   gap: 18px;
@@ -23,34 +23,24 @@
 .chest-header {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
-  gap: 14px;
+  align-items: center;
+  gap: 12px;
   flex-wrap: wrap;
 }
 
-.chest-eyebrow {
-  display: inline-block;
-  padding: 2px 10px;
-  border-radius: 999px;
-  background: var(--u0-ink);
-  color: var(--u0-acid);
-  font-size: 11px;
-  font-weight: 900;
-  letter-spacing: 0.1em;
-  margin-bottom: 4px;
+.chest-head-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
 .chest-title {
   margin: 0;
+  font-family: var(--font-display);
   font-size: 24px;
   font-weight: 900;
   color: var(--u0-ink);
-}
-
-.chest-subtitle {
-  margin: 5px 0 0;
-  font-size: 13.5px;
-  color: var(--u0-muted);
 }
 
 .chest-stage {
@@ -58,45 +48,50 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 24px 20px;
+  min-height: 250px;
+  padding: 28px 20px;
   border-radius: 14px;
   background: var(--u0-surface-soft);
   border: 2.5px dashed var(--u0-ink);
-  gap: 14px;
+  gap: 16px;
   text-align: center;
 }
 
 .chest-crate-icon {
-  font-size: 54px;
+  font-size: 64px;
+  line-height: 1;
 }
 
 .chest-crate-desc {
   margin: 0;
-  max-width: 460px;
-  font-size: 14px;
-  font-weight: 700;
+  font-size: 14.5px;
+  font-weight: 800;
   color: var(--u0-muted);
-  line-height: 1.55;
 }
 
-.chest-loot-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 14px;
-  width: 100%;
+.chest-open-btn,
+.chest-claim-btn {
+  padding: 11px 24px !important;
+  font-size: 15px !important;
 }
 
 .chest-relic-card {
+  width: min(520px, 100%);
   display: flex;
-  align-items: flex-start;
-  gap: 14px;
-  padding: 16px;
-  border-radius: 12px;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 20px;
+  border-radius: 14px;
   text-align: left;
   background: #ffffff;
   border: 2.5px solid var(--u0-ink);
-  box-shadow: 4px 4px 0 var(--u0-ink);
+  box-shadow: 5px 5px 0 var(--u0-ink);
   color: var(--u0-ink);
+}
+
+.chest-relic-card.rarity-uncommon {
+  background: #f0f9ff;
+  border-color: var(--u0-blue-deep);
 }
 
 .chest-relic-card.rarity-rare {
@@ -105,8 +100,9 @@
 }
 
 .chest-relic-icon {
-  font-size: 36px;
+  font-size: 46px;
   line-height: 1;
+  flex: 0 0 auto;
 }
 
 .chest-relic-body {
@@ -123,7 +119,8 @@
 }
 
 .chest-relic-head strong {
-  font-size: 16px;
+  font-family: var(--font-display);
+  font-size: 18px;
   font-weight: 900;
   color: var(--u0-ink);
 }
@@ -145,42 +142,13 @@
 
 .chest-relic-text {
   margin: 0;
-  font-size: 13px;
-  line-height: 1.5;
+  font-size: 13.5px;
+  line-height: 1.55;
   color: var(--u0-muted);
-  font-weight: 600;
-}
-
-.chest-gold-card {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 6px;
-  padding: 16px;
-  border-radius: 12px;
-  text-align: left;
-  background: #fefce8;
-  border: 2.5px solid var(--u0-ink);
-  box-shadow: 4px 4px 0 var(--u0-ink);
-  color: var(--u0-ink);
-}
-
-.chest-gold-val {
-  font-size: 24px;
-  font-weight: 900;
-  color: var(--u0-gold-deep);
+  font-weight: 700;
 }
 
 .chest-footer {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.chest-footer-actions {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
+  justify-content: center;
 }

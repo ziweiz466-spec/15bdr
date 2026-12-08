@@ -55,6 +55,8 @@ export function openRemoveCardModal(
     title: string;
     subtitle: string;
     actionLabel: string;
+    isLocked?: (entry: RunCardInstance | string, idx: number) => boolean;
+    lockedLabel?: string;
     onPickIndex: (deckIndex: number) => void;
   },
 ): void {
@@ -75,22 +77,25 @@ export function openRemoveCardModal(
   };
 
   const instanceByIdx = new Map<number, CardInstance>();
+  const lockedLabel = options.lockedLabel ?? '🔒 角色绑定不可删';
   const itemsHtml = deck
     .map((entry, idx) => {
       const card = toReadonlyCardInstance(entry);
       if (!card) return '';
+      const locked = Boolean(options.isLocked?.(entry, idx));
       instanceByIdx.set(idx, card);
       return renderUnifiedCardHtml(card, {
         variant: 'display',
         tagName: 'button',
-        extraClasses: ['is-interactive', 'remove-card-choice'],
+        extraClasses: ['is-interactive', 'remove-card-choice', ...(locked ? ['is-locked-remove'] : [])],
         attrs: {
           'data-remove-index': idx,
           'data-testid': `remove-deck-idx-${idx}`,
+          ...(locked ? { 'data-remove-locked': '1', disabled: 'true' } : {}),
         },
         footerHtml: `
-          <div class="pc-card-footer is-danger">
-            <span>${escapeHtml(options.actionLabel)}</span>
+          <div class="pc-card-footer ${locked ? 'is-muted' : 'is-danger'}">
+            <span>${escapeHtml(locked ? lockedLabel : options.actionLabel)}</span>
             <span class="pc-card-index">#${idx + 1}</span>
           </div>
         `,
@@ -122,6 +127,7 @@ export function openRemoveCardModal(
   });
   overlay.querySelectorAll<HTMLButtonElement>('[data-remove-index]').forEach((btn) => {
     btn.addEventListener('click', () => {
+      if (btn.disabled || btn.dataset.removeLocked === '1') return;
       const idx = Number(btn.dataset.removeIndex);
       if (!Number.isNaN(idx)) {
         close();

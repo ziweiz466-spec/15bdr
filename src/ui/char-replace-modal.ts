@@ -117,7 +117,7 @@ export function openCharReplaceModal(options: CharReplaceModalOptions): void {
             data-cp-replace-slot="${m.slotIndex}"
             data-testid="${prefix}-replace-slot-${m.slotIndex}"
           >
-            🔄 替换离队 (+${recGold} 金)
+            ${recGold > 0 ? `🔄 替换离队 (+${recGold} 金)` : '🔄 替换离队'}
           </button>
         </article>
       `;

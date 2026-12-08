@@ -1,7 +1,7 @@
-/* V5.1 100vh 单屏 2×2 四区块乐器行商店样式（D-033） */
+/* V5.2 100vh 单屏 3 栏货架乐器行商店样式（D-037 #6：卡包区 | 遗物区 | 删卡区） */
 
 .run-shop-container {
-  width: min(1140px, 100%);
+  width: min(1220px, 100%);
   margin: 0 auto;
 }
 
@@ -10,11 +10,11 @@
   color: var(--u0-ink);
   border: 3px solid var(--u0-ink);
   border-radius: 18px;
-  padding: 14px 18px 16px;
+  padding: 16px 20px 18px;
   box-shadow: 8px 8px 0 var(--u0-ink);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
 }
 
 .shop-topbar {
@@ -34,31 +34,31 @@
 .shop-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: 24px;
   font-weight: 900;
   color: var(--u0-ink);
 }
 
 .shop-leave-btn {
-  padding: 8px 18px !important;
+  padding: 8px 20px !important;
   font-size: 14px !important;
 }
 
-/* 2×2 四区块对称陈列 */
-.shop-2x2-grid {
+/* 3 栏清爽货架陈列（卡包区 | 遗物区 | 删卡区） */
+.shop-3col-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.1fr) minmax(0, 0.72fr);
   gap: 14px;
   align-items: stretch;
 }
 
-@media (max-width: 880px) {
-  .shop-2x2-grid {
+@media (max-width: 1020px) {
+  .shop-3col-grid {
     grid-template-columns: 1fr;
   }
 }
 
-.shop-counter-box {
+.shop-shelf-col {
   padding: 14px;
   border-radius: 14px;
   background: var(--u0-surface-soft);
@@ -66,131 +66,146 @@
   box-shadow: 4px 4px 0 var(--u0-ink);
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  min-height: 210px;
+  gap: 12px;
+  min-height: 360px;
+}
+
+.shop-col-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .shop-counter-label {
   font-family: var(--font-display);
-  font-size: 13.5px;
+  font-size: 15px;
   font-weight: 900;
   color: var(--u0-ink);
 }
 
-/* ① 卡包货架（2 张大立架） */
-.shop-stand-grid.is-two {
+/* 第 1 栏・3 卡包立架（白银 / 黄金 / 角色卡包） */
+.shop-packs-row {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
   flex: 1;
 }
 
+@media (max-width: 640px) {
+  .shop-packs-row {
+    grid-template-columns: 1fr;
+  }
+}
+
 .shop-stand-pack {
-  padding: 14px 10px;
-  border-radius: 12px;
-  border: 2.2px solid var(--u0-ink);
+  padding: 12px 10px 14px;
+  border-radius: 14px;
+  border: 2.5px solid var(--u0-ink);
   background: #ffffff;
-  box-shadow: 3px 3px 0 var(--u0-ink);
+  box-shadow: 4px 4px 0 var(--u0-ink);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 10px;
   text-align: center;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
 }
 
-.shop-stand-pack.tier-common { background: #fdf6e7; }
-.shop-stand-pack.tier-select { background: #eef2ff; }
-.shop-stand-pack.is-sold { opacity: 0.56; }
+.shop-stand-pack:hover {
+  transform: translateY(-3px);
+  box-shadow: 6px 7px 0 var(--u0-ink);
+}
 
-.shop-stand-icon { font-size: 32px; line-height: 1; }
-.shop-stand-name { font-size: 14px; font-weight: 900; color: var(--u0-ink); }
-.shop-stand-sub { font-size: 11px; font-weight: 700; color: var(--u0-muted); }
+.shop-stand-pack.tier-common {
+  background: linear-gradient(170deg, #f1f5f9 0%, #ffffff 55%, #e2e8f0 100%);
+}
+.shop-stand-pack.tier-select {
+  background: linear-gradient(170deg, #fef9c3 0%, #fffdf5 55%, #fde68a 100%);
+}
+.shop-stand-pack.tier-character {
+  background: linear-gradient(170deg, #fae8ff 0%, #ffffff 55%, #e0e7ff 100%);
+}
 
-/* ② 遗物展柜 */
+.shop-pack-top-strip {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.shop-pack-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--u0-ink);
+  color: var(--u0-acid);
+  font-size: 10.5px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.shop-pack-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.shop-stand-icon { font-size: 40px; line-height: 1; }
+.shop-stand-name { font-family: var(--font-display); font-size: 15px; font-weight: 900; color: var(--u0-ink); }
+.shop-pack-step { font-size: 11px; font-weight: 800; color: var(--u0-muted); }
+.shop-pack-bought {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #fee2e2;
+  color: var(--u0-red-deep);
+  border: 1.5px solid var(--u0-ink);
+  font-size: 10.5px;
+  font-weight: 900;
+}
+
+/* 第 2 栏・3 遗物展柜 */
 .shop-relic-tray {
   display: flex;
   flex-direction: column;
   gap: 10px;
   flex: 1;
-  justify-content: center;
+  justify-content: space-evenly;
 }
 
 .shop-relic-badge {
-  padding: 10px 12px;
-  border-radius: 11px;
+  padding: 12px;
+  border-radius: 12px;
   background: #ffffff;
-  border: 2px solid var(--u0-ink);
+  border: 2.2px solid var(--u0-ink);
   box-shadow: 3px 3px 0 var(--u0-ink);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
   cursor: help;
+  transition: transform 0.12s ease;
 }
 
-.shop-relic-badge.is-sold { opacity: 0.56; }
+.shop-relic-badge:not(.is-sold):hover {
+  transform: translateY(-2px);
+  background: #fefce8;
+}
+
+.shop-relic-badge.rarity-uncommon { border-color: var(--u0-blue-deep); }
+.shop-relic-badge.rarity-rare { border-color: #7e22ce; background: #faf5ff; }
+.shop-relic-badge.is-sold { opacity: 0.56; filter: grayscale(0.4); }
+
 .shop-relic-badge-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.shop-relic-badge-icon { font-size: 26px; line-height: 1; flex: 0 0 auto; }
-.shop-relic-badge-meta { display: flex; flex-direction: column; min-width: 0; }
-.shop-relic-badge-meta strong { font-size: 13.5px; font-weight: 900; color: var(--u0-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.shop-relic-badge-icon { font-size: 28px; line-height: 1; flex: 0 0 auto; }
+.shop-relic-badge-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.shop-relic-badge-meta strong { font-size: 14px; font-weight: 900; color: var(--u0-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .shop-relic-badge-meta span { font-size: 11px; font-weight: 700; color: var(--u0-muted); }
 
-/* ③ 声乐排练台 */
-.shop-booth-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  flex: 1;
-  justify-content: center;
-}
-
-.shop-booth-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 6px 10px;
-  border-radius: 9px;
-  background: #ffffff;
-  border: 1.8px solid var(--u0-ink);
-}
-
-.shop-booth-row.is-muted {
-  background: #f1f5f9;
-  opacity: 0.72;
-}
-
-.shop-booth-meta {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
-}
-
-.shop-booth-meta strong {
-  font-size: 13px;
-  font-weight: 900;
-  color: var(--u0-ink);
-  white-space: nowrap;
-}
-
-.shop-booth-meta small {
-  font-size: 11px;
-  font-weight: 800;
-  color: var(--u0-muted);
-  white-space: nowrap;
-}
-
-.shop-booth-lock {
-  font-size: 11px;
-  font-weight: 800;
-  color: var(--u0-muted);
-}
-
-/* ④ 歌单精简台 */
+/* 第 3 栏・删卡票根 */
 .shop-remove-ticket {
-  background: repeating-linear-gradient(-45deg, #fffdf5 0 10px, #fef9c3 10px 20px);
+  background: repeating-linear-gradient(-45deg, #fffdf5 0 12px, #fef9c3 12px 24px);
 }
 
 .shop-ticket-body {
@@ -201,15 +216,45 @@
   justify-content: center;
   gap: 10px;
   text-align: center;
+  padding: 12px 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.9);
+  border: 2px dashed var(--u0-ink);
 }
 
-.shop-ticket-body strong { font-size: 17px; font-weight: 900; color: var(--u0-ink); }
-.shop-ticket-body small { font-size: 12px; font-weight: 800; color: var(--u0-muted); }
+.shop-ticket-icon { font-size: 38px; line-height: 1; }
+.shop-ticket-body strong { font-family: var(--font-display); font-size: 17px; font-weight: 900; color: var(--u0-ink); }
+.shop-ticket-body small { font-size: 11.5px; font-weight: 800; color: var(--u0-muted); }
+
+.shop-ticket-prices {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--u0-muted);
+}
+.shop-ticket-prices b { color: var(--u0-ink); font-family: var(--num-font); }
+.shop-remove-sold { font-size: 15px !important; padding: 5px 16px !important; }
 
 .shop-empty-tip {
   text-align: center;
   font-size: 12.5px;
   font-weight: 800;
   color: var(--u0-muted);
-  padding: 16px 0;
+  padding: 20px 0;
+}
+
+/* 删卡弹窗中被锁定的角色绑定卡置灰 */
+.remove-card-choice.is-locked-remove {
+  opacity: 0.48;
+  filter: grayscale(0.75);
+  cursor: not-allowed !important;
+}
+.remove-card-choice.is-locked-remove:hover {
+  transform: none !important;
+}
+.pc-card-footer.is-muted {
+  color: #64748b;
+  background: #e2e8f0;
 }

@@ -25,6 +25,7 @@ import type {
 } from './in-place-choice';
 import type { TweenTargets } from './number-tween';
 import type { BattleRunConfig } from './run-battle-bridge';
+import { openRosterModal, openRunRosterModal } from './roster-modal';
 import { openDeckViewerModal } from './run-hud';
 import { renderStageMembers } from './stage-members';
 import type { TooltipController } from './tooltip';
@@ -37,6 +38,7 @@ export interface BattleChromeRenderParams {
   runConfig?: BattleRunConfig;
   isAnimatingPerform: boolean;
   isPreCostPicking: boolean;
+  staminaDraining?: boolean;
   previewCard: CardInstance | null;
   onOpenSettings: () => void;
   onOpenPile: (kind: PileViewKind) => void;
@@ -59,11 +61,41 @@ export function renderBattleChrome(p: BattleChromeRenderParams): Omit<TweenTarge
     act: runState?.act ?? 1,
     floor: runState?.floor ?? 0,
     gold: runState?.gold ?? p.engine.state.gold,
+    stamina: state.staminaRemaining ?? runState?.stamina ?? 3,
+    maxStamina: runState?.maxStamina ?? 3,
+    staminaDraining: p.staminaDraining,
     rehearsalPoints: runState?.rehearsalPoints ?? p.engine.state.rehearsalPoints,
     deckCount: runState ? runState.deck.length : getSandboxDeckCardsFromState(state).length,
     runMode: Boolean(runConfig),
     hasMap: Boolean(runState?.map && runConfig?.onOpenMap),
     onOpenMap: () => runConfig?.onOpenMap?.(),
+    onOpenRoster: () => {
+      if (runConfig) {
+        openRunRosterModal(runConfig.run, {
+          onAllocated: (memberDefId, gain) => {
+            const bm = p.session.state.members.find((m) => m.defId === memberDefId);
+            if (bm) bm.permBonus += gain;
+            runConfig.onRunStateUpdated();
+            p.onRender();
+          },
+        });
+      } else {
+        openRosterModal({
+          members: p.session.state.members.map((m) => ({
+            defId: m.defId,
+            slotIndex: m.slotIndex,
+            level: m.level,
+            star: m.star ?? 1,
+            starPoints: 0,
+            permBaseScoreBonus: m.permBonus,
+            craft: m.craft,
+          })),
+          rehearsalPoints: 0,
+          relicIds: p.session.state.relicIds,
+          readOnly: true,
+        });
+      }
+    },
     onOpenSettings: p.onOpenSettings,
     onOpenDeck: () =>
       runConfig?.onOpenDeck

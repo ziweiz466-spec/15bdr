@@ -21,6 +21,7 @@ import {
   mountRewardStageBackdrop,
 } from './reward-stage-backdrop';
 import { mountRewardRoom, resetRewardOverlayUiState } from './reward-view';
+import { openRunRosterModal } from './roster-modal';
 import { mountRunBattleRoom } from './run-battle-bridge';
 import { bindRunHudEvents, openDeckViewerModal, renderRunHudHtml } from './run-hud';
 import { mountShopRoom } from './shop-view';
@@ -222,6 +223,7 @@ export class AppShell {
         onReturnTitle: () => { this.screen = 'title'; this.toastMsg = null; this.render(); },
         onOpenDeck: () => openDeckViewerModal(this.root, s.deck),
         onOpenMap: () => { if (s.map) openMapViewerModal(this.root, s.map); },
+        onOpenRoster: () => openRunRosterModal(run, { onAllocated: () => refreshHudOnly() }),
       });
     };
     if (!isBattle) {

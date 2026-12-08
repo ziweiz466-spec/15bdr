@@ -1,0 +1,177 @@
+/* V5.2 电池电量体力 HUD 组件 + 顶栏「阵容」待分配排练点角标样式 */
+
+.hud-battery {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px 3px 7px;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 2px solid var(--u0-ink);
+  box-shadow: 2px 2px 0 var(--u0-ink);
+  color: var(--u0-ink);
+  cursor: help;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.hud-battery.is-compact {
+  height: 28px;
+  padding: 0 8px 0 6px;
+  border-radius: 7px;
+  border-width: 1.5px;
+  box-shadow: none;
+  gap: 5px;
+}
+
+.hud-battery.is-large {
+  padding: 8px 14px;
+  border-radius: 12px;
+  border-width: 2.5px;
+  box-shadow: 4px 4px 0 var(--u0-ink);
+  gap: 10px;
+}
+
+.bat-shell {
+  display: inline-flex;
+  align-items: center;
+}
+
+.bat-cells {
+  display: inline-flex;
+  align-items: center;
+  gap: 2.5px;
+  padding: 2.5px;
+  border-radius: 4px;
+  border: 2px solid var(--u0-ink);
+  background: #14161e;
+}
+
+.hud-battery.is-large .bat-cells {
+  gap: 4px;
+  padding: 4px;
+  border-radius: 6px;
+  border-width: 2.5px;
+}
+
+.bat-cap {
+  width: 3.5px;
+  height: 9px;
+  background: var(--u0-ink);
+  border-radius: 0 2px 2px 0;
+}
+
+.hud-battery.is-large .bat-cap {
+  width: 5px;
+  height: 14px;
+}
+
+.bat-cell {
+  width: 9px;
+  height: 12px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.14);
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.hud-battery.is-compact .bat-cell {
+  width: 8px;
+  height: 11px;
+}
+
+.hud-battery.is-large .bat-cell {
+  width: 18px;
+  height: 24px;
+  border-radius: 3px;
+}
+
+.hud-battery.is-full .bat-cell.is-lit {
+  background: #12c978;
+  box-shadow: 0 0 6px rgba(18, 201, 120, 0.7);
+}
+
+.hud-battery.is-mid .bat-cell.is-lit {
+  background: #facc15;
+  box-shadow: 0 0 6px rgba(250, 204, 21, 0.65);
+}
+
+.hud-battery.is-low {
+  background: #fff1f2;
+  border-color: var(--u0-red-deep);
+}
+
+.hud-battery.is-low .bat-cell.is-lit {
+  background: #ff335c;
+  box-shadow: 0 0 7px rgba(255, 51, 92, 0.8);
+  animation: bat-low-pulse 1.1s ease-in-out infinite;
+}
+
+.hud-battery.is-empty {
+  background: #f1f5f9;
+  border-color: #64748b;
+  border-style: dashed;
+}
+
+.hud-battery.is-empty .bat-num {
+  color: var(--u0-red-deep);
+}
+
+.bat-num {
+  font-family: var(--num-font);
+  font-size: 12.5px;
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-battery.is-large .bat-num {
+  font-size: 18px;
+}
+
+.hud-battery.is-draining {
+  animation: bat-drain-shake 0.55s ease-out;
+  background: #ffe4e6 !important;
+  border-color: var(--u0-red) !important;
+}
+
+@keyframes bat-low-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.92); }
+}
+
+@keyframes bat-drain-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-4px) scale(1.06); }
+  45% { transform: translateX(4px) scale(1.06); }
+  70% { transform: translateX(-2px); }
+}
+
+/* 顶栏可点击「阵容」按钮待分配排练点脉冲提示 */
+.hud-roster-btn {
+  position: relative;
+}
+
+.hud-roster-btn.has-rehearsal-pts {
+  background: #fef9c3 !important;
+  border-color: var(--u0-ink) !important;
+  animation: roster-pts-pulse 1.6s ease-in-out infinite;
+}
+
+.hud-pts-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--u0-red);
+  color: #ffffff;
+  font-family: var(--num-font);
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1.2;
+  border: 1.5px solid var(--u0-ink);
+}
+
+@keyframes roster-pts-pulse {
+  0%, 100% { box-shadow: 2px 2px 0 var(--u0-ink), 0 0 0 0 rgba(255, 51, 92, 0.45); }
+  50% { box-shadow: 2px 2px 0 var(--u0-ink), 0 0 0 5px rgba(255, 51, 92, 0); }
+}

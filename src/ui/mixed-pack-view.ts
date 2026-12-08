@@ -1,5 +1,8 @@
 /**
- * V5.2 1+3 混搭包与角色卡包舞台视图（最小编译与交互适配：默认全收 + 单向不可逆回收 + 独立满人替换弹窗；完整美化留给 P3-9i）
+ * V5.2 1+3 混搭包 & 商店角色卡包开包舞台视图（D-037 #1/#2 & D-038 #3/#4）
+ * - 适配 1+3（含盲盒指南 1+4）与 1 枚角色卡包，拆包后全部默认收入；
+ * - 每张下方单枚「♻ 回收 +X金」按钮：点击即刻灰化、盖「已回收」斜章、移除按钮且绝无反悔；
+ * - 3★ 同名角色高亮「3★ 重复：永久能力 +4」；满 5 人新角色自动拉起独立顶层替换弹窗。
  */
 import {
   CARD_BY_ID,
@@ -69,34 +72,33 @@ function renderMixedMemberSlot(
   const existing = currentMembers.find((m) => m.defId === slot.memberDefId);
   const color = getMemberThemeColor(def.id);
   const starShown = existing?.star ?? 1;
-  const baseScore = getMemberBaseScore(def, starShown);
+  const baseScore = getMemberBaseScore(def, 1);
+  const isMaxStarDup = !recycled && Boolean(existing && def.rarity !== 'N' && existing.star >= 3);
 
-  let badge = '<span class="mp-slot-pill is-new">默认入队</span>';
+  let badge = '<span class="mp-slot-pill is-kept">✓ 默认收入</span>';
   if (recycled) {
     badge = '<span class="mp-slot-pill is-locked">已回收</span>';
+  } else if (isMaxStarDup) {
+    badge = '<span class="mp-slot-pill is-max-star">⚡ 3★ 重复：永久能力 +4</span>';
   } else if (existing && def.rarity !== 'N') {
-    if (existing.star >= 3) {
-      badge = '<span class="mp-slot-pill is-promote">3★ 同名 · 永久 +4</span>';
-    } else {
-      const need = getRequiredPointsForNextStar(existing.star);
-      const willPromote = existing.starPoints + 1 >= need;
-      badge = willPromote
+    const need = getRequiredPointsForNextStar(existing.star);
+    badge =
+      existing.starPoints + 1 >= need
         ? `<span class="mp-slot-pill is-promote">同名突破 ${existing.star + 1}★!</span>`
-        : `<span class="mp-slot-pill is-star">同名 +1 (${existing.starPoints + 1}/${need})</span>`;
-    }
+        : `<span class="mp-slot-pill is-star">同名升星 +1 (${existing.starPoints + 1}/${need})</span>`;
   } else if (existing && def.rarity === 'N') {
     badge = '<span class="mp-slot-pill is-locked">已在队 (N锁1★)</span>';
   } else if (currentMembers.length >= 5) {
-    badge = '<span class="mp-slot-pill is-star">确认时选择替换</span>';
+    badge = '<span class="mp-slot-pill is-star">✓ 收入 · 确认时替换队友</span>';
   }
 
   return `
-    <article class="mp-slot mp-slot-member rarity-${def.rarity} ${recycled ? 'is-disabled' : ''}"
+    <article class="mp-slot mp-slot-member rarity-${def.rarity} ${recycled ? 'is-recycled' : 'is-kept'} ${isMaxStarDup ? 'is-max-star-dup' : ''}"
       data-mp-slot="${slot.slotIndex}" data-mp-member-tip="${escapeHtml(def.id)}"
       data-testid="${prefix}-slot-${slot.slotIndex}" style="--m-color:${color}">
       <div class="mp-kind-head">
         <span class="mp-kind-tag is-member">🎤 乐手</span>
-        <span class="cp-rarity-tag rarity-${def.rarity}" style="position:static">${def.rarity} ${renderMemberStarsText(starShown, def.rarity)}</span>
+        <span class="cp-rarity-tag rarity-${def.rarity}" style="position:static">${def.rarity}${def.rarity === 'N' ? '' : ` ${renderMemberStarsText(starShown, def.rarity)}`}</span>
       </div>
       <div class="mp-member-portrait">
         ${renderMemberPortraitHtml(def.id, def.name)}
@@ -108,8 +110,8 @@ function renderMixedMemberSlot(
       </div>
       ${
         recycled
-          ? '<span class="sold-stamp">已回收</span>'
-          : `<button type="button" class="shell-btn shell-btn-ghost mp-pick-btn" data-mp-recycle="${slot.slotIndex}" data-testid="${prefix}-recycle-${slot.slotIndex}">♻ 回收 +${recycleGold}金</button>`
+          ? `<span class="sold-stamp mp-recycled-stamp">已回收</span><div class="mp-recycled-foot">♻ 已回收 +${recycleGold} 金</div>`
+          : `<button type="button" class="shell-btn shell-btn-ghost mp-recycle-btn" data-mp-recycle="${slot.slotIndex}" data-testid="${prefix}-recycle-${slot.slotIndex}">♻ 回收 +${recycleGold}金</button>`
       }
     </article>
   `;
@@ -137,17 +139,17 @@ function renderMixedCardSlot(
     },
   );
   return `
-    <article class="mp-slot mp-slot-card ${hasBeam ? 'has-rare-beam' : ''} ${recycled ? 'is-disabled' : ''}"
+    <article class="mp-slot mp-slot-card ${hasBeam ? 'has-rare-beam' : ''} ${recycled ? 'is-recycled' : 'is-kept'}"
       data-mp-slot="${slot.slotIndex}" data-testid="${prefix}-slot-${slot.slotIndex}">
       <div class="mp-kind-head">
-        <span class="mp-kind-tag is-card">🃏 卡牌</span>
+        <span class="mp-kind-tag is-card">${recycled ? '🃏 卡牌' : '✓ 收入'}</span>
         <span class="mp-rarity-chip r-${def.rarity}">${def.rarity === 'rare' ? '稀有' : def.rarity === 'uncommon' ? '进阶' : '普通'}</span>
       </div>
       <div class="mp-card-body">${cardHtml}</div>
       ${
         recycled
-          ? '<span class="sold-stamp">已回收</span>'
-          : `<button type="button" class="shell-btn shell-btn-ghost mp-pick-btn" data-mp-recycle="${slot.slotIndex}" data-testid="${prefix}-recycle-${slot.slotIndex}">♻ 回收 +${recycleGold}金</button>`
+          ? `<span class="sold-stamp mp-recycled-stamp">已回收</span><div class="mp-recycled-foot">♻ 已回收 +${recycleGold} 金</div>`
+          : `<button type="button" class="shell-btn shell-btn-ghost mp-recycle-btn" data-mp-recycle="${slot.slotIndex}" data-testid="${prefix}-recycle-${slot.slotIndex}">♻ 回收 +${recycleGold}金</button>`
       }
     </article>
   `;
@@ -164,6 +166,7 @@ export function renderMixedPackStageHtml(
   const revealKey = getRevealKey(pack, prefix);
   const freshReveal = pack.opened && !pack.resolved && pendingMixedRevealKeys.has(revealKey);
   const preview = previewMixedPack({ members: [...currentMembers], relicIds: [...ownedRelics] }, pack);
+  const isSingleCharPack = pack.tier === 'character' && pack.slots.length === 1;
 
   const sealedHtml = `
     <div class="pack-stage-sealed-wrap">
@@ -183,16 +186,21 @@ export function renderMixedPackStageHtml(
     : '';
 
   const totalGoldPreview = preview.slotRecycleGold + preview.abandonBonusGold;
+  const keptTotal = preview.keptCardCount + (preview.keptMemberDefId ? 1 : 0);
   const confirmLabel = preview.needsReplacement
-    ? '选择替换队友并领取'
-    : totalGoldPreview > 0
-      ? `确认领取（回收 +${totalGoldPreview} 金）`
-      : '确认全部领取';
+    ? totalGoldPreview > 0
+      ? `选择替换队友并领取（回收 +${totalGoldPreview} 金）`
+      : '选择替换队友并领取'
+    : preview.allRecycled
+      ? `确认结算（回收 +${totalGoldPreview} 金）`
+      : totalGoldPreview > 0
+        ? `确认领取（收 ${keptTotal} 项 · 回收 +${totalGoldPreview} 金）`
+        : '确认全部领取';
 
   const openedHtml = `
     <div class="pack-stage-body mp-stage-body ${freshReveal ? 'is-fresh-reveal' : ''}">
       <div class="mp-top-meta">
-        <span class="d031-tag is-acid">默认全收 · 点击下方单向回收换金</span>
+        <span class="d031-tag is-acid">默认全收 · 点下方按钮单向回收（不可撤销）</span>
         ${pityHint}
       </div>
       <div class="mp-slots-grid slots-${pack.slots.length}" data-testid="${prefix}-slots-grid">
@@ -205,21 +213,23 @@ export function renderMixedPackStageHtml(
           .join('')}
       </div>
       <div class="mp-footer">
-        <button type="button" class="shell-btn shell-btn-primary" data-mp-confirm data-testid="${prefix}-confirm-btn">
+        <button type="button" class="shell-btn shell-btn-primary mp-confirm-btn" data-mp-confirm data-testid="${prefix}-confirm-btn">
           ${escapeHtml(confirmLabel)}
         </button>
-        <button type="button" class="shell-btn shell-btn-ghost" data-mp-abandon data-testid="${prefix}-abandon-btn">
-          一键全回收
-        </button>
+        ${
+          !preview.allRecycled
+            ? `<button type="button" class="shell-btn shell-btn-ghost" data-mp-abandon data-testid="${prefix}-abandon-btn">一键全回收</button>`
+            : ''
+        }
       </div>
     </div>
   `;
 
   return `
     <div class="pack-stage-overlay" data-testid="${prefix}-stage-modal">
-      <div class="pack-stage-shell mp-stage-shell ${!pack.opened ? 'is-sealed-mode' : ''}" data-pack-stage-key="${escapeHtml(revealKey)}">
+      <div class="pack-stage-shell mp-stage-shell ${!pack.opened ? 'is-sealed-mode' : isSingleCharPack ? 'is-char-single' : ''}" data-pack-stage-key="${escapeHtml(revealKey)}">
         <div class="pack-stage-head">
-          <h3 class="pack-stage-title">🎁 ${escapeHtml(opts?.title ?? meta.name)}</h3>
+          <h3 class="pack-stage-title">${pack.tier === 'character' ? '🎤' : '🎁'} ${escapeHtml(opts?.title ?? meta.name)}</h3>
           ${
             opts?.closeLabel
               ? `<button type="button" class="shell-btn shell-btn-ghost" data-pack-stage-close>${escapeHtml(opts.closeLabel)}</button>`
@@ -283,7 +293,7 @@ export function bindMixedPackStageEvents(
       tooltip.show(
         {
           title: `${def.name} (${def.rarity} · ${renderMemberStarsText(star, def.rarity)})`,
-          subtitle: `基础分 ${getMemberBaseScore(def, star)} · ${passive.title}`,
+          subtitle: `基础能力 ${getMemberBaseScore(def, 1)} · ${passive.title}`,
           body: `${passive.desc}${sig ? `\n绑定牌：《${sig.name}》${sig.text}` : ''}`,
         },
         e.clientX,

@@ -12,6 +12,7 @@ import type { InPlaceBannerModel } from './in-place-choice';
 import { formatCompactNumber } from './num-format';
 import { renderCardBackHtml } from './card-renderer';
 import type { TweenTargets } from './number-tween';
+import { renderBatteryStaminaHtml } from './roster-modal';
 import { renderScoreBannerHtml, type ScoreVisualPatch } from './score-board-dom';
 import { escapeHtml } from './tooltip';
 
@@ -74,29 +75,39 @@ export interface TopBarProps {
   act: number;
   floor: number;
   gold: number;
+  stamina: number;
+  maxStamina: number;
+  staminaDraining?: boolean;
   rehearsalPoints: number;
   deckCount: number;
   runMode: boolean;
   hasMap: boolean;
   onOpenMap?: () => void;
+  onOpenRoster?: () => void;
   onOpenDeck: () => void;
   onOpenSettings: () => void;
 }
 
 export function renderTopBar(bar: HTMLElement, p: TopBarProps): void {
   const floorLabel = p.runMode ? `第 ${p.act} 幕 · ${p.floor}/10` : '试玩沙盒';
+  const pts = p.rehearsalPoints ?? 0;
   bar.innerHTML = `
     <div class="sts-left">
       <span class="brand-tag">${p.runMode ? 'LIVE STAGE' : 'SANDBOX'}</span>
       <span class="hud-chip" data-testid="hud-floor">${escapeHtml(floorLabel)}</span>
+      ${renderBatteryStaminaHtml(p.stamina, p.maxStamina, { size: 'compact', draining: p.staminaDraining })}
       <span class="hud-chip gold" data-testid="hud-gold">💰 ${formatCompactNumber(p.gold)}</span>
     </div>
     <div class="sts-right">
+      <button type="button" class="sts-icon-btn hud-roster-btn ${pts > 0 ? 'has-rehearsal-pts' : ''}" id="btn-hud-roster" data-testid="hud-roster-stars" title="${pts > 0 ? `有 ${pts} 点待分配排练点，点击查看阵容并分配` : '查看当前 5 名成员阵容详情'}">
+        <span>★ 阵容</span>${pts > 0 ? `<span class="hud-pts-badge" data-testid="hud-rehearsal-badge">⚡+${pts}</span>` : ''}
+      </button>
       ${p.hasMap ? `<button type="button" class="sts-icon-btn" id="btn-hud-map" data-testid="btn-hud-map">🗺 地图</button>` : ''}
       <button type="button" class="sts-icon-btn" id="btn-hud-deck" data-testid="btn-hud-deck">🃏 卡组 (${p.deckCount})</button>
       <button type="button" class="sts-icon-btn" id="btn-battle-settings" data-testid="btn-battle-settings">⚙ 设置</button>
     </div>
   `;
+  bar.querySelector('#btn-hud-roster')?.addEventListener('click', () => p.onOpenRoster?.());
   bar.querySelector('#btn-hud-map')?.addEventListener('click', () => p.onOpenMap?.());
   bar.querySelector('#btn-hud-deck')?.addEventListener('click', p.onOpenDeck);
   bar.querySelector('#btn-battle-settings')?.addEventListener('click', p.onOpenSettings);
