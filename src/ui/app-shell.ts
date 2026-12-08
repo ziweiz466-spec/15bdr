@@ -27,7 +27,7 @@ import { bindRunHudEvents, openDeckViewerModal, renderRunHudHtml } from './run-h
 import { mountShopRoom } from './shop-view';
 import { renderSummaryView } from './summary-view';
 import { renderTitleScreen } from './title-screen';
-import { escapeHtml } from './tooltip';
+import { escapeHtml, hideAllTooltips } from './tooltip';
 
 type AppScreen = 'title' | 'run' | 'sandbox';
 
@@ -96,6 +96,7 @@ export class AppShell {
   }
 
   private enterSandbox(): void {
+    hideAllTooltips();
     this.screen = 'sandbox';
     const seed = this.options.seed ?? 'MYGO-PHASE1';
     this.root.innerHTML = `<div id="battle-mount"></div>`;
@@ -130,6 +131,7 @@ export class AppShell {
   }
 
   private render(): void {
+    hideAllTooltips();
     this.clearNoticeTimers();
     if (this.screen === 'sandbox') return;
     if (this.screen === 'title') {

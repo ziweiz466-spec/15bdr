@@ -14,7 +14,7 @@ export function captureBattleStageBackdrop(root: HTMLElement): void {
   if (!stage) return;
   const clone = stage.cloneNode(true) as HTMLElement;
   clone.classList.add('is-frozen-backdrop');
-  clone.querySelectorAll('.floating-tooltip, .toast-banner, .modal-overlay, #aim-line-svg').forEach((n) => n.remove());
+  clone.querySelectorAll('.floating-tooltip, .ep-tip, .relic-tip, .toast-banner, .modal-overlay, #aim-line-svg, .battle-intro-backdrop, .battle-intro-enemy-clone, .battle-intro-skip-hint').forEach((n) => n.remove());
   clone.setAttribute('aria-hidden', 'true');
   cachedBattleBackdropEl = clone;
 }

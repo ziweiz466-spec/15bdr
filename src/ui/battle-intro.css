@@ -1,0 +1,268 @@
+/* P3-11c 战斗开局进场演出（敌人遮罩特写落位 + 后台挂袋展开 + 角色从右向左滑入） */
+
+.battle-stage-viewport.is-battle-intro-active {
+  user-select: none;
+}
+
+/* 进场待命隐身态（保留几何尺寸供 FLIP 落位计算） */
+#enemy-panel.is-intro-hidden {
+  opacity: 0 !important;
+  pointer-events: none;
+}
+
+#hand-panel.is-intro-hand-hidden {
+  opacity: 0 !important;
+  pointer-events: none;
+}
+
+/* 全屏暗化遮罩（挂载在 viewport 内，离战自动销毁） */
+.battle-intro-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 8500;
+  background: radial-gradient(circle at 50% 48%, rgba(16, 20, 32, 0.52) 0%, rgba(10, 13, 22, 0.78) 78%);
+  backdrop-filter: blur(2.5px);
+  animation: bi-backdrop-in 0.18s ease-out both;
+  cursor: pointer;
+}
+
+.battle-intro-backdrop.is-fading {
+  opacity: 0;
+  transition: opacity 0.28s ease-out;
+  pointer-events: none;
+}
+
+@keyframes bi-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* 居中敌人特写卡（展开完整特质文案与实时 Buff 状态栏） */
+.battle-intro-enemy-clone {
+  position: absolute;
+  top: 48%;
+  left: 50%;
+  z-index: 8600;
+  width: clamp(320px, 29vw, 390px);
+  background: var(--panel-dark, #191c26);
+  color: #fff;
+  border: 3.5px solid #000;
+  border-radius: 18px;
+  padding: 14px 16px 14px;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.56), 0 0 0 3px var(--b-blue, #1890ff), 0 0 36px rgba(24, 144, 255, 0.42);
+  transform: translate3d(-50%, -50%, 0);
+  transform-origin: center center;
+  animation: bi-enemy-pop var(--intro-enter-ms, 240ms) cubic-bezier(0.18, 1.38, 0.34, 1) both;
+  pointer-events: none;
+}
+
+.battle-intro-enemy-clone.is-tier-elite {
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.58), 0 0 0 3.5px var(--b-yellow, #ffdf2b), 0 0 40px rgba(255, 223, 43, 0.48);
+}
+
+.battle-intro-enemy-clone.is-tier-boss {
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 0 3.5px var(--b-red, #ff335c), 0 0 46px rgba(255, 51, 92, 0.56);
+}
+
+.battle-intro-enemy-clone.is-docking {
+  animation: none;
+}
+
+.battle-intro-enemy-clone.is-docking .battle-intro-vs-tag {
+  opacity: 0;
+  transition: opacity 0.14s ease-out;
+}
+
+.battle-intro-vs-tag {
+  position: absolute;
+  top: -14px;
+  left: 50%;
+  transform: translateX(-50%) skewX(-8deg);
+  padding: 3px 14px;
+  border-radius: 999px;
+  border: 2.5px solid #000;
+  background: var(--acid, #d9f926);
+  color: #14161e;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+  box-shadow: 3px 3px 0 #000;
+}
+
+.battle-intro-enemy-clone.is-tier-elite .battle-intro-vs-tag {
+  background: var(--b-yellow, #ffdf2b);
+}
+
+.battle-intro-enemy-clone.is-tier-boss .battle-intro-vs-tag {
+  background: var(--b-red, #ff335c);
+  color: #fff;
+}
+
+.battle-intro-enemy-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.battle-intro-enemy-body .eh-name {
+  font-size: 18px;
+}
+
+.battle-intro-enemy-body .eh-portrait-box {
+  min-height: 104px;
+  flex: 0 0 auto;
+}
+
+/* 特写期间取消 2 行省略，完整高亮展示敌人规则文本 */
+.battle-intro-enemy-body .eh-trait-box {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(217, 249, 38, 0.36);
+  padding: 9px 11px;
+  gap: 5px;
+}
+
+.battle-intro-enemy-body .eh-trait {
+  font-size: 13.5px;
+}
+
+.battle-intro-enemy-body .eh-trait-desc {
+  display: block;
+  -webkit-line-clamp: unset;
+  overflow: visible;
+  font-size: 12.5px;
+  line-height: 1.48;
+  color: #f1f5f9;
+}
+
+.battle-intro-enemy-body .eh-target-foot strong {
+  font-size: 21px;
+}
+
+@keyframes bi-enemy-pop {
+  0% {
+    opacity: 0;
+    transform: translate3d(-50%, calc(-50% - 24px), 0) scale(0.82);
+  }
+  70% {
+    opacity: 1;
+    transform: translate3d(-50%, calc(-50% + 4px), 0) scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(-50%, -50%, 0) scale(1);
+  }
+}
+
+/* 底部极简跳过提示 */
+.battle-intro-skip-hint {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 8650;
+  padding: 5px 16px;
+  border-radius: 999px;
+  background: rgba(20, 22, 30, 0.86);
+  color: rgba(248, 250, 252, 0.9);
+  border: 1.5px solid rgba(255, 255, 255, 0.24);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  pointer-events: none;
+  animation: bi-hint-in 0.24s ease-out both;
+}
+
+.battle-intro-skip-hint.is-fading {
+  opacity: 0;
+  transition: opacity 0.2s ease-out;
+}
+
+@keyframes bi-hint-in {
+  from { opacity: 0; transform: translateX(-50%) translateY(8px); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+
+/* 敌人特写落位左侧卡槽时的弹性闪光 */
+#enemy-panel.is-intro-docked {
+  animation: bi-enemy-dock-pop 0.34s cubic-bezier(0.22, 1.4, 0.36, 1) both;
+}
+
+@keyframes bi-enemy-dock-pop {
+  0% {
+    transform: scale(1.06);
+    box-shadow: 0 0 0 3px var(--acid, #d9f926), 0 0 24px rgba(217, 249, 38, 0.72);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* 后台黑塑挂袋：收纳待命态 → 自顶部挂钩向下弹性展开 */
+#backstage-panel.is-intro-folded {
+  opacity: 0;
+  transform-origin: top center;
+  transform: scaleY(0.14) translateY(-10px);
+  pointer-events: none;
+}
+
+#backstage-panel.is-intro-unfolding {
+  transform-origin: top center;
+  animation: bi-backstage-unfold var(--intro-bs-ms, 360ms) cubic-bezier(0.2, 1.24, 0.32, 1) both;
+}
+
+#backstage-panel.is-intro-unfolding .pocket-slot {
+  animation: bi-pocket-drop 260ms cubic-bezier(0.22, 1.2, 0.36, 1) var(--intro-slot-delay, 0ms) both;
+}
+
+@keyframes bi-backstage-unfold {
+  0% {
+    opacity: 0;
+    transform: scaleY(0.16) translateY(-12px);
+  }
+  68% {
+    opacity: 1;
+    transform: scaleY(1.035) translateY(2px);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleY(1) translateY(0);
+  }
+}
+
+@keyframes bi-pocket-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-10px) scaleY(0.6);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scaleY(1);
+  }
+}
+
+/* 5 名角色卡：右侧屏幕外待命 → 从右向左依次刹车滑入（不覆盖 .member-col 拱形 translateY） */
+#stage-members .album-card.is-intro-offstage {
+  opacity: 0;
+  transform: translate3d(420px, 0, 0) skewX(-5deg);
+  pointer-events: none;
+}
+
+#stage-members .album-card.is-intro-slide-in {
+  animation: bi-member-slide-in var(--intro-slide-ms, 360ms) cubic-bezier(0.18, 1.18, 0.32, 1) var(--intro-slide-delay, 0ms) both;
+}
+
+@keyframes bi-member-slide-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(420px, 0, 0) skewX(-5deg) scale(0.95);
+  }
+  72% {
+    opacity: 1;
+    transform: translate3d(-10px, 0, 0) skewX(1.5deg) scale(1.015);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) skewX(0deg) scale(1);
+  }
+}

@@ -19,6 +19,7 @@ import './ui/card-renderer.css';
 import './ui/card-colors.css';
 import './ui/backstage.css';
 import './ui/battle-fx.css';
+import './ui/battle-intro.css';
 import './ui/live-fx.css';
 import './ui/perform-juice.css';
 import './ui/perform-spotlight.css';

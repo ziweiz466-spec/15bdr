@@ -1,5 +1,5 @@
 /**
- * 全局防遮挡悬浮提示窗（P2-5d：锚点矩形避让 + 保护区避让 + 拖拽自动隐藏）
+ * 全局防遮挡悬浮提示窗（P2-5d 避让 + P3-11c 全局单例/断连自愈与切屏自动清理）
  */
 import type { GlossaryEntry } from './glossary';
 import { computeTooltipPosition, makeRect, type RectLike, type TooltipSide } from './layout-math';
@@ -25,6 +25,9 @@ const AVOID_SELECTORS = [
   '[data-testid="in-place-confirm"]',
   '#toast-banner:not(.hidden)',
 ];
+
+const activeTooltips = new Set<TooltipController>();
+let sharedGlobalTooltip: TooltipController | null = null;
 
 function collectVisibleAvoidRects(): RectLike[] {
   const rects: RectLike[] = [];
@@ -66,12 +69,71 @@ function resolveAnchorRect(anchorX: number, anchorY: number, opts?: TooltipShowO
 export class TooltipController {
   private readonly el: HTMLElement;
   private suppressed = false;
+  private visible = false;
+  private anchorEl: HTMLElement | null = null;
+  private watchTimer: number | null = null;
+  private guardsAttached = false;
 
   constructor(host: HTMLElement) {
     this.el = document.createElement('div');
     this.el.className = 'floating-tooltip hidden';
     this.el.setAttribute('role', 'tooltip');
     host.appendChild(this.el);
+    activeTooltips.add(this);
+  }
+
+  private readonly onWindowPointerMove = (ev: PointerEvent): void => {
+    if (!this.visible) return;
+    if (!this.anchorEl) return;
+    if (!this.anchorEl.isConnected) {
+      this.hide();
+      return;
+    }
+    const target = ev.target;
+    if (target instanceof Node && !this.anchorEl.contains(target)) {
+      this.hide();
+    }
+  };
+
+  private readonly onWindowDismiss = (): void => {
+    if (this.visible) this.hide();
+  };
+
+  private readonly onWindowKeyDown = (ev: KeyboardEvent): void => {
+    if (!this.visible) return;
+    if (ev.key === 'Escape' || ev.key === ' ' || (this.anchorEl && !this.anchorEl.isConnected)) {
+      this.hide();
+    }
+  };
+
+  private attachGuards(): void {
+    if (this.guardsAttached) return;
+    this.guardsAttached = true;
+    window.addEventListener('pointermove', this.onWindowPointerMove, true);
+    window.addEventListener('pointerdown', this.onWindowDismiss, true);
+    window.addEventListener('wheel', this.onWindowDismiss, true);
+    window.addEventListener('blur', this.onWindowDismiss);
+    window.addEventListener('keydown', this.onWindowKeyDown, true);
+    this.watchTimer = window.setInterval(() => {
+      if (!this.visible) return;
+      if (this.anchorEl && (!this.anchorEl.isConnected || this.anchorEl.getClientRects().length === 0)) {
+        this.hide();
+      }
+    }, 120);
+  }
+
+  private detachGuards(): void {
+    if (!this.guardsAttached) return;
+    this.guardsAttached = false;
+    window.removeEventListener('pointermove', this.onWindowPointerMove, true);
+    window.removeEventListener('pointerdown', this.onWindowDismiss, true);
+    window.removeEventListener('wheel', this.onWindowDismiss, true);
+    window.removeEventListener('blur', this.onWindowDismiss);
+    window.removeEventListener('keydown', this.onWindowKeyDown, true);
+    if (this.watchTimer !== null) {
+      window.clearInterval(this.watchTimer);
+      this.watchTimer = null;
+    }
   }
 
   setSuppressed(flag: boolean): void {
@@ -81,6 +143,10 @@ export class TooltipController {
 
   show(payload: TooltipPayload, anchorX: number, anchorY: number, opts?: TooltipShowOptions): void {
     if (this.suppressed) return;
+    if (opts?.anchorEl && !opts.anchorEl.isConnected) {
+      this.hide();
+      return;
+    }
     const entriesHtml = (payload.entries ?? [])
       .map(
         (e) => `
@@ -100,6 +166,9 @@ export class TooltipController {
       ${entriesHtml ? `<div class="tt-entries">${entriesHtml}</div>` : ''}
     `;
     this.el.classList.remove('hidden');
+    this.visible = true;
+    this.anchorEl = opts?.anchorEl ?? null;
+    this.attachGuards();
 
     const rect = this.el.getBoundingClientRect();
     const anchorRect = resolveAnchorRect(anchorX, anchorY, opts);
@@ -120,7 +189,34 @@ export class TooltipController {
   }
 
   hide(): void {
+    this.visible = false;
+    this.anchorEl = null;
+    this.detachGuards();
     this.el.classList.add('hidden');
+  }
+
+  destroy(): void {
+    this.hide();
+    activeTooltips.delete(this);
+    if (sharedGlobalTooltip === this) sharedGlobalTooltip = null;
+    this.el.remove();
+  }
+}
+
+/** 全局唯一共享悬浮窗实例（防止多场战斗在 document.body 堆积僵尸节点） */
+export function getSharedTooltip(): TooltipController {
+  if (!sharedGlobalTooltip || !document.body.contains(sharedGlobalTooltip['el'])) {
+    sharedGlobalTooltip?.destroy();
+    sharedGlobalTooltip = new TooltipController(document.body);
+  }
+  return sharedGlobalTooltip;
+}
+
+/** 强制隐藏并复位所有活跃悬浮窗（切屏、进入奖励、退回主界面时兜底调用） */
+export function hideAllTooltips(): void {
+  for (const tip of activeTooltips) {
+    tip.setSuppressed(false);
+    tip.hide();
   }
 }
 

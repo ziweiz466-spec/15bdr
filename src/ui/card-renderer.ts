@@ -11,7 +11,7 @@ import { getCardCraftMeta } from '../game/crafts';
 import type { RunCardInstance } from '../game/run-types';
 import { renderCardArtSvg } from './battle-art';
 import { buildCardTooltipData, highlightCardKeywordsHtml } from './glossary';
-import { escapeHtml, TooltipController } from './tooltip';
+import { escapeHtml, getSharedTooltip, hideAllTooltips, type TooltipController } from './tooltip';
 
 export type UnifiedCardInput = CardInstance | RunCardInstance | CardDef | string;
 export type UnifiedCardVariant = 'hand' | 'display';
@@ -30,17 +30,12 @@ export interface UnifiedCardRenderOptions {
   showInstanceBadges?: boolean;
 }
 
-let sharedTooltip: TooltipController | null = null;
-
 export function getSharedCardTooltip(): TooltipController {
-  if (!sharedTooltip) {
-    sharedTooltip = new TooltipController(document.body);
-  }
-  return sharedTooltip;
+  return getSharedTooltip();
 }
 
 export function hideSharedCardTooltip(): void {
-  sharedTooltip?.hide();
+  hideAllTooltips();
 }
 
 function isBattleCardInstance(input: CardInstance | RunCardInstance | CardDef): input is CardInstance {
