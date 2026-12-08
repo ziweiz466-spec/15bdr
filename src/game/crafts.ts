@@ -25,7 +25,7 @@ export const CARD_CRAFT_META: Readonly<Record<CardCraftKind, CardCraftMeta>> = {
     desc: '打出或后台演奏时基本分 +5',
     flatScore: 5,
     baseMult: 0,
-    recycleBonusGold: 0,
+    recycleBonusGold: 4,
   },
   emboss: {
     id: 'emboss',
@@ -36,7 +36,7 @@ export const CARD_CRAFT_META: Readonly<Record<CardCraftKind, CardCraftMeta>> = {
     baseMult: 0,
     grantsRetain: true,
     alreadyRetainFlatScore: 8,
-    recycleBonusGold: 0,
+    recycleBonusGold: 6,
   },
   holo: {
     id: 'holo',
@@ -45,7 +45,7 @@ export const CARD_CRAFT_META: Readonly<Record<CardCraftKind, CardCraftMeta>> = {
     desc: '打出或后台演奏时全队基础倍率 +0.25',
     flatScore: 0,
     baseMult: 0.25,
-    recycleBonusGold: 0,
+    recycleBonusGold: 8,
   },
   full_art: {
     id: 'full_art',
@@ -54,7 +54,7 @@ export const CARD_CRAFT_META: Readonly<Record<CardCraftKind, CardCraftMeta>> = {
     desc: '打出时额外抽 1 张牌（每回合每卡限 1 次）',
     flatScore: 0,
     baseMult: 0,
-    recycleBonusGold: 0,
+    recycleBonusGold: 12,
   },
 };
 

@@ -1,31 +1,29 @@
 /**
- * V5.1 乐器行商店纯逻辑（D-033 2×2 四区块，承接全金币消费，取消明牌单卡）
- * ① 卡包货架：普通混搭包(45金) + 精选混搭包(80金)，买后当场 5 选 1（0 回收金）
- * ② 遗物展柜：2 件遗物（125 / 155 金）
- * ③ 声乐排练台：限购 1 次，非 N 未满星成员 +1 点（R 45 / SR 65 / SSR 95 / UR 140 金）
- * ④ 歌单精简台：限购 1 次，全局递增删牌（40 / 65 / 90 金封顶）
+ * V5.2 3 栏货架乐器行商店纯逻辑（D-037 / D-038 终版定稿）
+ * ① 第 1 栏・卡包区：白银(1+3) / 黄金(1+3) / 角色卡包(1 枚)，买后立即补货且全区递增涨价（兼容高利贷系数）
+ * ② 第 2 栏・遗物区：固定 3 件遗物，售出不补货
+ * ③ 第 3 栏・删卡区：限删 1 张非锁定卡牌、不补货，价格随累计删牌次数与所在幕数(act)跨幕递增
+ * SL 保护：buyShopPack / recycleShopMixedPackSlot 绝不落盘存档，仅在 confirmShopMixedPack 结算后落盘。
  */
-import { ACT1_RELICS, CARD_BY_ID, MEMBER_BY_ID, PHASE1_CARDS, RELIC_BY_ID } from '../content/catalog';
+import { ACT1_RELICS, CARD_BY_ID, PHASE1_CARDS, RELIC_BY_ID } from '../content/catalog';
 import type { CardDef, RelicDef } from '../content/types';
 import {
-  addMemberStarPoints,
-  getMemberMaxStars,
-  getMemberStarUpCost,
-  type AddStarPointsResult,
-} from './member-roster';
-import {
   abandonMixedPack,
+  confirmMixedPack,
   generateMixedPack,
   MIXED_PACK_SHOP_PRICES,
   MIXED_PACK_TIER_META,
   openMixedPack,
-  pickMixedPackSlot,
-  type PickMixedPackResult,
+  recycleMixedPackSlot,
+  type ConfirmMixedPackOptions,
+  type ConfirmMixedPackResult,
+  type RecycleMixedPackSlotResult,
 } from './mixed-pack';
 import { rollRelicFromPool } from './relics';
 import { recordHistoryNote, syncHistorySnapshot } from './run-history';
 import type { RunController } from './run-state';
 import type {
+  RunCardInstance,
   RunState,
   ShopPackOffer,
   ShopPayload,
@@ -33,11 +31,19 @@ import type {
 } from './run-types';
 
 export const SHOP_CARD_OFFER_COUNT = 0;
-export const SHOP_RELIC_OFFER_COUNT = 2;
+export const SHOP_PACK_OFFER_COUNT = 3;
+export const SHOP_RELIC_OFFER_COUNT = 3;
 export const SHOP_REMOVE_BASE_PRICE = 40;
 export const SHOP_REMOVE_STEP_PRICE = 25;
-export const SHOP_REMOVE_MAX_PRICE = 90;
+export const SHOP_REMOVE_ACT_SURCHARGE = 20;
 export const MIN_DECK_SIZE_FOR_SHOP_REMOVE = 1;
+
+/** 每购买 1 个卡包后，卡包区各档位的递增涨价步长 */
+export const SHOP_PACK_PRICE_STEP: Readonly<Record<'common' | 'select' | 'character', number>> = {
+  common: 15,
+  select: 20,
+  character: 15,
+};
 
 export const SHOP_RELIC_PRICES: Readonly<Record<'common' | 'uncommon' | 'rare', number>> = {
   common: 125,
@@ -45,13 +51,36 @@ export const SHOP_RELIC_PRICES: Readonly<Record<'common' | 'uncommon' | 'rare', 
   rare: 155,
 };
 
-/** 全局递增删牌价格：40 / 65 / 90（第 4 次起封顶 90 金），再乘商店涨价倍率 */
-export function getShopRemovePrice(shopRemoveCount: number, priceMultiplier = 1): number {
-  const base = Math.min(
-    SHOP_REMOVE_MAX_PRICE,
-    SHOP_REMOVE_BASE_PRICE + Math.max(0, Math.floor(shopRemoveCount)) * SHOP_REMOVE_STEP_PRICE,
-  );
-  return Math.round(base * (priceMultiplier > 0 ? priceMultiplier : 1));
+/** 计算第 1 栏卡包区当前售价（随本商店已购包数递增，并乘以 shopPriceMultiplier） */
+export function getShopPackPrice(
+  tier: 'common' | 'select' | 'character',
+  packBuyCount: number,
+  priceMultiplier = 1,
+): number {
+  const count = Math.max(0, Math.floor(packBuyCount));
+  const base = MIXED_PACK_SHOP_PRICES[tier] + count * SHOP_PACK_PRICE_STEP[tier];
+  const mult = priceMultiplier > 0 ? priceMultiplier : 1;
+  return Math.round(base * mult);
+}
+
+/** 计算第 3 栏删卡区跨幕递增售价（随累计删牌次数与所在幕数递增，并乘以 shopPriceMultiplier） */
+export function getShopRemovePrice(
+  shopRemoveCount: number,
+  priceMultiplier = 1,
+  act: 1 | 2 | 3 = 1,
+): number {
+  const count = Math.max(0, Math.floor(shopRemoveCount));
+  const actBonus = Math.max(0, Math.floor(act) - 1) * SHOP_REMOVE_ACT_SURCHARGE;
+  const base = SHOP_REMOVE_BASE_PRICE + count * SHOP_REMOVE_STEP_PRICE + actBonus;
+  const mult = priceMultiplier > 0 ? priceMultiplier : 1;
+  return Math.round(base * mult);
+}
+
+/** 判断牌组中某张卡是否为锁定卡（角色绑定招牌卡 / 路人随行工具牌不可在商店删除） */
+export function isCardLockedForShopRemove(card: RunCardInstance): boolean {
+  if (card.origin === 'member_signature' || card.origin === 'member_tool') return true;
+  const def = CARD_BY_ID.get(card.defId);
+  return def?.rarity === 'signature' || def?.rarity === 'npc_tool';
 }
 
 export function getActiveShop(state: RunState): ShopPayload | null {
@@ -63,6 +92,32 @@ function resolveRelicPrice(relic: RelicDef, run: RunController): number {
   if (relic.rarity === 'rare') return run.getShopPrice(SHOP_RELIC_PRICES.rare);
   if (relic.rarity === 'uncommon') return run.getShopPrice(SHOP_RELIC_PRICES.uncommon);
   return run.getShopPrice(SHOP_RELIC_PRICES.common);
+}
+
+function buildShopPackOffers(packBuyCount: number, priceMultiplier: number): ShopPackOffer[] {
+  return [
+    {
+      offerId: 'shop_pack_common',
+      tier: 'common',
+      price: getShopPackPrice('common', packBuyCount, priceMultiplier),
+      sold: false,
+      purchaseCount: 0,
+    },
+    {
+      offerId: 'shop_pack_select',
+      tier: 'select',
+      price: getShopPackPrice('select', packBuyCount, priceMultiplier),
+      sold: false,
+      purchaseCount: 0,
+    },
+    {
+      offerId: 'shop_pack_character',
+      tier: 'character',
+      price: getShopPackPrice('character', packBuyCount, priceMultiplier),
+      sold: false,
+      purchaseCount: 0,
+    },
+  ];
 }
 
 export function ensureShopRoom(
@@ -78,7 +133,7 @@ export function ensureShopRoom(
   const pickedRelicIds = [...run.state.relicIds];
   const relics: ShopRelicOffer[] = [];
   for (let i = 0; i < SHOP_RELIC_OFFER_COUNT; i += 1) {
-    const tryElite = i === 1 && run.state.floor >= 6 && rng.next() < 0.15;
+    const tryElite = i === SHOP_RELIC_OFFER_COUNT - 1 && run.state.floor >= 6 && rng.next() < 0.2;
     const rolled =
       (tryElite ? rollRelicFromPool(pickedRelicIds, { act: run.state.act, pools: ['elite'] }, rng, relicPool) : null) ??
       rollRelicFromPool(
@@ -92,16 +147,12 @@ export function ensureShopRoom(
     relics.push({ offerId: `shop_relic_${i}`, relicId: rolled.id, price: resolveRelicPrice(rolled, run), sold: false });
   }
 
-  const packs: ShopPackOffer[] = [
-    { offerId: 'shop_pack_common', tier: 'common', price: run.getShopPrice(MIXED_PACK_SHOP_PRICES.common), sold: false },
-    { offerId: 'shop_pack_select', tier: 'select', price: run.getShopPrice(MIXED_PACK_SHOP_PRICES.select), sold: false },
-  ];
-
   const shop: ShopPayload = {
     nodeKind: run.state.currentRoom?.nodeKind ?? 'shop',
     cards: [],
     relics,
-    packs,
+    packs: buildShopPackOffers(0, run.state.shopPriceMultiplier),
+    packBuyCount: 0,
     activePack: null,
     activeMixedPack: null,
     starUpUsed: false,
@@ -117,12 +168,16 @@ export function ensureShopRoom(
   return shop;
 }
 
+/** 第 2 栏・购买遗物（售出不补货，立即落盘） */
 export function buyShopRelic(
   run: RunController,
   offerId: string,
 ): { ok: boolean; reason?: string; relicId?: string; price?: number } {
   const shop = ensureShopRoom(run);
   if (!shop) return { ok: false, reason: '当前不在乐器行商店' };
+  if (shop.activeMixedPack && !shop.activeMixedPack.resolved) {
+    return { ok: false, reason: '请先完成当前卡包的领取结算' };
+  }
   const offer = shop.relics.find((r) => r.offerId === offerId);
   if (!offer) return { ok: false, reason: '遗物商品不存在' };
   if (offer.sold) return { ok: false, reason: '该遗物已售出' };
@@ -138,103 +193,108 @@ export function buyShopRelic(
   return { ok: true, relicId: offer.relicId, price: offer.price };
 }
 
-/** 购买 5 选 1 混搭卡包（普通 45 金 / 精选 80 金 × 涨价系数）并立即打开 */
+/**
+ * 第 1 栏・购买卡包（白银 1+3 / 黄金 1+3 / 角色卡包 1 枚）：
+ * - 购买后立即补货新包（offer.sold 保持 false）并上调卡包区售价；
+ * - 严格遵守 D-038 SL 保护：买包打开期间绝不落盘存档，仅在 confirmShopMixedPack 完成后才落盘。
+ */
 export function buyShopPack(
   run: RunController,
   offerId: string,
-): { ok: boolean; reason?: string; price?: number } {
+): { ok: boolean; reason?: string; price?: number; nextPrice?: number } {
   const shop = ensureShopRoom(run);
   if (!shop) return { ok: false, reason: '当前不在乐器行商店' };
   if (shop.activeMixedPack && !shop.activeMixedPack.resolved) {
-    return { ok: false, reason: '请先完成当前混搭卡包的选择' };
+    return { ok: false, reason: '请先完成当前卡包的领取结算' };
   }
   const offer = shop.packs?.find((p) => p.offerId === offerId);
   if (!offer) return { ok: false, reason: '卡包商品不存在' };
-  if (offer.sold) return { ok: false, reason: '该卡包已售罄' };
-  if (!run.spendGold(offer.price)) return { ok: false, reason: `金币不足（需要 ${offer.price} 金币）` };
+  const paidPrice = offer.price;
+  if (!run.spendGold(paidPrice)) return { ok: false, reason: `金币不足（需要 ${paidPrice} 金币）` };
 
-  offer.sold = true;
+  const nextCount = (shop.packBuyCount ?? 0) + 1;
+  shop.packBuyCount = nextCount;
+  offer.purchaseCount = (offer.purchaseCount ?? 0) + 1;
+  offer.sold = false;
+  for (const p of shop.packs ?? []) {
+    p.price = getShopPackPrice(p.tier, nextCount, run.state.shopPriceMultiplier);
+  }
+
   const pack = generateMixedPack(run.state, offer.tier, run.rng.stream('shop'), { isBattleReward: false });
   openMixedPack(pack);
   shop.activeMixedPack = pack;
-  recordHistoryNote(run.state, `购入【${MIXED_PACK_TIER_META[offer.tier].name}】（-${offer.price} 金）`, shop.nodeKind);
-  run.saveCheckpoint('SHOP_BUY_MIXED_PACK');
-  return { ok: true, price: offer.price };
+  recordHistoryNote(run.state, `购入【${MIXED_PACK_TIER_META[offer.tier].name}】（-${paidPrice} 金）`, shop.nodeKind);
+  return { ok: true, price: paidPrice, nextPrice: offer.price };
 }
 
-export function pickShopMixedPackSlot(
-  run: RunController,
-  slotIndex: number,
-  replaceSlotIndex?: number,
-): PickMixedPackResult {
+/** 商店开包内单向回收指定槽位（绝不落盘存档，支持刷新 SL 无损恢复至购包前） */
+export function recycleShopMixedPackSlot(run: RunController, slotIndex: number): RecycleMixedPackSlotResult {
   const shop = getActiveShop(run.state);
-  if (!shop?.activeMixedPack) return { ok: false, reason: '当前没有待选混搭卡包' };
-  const res = pickMixedPackSlot(run, shop.activeMixedPack, slotIndex, {
-    replaceSlotIndex,
+  if (!shop?.activeMixedPack) return { ok: false, reason: '当前没有待结算卡包', recycleGold: 0 };
+  return recycleMixedPackSlot(shop.activeMixedPack, slotIndex, run.state.relicIds);
+}
+
+/** 商店卡包最终确认领取并落盘房间存档 */
+export function confirmShopMixedPack(
+  run: RunController,
+  replaceTarget?: string | ConfirmMixedPackOptions,
+): ConfirmMixedPackResult {
+  const shop = getActiveShop(run.state);
+  if (!shop?.activeMixedPack) {
+    return {
+      ok: false,
+      reason: '当前没有待结算卡包',
+      keptCardIds: [],
+      recycledGold: 0,
+      replaceRecycleGold: 0,
+      abandonBonusGold: 0,
+      totalGoldGained: 0,
+    };
+  }
+  const res = confirmMixedPack(run, shop.activeMixedPack, replaceTarget, {
     origin: 'shop',
     nodeKind: shop.nodeKind,
   });
   if (res.ok) {
     shop.activeMixedPack = null;
-    run.saveCheckpoint('SHOP_PICK_MIXED_PACK');
+    run.saveCheckpoint('SHOP_CONFIRM_MIXED_PACK');
   }
   return res;
 }
 
+/** 商店卡包一键全回收并确认落盘 */
 export function abandonShopMixedPack(run: RunController): { ok: boolean; reason?: string; goldGained: number } {
   const shop = getActiveShop(run.state);
-  if (!shop?.activeMixedPack) return { ok: false, reason: '当前没有待选混搭卡包', goldGained: 0 };
+  if (!shop?.activeMixedPack) return { ok: false, reason: '当前没有待结算卡包', goldGained: 0 };
   const res = abandonMixedPack(run, shop.activeMixedPack, shop.nodeKind);
   if (res.ok) {
     shop.activeMixedPack = null;
-    run.saveCheckpoint('SHOP_ABANDON_MIXED_PACK');
+    run.saveCheckpoint('SHOP_CONFIRM_MIXED_PACK');
   }
   return res;
 }
 
-/** V5.1 商店声乐排练台：限购 1 次，选 1 名非 N 成员 +1 排练点（R 45 / SR 65 / SSR 95 / UR 140 金） */
-export function buyShopStarPoint(
-  run: RunController,
-  memberDefId: string,
-): AddStarPointsResult & { price?: number } {
-  const shop = ensureShopRoom(run);
-  if (!shop) return { ok: false, reason: '当前不在乐器行商店' };
-  if (shop.starUpUsed) return { ok: false, reason: '本店声乐排练台已使用（限购 1 次）' };
-  const member = run.state.members.find((m) => m.defId === memberDefId);
-  const def = MEMBER_BY_ID.get(memberDefId);
-  if (!member || !def) return { ok: false, reason: '未找到该成员' };
-  if (def.rarity === 'N') return { ok: false, reason: 'N 卡路人锁死 1★，不可升星' };
-  if (member.star >= getMemberMaxStars(def.rarity)) return { ok: false, reason: `${def.name} 已满 3★` };
-
-  const baseCost = getMemberStarUpCost(def.rarity);
-  if (baseCost === null) return { ok: false, reason: '该稀有度不可购买排练点' };
-  const price = run.getShopPrice(baseCost);
-  if (!run.spendGold(price)) return { ok: false, reason: `金币不足（需要 ${price} 金币）` };
-
-  const res = addMemberStarPoints(run, memberDefId, 1, `商店声乐排练台（-${price} 金）`);
-  if (!res.ok) {
-    run.addGold(price);
-    return { ...res, price: 0 };
-  }
-  shop.starUpUsed = true;
-  shop.starUpMemberId = memberDefId;
-  run.saveCheckpoint('SHOP_BUY_STAR_POINT');
-  return { ...res, price };
-}
-
+/** 第 3 栏・永久移除 1 张非锁定卡牌（不补货，跨幕累计递增涨价） */
 export function removeCardAtShop(
   run: RunController,
   deckIndex: number,
 ): { ok: boolean; reason?: string; removedCardId?: string; price?: number } {
   const shop = ensureShopRoom(run);
   if (!shop) return { ok: false, reason: '当前不在乐器行商店' };
+  if (shop.activeMixedPack && !shop.activeMixedPack.resolved) {
+    return { ok: false, reason: '请先完成当前卡包的领取结算' };
+  }
   if (shop.removeUsed) return { ok: false, reason: '本店删牌服务已使用' };
   if (run.state.deck.length <= MIN_DECK_SIZE_FOR_SHOP_REMOVE) {
     return { ok: false, reason: `主牌组至少需保留 ${MIN_DECK_SIZE_FOR_SHOP_REMOVE} 张卡牌` };
   }
   if (deckIndex < 0 || deckIndex >= run.state.deck.length) return { ok: false, reason: '无效的卡牌位置' };
+  const targetCard = run.state.deck[deckIndex]!;
+  if (isCardLockedForShopRemove(targetCard)) {
+    return { ok: false, reason: '角色绑定牌为锁定卡牌，不可在商店删除' };
+  }
 
-  const price = getShopRemovePrice(run.state.shopRemoveCount, run.state.shopPriceMultiplier);
+  const price = getShopRemovePrice(run.state.shopRemoveCount, run.state.shopPriceMultiplier, run.state.act);
   if (!run.spendGold(price)) return { ok: false, reason: `金币不足（当前删牌需 ${price} 金币）` };
   const removed = run.removeCardFromDeck(deckIndex);
   if (!removed) {

@@ -1,107 +1,69 @@
 /**
- * V5.1 5 选 1 混搭卡包生成器与新双保底状态机（D-032 终版定稿）
- * 交互结算动作拆至 ./mixed-pack-actions.ts，严守 350 行红线。
+ * V5.2 1+3 混搭卡包与商店角色卡包生成器（含双保底、3 乐队入池过滤与冷落降权潜规则）
+ * 配置拆至 ./mixed-pack-types.ts，结算拆至 ./mixed-pack-actions.ts & ./mixed-pack-inspect.ts，严守 350 行红线。
  * 纯逻辑模块，严禁依赖 DOM / 浏览器 API / Math.random。
  */
 import { ALL_MEMBERS, CARD_BY_ID, PHASE1_CARDS } from '../content/catalog';
 import type { CardCraftKind, CardDef, MemberDef, MemberRarity } from '../content/types';
 import type { SeededRngStream } from '../core/rng';
+import { calcCardRecycleGold } from './card-pack';
 import { createDefaultCharPity } from './char-pack';
-import { RARITY_ORDER, RARITY_RANK } from './member-roster';
+import {
+  getMemberRecycleGold,
+  RARITY_ORDER,
+  RARITY_RANK,
+  SHUNNED_MEMBER_WEIGHT,
+} from './member-roster';
 import {
   abandonMixedPack,
+  confirmMixedPack,
+  getSlotRecycleGold,
   inspectMixedPackSlot,
   openMixedPack,
-  pickMixedPackSlot,
+  previewMixedPack,
+  recycleMixedPackSlot,
+  type ConfirmMixedPackOptions,
+  type ConfirmMixedPackResult,
+  type MixedPackPreview,
   type MixedPackSlotCheck,
-  type PickMixedPackResult,
+  type RecycleMixedPackSlotResult,
 } from './mixed-pack-actions';
-import type { MixedPackPayload, MixedPackSlot, MixedPackTier } from './mixed-pack-types';
+import {
+  MIXED_PACK_SHOP_PRICES,
+  MIXED_PACK_TIER_META,
+  resolveMixedPackTierForNode,
+  type MixedPackPayload,
+  type MixedPackSlot,
+  type MixedPackSlotState,
+  type MixedPackTier,
+  type MixedPackTierMeta,
+} from './mixed-pack-types';
 import { getRelicPackCraftRateBonus, getRelicPackExtraCardCount } from './relic-helpers';
 import { getGeneralRewardPool, pickWeightedUniqueCard, type RewardRarity } from './reward-pool';
-import type { CharPackPityState, RunNodeKind, RunState } from './run-types';
+import type { CharPackPityState, RunState } from './run-types';
 
 export {
   abandonMixedPack,
+  confirmMixedPack,
+  getSlotRecycleGold,
   inspectMixedPackSlot,
+  MIXED_PACK_SHOP_PRICES,
+  MIXED_PACK_TIER_META,
   openMixedPack,
-  pickMixedPackSlot,
+  previewMixedPack,
+  recycleMixedPackSlot,
+  resolveMixedPackTierForNode,
+  type ConfirmMixedPackOptions,
+  type ConfirmMixedPackResult,
   type MixedPackPayload,
+  type MixedPackPreview,
   type MixedPackSlot,
   type MixedPackSlotCheck,
+  type MixedPackSlotState,
   type MixedPackTier,
-  type PickMixedPackResult,
+  type MixedPackTierMeta,
+  type RecycleMixedPackSlotResult,
 };
-
-/** V5.1 商店混搭卡包基础售价（普通 45 金 / 精选 80 金） */
-export const MIXED_PACK_SHOP_PRICES: Readonly<Record<'common' | 'select', number>> = {
-  common: 45,
-  select: 80,
-};
-
-export interface MixedPackTierMeta {
-  id: MixedPackTier;
-  name: string;
-  english: string;
-  desc: string;
-  secondMemberChance: number;
-  memberWeights: Record<MemberRarity, number>;
-  minMemberRarity: MemberRarity;
-  cardWeights: Record<RewardRarity, number>;
-  craftRate: number;
-  craftWeights: Partial<Record<CardCraftKind, number>>;
-  guaranteeUncommonPlusCard?: boolean;
-  guaranteeRareCard?: boolean;
-  guaranteeCraftCard?: boolean;
-}
-
-export const MIXED_PACK_TIER_META: Readonly<Record<MixedPackTier, MixedPackTierMeta>> = {
-  common: {
-    id: 'common',
-    name: '普通混搭包',
-    english: 'STREET MIX',
-    desc: '5 选 1 混搭 · 1–2 名乐手 + 卡牌 · 零回收金',
-    secondMemberChance: 0.25,
-    memberWeights: { N: 65, R: 25, SR: 8, SSR: 2, UR: 0 },
-    minMemberRarity: 'N',
-    cardWeights: { common: 75, uncommon: 23, rare: 2 },
-    craftRate: 0.08,
-    craftWeights: { foil: 70, emboss: 20, holo: 10 },
-  },
-  select: {
-    id: 'select',
-    name: '精选混搭包',
-    english: 'TOUR SELECT',
-    desc: '5 选 1 混搭 · 60% 双乐手 · 卡牌必出 ≥1 进阶+',
-    secondMemberChance: 0.6,
-    memberWeights: { N: 35, R: 35, SR: 22, SSR: 8, UR: 0 },
-    minMemberRarity: 'N',
-    cardWeights: { common: 45, uncommon: 45, rare: 10 },
-    craftRate: 0.25,
-    craftWeights: { foil: 40, emboss: 25, holo: 25, full_art: 10 },
-    guaranteeUncommonPlusCard: true,
-  },
-  master: {
-    id: 'master',
-    name: '黑金典藏包',
-    english: 'MASTER MIX',
-    desc: '5 选 1 典藏 · 2 名 R+ 乐手 + 3 张卡牌（必含稀有与工艺）',
-    secondMemberChance: 1.0,
-    memberWeights: { N: 0, R: 45, SR: 38, SSR: 17, UR: 0 },
-    minMemberRarity: 'R',
-    cardWeights: { common: 20, uncommon: 50, rare: 30 },
-    craftRate: 0.5,
-    craftWeights: { foil: 25, emboss: 25, holo: 30, full_art: 20 },
-    guaranteeRareCard: true,
-    guaranteeCraftCard: true,
-  },
-};
-
-export function resolveMixedPackTierForNode(nodeKind: RunNodeKind): MixedPackTier {
-  if (nodeKind === 'boss') return 'master';
-  if (nodeKind === 'battle_hard' || nodeKind === 'elite' || nodeKind === 'elite_headliner') return 'select';
-  return 'common';
-}
 
 function rollWeightedRarity(weights: Record<MemberRarity, number>, rng: SeededRngStream): MemberRarity {
   const entries = (Object.entries(weights) as [MemberRarity, number][]).filter(([, w]) => w > 0);
@@ -125,11 +87,35 @@ function rollCraftKind(weights: Partial<Record<CardCraftKind, number>>, rng: See
   return entries[entries.length - 1]?.[0] ?? 'foil';
 }
 
+/** 按冷落权重从候选列表加权抽取 1 名角色（全员冷落时仍可兜底正常抽取） */
+function pickWeightedMember(
+  candidates: readonly MemberDef[],
+  shunnedIds: ReadonlySet<string>,
+  rng: SeededRngStream,
+): MemberDef | null {
+  if (candidates.length === 0) return null;
+  if (candidates.length === 1) return candidates[0]!;
+  let total = 0;
+  const weights = candidates.map((m) => {
+    const w = shunnedIds.has(m.id) ? SHUNNED_MEMBER_WEIGHT : 1;
+    total += w;
+    return w;
+  });
+  if (total <= 0) return rng.pick(candidates);
+  let roll = rng.next() * total;
+  for (let i = 0; i < candidates.length; i += 1) {
+    roll -= weights[i]!;
+    if (roll <= 0) return candidates[i]!;
+  }
+  return candidates[candidates.length - 1]!;
+}
+
 function pickMemberWithFallback(
   targetRarity: MemberRarity,
   minRarity: MemberRarity,
   pool: readonly MemberDef[],
   usedIds: ReadonlySet<string>,
+  shunnedIds: ReadonlySet<string>,
   rng: SeededRngStream,
 ): MemberDef | null {
   const minRank = RARITY_RANK[minRarity];
@@ -137,43 +123,52 @@ function pickMemberWithFallback(
   for (let rank = targetRank; rank >= minRank; rank -= 1) {
     const r = RARITY_ORDER[rank]!;
     const candidates = pool.filter((m) => m.rarity === r && !usedIds.has(m.id));
-    if (candidates.length > 0) return rng.pick(candidates);
+    if (candidates.length > 0) return pickWeightedMember(candidates, shunnedIds, rng);
   }
   for (let rank = targetRank + 1; rank < RARITY_ORDER.length; rank += 1) {
     const r = RARITY_ORDER[rank]!;
     const candidates = pool.filter((m) => m.rarity === r && !usedIds.has(m.id));
-    if (candidates.length > 0) return rng.pick(candidates);
+    if (candidates.length > 0) return pickWeightedMember(candidates, shunnedIds, rng);
   }
   const anyUnused = pool.filter((m) => !usedIds.has(m.id));
-  return anyUnused.length > 0 ? rng.pick(anyUnused) : pool.length > 0 ? rng.pick(pool) : null;
+  if (anyUnused.length > 0) return pickWeightedMember(anyUnused, shunnedIds, rng);
+  return pickWeightedMember(pool, shunnedIds, rng);
 }
 
 export interface GenerateMixedPackOptions {
   cardPool?: readonly CardDef[];
   memberPool?: readonly MemberDef[];
+  /** 可选 3 乐队入池过滤（N 卡路人始终保留） */
+  allowedBandIds?: readonly string[];
   isBattleReward?: boolean;
   isFloor1FirstBattle?: boolean;
   guaranteeRoleRarity?: 'R_OR_SR' | 'R_PLUS';
 }
 
-/** 确定性生成 V5.1 5 选 1（或盲盒指南 6 选 1）混搭卡包并推进新双保底 */
+/** 确定性生成 V5.2 1+3 混搭包（盲盒指南 1+4）或商店角色卡包（1 枚），推进双保底并执行冷落降权 */
 export function generateMixedPack(
-  state: Partial<Pick<RunState, 'relicIds' | 'charPity'>>,
+  state: Partial<Pick<RunState, 'relicIds' | 'charPity' | 'shunnedMemberIds'>>,
   tier: MixedPackTier,
   rng: SeededRngStream,
   opts?: GenerateMixedPackOptions,
 ): MixedPackPayload {
   const meta = MIXED_PACK_TIER_META[tier];
   const ownedRelics = state.relicIds ?? [];
-  const memberPool = opts?.memberPool ?? ALL_MEMBERS;
+  const rawMemberPool = opts?.memberPool ?? ALL_MEMBERS;
+  const bandFilter = opts?.allowedBandIds ? new Set(opts.allowedBandIds) : null;
+  const memberPool = bandFilter
+    ? rawMemberPool.filter((m) => m.rarity === 'N' || bandFilter.has(m.bandId))
+    : rawMemberPool;
   const generalCards = getGeneralRewardPool(opts?.cardPool ?? PHASE1_CARDS);
   const pity: CharPackPityState = state.charPity ?? createDefaultCharPity();
+  const shunnedSet = new Set(state.shunnedMemberIds ?? []);
 
-  const totalSlots = 5 + getRelicPackExtraCardCount(ownedRelics);
-  const memberCount = meta.secondMemberChance >= 1 ? 2 : rng.next() < meta.secondMemberChance ? 2 : 1;
-  const cardCount = Math.max(1, totalSlots - memberCount);
+  const memberCount = meta.memberCount;
+  const cardCount = meta.cardCount > 0
+    ? meta.cardCount + (meta.allowExtraCardRelic ? getRelicPackExtraCardCount(ownedRelics) : 0)
+    : 0;
 
-  // V5.1 新双保底：连 4 包未见 SR+ → 第 5 包必升格 SR+(80/20)；前 6 包未见 SSR → 第 7 包起每包 +8%
+  // 双保底：连 4 包未见 SR+ → 第 5 包必升格 SR+(80/20)；前 6 包未见 SSR → 第 7 包起每包 +8%
   const hardSrPlus = pity.packsSinceSrPlus >= 4;
   const softSsrBonusPct = pity.packsSinceSsrPlus >= 6 ? (pity.packsSinceSsrPlus - 5) * 8 : 0;
 
@@ -213,10 +208,17 @@ export function generateMixedPack(
       slotMin = 'R';
     }
 
-    const picked = pickMemberWithFallback(rolled, slotMin, memberPool, usedMemberIds, rng);
+    const picked = pickMemberWithFallback(rolled, slotMin, memberPool, usedMemberIds, shunnedSet, rng);
     if (!picked) continue;
     usedMemberIds.add(picked.id);
-    slots.push({ slotIndex: slots.length, kind: 'member', memberDefId: picked.id, rarity: picked.rarity });
+    slots.push({
+      slotIndex: slots.length,
+      kind: 'member',
+      memberDefId: picked.id,
+      rarity: picked.rarity,
+      state: 'kept',
+      recycleGold: getMemberRecycleGold(picked.rarity),
+    });
   }
 
   const gotSrPlus = slots.some((s) => s.kind === 'member' && RARITY_RANK[s.rarity] >= RARITY_RANK.SR);
@@ -253,12 +255,17 @@ export function generateMixedPack(
       kind: 'card',
       cardId: picked.id,
       craft,
+      state: 'kept',
+      recycleGold: calcCardRecycleGold(picked.rarity, craft, ownedRelics),
     };
     cardSlots.push(slot);
     slots.push(slot);
   }
   if (meta.guaranteeCraftCard && cardSlots.length > 0 && !cardSlots.some((c) => Boolean(c.craft))) {
-    cardSlots[cardSlots.length - 1]!.craft = rollCraftKind(meta.craftWeights, rng);
+    const target = cardSlots[cardSlots.length - 1]!;
+    target.craft = rollCraftKind(meta.craftWeights, rng);
+    const def = CARD_BY_ID.get(target.cardId);
+    target.recycleGold = calcCardRecycleGold(def?.rarity ?? 'common', target.craft, ownedRelics);
   }
 
   return {
@@ -268,8 +275,12 @@ export function generateMixedPack(
     isFloor1FirstBattle: opts?.isFloor1FirstBattle,
     guaranteeRoleRarity: opts?.guaranteeRoleRarity,
     slots,
+    keptCardIds: [],
+    keptMemberDefId: null,
+    recycledGoldTotal: 0,
     pickedSlotIndex: null,
     replacedSlotIndex: null,
+    replacedMemberDefId: null,
     abandoned: false,
     abandonBonusGold: 0,
   };

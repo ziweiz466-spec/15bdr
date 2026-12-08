@@ -181,9 +181,10 @@ export interface ShopRelicOffer {
 
 export interface ShopPackOffer {
   offerId: string;
-  tier: 'common' | 'select';
+  tier: 'common' | 'select' | 'character';
   price: number;
   sold: boolean;
+  purchaseCount?: number;
 }
 
 export interface ShopCharPackOffer {
@@ -198,13 +199,11 @@ export interface ShopPayload {
   cards: ShopCardOffer[];
   relics: ShopRelicOffer[];
   packs?: ShopPackOffer[];
+  packBuyCount?: number;
   activePack?: CardPackPayload | null;
-  /** V5.1 商店当前拆封中的 5 选 1 混搭包 */
   activeMixedPack?: MixedPackPayload | null;
-  /** V5.1 商店声乐排练台限购 1 次标记 */
   starUpUsed?: boolean;
   starUpMemberId?: string | null;
-  /** 兼容保留字段 */
   charPack?: ShopCharPackOffer | null;
   activeCharPack?: CharPackPayload | null;
   removeUsed: boolean;

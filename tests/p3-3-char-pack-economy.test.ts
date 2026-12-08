@@ -42,13 +42,12 @@ import {
   chooseRehearsalRestStamina,
   ensureRehearsalRoom,
 } from '../src/game/rehearsal';
-import { enterBattleReward, openRewardMixedPack, pickRewardMixedPackSlot } from '../src/game/reward';
+import { confirmRewardMixedPack, enterBattleReward, openRewardMixedPack, recycleRewardMixedPackSlot } from '../src/game/reward';
 import { migrateAndValidateRunState } from '../src/game/run-migration';
 import { RunController } from '../src/game/run-state';
 import {
   abandonShopMixedPack,
   buyShopPack,
-  buyShopStarPoint,
   ensureShopRoom,
   getShopRemovePrice,
 } from '../src/game/shop';
@@ -143,7 +142,7 @@ describe('P3-3 V5.0 角色卡包、共享双保底、升星换人同步与经济
     expect(r4.ok).toBe(true);
     expect(r4.maxStarScoreBonus).toBe(4);
     expect(r4.cashoutGold).toBe(0);
-    expect(MEMBER_RECYCLE_GOLD.R).toBe(0);
+    expect(MEMBER_RECYCLE_GOLD.R).toBe(15);
     expect(run.state.gold).toBe(goldBefore);
     expect(run.state.members.find((m) => m.defId === 'member_anon')?.permBaseScoreBonus).toBe(4);
 
@@ -191,7 +190,7 @@ describe('P3-3 V5.0 角色卡包、共享双保底、升星换人同步与经济
 
   it('通用卡包零回收金与 5 包稀有大保底生效', () => {
     expect(PACK_PRICES).toEqual({ common: 50, select: 85 });
-    expect(RECYCLE_BASE_GOLD).toEqual({ common: 0, uncommon: 0, rare: 0 });
+    expect(RECYCLE_BASE_GOLD).toEqual({ common: 6, uncommon: 12, rare: 22 });
 
     const rng = new MultiStreamRng('P3-3-CARD-PITY');
     const st = { relicIds: [], cardPity: { packsSinceRare: 4 }, rarePityBonus: 16 };
@@ -216,8 +215,9 @@ describe('P3-3 V5.0 角色卡包、共享双保底、升星换人同步与经济
     expect(f1Reward.rehearsalPoints).toBe(0);
     expect(f1Reward.mixedPack?.tier).toBe('common');
     expect(openRewardMixedPack(run).ok).toBe(true);
-    const firstCardSlot = f1Reward.mixedPack!.slots.find((s) => s.kind === 'card')!;
-    expect(pickRewardMixedPackSlot(run, firstCardSlot.slotIndex).ok).toBe(true);
+    const memberSlot = f1Reward.mixedPack!.slots.find((s) => s.kind === 'member')!;
+    recycleRewardMixedPackSlot(run, memberSlot.slotIndex);
+    expect(confirmRewardMixedPack(run).ok).toBe(true);
     run.transitionTo('map', { room: null });
 
     // V5.2 排练室免费互斥二选一：回体 +1 vs +1 排练点
@@ -241,17 +241,15 @@ describe('P3-3 V5.0 角色卡包、共享双保底、升星换人同步与经济
     expect(run.state.stamina).toBe(run.state.maxStamina);
     run.transitionTo('map', { room: null });
 
-    // 商店涨价 +25%、2×2 混搭包 + 声乐排练台 + 删牌递增(40/65/90)
+    // 商店涨价 +25%、3 栏货架（白银/黄金/角色卡包 买后补货涨价 + 3 遗物 + 跨幕递增删牌）
     run.multiplyShopPrices(1.25);
     run.addGold(300);
     run.transitionTo('shop', { floor: 7, room: { nodeKind: 'shop' } });
     const shop = ensureShopRoom(run)!;
-    expect(shop.packs?.[0]?.price).toBe(Math.round(45 * 1.25));
-    expect(getShopRemovePrice(0, run.state.shopPriceMultiplier)).toBe(Math.round(40 * 1.25));
+    expect(shop.packs?.[0]?.price).toBe(Math.round(50 * 1.25));
+    expect(getShopRemovePrice(0, run.state.shopPriceMultiplier, run.state.act)).toBe(Math.round(40 * 1.25));
     expect(buyShopPack(run, 'shop_pack_common').ok).toBe(true);
-    expect(abandonShopMixedPack(run).goldGained).toBe(0);
-    expect(buyShopStarPoint(run, 'member_anon').ok).toBe(true);
-    expect(buyShopStarPoint(run, 'member_anon').ok).toBe(false);
+    expect(abandonShopMixedPack(run).goldGained).toBeGreaterThan(0);
   });
 
   it('支持 v2 旧存档无损迁移至 v3（补齐 star / charPity / cardPity / shopPriceMultiplier）', () => {

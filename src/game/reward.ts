@@ -24,6 +24,7 @@ export { getGeneralRewardPool, getUnlockedExclusivePool };
 export {
   abandonRewardCharPack,
   abandonRewardMixedPack,
+  confirmRewardMixedPack,
   confirmRewardPack,
   decideRewardPackCard,
   openRewardCharPack,
@@ -31,8 +32,8 @@ export {
   openRewardPack,
   pickRewardCard,
   pickRewardCharPackMember,
-  pickRewardMixedPackSlot,
   recycleAllRewardPackCards,
+  recycleRewardMixedPackSlot,
   skipRewardCard,
 } from './reward-pack-actions';
 
@@ -125,7 +126,7 @@ export function generateBattleReward(
       slotIndex: idx as 0 | 1 | 2 | 3,
       slotKind: 'general',
       craft: s.craft,
-      recycleGold: 0,
+      recycleGold: s.recycleGold ?? 0,
       decision: null,
     }));
 

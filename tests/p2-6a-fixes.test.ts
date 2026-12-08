@@ -81,7 +81,7 @@ describe('P2-6a 技术债清理与 P0 Bug 热修回归', () => {
     expect(buildPresetDeck('lv3_high').deck.length).toBe(35);
   });
 
-  it('V5.1 乐器行商店 2×2 四区块结构：0 明牌单卡、2 混搭包、2 不重复遗物', () => {
+  it('V5.2 乐器行商店 3 栏货架结构：0 明牌单卡、3 卡包、3 不重复遗物', () => {
     const storage = createMemoryStorage();
     const run = RunController.startNew(storage, { seed: 'P26A-SHOP', devMode: false });
     run.transitionTo('map');
@@ -89,8 +89,8 @@ describe('P2-6a 技术债清理与 P0 Bug 热修回归', () => {
     const shop = ensureShopRoom(run);
     expect(shop).not.toBeNull();
     expect(shop!.cards).toHaveLength(0);
-    expect(shop!.packs).toHaveLength(2);
-    expect(shop!.relics).toHaveLength(2);
-    expect(new Set(shop!.relics.map((r) => r.relicId)).size).toBe(2);
+    expect(shop!.packs).toHaveLength(3);
+    expect(shop!.relics).toHaveLength(3);
+    expect(new Set(shop!.relics.map((r) => r.relicId)).size).toBe(3);
   });
 });

@@ -23,10 +23,10 @@ import { getSelectableNodeIds } from './map-gen';
 import { getMemberRunPermScoreBonus } from './member-roster';
 import {
   abandonRewardCharPack,
-  abandonRewardMixedPack,
   claimRewardBonusCraftedCard,
   claimRewardGold,
   claimRewardRelic,
+  confirmRewardMixedPack,
   confirmRewardPack,
   decideRewardPackCard,
   enterBattleReward,
@@ -35,7 +35,7 @@ import {
   openRewardMixedPack,
   openRewardPack,
   pickRewardCharPackMember,
-  pickRewardMixedPackSlot,
+  recycleRewardMixedPackSlot,
 } from './reward';
 import { RunController } from './run-state';
 import type { RunNodeKind, RunPhase } from './run-types';
@@ -195,8 +195,8 @@ export function runAct1SimulationBatch(options: {
               run,
               reward.mixedPack,
               profile,
-              (slotIndex, replaceSlot) => { pickRewardMixedPackSlot(run, slotIndex, replaceSlot); },
-              () => { abandonRewardMixedPack(run); },
+              (slotIndex) => { recycleRewardMixedPackSlot(run, slotIndex); },
+              (replaceSlot) => { confirmRewardMixedPack(run, typeof replaceSlot === 'number' ? { replaceSlotIndex: replaceSlot } : undefined); },
             );
           }
           if (reward.charPack) {

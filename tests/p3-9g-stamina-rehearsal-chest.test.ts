@@ -32,7 +32,7 @@ import {
   getRehearsalPointGain,
   MAX_STAR_REHEARSAL_MULTIPLIER,
 } from '../src/game/member-roster';
-import { inspectMixedPackSlot, pickMixedPackSlot } from '../src/game/mixed-pack';
+import { confirmMixedPack, inspectMixedPackSlot, recycleMixedPackSlot } from '../src/game/mixed-pack';
 import {
   chooseRehearsalGainPoint,
   chooseRehearsalRestStamina,
@@ -287,18 +287,19 @@ describe('P3-9g V5.2 局外 3 体力续命、排练点解耦成长、F6 纯遗�
     expect(resDirect.cashoutGold).toBe(0);
     expect(anon.permBaseScoreBonus).toBe(4);
 
-    // 路径 B：混搭卡包选择已有 3★ 同名角色 → 允许且再 +4
+    // 路径 B：混搭卡包保留已有 3★ 同名角色并确认领取 → 允许且再 +4
     const mixedPack = {
       tier: 'select' as const,
       opened: true,
       resolved: false,
       slots: [
-        { slotIndex: 0, kind: 'member' as const, memberDefId: 'member_anon', rarity: 'R' as const },
-        { slotIndex: 1, kind: 'card' as const, cardId: 'red_brute_force' },
+        { slotIndex: 0, kind: 'member' as const, memberDefId: 'member_anon', rarity: 'R' as const, state: 'kept' as const, recycleGold: 15 },
+        { slotIndex: 1, kind: 'card' as const, cardId: 'red_brute_force', state: 'kept' as const, recycleGold: 6 },
       ],
     };
-    expect(inspectMixedPackSlot(run.state, mixedPack, 0)).toEqual({ ok: true, mode: 'member_star_up' });
-    const resMixed = pickMixedPackSlot(run, mixedPack, 0);
+    expect(inspectMixedPackSlot(run.state, mixedPack, 0).mode).toBe('member_max_star_bonus');
+    expect(recycleMixedPackSlot(mixedPack, 1).ok).toBe(true);
+    const resMixed = confirmMixedPack(run, mixedPack);
     expect(resMixed.ok).toBe(true);
     expect(resMixed.summary).toContain('+4');
     expect(anon.permBaseScoreBonus).toBe(8);
@@ -320,7 +321,7 @@ describe('P3-9g V5.2 局外 3 体力续命、排练点解耦成长、F6 纯遗�
     expect(resChar.goldGained).toBe(0);
     expect(resChar.summary).toContain('+4');
     expect(anon.permBaseScoreBonus).toBe(12);
-    expect(run.state.gold).toBe(0);
+    expect(run.state.gold).toBe(6);
   });
 
   it('5. F6 纯遗物赞助宝箱回归：三幕地图第 6 层恒为 chest，开箱纯产出 1 件遗物且 0 金币/0 角色加成', () => {

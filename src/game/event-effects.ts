@@ -16,11 +16,14 @@ import {
 } from './char-pack';
 import {
   abandonMixedPack,
+  confirmMixedPack,
   generateMixedPack,
   MIXED_PACK_TIER_META,
   openMixedPack,
-  pickMixedPackSlot,
-  type PickMixedPackResult,
+  recycleMixedPackSlot,
+  type ConfirmMixedPackOptions,
+  type ConfirmMixedPackResult,
+  type RecycleMixedPackSlotResult,
 } from './mixed-pack';
 import { rollRelicFromPool } from './relics';
 import { getGeneralRewardPool } from './reward-pool';
@@ -78,7 +81,7 @@ export function grantEventPackOrFallback(
   openMixedPack(pack);
   payload.activeMixedPack = pack;
   const label = MIXED_PACK_TIER_META[tier].name;
-  payload.resultLines.push(`获得【${label}】×1（5 选 1 乐手或卡牌，0 回收金）`);
+  payload.resultLines.push(`获得【${label}】×1（1+3 默认全收，可单向回收换金）`);
 }
 
 export function grantEventCharPack(run: RunController, tier: CharPackTier, payload: EventPayload): void {
@@ -87,7 +90,7 @@ export function grantEventCharPack(run: RunController, tier: CharPackTier, paylo
   openMixedPack(pack);
   payload.activeMixedPack = pack;
   const label = MIXED_PACK_TIER_META[mixedTier].name;
-  payload.resultLines.push(`获得【${label}】×1（5 选 1 乐手或卡牌，0 回收金）`);
+  payload.resultLines.push(`获得【${label}】×1（1+3 默认全收，可单向回收换金）`);
 }
 
 export function addNextBattleNervous(state: RunState, stacks: number, payload: EventPayload): void {
@@ -230,14 +233,12 @@ export function applyEventEffectList(
 export function decideEventPackCard(run: RunController, slotIndex: number, decision: 'keep' | 'recycle'): { ok: boolean } {
   const payload = run.state.currentRoom?.event;
   if (!payload?.activePack || !setPackCardDecision(payload.activePack, slotIndex, decision)) return { ok: false };
-  run.saveCheckpoint('EVENT_DECIDE_PACK');
   return { ok: true };
 }
 
 export function recycleAllEventPackCards(run: RunController): { ok: boolean } {
   const payload = run.state.currentRoom?.event;
   if (!payload?.activePack || !recycleAllPackCards(payload.activePack)) return { ok: false };
-  run.saveCheckpoint('EVENT_RECYCLE_ALL_PACK');
   return { ok: true };
 }
 
@@ -254,38 +255,55 @@ export function confirmEventPack(run: RunController): { ok: boolean; reason?: st
   return res;
 }
 
-export function pickEventMixedPackSlot(
-  run: RunController,
-  slotIndex: number,
-  replaceSlotIndex?: number,
-): PickMixedPackResult {
+/** 事件卡包内单向回收指定槽位（不落盘存档，支持刷新 SL 无损恢复） */
+export function recycleEventMixedPackSlot(run: RunController, slotIndex: number): RecycleMixedPackSlotResult {
   const payload = run.state.currentRoom?.event;
-  if (!payload?.activeMixedPack) return { ok: false, reason: '当前没有待选事件混搭包' };
-  const res = pickMixedPackSlot(run, payload.activeMixedPack, slotIndex, {
-    replaceSlotIndex,
+  if (!payload?.activeMixedPack) return { ok: false, reason: '当前没有待结算事件混搭包', recycleGold: 0 };
+  return recycleMixedPackSlot(payload.activeMixedPack, slotIndex, run.state.relicIds);
+}
+
+/** 事件卡包最终确认领取并落盘存档 */
+export function confirmEventMixedPack(
+  run: RunController,
+  replaceTarget?: string | ConfirmMixedPackOptions,
+): ConfirmMixedPackResult {
+  const payload = run.state.currentRoom?.event;
+  if (!payload?.activeMixedPack) {
+    return {
+      ok: false,
+      reason: '当前没有待结算事件混搭包',
+      keptCardIds: [],
+      recycledGold: 0,
+      replaceRecycleGold: 0,
+      abandonBonusGold: 0,
+      totalGoldGained: 0,
+    };
+  }
+  const res = confirmMixedPack(run, payload.activeMixedPack, replaceTarget, {
     origin: 'event',
     nodeKind: payload.nodeKind,
   });
   if (res.ok) {
-    if (res.pickedCardId) payload.addedCardIds.push(res.pickedCardId);
+    if (res.keptCardIds.length > 0) payload.addedCardIds.push(...res.keptCardIds);
+    payload.goldDelta += res.totalGoldGained;
     if (res.summary) payload.resultLines.push(res.summary);
     payload.activeMixedPack = null;
     payload.resolved = isEventPayloadResolved(payload);
-    run.saveCheckpoint('EVENT_PICK_MIXED_PACK');
+    run.saveCheckpoint('EVENT_CONFIRM_MIXED_PACK');
   }
   return res;
 }
 
 export function abandonEventMixedPack(run: RunController): { ok: boolean; reason?: string; goldGained: number } {
   const payload = run.state.currentRoom?.event;
-  if (!payload?.activeMixedPack) return { ok: false, reason: '当前没有待选事件混搭包', goldGained: 0 };
+  if (!payload?.activeMixedPack) return { ok: false, reason: '当前没有待结算事件混搭包', goldGained: 0 };
   const res = abandonMixedPack(run, payload.activeMixedPack, payload.nodeKind);
   if (res.ok) {
-    payload.resultLines.push(res.goldGained > 0 ? `放弃混搭包（盲盒指南 +${res.goldGained} 金）` : '放弃混搭包（0 回收金）');
+    payload.resultLines.push(res.goldGained > 0 ? `全回收混搭包（+${res.goldGained} 金）` : '全回收混搭包（0 金）');
     payload.goldDelta += res.goldGained;
     payload.activeMixedPack = null;
     payload.resolved = isEventPayloadResolved(payload);
-    run.saveCheckpoint('EVENT_ABANDON_MIXED_PACK');
+    run.saveCheckpoint('EVENT_CONFIRM_MIXED_PACK');
   }
   return res;
 }

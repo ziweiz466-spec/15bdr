@@ -1,28 +1,22 @@
 /**
- * V5.1 100vh 严格 2×2 四区块乐器行商店视图（D-033：取消明牌单卡，承接全金币消费）
- * ① 卡包货架（普通混搭 45 金 + 精选混搭 80 金）
- * ② 遗物展柜（2 件遗物，125 / 155 金）
- * ③ 声乐排练台（限购 1 次，非 N 未满 3★ 成员 +1 点：R 45 / SR 65 / SSR 95 / UR 140）
- * ④ 歌单精简台（限购 1 次，全局递增删牌 40 / 65 / 90 金封顶）
+ * V5.2 3 栏货架乐器行商店视图（最小编译适配：卡包区 3 档补货涨价 / 3 遗物不补货 / 跨幕删牌不补货；完整视觉重构留给 P3-9i）
  */
-import { CARD_BY_ID, MEMBER_BY_ID, RELIC_BY_ID } from '../content/catalog';
-import { getMemberMaxStars, getMemberStarUpCost, getRequiredPointsForNextStar } from '../game/member-roster';
+import { CARD_BY_ID, RELIC_BY_ID } from '../content/catalog';
 import { MIXED_PACK_TIER_META } from '../game/mixed-pack';
 import type { RunController } from '../game/run-state';
-import type { RunMemberState, RunState, ShopPackOffer, ShopPayload, ShopRelicOffer } from '../game/run-types';
+import type { RunState, ShopPackOffer, ShopPayload, ShopRelicOffer } from '../game/run-types';
 import {
   abandonShopMixedPack,
   buyShopPack,
   buyShopRelic,
-  buyShopStarPoint,
+  confirmShopMixedPack,
   ensureShopRoom,
   getShopRemovePrice,
   leaveShopRoom,
   MIN_DECK_SIZE_FOR_SHOP_REMOVE,
-  pickShopMixedPackSlot,
+  recycleShopMixedPackSlot,
   removeCardAtShop,
 } from '../game/shop';
-import { renderMemberStarsText } from './battle-art';
 import { escapeHtml, openRemoveCardModal } from './card-meta';
 import { getSharedCardTooltip, hideSharedCardTooltip } from './card-renderer';
 import {
@@ -35,9 +29,9 @@ import { playPackTearSfx } from './pack-audio';
 export interface ShopViewCallbacks {
   onBuyRelic: (offerId: string) => void;
   onBuyPack: (offerId: string) => void;
-  onPickMixedPackSlot: (slotIndex: number, replaceSlotIndex?: number) => void;
+  onRecycleMixedPackSlot: (slotIndex: number) => void;
+  onConfirmMixedPack: (replaceSlotIndex?: number) => void;
   onAbandonMixedPack: () => void;
-  onBuyStarPoint: (memberDefId: string) => void;
   onRemoveCard: (deckIndex: number) => void;
   onLeave: () => void;
 }
@@ -59,15 +53,22 @@ function renderPriceAction(opts: {
 function renderMixedPackOffer(offer: ShopPackOffer, gold: number, blocked: boolean): string {
   const meta = MIXED_PACK_TIER_META[offer.tier];
   const affordable = gold >= offer.price;
+  const icon = offer.tier === 'select' ? '⚡' : offer.tier === 'character' ? '🎤' : '🎸';
+  const sub =
+    offer.tier === 'character'
+      ? '固定 1 名 R+ 乐手 · 买后补货涨价'
+      : offer.tier === 'select'
+        ? '1+3 精选 · 保进阶 · 买后补货涨价'
+        : '1+3 普通 · 可回收 · 买后补货涨价';
   return `
-    <article class="shop-stand-pack tier-${offer.tier} ${offer.sold ? 'is-sold' : ''}" data-testid="shop-pack-slot-${escapeHtml(offer.offerId)}" title="${escapeHtml(meta.desc)}">
-      <span class="shop-stand-icon">${offer.tier === 'select' ? '⚡' : '🎸'}</span>
+    <article class="shop-stand-pack tier-${offer.tier}" data-testid="shop-pack-slot-${escapeHtml(offer.offerId)}" title="${escapeHtml(meta.desc)}">
+      <span class="shop-stand-icon">${icon}</span>
       <strong class="shop-stand-name">${escapeHtml(meta.name)}</strong>
-      <small class="shop-stand-sub">${offer.tier === 'select' ? '5选1 · 60%双乐手 · 保进阶' : '5选1 · 乐手+通用卡'}</small>
+      <small class="shop-stand-sub">${sub}</small>
       ${renderPriceAction({
-        sold: offer.sold,
+        sold: false,
         affordable,
-        disabled: offer.sold || !affordable || blocked,
+        disabled: !affordable || blocked,
         price: offer.price,
         attrs: `data-buy-pack="${escapeHtml(offer.offerId)}" data-testid="btn-buy-pack-${escapeHtml(offer.offerId)}"`,
       })}
@@ -75,7 +76,7 @@ function renderMixedPackOffer(offer: ShopPackOffer, gold: number, blocked: boole
   `;
 }
 
-function renderShopRelicOffer(offer: ShopRelicOffer, gold: number): string {
+function renderShopRelicOffer(offer: ShopRelicOffer, gold: number, blocked: boolean): string {
   const relic = RELIC_BY_ID.get(offer.relicId);
   if (!relic) return '';
   const affordable = gold >= offer.price;
@@ -91,7 +92,7 @@ function renderShopRelicOffer(offer: ShopRelicOffer, gold: number): string {
       ${renderPriceAction({
         sold: offer.sold,
         affordable,
-        disabled: offer.sold || !affordable,
+        disabled: offer.sold || !affordable || blocked,
         price: offer.price,
         attrs: `data-buy-relic="${escapeHtml(offer.offerId)}" data-testid="btn-buy-relic-${escapeHtml(offer.offerId)}"`,
       })}
@@ -99,61 +100,13 @@ function renderShopRelicOffer(offer: ShopRelicOffer, gold: number): string {
   `;
 }
 
-function renderVocalBoothRow(
-  member: RunMemberState,
-  gold: number,
-  priceMult: number,
-  boothUsed: boolean,
-  blocked: boolean,
-): string {
-  const def = MEMBER_BY_ID.get(member.defId);
-  if (!def) return '';
-  const isN = def.rarity === 'N';
-  const maxStars = getMemberMaxStars(def.rarity);
-  const isMax = member.star >= maxStars;
-  const baseCost = getMemberStarUpCost(def.rarity);
-  const price = baseCost !== null ? Math.round(baseCost * priceMult) : null;
-  const need = getRequiredPointsForNextStar(member.star);
-  const prog = isN ? 'N卡锁1★' : isMax ? 'MAX 3★' : `${member.starPoints}/${need}点`;
-
-  let actionHtml = '<span class="shop-booth-lock">不可升星</span>';
-  if (boothUsed) {
-    actionHtml = '<span class="sold-stamp">SOLD</span>';
-  } else if (!isN && isMax) {
-    actionHtml = '<span class="shop-booth-lock">已满 3★</span>';
-  } else if (!isN && price !== null) {
-    const affordable = gold >= price;
-    actionHtml = renderPriceAction({
-      sold: false,
-      affordable,
-      disabled: !affordable || blocked,
-      price,
-      label: '+1点',
-      tone: 'blue',
-      attrs: `data-shop-star-up="${escapeHtml(def.id)}" data-testid="btn-shop-star-up-${escapeHtml(def.id)}"`,
-    });
-  }
-
-  return `
-    <div class="shop-booth-row ${isN || isMax ? 'is-muted' : ''}" data-testid="shop-booth-member-${escapeHtml(def.id)}">
-      <div class="shop-booth-meta">
-        <span class="cp-rarity-tag rarity-${def.rarity}" style="position:static">${def.rarity}</span>
-        <strong>${escapeHtml(def.name)}</strong>
-        <small>${renderMemberStarsText(member.star, def.rarity)} · ${prog}</small>
-      </div>
-      ${actionHtml}
-    </div>
-  `;
-}
-
 export function renderShopView(mount: HTMLElement, state: RunState, shop: ShopPayload, callbacks: ShopViewCallbacks): void {
   const priceMult = state.shopPriceMultiplier > 0 ? state.shopPriceMultiplier : 1;
-  const removePrice = getShopRemovePrice(state.shopRemoveCount, priceMult);
-  const nextRemovePrice = getShopRemovePrice(state.shopRemoveCount + 1, priceMult);
+  const removePrice = getShopRemovePrice(state.shopRemoveCount, priceMult, state.act);
+  const nextRemovePrice = getShopRemovePrice(state.shopRemoveCount + 1, priceMult, state.act);
   const canAffordRemove = state.gold >= removePrice;
   const hasActiveMixed = Boolean(shop.activeMixedPack && !shop.activeMixedPack.resolved);
   const canRemove = !shop.removeUsed && !hasActiveMixed && canAffordRemove && state.deck.length > MIN_DECK_SIZE_FOR_SHOP_REMOVE;
-  const orderedMembers = [...state.members].sort((a, b) => a.slotIndex - b.slotIndex);
 
   const inflationTag =
     priceMult > 1.001
@@ -184,31 +137,24 @@ export function renderShopView(mount: HTMLElement, state: RunState, shop: ShopPa
 
       <div class="shop-2x2-grid">
         <section class="shop-counter-box" data-testid="shop-quad-packs">
-          <div class="shop-counter-label">📦 ① 卡包货架（5 选 1 混搭 · 0 回收金）</div>
-          <div class="shop-stand-grid is-two" data-testid="shop-packs-grid">
+          <div class="shop-counter-label">📦 ① 卡包区（白银 / 黄金 / 角色卡包 · 买后补货涨价）</div>
+          <div class="shop-stand-grid" data-testid="shop-packs-grid">
             ${(shop.packs ?? []).map((p) => renderMixedPackOffer(p, state.gold, hasActiveMixed)).join('')}
           </div>
         </section>
 
         <section class="shop-counter-box" data-testid="shop-quad-relics">
-          <div class="shop-counter-label">🏅 ② 遗物展柜</div>
+          <div class="shop-counter-label">🏅 ② 遗物区（3 件 · 售出不补货）</div>
           <div class="shop-relic-tray" data-testid="shop-relics-list">
-            ${shop.relics.length > 0 ? shop.relics.map((offer) => renderShopRelicOffer(offer, state.gold)).join('') : '<div class="shop-empty-tip">已售罄</div>'}
-          </div>
-        </section>
-
-        <section class="shop-counter-box" data-testid="shop-quad-vocal">
-          <div class="shop-counter-label">🎤 ③ 声乐排练台（限购 1 次 · 1★→2★ 需 2 点 / 2★→3★ 需 3 点）</div>
-          <div class="shop-booth-list">
-            ${orderedMembers.map((m) => renderVocalBoothRow(m, state.gold, priceMult, Boolean(shop.starUpUsed), hasActiveMixed)).join('')}
+            ${shop.relics.length > 0 ? shop.relics.map((offer) => renderShopRelicOffer(offer, state.gold, hasActiveMixed)).join('') : '<div class="shop-empty-tip">已售罄</div>'}
           </div>
         </section>
 
         <section class="shop-counter-box shop-remove-ticket" data-testid="shop-remove-panel">
-          <div class="shop-counter-label">✂️ ④ 歌单精简台（限购 1 次）</div>
+          <div class="shop-counter-label">✂️ ③ 删卡区（限删 1 张非锁定卡 · 跨幕递增）</div>
           <div class="shop-ticket-body">
-            <strong>永久移除 1 张卡牌</strong>
-            <small>全局递增 40 / 65 / 90 金封顶 · 下次 ${nextRemovePrice} 金</small>
+            <strong>永久移除 1 张非锁定卡牌</strong>
+            <small>本幕当前 ${removePrice} 金 · 下次 ${nextRemovePrice} 金</small>
             ${
               shop.removeUsed
                 ? '<span class="sold-stamp">SOLD</span>'
@@ -235,7 +181,8 @@ export function renderShopView(mount: HTMLElement, state: RunState, shop: ShopPa
     const host = mount.querySelector<HTMLElement>('[data-testid="shop-active-mixed-pack"]');
     if (host) {
       bindMixedPackStageEvents(host, shop.activeMixedPack, state.members, {
-        onPickSlot: callbacks.onPickMixedPackSlot,
+        onRecycleSlot: callbacks.onRecycleMixedPackSlot,
+        onConfirmPack: callbacks.onConfirmMixedPack,
         onAbandonPack: callbacks.onAbandonMixedPack,
       }, { testPrefix: 'shop-mixed-pack' });
     }
@@ -247,13 +194,10 @@ export function renderShopView(mount: HTMLElement, state: RunState, shop: ShopPa
   mount.querySelectorAll<HTMLButtonElement>('[data-buy-relic]').forEach((btn) => {
     btn.addEventListener('click', () => { tooltip.hide(); if (btn.dataset.buyRelic) callbacks.onBuyRelic(btn.dataset.buyRelic); });
   });
-  mount.querySelectorAll<HTMLButtonElement>('[data-shop-star-up]').forEach((btn) => {
-    btn.addEventListener('click', () => { hideSharedCardTooltip(); if (btn.dataset.shopStarUp) callbacks.onBuyStarPoint(btn.dataset.shopStarUp); });
-  });
   mount.querySelector('#btn-shop-open-remove')?.addEventListener('click', () => {
     openRemoveCardModal(mount, state.deck, {
-      title: `✂️ 歌单精简（${removePrice} 金）`,
-      subtitle: `选择 1 张卡牌永久移出主牌组（下次 ${nextRemovePrice} 金）`,
+      title: `✂️ 删卡区（${removePrice} 金）`,
+      subtitle: `选择 1 张非锁定卡牌永久移除（下次 ${nextRemovePrice} 金）`,
       actionLabel: `💰 ${removePrice} 移除`,
       onPickIndex: (idx) => callbacks.onRemoveCard(idx),
     });
@@ -273,27 +217,22 @@ export function mountShopRoom(mount: HTMLElement, run: RunController, onChange: 
     onBuyPack: (offerId) => {
       const res = buyShopPack(run, offerId);
       if (res.ok && shop.activeMixedPack) {
-        playPackTearSfx(shop.activeMixedPack.tier === 'select' ? 'high' : 'normal');
+        playPackTearSfx(shop.activeMixedPack.tier === 'select' || shop.activeMixedPack.tier === 'character' ? 'high' : 'normal');
         markMixedPackPendingReveal(shop.activeMixedPack, 'shop-mixed-pack');
       }
       onChange(res.ok ? '' : (res.reason ?? '买包失败'));
     },
-    onPickMixedPackSlot: (slotIndex, replaceSlotIndex) => {
-      const res = pickShopMixedPackSlot(run, slotIndex, replaceSlotIndex);
-      onChange(res.ok ? (res.summary ?? '已收下') : (res.reason ?? '选择失败'));
+    onRecycleMixedPackSlot: (slotIndex) => {
+      const res = recycleShopMixedPackSlot(run, slotIndex);
+      onChange(res.ok ? '' : (res.reason ?? '回收失败'));
+    },
+    onConfirmMixedPack: (replaceSlotIndex) => {
+      const res = confirmShopMixedPack(run, typeof replaceSlotIndex === 'number' ? { replaceSlotIndex } : undefined);
+      onChange(res.ok ? (res.summary ?? '已完成领取') : (res.reason ?? '结算失败'));
     },
     onAbandonMixedPack: () => {
       const res = abandonShopMixedPack(run);
-      onChange(res.ok ? (res.goldGained > 0 ? `已放弃整包（盲盒指南 +${res.goldGained} 金）` : '已放弃整包') : (res.reason ?? '操作失败'));
-    },
-    onBuyStarPoint: (memberDefId) => {
-      const res = buyShopStarPoint(run, memberDefId);
-      const name = MEMBER_BY_ID.get(memberDefId)?.name ?? memberDefId;
-      onChange(
-        res.ok
-          ? res.promoted ? `✨ ${name} 突破至 ${res.newStar}★！` : `${name} 排练进度 +1`
-          : (res.reason ?? '特训失败'),
-      );
+      onChange(res.ok ? (res.goldGained > 0 ? `已全回收 +${res.goldGained} 金` : '已全回收') : (res.reason ?? '操作失败'));
     },
     onRemoveCard: (idx) => {
       const res = removeCardAtShop(run, idx);

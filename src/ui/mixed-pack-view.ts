@@ -1,5 +1,5 @@
 /**
- * V5.1 5 选 1 混搭卡包舞台视图（统一模态拆封、乐手框 + 卡牌框同屏互斥点选、0 回收金与独立顶层换人窗）
+ * V5.2 1+3 混搭包与角色卡包舞台视图（最小编译与交互适配：默认全收 + 单向不可逆回收 + 独立满人替换弹窗；完整美化留给 P3-9i）
  */
 import {
   CARD_BY_ID,
@@ -9,8 +9,12 @@ import {
   MEMBER_BY_ID,
 } from '../content/catalog';
 import { getRequiredPointsForNextStar } from '../game/member-roster';
-import { inspectMixedPackSlot, MIXED_PACK_TIER_META } from '../game/mixed-pack';
-import { getRelicPackAbandonBonusGold } from '../game/relic-helpers';
+import {
+  getSlotRecycleGold,
+  inspectMixedPackSlot,
+  MIXED_PACK_TIER_META,
+  previewMixedPack,
+} from '../game/mixed-pack';
 import type { CharPackPityState, MixedPackPayload, MixedPackSlot, RunMemberState } from '../game/run-types';
 import { getMemberThemeColor, renderMemberPortraitHtml, renderMemberStarsText } from './battle-art';
 import {
@@ -26,8 +30,9 @@ import { escapeHtml } from './tooltip';
 
 export interface MixedPackStageCallbacks {
   onOpenPack?: () => void;
-  onPickSlot: (slotIndex: number, replaceSlotIndex?: number) => void;
-  onAbandonPack: () => void;
+  onRecycleSlot: (slotIndex: number) => void;
+  onConfirmPack: (replaceSlotIndex?: number) => void;
+  onAbandonPack?: () => void;
   onClose?: () => void;
 }
 
@@ -45,45 +50,48 @@ export function markMixedPackPendingReveal(pack: MixedPackPayload, prefix: strin
 function resolveGrade(pack: MixedPackPayload): PackGrade {
   if (pack.tier === 'master') return 'super';
   if (pack.slots.some((s) => s.kind === 'member' && (s.rarity === 'SSR' || s.rarity === 'UR'))) return 'super';
-  if (pack.tier === 'select' || pack.slots.some((s) => s.kind === 'member' && s.rarity === 'SR')) return 'high';
+  if (pack.tier === 'select' || pack.tier === 'character' || pack.slots.some((s) => s.kind === 'member' && s.rarity === 'SR')) return 'high';
   return 'normal';
 }
 
 function renderMixedMemberSlot(
   slot: Extract<MixedPackSlot, { kind: 'member' }>,
   currentMembers: readonly RunMemberState[],
+  ownedRelics: readonly string[],
   pack: MixedPackPayload,
   prefix: string,
 ): string {
   const def = MEMBER_BY_ID.get(slot.memberDefId);
   if (!def) return '';
-  const check = inspectMixedPackSlot({ members: [...currentMembers] }, pack, slot.slotIndex);
+  const check = inspectMixedPackSlot({ members: [...currentMembers], relicIds: [...ownedRelics] }, pack, slot.slotIndex);
+  const recycled = check.state === 'recycled';
+  const recycleGold = getSlotRecycleGold(slot, ownedRelics);
   const existing = currentMembers.find((m) => m.defId === slot.memberDefId);
   const color = getMemberThemeColor(def.id);
   const starShown = existing?.star ?? 1;
   const baseScore = getMemberBaseScore(def, starShown);
 
-  let badge = '<span class="mp-slot-pill is-new">新乐手</span>';
-  let cta = currentMembers.length < 5 ? '招募入队' : '替换入队';
-  if (existing && def.rarity !== 'N') {
+  let badge = '<span class="mp-slot-pill is-new">默认入队</span>';
+  if (recycled) {
+    badge = '<span class="mp-slot-pill is-locked">已回收</span>';
+  } else if (existing && def.rarity !== 'N') {
     if (existing.star >= 3) {
       badge = '<span class="mp-slot-pill is-promote">3★ 同名 · 永久 +4</span>';
-      cta = '强化 +4 能力值';
     } else {
       const need = getRequiredPointsForNextStar(existing.star);
       const willPromote = existing.starPoints + 1 >= need;
       badge = willPromote
         ? `<span class="mp-slot-pill is-promote">同名突破 ${existing.star + 1}★!</span>`
         : `<span class="mp-slot-pill is-star">同名 +1 (${existing.starPoints + 1}/${need})</span>`;
-      cta = willPromote ? `升至 ${existing.star + 1}★` : '升星点 +1';
     }
   } else if (existing && def.rarity === 'N') {
     badge = '<span class="mp-slot-pill is-locked">已在队 (N锁1★)</span>';
-    cta = '不可升星';
+  } else if (currentMembers.length >= 5) {
+    badge = '<span class="mp-slot-pill is-star">确认时选择替换</span>';
   }
 
   return `
-    <article class="mp-slot mp-slot-member rarity-${def.rarity} ${check.ok ? '' : 'is-disabled'}"
+    <article class="mp-slot mp-slot-member rarity-${def.rarity} ${recycled ? 'is-disabled' : ''}"
       data-mp-slot="${slot.slotIndex}" data-mp-member-tip="${escapeHtml(def.id)}"
       data-testid="${prefix}-slot-${slot.slotIndex}" style="--m-color:${color}">
       <div class="mp-kind-head">
@@ -98,21 +106,25 @@ function renderMixedMemberSlot(
         <strong>${escapeHtml(def.name)}</strong>
         ${badge}
       </div>
-      <button type="button" class="shell-btn ${check.ok ? 'shell-btn-primary' : 'shell-btn-ghost'} mp-pick-btn"
-        data-mp-pick="${slot.slotIndex}" data-testid="${prefix}-pick-${slot.slotIndex}" ${check.ok ? '' : 'disabled'}>
-        ${escapeHtml(cta)}
-      </button>
+      ${
+        recycled
+          ? '<span class="sold-stamp">已回收</span>'
+          : `<button type="button" class="shell-btn shell-btn-ghost mp-pick-btn" data-mp-recycle="${slot.slotIndex}" data-testid="${prefix}-recycle-${slot.slotIndex}">♻ 回收 +${recycleGold}金</button>`
+      }
     </article>
   `;
 }
 
 function renderMixedCardSlot(
   slot: Extract<MixedPackSlot, { kind: 'card' }>,
+  ownedRelics: readonly string[],
   prefix: string,
 ): string {
   const def = CARD_BY_ID.get(slot.cardId);
   if (!def) return '';
-  const hasBeam = def.rarity === 'rare' || Boolean(slot.craft);
+  const recycled = (slot.state ?? 'kept') === 'recycled';
+  const recycleGold = getSlotRecycleGold(slot, ownedRelics);
+  const hasBeam = !recycled && (def.rarity === 'rare' || Boolean(slot.craft));
   const cardHtml = renderUnifiedCardHtml(
     { uid: `mp_${slot.slotIndex}_${def.id}`, defId: def.id, craft: slot.craft },
     {
@@ -125,17 +137,18 @@ function renderMixedCardSlot(
     },
   );
   return `
-    <article class="mp-slot mp-slot-card ${hasBeam ? 'has-rare-beam' : ''}"
+    <article class="mp-slot mp-slot-card ${hasBeam ? 'has-rare-beam' : ''} ${recycled ? 'is-disabled' : ''}"
       data-mp-slot="${slot.slotIndex}" data-testid="${prefix}-slot-${slot.slotIndex}">
       <div class="mp-kind-head">
         <span class="mp-kind-tag is-card">🃏 卡牌</span>
         <span class="mp-rarity-chip r-${def.rarity}">${def.rarity === 'rare' ? '稀有' : def.rarity === 'uncommon' ? '进阶' : '普通'}</span>
       </div>
       <div class="mp-card-body">${cardHtml}</div>
-      <button type="button" class="shell-btn shell-btn-primary mp-pick-btn"
-        data-mp-pick="${slot.slotIndex}" data-testid="${prefix}-pick-${slot.slotIndex}">
-        收入卡组
-      </button>
+      ${
+        recycled
+          ? '<span class="sold-stamp">已回收</span>'
+          : `<button type="button" class="shell-btn shell-btn-ghost mp-pick-btn" data-mp-recycle="${slot.slotIndex}" data-testid="${prefix}-recycle-${slot.slotIndex}">♻ 回收 +${recycleGold}金</button>`
+      }
     </article>
   `;
 }
@@ -150,17 +163,17 @@ export function renderMixedPackStageHtml(
   const meta = MIXED_PACK_TIER_META[pack.tier];
   const revealKey = getRevealKey(pack, prefix);
   const freshReveal = pack.opened && !pack.resolved && pendingMixedRevealKeys.has(revealKey);
-  const abandonGold = getRelicPackAbandonBonusGold(ownedRelics);
+  const preview = previewMixedPack({ members: [...currentMembers], relicIds: [...ownedRelics] }, pack);
 
   const sealedHtml = `
     <div class="pack-stage-sealed-wrap">
       <div class="pack-stage-burst" aria-hidden="true"></div>
       <button type="button" class="tcg-pack-sealed tier-${pack.tier} mp-sealed-btn" data-mp-open data-testid="${prefix}-open-btn">
         <span class="tcg-pack-foil-strip">${escapeHtml(meta.english)}</span>
-        <span class="tcg-pack-emblem">${pack.tier === 'master' ? '👑' : pack.tier === 'select' ? '⚡' : '🎸'}</span>
+        <span class="tcg-pack-emblem">${pack.tier === 'master' ? '👑' : pack.tier === 'select' ? '⚡' : pack.tier === 'character' ? '🎤' : '🎸'}</span>
         <strong class="tcg-pack-title">${escapeHtml(meta.name)}</strong>
         <span class="tcg-pack-desc">${escapeHtml(meta.desc)}</span>
-        <span class="tcg-pack-cta">点击撕开 · ${pack.slots.length} 选 1</span>
+        <span class="tcg-pack-cta">点击撕开</span>
       </button>
     </div>
   `;
@@ -169,24 +182,34 @@ export function renderMixedPackStageHtml(
     ? `<span class="mp-pity-chip">SR+ 保底 ${Math.min(5, opts.pity.packsSinceSrPlus)}/5 · SSR 软保底 ${opts.pity.packsSinceSsrPlus >= 6 ? `+${(opts.pity.packsSinceSsrPlus - 5) * 8}%` : `${opts.pity.packsSinceSsrPlus}/6`}</span>`
     : '';
 
+  const totalGoldPreview = preview.slotRecycleGold + preview.abandonBonusGold;
+  const confirmLabel = preview.needsReplacement
+    ? '选择替换队友并领取'
+    : totalGoldPreview > 0
+      ? `确认领取（回收 +${totalGoldPreview} 金）`
+      : '确认全部领取';
+
   const openedHtml = `
     <div class="pack-stage-body mp-stage-body ${freshReveal ? 'is-fresh-reveal' : ''}">
       <div class="mp-top-meta">
-        <span class="d031-tag is-acid">强互斥 · ${pack.slots.length} 选 1（其余放弃 0 回收）</span>
+        <span class="d031-tag is-acid">默认全收 · 点击下方单向回收换金</span>
         ${pityHint}
       </div>
       <div class="mp-slots-grid slots-${pack.slots.length}" data-testid="${prefix}-slots-grid">
         ${pack.slots
           .map((slot) =>
             slot.kind === 'member'
-              ? renderMixedMemberSlot(slot, currentMembers, pack, prefix)
-              : renderMixedCardSlot(slot, prefix),
+              ? renderMixedMemberSlot(slot, currentMembers, ownedRelics, pack, prefix)
+              : renderMixedCardSlot(slot, ownedRelics, prefix),
           )
           .join('')}
       </div>
       <div class="mp-footer">
+        <button type="button" class="shell-btn shell-btn-primary" data-mp-confirm data-testid="${prefix}-confirm-btn">
+          ${escapeHtml(confirmLabel)}
+        </button>
         <button type="button" class="shell-btn shell-btn-ghost" data-mp-abandon data-testid="${prefix}-abandon-btn">
-          ${abandonGold > 0 ? `放弃整包（盲盒指南 +${abandonGold} 金）` : '放弃整包（0 回收金）'}
+          一键全回收
         </button>
       </div>
     </div>
@@ -271,36 +294,39 @@ export function bindMixedPackStageEvents(
     el.addEventListener('pointerleave', () => tooltip.hide());
   });
 
-  host.querySelectorAll<HTMLButtonElement>('[data-mp-pick]').forEach((btn) => {
+  host.querySelectorAll<HTMLButtonElement>('[data-mp-recycle]').forEach((btn) => {
     btn.addEventListener('click', () => {
       hideSharedCardTooltip();
-      const idx = Number(btn.dataset.mpPick);
-      const slot = pack.slots.find((s) => s.slotIndex === idx);
-      if (!slot) return;
-      const check = inspectMixedPackSlot({ members: [...currentMembers] }, pack, idx);
-      if (!check.ok) return;
-      if (slot.kind === 'member' && check.mode === 'member_replace') {
-        openCharReplaceModal({
-          incomingMemberId: slot.memberDefId,
-          currentMembers,
-          testPrefix: prefix,
-          onConfirmReplace: (replaceSlot) => {
-            playPackClaimSfx();
-            cb.onPickSlot(idx, replaceSlot);
-          },
-        });
-        return;
-      }
-      playPackClaimSfx();
-      cb.onPickSlot(idx);
+      const idx = Number(btn.dataset.mpRecycle);
+      if (Number.isNaN(idx)) return;
+      cb.onRecycleSlot(idx);
     });
+  });
+
+  host.querySelector('[data-mp-confirm]')?.addEventListener('click', () => {
+    hideSharedCardTooltip();
+    const preview = previewMixedPack({ members: [...currentMembers] }, pack);
+    if (preview.needsReplacement && preview.pendingMemberDefId) {
+      openCharReplaceModal({
+        incomingMemberId: preview.pendingMemberDefId,
+        currentMembers,
+        testPrefix: prefix,
+        onConfirmReplace: (replaceSlot) => {
+          playPackClaimSfx();
+          cb.onConfirmPack(replaceSlot);
+        },
+      });
+      return;
+    }
+    playPackClaimSfx();
+    cb.onConfirmPack();
   });
 
   host.querySelector('[data-mp-abandon]')?.addEventListener('click', () => {
     closeCharReplaceModal();
     hideSharedCardTooltip();
     playPackClaimSfx();
-    cb.onAbandonPack();
+    cb.onAbandonPack?.();
   });
 
   host.querySelector('[data-pack-stage-close]')?.addEventListener('click', () => {

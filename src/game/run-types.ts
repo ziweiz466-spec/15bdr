@@ -151,6 +151,8 @@ export interface RunState {
   seenEventIds?: string[];
   /** 本幕已遇到过的敌人 ID（避免同幕重复遇敌，按遭遇先后排序） */
   seenEnemyIds?: string[];
+  /** V5.2 冷落潜规则：被玩家在卡包回收或满编替换离队的非 N 角色 ID（后续卡包大幅降权） */
+  shunnedMemberIds: string[];
   /** V5.0 角色卡包共享双保底计数 */
   charPity: CharPackPityState;
   /** V5.0 通用卡牌包 5 包稀有大保底计数 */

@@ -17,6 +17,7 @@ import {
   getMemberRecycleGold,
   getMemberStarUpCost,
   getRequiredPointsForNextStar,
+  markMemberShunned,
   MEMBER_RECYCLE_GOLD,
   MEMBER_STAR_UP_POINT_COST,
   RARITY_ORDER,
@@ -303,7 +304,10 @@ export function recruitMemberFromCharPack(
   const oldDef = MEMBER_BY_ID.get(oldMember.defId);
   const recycleGold = oldDef ? getMemberRecycleGold(oldDef.rarity) : 0;
 
-  if (oldDef) run.removeCardsByDefIds(getMemberAllBoundCardIds(oldDef));
+  if (oldDef) {
+    run.removeCardsByDefIds(getMemberAllBoundCardIds(oldDef));
+    if (oldDef.rarity !== 'N') markMemberShunned(run.state, oldMember.defId);
+  }
   run.state.members[oldIdx] = { defId: memberDefId, level: 1, star: 1, starPoints: 0, slotIndex: replaceSlotIndex };
   run.state.members.sort((a, b) => a.slotIndex - b.slotIndex);
   run.addCardToDeck(getMemberBoundCardId(newDef, 1), {

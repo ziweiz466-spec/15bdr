@@ -203,6 +203,9 @@ export function migrateAndValidateRunState(candidate: unknown): RunState | null 
     seenEnemyIds: Array.isArray(raw.seenEnemyIds)
       ? raw.seenEnemyIds.filter((id): id is string => typeof id === 'string' && id.length > 0)
       : [],
+    shunnedMemberIds: Array.isArray(raw.shunnedMemberIds)
+      ? [...new Set(raw.shunnedMemberIds.filter((id): id is string => typeof id === 'string' && id.length > 0))]
+      : [],
     history: normalizeHistoryList(raw.history),
   };
 }
@@ -289,6 +292,7 @@ export function createInitialRunState(options: CreateRunOptions): RunState {
     nextCardUidSeq: uidState.nextCardUidSeq,
     relicIds: [],
     seenEnemyIds: [],
+    shunnedMemberIds: [],
     charPity,
     cardPity: createDefaultCardPity(),
     rarePityBonus: 0,

@@ -13,17 +13,19 @@ import {
   abandonShopMixedPack,
   buyShopPack,
   buyShopRelic,
-  buyShopStarPoint,
+  confirmShopMixedPack,
   ensureShopRoom,
   getActiveShop,
+  getShopPackPrice,
   getShopRemovePrice,
   leaveShopRoom,
-  pickShopMixedPackSlot,
+  recycleShopMixedPackSlot,
   removeCardAtShop,
   SHOP_CARD_OFFER_COUNT,
+  SHOP_PACK_OFFER_COUNT,
   SHOP_RELIC_OFFER_COUNT,
+  SHOP_REMOVE_ACT_SURCHARGE,
   SHOP_REMOVE_BASE_PRICE,
-  SHOP_REMOVE_MAX_PRICE,
   SHOP_REMOVE_STEP_PRICE,
 } from '../src/game/shop';
 
@@ -36,7 +38,7 @@ function createMemoryStorage(): StorageAdapter {
   };
 }
 
-describe('P3-9c V5.1 免费 3 选 1 排练室与 2×2 四区块乐器行商店', () => {
+describe('P3-9c / V5.2 免费二选一排练室与 3 栏货架乐器行商店', () => {
   it('排练室 V5.2 免费互斥二选一（休息回体 +1 vs 专项排练 +1 排练点）与 SL 锁定', () => {
     const storage = createMemoryStorage();
     const run = RunController.startNew(storage, {
@@ -50,11 +52,9 @@ describe('P3-9c V5.1 免费 3 选 1 排练室与 2×2 四区块乐器行商店',
     const room = ensureRehearsalRoom(run)!;
     expect(room.primaryAction).toBeNull();
 
-    // 刷新 SL 后排练室状态严格一致
     const resumed0 = RunController.resume(storage)!;
     expect(getActiveRehearsal(resumed0.controller.state)?.primaryAction).toBeNull();
 
-    // 选项 A：免费休息回体 +1，互斥锁死选项 B
     const rest1 = chooseRehearsalRestStamina(resumed0.controller);
     expect(rest1.ok).toBe(true);
     expect(rest1.restored).toBe(1);
@@ -62,7 +62,6 @@ describe('P3-9c V5.1 免费 3 选 1 排练室与 2×2 四区块乐器行商店',
     expect(chooseRehearsalGainPoint(resumed0.controller).ok).toBe(false);
     leaveRehearsalRoom(resumed0.controller);
 
-    // 第二个排练室选 B：免费获得 +1 排练点，互斥锁死选项 A
     resumed0.controller.transitionTo('rehearsal', { floor: 9, room: { nodeKind: 'rehearsal' } });
     const pt = chooseRehearsalGainPoint(resumed0.controller);
     expect(pt.ok).toBe(true);
@@ -72,49 +71,59 @@ describe('P3-9c V5.1 免费 3 选 1 排练室与 2×2 四区块乐器行商店',
     leaveRehearsalRoom(resumed0.controller);
   });
 
-  it('商店严格 2×2 四区块（0明牌单卡 / 2混搭包45·80 / 2遗物125·155 / 排练台限1 / 删牌40·65·90封顶）', () => {
+  it('商店严格 3 栏货架（3 卡包补货涨价 / 3 遗物不补货 / 删牌跨幕递增不补货）', () => {
     const storage = createMemoryStorage();
     const run = RunController.startNew(storage, {
-      seed: 'SHOP-V51',
+      seed: 'SHOP-V52',
       memberIds: MYGO_MEMBERS.map((m) => m.id),
     });
-    run.addGold(600);
+    run.addGold(800);
     run.transitionTo('map');
     run.transitionTo('shop', { floor: 3, room: { nodeKind: 'shop' } });
 
     const shop = ensureShopRoom(run)!;
     expect(SHOP_CARD_OFFER_COUNT).toBe(0);
+    expect(SHOP_PACK_OFFER_COUNT).toBe(3);
+    expect(SHOP_RELIC_OFFER_COUNT).toBe(3);
     expect(shop.cards).toEqual([]);
-    expect(shop.packs?.map((p) => p.price)).toEqual([45, 80]);
-    expect(shop.relics).toHaveLength(SHOP_RELIC_OFFER_COUNT);
+    expect(shop.packs?.map((p) => p.tier)).toEqual(['common', 'select', 'character']);
+    expect(shop.packs?.map((p) => p.price)).toEqual([50, 85, 55]);
+    expect(shop.relics).toHaveLength(3);
 
     // SL 货架锁定一致
     const resumed = RunController.resume(storage)!;
     expect(getActiveShop(resumed.controller.state)).toEqual(shop);
 
-    // ① 买混搭包并 5 选 1（或全弃 0 金）
+    // ① 第 1 栏买白银卡包：立即补货（sold=false）且 3 档同步涨价
     expect(buyShopPack(resumed.controller, 'shop_pack_common').ok).toBe(true);
-    const cardSlot = getActiveShop(resumed.controller.state)!.activeMixedPack!.slots.find((s) => s.kind === 'card')!;
-    expect(pickShopMixedPackSlot(resumed.controller, cardSlot.slotIndex).ok).toBe(true);
-    expect(buyShopPack(resumed.controller, 'shop_pack_select').ok).toBe(true);
-    expect(abandonShopMixedPack(resumed.controller)).toEqual({ ok: true, goldGained: 0 });
+    const activeShop = getActiveShop(resumed.controller.state)!;
+    expect(activeShop.packs![0]!.sold).toBe(false);
+    expect(activeShop.packs![0]!.price).toBe(getShopPackPrice('common', 1));
+    expect(activeShop.packs![1]!.price).toBe(getShopPackPrice('select', 1));
+    expect(activeShop.packs![2]!.price).toBe(getShopPackPrice('character', 1));
+    const memberSlot = activeShop.activeMixedPack!.slots.find((s) => s.kind === 'member')!;
+    recycleShopMixedPackSlot(resumed.controller, memberSlot.slotIndex);
+    expect(confirmShopMixedPack(resumed.controller).ok).toBe(true);
 
-    // ② 买遗物
-    const firstRelic = shop.relics[0]!;
+    // 买角色卡包并全回收
+    expect(buyShopPack(resumed.controller, 'shop_pack_character').ok).toBe(true);
+    expect(activeShop.activeMixedPack!.slots).toHaveLength(1);
+    const abChar = abandonShopMixedPack(resumed.controller);
+    expect(abChar.ok).toBe(true);
+    expect(abChar.goldGained).toBeGreaterThanOrEqual(15);
+
+    // ② 第 2 栏买遗物：售出不补货
+    const firstRelic = activeShop.relics[0]!;
     expect(buyShopRelic(resumed.controller, firstRelic.offerId).ok).toBe(true);
+    expect(firstRelic.sold).toBe(true);
+    expect(buyShopRelic(resumed.controller, firstRelic.offerId).ok).toBe(false);
     expect(resumed.controller.state.relicIds).toContain(firstRelic.relicId);
 
-    // ③ 声乐排练台限购 1 次（R=45）
-    const starRes = buyShopStarPoint(resumed.controller, 'member_anon');
-    expect(starRes.ok).toBe(true);
-    expect(starRes.price).toBe(45);
-    expect(buyShopStarPoint(resumed.controller, 'member_taki').ok).toBe(false);
-
-    // ④ 歌单精简台递增 40 / 65 / 90 封顶
-    expect(getShopRemovePrice(0)).toBe(SHOP_REMOVE_BASE_PRICE);
-    expect(getShopRemovePrice(1)).toBe(SHOP_REMOVE_BASE_PRICE + SHOP_REMOVE_STEP_PRICE);
-    expect(getShopRemovePrice(2)).toBe(SHOP_REMOVE_MAX_PRICE);
-    expect(getShopRemovePrice(5)).toBe(SHOP_REMOVE_MAX_PRICE);
+    // ③ 第 3 栏删牌：按累计次数 + 所在幕数跨幕递增，不补货
+    expect(getShopRemovePrice(0, 1, 1)).toBe(SHOP_REMOVE_BASE_PRICE);
+    expect(getShopRemovePrice(1, 1, 1)).toBe(SHOP_REMOVE_BASE_PRICE + SHOP_REMOVE_STEP_PRICE);
+    expect(getShopRemovePrice(1, 1, 2)).toBe(SHOP_REMOVE_BASE_PRICE + SHOP_REMOVE_STEP_PRICE + SHOP_REMOVE_ACT_SURCHARGE);
+    expect(getShopRemovePrice(2, 1, 3)).toBe(SHOP_REMOVE_BASE_PRICE + 2 * SHOP_REMOVE_STEP_PRICE + 2 * SHOP_REMOVE_ACT_SURCHARGE);
     expect(removeCardAtShop(resumed.controller, 0).price).toBe(40);
     expect(removeCardAtShop(resumed.controller, 0).ok).toBe(false);
 

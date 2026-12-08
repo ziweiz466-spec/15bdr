@@ -68,7 +68,7 @@
     "relicPool": "common",
     "act": 1,
     "icon": "📦",
-    "text": "混搭包展示 +1 张牌（6 选 1）；若完全放弃混搭包不拿任何牌，获得 12 金。",
+    "text": "混搭包多展 1 张牌（1+4）；若完全回收混搭包不留任何牌，额外获得 12 金。",
     "effects": [
       { "type": "pack_extra_card", "count": 1 },
       { "type": "pack_abandon_bonus_gold", "amount": 12 }

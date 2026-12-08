@@ -20,7 +20,7 @@ import {
 } from '../src/game/reward';
 import { migrateAndValidateRunState } from '../src/game/run-migration';
 import { RunController } from '../src/game/run-state';
-import { abandonShopMixedPack, buyShopPack, buyShopRelic, ensureShopRoom, leaveShopRoom, pickShopMixedPackSlot, removeCardAtShop } from '../src/game/shop';
+import { buyShopPack, buyShopRelic, confirmShopMixedPack, ensureShopRoom, leaveShopRoom, recycleShopMixedPackSlot, removeCardAtShop } from '../src/game/shop';
 import { buildRunSummaryReport, enterDefeatSummary, formatSummaryReportAsText } from '../src/game/summary';
 
 function createMemoryStorage(): StorageAdapter {
@@ -42,13 +42,14 @@ describe('P2-4 详细战绩历程日志与第一幕千局模拟校验', () => {
     });
     run.transitionTo('map');
 
-    // F1：进入第一层普通战，胜利后领金币与选卡
+    // F1：进入第一层普通战，胜利后领金币与选卡（pickRewardCard 保留指定卡并回收其余槽）
     const f1Node = getSelectableNodeIds(run.state.map!)[0]!;
     run.enterMapNode(f1Node);
     const reward = enterBattleReward(run, { turnsUsed: 4, maxTurns: 6, scoreEarned: 320 });
     claimRewardGold(run);
     const pickedId = reward.cardOptions[0]!.cardId;
     pickRewardCard(run, pickedId);
+    const recycleBonus = reward.mixedPack?.recycledGoldTotal ?? 0;
     leaveRewardRoom(run);
 
     // 模拟刷新 SL，确认 history 完整保留
@@ -61,7 +62,7 @@ describe('P2-4 详细战绩历程日志与第一幕千局模拟校验', () => {
     expect(f1Log.battle?.outcome).toBe('victory');
     expect(f1Log.battle?.scoreEarned).toBe(320);
     expect(f1Log.battle?.targetScore).toBe(ACT1_TARGET_SCORE_BASELINE.easyF1);
-    expect(f1Log.deltas.gold).toBe(reward.totalGold);
+    expect(f1Log.deltas.gold).toBe(reward.totalGold + recycleBonus);
     expect(f1Log.deltas.cardsAdded).toEqual([pickedId]);
 
     // F2：测试排练室记录（V5.2 专项排练 +1 排练点并分配给乐奈 + 同步升星记录）
@@ -80,9 +81,9 @@ describe('P2-4 详细战绩历程日志与第一幕千局模拟校验', () => {
     run.transitionTo('shop', { floor: 3, room: { nodeKind: 'shop' } });
     const shop = ensureShopRoom(run)!;
     expect(buyShopPack(run, 'shop_pack_common').ok).toBe(true);
-    const cardSlot = shop.activeMixedPack?.slots.find((sl) => sl.kind === 'card');
-    if (cardSlot) expect(pickShopMixedPackSlot(run, cardSlot.slotIndex).ok).toBe(true);
-    else expect(abandonShopMixedPack(run).ok).toBe(true);
+    const memberSlot = shop.activeMixedPack?.slots.find((sl) => sl.kind === 'member');
+    if (memberSlot) recycleShopMixedPackSlot(run, memberSlot.slotIndex);
+    expect(confirmShopMixedPack(run).ok).toBe(true);
     expect(buyShopRelic(run, shop.relics[0]!.offerId).ok).toBe(true);
     expect(removeCardAtShop(run, 0).ok).toBe(true);
     leaveShopRoom(run);

@@ -70,7 +70,7 @@ describe('P2-1d / V5.0 战后奖励结算流', () => {
     expect(easyFast.rehearsalPoints).toBe(0);
     expect(easyFast.rehearsalClaimed).toBe(true);
     expect(easyFast.mixedPack?.tier).toBe('common');
-    expect(easyFast.mixedPack?.slots).toHaveLength(5);
+    expect(easyFast.mixedPack?.slots).toHaveLength(4);
 
     const eliteLastTurn = generateBattleReward(
       { members, floor: 5, currentRoom: { nodeKind: 'elite', enemyId: 'enemy_strict_scout' } },
@@ -93,7 +93,8 @@ describe('P2-1d / V5.0 战后奖励结算流', () => {
     expect(bossFast.totalGold).toBe(70);
     expect(bossFast.isBossVictory).toBe(true);
     expect(bossFast.mixedPack?.tier).toBe('master');
-    expect(bossFast.mixedPack?.slots.filter((s) => s.kind === 'member')).toHaveLength(2);
+    expect(bossFast.mixedPack?.slots.filter((s) => s.kind === 'member')).toHaveLength(1);
+    expect(bossFast.mixedPack?.slots.filter((s) => s.kind === 'card')).toHaveLength(3);
   });
 
   it('V5.0 战后通用卡牌包严格纯通用卡池且三卡不重复，绝不泄漏角色绑定牌', () => {
@@ -166,13 +167,14 @@ describe('P2-1d / V5.0 战后奖励结算流', () => {
     const reward = enterBattleReward(run, { turnsUsed: 5 });
     expect(skipRewardCard(run)).toEqual({ ok: true });
 
-    // 第 1 幕 Boss 离开后应推进至第 2 幕地图并自动补领金币
+    // 第 1 幕 Boss 离开后应推进至第 2 幕地图并自动补领金币（skipRewardCard 还会结算全回收金）
+    const goldAfterSkip = run.state.gold;
     const next = leaveRewardRoom(run);
     expect(next).toBe('map');
     expect(run.state.phase).toBe('map');
     expect(run.state.act).toBe(2);
     expect(run.state.map?.act).toBe(2);
-    expect(run.state.gold).toBe(reward.totalGold);
+    expect(run.state.gold).toBe(goldAfterSkip + reward.totalGold);
 
     // 第 3 幕 Boss 胜利离开后进入 summary 胜利终态
     run.state.act = 3;

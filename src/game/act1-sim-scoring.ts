@@ -211,60 +211,50 @@ export function resolveSimCharPack(
   onAbandon();
 }
 
-/** V5.1 混搭卡包（5 选 1 强互斥）AI 决策辅助 */
+/** V5.2 1+3 混搭包与角色卡包 AI 决策辅助（默认全收，回收不需要的槽位后确认领取） */
 export function resolveSimMixedPack(
   run: RunController,
   pack: MixedPackPayload,
   profile: SimPlayerProfile,
-  onPickSlot: (slotIndex: number, replaceSlotIndex?: number) => void,
-  onAbandon: () => void,
+  onRecycleSlot: (slotIndex: number) => void,
+  onConfirm: (replaceSlotIndex?: number) => void,
 ): void {
   if (pack.resolved) return;
   const s = run.state;
   const members = s.members;
   const npcSlot = members.find((m) => MEMBER_BY_ID.get(m.defId)?.rarity === 'N');
-  const nonNCount = members.filter((m) => MEMBER_BY_ID.get(m.defId)?.rarity !== 'N').length;
-  const hasAbandonGoldRelic = s.relicIds.includes('relic_pack_radar');
+  let replaceSlotIndex: number | undefined;
 
-  let bestSlot: { slotIndex: number; score: number; replaceSlot?: number } | null = null;
   for (const slot of pack.slots) {
     const check = inspectMixedPackSlot(s, pack, slot.slotIndex);
-    if (!check.ok) continue;
-
     if (slot.kind === 'member') {
-      if (slot.rarity === 'N') continue;
-      if (check.mode === 'member_star_up') {
-        const cur = members.find((m) => m.defId === slot.memberDefId);
-        const nearBreak = cur && ((cur.star === 1 && cur.starPoints >= 1) || (cur.star === 2 && cur.starPoints >= 2));
-        const specBonus = profile === 'specialized' ? 14 : 0;
-        const score = 92 + RARITY_RANK[slot.rarity] * 6 + (nearBreak ? 22 : 0) + specBonus;
-        if (!bestSlot || score > bestSlot.score) bestSlot = { slotIndex: slot.slotIndex, score };
-      } else if (check.mode === 'member_add' || (check.mode === 'member_replace' && npcSlot)) {
-        // 队伍前期缺核心（<3 名 R+）时极高权重补强；后期对比高协同卡
-        const needCoreBonus = nonNCount < 3 ? 14 : nonNCount < 4 ? 6 : -4;
-        const score = 88 + RARITY_RANK[slot.rarity] * 7 + needCoreBonus;
-        if (!bestSlot || score > bestSlot.score) {
-          bestSlot = { slotIndex: slot.slotIndex, score, replaceSlot: npcSlot?.slotIndex };
+      if (slot.rarity === 'N' || !check.ok) {
+        onRecycleSlot(slot.slotIndex);
+        continue;
+      }
+      if (check.mode === 'member_replace') {
+        if (npcSlot) {
+          replaceSlotIndex = npcSlot.slotIndex;
+        } else {
+          onRecycleSlot(slot.slotIndex);
         }
       }
-    } else {
-      const baseVal = evaluateCardForDeck(slot.cardId, s.deck.length, s, profile);
-      const craftBonus = slot.craft === 'full_art' ? 20 : slot.craft === 'holo' ? 16 : slot.craft ? 10 : 0;
-      const score = baseVal + craftBonus;
-      const minThreshold =
-        profile === 'casual'
-          ? 52
-          : profile === 'specialized'
-            ? (hasAbandonGoldRelic ? 88 : s.deck.length >= 20 ? 88 : 74)
-            : s.deck.length >= 22
-              ? 82
-              : 66;
-      if (score >= minThreshold && (!bestSlot || score > bestSlot.score)) {
-        bestSlot = { slotIndex: slot.slotIndex, score };
-      }
+      continue;
     }
+
+    const baseVal = evaluateCardForDeck(slot.cardId, s.deck.length, s, profile);
+    const craftBonus = slot.craft === 'full_art' ? 20 : slot.craft === 'holo' ? 16 : slot.craft ? 10 : 0;
+    const score = baseVal + craftBonus;
+    const minThreshold =
+      profile === 'casual'
+        ? 55
+        : profile === 'specialized'
+          ? (s.deck.length >= 20 ? 88 : 74)
+          : s.deck.length >= 22
+            ? 82
+            : 68;
+    if (score < minThreshold) onRecycleSlot(slot.slotIndex);
   }
 
-  if (bestSlot) onPickSlot(bestSlot.slotIndex, bestSlot.replaceSlot);
-  else onAbandon();
+  onConfirm(replaceSlotIndex);
 }

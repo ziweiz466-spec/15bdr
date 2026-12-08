@@ -13,13 +13,13 @@ import {
   type SimPlayerProfile,
 } from './act1-sim-scoring';
 import {
-  abandonEventCharPack, abandonEventMixedPack, applyCraftAtEvent, canPickEventChoice, cashOutFlipMinigame,
-  chooseEventOption, clearItabagObstacle, confirmEventPack, decideEventPackCard,
-  ensureEventRoom, flipMinigameTile, leaveEventRoom, pickEventCharPackMember, pickEventMixedPackSlot,
-  placeItabagItem, removeCardAtEvent, resolveRhythmMinigame, stopKnobMinigame,
+  abandonEventCharPack, applyCraftAtEvent, canPickEventChoice, cashOutFlipMinigame,
+  chooseEventOption, clearItabagObstacle, confirmEventMixedPack, confirmEventPack, decideEventPackCard,
+  ensureEventRoom, flipMinigameTile, leaveEventRoom, pickEventCharPackMember,
+  placeItabagItem, recycleEventMixedPackSlot, removeCardAtEvent, resolveRhythmMinigame, stopKnobMinigame,
   turnKnobMinigame, zipItabagAndSettle,
 } from './event';
-import { allocateRehearsalPointInRun, getMemberStarUpCost } from './member-roster';
+import { allocateRehearsalPointInRun } from './member-roster';
 import {
   chooseRehearsalGainPoint,
   chooseRehearsalRestStamina,
@@ -28,14 +28,13 @@ import {
 } from './rehearsal';
 import type { RunController } from './run-state';
 import {
-  abandonShopMixedPack,
   buyShopPack,
   buyShopRelic,
-  buyShopStarPoint,
+  confirmShopMixedPack,
   ensureShopRoom,
   getShopRemovePrice,
   leaveShopRoom,
-  pickShopMixedPackSlot,
+  recycleShopMixedPackSlot,
   removeCardAtShop,
 } from './shop';
 
@@ -95,31 +94,26 @@ export function handleSimShop(run: RunController, profile: SimPlayerProfile): vo
     for (const rel of shop.relics) {
       if (!rel.sold && rel.price <= s.gold) buyShopRelic(run, rel.offerId);
     }
-    // 2. 集中升星到 2★（声乐排练台）
-    if (!shop.starUpUsed) {
-      const target = s.members
-        .map((m) => ({ m, cost: getMemberStarUpCost(MEMBER_BY_ID.get(m.defId)?.rarity ?? 'N') }))
-        .filter((x) => x.m.star === 1 && x.cost !== null && s.gold >= run.getShopPrice(x.cost))
-        .sort((a, b) => (b.m.starPoints - a.m.starPoints) || (a.cost! - b.cost!))[0];
-      if (target) buyShopStarPoint(run, target.m.defId);
-    }
-    // 3. 删废牌/诅咒
-    const rmPrice = getShopRemovePrice(s.shopRemoveCount, s.shopPriceMultiplier);
+    // 2. 删废牌/诅咒（第 3 栏跨幕递增）
+    const rmPrice = getShopRemovePrice(s.shopRemoveCount, s.shopPriceMultiplier, s.act);
     const hasTrash = s.deck.some((c) => c.defId.startsWith('curse_') || c.defId === 'gray_scratched_disc');
     if (!shop.removeUsed && s.gold >= rmPrice && (hasTrash || (s.deck.length >= 16 && s.gold >= rmPrice + 25))) {
       removeCardAtShop(run, findWeakestDeckIndex(run.getDeckCardIds(), s));
     }
-    // 4. 买混搭卡包（精选优先，其次普通）
-    for (const tier of ['select', 'common'] as const) {
-      const offer = shop.packs?.find((p) => p.tier === tier && !p.sold);
+    // 3. 买卡包（角色包/黄金包/白银包，每次买后补货涨价，每店至多买 2 包防无限循环）
+    let boughtPacks = 0;
+    for (const tier of ['character', 'select', 'common'] as const) {
+      if (boughtPacks >= 2) break;
+      const offer = shop.packs?.find((p) => p.tier === tier);
       if (offer && s.gold >= offer.price) {
         if (buyShopPack(run, offer.offerId).ok && shop.activeMixedPack) {
+          boughtPacks += 1;
           resolveSimMixedPack(
             run,
             shop.activeMixedPack,
             profile,
-            (slotIdx, rep) => { pickShopMixedPackSlot(run, slotIdx, rep); },
-            () => { abandonShopMixedPack(run); },
+            (slotIdx) => { recycleShopMixedPackSlot(run, slotIdx); },
+            (rep) => { confirmShopMixedPack(run, typeof rep === 'number' ? { replaceSlotIndex: rep } : undefined); },
           );
         }
       }
@@ -202,8 +196,8 @@ export function handleSimEvent(run: RunController, profile: SimPlayerProfile): v
       run,
       run.state.currentRoom.event.activeMixedPack,
       profile,
-      (slotIdx, rep) => { pickEventMixedPackSlot(run, slotIdx, rep); },
-      () => { abandonEventMixedPack(run); },
+      (slotIdx) => { recycleEventMixedPackSlot(run, slotIdx); },
+      (rep) => { confirmEventMixedPack(run, typeof rep === 'number' ? { replaceSlotIndex: rep } : undefined); },
     );
   }
   if (run.state.currentRoom?.event?.activePack) {

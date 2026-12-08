@@ -76,8 +76,8 @@ function simulateRoomStep(run: RunController): void {
       maxTurns: enemy.maxTurns,
       scoreEarned: Math.max(enemy.targetScore, perfRes.turnScore),
     });
-    // 校验战后 5 选 1 混搭卡包中的卡牌槽均为合法非空通用卡
-    expect(reward.mixedPack?.slots.length).toBeGreaterThanOrEqual(5);
+    // 校验战后 1+3 混搭卡包（4 格，含 1 角色 + 3 通用卡；盲盒指南 1+4）均为合法非空通用卡
+    expect(reward.mixedPack?.slots.length).toBeGreaterThanOrEqual(4);
     expect(reward.cardOptions.length).toBeGreaterThanOrEqual(3);
     expect(reward.cardOptions.every((c) => c.slotKind === 'general')).toBe(true);
     expect(CARD_BY_ID.get(reward.cardOptions[0]!.cardId)).toBeDefined();

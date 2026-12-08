@@ -9,10 +9,11 @@ import {
   claimRewardBonusCraftedCard,
   claimRewardGold,
   claimRewardRelic,
+  confirmRewardMixedPack,
   getActiveReward,
   leaveRewardRoom,
   openRewardMixedPack,
-  pickRewardMixedPackSlot,
+  recycleRewardMixedPackSlot,
 } from '../game/reward';
 import type { RunController } from '../game/run-state';
 import type { BattleRewardPayload, CharPackPityState, RunMemberState } from '../game/run-types';
@@ -28,7 +29,8 @@ export interface RewardViewCallbacks {
   onClaimRelic: () => void;
   onClaimBonusCard?: () => void;
   onOpenMixedPack?: () => void;
-  onPickMixedPackSlot?: (slotIndex: number, replaceSlotIndex?: number) => void;
+  onRecycleMixedPackSlot?: (slotIndex: number) => void;
+  onConfirmMixedPack?: (replaceSlotIndex?: number) => void;
   onAbandonMixedPack?: () => void;
   onContinue: () => void;
 }
@@ -134,8 +136,8 @@ export function renderRewardView(
         iconCls: 'is-dark',
         title: escapeHtml(mixedMeta.name),
         sub: reward.mixedPack.resolved
-          ? escapeHtml(reward.mixedPack.resultSummary ?? '已完成选择')
-          : `${reward.mixedPack.slots.length} 选 1 乐手或卡牌 · 0 回收金`,
+          ? escapeHtml(reward.mixedPack.resultSummary ?? '已完成领取')
+          : '1+3 默认全收 · 可单向回收换金',
         cta: reward.mixedPack.resolved ? '✓ 完成' : '拆包',
         done: reward.mixedPack.resolved,
       }),
@@ -227,9 +229,12 @@ export function renderRewardView(
   if (mixedHost && reward.mixedPack) {
     bindMixedPackStageEvents(mixedHost, reward.mixedPack, currentMembers, {
       onOpenPack: () => callbacks.onOpenMixedPack?.(),
-      onPickSlot: (slotIndex, replaceSlot) => {
+      onRecycleSlot: (slotIndex) => {
+        callbacks.onRecycleMixedPackSlot?.(slotIndex);
+      },
+      onConfirmPack: (replaceSlot) => {
         activeMixedModalOpen = false;
-        callbacks.onPickMixedPackSlot?.(slotIndex, replaceSlot);
+        callbacks.onConfirmMixedPack?.(replaceSlot);
       },
       onAbandonPack: () => {
         activeMixedModalOpen = false;
@@ -262,10 +267,15 @@ export function mountRewardRoom(
       onClaimRelic: () => { claimRewardRelic(run); rerenderInPlace(); },
       onClaimBonusCard: () => { claimRewardBonusCraftedCard(run); rerenderInPlace(); },
       onOpenMixedPack: () => { if (openRewardMixedPack(run).ok) rerenderInPlace(); },
-      onPickMixedPackSlot: (slotIndex, replaceSlot) => {
-        const res = pickRewardMixedPackSlot(run, slotIndex, replaceSlot);
+      onRecycleMixedPackSlot: (slotIndex) => {
+        const res = recycleRewardMixedPackSlot(run, slotIndex);
         if (res.ok) rerenderInPlace();
-        else onChange(res.reason ?? '选择失败');
+        else onChange(res.reason ?? '回收失败');
+      },
+      onConfirmMixedPack: (replaceSlot) => {
+        const res = confirmRewardMixedPack(run, typeof replaceSlot === 'number' ? { replaceSlotIndex: replaceSlot } : undefined);
+        if (res.ok) rerenderInPlace();
+        else onChange(res.reason ?? '结算失败');
       },
       onAbandonMixedPack: () => {
         const res = abandonRewardMixedPack(run);

@@ -23,14 +23,30 @@ export const RARITY_RANK: Readonly<Record<MemberRarity, number>> = {
   UR: 4,
 };
 
-/** 五档角色离队 / 弃包回收价（V5.1 D-032 零回收金铁律） */
+/** V5.2 五档角色回收/离队换金定价（N 0 / R 15 / SR 25 / SSR 40 / UR 60） */
 export const MEMBER_RECYCLE_GOLD: Readonly<Record<MemberRarity, number>> = {
   N: 0,
-  R: 0,
-  SR: 0,
-  SSR: 0,
-  UR: 0,
+  R: 15,
+  SR: 25,
+  SSR: 40,
+  UR: 60,
 };
+
+/** V5.2 冷落潜规则：被回收或被替换离队的非 N 角色在后续卡包中的权重缩放 */
+export const SHUNNED_MEMBER_WEIGHT = 0.2;
+
+/** 将非 N 角色记入局内冷落池（重复调用幂等，N 卡不记录） */
+export function markMemberShunned(
+  state: Partial<Pick<RunState, 'shunnedMemberIds'>>,
+  memberDefId: string,
+): boolean {
+  const def = MEMBER_BY_ID.get(memberDefId);
+  if (!def || def.rarity === 'N') return false;
+  if (!state.shunnedMemberIds) state.shunnedMemberIds = [];
+  if (state.shunnedMemberIds.includes(memberDefId)) return false;
+  state.shunnedMemberIds.push(memberDefId);
+  return true;
+}
 
 /** 商店声乐排练台定向升星每 1 点单价（N 卡不可升星，V5.1 D-033 定稿） */
 export const MEMBER_STAR_UP_POINT_COST: Readonly<Partial<Record<MemberRarity, number>>> = {

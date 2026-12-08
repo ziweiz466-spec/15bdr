@@ -77,7 +77,10 @@ describe('P3-9a V5.1 经济大瘦身、2+3 升星曲线、N 卡锁死 1★、删
     expect(getMemberStarUpCost('SSR')).toBe(95);
     expect(getMemberStarUpCost('UR')).toBe(140);
     expect(getMemberRecycleGold('N')).toBe(0);
-    expect(getMemberRecycleGold('UR')).toBe(0);
+    expect(getMemberRecycleGold('R')).toBe(15);
+    expect(getMemberRecycleGold('SR')).toBe(25);
+    expect(getMemberRecycleGold('SSR')).toBe(40);
+    expect(getMemberRecycleGold('UR')).toBe(60);
 
     const run = RunController.startNew(createMemoryStorage(), {
       seed: 'P39A-N-LOCK',

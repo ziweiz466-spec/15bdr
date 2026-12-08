@@ -5,9 +5,11 @@
 import { CARD_BY_ID, PHASE1_CARDS } from '../content/catalog';
 import type { CardCraftKind, CardDef, CardPackTier } from '../content/types';
 import type { SeededRngStream } from '../core/rng';
+import { getCardCraftRecycleBonus } from './crafts';
 import {
   getRelicPackCraftRateBonus,
   getRelicPackExtraCardCount,
+  getRelicPackRecycleGoldBonus,
 } from './relics';
 import { getGeneralRewardPool, pickWeightedUniqueCard, type RewardRarity } from './reward-pool';
 import { recordHistoryNote } from './run-history';
@@ -72,11 +74,11 @@ export const PACK_TIER_META: Readonly<
   },
 };
 
-/** V5.1 零回收金铁律（普通 0 / 进阶 0 / 稀有 0） */
+/** V5.2 卡牌基础回收价（普通 6 / 进阶 12 / 稀有 22） */
 export const RECYCLE_BASE_GOLD: Readonly<Record<RewardRarity, number>> = {
-  common: 0,
-  uncommon: 0,
-  rare: 0,
+  common: 6,
+  uncommon: 12,
+  rare: 22,
 };
 
 export function createDefaultCardPity(): CardPackPityState {
@@ -90,11 +92,19 @@ export function resolvePackTierForNode(nodeKind: RunNodeKind): CardPackTier {
 }
 
 export function calcCardRecycleGold(
-  _rarity: string,
-  _craft: CardCraftKind | undefined,
-  _ownedRelicIds: readonly string[],
+  rarity: string,
+  craft: CardCraftKind | undefined,
+  ownedRelicIds: readonly string[],
 ): number {
-  return 0;
+  const base =
+    rarity === 'rare'
+      ? RECYCLE_BASE_GOLD.rare
+      : rarity === 'uncommon'
+        ? RECYCLE_BASE_GOLD.uncommon
+        : rarity === 'common'
+          ? RECYCLE_BASE_GOLD.common
+          : 0;
+  return base + getCardCraftRecycleBonus(craft) + getRelicPackRecycleGoldBonus(ownedRelicIds);
 }
 
 function rollCraftKind(weights: Partial<Record<CardCraftKind, number>>, rng: SeededRngStream): CardCraftKind {

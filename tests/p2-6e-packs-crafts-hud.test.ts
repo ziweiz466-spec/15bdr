@@ -22,7 +22,6 @@ import { getMemberCurrentScore } from '../src/game/scoring';
 import {
   abandonShopMixedPack,
   buyShopPack,
-  buyShopStarPoint,
   ensureShopRoom,
 } from '../src/game/shop';
 
@@ -115,17 +114,18 @@ describe('P2-6e 分档TCG卡包、逐卡回收防套利、4卡工艺+2角色工�
     addMemberStarPoints(run, 'member_anon', 1);
     run.transitionTo('map', { room: null });
 
-    // 商店购买普通混搭包（45 金）并全弃（0 回收金）+ 声乐排练台 +1 点突破 2★
+    // 商店购买白银卡包（50 金，买后立即补货涨价至 65 金）并全回收换金
     run.transitionTo('shop', { floor: 2, room: { nodeKind: 'shop' } });
     const shop = ensureShopRoom(run)!;
-    expect(shop.packs).toHaveLength(2);
+    expect(shop.packs).toHaveLength(3);
+    expect(shop.relics).toHaveLength(3);
     expect(buyShopPack(run, 'shop_pack_common').ok).toBe(true);
     expect(shop.activeMixedPack?.opened).toBe(true);
-    expect(abandonShopMixedPack(run)).toEqual({ ok: true, goldGained: 0 });
-    const starBuy = buyShopStarPoint(run, 'member_anon');
-    expect(starBuy.ok).toBe(true);
-    expect(starBuy.newStar).toBe(2);
-    expect(buyShopStarPoint(run, 'member_taki').ok).toBe(false);
+    expect(shop.packs![0]!.sold).toBe(false);
+    expect(shop.packs![0]!.price).toBeGreaterThan(50);
+    const abRes = abandonShopMixedPack(run);
+    expect(abRes.ok).toBe(true);
+    expect(abRes.goldGained).toBeGreaterThan(0);
   });
 
   it('scores all 4 V5.1 card crafts (foil +5 / emboss retain|+8 / holo +0.25 / full_art draw1) and 2 member crafts in battle', () => {
