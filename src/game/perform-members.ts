@@ -9,6 +9,7 @@
  */
 import type { BattleState, MemberSlot } from './battle-types';
 import { adjustMemberPerformScoresByEnemy, CENTER_SLOT_INDEX } from './enemy-traits';
+import { applyExpPassivesToPerformSnapshot } from './member-passives-exp';
 import { getQuestGuitarHeroBonusFactor } from './quest-engine';
 import type { BattleMvpSummary } from './run-room-types';
 
@@ -32,6 +33,8 @@ export interface MemberPerformSnapshot {
   };
   soyoBaseMult?: { member: MemberSlot; amount: number; leftCount: number };
   soyoIndepMult?: { member: MemberSlot; mult: number; leftCount: number };
+  extraBaseMults?: { member: MemberSlot; amount: number; note: string }[];
+  extraIndepMults?: { member: MemberSlot; mult: number; note: string }[];
 }
 
 /** 查询角色当前即时能力值（含 N 卡萌新 1/5 号位 +2 站位被动，最低为 0） */
@@ -86,6 +89,7 @@ export function computeMemberPerformSnapshot(state: BattleState): MemberPerformS
   const dualCenter = isDualCenterActive(state);
   const anonTokyoActive = isAnonTokyoActive(state);
   const anonTokyoHalfActive = isAnonTokyoHalfActive(state);
+  const expExtras = applyExpPassivesToPerformSnapshot(state, ordered, scores, notes);
 
   // 1. 千早爱音 V5.1 C 位复制（1★ 左右邻位较低者 100% / 2★ 左右之和 60% / 3★ 左右之和 100%，均不低于自身）
   const anonIdx = ordered.findIndex((m) => m.defId === 'member_anon' && !m.absent && m.level >= 1);
@@ -191,6 +195,8 @@ export function computeMemberPerformSnapshot(state: BattleState): MemberPerformS
     extraTrigger,
     soyoBaseMult,
     soyoIndepMult,
+    extraBaseMults: expExtras.extraBaseMults,
+    extraIndepMults: expExtras.extraIndepMults,
   };
 }
 

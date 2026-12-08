@@ -3,11 +3,13 @@
  * 从 card-effects.ts 拆分，严守单文件 350 行红线，严禁依赖 DOM 或浏览器 API。
  */
 import type { CardEffectSpec } from '../content/types';
-import { pushToBackstage } from './backstage';
+import { popBackstageTop, pushToBackstage } from './backstage';
 import type { BattleState, CardInstance, CardPlayTarget } from './battle-types';
 import { clearBackstageByColor, countBackstageDistinctColors, getBrewedEffectValue } from './card-keywords';
 import { addMemberScore, applyMemberMultiply, type EffectContext, resolveMemberTargets } from './card-effects';
 import { getCardMultGainFactor } from './enemy-traits';
+import { relocateAndLockMember } from './member-passives';
+import { onExpPassivesGrayTriggered } from './member-passives-exp';
 import { activateBattleQuest, syncBattleQuests } from './quest-engine';
 import { hasBackstageOverflowRelic, notifyBackstageLeave } from './relics';
 
@@ -106,6 +108,7 @@ export function applyExpCardPlayEffect(
         notifyBackstageLeave(state, popped, 'consume', leaveHooks);
       }
       let removedHandCount = 0;
+      let removedHandGrayCount = 0;
       if (eff.alsoIncludeHand) {
         for (let i = state.hand.length - 1; i >= 0; i -= 1) {
           const h = state.hand[i]!;
@@ -113,9 +116,11 @@ export function applyExpCardPlayEffect(
             state.hand.splice(i, 1);
             state.exhaustPile.push(h);
             removedHandCount += 1;
+            if (h.color === 'gray') removedHandGrayCount += 1;
           }
         }
       }
+      if (removedHandGrayCount > 0) onExpPassivesGrayTriggered(state, removedHandGrayCount);
       const totalCount = removedBs.length + removedHandCount;
       if (totalCount > 0) {
         if (eff.perCardMode === 'member_temp_score' && eff.amount) {
@@ -158,6 +163,38 @@ export function applyExpCardPlayEffect(
         if (res.pushed) ctx.onEnterBackstage(top, 'top');
         else state.discardPile.push(top);
       }
+      return true;
+    }
+    case 'relocate_and_lock_member': {
+      relocateAndLockMember(state, eff.memberDefId, eff.targetSlot);
+      return true;
+    }
+    case 'retrieve_top_and_double_values': {
+      const popped = popBackstageTop(state.backstage, 'hand', state.discardPile, state.hand, state.exhaustPile);
+      if (popped) {
+        popped.valueMultiplier = (popped.valueMultiplier ?? 1) * 2;
+        notifyBackstageLeave(state, popped, 'retrieve', leaveHooks);
+      }
+      return true;
+    }
+    case 'add_next_turn_draw': {
+      state.battleCounters.nextTurnDrawBonus += eff.count;
+      return true;
+    }
+    case 'add_member_temp_score_center_and_self': {
+      const targets = new Map<string, typeof state.members[number]>();
+      for (const m of resolveMemberTargets(state, 'center')) targets.set(m.defId, m);
+      for (const m of resolveMemberTargets(state, 'member_id', undefined, undefined, eff.memberDefId)) targets.set(m.defId, m);
+      for (const m of targets.values()) {
+        addMemberScore(state, m, eff.amount * (card.valueMultiplier ?? 1), card.color, false, false, card.zeroedByEnemy);
+      }
+      return true;
+    }
+    case 'multiply_center_and_flanks': {
+      for (const m of resolveMemberTargets(state, 'center_trio')) {
+        applyMemberMultiply(state, m, eff.factor, card);
+      }
+      syncBattleQuests(state);
       return true;
     }
     default:

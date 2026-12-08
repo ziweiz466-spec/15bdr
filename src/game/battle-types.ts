@@ -89,6 +89,8 @@ export interface CardInstance {
   brewTurns?: number;
   supportAura?: SupportAuraSpec;
   questId?: QuestId;
+  /** V5.1 本回合被虹夏 3★ 等效果赋予的数值翻倍系数（默认 1） */
+  valueMultiplier?: number;
   /** 是否被敌方特质归零（如五条悟无下限前 2 张牌） */
   zeroedByEnemy?: boolean;
   /** 局内持久实例标识与跨战改造字段（来自 RunCardInstance） */
@@ -196,6 +198,8 @@ export interface BattleTurnCounters {
   turnHandLimitDelta: number;
   firstRetrieveDrawUsed: boolean;
   firstRedSupportBonusUsed: boolean;
+  nijikaLiberateTriggers: number;
+  ritsuRedBlueCount: number;
 }
 
 export function createEmptyTurnCounters(): BattleTurnCounters {
@@ -208,6 +212,7 @@ export function createEmptyTurnCounters(): BattleTurnCounters {
     nonGuitarRedPlayed: 0, ranaParfaitRegenCount: 0, redPlayedThisTurn: false, bluePlayedThisTurn: false,
     colorStreakCount: 0, dualMixerTriggers: 0, freeTopDeckPlaysUsed: 0, npcPhotographerTriggered: false,
     fullArtCraftDrawnUids: [], turnHandLimitDelta: 0, firstRetrieveDrawUsed: false, firstRedSupportBonusUsed: false,
+    nijikaLiberateTriggers: 0, ritsuRedBlueCount: 0,
   };
 }
 
@@ -217,6 +222,8 @@ export interface BattleLifetimeCounters {
   npcLightingTriggered: boolean;
   purpleGeneratedOrConsumed: number;
   postBattleBonusGold: number;
+  nextTurnDrawBonus: number;
+  nextTurnMemberTempBonuses: Record<string, number>;
   memberContribution: Record<string, number>;
   memberPeakTurn: Record<string, number>;
 }
@@ -224,7 +231,8 @@ export interface BattleLifetimeCounters {
 export function createEmptyBattleCounters(): BattleLifetimeCounters {
   return {
     firstDiscardCostTriggered: false, iemMonitorTriggered: false, npcLightingTriggered: false,
-    purpleGeneratedOrConsumed: 0, postBattleBonusGold: 0, memberContribution: {}, memberPeakTurn: {},
+    purpleGeneratedOrConsumed: 0, postBattleBonusGold: 0, nextTurnDrawBonus: 0, nextTurnMemberTempBonuses: {},
+    memberContribution: {}, memberPeakTurn: {},
   };
 }
 

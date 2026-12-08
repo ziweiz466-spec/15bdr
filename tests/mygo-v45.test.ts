@@ -31,7 +31,7 @@ function makeCleanEnemy() {
 
 describe('P3-1 MyGO!!!!! V5.0 Roster, 6 NPCs, 8 Promoted General Cards & Signature Cards', () => {
   it('validates V5.0 MyGO 5 + 6 NPC roster, 1★–3★ starScores, 15 signature cards, and 6 NPC tool cards', () => {
-    expect(ALL_MEMBERS).toHaveLength(11);
+    expect(ALL_MEMBERS.length).toBeGreaterThanOrEqual(21);
     expect(PHASE1_MEMBERS).toHaveLength(5);
     expect(NPC_MEMBERS).toHaveLength(6);
 
@@ -46,7 +46,7 @@ describe('P3-1 MyGO!!!!! V5.0 Roster, 6 NPCs, 8 Promoted General Cards & Signatu
 
     // 每名 MyGO 成员严格拥有 3 档进化招牌卡（1★/2★/3★），共 15 张
     const allSignatures = PHASE1_CARDS.filter((c) => c.rarity === 'signature');
-    expect(allSignatures).toHaveLength(15);
+    expect(allSignatures.filter((c) => PHASE1_MEMBERS.some((m) => m.id === c.ownerMemberId))).toHaveLength(15);
     for (const m of PHASE1_MEMBERS) {
       const mine = allSignatures.filter((c) => c.ownerMemberId === m.id);
       expect(mine).toHaveLength(3);

@@ -1306,6 +1306,446 @@
     ]
   },
   {
+    "id": "token_strawberry_cake_plus",
+    "name": "特制草莓蛋糕",
+    "color": "gray",
+    "rarity": "token",
+    "text": "消耗。使 1 名角色本回合能力值 +7，战后 +4 金。",
+    "keywords": ["衍生", "消耗"],
+    "exhaust": true,
+    "requiresTarget": true,
+    "playEffects": [
+      { "type": "add_member_temp_score", "amount": 7, "target": "selected" },
+      { "type": "add_post_battle_gold", "amount": 4 }
+    ]
+  },
+  {
+    "id": "sig_bocchi_1",
+    "name": "破箱而出",
+    "color": "red",
+    "rarity": "signature",
+    "ownerMemberId": "member_bocchi",
+    "signatureStar": 1,
+    "text": "解放 1，移至 3 号位并锁位，自身能力值 ×1.6。",
+    "keywords": ["解放", "C位", "锁位"],
+    "costs": [{ "type": "liberate_backstage", "count": 1 }],
+    "playEffects": [
+      { "type": "relocate_and_lock_member", "memberDefId": "member_bocchi", "targetSlot": 2 },
+      { "type": "multiply_member_score", "factor": 1.6, "target": "member_id", "memberDefId": "member_bocchi" }
+    ]
+  },
+  {
+    "id": "sig_bocchi_2",
+    "name": "破箱而出+",
+    "color": "red",
+    "rarity": "signature",
+    "ownerMemberId": "member_bocchi",
+    "signatureStar": 2,
+    "text": "解放 1，移至 3 号位并锁位，自身能力值 ×1.9。",
+    "keywords": ["解放", "C位", "锁位"],
+    "costs": [{ "type": "liberate_backstage", "count": 1 }],
+    "playEffects": [
+      { "type": "relocate_and_lock_member", "memberDefId": "member_bocchi", "targetSlot": 2 },
+      { "type": "multiply_member_score", "factor": 1.9, "target": "member_id", "memberDefId": "member_bocchi" }
+    ]
+  },
+  {
+    "id": "sig_bocchi_3",
+    "name": "吉他与孤独与蓝色星球",
+    "color": "red",
+    "rarity": "signature",
+    "ownerMemberId": "member_bocchi",
+    "signatureStar": 3,
+    "defaultCraft": "holo",
+    "text": "解放 1，移至 3 号位并锁位，自身能力值 ×2.3。",
+    "keywords": ["解放", "C位", "锁位"],
+    "costs": [{ "type": "liberate_backstage", "count": 1 }],
+    "playEffects": [
+      { "type": "relocate_and_lock_member", "memberDefId": "member_bocchi", "targetSlot": 2 },
+      { "type": "multiply_member_score", "factor": 2.3, "target": "member_id", "memberDefId": "member_bocchi" }
+    ]
+  },
+  {
+    "id": "sig_kita_1",
+    "name": "喜多光束",
+    "color": "prism",
+    "rarity": "signature",
+    "ownerMemberId": "member_kita",
+    "signatureStar": 1,
+    "text": "解放 1，生成 1 张「余韵」投入后台。",
+    "keywords": ["解放", "余韵", "投入"],
+    "costs": [{ "type": "liberate_backstage", "count": 1 }],
+    "playEffects": [
+      { "type": "add_status_backstage", "statusId": "status_afterglow", "statusName": "余韵", "stacks": 1, "position": "top" }
+    ]
+  },
+  {
+    "id": "sig_kita_2",
+    "name": "喜多光束+",
+    "color": "prism",
+    "rarity": "signature",
+    "ownerMemberId": "member_kita",
+    "signatureStar": 2,
+    "text": "解放 1，生成 2 张「余韵」投入后台。",
+    "keywords": ["解放", "余韵", "投入"],
+    "costs": [{ "type": "liberate_backstage", "count": 1 }],
+    "playEffects": [
+      { "type": "add_status_backstage", "statusId": "status_afterglow", "statusName": "余韵", "stacks": 2, "position": "top" }
+    ]
+  },
+  {
+    "id": "sig_kita_3",
+    "name": "星座になれたら",
+    "color": "prism",
+    "rarity": "signature",
+    "ownerMemberId": "member_kita",
+    "signatureStar": 3,
+    "defaultCraft": "holo",
+    "text": "驻场：解放 1 投入后台，每回合末生成 1 层「余韵」。",
+    "keywords": ["驻场", "解放", "投入", "余韵"],
+    "backstageSupport": true,
+    "supportAura": { "type": "turn_end_add_status", "statusId": "status_afterglow", "statusName": "余韵", "stacks": 1 },
+    "costs": [{ "type": "liberate_backstage", "count": 1 }],
+    "playEffects": [{ "type": "put_self_backstage", "position": "top" }]
+  },
+  {
+    "id": "sig_nijika_1",
+    "name": "节拍统筹",
+    "color": "blue",
+    "rarity": "signature",
+    "ownerMemberId": "member_nijika",
+    "signatureStar": 1,
+    "text": "取回后台顶 1 张，再将 1 张手牌投入后台。",
+    "keywords": ["取回", "投入"],
+    "costs": [{ "type": "retrieve_backstage_top", "count": 1 }],
+    "playEffects": [{ "type": "put_hand_card_backstage", "position": "top" }]
+  },
+  {
+    "id": "sig_nijika_2",
+    "name": "节拍统筹+",
+    "color": "blue",
+    "rarity": "signature",
+    "ownerMemberId": "member_nijika",
+    "signatureStar": 2,
+    "text": "从后台指定取回至多 2 张牌，抽 1 张牌。",
+    "keywords": ["取回"],
+    "playEffects": [
+      { "type": "retrieve_backstage_up_to", "maxCount": 2 },
+      { "type": "draw_cards", "count": 1 }
+    ]
+  },
+  {
+    "id": "sig_nijika_3",
+    "name": "繁星之梦",
+    "color": "blue",
+    "rarity": "signature",
+    "ownerMemberId": "member_nijika",
+    "signatureStar": 3,
+    "defaultCraft": "holo",
+    "text": "保留。取回后台顶 1 张牌，使其本战数值翻倍。",
+    "keywords": ["保留", "取回"],
+    "retain": true,
+    "playEffects": [{ "type": "retrieve_top_and_double_values" }]
+  },
+  {
+    "id": "sig_ryo_1",
+    "name": "借钱买贝斯",
+    "color": "blue",
+    "rarity": "signature",
+    "ownerMemberId": "member_ryo",
+    "signatureStar": 1,
+    "text": "花费 10 金，抽 2 张牌，自身能力值 +10。",
+    "costs": [{ "type": "spend_gold", "amount": 10 }],
+    "playEffects": [
+      { "type": "draw_cards", "count": 2 },
+      { "type": "add_member_temp_score", "amount": 10, "target": "member_id", "memberDefId": "member_ryo" }
+    ]
+  },
+  {
+    "id": "sig_ryo_2",
+    "name": "借钱买贝斯+",
+    "color": "blue",
+    "rarity": "signature",
+    "ownerMemberId": "member_ryo",
+    "signatureStar": 2,
+    "text": "花费 10 金，抽 3 张牌，自身能力值 +14。",
+    "costs": [{ "type": "spend_gold", "amount": 10 }],
+    "playEffects": [
+      { "type": "draw_cards", "count": 3 },
+      { "type": "add_member_temp_score", "amount": 14, "target": "member_id", "memberDefId": "member_ryo" }
+    ]
+  },
+  {
+    "id": "sig_ryo_3",
+    "name": "杂草盛宴",
+    "color": "blue",
+    "rarity": "signature",
+    "ownerMemberId": "member_ryo",
+    "signatureStar": 3,
+    "defaultCraft": "holo",
+    "text": "花费 15 金，抽 3 张牌，本回合独立倍率 ×1.35。",
+    "keywords": ["独立倍率"],
+    "costs": [{ "type": "spend_gold", "amount": 15 }],
+    "playEffects": [
+      { "type": "draw_cards", "count": 3 },
+      { "type": "add_turn_indep_mult", "amount": 1.35 }
+    ]
+  },
+  {
+    "id": "sig_kikuri_1",
+    "name": "来一口鬼杀",
+    "color": "yellow",
+    "rarity": "signature",
+    "ownerMemberId": "member_kikuri",
+    "signatureStar": 1,
+    "text": "生 2 张「紧张」投入后台，抽 2 张牌。",
+    "keywords": ["紧张", "投入"],
+    "playEffects": [
+      { "type": "add_status_backstage", "statusId": "status_nervous", "statusName": "紧张", "stacks": 2, "position": "top" },
+      { "type": "draw_cards", "count": 2 }
+    ]
+  },
+  {
+    "id": "sig_kikuri_2",
+    "name": "来一口鬼杀+",
+    "color": "yellow",
+    "rarity": "signature",
+    "ownerMemberId": "member_kikuri",
+    "signatureStar": 2,
+    "text": "生 2 张「破音」投入后台，抽 3 张牌。",
+    "keywords": ["破音", "投入"],
+    "playEffects": [
+      { "type": "add_status_backstage", "statusId": "status_off_pitch", "statusName": "破音", "stacks": 2, "position": "top" },
+      { "type": "draw_cards", "count": 3 }
+    ]
+  },
+  {
+    "id": "sig_kikuri_3",
+    "name": "病态迷幻贝斯",
+    "color": "yellow",
+    "rarity": "signature",
+    "ownerMemberId": "member_kikuri",
+    "signatureStar": 3,
+    "defaultCraft": "holo",
+    "text": "投入后台。后台每有 1 张紫牌，演奏独立倍率 ×1.12。",
+    "keywords": ["投入", "后台演出", "独立倍率"],
+    "backstagePerform": true,
+    "playEffects": [{ "type": "put_self_backstage", "position": "top" }],
+    "performEffects": [{ "type": "perform_per_backstage_color_indep_mult", "colors": ["purple"], "multPerCard": 1.12 }]
+  },
+  {
+    "id": "sig_yui_1",
+    "name": "点心全扫光",
+    "color": "red",
+    "rarity": "signature",
+    "ownerMemberId": "member_yui",
+    "signatureStar": 1,
+    "text": "消耗手牌与后台全部灰牌，每张使自身 ×1.25。",
+    "keywords": ["消耗"],
+    "playEffects": [
+      { "type": "consume_all_backstage_by_colors", "colors": ["gray"], "alsoIncludeHand": true, "perCardMode": "member_multiply", "factor": 1.25, "target": "member_id", "memberDefId": "member_yui" }
+    ]
+  },
+  {
+    "id": "sig_yui_2",
+    "name": "点心全扫光+",
+    "color": "red",
+    "rarity": "signature",
+    "ownerMemberId": "member_yui",
+    "signatureStar": 2,
+    "text": "消耗手牌与后台全部灰牌，每张使自身 ×1.35。",
+    "keywords": ["消耗"],
+    "playEffects": [
+      { "type": "consume_all_backstage_by_colors", "colors": ["gray"], "alsoIncludeHand": true, "perCardMode": "member_multiply", "factor": 1.35, "target": "member_id", "memberDefId": "member_yui" }
+    ]
+  },
+  {
+    "id": "sig_yui_3",
+    "name": "轻飘飘时间",
+    "color": "red",
+    "rarity": "signature",
+    "ownerMemberId": "member_yui",
+    "signatureStar": 3,
+    "defaultCraft": "holo",
+    "text": "消耗手牌与后台全部灰牌，每张使自身 ×1.5。",
+    "keywords": ["消耗"],
+    "playEffects": [
+      { "type": "consume_all_backstage_by_colors", "colors": ["gray"], "alsoIncludeHand": true, "perCardMode": "member_multiply", "factor": 1.5, "target": "member_id", "memberDefId": "member_yui" }
+    ]
+  },
+  {
+    "id": "sig_mugi_1",
+    "name": "红茶与甜点",
+    "color": "yellow",
+    "rarity": "signature",
+    "ownerMemberId": "member_mugi",
+    "signatureStar": 1,
+    "text": "驻场：解放 1 投入后台，每回合末生成 1 层「和声」。",
+    "keywords": ["驻场", "解放", "投入", "和声"],
+    "backstageSupport": true,
+    "supportAura": { "type": "turn_end_add_status", "statusId": "status_harmony", "statusName": "和声", "stacks": 1 },
+    "costs": [{ "type": "liberate_backstage", "count": 1 }],
+    "playEffects": [{ "type": "put_self_backstage", "position": "top" }]
+  },
+  {
+    "id": "sig_mugi_2",
+    "name": "红茶与甜点+",
+    "color": "yellow",
+    "rarity": "signature",
+    "ownerMemberId": "member_mugi",
+    "signatureStar": 2,
+    "text": "驻场：解放 1 投入后台，每回合末生成 2 层「和声」。",
+    "keywords": ["驻场", "解放", "投入", "和声"],
+    "backstageSupport": true,
+    "supportAura": { "type": "turn_end_add_status", "statusId": "status_harmony", "statusName": "和声", "stacks": 2 },
+    "costs": [{ "type": "liberate_backstage", "count": 1 }],
+    "playEffects": [{ "type": "put_self_backstage", "position": "top" }]
+  },
+  {
+    "id": "sig_mugi_3",
+    "name": "放课后茶会",
+    "color": "yellow",
+    "rarity": "signature",
+    "ownerMemberId": "member_mugi",
+    "signatureStar": 3,
+    "defaultCraft": "holo",
+    "text": "驻场：解放 1 投入，每回合末生 1「和声」与 1「灵感」。",
+    "keywords": ["驻场", "解放", "投入", "和声", "灵感"],
+    "backstageSupport": true,
+    "supportAura": {
+      "type": "turn_end_add_status",
+      "statusId": "status_harmony",
+      "statusName": "和声",
+      "stacks": 1,
+      "extraStatusId": "status_inspiration",
+      "extraStatusName": "灵感",
+      "extraStacks": 1
+    },
+    "costs": [{ "type": "liberate_backstage", "count": 1 }],
+    "playEffects": [{ "type": "put_self_backstage", "position": "top" }]
+  },
+  {
+    "id": "sig_mio_1",
+    "name": "深沉贝斯线",
+    "color": "red",
+    "rarity": "signature",
+    "ownerMemberId": "member_mio",
+    "signatureStar": 1,
+    "text": "保留。自身 +6；酝酿：在后台每回合数值 +6。",
+    "keywords": ["保留", "酝酿"],
+    "retain": true,
+    "brewSpec": { "kind": "temp_score", "perTurn": 6 },
+    "playEffects": [{ "type": "add_member_temp_score", "amount": 6, "target": "member_id", "memberDefId": "member_mio" }]
+  },
+  {
+    "id": "sig_mio_2",
+    "name": "深沉贝斯线+",
+    "color": "red",
+    "rarity": "signature",
+    "ownerMemberId": "member_mio",
+    "signatureStar": 2,
+    "text": "保留。自身 +6；酝酿：在后台每回合数值 +10。",
+    "keywords": ["保留", "酝酿"],
+    "retain": true,
+    "brewSpec": { "kind": "temp_score", "perTurn": 10 },
+    "playEffects": [{ "type": "add_member_temp_score", "amount": 6, "target": "member_id", "memberDefId": "member_mio" }]
+  },
+  {
+    "id": "sig_mio_3",
+    "name": "Don't say lazy",
+    "color": "red",
+    "rarity": "signature",
+    "ownerMemberId": "member_mio",
+    "signatureStar": 3,
+    "defaultCraft": "holo",
+    "text": "保留。自身 +6；酝酿 +10；被取回时抽 1 且自身 ×1.5。",
+    "keywords": ["保留", "酝酿", "取回"],
+    "retain": true,
+    "brewSpec": { "kind": "temp_score", "perTurn": 10 },
+    "playEffects": [{ "type": "add_member_temp_score", "amount": 6, "target": "member_id", "memberDefId": "member_mio" }]
+  },
+  {
+    "id": "sig_ritsu_1",
+    "name": "急促过门",
+    "color": "blue",
+    "rarity": "signature",
+    "ownerMemberId": "member_ritsu",
+    "signatureStar": 1,
+    "text": "抽 2 张牌，下回合多抽 1 张牌。",
+    "playEffects": [
+      { "type": "draw_cards", "count": 2 },
+      { "type": "add_next_turn_draw", "count": 1 }
+    ]
+  },
+  {
+    "id": "sig_ritsu_2",
+    "name": "急促过门+",
+    "color": "blue",
+    "rarity": "signature",
+    "ownerMemberId": "member_ritsu",
+    "signatureStar": 2,
+    "text": "抽 2 张牌，生成 1 张「灵感」投入后台。",
+    "keywords": ["灵感", "投入"],
+    "playEffects": [
+      { "type": "draw_cards", "count": 2 },
+      { "type": "add_status_backstage", "statusId": "status_inspiration", "statusName": "灵感", "stacks": 1, "position": "top" }
+    ]
+  },
+  {
+    "id": "sig_ritsu_3",
+    "name": "律队开躁",
+    "color": "blue",
+    "rarity": "signature",
+    "ownerMemberId": "member_ritsu",
+    "signatureStar": 3,
+    "defaultCraft": "holo",
+    "text": "倒计时 2：投入后台，归 0 时全队 +12 并抽 3 张牌。",
+    "keywords": ["倒计时", "投入"],
+    "initialCountdown": 2,
+    "playEffects": [{ "type": "put_self_backstage", "position": "top" }],
+    "countdownEffects": [
+      { "type": "add_member_temp_score", "amount": 12, "target": "all" },
+      { "type": "draw_cards", "count": 3 }
+    ]
+  },
+  {
+    "id": "sig_azusa_1",
+    "name": "精准切音",
+    "color": "red",
+    "rarity": "signature",
+    "ownerMemberId": "member_azusa",
+    "signatureStar": 1,
+    "text": "解放 1，使 3 号位与自身能力值各 +7。",
+    "keywords": ["解放", "C位"],
+    "costs": [{ "type": "liberate_backstage", "count": 1 }],
+    "playEffects": [{ "type": "add_member_temp_score_center_and_self", "amount": 7, "memberDefId": "member_azusa" }]
+  },
+  {
+    "id": "sig_azusa_2",
+    "name": "精准切音+",
+    "color": "red",
+    "rarity": "signature",
+    "ownerMemberId": "member_azusa",
+    "signatureStar": 2,
+    "text": "解放 1，使 3 号位与自身能力值各 +10。",
+    "keywords": ["解放", "C位"],
+    "costs": [{ "type": "liberate_backstage", "count": 1 }],
+    "playEffects": [{ "type": "add_member_temp_score_center_and_self", "amount": 10, "memberDefId": "member_azusa" }]
+  },
+  {
+    "id": "sig_azusa_3",
+    "name": "相遇天使",
+    "color": "red",
+    "rarity": "signature",
+    "ownerMemberId": "member_azusa",
+    "signatureStar": 3,
+    "defaultCraft": "holo",
+    "text": "解放 1，使 3 号位与 2/4 号位能力值各 ×1.35。",
+    "keywords": ["解放", "C位"],
+    "costs": [{ "type": "liberate_backstage", "count": 1 }],
+    "playEffects": [{ "type": "multiply_center_and_flanks", "factor": 1.35 }]
+  },
+  {
     "id": "status_nervous",
     "name": "紧张",
     "color": "purple",

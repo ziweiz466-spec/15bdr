@@ -56,6 +56,8 @@ export function getProjectedPerformSummary(state: BattleState): ProjectedPerform
 
   if (snapshot.soyoBaseMult) baseMult += snapshot.soyoBaseMult.amount;
   if (snapshot.soyoIndepMult) indepMults.push(snapshot.soyoIndepMult.mult);
+  for (const item of snapshot.extraBaseMults ?? []) baseMult += item.amount;
+  for (const item of snapshot.extraIndepMults ?? []) indepMults.push(item.mult);
 
   const scanPerform = (card: Pick<CardInstance, 'color' | 'zeroedByEnemy' | 'performEffects' | 'brewSpec' | 'brewBonus'>) => {
     const mf = getCardMultGainFactor(state, card);

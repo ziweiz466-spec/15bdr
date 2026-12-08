@@ -5,6 +5,12 @@
 import { cardMatchesColor, pushToBackstage } from './backstage';
 import type { BackstageLeaveReason, BattleState, CardInstance, MemberSlot } from './battle-types';
 import { isTeamLockImmuneBySupport } from './card-keywords';
+import {
+  onExpPassivesBackstageLeft,
+  onExpPassivesCardPlayed,
+  onExpPassivesTurnEnd,
+  onExpPassivesTurnStart,
+} from './member-passives-exp';
 
 export const PEBBLE_CARD_ID = 'token_pebble';
 export const PARFAIT_CARD_ID = 'token_matcha_parfait';
@@ -95,6 +101,7 @@ export function onMemberPassivesTurnStart(state: BattleState, hooks: MemberPassi
     const drummerNpc = findMemberById(state, 'npc_thermos_drummer');
     if (drummerNpc) drummerNpc.tempBonus += 2;
   }
+  onExpPassivesTurnStart(state, hooks);
 }
 
 /** 打牌后触发角色被动与后台支援（立希 1★–3★ / 乐奈 2★–3★ / N 卡灯光小哥 / 副歌切入轨） */
@@ -149,10 +156,12 @@ export function onMemberPassivesCardPlayed(
       }
     }
   }
+  onExpPassivesCardPlayed(state, card, hooks);
 }
 
-/** 回合结束（弃牌前）触发角色被动（高松灯 1★：每保留生 1 石限 3 / 2★：生 1 石 / 3★：生 2 石） */
+/** 回合结束（弃牌前）触发角色被动（高松灯 / 秋山澪等） */
 export function onMemberPassivesTurnEnd(state: BattleState, hooks: MemberPassiveHooks): void {
+  onExpPassivesTurnEnd(state, hooks);
   const tomori = findMemberById(state, 'member_tomori');
   if (!tomori || tomori.level < 1) return;
 
@@ -230,6 +239,7 @@ export function onBackstageCardLeftEffects(
       card.counter = (card.counter ?? 0) + 1;
     }
   }
+  onExpPassivesBackstageLeft(state, leftCard, reason, hooks);
 }
 
 /** 卡牌进入后台时钩子（N 卡器材党摄影：每回合首次有牌进入后台，本回合基本分 +3） */

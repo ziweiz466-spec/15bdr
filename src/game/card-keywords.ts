@@ -187,19 +187,25 @@ export function runKeywordsTurnEnd(state: BattleState, hooks: KeywordTurnHooks):
     for (const card of [...state.backstage]) {
       if (!card.backstageSupport || card.supportAura?.type !== 'turn_end_add_status') continue;
       const aura = card.supportAura;
-      const statusCard = hooks.createStatusInstance(aura.statusId, aura.statusName, aura.stacks);
-      const res = pushToBackstage(
-        state.backstage,
-        statusCard,
-        'top',
-        state.discardPile,
-        state.backstageCapacity,
-        { allowOverflow },
-      );
-      if (res.evicted) hooks.onBackstageLeave(res.evicted, 'evict');
-      if (res.pushed) {
-        if (statusCard.color === 'purple') recordPurpleGenerated(state, aura.stacks);
-        hooks.recordEnterBackstage(statusCard);
+      const toPush = [{ id: aura.statusId, name: aura.statusName, stacks: aura.stacks }];
+      if (aura.extraStatusId && aura.extraStatusName && aura.extraStacks) {
+        toPush.push({ id: aura.extraStatusId, name: aura.extraStatusName, stacks: aura.extraStacks });
+      }
+      for (const spec of toPush) {
+        const statusCard = hooks.createStatusInstance(spec.id, spec.name, spec.stacks);
+        const res = pushToBackstage(
+          state.backstage,
+          statusCard,
+          'top',
+          state.discardPile,
+          state.backstageCapacity,
+          { allowOverflow },
+        );
+        if (res.evicted) hooks.onBackstageLeave(res.evicted, 'evict');
+        if (res.pushed) {
+          if (statusCard.color === 'purple') recordPurpleGenerated(state, spec.stacks);
+          hooks.recordEnterBackstage(statusCard);
+        }
       }
     }
   }

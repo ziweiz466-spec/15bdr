@@ -194,6 +194,12 @@ export function getCardDisplayInfo(state: BattleState, card: CardInstance): Card
       if (!unplayableReason && state.backstage.length < state.backstageCapacity) {
         unplayableReason = `需要后台满 ${state.backstageCapacity} 格`;
       }
+    } else if (cost.type === 'spend_gold') {
+      costBadges.push(`花${cost.amount}金`);
+      const gold = state.enemyState?.availableGold ?? 0;
+      if (!unplayableReason && gold < cost.amount) {
+        unplayableReason = `金币不足（需要 ${cost.amount} 金）`;
+      }
     }
   }
 

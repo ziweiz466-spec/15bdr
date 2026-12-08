@@ -110,7 +110,9 @@ export class BattleSession {
   }
 
   private getTurnDrawCount(): number {
-    return this.handSize + getRelicTurnDrawBonus(this.state.relicIds) + getCompletedQuestDrawBonus(this.state);
+    const nextBonus = this.state.battleCounters.nextTurnDrawBonus ?? 0;
+    if (nextBonus > 0) this.state.battleCounters.nextTurnDrawBonus = 0;
+    return this.handSize + getRelicTurnDrawBonus(this.state.relicIds) + getCompletedQuestDrawBonus(this.state) + nextBonus;
   }
 
   /** 抽取指定数量卡牌；受手牌上限与诈骗磁带/雷军等敌方特质约束 */

@@ -170,6 +170,12 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
     const { member, mult, leftCount } = snapshot.soyoIndepMult;
     addIndepMult(state, steps, 'members', member.defId, member.name, mult, `【为什么要演奏春日影】离场 ${leftCount} 牌：独立倍率 ×${mult}`);
   }
+  for (const item of snapshot.extraBaseMults ?? []) {
+    addBaseMult(state, steps, 'members', item.member.defId, item.member.name, item.amount, item.note);
+  }
+  for (const item of snapshot.extraIndepMults ?? []) {
+    addIndepMult(state, steps, 'members', item.member.defId, item.member.name, item.mult, item.note);
+  }
 
   // 2. 手牌区（手牌演出/保留生效 + 折叠谱架/永久基本分；后台支援/后台演出牌未入后台时不触发）
   if (state.turnFlatBonus > 0) {

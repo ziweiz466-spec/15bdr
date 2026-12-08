@@ -19,6 +19,7 @@ import {
   getEnemyMaxPlaysPerTurn,
 } from './enemy-traits';
 import { onMemberPassivesBackstagePaid } from './member-passives';
+import { onExpPassivesDiscardOrSpendGold } from './member-passives-exp';
 import {
   hasBackstageOverflowRelic,
   notifyBackstageLeave,
@@ -91,6 +92,11 @@ export function validateCardPlayable(
     } else if (cost.type === 'require_backstage_full') {
       if (state.backstage.length < state.backstageCapacity) {
         return { ok: false, reason: `后台区未满 ${state.backstageCapacity} 格` };
+      }
+    } else if (cost.type === 'spend_gold') {
+      const gold = state.enemyState?.availableGold ?? 0;
+      if (gold < cost.amount) {
+        return { ok: false, reason: `金币不足（需要 ${cost.amount} 金，当前 ${gold} 金）` };
       }
     }
   }
@@ -173,6 +179,7 @@ export function payCardCosts(
         applyOnDiscardedEffects(state, discarded, ctx);
       }
       if (discardedList.length > 0) {
+        onExpPassivesDiscardOrSpendGold(state, discardedList.length);
         onRelicsDiscardCostPaid(state, ctx.drawCards);
         applyEnemyDiscardOrExhaustTrait(state, {
           createStatusInstance: ctx.createInstance, createCardById: ctx.createCardById,
@@ -194,6 +201,7 @@ export function payCardCosts(
         applyOnDiscardedEffects(state, discarded, ctx);
       }
       if (discardedList.length > 0) {
+        onExpPassivesDiscardOrSpendGold(state, discardedList.length);
         onRelicsDiscardCostPaid(state, ctx.drawCards);
         applyEnemyDiscardOrExhaustTrait(state, {
           createStatusInstance: ctx.createInstance, createCardById: ctx.createCardById,
@@ -256,6 +264,13 @@ export function payCardCosts(
           notifyBackstageLeave(state, popped, 'retrieve', leaveHooks);
         }
       }
+    } else if (cost.type === 'spend_gold') {
+      if (state.enemyState) {
+        state.enemyState.availableGold = Math.max(0, (state.enemyState.availableGold ?? 0) - cost.amount);
+        state.enemyState.battleGoldDelta -= cost.amount;
+      }
+      ctx.onGoldDelta?.(-cost.amount);
+      onExpPassivesDiscardOrSpendGold(state, 1);
     }
   }
 

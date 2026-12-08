@@ -63,7 +63,7 @@ export type SupportAuraSpec =
   | { type: 'first_retrieve_draw'; count: number }
   | { type: 'turn_end_extra_retain'; count: number }
   | { type: 'turn_start_random_token'; pool: string[] }
-  | { type: 'turn_end_add_status'; statusId: string; statusName: string; stacks: number }
+  | { type: 'turn_end_add_status'; statusId: string; statusName: string; stacks: number; extraStatusId?: string; extraStatusName?: string; extraStacks?: number }
   | { type: 'turn_start_team_score_and_immune_lock'; amount: number }
   | { type: 'turn_start_draw'; count: number };
 
@@ -75,7 +75,8 @@ export type CardCostSpec =
   | { type: 'liberate_backstage_color'; color: CardColor; count: number }
   | { type: 'consume_backstage'; count: number }
   | { type: 'retrieve_backstage_top'; count: number }
-  | { type: 'require_backstage_full' };
+  | { type: 'require_backstage_full' }
+  | { type: 'spend_gold'; amount: number };
 
 /** 数据驱动的卡牌效果描述（严禁函数或 eval） */
 export type CardEffectSpec =
@@ -196,7 +197,12 @@ export type CardEffectSpec =
       memberDefId?: string;
       alsoIncludeHand?: boolean;
     }
-  | { type: 'put_top_deck_backstage'; count: number; allowOverflow?: boolean };
+  | { type: 'put_top_deck_backstage'; count: number; allowOverflow?: boolean }
+  | { type: 'relocate_and_lock_member'; memberDefId: string; targetSlot: number }
+  | { type: 'retrieve_top_and_double_values' }
+  | { type: 'add_next_turn_draw'; count: number }
+  | { type: 'add_member_temp_score_center_and_self'; amount: number; memberDefId: string }
+  | { type: 'multiply_center_and_flanks'; factor: number };
 
 /** 数据驱动的遗物钩子效果（严禁函数或 eval） */
 export type RelicEffectSpec =

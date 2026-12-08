@@ -9,6 +9,7 @@ import { applyExpCardPlayEffect, triggerCardPerformEffectsImmediately } from './
 import { applyExtraCardPlayEffect } from './card-effects-extra';
 import { consumeSupportFirstRedBonus, getBrewedEffectValue, isTeamLockImmuneBySupport } from './card-keywords';
 import { applyEnemyGoldDelta, CENTER_SLOT_INDEX, getCardRedScoreModifier, isBackstageTimeStopped } from './enemy-traits';
+import { onExpPassivesRedBuffApplied } from './member-passives-exp';
 import { DUAL_CENTER_SLOT_INDEX, isDualCenterActive } from './perform-members';
 import { recordPurpleGenerated, syncBattleQuests } from './quest-engine';
 import { hasBackstageOverflowRelic, notifyBackstageLeave, resolveRelicMemberMultiplyFactor } from './relics';
@@ -98,6 +99,7 @@ export function addMemberScore(
   const total = mod.mult === 1 ? rawTotal : Math.floor(rawTotal * mod.mult);
   if (perm) member.permBonus += total;
   else member.tempBonus += total;
+  if (isRed && !fromDiscard && total > 0) onExpPassivesRedBuffApplied(state, member, total);
   syncBattleQuests(state);
 }
 
@@ -161,11 +163,12 @@ export function applyCardPlayEffect(
   switch (eff.type) {
     case 'add_member_temp_score':
     case 'add_member_perm_score': {
+      const vm = card.valueMultiplier ?? 1;
       const brewed = eff.type === 'add_member_temp_score' ? getBrewedEffectValue(card, 'temp_score', eff.amount) : eff.amount;
       const supportBonus = cardMatchesColor(card.color, 'red') && !fromDiscard ? consumeSupportFirstRedBonus(state) : 0;
       const targets = resolveMemberTargets(state, eff.target ?? 'selected', target, ctx.pickRandomIndex, eff.memberDefId);
       targets.forEach((m, idx) => {
-        const amt = brewed + (idx === 0 ? supportBonus : 0);
+        const amt = brewed * vm + (idx === 0 ? supportBonus : 0);
         addMemberScore(state, m, amt, card.color, eff.type === 'add_member_perm_score', fromDiscard, card.zeroedByEnemy);
       });
       break;
@@ -196,14 +199,9 @@ export function applyCardPlayEffect(
     }
     case 'add_status_backstage': {
       const statusCard = ctx.createInstance(eff.statusId, eff.statusName, eff.stacks);
-      const res = pushToBackstage(
-        state.backstage,
-        statusCard,
-        eff.position ?? 'top',
-        state.discardPile,
-        state.backstageCapacity,
-        { allowOverflow: Boolean(eff.allowOverflow) || globalOverflow },
-      );
+      const res = pushToBackstage(state.backstage, statusCard, eff.position ?? 'top', state.discardPile, state.backstageCapacity, {
+        allowOverflow: Boolean(eff.allowOverflow) || globalOverflow,
+      });
       if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict', leaveHooks);
       if (res.pushed) {
         if (statusCard.color === 'purple') recordPurpleGenerated(state, eff.stacks);
@@ -213,20 +211,13 @@ export function applyCardPlayEffect(
     }
     case 'put_hand_card_backstage': {
       if (state.hand.length === 0) break;
-      const explicitIdx = target?.putBackstageHandUid
-        ? state.hand.findIndex((c) => c.uid === target.putBackstageHandUid)
-        : -1;
+      const explicitIdx = target?.putBackstageHandUid ? state.hand.findIndex((c) => c.uid === target.putBackstageHandUid) : -1;
       const idx = explicitIdx >= 0 ? explicitIdx : 0;
       const [picked] = state.hand.splice(idx, 1);
       if (picked) {
-        const res = pushToBackstage(
-          state.backstage,
-          picked,
-          eff.position,
-          state.discardPile,
-          state.backstageCapacity,
-          { allowOverflow: Boolean(eff.allowOverflow) || globalOverflow },
-        );
+        const res = pushToBackstage(state.backstage, picked, eff.position, state.discardPile, state.backstageCapacity, {
+          allowOverflow: Boolean(eff.allowOverflow) || globalOverflow,
+        });
         if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict', leaveHooks);
         if (res.pushed) {
           ctx.onEnterBackstage(picked, eff.position);

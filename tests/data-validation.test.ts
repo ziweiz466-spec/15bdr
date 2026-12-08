@@ -60,9 +60,11 @@ describe('V5.0 Data Validation (11 Members / 63 Cards / 21 Relics / 8 Enemies / 
   });
 
   it('validates all 11 V5.0 members (6 N NPCs + MyGO 5), star scores, passives, and bound cards', () => {
-    expect(ALL_MEMBERS).toHaveLength(11);
+    expect(ALL_MEMBERS).toHaveLength(21);
     expect(NPC_MEMBERS).toHaveLength(6);
     expect(MYGO_MEMBERS).toHaveLength(5);
+    expect(ALL_MEMBERS.filter((m) => m.bandId === 'kessoku')).toHaveLength(5);
+    expect(ALL_MEMBERS.filter((m) => m.bandId === 'htt')).toHaveLength(5);
     expect(PHASE1_MEMBERS).toEqual(MYGO_MEMBERS);
 
     expect(validateMembers(ALL_MEMBERS)).toEqual([]);
@@ -114,9 +116,9 @@ describe('V5.0 Data Validation (11 Members / 63 Cards / 21 Relics / 8 Enemies / 
     expect(v5Deck.some((c) => c.id === 'sig_anon_3')).toBe(true);
     expect(v5Deck.some((c) => c.id === 'npc_tool_borrow_pick')).toBe(true);
 
-    // 98 张全量卡组成校验：4 starter + 12 token + 54 general(28 Act1 + 26 Exp) + 6 npc_tool + 15 signature + 7 status
-    expect(PHASE1_CARDS).toHaveLength(98);
-    expect(PHASE1_CARDS.filter((c) => c.rarity === 'signature')).toHaveLength(15);
+    // 129 张全量卡组成校验：4 starter + 13 token + 54 general + 6 npc_tool + 45 signature(15人×3) + 7 status
+    expect(PHASE1_CARDS).toHaveLength(129);
+    expect(PHASE1_CARDS.filter((c) => c.rarity === 'signature')).toHaveLength(45);
     expect(PHASE1_CARDS.filter((c) => c.rarity === 'npc_tool')).toHaveLength(6);
     for (const c of PHASE1_CARDS) {
       expect(c.text.length, `Card ${c.id} text too long: ${c.text}`).toBeLessThanOrEqual(40);
@@ -173,6 +175,7 @@ describe('V5.0 Data Validation (11 Members / 63 Cards / 21 Relics / 8 Enemies / 
       'token_rickroll_tape',
       'token_stardust',
       'token_strawberry_cake',
+      'token_strawberry_cake_plus',
     ]);
     // 校验新诅咒【催债传单】定义
     const debtFlyer = CARD_BY_ID.get('curse_debt_flyer');

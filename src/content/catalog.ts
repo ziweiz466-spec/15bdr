@@ -20,6 +20,10 @@ export const PHASE1_CARDS: readonly CardDef[] = cardsData as CardDef[];
 export const ALL_MEMBERS: readonly MemberDef[] = membersData as MemberDef[];
 export const NPC_MEMBERS: readonly MemberDef[] = ALL_MEMBERS.filter((m) => m.rarity === 'N');
 export const MYGO_MEMBERS: readonly MemberDef[] = ALL_MEMBERS.filter((m) => m.bandId === 'mygo');
+export const KESSOKU_MEMBERS: readonly MemberDef[] = ALL_MEMBERS.filter((m) => m.bandId === 'kessoku');
+export const HTT_MEMBERS: readonly MemberDef[] = ALL_MEMBERS.filter((m) => m.bandId === 'htt');
+export const GBC_MEMBERS: readonly MemberDef[] = ALL_MEMBERS.filter((m) => m.bandId === 'gbc');
+export const AVEMUJICA_MEMBERS: readonly MemberDef[] = ALL_MEMBERS.filter((m) => m.bandId === 'avemujica');
 /** 兼容默认 5 人标准阵容（MyGO!!!!! 5 人），供沙盒与过渡期单测使用 */
 export const PHASE1_MEMBERS: readonly MemberDef[] = MYGO_MEMBERS;
 
