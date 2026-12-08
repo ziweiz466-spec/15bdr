@@ -11,44 +11,23 @@ import { resolveMapNodeEntry } from './event';
 import { generateActMap, getSelectableNodeIds } from './map-gen';
 import { addMemberStarPoints } from './member-roster';
 import {
-  recordHistoryCardAdded,
-  recordHistoryCardRemoved,
-  recordHistoryGoldDelta,
-  recordHistoryRehearsalDelta,
-  recordHistoryRelicAdded,
-  startNodeHistoryEntry,
+  recordHistoryCardAdded, recordHistoryCardRemoved, recordHistoryGoldDelta,
+  recordHistoryRehearsalDelta, recordHistoryRelicAdded, startNodeHistoryEntry,
 } from './run-history';
 import {
-  allocateRunCardInstance,
-  createDefaultEventPity,
-  createInitialRunState,
-  inspectSavedRun,
-  isValidRunState,
-  migrateAndValidateRunState,
-  type CreateRunCardOptions,
+  allocateRunCardInstance, createDefaultEventPity, createInitialRunState,
+  inspectSavedRun, isValidRunState, migrateAndValidateRunState, type CreateRunCardOptions,
 } from './run-migration';
 import {
-  ALLOWED_RUN_TRANSITIONS,
-  canTransitionRunPhase,
-  MEMBER_UPGRADE_COSTS,
-  RUN_PHASE_LABELS,
-  type CreateRunOptions,
-  type RunCardInstance,
-  type RunMapNode,
-  type RunPhase,
-  type RunRoomPayload,
-  type RunState,
+  ALLOWED_RUN_TRANSITIONS, canTransitionRunPhase, MEMBER_UPGRADE_COSTS, RUN_PHASE_LABELS,
+  type CreateRunOptions, type RunCardInstance, type RunMapNode, type RunPhase,
+  type RunRoomPayload, type RunState,
 } from './run-types';
+import { rerollStarterSrPack } from './starter-pack';
 
 export {
-  ALLOWED_RUN_TRANSITIONS,
-  canTransitionRunPhase,
-  createDefaultEventPity,
-  createInitialRunState,
-  inspectSavedRun,
-  isValidRunState,
-  MEMBER_UPGRADE_COSTS,
-  RUN_PHASE_LABELS,
+  ALLOWED_RUN_TRANSITIONS, canTransitionRunPhase, createDefaultEventPity,
+  createInitialRunState, inspectSavedRun, isValidRunState, MEMBER_UPGRADE_COSTS, RUN_PHASE_LABELS,
 };
 
 export class RunController {
@@ -104,7 +83,17 @@ export class RunController {
     return true;
   }
 
-  /** 从开局新手招募包选择 1 名 R+ 核心加入 3 号 C 位 */
+  /** V5.3 免费重随开局新手 SR 招募包（限 1 次，仍保证 3 支不同乐队且不与首轮完全重复） */
+  rerollStarterCharPack(): { ok: boolean; reason?: string; rerollsRemaining?: number } {
+    const pack = this.state.starterCharPack;
+    if (!pack) return { ok: false, reason: '当前没有开局新手招募包' };
+    const res = rerollStarterSrPack(pack, this.rng.stream('band'));
+    if (!res.ok) return { ok: false, reason: res.reason };
+    this.saveCheckpoint('REROLL_STARTER_CHAR_PACK');
+    return { ok: true, rerollsRemaining: res.rerollsRemaining };
+  }
+
+  /** 从开局新手招募包选择 1 名 SR 核心加入 3 号 C 位 */
   pickStarterMember(memberDefId: string): { ok: boolean; reason?: string; summary?: string } {
     const pack = this.state.starterCharPack;
     if (!pack) return { ok: false, reason: '当前没有开局新手招募包' };

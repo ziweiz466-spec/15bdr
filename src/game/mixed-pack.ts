@@ -8,12 +8,7 @@ import type { CardCraftKind, CardDef, MemberDef, MemberRarity } from '../content
 import type { SeededRngStream } from '../core/rng';
 import { calcCardRecycleGold } from './card-pack';
 import { createDefaultCharPity } from './char-pack';
-import {
-  getMemberRecycleGold,
-  RARITY_ORDER,
-  RARITY_RANK,
-  SHUNNED_MEMBER_WEIGHT,
-} from './member-roster';
+import { getMemberRecycleGold, RARITY_RANK } from './member-roster';
 import {
   abandonMixedPack,
   confirmMixedPack,
@@ -38,6 +33,13 @@ import {
   type MixedPackTier,
   type MixedPackTierMeta,
 } from './mixed-pack-types';
+import {
+  getMaxStarMemberIds,
+  getPackCardWeight,
+  getTeamMechanismTags,
+  pickMemberWithFallback,
+  SILVER_PACK_N_STREAK_PITY,
+} from './pack-affinity';
 import { getRelicPackCraftRateBonus, getRelicPackExtraCardCount } from './relic-helpers';
 import { getGeneralRewardPool, pickWeightedUniqueCard, type RewardRarity } from './reward-pool';
 import type { CharPackPityState, RunState } from './run-types';
@@ -87,54 +89,6 @@ function rollCraftKind(weights: Partial<Record<CardCraftKind, number>>, rng: See
   return entries[entries.length - 1]?.[0] ?? 'foil';
 }
 
-/** 按冷落权重从候选列表加权抽取 1 名角色（全员冷落时仍可兜底正常抽取） */
-function pickWeightedMember(
-  candidates: readonly MemberDef[],
-  shunnedIds: ReadonlySet<string>,
-  rng: SeededRngStream,
-): MemberDef | null {
-  if (candidates.length === 0) return null;
-  if (candidates.length === 1) return candidates[0]!;
-  let total = 0;
-  const weights = candidates.map((m) => {
-    const w = shunnedIds.has(m.id) ? SHUNNED_MEMBER_WEIGHT : 1;
-    total += w;
-    return w;
-  });
-  if (total <= 0) return rng.pick(candidates);
-  let roll = rng.next() * total;
-  for (let i = 0; i < candidates.length; i += 1) {
-    roll -= weights[i]!;
-    if (roll <= 0) return candidates[i]!;
-  }
-  return candidates[candidates.length - 1]!;
-}
-
-function pickMemberWithFallback(
-  targetRarity: MemberRarity,
-  minRarity: MemberRarity,
-  pool: readonly MemberDef[],
-  usedIds: ReadonlySet<string>,
-  shunnedIds: ReadonlySet<string>,
-  rng: SeededRngStream,
-): MemberDef | null {
-  const minRank = RARITY_RANK[minRarity];
-  const targetRank = Math.max(minRank, RARITY_RANK[targetRarity]);
-  for (let rank = targetRank; rank >= minRank; rank -= 1) {
-    const r = RARITY_ORDER[rank]!;
-    const candidates = pool.filter((m) => m.rarity === r && !usedIds.has(m.id));
-    if (candidates.length > 0) return pickWeightedMember(candidates, shunnedIds, rng);
-  }
-  for (let rank = targetRank + 1; rank < RARITY_ORDER.length; rank += 1) {
-    const r = RARITY_ORDER[rank]!;
-    const candidates = pool.filter((m) => m.rarity === r && !usedIds.has(m.id));
-    if (candidates.length > 0) return pickWeightedMember(candidates, shunnedIds, rng);
-  }
-  const anyUnused = pool.filter((m) => !usedIds.has(m.id));
-  if (anyUnused.length > 0) return pickWeightedMember(anyUnused, shunnedIds, rng);
-  return pickWeightedMember(pool, shunnedIds, rng);
-}
-
 export interface GenerateMixedPackOptions {
   cardPool?: readonly CardDef[];
   memberPool?: readonly MemberDef[];
@@ -145,9 +99,9 @@ export interface GenerateMixedPackOptions {
   guaranteeRoleRarity?: 'R_OR_SR' | 'R_PLUS';
 }
 
-/** 确定性生成 V5.2 1+3 混搭包（盲盒指南 1+4）或商店角色卡包（1 枚），推进双保底并执行冷落降权 */
+/** 确定性生成 V5.3 1+3 混搭包或商店角色卡包（含双保底、白银连败保护、流派亲和 1.6×、去重 0× 与满星 0.1×） */
 export function generateMixedPack(
-  state: Partial<Pick<RunState, 'relicIds' | 'charPity' | 'shunnedMemberIds'>>,
+  state: Partial<Pick<RunState, 'relicIds' | 'charPity' | 'shunnedMemberIds' | 'members' | 'lastMixedPackGeneralCardIds'>>,
   tier: MixedPackTier,
   rng: SeededRngStream,
   opts?: GenerateMixedPackOptions,
@@ -162,14 +116,18 @@ export function generateMixedPack(
   const generalCards = getGeneralRewardPool(opts?.cardPool ?? PHASE1_CARDS);
   const pity: CharPackPityState = state.charPity ?? createDefaultCharPity();
   const shunnedSet = new Set(state.shunnedMemberIds ?? []);
+  const maxStarSet = getMaxStarMemberIds(state.members ?? []);
+  const teamTags = getTeamMechanismTags(state.members ?? []);
+  const prevGeneralSet = new Set(state.lastMixedPackGeneralCardIds ?? []);
 
   const memberCount = meta.memberCount;
   const cardCount = meta.cardCount > 0
     ? meta.cardCount + (meta.allowExtraCardRelic ? getRelicPackExtraCardCount(ownedRelics) : 0)
     : 0;
 
-  // 双保底：连 4 包未见 SR+ → 第 5 包必升格 SR+(80/20)；前 6 包未见 SSR → 第 7 包起每包 +8%
+  // 双保底 + 白银包 N 卡连败保护（连 2 包仅 N 卡 → 第 3 包必出 ≥1 名 R+）
   const hardSrPlus = pity.packsSinceSrPlus >= 4;
+  const silverNPity = tier === 'common' && (pity.silverNStreak ?? 0) >= SILVER_PACK_N_STREAK_PITY;
   const softSsrBonusPct = pity.packsSinceSsrPlus >= 6 ? (pity.packsSinceSsrPlus - 5) * 8 : 0;
 
   const adjustedMemberWeights: Record<MemberRarity, number> = { ...meta.memberWeights };
@@ -186,7 +144,7 @@ export function generateMixedPack(
   const slots: MixedPackSlot[] = [];
   const usedMemberIds = new Set<string>();
   const wantRorSr = Boolean(opts?.isFloor1FirstBattle) || opts?.guaranteeRoleRarity === 'R_OR_SR';
-  const wantRPlus = opts?.guaranteeRoleRarity === 'R_PLUS';
+  const wantRPlus = opts?.guaranteeRoleRarity === 'R_PLUS' || silverNPity;
 
   for (let i = 0; i < memberCount; i += 1) {
     const isLastMember = i === memberCount - 1;
@@ -204,11 +162,11 @@ export function generateMixedPack(
       rolled = rng.next() < 0.72 ? 'R' : 'SR';
       slotMin = 'R';
     } else if (isLastMember && wantRPlus && !hasRPlus) {
-      rolled = 'R';
+      rolled = rollWeightedRarity({ ...adjustedMemberWeights, N: 0 }, rng);
       slotMin = 'R';
     }
 
-    const picked = pickMemberWithFallback(rolled, slotMin, memberPool, usedMemberIds, shunnedSet, rng);
+    const picked = pickMemberWithFallback(rolled, slotMin, memberPool, usedMemberIds, shunnedSet, maxStarSet, rng);
     if (!picked) continue;
     usedMemberIds.add(picked.id);
     slots.push({
@@ -221,10 +179,14 @@ export function generateMixedPack(
     });
   }
 
+  const gotRPlus = slots.some((s) => s.kind === 'member' && RARITY_RANK[s.rarity] >= RARITY_RANK.R);
   const gotSrPlus = slots.some((s) => s.kind === 'member' && RARITY_RANK[s.rarity] >= RARITY_RANK.SR);
   const gotSsrPlus = slots.some((s) => s.kind === 'member' && RARITY_RANK[s.rarity] >= RARITY_RANK.SSR);
   pity.packsSinceSrPlus = gotSrPlus ? 0 : pity.packsSinceSrPlus + 1;
   pity.packsSinceSsrPlus = gotSsrPlus ? 0 : pity.packsSinceSsrPlus + 1;
+  if (tier === 'common') {
+    pity.silverNStreak = gotRPlus ? 0 : (pity.silverNStreak ?? 0) + 1;
+  }
   state.charPity = pity;
 
   const usedCardIds = new Set<string>();
@@ -232,6 +194,7 @@ export function generateMixedPack(
     0.95,
     meta.craftRate + (opts?.isBattleReward ? getRelicPackCraftRateBonus(ownedRelics) : 0),
   );
+  const cardWeightFn = (card: CardDef) => getPackCardWeight(card, teamTags, prevGeneralSet);
   const cardSlots: Extract<MixedPackSlot, { kind: 'card' }>[] = [];
   for (let i = 0; i < cardCount; i += 1) {
     const isLastCard = i === cardCount - 1;
@@ -246,7 +209,7 @@ export function generateMixedPack(
         : meta.guaranteeUncommonPlusCard && isLastCard && !hasUncommonPlus
           ? { common: 0, uncommon: 80, rare: 20 }
           : meta.cardWeights;
-    const picked = pickWeightedUniqueCard(generalCards, usedCardIds, weights, rng);
+    const picked = pickWeightedUniqueCard(generalCards, usedCardIds, weights, rng, cardWeightFn);
     if (!picked) continue;
     usedCardIds.add(picked.id);
     const craft = rng.next() < craftRate ? rollCraftKind(meta.craftWeights, rng) : undefined;
@@ -260,6 +223,14 @@ export function generateMixedPack(
     };
     cardSlots.push(slot);
     slots.push(slot);
+  }
+  if (cardCount > 0) {
+    state.lastMixedPackGeneralCardIds = cardSlots
+      .filter((c) => {
+        const r = CARD_BY_ID.get(c.cardId)?.rarity;
+        return r === 'common' || r === 'uncommon';
+      })
+      .map((c) => c.cardId);
   }
   if (meta.guaranteeCraftCard && cardSlots.length > 0 && !cardSlots.some((c) => Boolean(c.craft))) {
     const target = cardSlots[cardSlots.length - 1]!;

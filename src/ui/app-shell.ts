@@ -253,6 +253,10 @@ export class AppShell {
           onConfirmDepart: () => { run.transitionTo('map'); onRoomChange('', true); },
           onPreviewDeck: () => openDeckViewerModal(this.root, s.deck),
           onOpenStarterPack: () => { if (run.openStarterCharPack()) onRoomChange(''); },
+          onRerollStarterPack: () => {
+            const res = run.rerollStarterCharPack();
+            onRoomChange(res.ok ? '已免费换一批（3 支不同乐队 SR 候选）' : (res.reason ?? '换批失败'));
+          },
           onPickStarterMember: (id) => {
             const res = run.pickStarterMember(id);
             onRoomChange(res.ok ? '' : (res.reason ?? '招募失败'));

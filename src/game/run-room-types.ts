@@ -63,6 +63,8 @@ export interface CharPackPayload {
   opened: boolean;
   resolved: boolean;
   isBossPack?: boolean;
+  /** 开局新手 SR 招募包剩余免费换批重随次数（默认 1） */
+  rerollsRemaining?: number;
   options: CharPackSlotOption[];
   pickedMemberDefId?: string | null;
   replacedSlotIndex?: number | null;

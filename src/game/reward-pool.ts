@@ -45,11 +45,33 @@ export function getUnlockedExclusivePool(
   return { hasLv2Member: true, pool };
 }
 
+function pickWeightedCardFromList(
+  cards: readonly CardDef[],
+  getCardWeight: ((card: CardDef) => number) | undefined,
+  rng: SeededRngStream,
+): CardDef {
+  if (!getCardWeight || cards.length <= 1) return rng.pick(cards);
+  let total = 0;
+  const weights = cards.map((card) => {
+    const w = Math.max(0, getCardWeight(card));
+    total += w;
+    return w;
+  });
+  if (total <= 0) return rng.pick(cards);
+  let roll = rng.next() * total;
+  for (let i = 0; i < cards.length; i += 1) {
+    roll -= weights[i]!;
+    if (roll <= 0) return cards[i]!;
+  }
+  return cards[cards.length - 1]!;
+}
+
 export function pickWeightedUniqueCard(
   pool: readonly CardDef[],
   usedIds: ReadonlySet<string>,
   weights: Readonly<Record<RewardRarity, number>>,
   rng: SeededRngStream,
+  getCardWeight?: (card: CardDef) => number,
 ): CardDef | null {
   const available = pool.filter((card) => !usedIds.has(card.id));
   if (available.length === 0) return null;
@@ -65,11 +87,19 @@ export function pickWeightedUniqueCard(
     }
   }
 
+  // 若存在权重函数，各稀有度桶优先剔除权重为 0 的去重卡（若全被剔除则保留整桶兜底）
+  if (getCardWeight) {
+    for (const r of ['common', 'uncommon', 'rare'] as const) {
+      const positive = buckets[r].filter((card) => getCardWeight(card) > 0);
+      if (positive.length > 0) buckets[r] = positive;
+    }
+  }
+
   const activeRarities = (['common', 'uncommon', 'rare'] as const).filter(
     (rarity) => buckets[rarity].length > 0 && weights[rarity] > 0,
   );
   if (activeRarities.length === 0) {
-    return rng.pick(available);
+    return pickWeightedCardFromList(available, getCardWeight, rng);
   }
 
   const totalWeight = activeRarities.reduce((sum, r) => sum + weights[r], 0);
@@ -83,5 +113,5 @@ export function pickWeightedUniqueCard(
     }
   }
 
-  return rng.pick(buckets[chosenRarity]);
+  return pickWeightedCardFromList(buckets[chosenRarity], getCardWeight, rng);
 }

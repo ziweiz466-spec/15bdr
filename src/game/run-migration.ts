@@ -159,6 +159,7 @@ export function migrateAndValidateRunState(candidate: unknown): RunState | null 
   const charPity = {
     packsSinceSrPlus: Math.max(0, Math.floor(rawCharPity?.packsSinceSrPlus ?? 0)),
     packsSinceSsrPlus: Math.max(0, Math.floor(rawCharPity?.packsSinceSsrPlus ?? 0)),
+    silverNStreak: Math.max(0, Math.floor(rawCharPity?.silverNStreak ?? 0)),
   };
   const rawCardPity = raw.cardPity as Partial<RunState['cardPity']> | undefined;
   const cardPity = {
@@ -205,6 +206,9 @@ export function migrateAndValidateRunState(candidate: unknown): RunState | null 
       : [],
     shunnedMemberIds: Array.isArray(raw.shunnedMemberIds)
       ? [...new Set(raw.shunnedMemberIds.filter((id): id is string => typeof id === 'string' && id.length > 0))]
+      : [],
+    lastMixedPackGeneralCardIds: Array.isArray(raw.lastMixedPackGeneralCardIds)
+      ? [...new Set(raw.lastMixedPackGeneralCardIds.filter((id): id is string => typeof id === 'string' && id.length > 0))]
       : [],
     history: normalizeHistoryList(raw.history),
   };
@@ -293,6 +297,7 @@ export function createInitialRunState(options: CreateRunOptions): RunState {
     relicIds: [],
     seenEnemyIds: [],
     shunnedMemberIds: [],
+    lastMixedPackGeneralCardIds: [],
     charPity,
     cardPity: createDefaultCardPity(),
     rarePityBonus: 0,

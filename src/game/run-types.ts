@@ -92,10 +92,12 @@ export interface EventPityState {
 
 /** V5.0 角色卡包共享双保底计数器 */
 export interface CharPackPityState {
-  /** 连续未出 SR+ 的角色包数（满 2 则第 3 包必出 ≥1 槽 SR+） */
+  /** 连续未出 SR+ 的角色包数（满 4 则第 5 包必出 ≥1 槽 SR+） */
   packsSinceSrPlus: number;
-  /** 连续未出 SSR+ 的角色包数（满 3 起每包 +10%，满 5 则第 6 包必出 ≥1 槽 SSR+） */
+  /** 连续未出 SSR+ 的角色包数（满 6 起每包 +8%） */
   packsSinceSsrPlus: number;
+  /** V5.3 白银包连续只出 N 卡路人计数（连 2 包则第 3 包必出 ≥1 名 R+，触发清零） */
+  silverNStreak?: number;
 }
 
 /** V5.0 通用卡牌包全局稀有大保底计数器 */
@@ -153,6 +155,8 @@ export interface RunState {
   seenEnemyIds?: string[];
   /** V5.2 冷落潜规则：被玩家在卡包回收或满编替换离队的非 N 角色 ID（后续卡包大幅降权） */
   shunnedMemberIds: string[];
+  /** V5.3 同卡去重：上一个混搭包出现过的普通/进阶通用卡 ID（紧邻下一包权重临时降为 0×） */
+  lastMixedPackGeneralCardIds?: string[];
   /** V5.0 角色卡包共享双保底计数 */
   charPity: CharPackPityState;
   /** V5.0 通用卡牌包 5 包稀有大保底计数 */

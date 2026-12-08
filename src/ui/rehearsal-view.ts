@@ -88,8 +88,8 @@ export function renderRehearsalView(
           </div>
           <div class="reh-visual-box">
             <div class="reh-gain-pills">
-              <span class="d031-tag is-info">1★ / 2★ 每点 +2 能力</span>
-              <span class="d031-tag is-acid">3★ 满星双倍 +4 能力</span>
+              <span class="d031-tag is-info">1★/2★ +2能力 &amp; +1升星</span>
+              <span class="d031-tag is-acid">3★ 满星双倍 +4能力</span>
             </div>
             <div class="reh-pts-counter">
               当前待分配排练点 <strong>${pts}</strong>

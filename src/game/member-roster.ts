@@ -3,39 +3,29 @@
  * 纯逻辑模块，严禁依赖 DOM / 浏览器 API。
  */
 import {
-  CARD_BY_ID,
-  getMemberAllBoundCardIds,
-  getMemberBoundCardId,
-  MEMBER_BY_ID,
+  CARD_BY_ID, getMemberAllBoundCardIds, getMemberBoundCardId, MEMBER_BY_ID,
 } from '../content/catalog';
 import type { MemberRarity, MemberStar } from '../content/types';
 import { getRelicMemberLv2PlusTeamPermBonus, getRelicRehearsalPointBonus } from './relics';
 import { recordHistoryMemberUpgrade, recordHistoryNote, recordHistoryRehearsalDelta } from './run-history';
+import { allocateRunCardInstance } from './run-migration';
 import type { RunController } from './run-state';
 import type { RunMemberState, RunState } from './run-types';
 
 export const RARITY_ORDER: readonly MemberRarity[] = ['N', 'R', 'SR', 'SSR', 'UR'];
-export const RARITY_RANK: Readonly<Record<MemberRarity, number>> = {
-  N: 0,
-  R: 1,
-  SR: 2,
-  SSR: 3,
-  UR: 4,
-};
-
+export const RARITY_RANK: Readonly<Record<MemberRarity, number>> = { N: 0, R: 1, SR: 2, SSR: 3, UR: 4 };
 /** V5.2 五档角色回收/离队换金定价（N 0 / R 15 / SR 25 / SSR 40 / UR 60） */
-export const MEMBER_RECYCLE_GOLD: Readonly<Record<MemberRarity, number>> = {
-  N: 0,
-  R: 15,
-  SR: 25,
-  SSR: 40,
-  UR: 60,
-};
-
+export const MEMBER_RECYCLE_GOLD: Readonly<Record<MemberRarity, number>> = { N: 0, R: 15, SR: 25, SSR: 40, UR: 60 };
 /** V5.2 冷落潜规则：被回收或被替换离队的非 N 角色在后续卡包中的权重缩放 */
 export const SHUNNED_MEMBER_WEIGHT = 0.2;
+/** 商店声乐排练台定向升星每 1 点单价（N 卡不可升星） */
+export const MEMBER_STAR_UP_POINT_COST: Readonly<Partial<Record<MemberRarity, number>>> = { R: 45, SR: 65, SSR: 95, UR: 140 };
+/** 升至下一星级所需升星点数：1★→2★ 需 2 点，2★→3★ 需额外 3 点（累计 5 点） */
+export const STAR_UP_REQUIRED_POINTS: Readonly<Record<1 | 2, number>> = { 1: 2, 2: 3 };
+/** V5.2 排练点基础收益：1★/2★ 每点 +2，3★ 满星双倍 +4 */
+export const BASE_REHEARSAL_POINT_GAIN = 2;
+export const MAX_STAR_REHEARSAL_MULTIPLIER = 2;
 
-/** 将非 N 角色记入局内冷落池（重复调用幂等，N 卡不记录） */
 export function markMemberShunned(
   state: Partial<Pick<RunState, 'shunnedMemberIds'>>,
   memberDefId: string,
@@ -48,58 +38,27 @@ export function markMemberShunned(
   return true;
 }
 
-/** 商店声乐排练台定向升星每 1 点单价（N 卡不可升星，V5.1 D-033 定稿） */
-export const MEMBER_STAR_UP_POINT_COST: Readonly<Partial<Record<MemberRarity, number>>> = {
-  R: 45,
-  SR: 65,
-  SSR: 95,
-  UR: 140,
-};
-
-/** 升至下一星级所需升星点数：1★→2★ 需 2 点，2★→3★ 需额外 3 点（累计 5 点） */
-export const STAR_UP_REQUIRED_POINTS: Readonly<Record<1 | 2, number>> = {
-  1: 2,
-  2: 3,
-};
-
-/** V5.2 排练点基础收益：1★/2★ 每点 +2，3★ 满星双倍 +4 */
-export const BASE_REHEARSAL_POINT_GAIN = 2;
-export const MAX_STAR_REHEARSAL_MULTIPLIER = 2;
-
-/** 计算指定星级角色分配 1 点排练点可获得的能力值增幅（预留遗物增幅钩子） */
 export function getRehearsalPointGain(star: MemberStar, relicIds: readonly string[] = []): number {
   const base = BASE_REHEARSAL_POINT_GAIN + getRelicRehearsalPointBonus(relicIds);
   return star >= 3 ? base * MAX_STAR_REHEARSAL_MULTIPLIER : base;
 }
 
-/** 汇总成员局内永久能力值增量（常规永久成长 + 独立排练点成长） */
 export function getMemberRunPermScoreBonus(
   member: Pick<RunMemberState, 'permBaseScoreBonus' | 'rehearsalScoreBonus'>,
 ): number {
   return (member.permBaseScoreBonus ?? 0) + (member.rehearsalScoreBonus ?? 0);
 }
 
-export function getMemberMaxStars(rarity: MemberRarity): 1 | 3 {
-  return rarity === 'N' ? 1 : 3;
-}
-
-export function getMemberRecycleGold(rarity: MemberRarity): number {
-  return MEMBER_RECYCLE_GOLD[rarity];
-}
-
-export function getMemberStarUpCost(rarity: MemberRarity): number | null {
-  return MEMBER_STAR_UP_POINT_COST[rarity] ?? null;
-}
-
+export function getMemberMaxStars(rarity: MemberRarity): 1 | 3 { return rarity === 'N' ? 1 : 3; }
+export function getMemberRecycleGold(rarity: MemberRarity): number { return MEMBER_RECYCLE_GOLD[rarity]; }
+export function getMemberStarUpCost(rarity: MemberRarity): number | null { return MEMBER_STAR_UP_POINT_COST[rarity] ?? null; }
 export function getRequiredPointsForNextStar(star: MemberStar): number {
-  if (star === 1) return STAR_UP_REQUIRED_POINTS[1];
-  if (star === 2) return STAR_UP_REQUIRED_POINTS[2];
-  return 0;
+  return star === 1 ? STAR_UP_REQUIRED_POINTS[1] : star === 2 ? STAR_UP_REQUIRED_POINTS[2] : 0;
 }
 
-/** 将某成员的绑定招牌卡原地同步进化至目标星级（3★ 自动附带 defaultCraft/holo 炫彩工艺） */
-export function syncMemberBoundCardOnStarChange(
-  run: RunController,
+/** 纯状态版：将某成员的绑定招牌卡原地同步进化至目标星级（3★ 自动附带 defaultCraft/holo 炫彩工艺） */
+export function syncMemberBoundCardInState(
+  state: RunState,
   memberDefId: string,
   newStar: MemberStar,
 ): void {
@@ -109,7 +68,7 @@ export function syncMemberBoundCardOnStarChange(
   const targetCardDef = CARD_BY_ID.get(targetCardId);
   if (!targetCardDef) return;
   const allBoundIds = new Set(getMemberAllBoundCardIds(def));
-  const existing = run.state.deck.find((c) => allBoundIds.has(c.defId));
+  const existing = state.deck.find((c) => allBoundIds.has(c.defId));
   if (existing) {
     existing.defId = targetCardId;
     if (newStar === 3) {
@@ -118,12 +77,54 @@ export function syncMemberBoundCardOnStarChange(
       delete existing.craft;
     }
   } else {
-    run.addCardToDeck(targetCardId, {
-      origin: 'member_signature',
-      acquiredFloor: run.state.floor,
-      craft: newStar === 3 ? (targetCardDef.defaultCraft ?? 'holo') : undefined,
-    });
+    state.deck.push(
+      allocateRunCardInstance(state, targetCardId, {
+        origin: 'member_signature',
+        acquiredFloor: state.floor,
+        craft: newStar === 3 ? (targetCardDef.defaultCraft ?? 'holo') : undefined,
+      }),
+    );
+    state.stats.cardsAdded += 1;
   }
+}
+
+/** 将某成员的绑定招牌卡原地同步进化至目标星级（3★ 自动附带 defaultCraft/holo 炫彩工艺） */
+export function syncMemberBoundCardOnStarChange(
+  run: RunController,
+  memberDefId: string,
+  newStar: MemberStar,
+): void {
+  syncMemberBoundCardInState(run.state, memberDefId, newStar);
+}
+
+/** 纯状态版推进升星点：每次 +1，满点自动升星并同步招牌卡、应援花篮与历程 */
+function advanceMemberStarPointsInState(
+  state: RunState,
+  member: RunMemberState,
+  maxStars: number,
+  points: number,
+): { promoted: boolean; overflowPoints: number } {
+  let remaining = Math.max(0, Math.floor(points));
+  let promoted = false;
+  while (remaining > 0 && member.star < maxStars) {
+    member.starPoints += 1;
+    remaining -= 1;
+    const needed = getRequiredPointsForNextStar(member.star);
+    if (member.starPoints >= needed) {
+      member.starPoints = 0;
+      member.star = (member.star + 1) as MemberStar;
+      member.level = member.star;
+      promoted = true;
+      syncMemberBoundCardInState(state, member.defId, member.star);
+      const teamBonus = getRelicMemberLv2PlusTeamPermBonus(state.relicIds);
+      if (teamBonus > 0) {
+        for (const m of state.members) {
+          m.permBaseScoreBonus = (m.permBaseScoreBonus ?? 0) + teamBonus;
+        }
+      }
+    }
+  }
+  return { promoted, overflowPoints: remaining };
 }
 
 export interface AllocateRehearsalPointResult {
@@ -131,6 +132,10 @@ export interface AllocateRehearsalPointResult {
   reason?: string;
   memberDefId?: string;
   star?: MemberStar;
+  prevStar?: MemberStar;
+  newStar?: MemberStar;
+  starPoints?: number;
+  promoted?: boolean;
   gain?: number;
   rehearsalPointsSpent?: number;
   rehearsalScoreBonus?: number;
@@ -138,9 +143,10 @@ export interface AllocateRehearsalPointResult {
 }
 
 /**
- * V5.2 纯逻辑排练点分配（不设上限）：
+ * V5.3 纯逻辑排练点分配（双线并进升星 + 能力值成长，不设上限）：
  * - 仅允许分配给队内非 N 角色；
- * - 1★/2★ 每点 +2 能力值，3★ 满星每点双倍 +4 能力值（支持遗物增幅钩子）。
+ * - 1★/2★：每点提供 +2 能力值，同时推进 +1 升星进度（满点自动升星并进化招牌卡/触发应援花篮）；
+ * - 3★ 满星：每点提供双倍 +4 能力值（支持遗物增幅钩子）。
  */
 export function allocateRehearsalPoint(
   state: RunState,
@@ -154,20 +160,43 @@ export function allocateRehearsalPoint(
   if (!member || !def) return { ok: false, reason: '未找到该成员' };
   if (def.rarity === 'N') return { ok: false, reason: 'N 卡路人无法分配排练点' };
 
-  const gain = getRehearsalPointGain(member.star, state.relicIds);
+  const prevStar = member.star;
+  const maxStars = def.maxStars ?? getMemberMaxStars(def.rarity);
+  const gain = getRehearsalPointGain(prevStar, state.relicIds);
   state.rehearsalPoints -= 1;
   member.rehearsalPointsSpent = (member.rehearsalPointsSpent ?? 0) + 1;
   member.rehearsalScoreBonus = (member.rehearsalScoreBonus ?? 0) + gain;
 
+  const { promoted } = member.star < maxStars
+    ? advanceMemberStarPointsInState(state, member, maxStars, 1)
+    : { promoted: false };
+  if (promoted && state.floor > 0) {
+    recordHistoryMemberUpgrade(state, {
+      memberDefId,
+      fromLevel: (prevStar - 1) as 0 | 1 | 2,
+      toLevel: member.star,
+      cost: 1,
+    });
+  }
+
   if (state.floor > 0) recordHistoryRehearsalDelta(state, -1);
+  const starSuffix = promoted
+    ? `，突破至 ${member.star}★${member.star === 3 ? '（炫彩招牌卡解锁）' : ''}`
+    : member.star < maxStars
+      ? `，升星 ${member.starPoints}/${getRequiredPointsForNextStar(member.star)}`
+      : '（3★ 满星双倍）';
   recordHistoryNote(
     state,
-    `排练点分配：${def.name}（${member.star}★）能力值 +${gain}（累计排练 ${member.rehearsalPointsSpent} 点）`,
+    `排练点分配：${def.name}（${prevStar}★）能力值 +${gain}${starSuffix}`,
   );
   return {
     ok: true,
     memberDefId,
     star: member.star,
+    prevStar,
+    newStar: member.star,
+    starPoints: member.starPoints,
+    promoted,
     gain,
     rehearsalPointsSpent: member.rehearsalPointsSpent,
     rehearsalScoreBonus: member.rehearsalScoreBonus,
@@ -246,30 +275,16 @@ export function addMemberStarPoints(
     return grantMaxStarDuplicateBonus(run, memberDefId, points, noteLabel);
   }
 
-  let remaining = Math.max(1, Math.floor(points));
-  let promoted = false;
-  while (remaining > 0 && member.star < 3) {
-    member.starPoints += 1;
-    remaining -= 1;
-    const needed = getRequiredPointsForNextStar(member.star);
-    if (member.starPoints >= needed) {
-      member.starPoints = 0;
-      member.star = (member.star + 1) as MemberStar;
-      member.level = member.star;
-      promoted = true;
-      syncMemberBoundCardOnStarChange(run, memberDefId, member.star);
-      const teamBonus = getRelicMemberLv2PlusTeamPermBonus(run.state.relicIds);
-      if (teamBonus > 0) {
-        for (const m of run.state.members) {
-          m.permBaseScoreBonus = (m.permBaseScoreBonus ?? 0) + teamBonus;
-        }
-      }
-    }
-  }
+  const { promoted, overflowPoints } = advanceMemberStarPointsInState(
+    run.state,
+    member,
+    maxStars,
+    Math.max(1, Math.floor(points)),
+  );
 
   let maxStarScoreBonus = 0;
-  if (remaining > 0 && member.star >= maxStars) {
-    const bonusRes = grantMaxStarDuplicateBonus(run, memberDefId, remaining, noteLabel);
+  if (overflowPoints > 0 && member.star >= maxStars) {
+    const bonusRes = grantMaxStarDuplicateBonus(run, memberDefId, overflowPoints, noteLabel);
     maxStarScoreBonus = bonusRes.maxStarScoreBonus ?? 0;
   }
 

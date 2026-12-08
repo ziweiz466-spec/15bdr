@@ -210,6 +210,10 @@ export function bindCharPackStageEvents(
         playPackClaimSfx();
         cb.onPickMember(memberDefId, slot);
       },
+      onRerollPack: () => {
+        playPackTearSfx('high');
+        cb.onRerollPack?.();
+      },
       onAbandonPack: () => {
         playPackClaimSfx();
         cb.onAbandonPack?.();

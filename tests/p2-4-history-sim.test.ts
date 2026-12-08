@@ -65,12 +65,13 @@ describe('P2-4 详细战绩历程日志与第一幕千局模拟校验', () => {
     expect(f1Log.deltas.gold).toBe(reward.totalGold + recycleBonus);
     expect(f1Log.deltas.cardsAdded).toEqual([pickedId]);
 
-    // F2：测试排练室记录（V5.2 专项排练 +1 排练点并分配给乐奈 + 同步升星记录）
-    run.state.members.find((m) => m.defId === 'member_rana')!.starPoints = 1;
+    // F2：测试排练室记录（V5.3 专项排练 +1 排练点与同名卡双线并进升星）
     run.transitionTo('rehearsal', { floor: 2, room: { nodeKind: 'rehearsal' } });
     ensureRehearsalRoom(run);
     expect(chooseRehearsalGainPoint(run).ok).toBe(true);
-    expect(allocateRehearsalPointInRun(run, 'member_rana').ok).toBe(true);
+    const allocRana = allocateRehearsalPointInRun(run, 'member_rana');
+    expect(allocRana.ok).toBe(true);
+    expect(allocRana.starPoints).toBe(1);
     const up1 = addMemberStarPoints(run, 'member_rana', 1);
     expect(up1.ok).toBe(true);
     expect(up1.promoted).toBe(true);

@@ -11,9 +11,9 @@ import {
 import {
   CHAR_PACK_TIER_META,
   getCharPackAbandonGold,
-  getMemberRecycleGold,
   getRequiredPointsForNextStar,
 } from '../game/char-pack';
+import { getBandDisplayName } from '../game/starter-pack';
 import type { CharPackPayload, CharPackPityState, RunMemberState } from '../game/run-types';
 import { getMemberPortraitUrl, getMemberThemeColor, renderMemberPortraitHtml } from './battle-art';
 import { getSharedCardTooltip, toReadonlyCardInstance } from './card-renderer';
@@ -24,6 +24,7 @@ import { escapeHtml } from './tooltip';
 export interface CharPackViewCallbacks {
   onOpenPack?: () => void;
   onPickMember: (memberDefId: string, replaceSlotIndex?: number) => void;
+  onRerollPack?: () => void;
   onAbandonPack?: () => void;
 }
 
@@ -107,6 +108,7 @@ export function renderCharPackHtml(
         <article class="cp-candidate-card rarity-${def.rarity}" style="--m-color:${getMemberThemeColor(def.id)}" data-testid="${prefix}-opt-${escapeHtml(def.id)}">
           <div class="cp-portrait-box ${hasPortrait ? 'has-portrait' : ''}">
             <span class="cp-rarity-tag rarity-${def.rarity}">${def.rarity}</span>
+            <span class="cp-band-pill">${escapeHtml(getBandDisplayName(def.bandId))}</span>
             <span class="cp-score-pill">基础分 ${def.baseScore}</span>
             ${renderMemberPortraitHtml(def.id, def.name, 'cp-portrait-img')}
             <div class="cp-name-plate">${escapeHtml(def.name)}</div>
@@ -134,27 +136,37 @@ export function renderCharPackHtml(
     })
     .join('');
 
-  return `
-    <div class="char-pack-opened tier-${pack.tier}" data-testid="${prefix}-opened">
-      <div class="cp-opened-head">
-        <div>
-          <h4>${escapeHtml(meta.name)} · 3 选 1 招募</h4>
-          <p>${pack.tier === 'starter' ? '挑选 1 名 R+ 核心加入 3 号 C 位，开启第一幕巡演。' : '选 1 名招募（同名自动升星），或全部放弃回收换金。'}</p>
+  const rerollsLeft = pack.rerollsRemaining ?? 0;
+  const footerHtml =
+    pack.tier === 'starter'
+      ? `
+        <div class="cp-opened-footer">
+          ${
+            rerollsLeft > 0
+              ? `<button type="button" class="shell-btn shell-btn-secondary cp-reroll-btn" data-cp-reroll data-testid="${prefix}-reroll-btn">🔄 免费换一批（剩余 ${rerollsLeft} 次）</button>`
+              : `<span class="cp-reroll-used" data-testid="${prefix}-reroll-used">✓ 免费换批重随已使用</span>`
+          }
         </div>
-        ${pityHint}
-      </div>
-      <div class="cp-candidates-grid">${cardsHtml}</div>
-      ${
-        pack.tier !== 'starter'
-          ? `
+      `
+      : `
         <div class="cp-opened-footer">
           <button type="button" class="shell-btn shell-btn-ghost cp-abandon-btn" data-cp-abandon data-testid="${prefix}-abandon-btn">
             💰 全部放弃并回收 +${abandonGold} 金币
           </button>
         </div>
-      `
-          : ''
-      }
+      `;
+
+  return `
+    <div class="char-pack-opened tier-${pack.tier}" data-testid="${prefix}-opened">
+      <div class="cp-opened-head">
+        <div>
+          <h4>${escapeHtml(meta.name)} · ${pack.tier === 'starter' ? 'SR 3 选 1' : '3 选 1 招募'}</h4>
+          <p>${pack.tier === 'starter' ? '3 名 SR 候选严格来自 3 支不同乐队，选定后直入 3 号 C 位（含 1 次免费换批重随）。' : '选 1 名招募（同名自动升星），或全部放弃回收换金。'}</p>
+        </div>
+        ${pityHint}
+      </div>
+      <div class="cp-candidates-grid">${cardsHtml}</div>
+      ${footerHtml}
     </div>
   `;
 }
@@ -203,6 +215,12 @@ export function bindCharPackEvents(
       closeCharReplaceModal();
       callbacks.onPickMember(id);
     });
+  });
+
+  host.querySelector('[data-cp-reroll]')?.addEventListener('click', () => {
+    tooltip.hide();
+    closeCharReplaceModal();
+    callbacks.onRerollPack?.();
   });
 
   host.querySelector('[data-cp-abandon]')?.addEventListener('click', () => {

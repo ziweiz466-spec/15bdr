@@ -225,15 +225,18 @@ describe('P3-9g V5.2 局外 3 体力续命、排练点解耦成长、F6 纯遗�
     expect(allocateRehearsalPoint(run.state, NPC_MEMBERS[0]!.id).ok).toBe(false);
     expect(run.state.rehearsalPoints).toBe(15);
 
-    // 1★ 爱音连分 6 点 → +12 能力值（单人分配不设上限）
+    // 1★ 爱音连分 6 点（V5.3 双线并进升星）：前 5 点各 +2 且由 1★→2★(2点)→3★(3点)，第 6 点已满 3★ 享双倍 +4，共 +14
+    const anonGains: number[] = [];
     for (let i = 0; i < 6; i += 1) {
       const r = allocateRehearsalPoint(run.state, 'member_anon');
       expect(r.ok).toBe(true);
-      expect(r.gain).toBe(2);
+      anonGains.push(r.gain!);
     }
+    expect(anonGains).toEqual([2, 2, 2, 2, 2, 4]);
     const anon = run.state.members.find((m) => m.defId === 'member_anon')!;
+    expect(anon.star).toBe(3);
     expect(anon.rehearsalPointsSpent).toBe(6);
-    expect(anon.rehearsalScoreBonus).toBe(12);
+    expect(anon.rehearsalScoreBonus).toBe(14);
 
     // 2★ 立希分配 2 点 → 仍是每点 +2（共 +4）
     addMemberStarPoints(run, 'member_taki', 2);
@@ -265,7 +268,7 @@ describe('P3-9g V5.2 局外 3 体力续命、排练点解耦成长、F6 纯遗�
       deck: buildStarterDeck(),
       rng: new MultiStreamRng('P39G-REH-BATTLE'),
     });
-    expect(getMemberCurrentScore(battle.state.members.find((m) => m.defId === 'member_anon')!)).toBe(5 + 12);
+    expect(getMemberCurrentScore(battle.state.members.find((m) => m.defId === 'member_anon')!)).toBe(5 + 14);
     expect(getMemberCurrentScore(battle.state.members.find((m) => m.defId === 'member_taki')!)).toBe(7 + 4);
     expect(getMemberCurrentScore(battle.state.members.find((m) => m.defId === 'member_tomori')!)).toBe(9 + 12);
   });

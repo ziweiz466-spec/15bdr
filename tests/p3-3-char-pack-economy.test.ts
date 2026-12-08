@@ -282,7 +282,7 @@ describe('P3-3 V5.0 角色卡包、共享双保底、升星换人同步与经济
     expect(migrated!.members[0]!.star).toBe(2);
     expect(migrated!.members[1]!.star).toBe(1);
     expect(migrated!.shopPriceMultiplier).toBe(1);
-    expect(migrated!.charPity).toEqual({ packsSinceSrPlus: 0, packsSinceSsrPlus: 0 });
+    expect(migrated!.charPity).toEqual({ packsSinceSrPlus: 0, packsSinceSsrPlus: 0, silverNStreak: 0 });
     expect(migrated!.cardPity).toEqual({ packsSinceRare: 0 });
   });
 

@@ -4,26 +4,17 @@
  * - 阵容详情弹窗支持随时查看 5 名成员立绘/站位/星级/基础+排练能力/被动/绑定招牌卡，并原地连续分配排练点。
  */
 import {
-  CARD_BY_ID,
-  getMemberBaseScore,
-  getMemberBoundCardId,
-  getMemberPassive,
-  MEMBER_BY_ID,
+  CARD_BY_ID, getMemberBaseScore, getMemberBoundCardId, getMemberPassive, MEMBER_BY_ID,
 } from '../content/catalog';
 import { getMemberCraftBaseBonus, MEMBER_CRAFT_META } from '../game/crafts';
 import {
-  allocateRehearsalPointInRun,
-  getMemberRunPermScoreBonus,
-  getRehearsalPointGain,
+  allocateRehearsalPointInRun, getMemberRunPermScoreBonus, getRehearsalPointGain,
   getRequiredPointsForNextStar,
 } from '../game/member-roster';
 import type { RunController } from '../game/run-state';
 import type { RunMemberState } from '../game/run-types';
 import {
-  getMemberPortraitUrl,
-  getMemberThemeColor,
-  renderMemberPortraitHtml,
-  renderMemberStarsText,
+  getMemberPortraitUrl, getMemberThemeColor, renderMemberPortraitHtml, renderMemberStarsText,
 } from './battle-art';
 import { getSharedCardTooltip, hideSharedCardTooltip, toReadonlyCardInstance } from './card-renderer';
 import { buildCardTooltipData } from './glossary';
@@ -78,6 +69,9 @@ export function renderBatteryStaminaHtml(
 export interface RosterModalAllocateOutcome {
   ok: boolean;
   gain?: number;
+  promoted?: boolean;
+  newStar?: 1 | 2 | 3;
+  starPoints?: number;
   reason?: string;
   members?: readonly RunMemberState[];
   rehearsalPoints?: number;
@@ -152,7 +146,12 @@ function renderRosterMemberCard(
   } else if (readOnly) {
     footerHtml = `<div class="rm-foot-muted">已排练 ${spent} 点 · ${starProgressText}</div>`;
   } else if (rehearsalPoints > 0) {
-    const label = m.star >= 3 ? `⚡ 3★双倍排练 +${gain}` : `⚡ 分配排练 +${gain}`;
+    const willPromote = m.star < 3 && m.starPoints + 1 >= needNext;
+    const label = m.star >= 3
+      ? `⚡ 3★双倍排练 +${gain}`
+      : willPromote
+        ? `⚡ 排练 +${gain} · 突破 ${m.star + 1}★!`
+        : `⚡ 排练 +${gain} · 升星 (${m.starPoints + 1}/${needNext})`;
     footerHtml = `
       <button
         type="button"
@@ -245,7 +244,7 @@ export function openRosterModal(options: RosterModalOptions): void {
           feedbackText
             ? `<div class="rm-banner ${currentPoints > 0 ? 'is-accent' : ''}" data-testid="roster-modal-banner">${escapeHtml(feedbackText)}</div>`
             : currentPoints > 0 && !options.readOnly
-              ? `<div class="rm-banner is-accent" data-testid="roster-modal-banner">点击任意非 N 成员下方按钮分配排练点（1★/2★ 每点 +2，3★ 双倍 +4 · 不设上限，也可稍后随时打开顶部「阵容」分配）</div>`
+              ? `<div class="rm-banner is-accent" data-testid="roster-modal-banner">点击任意非 N 成员分配排练点：1★/2★ 同时获得 +2 能力与 +1 升星进度（与同名卡双线并进），3★ 满星双倍 +4 能力</div>`
               : ''
         }
 
@@ -269,7 +268,12 @@ export function openRosterModal(options: RosterModalOptions): void {
           if (typeof res.rehearsalPoints === 'number') currentPoints = res.rehearsalPoints;
           if (res.relicIds) currentRelics = [...res.relicIds];
           const mName = MEMBER_BY_ID.get(defId)?.name ?? defId;
-          feedbackText = `✨ ${mName} 能力值 +${res.gain ?? 2}！（剩余排练点：${currentPoints}）`;
+          const starMsg = res.promoted && res.newStar
+            ? `，突破至 ${res.newStar}★！`
+            : typeof res.starPoints === 'number' && (res.newStar ?? 1) < 3
+              ? `，升星 ${res.starPoints}/${getRequiredPointsForNextStar(res.newStar ?? 1)}`
+              : '';
+          feedbackText = `✨ ${mName} 能力值 +${res.gain ?? 2}${starMsg}（剩余排练点：${currentPoints}）`;
           justTrainedId = defId;
           renderInner();
         } else if (res.reason) {
@@ -329,6 +333,9 @@ export function openRunRosterModal(
       return {
         ok: res.ok,
         gain: res.gain,
+        promoted: res.promoted,
+        newStar: res.newStar,
+        starPoints: res.starPoints,
         reason: res.reason,
         members: run.state.members,
         rehearsalPoints: run.state.rehearsalPoints ?? 0,

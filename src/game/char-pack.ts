@@ -11,45 +11,25 @@ import {
 import type { CharPackTier, MemberDef, MemberRarity } from '../content/types';
 import type { SeededRngStream } from '../core/rng';
 import {
-  addMemberStarPoints,
-  demoteMemberStar,
-  getMemberMaxStars,
-  getMemberRecycleGold,
-  getMemberStarUpCost,
-  getRequiredPointsForNextStar,
-  markMemberShunned,
-  MEMBER_RECYCLE_GOLD,
-  MEMBER_STAR_UP_POINT_COST,
-  RARITY_ORDER,
-  RARITY_RANK,
-  STAR_UP_REQUIRED_POINTS,
-  syncMemberBoundCardOnStarChange,
+  addMemberStarPoints, demoteMemberStar, getMemberMaxStars, getMemberRecycleGold,
+  getMemberStarUpCost, getRequiredPointsForNextStar, markMemberShunned,
+  MEMBER_RECYCLE_GOLD, MEMBER_STAR_UP_POINT_COST, RARITY_ORDER, RARITY_RANK,
+  STAR_UP_REQUIRED_POINTS, syncMemberBoundCardOnStarChange,
   type AddStarPointsResult,
 } from './member-roster';
+import { getMaxStarMemberIds, pickMemberWithFallback } from './pack-affinity';
 import { recordHistoryNote } from './run-history';
 import type { RunController } from './run-state';
+import { generateStarterSrPack } from './starter-pack';
 import type {
-  CharPackPayload,
-  CharPackPityState,
-  CharPackSlotOption,
-  RunMemberState,
-  RunState,
+  CharPackPayload, CharPackPityState, CharPackSlotOption, RunMemberState, RunState,
 } from './run-types';
 
 export {
-  addMemberStarPoints,
-  demoteMemberStar,
-  getMemberMaxStars,
-  getMemberRecycleGold,
-  getMemberStarUpCost,
-  getRequiredPointsForNextStar,
-  MEMBER_RECYCLE_GOLD,
-  MEMBER_STAR_UP_POINT_COST,
-  RARITY_ORDER,
-  RARITY_RANK,
-  STAR_UP_REQUIRED_POINTS,
-  syncMemberBoundCardOnStarChange,
-  type AddStarPointsResult,
+  addMemberStarPoints, demoteMemberStar, getMemberMaxStars, getMemberRecycleGold,
+  getMemberStarUpCost, getRequiredPointsForNextStar, MEMBER_RECYCLE_GOLD,
+  MEMBER_STAR_UP_POINT_COST, RARITY_ORDER, RARITY_RANK, STAR_UP_REQUIRED_POINTS,
+  syncMemberBoundCardOnStarChange, type AddStarPointsResult,
 };
 
 /** 商店普通角色包基础售价（受 shopPriceMultiplier 影响） */
@@ -70,10 +50,10 @@ export const CHAR_PACK_TIER_META: Readonly<Record<CharPackTier, CharPackTierMeta
   starter: {
     id: 'starter',
     name: '新手招募包',
-    english: 'DEBUT SCOUT',
-    desc: '开局固定 3 选 1 · 全槽 R+ 核心乐手',
-    weights: { N: 0, R: 70, SR: 25, SSR: 5, UR: 0 },
-    minSlotRarity: 'R',
+    english: 'DEBUT SR SCOUT',
+    desc: '开局固定 SR 3 选 1（严格来自 3 支不同乐队）· 含 1 次免费换批重随',
+    weights: { N: 0, R: 0, SR: 100, SSR: 0, UR: 0 },
+    minSlotRarity: 'SR',
     usesSharedPity: false,
   },
   normal: {
@@ -97,7 +77,7 @@ export const CHAR_PACK_TIER_META: Readonly<Record<CharPackTier, CharPackTierMeta
 };
 
 export function createDefaultCharPity(): CharPackPityState {
-  return { packsSinceSrPlus: 0, packsSinceSsrPlus: 0 };
+  return { packsSinceSrPlus: 0, packsSinceSsrPlus: 0, silverNStreak: 0 };
 }
 
 export function getHighestPackRarity(options: readonly CharPackSlotOption[]): MemberRarity {
@@ -123,41 +103,21 @@ function rollWeightedRarity(weights: Record<MemberRarity, number>, rng: SeededRn
   return entries[entries.length - 1]?.[0] ?? 'R';
 }
 
-function pickMemberWithFallback(
-  targetRarity: MemberRarity,
-  minRarity: MemberRarity,
-  pool: readonly MemberDef[],
-  usedIds: ReadonlySet<string>,
-  rng: SeededRngStream,
-): MemberDef | null {
-  const minRank = RARITY_RANK[minRarity];
-  const targetRank = Math.max(minRank, RARITY_RANK[targetRarity]);
-
-  for (let rank = targetRank; rank >= minRank; rank -= 1) {
-    const r = RARITY_ORDER[rank]!;
-    const candidates = pool.filter((m) => m.rarity === r && !usedIds.has(m.id));
-    if (candidates.length > 0) return rng.pick(candidates);
-  }
-  for (let rank = targetRank + 1; rank < RARITY_ORDER.length; rank += 1) {
-    const r = RARITY_ORDER[rank]!;
-    const candidates = pool.filter((m) => m.rarity === r && !usedIds.has(m.id));
-    if (candidates.length > 0) return rng.pick(candidates);
-  }
-  const anyUnused = pool.filter((m) => !usedIds.has(m.id));
-  if (anyUnused.length > 0) return rng.pick(anyUnused);
-  return pool.length > 0 ? rng.pick(pool) : null;
-}
-
-/** 确定性生成 3 选 1 角色卡包，并推进全局共享双保底（SR+ / SSR+） */
+/** 确定性生成 3 选 1 角色卡包（starter 走固定 SR 3 乐队 + 1 次免费重随），推进全局共享双保底 */
 export function generateCharPack(
-  state: Partial<Pick<RunState, 'charPity'>>,
+  state: Partial<Pick<RunState, 'charPity' | 'shunnedMemberIds' | 'members'>>,
   tier: CharPackTier,
   rng: SeededRngStream,
   opts?: { isBossPack?: boolean; memberPool?: readonly MemberDef[] },
 ): CharPackPayload {
+  if (tier === 'starter') {
+    return generateStarterSrPack(rng, { memberPool: opts?.memberPool });
+  }
   const meta = CHAR_PACK_TIER_META[tier];
   const pool = opts?.memberPool ?? ALL_MEMBERS;
   const pity: CharPackPityState = state.charPity ?? createDefaultCharPity();
+  const shunnedIds = new Set(state.shunnedMemberIds ?? []);
+  const maxStarIds = getMaxStarMemberIds(state.members ?? []);
 
   const hardSrPlus = (meta.usesSharedPity && pity.packsSinceSrPlus >= 2) || Boolean(opts?.isBossPack);
   const hardSsrPlus = meta.usesSharedPity && pity.packsSinceSsrPlus >= 5;
@@ -202,7 +162,7 @@ export function generateCharPack(
       slotMin = 'R';
     }
 
-    const picked = pickMemberWithFallback(rolledRarity, slotMin, pool, usedIds, rng);
+    const picked = pickMemberWithFallback(rolledRarity, slotMin, pool, usedIds, shunnedIds, maxStarIds, rng);
     if (!picked) continue;
     usedIds.add(picked.id);
     options.push({ memberDefId: picked.id, rarity: picked.rarity, slotIndex: i as 0 | 1 | 2 });
