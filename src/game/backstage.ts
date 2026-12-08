@@ -93,11 +93,13 @@ export function pushToBackstage(
   options?: PushBackstageOptions,
 ): PushBackstageResult {
   if (isStatusCard(card)) {
+    const capStacks = card.defId === 'status_inspiration' ? 2 : Infinity;
     const existing = backstage.find((item) => item.defId === card.defId);
     if (existing) {
-      existing.stacks += Math.max(1, card.stacks);
+      existing.stacks = Math.min(capStacks, existing.stacks + Math.max(1, card.stacks));
       return { pushed: true, merged: true, blocked: false, evicted: null };
     }
+    card.stacks = Math.min(capStacks, Math.max(1, card.stacks));
   }
 
   let evicted: CardInstance | null = null;

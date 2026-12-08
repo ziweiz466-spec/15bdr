@@ -4,6 +4,14 @@
  */
 import { cardMatchesColor, getStatusStacks } from './backstage';
 import type { BattleState, CardInstance } from './battle-types';
+import {
+  AFTERGLOW_MULT_PER_STACK,
+  AFTERGLOW_STATUS_ID,
+  countBackstageDistinctColors,
+  getBrewedEffectValue,
+  HARMONY_SCORE_PER_MEMBER,
+  HARMONY_STATUS_ID,
+} from './card-keywords';
 import { getCardCraftTriggerBonus } from './crafts';
 import {
   capTurnScoreByEnemyTrait,
@@ -16,6 +24,7 @@ import {
   OFF_PITCH_STATUS_ID,
 } from './enemy-traits';
 import { computeMemberPerformSnapshot, isMemberInCenter } from './perform-members';
+import { getQuestColorfulIndepMult, isPurpleInverted } from './quest-engine';
 import { collectRelicPerformModifiers, hasDoubleFirstYellowBackstageRelic } from './relics';
 import {
   calcTeamIndepMultProduct,
@@ -48,14 +57,24 @@ export function getProjectedPerformSummary(state: BattleState): ProjectedPerform
   if (snapshot.soyoBaseMult) baseMult += snapshot.soyoBaseMult.amount;
   if (snapshot.soyoIndepMult) indepMults.push(snapshot.soyoIndepMult.mult);
 
-  const scanPerform = (card: Pick<CardInstance, 'color' | 'zeroedByEnemy' | 'performEffects'>) => {
+  const scanPerform = (card: Pick<CardInstance, 'color' | 'zeroedByEnemy' | 'performEffects' | 'brewSpec' | 'brewBonus'>) => {
     const mf = getCardMultGainFactor(state, card);
     for (const eff of card.performEffects ?? []) {
-      if (eff.type === 'perform_team_base_mult') baseMult += eff.amount * mf;
+      if (eff.type === 'perform_team_base_mult') baseMult += getBrewedEffectValue(card, 'perform_base_mult', eff.amount) * mf;
       else if (eff.type === 'perform_team_indep_mult') { if (mf > 0) indepMults.push(1 + (eff.amount - 1) * mf); }
       else if (eff.type === 'perform_flat_score') { if (!card.zeroedByEnemy) performFlatBonus += eff.amount; }
       else if (eff.type === 'perform_per_backstage_base_mult') baseMult += eff.amount * state.backstage.length * mf;
-      else if (eff.type === 'perform_encore_frenzy') {
+      else if (eff.type === 'perform_per_distinct_color_base_mult') baseMult += eff.amount * countBackstageDistinctColors(state.backstage) * mf;
+      else if (eff.type === 'perform_per_backstage_pair_indep_mult') {
+        const pairs = Math.floor(state.backstage.length / 2);
+        if (pairs > 0 && mf > 0) indepMults.push(Math.pow(1 + (eff.multPerPair - 1) * mf, pairs));
+      } else if (eff.type === 'perform_per_backstage_color_indep_mult') {
+        const count = state.backstage.filter((c) => eff.colors.includes(c.color)).length;
+        if (count > 0 && mf > 0) indepMults.push(Math.pow(1 + (eff.multPerCard - 1) * mf, count));
+      } else if (eff.type === 'perform_per_backstage_color_base_mult') {
+        const count = state.backstage.filter((c) => eff.colors.includes(c.color)).length;
+        if (count > 0) baseMult += count * eff.amount * mf;
+      } else if (eff.type === 'perform_encore_frenzy') {
         if (mf > 0) indepMults.push(1 + (eff.indepMult - 1) * mf);
         if (state.backstage.length === 1) baseMult += eff.soloBaseMultBonus * mf;
       } else if (eff.type === 'perform_if_member_center_base_mult') {
@@ -77,10 +96,20 @@ export function getProjectedPerformSummary(state: BattleState): ProjectedPerform
   }
   const hasCondenser = hasDoubleFirstYellowBackstageRelic(state.relicIds);
   const timeStopped = isBackstageTimeStopped(state);
+  const purpleInverted = isPurpleInverted(state);
+  const activeMembers = state.members.filter((m) => !m.absent).length;
   let condenserUsed = false;
   for (const c of state.backstage) {
     if (c.defId === OFF_PITCH_STATUS_ID && c.stacks > 0) {
-      baseMult -= c.stacks * OFF_PITCH_MULT_PENALTY;
+      baseMult += (purpleInverted ? 1 : -1) * c.stacks * OFF_PITCH_MULT_PENALTY;
+      continue;
+    }
+    if (c.defId === AFTERGLOW_STATUS_ID && c.stacks > 0) {
+      if (!timeStopped) baseMult += c.stacks * AFTERGLOW_MULT_PER_STACK;
+      continue;
+    }
+    if (c.defId === HARMONY_STATUS_ID && c.stacks > 0) {
+      if (!timeStopped) performFlatBonus += activeMembers * HARMONY_SCORE_PER_MEMBER * c.stacks;
       continue;
     }
     const skipTimeStop = timeStopped && (Boolean(c.backstageSupport) || c.color === 'green');
@@ -100,7 +129,9 @@ export function getProjectedPerformSummary(state: BattleState): ProjectedPerform
     }
   }
 
-  const nervousPenalty = getStatusStacks(state.backstage, NERVOUS_STATUS_ID) * NERVOUS_PENALTY_PER_STACK;
+  const nervousStacks = getStatusStacks(state.backstage, NERVOUS_STATUS_ID);
+  const nervousPenalty = purpleInverted ? 0 : nervousStacks * NERVOUS_PENALTY_PER_STACK;
+  if (purpleInverted && nervousStacks > 0) performFlatBonus += nervousStacks * NERVOUS_PENALTY_PER_STACK;
   const debtFlyerPenalty = state.hand.filter((c) => c.defId === DEBT_FLYER_CARD_ID).length * DEBT_FLYER_PENALTY;
   const enemyPenalty =
     nervousPenalty +
@@ -114,6 +145,8 @@ export function getProjectedPerformSummary(state: BattleState): ProjectedPerform
   for (const mod of relicMods.flatScoreBonuses) performFlatBonus += mod.amount;
   for (const mod of relicMods.baseMultBonuses) baseMult += mod.amount;
   for (const mod of relicMods.indepMultBonuses) indepMults.push(mod.amount);
+  const questMult = getQuestColorfulIndepMult(state);
+  if (questMult > 1) indepMults.push(questMult);
   const multLocked = isPerformMultLocked(state.enemy, state.turn);
   let finalBase = multLocked ? 1.0 : Math.max(0.1, Number(baseMult.toFixed(2)));
   let finalIndep = multLocked ? 1.0 : Number(calcTeamIndepMultProduct(indepMults).toFixed(2));

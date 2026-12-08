@@ -6,9 +6,11 @@ import type { CardEffectSpec } from '../content/types';
 import { cardMatchesColor } from './backstage';
 import type { BattleState, CardInstance, MemberSlot, PerformResult, ScoreStep } from './battle-types';
 import { getCardCraftTriggerBonus } from './crafts';
-import { applyEnemyPreScoreTargetDelta, capTurnScoreByEnemyTrait, getCardMultGainFactor, getEnemyPerformFlatPenalty, getPerformMultCap, isBackstageTimeStopped, isPerformMultLocked, OFF_PITCH_MULT_PENALTY, OFF_PITCH_STATUS_ID } from './enemy-traits';
+import { applyEnemyPreScoreTargetDelta, capTurnScoreByEnemyTrait, getCardMultGainFactor, getEnemyPerformFlatPenalty, getPerformMultCap, isBackstageTimeStopped, isPerformMultLocked } from './enemy-traits';
+import { getBrewedEffectValue } from './card-keywords';
 import { computeBattleMvp, computeMemberPerformSnapshot, getMemberRawScore, isMemberInCenter, recordMemberContribution } from './perform-members';
-import { collectRelicPerformModifiers, getRelicPostPerformStatusClear, hasDoubleFirstYellowBackstageRelic } from './relics';
+import { collectRelicPerformModifiers, hasDoubleFirstYellowBackstageRelic } from './relics';
+import { applyExpPerformEffect, applyQuestPerformModifiers, resolveBackstageStatusPerform } from './scoring-exp';
 
 export { computeBattleMvp };
 
@@ -68,7 +70,7 @@ function addIndepMult(
 
 function applyPerformEffects(
   effects: readonly CardEffectSpec[] | undefined,
-  sourceCard: Pick<CardInstance, 'uid' | 'name' | 'color' | 'zeroedByEnemy'>,
+  sourceCard: Pick<CardInstance, 'uid' | 'name' | 'color' | 'zeroedByEnemy' | 'brewSpec' | 'brewBonus'>,
   block: 'hand' | 'backstage',
   state: BattleState,
   steps: ScoreStep[],
@@ -80,9 +82,14 @@ function applyPerformEffects(
   const multFactor = getCardMultGainFactor(state, sourceCard);
   const scaleBase = (v: number) => Number((v * multFactor).toFixed(4));
   const scaleIndep = (v: number) => (multFactor === 0 ? 1 : Number((1 + (v - 1) * multFactor).toFixed(4)));
+  const mutators = {
+    addBaseMult: (b: 'members' | 'hand' | 'backstage', id: string, name: string, amt: number, note?: string) => addBaseMult(state, steps, b, id, name, amt, note),
+    addIndepMult: (b: 'members' | 'hand' | 'backstage', id: string, name: string, amt: number, note?: string) => addIndepMult(state, steps, b, id, name, amt, note),
+  };
   for (const eff of effects) {
+    if (applyExpPerformEffect(eff, sourceId, sourceName, block, acc, scaleBase, scaleIndep, mutators)) continue;
     if (eff.type === 'perform_team_base_mult') {
-      const amt = scaleBase(eff.amount);
+      const amt = scaleBase(getBrewedEffectValue(sourceCard, 'perform_base_mult', eff.amount));
       if (amt !== 0) addBaseMult(state, steps, block, sourceId, sourceName, amt);
     } else if (eff.type === 'perform_team_indep_mult') {
       const m = scaleIndep(eff.amount);
@@ -198,23 +205,12 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
   const hasCondenserMic = hasDoubleFirstYellowBackstageRelic(state.relicIds);
   const timeStopped = isBackstageTimeStopped(state);
   let condenserMicTriggered = false;
+  const statusMutators = {
+    addBaseMult: (b: 'members' | 'hand' | 'backstage', id: string, name: string, amt: number, note?: string) => addBaseMult(state, steps, b, id, name, amt, note),
+    addIndepMult: (b: 'members' | 'hand' | 'backstage', id: string, name: string, amt: number, note?: string) => addIndepMult(state, steps, b, id, name, amt, note),
+  };
   for (const card of backstageSnapshot) {
-    if (card.defId === NERVOUS_STATUS_ID && card.stacks > 0) {
-      const penalty = card.stacks * NERVOUS_PENALTY_PER_STACK;
-      const relicClear = getRelicPostPerformStatusClear(state.relicIds, NERVOUS_STATUS_ID);
-      acc.nervousPenalty += penalty;
-      steps.push({
-        block: 'backstage', sourceId: card.uid, sourceName: card.name, deltaScore: -penalty,
-        note: relicClear > 0 ? `「紧张」×${card.stacks} 层：演奏分 -${penalty}（遗物清除 ${relicClear} 层）` : `「紧张」×${card.stacks} 层：演奏分 -${penalty}`,
-      });
-      card.stacks -= relicClear;
-      if (card.stacks > 0) remainingBackstage.push(card);
-      continue;
-    }
-    if (card.defId === OFF_PITCH_STATUS_ID && card.stacks > 0) {
-      const multDrop = Number((card.stacks * OFF_PITCH_MULT_PENALTY).toFixed(4));
-      addBaseMult(state, steps, 'backstage', card.uid, card.name, -multDrop, `「破音」×${card.stacks} 层：演奏倍率 -${multDrop}`);
-      remainingBackstage.push(card);
+    if (resolveBackstageStatusPerform(card, state, steps, acc, timeStopped, remainingBackstage, statusMutators, NERVOUS_STATUS_ID, NERVOUS_PENALTY_PER_STACK)) {
       continue;
     }
     const skipTimeStop = timeStopped && (Boolean(card.backstageSupport) || card.color === 'green');
@@ -260,6 +256,7 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
   for (const mod of relicMods.indepMultBonuses) {
     addIndepMult(state, steps, 'backstage', mod.relic.id, mod.relic.name, mod.amount);
   }
+  applyQuestPerformModifiers(state, statusMutators);
 
   // 5. 敌人效果（目标分动态变动、外部干扰扣分、敌人演奏扣分、诅咒留手扣分、倍率锁定/封顶与护盾封顶）
   applyEnemyPreScoreTargetDelta(state, backstageSnapshot, steps);

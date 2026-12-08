@@ -1,0 +1,171 @@
+/**
+ * V5.1 八色状态（紧张/破音/余韵/和声）、任务光环与拓展演出效果结算模块
+ * 从 scoring.ts 拆分，严守单文件 350 行红线，严禁依赖 DOM 或浏览器 API。
+ */
+import type { CardEffectSpec } from '../content/types';
+import type { BattleState, CardInstance, ScoreStep } from './battle-types';
+import {
+  AFTERGLOW_MULT_PER_STACK,
+  AFTERGLOW_STATUS_ID,
+  countBackstageDistinctColors,
+  HARMONY_SCORE_PER_MEMBER,
+  HARMONY_STATUS_ID,
+} from './card-keywords';
+import { OFF_PITCH_MULT_PENALTY, OFF_PITCH_STATUS_ID } from './enemy-traits';
+import { getQuestColorfulIndepMult, isPurpleInverted } from './quest-engine';
+import { getRelicPostPerformStatusClear } from './relics';
+
+export interface PerformAcc {
+  flatBonus: number;
+  nervousPenalty: number;
+  backstageSnapshot: readonly CardInstance[];
+}
+
+export interface PerformMutators {
+  addBaseMult: (block: 'members' | 'hand' | 'backstage', sourceId: string, sourceName: string, amount: number, note?: string) => void;
+  addIndepMult: (block: 'members' | 'hand' | 'backstage', sourceId: string, sourceName: string, amount: number, note?: string) => void;
+}
+
+/** 结算后台状态牌（紫：紧张/破音，支持任务反转；绿：余韵/和声）；命中返回 true */
+export function resolveBackstageStatusPerform(
+  card: CardInstance,
+  state: BattleState,
+  steps: ScoreStep[],
+  acc: PerformAcc,
+  timeStopped: boolean,
+  remainingBackstage: CardInstance[],
+  mutators: PerformMutators,
+  nervousId: string,
+  nervousPerStack: number,
+): boolean {
+  const inverted = isPurpleInverted(state);
+
+  if (card.defId === nervousId && card.stacks > 0) {
+    const val = card.stacks * nervousPerStack;
+    const relicClear = getRelicPostPerformStatusClear(state.relicIds, nervousId);
+    if (inverted) {
+      acc.flatBonus += val;
+      steps.push({
+        block: 'backstage',
+        sourceId: card.uid,
+        sourceName: card.name,
+        deltaScore: val,
+        note: `「紧张」×${card.stacks} 层（任务反转）：演奏分 +${val}`,
+      });
+    } else {
+      acc.nervousPenalty += val;
+      steps.push({
+        block: 'backstage',
+        sourceId: card.uid,
+        sourceName: card.name,
+        deltaScore: -val,
+        note: relicClear > 0 ? `「紧张」×${card.stacks} 层：演奏分 -${val}（遗物清除 ${relicClear} 层）` : `「紧张」×${card.stacks} 层：演奏分 -${val}`,
+      });
+    }
+    card.stacks -= relicClear;
+    if (card.stacks > 0) remainingBackstage.push(card);
+    return true;
+  }
+
+  if (card.defId === OFF_PITCH_STATUS_ID && card.stacks > 0) {
+    const delta = Number((card.stacks * OFF_PITCH_MULT_PENALTY).toFixed(4));
+    if (inverted) {
+      mutators.addBaseMult('backstage', card.uid, card.name, delta, `「破音」×${card.stacks} 层（任务反转）：演奏倍率 +${delta}`);
+    } else {
+      mutators.addBaseMult('backstage', card.uid, card.name, -delta, `「破音」×${card.stacks} 层：演奏倍率 -${delta}`);
+    }
+    remainingBackstage.push(card);
+    return true;
+  }
+
+  if (card.defId === AFTERGLOW_STATUS_ID && card.stacks > 0) {
+    if (!timeStopped) {
+      const gain = Number((card.stacks * AFTERGLOW_MULT_PER_STACK).toFixed(4));
+      mutators.addBaseMult('backstage', card.uid, card.name, gain, `「余韵」×${card.stacks} 层：演奏倍率 +${gain}（演后 -1 层）`);
+      card.stacks -= 1;
+    }
+    if (card.stacks > 0) remainingBackstage.push(card);
+    return true;
+  }
+
+  if (card.defId === HARMONY_STATUS_ID && card.stacks > 0) {
+    if (!timeStopped) {
+      const activeCount = state.members.filter((m) => !m.absent).length;
+      const gain = activeCount * HARMONY_SCORE_PER_MEMBER * card.stacks;
+      if (gain > 0) {
+        acc.flatBonus += gain;
+        steps.push({
+          block: 'backstage',
+          sourceId: card.uid,
+          sourceName: card.name,
+          deltaScore: gain,
+          note: `「和声」×${card.stacks} 层：全队基础分 +${HARMONY_SCORE_PER_MEMBER * card.stacks}/人（+${gain}）`,
+        });
+      }
+    }
+    remainingBackstage.push(card);
+    return true;
+  }
+
+  return false;
+}
+
+/** 结算 V5.1 拓展演出效果原语（彩虹颜色数/满2格独立倍率/指定色独立倍率等）；命中返回 true */
+export function applyExpPerformEffect(
+  eff: CardEffectSpec,
+  sourceId: string,
+  sourceName: string,
+  block: 'hand' | 'backstage',
+  acc: PerformAcc,
+  scaleBase: (v: number) => number,
+  scaleIndep: (v: number) => number,
+  mutators: PerformMutators,
+): boolean {
+  if (eff.type === 'perform_per_distinct_color_base_mult') {
+    const distinct = countBackstageDistinctColors(acc.backstageSnapshot);
+    const gain = scaleBase(distinct * eff.amount);
+    if (distinct > 0 && gain !== 0) {
+      mutators.addBaseMult(block, sourceId, sourceName, gain, `后台 ${distinct} 种颜色：演奏倍率 +${gain}`);
+    }
+    return true;
+  }
+  if (eff.type === 'perform_per_backstage_pair_indep_mult') {
+    const pairs = Math.floor(acc.backstageSnapshot.length / 2);
+    if (pairs > 0) {
+      const single = scaleIndep(eff.multPerPair);
+      const total = Number(Math.pow(single, pairs).toFixed(4));
+      if (total !== 1) {
+        mutators.addIndepMult(block, sourceId, sourceName, total, `后台满 ${pairs * 2} 格：独立倍率 ×${total}`);
+      }
+    }
+    return true;
+  }
+  if (eff.type === 'perform_per_backstage_color_indep_mult') {
+    const count = acc.backstageSnapshot.filter((c) => eff.colors.includes(c.color)).length;
+    if (count > 0) {
+      const single = scaleIndep(eff.multPerCard);
+      const total = Number(Math.pow(single, count).toFixed(4));
+      if (total !== 1) {
+        mutators.addIndepMult(block, sourceId, sourceName, total, `后台 ${count} 张指定色牌：独立倍率 ×${total}`);
+      }
+    }
+    return true;
+  }
+  if (eff.type === 'perform_per_backstage_color_base_mult') {
+    const count = acc.backstageSnapshot.filter((c) => eff.colors.includes(c.color)).length;
+    const gain = scaleBase(count * eff.amount);
+    if (count > 0 && gain !== 0) {
+      mutators.addBaseMult(block, sourceId, sourceName, gain, `后台 ${count} 张指定色牌：演奏倍率 +${gain}`);
+    }
+    return true;
+  }
+  return false;
+}
+
+/** 演奏阶段注入已完成任务的光环加成（五彩斑斓的Live ×1.6） */
+export function applyQuestPerformModifiers(state: BattleState, mutators: PerformMutators): void {
+  const colorfulMult = getQuestColorfulIndepMult(state);
+  if (colorfulMult > 1) {
+    mutators.addIndepMult('backstage', 'quest_colorful_live', '【任务】五彩斑斓的Live', colorfulMult, `任务达成：独立倍率 ×${colorfulMult}`);
+  }
+}

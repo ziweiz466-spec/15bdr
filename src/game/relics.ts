@@ -9,7 +9,9 @@ import type { BackstageLeaveReason, BattleState, CardInstance, MemberSlot } from
 import { applyEnemyBackstageLeftTrait, CENTER_SLOT_INDEX, DISTRACTED_STATUS_ID, getEnemyBaseHandLimit } from './enemy-traits';
 import { getAffixHandLimitDelta } from './battle-affixes';
 import { getStatusStacks } from './backstage';
+import { onSupportBackstageRetrieved } from './card-keywords';
 import { onBackstageCardLeftEffects } from './member-passives';
+import { isPurpleInverted, recordPurpleConsumed, syncBattleQuests } from './quest-engine';
 import {
   getOwnedRelicDefs,
   getRelicHandLimitBonus,
@@ -280,13 +282,16 @@ export function notifyBackstageLeave(
   state.turnCounters.backstageLeftCount += 1;
   applyEnemyBackstageLeftTrait(state, reason);
   if (leftCard.defId === DISTRACTED_STATUS_ID) {
-    const distracted = getStatusStacks(state.backstage, DISTRACTED_STATUS_ID);
-    const delta = state.enemyState?.handLimitDelta ?? 0;
-    const base = getEnemyBaseHandLimit(state.enemy) + getRelicHandLimitBonus(state.relicIds) - distracted + delta;
+    const stacks = getStatusStacks(state.backstage, DISTRACTED_STATUS_ID);
+    const sign = isPurpleInverted(state) ? 1 : -1;
+    const base = getEnemyBaseHandLimit(state.enemy) + getRelicHandLimitBonus(state.relicIds) + sign * stacks + (state.enemyState?.handLimitDelta ?? 0) + (state.turnCounters.turnHandLimitDelta ?? 0);
     state.handLimit = Math.max(1, base + getAffixHandLimitDelta(state.specialAffix, state.turn));
   }
+  if (reason === 'consume' && leftCard.color === 'purple') recordPurpleConsumed(state, Math.max(1, leftCard.stacks));
+  if (reason === 'retrieve') onSupportBackstageRetrieved(state, hooks?.drawCards);
   onBackstageCardLeftEffects(state, leftCard, reason, hooks);
   onRelicsBackstageLeft(state, leftCard, reason, hooks);
+  syncBattleQuests(state);
 }
 
 /** 收集演奏阶段的遗物基础分与倍率修正（供计分引擎与实时预览共用） */

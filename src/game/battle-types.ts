@@ -3,6 +3,7 @@
  */
 import type {
   BackstageTriggerKind,
+  BrewSpec,
   CardColor,
   CardCostSpec,
   CardEffectSpec,
@@ -11,9 +12,14 @@ import type {
   MemberCraftKind,
   MemberRarity,
   MemberStar,
+  QuestId,
+  SupportAuraSpec,
 } from '../content/types';
 import type { SpecialBattleAffixId } from './battle-affixes';
 import type { EnemyBattleRuntimeState } from './enemy-trait-types';
+import type { BattleQuestState } from './quest-engine';
+
+export type { BattleQuestState };
 
 export type BattlePhase = 'setup' | 'perform' | 'victory' | 'defeat' | 'retreat';
 
@@ -73,9 +79,16 @@ export interface CardInstance {
   performEffects?: CardEffectSpec[];
   /** 状态牌叠层数（如「气势」「紧张」） */
   stacks: number;
-  /** 可选计数器/倒计时角标 */
+  /** 可选计数器/倒计时/酝酿/驻场/任务字段 */
   counter?: number;
   countdown?: number;
+  countdownEffects?: CardEffectSpec[];
+  countdownReady?: boolean;
+  brewSpec?: BrewSpec;
+  brewBonus?: number;
+  brewTurns?: number;
+  supportAura?: SupportAuraSpec;
+  questId?: QuestId;
   /** 是否被敌方特质归零（如五条悟无下限前 2 张牌） */
   zeroedByEnemy?: boolean;
   /** 局内持久实例标识与跨战改造字段（来自 RunCardInstance） */
@@ -179,58 +192,39 @@ export interface BattleTurnCounters {
   npcPhotographerTriggered: boolean;
   /** V5.1 出框工艺本回合已触发额外抽 1 的卡牌 uid 列表（每回合每卡限 1 防无限） */
   fullArtCraftDrawnUids: string[];
+  /** V5.1 本回合临时手牌上限修正（如延时效果器 +2）与驻场每回合限 1 标记 */
+  turnHandLimitDelta: number;
+  firstRetrieveDrawUsed: boolean;
+  firstRedSupportBonusUsed: boolean;
 }
 
 export function createEmptyTurnCounters(): BattleTurnCounters {
   return {
-    cardsPlayed: 0,
-    actualCardsPlayed: 0,
-    enemyYellowFeedbackTriggered: false,
-    liberatedCount: 0,
-    backstageLeftThisTurn: false,
-    backstageLeftCount: 0,
-    backstageEnteredThisTurn: 0,
-    redTargetMemberIds: [],
-    redHitsByMember: {},
-    nextYellowSkipBackstageCost: false,
-    relicEnterTriggered: false,
-    relicLeaveTriggered: false,
-    yellowPlayedThisTurn: false,
-    overclockAmpUsedThisTurn: false,
-    dualCenterActive: false,
-    doubleCardPlayCount: false,
-    nonGuitarRedPlayed: 0,
-    ranaParfaitRegenCount: 0,
-    redPlayedThisTurn: false,
-    bluePlayedThisTurn: false,
-    colorStreakCount: 0,
-    dualMixerTriggers: 0,
-    freeTopDeckPlaysUsed: 0,
-    npcPhotographerTriggered: false,
-    fullArtCraftDrawnUids: [],
+    cardsPlayed: 0, actualCardsPlayed: 0, enemyYellowFeedbackTriggered: false, liberatedCount: 0,
+    backstageLeftThisTurn: false, backstageLeftCount: 0, backstageEnteredThisTurn: 0,
+    redTargetMemberIds: [], redHitsByMember: {}, nextYellowSkipBackstageCost: false,
+    relicEnterTriggered: false, relicLeaveTriggered: false, yellowPlayedThisTurn: false,
+    overclockAmpUsedThisTurn: false, dualCenterActive: false, doubleCardPlayCount: false,
+    nonGuitarRedPlayed: 0, ranaParfaitRegenCount: 0, redPlayedThisTurn: false, bluePlayedThisTurn: false,
+    colorStreakCount: 0, dualMixerTriggers: 0, freeTopDeckPlaysUsed: 0, npcPhotographerTriggered: false,
+    fullArtCraftDrawnUids: [], turnHandLimitDelta: 0, firstRetrieveDrawUsed: false, firstRedSupportBonusUsed: false,
   };
 }
 
 export interface BattleLifetimeCounters {
-  /** 本场战斗是否已触发过「首次通过弃牌代价弃置手牌」（二手调音器） */
   firstDiscardCostTriggered: boolean;
-  /** 本场战斗是否已触发过「无线返听耳机」3 连同色 */
   iemMonitorTriggered: boolean;
-  /** N 卡灯光小哥本场战斗是否已触发「首次打出黄牌演奏倍率 +0.1」 */
   npcLightingTriggered: boolean;
-  /** 各成员本场战斗累计演出贡献分（供战后 MVP 结算） */
+  purpleGeneratedOrConsumed: number;
+  postBattleBonusGold: number;
   memberContribution: Record<string, number>;
-  /** 各成员单回合最高演出贡献分 */
   memberPeakTurn: Record<string, number>;
 }
 
 export function createEmptyBattleCounters(): BattleLifetimeCounters {
   return {
-    firstDiscardCostTriggered: false,
-    iemMonitorTriggered: false,
-    npcLightingTriggered: false,
-    memberContribution: {},
-    memberPeakTurn: {},
+    firstDiscardCostTriggered: false, iemMonitorTriggered: false, npcLightingTriggered: false,
+    purpleGeneratedOrConsumed: 0, postBattleBonusGold: 0, memberContribution: {}, memberPeakTurn: {},
   };
 }
 
@@ -275,6 +269,8 @@ export interface BattleState {
   teamIndepMults: number[];
   turnCounters: BattleTurnCounters;
   battleCounters: BattleLifetimeCounters;
+  /** V5.1 本场战斗已激活的跨回合【任务】列表 */
+  quests: BattleQuestState[];
   /** 三幕 45 敌人运行时特质状态 */
   enemyState?: EnemyBattleRuntimeState;
   pendingChoice?: PendingBattleChoice;

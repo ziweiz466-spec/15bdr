@@ -5,9 +5,12 @@ import type { CardColor, CardEffectSpec, MemberTargetMode } from '../content/typ
 import { cardMatchesColor, getStatusStacks, popBackstageTop, pushToBackstage } from './backstage';
 import { getAffixFirstRedBonus } from './battle-affixes';
 import type { BattleState, CardInstance, CardPlayTarget, MemberSlot } from './battle-types';
+import { applyExpCardPlayEffect } from './card-effects-exp';
 import { applyExtraCardPlayEffect } from './card-effects-extra';
+import { consumeSupportFirstRedBonus, getBrewedEffectValue, isTeamLockImmuneBySupport } from './card-keywords';
 import { applyEnemyGoldDelta, CENTER_SLOT_INDEX, getCardRedScoreModifier, isBackstageTimeStopped } from './enemy-traits';
 import { DUAL_CENTER_SLOT_INDEX, isDualCenterActive } from './perform-members';
+import { recordPurpleGenerated, syncBattleQuests } from './quest-engine';
 import { hasBackstageOverflowRelic, notifyBackstageLeave, resolveRelicMemberMultiplyFactor } from './relics';
 import { getMemberCurrentScore, multiplyMemberScore } from './scoring';
 
@@ -95,6 +98,7 @@ export function addMemberScore(
   const total = mod.mult === 1 ? rawTotal : Math.floor(rawTotal * mod.mult);
   if (perm) member.permBonus += total;
   else member.tempBonus += total;
+  syncBattleQuests(state);
 }
 
 /** 带遗物钩子（超频功放）与敌方修正的角色能力值即时乘算 */
@@ -148,6 +152,7 @@ export function applyCardPlayEffect(
   target?: CardPlayTarget,
   fromDiscard = false,
 ): void {
+  if (applyExpCardPlayEffect(state, card, eff, ctx, target)) return;
   if (applyExtraCardPlayEffect(state, card, eff, ctx, target)) return;
 
   const globalOverflow = hasBackstageOverflowRelic(state.relicIds);
@@ -156,19 +161,26 @@ export function applyCardPlayEffect(
   switch (eff.type) {
     case 'add_member_temp_score':
     case 'add_member_perm_score': {
-      for (const m of resolveMemberTargets(state, eff.target ?? 'selected', target, ctx.pickRandomIndex, eff.memberDefId)) {
-        addMemberScore(state, m, eff.amount, card.color, eff.type === 'add_member_perm_score', fromDiscard, card.zeroedByEnemy);
-      }
+      const brewed = eff.type === 'add_member_temp_score' ? getBrewedEffectValue(card, 'temp_score', eff.amount) : eff.amount;
+      const supportBonus = cardMatchesColor(card.color, 'red') && !fromDiscard ? consumeSupportFirstRedBonus(state) : 0;
+      const targets = resolveMemberTargets(state, eff.target ?? 'selected', target, ctx.pickRandomIndex, eff.memberDefId);
+      targets.forEach((m, idx) => {
+        const amt = brewed + (idx === 0 ? supportBonus : 0);
+        addMemberScore(state, m, amt, card.color, eff.type === 'add_member_perm_score', fromDiscard, card.zeroedByEnemy);
+      });
       break;
     }
     case 'multiply_member_score': {
+      const factor = getBrewedEffectValue(card, 'member_mult', eff.factor);
       const targets = resolveMemberTargets(state, eff.target ?? 'selected', target, ctx.pickRandomIndex, eff.memberDefId);
       for (const m of targets) {
-        applyMemberMultiply(state, m, eff.factor, card);
+        applyMemberMultiply(state, m, factor, card);
+        syncBattleQuests(state);
       }
       break;
     }
     case 'lock_member_position': {
+      if (isTeamLockImmuneBySupport(state)) break;
       for (const m of resolveMemberTargets(state, eff.target ?? 'selected', target, ctx.pickRandomIndex, eff.memberDefId)) {
         m.locked = true;
       }
@@ -193,7 +205,10 @@ export function applyCardPlayEffect(
         { allowOverflow: Boolean(eff.allowOverflow) || globalOverflow },
       );
       if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict', leaveHooks);
-      if (res.pushed) ctx.onEnterBackstage(statusCard, eff.position ?? 'top');
+      if (res.pushed) {
+        if (statusCard.color === 'purple') recordPurpleGenerated(state, eff.stacks);
+        ctx.onEnterBackstage(statusCard, eff.position ?? 'top');
+      }
       break;
     }
     case 'put_hand_card_backstage': {

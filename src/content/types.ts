@@ -4,21 +4,27 @@
  */
 export type {
   BackstageTriggerKind,
+  BrewSpec,
   CardColor,
   CardCostSpec,
   CardEffectSpec,
   CardRarity,
   MemberTargetMode,
+  QuestId,
   RelicEffectSpec,
+  SupportAuraSpec,
 } from './effect-types';
 
 import type {
   BackstageTriggerKind,
+  BrewSpec,
   CardColor,
   CardCostSpec,
   CardEffectSpec,
   CardRarity,
+  QuestId,
   RelicEffectSpec,
+  SupportAuraSpec,
 } from './effect-types';
 
 /** V5.0 角色五档稀有度与星级 */
@@ -61,6 +67,16 @@ export interface CardDef {
   playCountValue?: number;
   /** 后台实体计数初始值 */
   initialCounter?: number;
+  /** V5.1 【倒计时 N】初始回合数（入后台每回合末 -1，归 0 爆发并离场） */
+  initialCountdown?: number;
+  /** V5.1 【倒计时 N】归 0 时触发的爆发效果 */
+  countdownEffects?: CardEffectSpec[];
+  /** V5.1 【酝酿】在后台每经过 1 回合自动成长的规格 */
+  brewSpec?: BrewSpec;
+  /** V5.1 【驻场】非演奏期光环效果（每回合初/末或事件触发） */
+  supportAura?: SupportAuraSpec;
+  /** V5.1 【任务】本卡对应的跨回合任务 ID */
+  questId?: QuestId;
   /** 后台常驻事件触发器标识 */
   backstageTrigger?: BackstageTriggerKind;
   /** 角色绑定卡归属（V5.0 进化招牌卡或 N 卡随行工具牌；通用/初始/状态卡为空） */

@@ -865,6 +865,56 @@
     "keywords": ["状态"]
   },
   {
+    "id": "status_afterglow",
+    "name": "余韵",
+    "color": "green",
+    "rarity": "status",
+    "text": "每层使演奏倍率 +0.15，演奏后消去 1 层。",
+    "keywords": ["状态"]
+  },
+  {
+    "id": "status_harmony",
+    "name": "和声",
+    "color": "green",
+    "rarity": "status",
+    "text": "每层使演奏时全队基础分 +2，离场时销毁。",
+    "keywords": ["状态"]
+  },
+  {
+    "id": "status_inspiration",
+    "name": "灵感",
+    "color": "green",
+    "rarity": "status",
+    "text": "回合初每层多抽 1 牌（上限 2 层），触发后消去。",
+    "keywords": ["状态"]
+  },
+  {
+    "id": "token_stardust",
+    "name": "星屑",
+    "color": "gray",
+    "rarity": "token",
+    "text": "投入后台，离场时销毁。",
+    "keywords": ["衍生", "投入"],
+    "destroyOnLeaveBackstage": true,
+    "playEffects": [
+      { "type": "put_self_backstage", "position": "top" }
+    ]
+  },
+  {
+    "id": "token_strawberry_cake",
+    "name": "草莓蛋糕",
+    "color": "gray",
+    "rarity": "token",
+    "text": "消耗。使 1 名角色本回合能力值 +5，战后 +3 金。",
+    "keywords": ["衍生", "消耗"],
+    "exhaust": true,
+    "requiresTarget": true,
+    "playEffects": [
+      { "type": "add_member_temp_score", "amount": 5, "target": "selected" },
+      { "type": "add_post_battle_gold", "amount": 3 }
+    ]
+  },
+  {
     "id": "status_nervous",
     "name": "紧张",
     "color": "purple",

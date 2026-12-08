@@ -70,6 +70,17 @@ export function validateCards(cards: readonly CardDef[]): string[] {
     if (card.backstagePerform && (!card.performEffects || card.performEffects.length === 0)) {
       errors.push(`Card ${card.id} has backstagePerform=true without performEffects`);
     }
+    if (card.initialCountdown !== undefined) {
+      if (!Number.isInteger(card.initialCountdown) || card.initialCountdown < 1) {
+        errors.push(`Card ${card.id} initialCountdown must be integer >= 1`);
+      }
+      if (!card.countdownEffects || card.countdownEffects.length === 0) {
+        errors.push(`Card ${card.id} has initialCountdown without countdownEffects`);
+      }
+    }
+    if (card.brewSpec && !(card.brewSpec.perTurn > 0)) {
+      errors.push(`Card ${card.id} brewSpec.perTurn must be > 0`);
+    }
     if (card.rarity === 'signature') {
       if (!card.ownerMemberId) {
         errors.push(`Signature card ${card.id} must specify ownerMemberId`);

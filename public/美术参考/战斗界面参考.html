@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>战斗主界面原型 · 吧唧遗物 × LIFO后台弹匣 × 角色拱形舞台 × LIVE结算</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    background-color: #f4f1ea;
+    background-image:
+      radial-gradient(#d5d0c3 1.4px, transparent 1.4px),
+      radial-gradient(circle at 60% 78%, rgba(212,255,0,0.14) 0%, transparent 55%);
+    background-size: 20px 20px, 100% 100%;
+    color: #14151a;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* ================= 1. 顶部 HUD ================= */
+  .top-hud {
+    height: 48px;
+    background: #ffffff;
+    border-bottom: 2.5px solid #14151a;
+    padding: 0 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 40;
+    flex-shrink: 0;
+  }
+
+  .hud-left, .hud-right { display: flex; align-items: center; gap: 10px; }
+
+  .mode-pill {
+    background: #14151a; color: #d4ff00;
+    font-family: "Consolas", monospace; font-size: 11px; font-weight: 900;
+    padding: 3px 9px; letter-spacing: 0.6px;
+    clip-path: polygon(6% 0, 100% 0, 94% 100%, 0 100%);
+  }
+
+  .stage-name { font-size: 13px; font-weight: 900; padding-right: 6px; border-right: 2px solid #e2dfd6; }
+
+  /* 电池体力条 */
+  .battery-box {
+    display: flex; align-items: center; gap: 6px;
+    background: #f4f1ea; border: 2px solid #14151a; border-radius: 5px;
+    padding: 3px 8px; box-shadow: 2px 2px 0 #14151a;
+    position: relative;
+  }
+  .battery-cells { display: flex; gap: 2px; }
+  .b-cell {
+    width: 9px; height: 14px; border-radius: 1.5px;
+    background: #33e06c; border: 1.5px solid #14151a;
+    transition: background 0.2s, opacity 0.2s;
+  }
+  .b-cell.empty { background: #d4d1c8; opacity: 0.5; }
+  .battery-text { font-family: "Consolas", monospace; font-size: 12px; font-weight: 900; }
+
+  /* 金币 */
+  .gold-pill {
+    display: flex; align-items: center; gap: 5px;
+    background: #fff8d6; border: 2px solid #14151a; border-radius: 5px;
+    padding: 3px 9px; box-shadow: 2px 2px 0 #14151a;
+    font-family: "Consolas", monospace; font-size: 12.5px; font-weight: 900;
+  }
+  .coin-dot {
+    width: 14px; height: 14px; border-radius: 50%;
+    background: #ffd22b; border: 1.5px solid #14151a;
+    display: grid; place-items: center; font-size: 9px;
+  }
+
+  .hud-btn {
+    font-family: inherit; font-size: 12px; font-weight: 800;
+    background: #ffffff; color: #14151a;
+    border: 2px solid #14151a; border-radius: 5px;
+    padding: 4px 10px; box-shadow: 2px 2px 0 #14151a;
+    cursor: pointer; display: flex; align-items: center; gap: 5px;
+    transition: transform 0.1s;
+  }
+  .hud-btn:hover { background: #d4ff00; transform: translate(-1px, -1px); box-shadow: 3px 3px 0 #14151a; }
+  .hud-btn.roster-btn { background: #ffe600; }
+  .badge-plus { background: #ff2e63; color: #fff; font-size: 10px; padding: 0 5px; border-radius: 99px; border: 1.5px solid #14151a; }
+
+  /* ================= 2. 透明痛包吧唧遗物带 (Relic Bar) ================= */
+  .relic-strap {
+    height: 44px;
+    background: rgba(255, 255, 255, 0.45);
+    backdrop-filter: blur(4px);
+    border-bottom: 1.5px dashed rgba(20,21,26,0.22);
+    padding: 0 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    z-index: 35;
+    flex-shrink: 0;
+    transition: box-shadow 0.25s, background 0.25s;
+  }
+  .relic-strap.settling {
+    background: rgba(212, 255, 0, 0.22);
+    box-shadow: inset 0 0 0 2px #d4ff00;
+  }
+
+  .relic-label {
+    font-family: "Consolas", monospace; font-size: 10px; font-weight: 900;
+    color: rgba(20,21,26,0.5); letter-spacing: 0.8px;
+    border: 1.5px solid rgba(20,21,26,0.2); padding: 2px 6px; border-radius: 3px;
+  }
+
+  .badge-pins { display: flex; align-items: center; gap: 10px; }
+
+  /* 吧唧 (Tin Badge) 实体样式 */
+  .tin-badge {
+    width: 34px; height: 34px; border-radius: 50%;
+    border: 2px solid #14151a;
+    box-shadow: 2px 2.5px 0 #14151a;
+    position: relative; cursor: help;
+    display: grid; place-items: center;
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  /* 吧唧弧面高光 + 金属拉丝 */
+  .tin-badge::after {
+    content: ""; position: absolute; inset: 0; border-radius: 50%;
+    background: radial-gradient(circle at 28% 25%, rgba(255,255,255,0.75) 0%, rgba(255,255,255,0.12) 32%, transparent 60%);
+    pointer-events: none;
+  }
+  .tin-badge:hover { transform: scale(1.16) rotate(-8deg); z-index: 60; }
+  .tin-badge.pop { animation: badge-bounce 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  @keyframes badge-bounce {
+    0%,100% { transform: scale(1); }
+    40% { transform: scale(1.32) rotate(-10deg); }
+  }
+
+  .tin-badge[data-tip]:hover::before {
+    content: attr(data-tip);
+    position: absolute; top: calc(100% + 8px); left: 0;
+    width: 196px; background: #14151a; color: #f4f1ea;
+    border: 2px solid #d4ff00; box-shadow: 4px 4px 0 rgba(0,0,0,0.3);
+    padding: 6px 8px; border-radius: 4px;
+    font-size: 11px; font-weight: 700; line-height: 1.4;
+    z-index: 80; pointer-events: none;
+  }
+
+  .empty-pin-slot {
+    width: 32px; height: 32px; border-radius: 50%;
+    border: 1.5px dashed rgba(20,21,26,0.2);
+    display: grid; place-items: center;
+    font-size: 10px; color: rgba(20,21,26,0.22); font-weight: 900;
+  }
+
+  /* ================= 3. 主桌面三栏布局 ================= */
+  .arena-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 236px 1fr 240px;
+    gap: 14px;
+    padding: 12px 18px 14px;
+    min-height: 0;
+    position: relative;
+  }
+
+  /* ---------- 左侧：敌人海报/通告模块 ---------- */
+  .enemy-panel {
+    background: #171922;
+    color: #f4f1ea;
+    border: 2.5px solid #14151a;
+    box-shadow: 5px 5px 0 #14151a;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    align-self: start;
+    height: 416px;
+  }
+
+  .enemy-head {
+    background: #1f222e;
+    padding: 8px 12px;
+    border-bottom: 2px solid #2e3242;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .enemy-name { font-size: 15px; font-weight: 900; }
+  .enemy-tier {
+    background: #0088ff; color: #fff; font-family: "Consolas", monospace;
+    font-size: 9.5px; font-weight: 900; padding: 2px 6px; border-radius: 3px;
+  }
+
+  .enemy-art-box {
+    flex: 1;
+    margin: 10px;
+    border-radius: 8px;
+    background: radial-gradient(circle at 50% 45%, #242b3d 0%, #101219 80%);
+    border: 1.5px solid #2d3242;
+    display: grid; place-items: center;
+    position: relative; overflow: hidden;
+  }
+  .enemy-art-box::before {
+    content: "HEADLINER"; position: absolute; bottom: -6px; right: 4px;
+    font-size: 28px; font-weight: 900; color: rgba(255,255,255,0.04); letter-spacing: -1px;
+  }
+
+  .enemy-skill-box {
+    margin: 0 10px 10px;
+    padding: 8px 10px;
+    background: #101218;
+    border: 1.5px solid #2e3242;
+    border-left: 3px solid #ffe600;
+    border-radius: 5px;
+    font-size: 11px; line-height: 1.45; color: #cfd3e0;
+  }
+  .enemy-skill-title { color: #ffe600; font-weight: 900; margin-bottom: 2px; }
+
+  .enemy-target-foot {
+    background: #11131a;
+    border-top: 2px solid #2b2f3d;
+    padding: 8px 12px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .target-lbl { font-family: "Consolas", monospace; font-size: 10px; color: #8c92a6; font-weight: 800; }
+  .target-num { font-family: "Arial Black", sans-serif; font-size: 20px; color: #ffe600; }
+
+  /* ---------- 中央主舞台 (目标条 + 计分板 + 角色区 + 手牌区) ---------- */
+  .center-stage {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    min-width: 0;
+    position: relative;
+  }
+
+  /* 水印背景字 */
+  .stage-watermark {
+    position: absolute;
+    top: 32%; left: 50%; transform: translate(-50%, -50%);
+    font-size: 62px; font-weight: 900; letter-spacing: 3px;
+    color: rgba(20,21,26,0.045); white-space: nowrap; pointer-events: none; z-index: 0;
+  }
+
+  /* 顶部：绝区零风目标进度条 + 基础x倍率计分板 */
+  .score-header {
+    width: 100%; max-width: 680px;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    z-index: 10;
+  }
+
+  .zzz-bar-wrap { width: 100%; }
+  .zzz-bar-meta {
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;
+  }
+  .beat-pill {
+    background: #14151a; color: #ffe600; font-family: "Consolas", monospace;
+    font-size: 11px; font-weight: 900; padding: 2px 8px; border-radius: 3px;
+  }
+  .pts-pill {
+    background: #14151a; color: #ffffff; font-family: "Consolas", monospace;
+    font-size: 12px; font-weight: 900; padding: 2px 10px; border-radius: 3px;
+  }
+  .pts-pill strong { color: #d4ff00; }
+
+  .zzz-track {
+    width: 100%; height: 14px;
+    background: #14151a; border: 2px solid #14151a; border-radius: 99px;
+    overflow: hidden; position: relative;
+    box-shadow: 2px 2px 0 rgba(20,21,26,0.25);
+  }
+  .zzz-fill {
+    height: 100%; width: 0%;
+    background: repeating-linear-gradient(-45deg, #d4ff00 0 10px, #a8eb00 10px 20px);
+    transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* 基础 × 倍率 Balatro 式计分器 */
+  .mixer-scoreboard {
+    display: flex; align-items: center; gap: 8px;
+    background: #14151a; padding: 5px 10px; border-radius: 8px;
+    border: 2px solid #14151a; box-shadow: 4px 4px 0 rgba(20,21,26,0.25);
+    transition: transform 0.2s;
+  }
+  .mixer-scoreboard.bump { transform: scale(1.08); }
+
+  .score-chip {
+    display: flex; align-items: center; gap: 8px;
+    padding: 3px 12px; border-radius: 5px;
+    border: 1.5px solid #14151a;
+  }
+  .chip-base { background: #0088ff; color: #fff; }
+  .chip-mult { background: #ff2e63; color: #fff; }
+  .chip-lbl { font-size: 10px; font-weight: 800; opacity: 0.88; }
+  .chip-num { font-family: "Arial Black", "Consolas", sans-serif; font-size: 21px; font-weight: 900; font-variant-numeric: tabular-nums; }
+  .mult-x { font-weight: 900; font-size: 16px; color: #d4ff00; }
+
+  /* ================= 角色区（舞台垫板 + 5卡拱形排布 + 换位箭头） ================= */
+  .roster-stage-mat {
+    position: relative;
+    z-index: 10;
+    padding: 16px 22px 14px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.62);
+    border: 2px dashed rgba(20,21,26,0.18);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 12px;
+    transition: box-shadow 0.25s, border-color 0.25s;
+  }
+  .roster-stage-mat.settling {
+    border-color: #0088ff;
+    box-shadow: 0 0 0 3px rgba(0,136,255,0.2);
+  }
+
+  .char-slot {
+    width: 122px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    transform: translateY(var(--arch-y));
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    position: relative;
+  }
+
+  /* 拱形高度偏移：中间C位最突出 */
+  .char-slot[data-pos="0"] { --arch-y: 8px; }
+  .char-slot[data-pos="1"] { --arch-y: 0px; }
+  .char-slot[data-pos="2"] { --arch-y: -12px; } /* C 位突出 */
+  .char-slot[data-pos="3"] { --arch-y: 0px; }
+  .char-slot[data-pos="4"] { --arch-y: 8px; }
+
+  .char-slot.active-settle .char-card-mini {
+    transform: translateY(-10px) scale(1.06);
+    box-shadow: 0 0 0 3px #d4ff00, 0 14px 24px rgba(0,0,0,0.45);
+  }
+
+  /* 缩略版 V5 角色卡 (适配桌面尺寸 122x182) */
+  .char-card-mini {
+    width: 122px; height: 182px;
+    border-radius: 9px; padding: 4px;
+    background: linear-gradient(145deg, rgba(255,255,255,0.45), rgba(255,255,255,0.12));
+    border: 2px solid #14151a;
+    box-shadow: 4px 5px 0 rgba(20,21,26,0.88);
+    position: relative;
+    transition: transform 0.2s, box-shadow 0.2s;
+    cursor: pointer;
+  }
+  .char-card-mini[data-rarity="SSR"] {
+    background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 55%, #fff), rgba(255,255,255,0.2));
+    border-color: #14151a;
+  }
+  .char-card-mini:hover { transform: translateY(-6px); }
+
+  /* 左侧卡扣细节 */
+  .char-card-mini::before, .char-card-mini::after {
+    content: ""; position: absolute; left: -3px; width: 3px; height: 12px;
+    background: #fff; border: 1px solid #14151a; border-radius: 1.5px 0 0 1.5px;
+  }
+  .char-card-mini::before { top: 24px; } .char-card-mini::after { bottom: 24px; }
+
+  /* 悬停角色详细窗 */
+  .char-slot:hover .char-hover-pop {
+    opacity: 1; transform: translateX(-50%) translateY(0);
+  }
+  .char-hover-pop {
+    position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%) translateY(6px);
+    width: 196px; background: #14151a; color: #f4f1ea;
+    border: 2px solid var(--accent); box-shadow: 4px 4px 0 rgba(0,0,0,0.35);
+    padding: 8px 10px; border-radius: 6px; font-size: 11px; line-height: 1.4;
+    opacity: 0; pointer-events: none; transition: all 0.16s; z-index: 70;
+  }
+
+  /* 底部轨道编号与换位左右箭头 */
+  .swap-bar {
+    display: flex; align-items: center; gap: 5px;
+    font-family: "Consolas", monospace; font-size: 9.5px; font-weight: 900;
+    color: rgba(20,21,26,0.55);
+  }
+  .swap-btn {
+    width: 20px; height: 16px; border-radius: 3px;
+    background: #fff; border: 1.5px solid #14151a; color: #14151a;
+    font-size: 9px; font-weight: 900; cursor: pointer;
+    display: grid; place-items: center;
+  }
+  .swap-btn:hover:not(:disabled) { background: #d4ff00; }
+  .swap-btn:disabled { opacity: 0.25; cursor: default; }
+
+  /* ================= 手牌区（底部扇形） + 左右卡堆 & LIVE! ================= */
+  .bottom-deck-bar {
+    width: 100%;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding: 0 6px;
+    z-index: 20;
+    position: relative;
+  }
+
+  .pile-corner { display: flex; align-items: flex-end; gap: 8px; flex-shrink: 0; }
+
+  .pile-tray {
+    width: 58px; height: 64px;
+    background: #f6f4ec; border: 2px solid #14151a; border-radius: 6px;
+    box-shadow: 3px 3px 0 #14151a;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    cursor: pointer; transition: transform 0.12s;
+  }
+  .pile-tray:hover { transform: translateY(-3px); background: #fff; }
+  .pile-lbl { font-family: "Consolas", monospace; font-size: 8.5px; font-weight: 900; color: #5b6070; }
+  .pile-cnt { font-family: "Arial Black", sans-serif; font-size: 20px; line-height: 1.1; }
+
+  .mini-deck-backs { display: flex; margin-right: 4px; }
+  .mini-back {
+    width: 34px; height: 50px; border-radius: 4px;
+    background: #14151a; border: 1.5px solid #d4ff00;
+    transform: rotate(-8deg); margin-left: -18px;
+    display: grid; place-items: center; color: #d4ff00; font-size: 7px; font-weight: 900;
+  }
+
+  /* 手牌扇形容器 */
+  .hand-fan {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    height: 178px;
+    padding: 0 10px;
+    flex: 1;
+    transition: box-shadow 0.2s;
+  }
+
+  /* 桌面缩放版 普通卡牌 v2 (124x176) */
+  .hand-card {
+    --c-main: #0088ff; --c-soft: #eff7ff; --c-ink: #fff;
+    width: 124px; height: 176px;
+    margin: 0 -6px;
+    transform: rotate(var(--rot)) translateY(var(--y));
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), margin 0.2s;
+    cursor: pointer; position: relative;
+  }
+  .hand-card[data-color="red"] { --c-main: #ff2e63; --c-soft: #fff0f4; --c-ink: #fff; }
+  .hand-card[data-color="yellow"] { --c-main: #ffe600; --c-soft: #fffbe0; --c-ink: #14151a; }
+
+  .hand-card:hover {
+    transform: rotate(0deg) translateY(-28px) scale(1.12);
+    z-index: 50;
+    margin: 0 8px;
+  }
+
+  .hand-shell {
+    width: 100%; height: 100%; border-radius: 8px; padding: 3.5px;
+    background: #ffffff; border: 2px solid #14151a;
+    box-shadow: 3px 4px 0 rgba(20,21,26,0.85);
+    position: relative;
+  }
+  .hand-shell::before, .hand-shell::after {
+    content: ""; position: absolute; left: -2.5px; width: 3px; height: 11px;
+    background: #fff; border: 1px solid #14151a;
+  }
+  .hand-shell::before { top: 22px; } .hand-shell::after { bottom: 22px; }
+
+  .hand-paper {
+    width: 100%; height: 100%; border-radius: 5px;
+    border: 1.5px solid #14151a; overflow: hidden;
+    display: flex; flex-direction: column; position: relative; background: #f8f7f3;
+  }
+
+  /* 右下角 LIVE! 实体大按键 */
+  .right-controls { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex-shrink: 0; }
+
+  .live-btn {
+    width: 186px; height: 64px;
+    background: #d4ff00; color: #14151a;
+    border: 3px solid #14151a; border-radius: 10px;
+    box-shadow: 5px 5px 0 #14151a;
+    font-family: "Arial Black", sans-serif; font-size: 24px; font-weight: 900;
+    letter-spacing: 1px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    transition: transform 0.1s, box-shadow 0.1s;
+  }
+  .live-btn:hover:not(:disabled) { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 #14151a; background: #e1ff4d; }
+  .live-btn:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: 2px 2px 0 #14151a; }
+  .live-btn:disabled { opacity: 0.55; cursor: wait; }
+
+  /* ================= 4. 右侧：透明亚克力 LIFO 后台弹匣卡夹 (核心升级!) ================= */
+  .backstage-magazine {
+    height: 416px;
+    align-self: start;
+    display: flex;
+    flex-direction: column;
+    border-radius: 10px;
+    border: 2.5px solid #14151a;
+    background: linear-gradient(160deg, rgba(25, 28, 38, 0.94) 0%, rgba(16, 18, 24, 0.96) 100%);
+    box-shadow: 5px 5px 0 #14151a;
+    position: relative;
+    overflow: hidden;
+    transition: box-shadow 0.25s;
+  }
+  .backstage-magazine.settling {
+    box-shadow: 0 0 0 3px #00c8ff, 5px 5px 0 #14151a;
+  }
+
+  /* 顶部开口漏斗：明确提示 LIFO（只能从顶部进/出！） */
+  .mag-mouth {
+    background: #101218;
+    border-bottom: 2px solid #00c8ff;
+    padding: 8px 11px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .mag-title-group { display: flex; flex-direction: column; }
+  .mag-title {
+    font-family: "Consolas", monospace; font-size: 12px; font-weight: 900;
+    color: #ffffff; letter-spacing: 0.8px;
+  }
+  .mag-lifo-hint {
+    font-family: "Consolas", monospace; font-size: 8.5px; font-weight: 800;
+    color: #00c8ff; margin-top: 1px;
+  }
+  .mag-count {
+    font-family: "Consolas", monospace; font-size: 12px; font-weight: 900;
+    background: #00c8ff; color: #14151a; padding: 2px 7px; border-radius: 4px;
+  }
+
+  /* 透明亚克力弹匣仓体 */
+  .mag-chamber {
+    flex: 1;
+    padding: 10px 10px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    position: relative;
+    /* 纵向压纹卡夹质感 */
+    background:
+      linear-gradient(90deg, rgba(255,255,255,0.06) 0%, transparent 14%, transparent 86%, rgba(255,255,255,0.05) 100%),
+      #14161e;
+  }
+
+  /* 顶部“待解放槽位”虚线框标识 */
+  .top-eject-banner {
+    font-family: "Consolas", monospace; font-size: 8.5px; font-weight: 900;
+    color: #ffe600; display: flex; justify-content: space-between; align-items: center;
+    padding: 0 2px;
+  }
+
+  .mag-slots {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    position: relative;
+  }
+
+  .mag-slot-bg {
+    height: 44px;
+    border-radius: 5px;
+    border: 1.5px dashed rgba(255,255,255,0.12);
+    background: rgba(0,0,0,0.22);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 10px;
+    font-family: "Consolas", monospace; font-size: 9px; color: rgba(255,255,255,0.18);
+    position: relative;
+  }
+  .mag-slot-bg:first-child {
+    border-color: rgba(255, 230, 0, 0.4);
+    background: rgba(255, 230, 0, 0.05);
+  }
+
+  /* 存入弹匣的实体卡片背脊 (Index 0 永远在最上方！) */
+  .stacked-card-item {
+    position: absolute;
+    left: 0; right: 0;
+    height: 44px;
+    border-radius: 5px;
+    border: 2px solid #14151a;
+    background: #f6f4ec;
+    color: #14151a;
+    padding: 0 9px;
+    display: flex; align-items: center; justify-content: space-between;
+    box-shadow: 0 3px 0 #090a0d;
+    transition: top 0.36s cubic-bezier(0.22, 1, 0.36, 1), transform 0.36s, opacity 0.25s, filter 0.25s;
+    z-index: 5;
+  }
+
+  /* 只有最顶层 (index=0) 全亮且带“▲ 顶层待解放”标志，压在下面的自动略暗显出深度！ */
+  .stacked-card-item.is-top {
+    z-index: 10;
+    box-shadow: 0 0 0 2px #ffe600, 0 5px 12px rgba(0,0,0,0.55);
+  }
+  .stacked-card-item:not(.is-top) {
+    filter: brightness(0.76);
+    transform: scale(0.97);
+  }
+
+  .stack-left { display: flex; align-items: center; gap: 7px; }
+  .stack-stripe { width: 6px; height: 26px; border-radius: 2px; border: 1px solid #14151a; }
+  .stack-name { font-size: 12.5px; font-weight: 900; }
+  .stack-tag {
+    font-family: "Consolas", monospace; font-size: 8.5px; font-weight: 900;
+    padding: 1px 5px; border-radius: 3px;
+    background: #14151a; color: #ffe600;
+  }
+
+  /* 推入/弹出瞬间动画类 */
+  .stacked-card-item.entering { transform: translateY(-48px) scale(1.06); opacity: 0; }
+  .stacked-card-item.popping { transform: translateY(-56px) scale(1.08); opacity: 0; }
+
+  /* 底部弹簧推板 (强化 LIFO 弹匣物理隐喻) */
+  .mag-spring-foot {
+    height: 22px;
+    background: #0d0f14;
+    border-top: 2px solid #2b2f3d;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    font-family: "Consolas", monospace; font-size: 8.5px; color: #676e85; font-weight: 800;
+  }
+
+  /* 结算阶段浮层提示 */
+  .phase-toast {
+    position: fixed; top: 106px; left: 50%; transform: translateX(-50%);
+    background: #14151a; color: #d4ff00; border: 2px solid #d4ff00;
+    box-shadow: 4px 4px 0 rgba(0,0,0,0.35);
+    padding: 5px 16px; border-radius: 99px;
+    font-size: 12px; font-weight: 900; letter-spacing: 0.6px;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 90;
+  }
+  .phase-toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+  <!-- 1. 顶部 HUD -->
+  <header class="top-hud">
+    <div class="hud-left">
+      <span class="mode-pill">SANDBOX</span>
+      <span class="stage-name">试玩沙盒 // STAGE 01</span>
+      <div class="battery-box" title="当前演奏体力">
+        <div class="battery-cells" id="batteryCells">
+          <div class="b-cell"></div><div class="b-cell"></div><div class="b-cell"></div>
+        </div>
+        <span class="battery-text" id="energyText">3/3</span>
+      </div>
+      <div class="gold-pill"><span class="coin-dot">G</span><span id="goldVal">120</span></div>
+    </div>
+
+    <div class="hud-right">
+      <button class="hud-btn" onclick="resetTurn()">↺ 重置演示回合</button>
+      <button class="hud-btn roster-btn">★ 阵容 <span class="badge-plus">+1</span></button>
+      <button class="hud-btn">🗺 地图</button>
+      <button class="hud-btn">▤ 卡组 (36)</button>
+      <button class="hud-btn">⚙ 设置</button>
+    </div>
+  </header>
+
+  <!-- 2. 透明痛包吧唧遗物栏 -->
+  <div class="relic-strap" id="relicStrap">
+    <span class="relic-label">RELICS // 吧唧栏</span>
+    <div class="badge-pins">
+      <div class="tin-badge" style="background:linear-gradient(135deg,#ff2e63,#ff8fab);" data-tip="【吧唧】粉红拨片：每次释放后台顶部卡牌时，倍率额外 +0.25。">
+        <svg viewBox="0 0 24 24" width="16" height="16"><polygon points="12,3 20,9 17,19 12,22 7,19 4,9" fill="#fff" stroke="#14151a" stroke-width="2"/></svg>
+      </div>
+      <div class="tin-badge" style="background:linear-gradient(135deg,#00c8ff,#99f0ff);" data-tip="【吧唧】监听耳机：C位（3号位）角色基础能力值 +4。">
+        <svg viewBox="0 0 24 24" width="16" height="16"><path d="M5,14 A7,7 0 0 1 19,14" fill="none" stroke="#14151a" stroke-width="2.5"/><rect x="3" y="13" width="4" height="6" rx="1" fill="#14151a"/><rect x="17" y="13" width="4" height="6" rx="1" fill="#14151a"/></svg>
+      </div>
+      <div class="tin-badge" style="background:linear-gradient(135deg,#ffe600,#fff6a3);" data-tip="【吧唧】荧光贴纸：LIVE 结算末尾，全队总倍率 ×1.1。">
+        <svg viewBox="0 0 24 24" width="16" height="16"><polygon points="13,2 5,13 11,13 9,22 19,11 13,11" fill="#14151a"/></svg>
+      </div>
+      <div class="empty-pin-slot">+</div>
+      <div class="empty-pin-slot">+</div>
+    </div>
+  </div>
+
+  <div class="phase-toast" id="phaseToast"></div>
+
+  <!-- 3. 主战场三栏 -->
+  <main class="arena-grid">
+
+    <!-- 左栏：敌人信息 -->
+    <aside class="enemy-panel">
+      <div class="enemy-head">
+        <span class="enemy-name">雷军</span>
+        <span class="enemy-tier">NORMAL</span>
+      </div>
+      <div class="enemy-art-box">
+        <svg viewBox="0 0 120 120" width="96" height="96">
+          <circle cx="60" cy="60" r="36" fill="#0d111a" stroke="#0088ff" stroke-width="4"/>
+          <polygon points="60,32 67,51 87,51 71,63 77,82 60,70 43,82 49,63 33,51 53,51" fill="#00aaff" stroke="#fff" stroke-width="2"/>
+        </svg>
+      </div>
+      <div class="enemy-skill-box">
+        <div class="enemy-skill-title">⚡ Are You OK</div>
+        <div>每回合主动抽牌（除回合初外）时，随机弃 1 张手牌。</div>
+      </div>
+      <div class="enemy-target-foot">
+        <span class="target-lbl">TARGET SCORE</span>
+        <span class="target-num">560</span>
+      </div>
+    </aside>
+
+    <!-- 中央主舞台 -->
+    <section class="center-stage">
+      <div class="stage-watermark">MYGO!!!!! // SANDBOX</div>
+
+      <!-- 目标条 + 计分板 -->
+      <div class="score-header">
+        <div class="zzz-bar-wrap">
+          <div class="zzz-bar-meta">
+            <span class="beat-pill" id="beatPill">BEAT 1 / 6</span>
+            <span class="pts-pill">PTS <strong id="ptsVal">0</strong> / 560</span>
+          </div>
+          <div class="zzz-track"><div class="zzz-fill" id="zzzFill"></div></div>
+        </div>
+
+        <div class="mixer-scoreboard" id="mixerBoard">
+          <div class="score-chip chip-base">
+            <span class="chip-lbl">基础</span>
+            <span class="chip-num" id="baseNum">0</span>
+          </div>
+          <span class="mult-x">×</span>
+          <div class="score-chip chip-mult">
+            <span class="chip-lbl">倍率</span>
+            <span class="chip-num" id="multNum">1.00</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 角色区：拱形舞台垫板 + 5卡 + 换位箭头 -->
+      <div class="roster-stage-mat" id="rosterMat"></div>
+
+      <!-- 底部：牌库 + 扇形手牌 + LIVE大按键 -->
+      <div class="bottom-deck-bar">
+        <div class="pile-corner">
+          <div class="mini-deck-backs">
+            <div class="mini-back">LIVE</div>
+            <div class="mini-back">LIVE</div>
+          </div>
+          <div class="pile-tray">
+            <span class="pile-lbl">DRAW</span>
+            <span class="pile-cnt" id="drawCnt">30</span>
+          </div>
+        </div>
+
+        <div class="hand-fan" id="handFan"></div>
+
+        <div class="right-controls">
+          <button class="live-btn" id="liveBtn" onclick="runLiveSequence()">▶ LIVE!</button>
+          <div class="pile-corner">
+            <div class="pile-tray">
+              <span class="pile-lbl">DISCARD</span>
+              <span class="pile-cnt" id="discardCnt">0</span>
+            </div>
+            <div class="pile-tray">
+              <span class="pile-lbl">EXHAUST</span>
+              <span class="pile-cnt" id="exhaustCnt">0</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 右栏：透明亚克力 LIFO 后台弹匣卡夹 -->
+    <aside class="backstage-magazine" id="backstageMag">
+      <div class="mag-mouth">
+        <div class="mag-title-group">
+          <span class="mag-title">BACKSTAGE // 卡夹</span>
+          <span class="mag-lifo-hint">▲ 先进后出 (顶入顶出)</span>
+        </div>
+        <span class="mag-count" id="magCount">1/6</span>
+      </div>
+
+      <div class="mag-chamber">
+        <div class="top-eject-banner">
+          <span>▼ PUSH / ▲ NEXT OUT</span>
+          <span>LIFO STACK</span>
+        </div>
+        <div class="mag-slots" id="magSlots">
+          <!-- 6个实体栈背景槽 -->
+          <div class="mag-slot-bg"><span>SLOT 01 (TOP)</span><span>▲</span></div>
+          <div class="mag-slot-bg"><span>SLOT 02</span><span></span></div>
+          <div class="mag-slot-bg"><span>SLOT 03</span><span></span></div>
+          <div class="mag-slot-bg"><span>SLOT 04</span><span></span></div>
+          <div class="mag-slot-bg"><span>SLOT 05</span><span></span></div>
+          <div class="mag-slot-bg"><span>SLOT 06 (BOTTOM)</span><span></span></div>
+        </div>
+      </div>
+
+      <div class="mag-spring-foot">
+        <span>▲ SPRING PUSHER // 弹簧推板 ▲</span>
+      </div>
+    </aside>
+  </main>
+
+<script>
+  const initialChars = [
+    { name: "千早爱音", rarity: "R", accent: "#ff3385", pwr: 5, skill: "登场时若处于1/2号位，相邻角色 +2 能力值。" },
+    { name: "高松灯", rarity: "SSR", accent: "#00a8e8", pwr: 9, skill: "每解放 1 张后台卡，自身获得 +3 永久能力值。" },
+    { name: "长崎素世", rarity: "SR", accent: "#e89800", pwr: 7, skill: "处于3号C位时，所有后台卡提供额外 +0.2 倍率。" },
+    { name: "椎名立希", rarity: "SR", accent: "#9b51e0", pwr: 7, skill: "每打出 1 张红牌，基础分额外 +4。" },
+    { name: "要乐奈", rarity: "SSR", accent: "#7ec222", pwr: 9, skill: "演奏结算时，将自身能力值再次计入基础分！" }
+  ];
+
+  const initialHand = [
+    { title: "后台筹备", color: "blue", cost: 1, type: "push", text: "抽 1 张牌，将本牌<strong>投入后台</strong>。", rot: "-5deg", y: "10px" },
+    { title: "后台打光", color: "yellow", cost: 1, type: "pop_mult", text: "<strong>解放后台</strong>顶部 1 张牌，投入后台，倍率 <strong>+0.4</strong>。", rot: "-2.5deg", y: "3px" },
+    { title: "全开麦", color: "yellow", cost: 1, type: "push_mult", text: "<strong>投入后台</strong>。演奏时全队倍率 <strong>+0.3</strong>。", rot: "0deg", y: "0px" },
+    { title: "全力弹奏", color: "red", cost: 1, type: "boost", text: "本回合基础分直接 <strong>+18</strong>。", rot: "2.5deg", y: "3px" },
+    { title: "抹茶芭菲", color: "red", cost: 0, type: "boost_small", text: "消耗。使要乐奈本回合能力值 <strong>+4</strong>。", rot: "5deg", y: "10px" }
+  ];
+
+  let chars = JSON.parse(JSON.stringify(initialChars));
+  let hand = JSON.parse(JSON.stringify(initialHand));
+  // 后台 LIFO 栈 (索引 0 永远是栈顶！)
+  let backstageStack = [
+    { title: "旧日旋律", color: "#0088ff", bonus: "+0.2" }
+  ];
+
+  let energy = 3;
+  let baseScore = 0;
+  let multScore = 1.0;
+  let pts = 0;
+  let beat = 1;
+  let drawCnt = 30;
+  let discardCnt = 0;
+  let exhaustCnt = 0;
+  let settling = false;
+
+  function renderTopStats() {
+    document.querySelectorAll('#batteryCells .b-cell').forEach((el, i) => {
+      el.classList.toggle('empty', i >= energy);
+    });
+    document.getElementById('energyText').textContent = `${energy}/3`;
+    document.getElementById('baseNum').textContent = baseScore;
+    document.getElementById('multNum').textContent = multScore.toFixed(2);
+    document.getElementById('ptsVal').textContent = pts;
+    document.getElementById('beatPill').textContent = `BEAT ${beat} / 6`;
+    document.getElementById('zzzFill').style.width = `${Math.min(100, (pts / 560) * 100)}%`;
+    document.getElementById('drawCnt').textContent = drawCnt;
+    document.getElementById('discardCnt').textContent = discardCnt;
+    document.getElementById('exhaustCnt').textContent = exhaustCnt;
+  }
+
+  function renderChars() {
+    const mat = document.getElementById('rosterMat');
+    mat.innerHTML = chars.map((c, idx) => `
+      <div class="char-slot" data-pos="${idx}" id="charSlot-${idx}" style="--accent:${c.accent}">
+        <div class="char-hover-pop">
+          <div style="font-weight:900;color:${c.accent};border-bottom:1px dashed rgba(255,255,255,0.2);padding-bottom:3px;margin-bottom:4px;">${c.name} · ${c.rarity} (${idx===2?'C位':'0'+(idx+1)+'位'})</div>
+          <div>${c.skill}</div>
+        </div>
+        <div class="char-card-mini" data-rarity="${c.rarity}" style="--accent:${c.accent}">
+          <div style="width:100%;height:100%;border-radius:5px;background:#f5f5f2;border:1.5px solid #14151a;overflow:hidden;position:relative;">
+            <div style="position:absolute;top:0;left:13px;right:0;height:66%;background:${c.accent};clip-path:polygon(22% 0,100% 0,100% 56%,0 84%,0 64%);"></div>
+            <div style="position:absolute;left:0;top:0;bottom:0;width:14px;background:#14151a;border-right:1.5px solid ${c.accent};"></div>
+            <div style="position:absolute;top:6px;left:-15px;width:58px;height:13px;transform:rotate(-45deg);background:${c.rarity==='SSR'?'linear-gradient(120deg,#ff2e7e,#ffe600,#00ffd0)':'#c4ccd9'};display:grid;place-items:center;font-size:7px;font-weight:900;color:#14151a;border-bottom:1px solid #14151a;">${c.rarity}</div>
+            <div style="position:absolute;inset:10px 0 22px 14px;display:grid;place-items:center;">
+              <svg viewBox="0 0 110 130" style="width:88%;filter:drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff);">
+                <path d="M24,130 L32,68 Q55,50 78,68 L86,130 Z" fill="#1e202b" stroke="#14151a" stroke-width="3"/>
+                <path d="M32,74 L16,112 L34,116 L40,86 Z" fill="${c.accent}" stroke="#14151a" stroke-width="2.5"/>
+                <circle cx="55" cy="36" r="20" fill="#ffe4d6" stroke="#14151a" stroke-width="2.8"/>
+                <path d="M33,36 Q33,10 55,10 Q77,10 77,36 Q66,22 55,25 Q44,22 33,36 Z" fill="#2c3040" stroke="#14151a" stroke-width="2.5"/>
+              </svg>
+            </div>
+            <div style="position:absolute;left:-1px;right:-1px;bottom:6px;height:32px;background:#fff;border-top:1.5px solid #14151a;border-bottom:1.5px solid #14151a;padding:2px 4px 2px 6px;display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-size:11px;font-weight:900;color:#14151a;">${c.name}</span>
+              <span style="background:#14151a;color:#fff;padding:1px 5px;font-size:13px;font-weight:900;box-shadow:-1.5px 1.5px 0 ${c.accent};">${c.pwr}</span>
+            </div>
+          </div>
+        </div>
+        <div class="swap-bar">
+          <button class="swap-btn" onclick="swapChar(${idx}, -1)" ${idx===0?'disabled':''} title="左移换位">◀</button>
+          <span>${idx===2?'★C位':'0'+(idx+1)}</span>
+          <button class="swap-btn" onclick="swapChar(${idx}, 1)" ${idx===4?'disabled':''} title="右移换位">▶</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function swapChar(idx, dir) {
+    if (settling) return;
+    const target = idx + dir;
+    if (target < 0 || target >= chars.length) return;
+    [chars[idx], chars[target]] = [chars[target], chars[idx]];
+    renderChars();
+  }
+
+  function renderBackstage(animateTop = false) {
+    const container = document.getElementById('magSlots');
+    document.getElementById('magCount').textContent = `${backstageStack.length}/6`;
+    // 保留6个背景空槽
+    container.innerHTML = `
+      <div class="mag-slot-bg"><span>SLOT 01 (TOP)</span><span>▲</span></div>
+      <div class="mag-slot-bg"><span>SLOT 02</span><span></span></div>
+      <div class="mag-slot-bg"><span>SLOT 03</span><span></span></div>
+      <div class="mag-slot-bg"><span>SLOT 04</span><span></span></div>
+      <div class="mag-slot-bg"><span>SLOT 05</span><span></span></div>
+      <div class="mag-slot-bg"><span>SLOT 06 (BOTTOM)</span><span></span></div>
+    `;
+
+    // 渲染叠入栈的卡牌脊线 (每个槽高44px + gap 6px = 50px步进)
+    backstageStack.forEach((item, idx) => {
+      const el = document.createElement('div');
+      el.className = `stacked-card-item ${idx === 0 ? 'is-top' : ''} ${animateTop && idx === 0 ? 'entering' : ''}`;
+      el.style.top = `${idx * 50}px`;
+      el.innerHTML = `
+        <div class="stack-left">
+          <div class="stack-stripe" style="background:${item.color}"></div>
+          <span class="stack-name">${item.title}</span>
+        </div>
+        <span class="stack-tag">${idx === 0 ? '▲ 顶层待解放' : item.bonus}</span>
+      `;
+      container.appendChild(el);
+      if (animateTop && idx === 0) {
+        requestAnimationFrame(() => el.classList.remove('entering'));
+      }
+    });
+  }
+
+  function renderHand() {
+    const fan = document.getElementById('handFan');
+    fan.innerHTML = hand.map((c, idx) => {
+      const iconPath = c.color === 'red'
+        ? '<polygon points="65,12 28,62 56,62 46,105 88,52 60,52" fill="#ffeb3b" stroke="#14151a" stroke-width="3"/>'
+        : (c.color === 'yellow'
+          ? '<polygon points="60,18 70,48 100,48 76,66 85,96 60,78 35,96 44,66 20,48 50,48" fill="#ffffff" stroke="#14151a" stroke-width="3"/>'
+          : '<polygon points="24,28 62,20 72,78 34,86" fill="#fff" stroke="#14151a" stroke-width="3"/><polygon points="50,32 94,38 86,94 42,88" fill="#4ec3ff" stroke="#14151a" stroke-width="3"/>');
+
+      return `
+        <div class="hand-card" data-color="${c.color}" style="--rot:${c.rot};--y:${c.y}" onclick="playHandCard(${idx})">
+          <div class="hand-shell">
+            <div class="hand-paper">
+              <div style="position:absolute;left:0;top:0;bottom:0;width:12px;background:#14151a;"></div>
+              <div style="height:24px;margin-left:12px;background:var(--c-main);color:var(--c-ink);border-bottom:1.5px solid #14151a;display:grid;place-items:center;font-size:11px;font-weight:900;">${c.title}</div>
+              <div style="height:64px;margin-left:12px;background:var(--c-main);clip-path:polygon(0 0,100% 0,100% 84%,0 100%);display:grid;place-items:center;">
+                <svg viewBox="0 0 120 115" width="46" height="46">${iconPath}</svg>
+              </div>
+              <div style="flex:1;margin-left:12px;background:var(--c-soft);padding:6px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:10px;font-weight:700;line-height:1.35;">
+                <div>${c.text}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function playHandCard(idx) {
+    if (settling) return;
+    const card = hand[idx];
+    if (energy < card.cost) {
+      showToast('电池能量不足！请点击右下角 ▶ LIVE! 进入演奏结算');
+      return;
+    }
+
+    energy -= card.cost;
+    const colorHex = card.color === 'red' ? '#ff2e63' : (card.color === 'yellow' ? '#ffe600' : '#0088ff');
+
+    if (card.type === 'push') {
+      if (backstageStack.length < 6) {
+        backstageStack.unshift({ title: card.title, color: colorHex, bonus: '+0.2' });
+        renderBackstage(true);
+      }
+      drawCnt = Math.max(0, drawCnt - 1);
+      showToast(`「${card.title}」已压入后台弹匣顶部！`);
+    } else if (card.type === 'pop_mult') {
+      if (backstageStack.length === 0) {
+        energy += card.cost;
+        showToast('后台弹匣为空，无法解放顶部卡牌！');
+        return;
+      }
+      const popped = backstageStack.shift();
+      multScore += 0.4;
+      discardCnt++;
+      backstageStack.unshift({ title: card.title, color: colorHex, bonus: '+0.4' });
+      renderBackstage(true);
+      showToast(`解放了顶部的「${popped.title}」并投入「${card.title}」，倍率 +0.40！`);
+    } else if (card.type === 'push_mult') {
+      if (backstageStack.length < 6) {
+        backstageStack.unshift({ title: card.title, color: colorHex, bonus: '+0.3' });
+        renderBackstage(true);
+      }
+      showToast(`「${card.title}」已存入后台顶部！`);
+    } else if (card.type === 'boost') {
+      baseScore += 18;
+      discardCnt++;
+      showToast(`打出「${card.title}」，基础分 +18！`);
+    } else if (card.type === 'boost_small') {
+      chars.find(c => c.name === '要乐奈').pwr += 4;
+      exhaustCnt++;
+      renderChars();
+      showToast(`消耗「抹茶芭菲」，要乐奈能力值 +4！`);
+    }
+
+    hand.splice(idx, 1);
+    renderHand();
+    bumpMixer();
+    renderTopStats();
+  }
+
+  function bumpMixer() {
+    const b = document.getElementById('mixerBoard');
+    b.classList.remove('bump');
+    void b.offsetWidth;
+    b.classList.add('bump');
+    setTimeout(() => b.classList.remove('bump'), 220);
+  }
+
+  // ▶ LIVE! 四段顺序演奏结算动画：角色区 -> 后台区 -> 手牌区 -> 遗物区
+  async function runLiveSequence() {
+    if (settling) return;
+    settling = true;
+    document.getElementById('liveBtn').disabled = true;
+
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+    // Step 1: 角色区结算
+    showToast('⚡ 演奏顺序 1/4：角色区结算中...');
+    document.getElementById('rosterMat').classList.add('settling');
+    for (let i = 0; i < chars.length; i++) {
+      const slot = document.getElementById(`charSlot-${i}`);
+      slot.classList.add('active-settle');
+      baseScore += chars[i].pwr;
+      bumpMixer();
+      renderTopStats();
+      await sleep(220);
+      slot.classList.remove('active-settle');
+    }
+    document.getElementById('rosterMat').classList.remove('settling');
+
+    // Step 2: 后台区结算
+    showToast('⚡ 演奏顺序 2/4：后台弹匣提供倍率...');
+    document.getElementById('backstageMag').classList.add('settling');
+    for (let i = 0; i < backstageStack.length; i++) {
+      multScore += 0.3;
+      bumpMixer();
+      renderTopStats();
+      await sleep(260);
+    }
+    document.getElementById('backstageMag').classList.remove('settling');
+
+    // Step 3: 手牌区检查
+    showToast('⚡ 演奏顺序 3/4：手牌残留响应...');
+    await sleep(360);
+
+    // Step 4: 吧唧遗物区结算
+    showToast('⚡ 演奏顺序 4/4：吧唧遗物加成！');
+    document.getElementById('relicStrap').classList.add('settling');
+    const badges = document.querySelectorAll('.tin-badge');
+    for (const b of badges) {
+      b.classList.add('pop');
+      multScore = +(multScore * 1.1).toFixed(2);
+      bumpMixer();
+      renderTopStats();
+      await sleep(220);
+      b.classList.remove('pop');
+    }
+    document.getElementById('relicStrap').classList.remove('settling');
+
+    // 传入绝区零目标进度条
+    const roundGain = Math.round(baseScore * multScore);
+    pts += roundGain;
+    showToast(`★ LIVE 本拍结算：+${roundGain} PTS 注入目标条！`);
+    renderTopStats();
+
+    await sleep(1000);
+    // 重置下一拍体验
+    baseScore = 0;
+    multScore = 1.0;
+    energy = 3;
+    beat = Math.min(6, beat + 1);
+    hand = JSON.parse(JSON.stringify(initialHand));
+    renderHand();
+    renderTopStats();
+    settling = false;
+    document.getElementById('liveBtn').disabled = false;
+  }
+
+  function resetTurn() {
+    if (settling) return;
+    chars = JSON.parse(JSON.stringify(initialChars));
+    hand = JSON.parse(JSON.stringify(initialHand));
+    backstageStack = [{ title: "旧日旋律", color: "#0088ff", bonus: "+0.2" }];
+    energy = 3; baseScore = 0; multScore = 1.0; pts = 0; beat = 1;
+    drawCnt = 30; discardCnt = 0; exhaustCnt = 0;
+    renderChars(); renderBackstage(); renderHand(); renderTopStats();
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('phaseToast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(window._tt);
+    window._tt = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  renderChars();
+  renderBackstage();
+  renderHand();
+  renderTopStats();
+</script>
+</body>
+</html>

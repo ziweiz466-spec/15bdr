@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>V5 终极定稿 · 磁带塑料盒 × 黑色侧边栏 × 斜切通行证构图</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    background-color: #101116;
+    background-image:
+      radial-gradient(rgba(255,255,255,0.06) 1px, transparent 1px),
+      linear-gradient(135deg, rgba(255,255,255,0.015) 25%, transparent 25%, transparent 50%, rgba(255,255,255,0.015) 50%, rgba(255,255,255,0.015) 75%, transparent 75%);
+    background-size: 20px 20px, 8px 8px;
+    color: #f4f1ea;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 20px 90px;
+    overflow-x: hidden;
+  }
+
+  /* 控制台 */
+  .toolbar {
+    width: 100%;
+    max-width: 1180px;
+    background: rgba(22, 23, 30, 0.9);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin-bottom: 42px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .toolbar-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .title-badge {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 800;
+  }
+
+  .tag-v5 {
+    background: #d4ff00;
+    color: #101116;
+    padding: 2px 8px;
+    font-size: 11px;
+    font-weight: 900;
+    clip-path: polygon(6% 0, 100% 0, 94% 100%, 0 100%);
+  }
+
+  .group-wrap { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .btn-group {
+    display: flex; align-items: center; gap: 5px;
+    background: rgba(255,255,255,0.04);
+    padding: 4px 6px; border-radius: 6px;
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+  .group-label { font-size: 11px; color: #8f94a6; font-weight: 700; margin-right: 4px; }
+
+  button {
+    font-family: inherit; font-size: 11.5px; font-weight: 800;
+    padding: 5px 10px; border-radius: 4px;
+    border: 1px solid rgba(255,255,255,0.18);
+    background: #1b1d26; color: #e6e4dc; cursor: pointer;
+    transition: all 0.14s;
+  }
+  button:hover { border-color: #d4ff00; color: #d4ff00; }
+  button.active { background: #d4ff00; color: #101116; border-color: #d4ff00; }
+
+  /* 舞台 */
+  .stage {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 32px;
+    justify-content: center;
+    max-width: 1240px;
+  }
+
+  /* ================= 卡牌主容器 ================= */
+  .card-slot {
+    --accent: #7ec222;
+    --ink: #14151a;
+    --mx: 50%;
+    --my: 50%;
+    --ang: 120deg;
+    width: 256px;
+    height: 376px;
+    perspective: 1150px;
+    position: relative;
+  }
+
+  .card-rotator {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    cursor: pointer;
+  }
+  .card-slot.flipped .card-rotator { transform: rotateY(180deg); }
+
+  .card-face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+
+  /* ================= 保留 V3：仿磁带塑料卡盒外壳 (无打孔圆角矩形) ================= */
+  .acrylic-shell {
+    width: 100%;
+    height: 100%;
+    border-radius: 12px;
+    padding: 7px;
+    position: relative;
+    /* R 卡默认：纯净透明塑料壳 */
+    background: linear-gradient(145deg, rgba(255,255,255,0.24) 0%, rgba(255,255,255,0.06) 55%, rgba(255,255,255,0.18) 100%);
+    border: 1.5px solid rgba(255,255,255,0.48);
+    box-shadow:
+      0 22px 38px rgba(0,0,0,0.68),
+      inset 0 1px 1px rgba(255,255,255,0.78),
+      inset 0 -2px 4px rgba(0,0,0,0.35);
+  }
+
+  /* SR 卡：拉丝冷银金属边框外壳 */
+  .card-slot[data-rarity="SR"] .acrylic-shell {
+    background: linear-gradient(135deg, rgba(220,226,240,0.38) 0%, rgba(120,128,145,0.16) 50%, rgba(235,240,255,0.34) 100%);
+    border: 2px solid #d5dce8;
+    box-shadow:
+      0 22px 40px rgba(0,0,0,0.72),
+      0 0 0 1px rgba(0,0,0,0.5),
+      inset 0 1.5px 2px #ffffff,
+      inset 0 -2px 5px rgba(0,0,0,0.45);
+  }
+
+  /* SSR 卡：角色主题色半透明荧光亚克力磁带盒 */
+  .card-slot[data-rarity="SSR"] .acrylic-shell {
+    background: linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--accent) 44%, rgba(255,255,255,0.22)) 0%,
+      color-mix(in srgb, var(--accent) 18%, rgba(20,22,28,0.12)) 52%,
+      color-mix(in srgb, var(--accent) 40%, rgba(255,255,255,0.2)) 100%
+    );
+    border: 2px solid color-mix(in srgb, var(--accent) 85%, #ffffff);
+    box-shadow:
+      0 24px 42px rgba(0,0,0,0.78),
+      0 0 22px color-mix(in srgb, var(--accent) 36%, transparent),
+      inset 0 1.5px 2px rgba(255,255,255,0.9),
+      inset 0 0 10px color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+
+  /* 磁带盒左侧真实合页卡扣凸起 */
+  .acrylic-shell::before,
+  .acrylic-shell::after {
+    content: "";
+    position: absolute;
+    left: -3px;
+    width: 4px;
+    height: 22px;
+    background: rgba(255,255,255,0.55);
+    border: 1px solid rgba(255,255,255,0.75);
+    border-radius: 2px 0 0 2px;
+  }
+  .card-slot[data-rarity="SSR"] .acrylic-shell::before,
+  .card-slot[data-rarity="SSR"] .acrylic-shell::after {
+    background: color-mix(in srgb, var(--accent) 75%, #fff);
+  }
+  .acrylic-shell::before { top: 44px; }
+  .acrylic-shell::after { bottom: 44px; }
+
+  .inner-plastic-lip {
+    position: absolute;
+    inset: 5px;
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.34);
+    pointer-events: none;
+    z-index: 28;
+  }
+
+  /* 最顶层鼠标随动塑料反光 */
+  .plastic-glare {
+    position: absolute;
+    inset: 0;
+    border-radius: 12px;
+    pointer-events: none;
+    z-index: 35;
+    background: linear-gradient(
+      var(--ang),
+      rgba(255,255,255,0) 18%,
+      rgba(255,255,255,0.14) 38%,
+      rgba(255,255,255,0.45) 43%,
+      rgba(255,255,255,0.06) 49%,
+      rgba(255,255,255,0) 68%
+    );
+    mix-blend-mode: screen;
+    opacity: 0.72;
+  }
+
+  /* ================= 内部插页 (亮白干净纸底，无顶部打孔) ================= */
+  .jcard-canvas {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 7px;
+    background: #f5f5f2;
+    /* 极微弱纸纹点阵 */
+    background-image: radial-gradient(rgba(20,21,26,0.06) 1px, transparent 1px);
+    background-size: 10px 10px;
+    overflow: hidden;
+  }
+
+  /* 保留 V4：右上角工业圆环 # ○○○ (微调为深色/白色对比，顺着斜切色块) */
+  .top-right-circles {
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    font-family: "Consolas", monospace;
+    font-size: 11px;
+    font-weight: 900;
+    color: rgba(255,255,255,0.9);
+    pointer-events: none;
+  }
+  .ring-dot {
+    width: 9px; height: 9px;
+    border-radius: 50%;
+    border: 1.8px solid rgba(255,255,255,0.9);
+  }
+
+  /* 保留 V4：右上方斜切大头特写区 + 蜂窝网格 */
+  .upper-diag-zone {
+    position: absolute;
+    top: 0; left: 26px; right: 0;
+    height: 68%;
+    z-index: 2;
+    clip-path: polygon(22% 0, 100% 0, 100% 56%, 0 84%, 0 64%);
+    background: linear-gradient(155deg, color-mix(in srgb, var(--accent) 85%, #000) 0%, var(--accent) 100%);
+    overflow: hidden;
+  }
+
+  .zoomed-bg-art {
+    position: absolute;
+    top: -14px;
+    right: -12px;
+    width: 210px;
+    height: 270px;
+    opacity: 0.44;
+    mix-blend-mode: luminosity;
+    transform: scale(1.75) translate(8px, 16px);
+    pointer-events: none;
+  }
+
+  .hex-mesh {
+    position: absolute;
+    inset: 0;
+    opacity: 0.24;
+    pointer-events: none;
+  }
+
+  .diag-title-group {
+    position: absolute;
+    right: 12px;
+    top: 104px;
+    transform: rotate(-35deg);
+    transform-origin: right center;
+    text-align: right;
+    color: #ffffff;
+    z-index: 4;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.35);
+    pointer-events: none;
+  }
+  .diag-en { font-size: 11px; font-weight: 800; letter-spacing: 0.5px; opacity: 0.95; }
+  .diag-cn { font-size: 13px; font-weight: 900; letter-spacing: 1px; }
+
+  /* 保留 V4：黑边栏右侧的巨型竖排英文大字 (在立绘后方) */
+  .left-giant-typo {
+    position: absolute;
+    left: 31px;
+    top: 40px;
+    bottom: 24px;
+    z-index: 3;
+    writing-mode: vertical-rl;
+    font-size: 38px;
+    font-weight: 900;
+    line-height: 0.88;
+    letter-spacing: -1.5px;
+    color: #d8dade;
+    text-transform: uppercase;
+    pointer-events: none;
+    user-select: none;
+    text-shadow: 2px 0 0 #ffffff;
+  }
+
+  /* 右侧垂直微标 */
+  .right-micro-rail {
+    position: absolute;
+    right: 5px;
+    top: 162px;
+    z-index: 6;
+    writing-mode: vertical-rl;
+    font-family: "Consolas", monospace;
+    font-size: 8px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    color: var(--ink);
+    pointer-events: none;
+  }
+
+  /* 2★ 局部UV暗纹 & 3★ 全息闪卡膜 (叠在底纸和角色上，但不糊住黑边栏与腰封文字) */
+  .spot-uv-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    pointer-events: none;
+    opacity: 0;
+    background-image:
+      repeating-linear-gradient(45deg, rgba(255,255,255,0.22) 0 2px, transparent 2px 14px),
+      repeating-linear-gradient(-45deg, rgba(255,255,255,0.14) 0 1px, transparent 1px 14px);
+    mix-blend-mode: overlay;
+  }
+  .card-slot[data-stars="2"] .spot-uv-layer,
+  .card-slot[data-stars="3"] .spot-uv-layer {
+    opacity: 0.85;
+  }
+
+  .holo-foil-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 9;
+    pointer-events: none;
+    opacity: 0;
+    background-image:
+      radial-gradient(circle at var(--mx) var(--my), rgba(255,255,255,0.45) 0%, transparent 46%),
+      linear-gradient(
+        calc(var(--ang) + 25deg),
+        rgba(255, 0, 128, 0.32) 0%,
+        rgba(255, 220, 0, 0.32) 22%,
+        rgba(0, 255, 195, 0.32) 45%,
+        rgba(60, 140, 255, 0.35) 68%,
+        rgba(210, 60, 255, 0.32) 88%,
+        rgba(255, 0, 128, 0.32) 100%
+      ),
+      repeating-linear-gradient(60deg, rgba(255,255,255,0.12) 0 1px, transparent 1px 6px);
+    background-size: 100% 100%, 220% 220%, 100% 100%;
+    background-position: 0 0, var(--mx) var(--my), 0 0;
+    mix-blend-mode: color-dodge;
+  }
+  .card-slot[data-stars="3"] .holo-foil-layer { opacity: 0.78; }
+
+  /* ================= 保留 V3：左侧黑色不对称边栏 + 内部放入 V4 星级方格 ================= */
+  .left-black-spine {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 28px;
+    background: var(--ink);
+    color: #ffffff;
+    z-index: 15;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding-top: 74px; /* 刚好让开左上角斜角贴纸 */
+    padding-bottom: 80px;
+    border-right: 1.5px solid rgba(255,255,255,0.16);
+  }
+
+  .card-slot[data-rarity="SR"] .left-black-spine {
+    border-right: 1.5px solid #c8d0e0;
+  }
+  .card-slot[data-rarity="SSR"] .left-black-spine {
+    border-right: 2px solid var(--accent);
+  }
+
+  /* 3个竖排星级方格置于黑色边栏内 */
+  .spine-star-column {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .star-box {
+    width: 17px;
+    height: 17px;
+    border-radius: 3px;
+    border: 1.5px solid rgba(255,255,255,0.22);
+    background: rgba(255,255,255,0.06);
+    display: grid;
+    place-items: center;
+  }
+
+  .star-box.lit {
+    background: rgba(255,255,255,0.12);
+    border-color: var(--accent);
+    box-shadow: 0 0 6px color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+
+  .star-box svg {
+    width: 11px;
+    height: 11px;
+    fill: rgba(255,255,255,0.18);
+  }
+  .star-box.lit svg { fill: var(--accent); }
+  .card-slot[data-stars="3"] .star-box.lit svg { fill: url(#holoGrad); }
+
+  .spine-divider {
+    width: 12px;
+    height: 1.5px;
+    background: rgba(255,255,255,0.22);
+    margin: 10px 0;
+  }
+
+  .spine-lv {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font-family: "Consolas", monospace;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    color: rgba(255,255,255,0.75);
+  }
+
+  .spine-serial {
+    margin-top: auto;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font-family: "Consolas", monospace;
+    font-size: 8px;
+    letter-spacing: 1px;
+    color: rgba(255,255,255,0.42);
+  }
+
+  /* ================= 保留 V4：左上角不同级别的全息稀有度贴纸 (封条式压在黑边栏与底纸之上) ================= */
+  .rarity-holo-sticker {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 96px;
+    height: 96px;
+    z-index: 22;
+    pointer-events: none;
+  }
+
+  .sticker-ribbon {
+    position: absolute;
+    top: 15px;
+    left: -26px;
+    width: 120px;
+    height: 25px;
+    transform: rotate(-45deg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    font-family: "Arial Black", "Consolas", sans-serif;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.32);
+    border-top: 1px solid rgba(255,255,255,0.45);
+    border-bottom: 1px solid rgba(0,0,0,0.25);
+  }
+
+  /* R 级：哑光素面封条贴纸 */
+  .card-slot[data-rarity="R"] .sticker-ribbon {
+    background: #3d404e;
+    color: #f4f5f7;
+    border-color: rgba(255,255,255,0.25);
+  }
+
+  /* SR 级：拉丝银箔金属贴纸 */
+  .card-slot[data-rarity="SR"] .sticker-ribbon {
+    background: linear-gradient(
+      calc(var(--ang) - 20deg),
+      #9aa2b5 0%,
+      #ffffff 28%,
+      #b7c0d4 52%,
+      #ffffff 74%,
+      #848ca0 100%
+    );
+    color: #15161b;
+    border-top: 1px solid #ffffff;
+    border-bottom: 1px solid #495060;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.38);
+  }
+
+  /* SSR 级：动态彩虹全息棱镜防伪贴纸 */
+  .card-slot[data-rarity="SSR"] .sticker-ribbon {
+    background:
+      repeating-linear-gradient(90deg, rgba(255,255,255,0.28) 0 2px, transparent 2px 5px),
+      linear-gradient(
+        calc(var(--ang) + 30deg),
+        #ff2e7e 0%,
+        #ffe600 22%,
+        #00ffd0 45%,
+        #3a86ff 70%,
+        #c84bff 90%,
+        #ff2e7e 100%
+      );
+    background-size: 100% 100%, 200% 200%;
+    background-position: 0 0, var(--mx) var(--my);
+    color: #121216;
+    text-shadow: 0 1px 0 rgba(255,255,255,0.65);
+    border-top: 1.5px solid #ffffff;
+    border-bottom: 1.5px solid #121216;
+    box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 55%, rgba(255,255,255,0.6));
+  }
+
+  .sticker-seal-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    border: 1.5px solid currentColor;
+  }
+
+  /* ================= 前景角色立绘 ================= */
+  .fg-char-layer {
+    position: absolute;
+    right: -6px;
+    bottom: 14px;
+    width: 86%;
+    height: 77%;
+    z-index: 12;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    pointer-events: none;
+  }
+
+  .fg-char-svg {
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(3px 0 0 #ffffff) drop-shadow(-2px 0 0 #ffffff) drop-shadow(0 -2px 0 #ffffff) drop-shadow(3px 5px 8px rgba(0,0,0,0.22));
+  }
+
+  /* ================= 底部轻量化纸质腰封 + 指数数值块 ================= */
+  .obi-strip {
+    position: absolute;
+    left: -1px;
+    right: -1px;
+    bottom: 12px;
+    height: 58px;
+    z-index: 18;
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    padding: 5px 8px 5px 12px;
+    background: rgba(255,255,255,0.97);
+    color: var(--ink);
+    border-top: 2px solid var(--ink);
+    border-bottom: 2px solid var(--ink);
+    box-shadow: 0 -4px 10px rgba(0,0,0,0.2), 0 3px 0 var(--ink);
+    transition: opacity 0.2s, transform 0.2s;
+  }
+
+  .card-slot.hide-obi .obi-strip {
+    opacity: 0;
+    transform: translateY(16px);
+    pointer-events: none;
+  }
+
+  /* 腰封左右折痕 */
+  .obi-strip::before,
+  .obi-strip::after {
+    content: "";
+    position: absolute;
+    top: 0; bottom: 0; width: 8px;
+    pointer-events: none;
+  }
+  .obi-strip::before {
+    left: 0;
+    background: linear-gradient(90deg, rgba(0,0,0,0.18), transparent);
+    border-right: 1px dashed rgba(21,22,27,0.2);
+  }
+  .obi-strip::after {
+    right: 0;
+    background: linear-gradient(-90deg, rgba(0,0,0,0.18), transparent);
+  }
+
+  .obi-left {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .obi-sub {
+    font-family: "Consolas", monospace;
+    font-size: 8px;
+    font-weight: 800;
+    color: #5b6070;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .obi-dot {
+    width: 6px; height: 6px;
+    background: var(--accent);
+    border: 1px solid var(--ink);
+  }
+
+  .obi-name {
+    font-size: 19px;
+    font-weight: 900;
+    line-height: 1.02;
+    letter-spacing: -0.6px;
+    white-space: nowrap;
+  }
+
+  .obi-barcode-row { display: flex; align-items: center; gap: 5px; }
+  .barcode-svg { width: 32px; height: 6px; fill: var(--ink); opacity: 0.72; }
+  .obi-ver { font-family: "Consolas", monospace; font-size: 7.5px; font-weight: 800; opacity: 0.6; }
+
+  .obi-stat-block {
+    flex-shrink: 0;
+    min-width: 78px;
+    max-width: 108px;
+    background: var(--ink);
+    color: #ffffff;
+    border: 2px solid var(--ink);
+    padding: 2px 8px 3px 10px;
+    margin: -9px -2px -9px 6px;
+    clip-path: polygon(8px 0, 100% 0, 100% 100%, 0 100%, 0 8px);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+    box-shadow: -3px 3px 0 var(--accent);
+  }
+
+  .stat-kicker {
+    font-family: "Consolas", monospace;
+    font-size: 7.5px;
+    font-weight: 900;
+    color: var(--accent);
+    letter-spacing: 0.8px;
+    line-height: 1;
+    margin-bottom: 2px;
+  }
+
+  .stat-value {
+    font-family: "Arial Black", "Impact", "Consolas", sans-serif;
+    font-variant-numeric: tabular-nums;
+    font-size: 24px;
+    font-weight: 900;
+    line-height: 0.96;
+    white-space: nowrap;
+  }
+  .stat-value.len-mid { font-size: 18.5px; }
+  .stat-value.len-high { font-size: 14.5px; letter-spacing: -0.5px; }
+
+  /* ================= 牌背：纯正磁带本体 ================= */
+  .card-back { transform: rotateY(180deg); }
+  .cassette-body {
+    width: 100%; height: 100%;
+    border-radius: 7px;
+    background: color-mix(in srgb, var(--accent) 42%, rgba(20,22,28,0.9));
+    border: 2px solid rgba(255,255,255,0.35);
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: 16px 14px;
+  }
+  .cassette-sticker {
+    width: 100%; height: 76%;
+    background: #f5f2e9; border-radius: 6px; border: 2px solid #151519;
+    padding: 10px; display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .sticker-top {
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 2px solid #151519; padding-bottom: 5px; color: #151519; font-weight: 900; font-size: 11px;
+  }
+  .side-a-badge { background: #151519; color: var(--accent); padding: 1px 6px; font-size: 12px; }
+  .cassette-mech-window {
+    height: 112px; background: #181a22; border-radius: 10px; border: 2px solid #151519;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 10px 8px;
+  }
+  .mech-reel { width: 36px; height: 36px; animation: spin-back 6s linear infinite; }
+  @keyframes spin-back { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  .sticker-stripes {
+    height: 20px; border: 1.5px solid #151519;
+    background: repeating-linear-gradient(90deg, var(--accent) 0 18px, #151519 18px 24px, #ffde00 24px 36px);
+  }
+  .cassette-trapezoid {
+    width: 78%; height: 42px; background: rgba(15, 16, 22, 0.72);
+    border: 1.5px solid rgba(255,255,255,0.28);
+    clip-path: polygon(10% 0, 90% 0, 100% 100%, 0 100%);
+    display: flex; align-items: center; justify-content: space-around; padding: 0 16px;
+  }
+  .tape-hole { width: 10px; height: 10px; border-radius: 50%; background: #0a0b0e; border: 1.5px solid rgba(255,255,255,0.4); }
+  .tape-slot { width: 14px; height: 8px; background: #0a0b0e; border: 1px solid rgba(255,255,255,0.35); }
+
+  /* 悬浮技能窗 */
+  .tooltip {
+    position: absolute; left: 50%; bottom: calc(100% + 14px);
+    transform: translateX(-50%) translateY(6px);
+    width: 248px; background: #f7f5ee; color: #121216;
+    border: 2.5px solid #121216; box-shadow: 5px 5px 0 var(--accent);
+    padding: 10px 12px; opacity: 0; pointer-events: none;
+    transition: opacity 0.16s, transform 0.16s; z-index: 60;
+  }
+  .card-slot:hover .tooltip { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .tooltip-top {
+    display: flex; justify-content: space-between; font-size: 11px; font-weight: 900;
+    border-bottom: 2px solid #121216; padding-bottom: 4px; margin-bottom: 5px;
+  }
+  .tooltip-desc { font-size: 11.5px; font-weight: 600; line-height: 1.45; }
+</style>
+</head>
+<body>
+
+  <svg width="0" height="0" style="position:absolute">
+    <defs>
+      <linearGradient id="holoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#ff3399"/>
+        <stop offset="35%" stop-color="#ffe600"/>
+        <stop offset="70%" stop-color="#00ffd5"/>
+        <stop offset="100%" stop-color="#a64dff"/>
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <div class="toolbar">
+    <div class="toolbar-row">
+      <div class="title-badge">
+        <span class="tag-v5">V5 · 角色卡收口定稿</span>
+        <span>V3 仿磁带塑料壳 & 黑色侧边栏 + V4 斜切特写排版 & 左上全息贴</span>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="active" id="obiToggleBtn" onclick="toggleObi(this)">底部腰封: 开启</button>
+        <button onclick="flipAll()">全部翻面 (磁带牌背)</button>
+      </div>
+    </div>
+
+    <div class="toolbar-row">
+      <div class="group-wrap">
+        <div class="btn-group">
+          <span class="group-label">稀有度 (全息贴+外壳):</span>
+          <button class="active" onclick="setRarityMode('mix', this)">混排对比</button>
+          <button onclick="setRarityMode('R', this)">R (哑光/清壳)</button>
+          <button onclick="setRarityMode('SR', this)">SR (银箔/银壳)</button>
+          <button onclick="setRarityMode('SSR', this)">SSR (彩虹/彩壳)</button>
+        </div>
+
+        <div class="btn-group">
+          <span class="group-label">星级 (黑边栏方格):</span>
+          <button class="active" onclick="setStarMode('mix', this)">混排 (1/2/3★)</button>
+          <button onclick="setStarMode('1', this)">1★</button>
+          <button onclick="setStarMode('2', this)">2★</button>
+          <button onclick="setStarMode('3', this)">3★</button>
+        </div>
+
+        <div class="btn-group">
+          <span class="group-label">数值:</span>
+          <button class="active" onclick="setScale('small', this)">初期</button>
+          <button onclick="setScale('mid', this)">中期</button>
+          <button onclick="setScale('exp', this)">1.4e8</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="stage" id="stage"></div>
+
+<script>
+  const roster = [
+    {
+      name: "千早爱音", en: "ANON CHIHAYA", vertical: "ANON // MYGO", sub: "GUITAR // T-01",
+      defaultRarity: "R", defaultStars: 1, lv: "LV.05", accent: "#ff3385",
+      small: 5, mid: "1,250", exp: "4.82M",
+      skill: "【粉红吉他】入场时为右侧两张卡牌贴上 +35% 谐波贴纸。"
+    },
+    {
+      name: "长崎素世", en: "SOYO NAGASAKI", vertical: "SOYO // MYGO", sub: "BASS // T-03",
+      defaultRarity: "SR", defaultStars: 2, lv: "LV.14", accent: "#e89800",
+      small: 7, mid: "4,620", exp: "2.15e7",
+      skill: "【春日影】从牌库底检索 1 张高罕贵度旋律卡并置入透明卡槽。"
+    },
+    {
+      name: "高松灯", en: "TOMORI TAKAMATSU", vertical: "TOMORI // MYGO", sub: "VOCAL // T-02",
+      defaultRarity: "SSR", defaultStars: 3, lv: "LV.24", accent: "#0099cc",
+      small: 9, mid: "8,400", exp: "9.99M",
+      skill: "【迷星叫】每回合结束，将本卡的节拍功率乘以当前手牌数。"
+    },
+    {
+      name: "要乐奈", en: "RAANA KANAME", vertical: "RAANA // MYGO", sub: "LEAD // T-05",
+      defaultRarity: "SSR", defaultStars: 3, lv: "LV.30", accent: "#7ec222",
+      small: 9, mid: "12.8K", exp: "1.42e8",
+      skill: "【即兴野猫】跳过前置节拍，直接触发本列所有卡牌连击！"
+    }
+  ];
+
+  let rarityMode = 'mix';
+  let starMode = 'mix';
+  let currentScale = 'small';
+  let showObi = true;
+  let allFlipped = false;
+
+  const starBoxHTML = (lit) => `
+    <div class="star-box ${lit ? 'lit' : ''}">
+      <svg viewBox="0 0 24 24"><path d="M12 1.5L14.9 9.1L22.5 12L14.9 14.9L12 22.5L9.1 14.9L1.5 12L9.1 9.1Z"/></svg>
+    </div>
+  `;
+
+  const hexMeshSVG = `
+    <svg class="hex-mesh" width="100%" height="100%">
+      <defs>
+        <pattern id="hexPat" width="24" height="20.8" patternUnits="userSpaceOnUse">
+          <polygon points="12,0 24,5.2 24,15.6 12,20.8 0,15.6 0,5.2" fill="none" stroke="#ffffff" stroke-width="1"/>
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill="url(#hexPat)"/>
+    </svg>
+  `;
+
+  // 日后你接入真实AI立绘时，只需要把这个函数换成 <img src="你的透明PNG路径" class="${cls}"> 即可！
+  const charArtSVG = (accent, idx, cls) => `
+    <svg class="${cls}" viewBox="0 0 210 280">
+      <path d="M62,210 L56,280 L94,280 L98,215 L112,215 L116,280 L154,280 L148,210 Z" fill="#181a24" stroke="#121216" stroke-width="3"/>
+      <path d="M46,232 L58,136 Q64,102 105,102 Q146,102 152,136 L164,232 Z" fill="#1f212d" stroke="#121216" stroke-width="3.5"/>
+      <path d="M56,142 L26,208 L60,218 L76,162 Z" fill="${accent}" stroke="#121216" stroke-width="3"/>
+      <path d="M154,142 L184,208 L150,218 L134,162 Z" fill="${accent}" stroke="#121216" stroke-width="3"/>
+      <polygon points="84,110 126,110 114,205 96,205" fill="#ffffff" stroke="#121216" stroke-width="2.5"/>
+      <rect x="95" y="84" width="20" height="24" fill="#ffe4d6" stroke="#121216" stroke-width="2.5"/>
+      <circle cx="105" cy="60" r="34" fill="#ffe4d6" stroke="#121216" stroke-width="3"/>
+      <path d="M67,60 Q64,14 105,14 Q146,14 143,60 Q130,35 105,39 Q80,35 67,60 Z" fill="#2a2d3d" stroke="#121216" stroke-width="3"/>
+      <path d="M65,54 C56,54 55,80 65,80" fill="none" stroke="${accent}" stroke-width="7" stroke-linecap="round"/>
+      <path d="M145,54 C154,54 155,80 145,80" fill="none" stroke="${accent}" stroke-width="7" stroke-linecap="round"/>
+      <rect x="44" y="162" width="122" height="16" rx="4" transform="rotate(${idx % 2 === 0 ? -20 : 16} 105 170)" fill="#ffffff" stroke="#121216" stroke-width="3"/>
+      <circle cx="91" cy="62" r="4.2" fill="#121216"/>
+      <circle cx="119" cy="62" r="4.2" fill="#121216"/>
+      <circle cx="90" cy="60.5" r="1.4" fill="#ffffff"/>
+      <circle cx="118" cy="60.5" r="1.4" fill="#ffffff"/>
+      <path d="M98,75 Q105,82 112,75" fill="none" stroke="#121216" stroke-width="2.8" stroke-linecap="round"/>
+    </svg>
+  `;
+
+  const miniReelSVG = (accent) => `
+    <svg class="mech-reel" viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r="44" fill="#0d0e12" stroke="${accent}" stroke-width="4" stroke-dasharray="14 6"/>
+      <circle cx="50" cy="50" r="24" fill="#f5f2e9" stroke="#151519" stroke-width="3"/>
+      <circle cx="50" cy="50" r="9" fill="#151519"/>
+      <rect x="47" y="26" width="6" height="10" fill="#151519"/>
+      <rect x="47" y="64" width="6" height="10" fill="#151519"/>
+      <rect x="26" y="47" width="10" height="6" fill="#151519"/>
+      <rect x="64" y="47" width="10" height="6" fill="#151519"/>
+    </svg>
+  `;
+
+  function statClass(val) {
+    const s = String(val);
+    if (s.length <= 2) return '';
+    if (s.length <= 5) return 'len-mid';
+    return 'len-high';
+  }
+
+  function render() {
+    const stage = document.getElementById('stage');
+    stage.innerHTML = roster.map((c, idx) => {
+      const rarity = rarityMode === 'mix' ? c.defaultRarity : rarityMode;
+      const stars = starMode === 'mix' ? c.defaultStars : Number(starMode);
+      const val = c[currentScale];
+
+      return `
+        <div class="card-slot ${allFlipped ? 'flipped' : ''} ${showObi ? '' : 'hide-obi'}"
+             data-rarity="${rarity}"
+             data-stars="${stars}"
+             style="--accent: ${c.accent}"
+             onclick="this.classList.toggle('flipped')"
+             onmousemove="tiltCard(event, this)"
+             onmouseleave="resetTilt(this)">
+
+          <div class="tooltip">
+            <div class="tooltip-top">
+              <span>${c.name} · ${rarity} (${stars}★)</span>
+              <span>${c.lv}</span>
+            </div>
+            <div class="tooltip-desc">${c.skill}</div>
+          </div>
+
+          <div class="card-rotator">
+            <!-- ==================== 正面：磁带外壳 + 黑边栏 + 斜切排版 ==================== -->
+            <div class="card-face card-front">
+              <div class="acrylic-shell">
+                <div class="inner-plastic-lip"></div>
+                <div class="plastic-glare"></div>
+
+                <div class="jcard-canvas">
+                  <div class="top-right-circles">
+                    <span>#</span>
+                    <span class="ring-dot"></span>
+                    <span class="ring-dot"></span>
+                    <span class="ring-dot"></span>
+                  </div>
+
+                  <!-- 右上方斜切背景：同图放大特写 + 蜂窝网格 + 斜向名 -->
+                  <div class="upper-diag-zone">
+                    ${charArtSVG(c.accent, idx, 'zoomed-bg-art')}
+                    ${hexMeshSVG}
+                    <div class="diag-title-group">
+                      <div class="diag-en">${c.en}</div>
+                      <div class="diag-cn">${c.name}</div>
+                    </div>
+                  </div>
+
+                  <!-- 巨型竖排英文大字 -->
+                  <div class="left-giant-typo">${c.vertical}</div>
+
+                  <!-- 右侧垂直微标 -->
+                  <div class="right-micro-rail">▲ ${c.vertical}</div>
+
+                  <!-- 2★ UV暗纹 & 3★ 全息闪卡层 -->
+                  <div class="spot-uv-layer"></div>
+                  <div class="holo-foil-layer"></div>
+
+                  <!-- 保留 V3：左侧黑色不对称边栏 + 星级方格 -->
+                  <div class="left-black-spine">
+                    <div class="spine-star-column">
+                      ${starBoxHTML(stars >= 1)}
+                      ${starBoxHTML(stars >= 2)}
+                      ${starBoxHTML(stars >= 3)}
+                    </div>
+                    <div class="spine-divider"></div>
+                    <span class="spine-lv">${c.lv}</span>
+                    <span class="spine-serial">NO.0${idx+1}</span>
+                  </div>
+
+                  <!-- 左上角：不同级别的全息稀有度贴纸 (封条式跨过黑边栏与纸面) -->
+                  <div class="rarity-holo-sticker">
+                    <div class="sticker-ribbon">
+                      <span class="sticker-seal-dot"></span>
+                      <span>${rarity}</span>
+                    </div>
+                  </div>
+
+                  <!-- 前景角色立绘 -->
+                  <div class="fg-char-layer">
+                    ${charArtSVG(c.accent, idx, 'fg-char-svg')}
+                  </div>
+
+                  <!-- 底部纸质腰封 + 指数数值块 -->
+                  <div class="obi-strip">
+                    <div class="obi-left">
+                      <div class="obi-sub">
+                        <span class="obi-dot"></span>
+                        <span>${c.sub}</span>
+                      </div>
+                      <div class="obi-name">${c.name}</div>
+                      <div class="obi-barcode-row">
+                        <svg class="barcode-svg" viewBox="0 0 36 10">
+                          <rect x="0" y="0" width="2" height="10"/><rect x="3" y="0" width="1" height="10"/>
+                          <rect x="6" y="0" width="3" height="10"/><rect x="11" y="0" width="1" height="10"/>
+                          <rect x="14" y="0" width="2" height="10"/><rect x="18" y="0" width="4" height="10"/>
+                          <rect x="24" y="0" width="1" height="10"/><rect x="27" y="0" width="2" height="10"/>
+                          <rect x="31" y="0" width="3" height="10"/>
+                        </svg>
+                        <span class="obi-ver">TAPE-CASE // ${rarity}</span>
+                      </div>
+                    </div>
+
+                    <div class="obi-stat-block">
+                      <span class="stat-kicker">PWR // BEAT</span>
+                      <span class="stat-value ${statClass(val)}">${val}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ==================== 背面：纯正磁带本体 ==================== -->
+            <div class="card-face card-back">
+              <div class="acrylic-shell">
+                <div class="inner-plastic-lip"></div>
+                <div class="plastic-glare"></div>
+                <div class="cassette-body">
+                  <div class="cassette-sticker">
+                    <div class="sticker-top">
+                      <span>${c.en.split(' ')[0]} MIXTAPE</span>
+                      <span class="side-a-badge">SIDE A</span>
+                    </div>
+                    <div class="cassette-mech-window">
+                      ${miniReelSVG(c.accent)}
+                      ${miniReelSVG(c.accent)}
+                    </div>
+                    <div class="sticker-stripes"></div>
+                  </div>
+                  <div class="cassette-trapezoid">
+                    <div class="tape-hole"></div>
+                    <div class="tape-slot"></div>
+                    <div class="tape-slot"></div>
+                    <div class="tape-hole"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function tiltCard(e, slot) {
+    const rect = slot.getBoundingClientRect();
+    const px = (e.clientX - rect.left) / rect.width;
+    const py = (e.clientY - rect.top) / rect.height;
+    const x = px - 0.5;
+    const y = py - 0.5;
+
+    const rotator = slot.querySelector('.card-rotator');
+    const baseRot = slot.classList.contains('flipped') ? 180 : 0;
+    rotator.style.transition = 'transform 0.08s ease-out';
+    rotator.style.transform = `rotateY(${baseRot + x * 16}deg) rotateX(${-y * 16}deg) translateY(-8px)`;
+
+    slot.style.setProperty('--mx', `${(px * 100).toFixed(1)}%`);
+    slot.style.setProperty('--my', `${(py * 100).toFixed(1)}%`);
+    slot.style.setProperty('--ang', `${(120 + x * 55).toFixed(1)}deg`);
+  }
+
+  function resetTilt(slot) {
+    const rotator = slot.querySelector('.card-rotator');
+    rotator.style.transition = 'transform 0.5s cubic-bezier(0.22, 1, 0.36, 1)';
+    rotator.style.transform = '';
+  }
+
+  function activateBtn(btn) {
+    btn.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  function setRarityMode(mode, btn) { rarityMode = mode; activateBtn(btn); render(); }
+  function setStarMode(mode, btn) { starMode = mode; activateBtn(btn); render(); }
+  function setScale(scale, btn) { currentScale = scale; activateBtn(btn); render(); }
+  function toggleObi(btn) {
+    showObi = !showObi;
+    btn.classList.toggle('active', showObi);
+    btn.textContent = showObi ? '底部腰封: 开启' : '底部腰封: 关闭';
+    render();
+  }
+  function flipAll() {
+    allFlipped = !allFlipped;
+    document.querySelectorAll('.card-slot').forEach(s => s.classList.toggle('flipped', allFlipped));
+  }
+
+  render();
+</script>
+</body>
+</html>

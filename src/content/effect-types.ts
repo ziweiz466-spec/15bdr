@@ -44,6 +44,29 @@ export type MemberTargetMode =
 
 export type BackstageTriggerKind = 'pink_guitar' | 'tea_charge' | 'lifetime_treasure';
 
+/** V5.1 跨回合终局任务 ID */
+export type QuestId =
+  | 'quest_guitar_hero'
+  | 'quest_speed_beat'
+  | 'quest_colorful_live'
+  | 'quest_middle_finger';
+
+/** V5.1 【酝酿】在后台每经过 1 回合自动成长的数值定义 */
+export interface BrewSpec {
+  kind: 'temp_score' | 'member_mult' | 'perform_base_mult';
+  perTurn: number;
+}
+
+/** V5.1 【驻场】后台常驻装备光环规格（非演奏期周期/事件触发） */
+export type SupportAuraSpec =
+  | { type: 'first_red_bonus_score'; amount: number }
+  | { type: 'first_retrieve_draw'; count: number }
+  | { type: 'turn_end_extra_retain'; count: number }
+  | { type: 'turn_start_random_token'; pool: string[] }
+  | { type: 'turn_end_add_status'; statusId: string; statusName: string; stacks: number }
+  | { type: 'turn_start_team_score_and_immune_lock'; amount: number }
+  | { type: 'turn_start_draw'; count: number };
+
 /** 数据驱动的卡牌前置代价（无合法目标时禁止打出） */
 export type CardCostSpec =
   | { type: 'discard_other_hand'; count: number }
@@ -152,7 +175,16 @@ export type CardEffectSpec =
   | { type: 'bury_hand_card'; drawCount: number; allowOverflow?: boolean }
   | { type: 'improv_arrange'; drawCount: number; discardCount: number }
   | { type: 'full_flood' }
-  | { type: 'mimic_chest_gamble'; gold: number; handLimitDelta: number };
+  | { type: 'mimic_chest_gamble'; gold: number; handLimitDelta: number }
+  | { type: 'add_post_battle_gold'; amount: number }
+  | { type: 'add_turn_base_mult'; amount: number }
+  | { type: 'add_turn_hand_limit'; amount: number }
+  | { type: 'activate_quest'; questId: QuestId }
+  | { type: 'clear_backstage_by_color'; color: CardColor }
+  | { type: 'perform_per_distinct_color_base_mult'; amount: number }
+  | { type: 'perform_per_backstage_pair_indep_mult'; multPerPair: number }
+  | { type: 'perform_per_backstage_color_indep_mult'; colors: CardColor[]; multPerCard: number }
+  | { type: 'perform_per_backstage_color_base_mult'; colors: CardColor[]; amount: number };
 
 /** 数据驱动的遗物钩子效果（严禁函数或 eval） */
 export type RelicEffectSpec =

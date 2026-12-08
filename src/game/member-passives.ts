@@ -4,6 +4,7 @@
  */
 import { cardMatchesColor, pushToBackstage } from './backstage';
 import type { BackstageLeaveReason, BattleState, CardInstance, MemberSlot } from './battle-types';
+import { isTeamLockImmuneBySupport } from './card-keywords';
 
 export const PEBBLE_CARD_ID = 'token_pebble';
 export const PARFAIT_CARD_ID = 'token_matcha_parfait';
@@ -41,7 +42,7 @@ export function relocateAndLockMember(state: BattleState, memberDefId: string, t
     member.slotIndex = targetSlot;
     occupant.slotIndex = oldSlot;
   }
-  member.locked = true;
+  if (!isTeamLockImmuneBySupport(state)) member.locked = true;
   return true;
 }
 

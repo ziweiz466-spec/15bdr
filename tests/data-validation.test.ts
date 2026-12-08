@@ -114,8 +114,8 @@ describe('V5.0 Data Validation (11 Members / 63 Cards / 21 Relics / 8 Enemies / 
     expect(v5Deck.some((c) => c.id === 'sig_anon_3')).toBe(true);
     expect(v5Deck.some((c) => c.id === 'npc_tool_borrow_pick')).toBe(true);
 
-    // 67 张全量卡组成校验：4 starter + 10 token + 28 general + 6 npc_tool + 15 signature + 4 status
-    expect(PHASE1_CARDS).toHaveLength(67);
+    // 72 张全量卡组成校验：4 starter + 12 token + 28 general + 6 npc_tool + 15 signature + 7 status
+    expect(PHASE1_CARDS).toHaveLength(72);
     expect(PHASE1_CARDS.filter((c) => c.rarity === 'signature')).toHaveLength(15);
     expect(PHASE1_CARDS.filter((c) => c.rarity === 'npc_tool')).toHaveLength(6);
     for (const c of PHASE1_CARDS) {
@@ -170,6 +170,8 @@ describe('V5.0 Data Validation (11 Members / 63 Cards / 21 Relics / 8 Enemies / 
       'token_mimic_chest',
       'token_pebble',
       'token_rickroll_tape',
+      'token_stardust',
+      'token_strawberry_cake',
     ]);
     // 校验新诅咒【催债传单】定义
     const debtFlyer = CARD_BY_ID.get('curse_debt_flyer');

@@ -9,6 +9,7 @@
  */
 import type { BattleState, MemberSlot } from './battle-types';
 import { adjustMemberPerformScoresByEnemy, CENTER_SLOT_INDEX } from './enemy-traits';
+import { getQuestGuitarHeroBonusFactor } from './quest-engine';
 import type { BattleMvpSummary } from './run-room-types';
 
 export const DUAL_CENTER_SLOT_INDEX = 1; // 2 号位（0-based index 1）
@@ -133,9 +134,14 @@ export function computeMemberPerformSnapshot(state: BattleState): MemberPerformS
 
   const enemyAdj = adjustMemberPerformScoresByEnemy(state, ordered, scores);
   const entries: MemberPerformEntry[] = ordered.map((member, idx) => {
-    const finalScore = enemyAdj.scores[idx]!;
+    let finalScore = enemyAdj.scores[idx]!;
     const suffix = enemyAdj.notes[idx];
-    const finalNote = suffix ? `${notes[idx]} (${suffix})` : notes[idx]!;
+    let finalNote = suffix ? `${notes[idx]} (${suffix})` : notes[idx]!;
+    const heroFactor = getQuestGuitarHeroBonusFactor(state, finalScore);
+    if (heroFactor > 1) {
+      finalScore = Math.floor(finalScore * heroFactor);
+      finalNote = `${finalNote} [吉他英雄 ×${heroFactor} → ${finalScore}]`;
+    }
     return { member, score: finalScore, note: finalNote };
   });
 

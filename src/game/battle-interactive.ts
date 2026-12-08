@@ -39,6 +39,11 @@ export function createCardInstance(def: CardDef, stacks = 1): CardInstance {
     performEffects: def.performEffects,
     stacks,
     counter: def.initialCounter,
+    countdown: def.initialCountdown,
+    countdownEffects: def.countdownEffects,
+    brewSpec: def.brewSpec,
+    supportAura: def.supportAura,
+    questId: def.questId,
   };
 }
 

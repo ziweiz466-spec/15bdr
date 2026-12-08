@@ -17,8 +17,10 @@ import { applyPendingChoice, createCardInstance, createCardInstanceFromRun, type
 import {
   applyInitialBattleBackstage, buildCardEffectContext, createInitialBattleState, createInteractiveHooks,
   createMemberPassiveHooks, executeCardPlayEffects, getCardPlayCountWeight, MAX_FREE_PLAY_DEPTH,
-  resolveAutoTargetForFreePlay, runEndTurnCleanup, syncBattleHandLimit,
+  resolveAutoTargetForFreePlay, runEndTurnCleanup, runTurnStartKeywords, syncBattleHandLimit,
 } from './battle-play';
+import { isTeamLockImmuneBySupport } from './card-keywords';
+import { getCompletedQuestDrawBonus, syncBattleQuests } from './quest-engine';
 import type { BattleState, CardInstance, CardPlayTarget, PerformResult } from './battle-types';
 import { payCardCosts, validateCardPlayable } from './card-costs';
 import { MOMENTUM_STATUS_ID } from './card-effects';
@@ -93,6 +95,7 @@ export class BattleSession {
     applyEnemyTurnStartTrait(this.state, this.enemyTraitHooks());
     syncBattleHandLimit(this.state);
     onMemberPassivesTurnStart(this.state, this.memberPassiveHooks());
+    runTurnStartKeywords(this.state, this.rng, this.interactiveHooks(), (d) => this.playTopDeckFree(d), this.onGoldDelta);
   }
 
   private enemyTraitHooks(): EnemyTraitHooks {
@@ -107,7 +110,7 @@ export class BattleSession {
   }
 
   private getTurnDrawCount(): number {
-    return this.handSize + getRelicTurnDrawBonus(this.state.relicIds);
+    return this.handSize + getRelicTurnDrawBonus(this.state.relicIds) + getCompletedQuestDrawBonus(this.state);
   }
 
   /** 抽取指定数量卡牌；受手牌上限与诈骗磁带/雷军等敌方特质约束 */
@@ -168,11 +171,11 @@ export class BattleSession {
     return { ok: true };
   }
 
-  /** 将指定站位角色施加本回合「锁位」 */
+  /** 将指定站位角色施加本回合「锁位」（若全队驻场免疫锁位则忽略） */
   lockMemberSlot(slotIndex: number): ActionResult {
     const member = this.state.members[slotIndex];
     if (!member || member.absent) return { ok: false, reason: '无效的角色站位索引' };
-    member.locked = true;
+    if (!isTeamLockImmuneBySupport(this.state)) member.locked = true;
     return { ok: true };
   }
 
@@ -204,16 +207,7 @@ export class BattleSession {
     const { autoTarget, skipEffects } = resolveAutoTargetForFreePlay(this.state, topCard, this.rng);
     const movedToBackstage = skipEffects
       ? false
-      : executeCardPlayEffects(
-          this.state,
-          this.rng,
-          hooks,
-          topCard,
-          autoTarget,
-          [],
-          (nextDepth) => this.playTopDeckFree(nextDepth),
-          depth,
-        );
+      : executeCardPlayEffects(this.state, this.rng, hooks, topCard, autoTarget, [], (d) => this.playTopDeckFree(d), depth, this.onGoldDelta);
     this.finalizePlayedCard(topCard, movedToBackstage, autoTarget);
     return topCard;
   }
@@ -257,6 +251,7 @@ export class BattleSession {
     onMemberPassivesCardPlayed(this.state, card, playWeight, this.memberPassiveHooks());
     onRelicsCardPlayed(this.state, card, hooks);
     syncBattleHandLimit(this.state);
+    syncBattleQuests(this.state);
     this.replay?.record('PLAY_CARD', { cardId: card.defId, target }, this.state.turn);
   }
 
@@ -282,10 +277,7 @@ export class BattleSession {
       const pending = tryBeginInteractiveEffect(this.state, card, target, hooks);
       if (pending) { this.state.pendingChoice = pending; return { ok: true }; }
     }
-    const movedToBackstage = executeCardPlayEffects(
-      this.state, this.rng, hooks, card, target, consumedCards,
-      (nextDepth) => this.playTopDeckFree(nextDepth), 0, this.onGoldDelta,
-    );
+    const movedToBackstage = executeCardPlayEffects(this.state, this.rng, hooks, card, target, consumedCards, (d) => this.playTopDeckFree(d), 0, this.onGoldDelta);
     this.finalizePlayedCard(card, movedToBackstage, target);
     return { ok: true };
   }
@@ -323,15 +315,13 @@ export class BattleSession {
       const baseTurnGold = Math.min(remaining * 5, 10);
       const relicTurnGold = remaining * getRelicRemainingTurnGoldBonus(this.state.relicIds);
       this.state.remainingTurnGold = this.state.enemy.tier === 'boss' ? 0 : baseTurnGold + relicTurnGold;
+      if (this.state.battleCounters.postBattleBonusGold > 0) this.onGoldDelta?.(this.state.battleCounters.postBattleBonusGold);
       return result;
     }
 
-    runEndTurnCleanup(this.state, this.memberPassiveHooks(), this.interactiveHooks(), this.onGoldDelta);
+    runEndTurnCleanup(this.state, this.memberPassiveHooks(), this.interactiveHooks(), this.onGoldDelta, this.rng);
     if (this.state.turn >= this.state.maxTurns) {
-      const outcome = resolveTimeoutOutcome(this.state, result, {
-        onConsumeStamina: this.onConsumeStamina,
-        replay: this.replay,
-      });
+      const outcome = resolveTimeoutOutcome(this.state, result, { onConsumeStamina: this.onConsumeStamina, replay: this.replay });
       if (outcome !== 'overtime') return result;
     }
 
@@ -343,6 +333,7 @@ export class BattleSession {
     applyEnemyTurnStartTrait(this.state, this.enemyTraitHooks());
     syncBattleHandLimit(this.state);
     onMemberPassivesTurnStart(this.state, this.memberPassiveHooks());
+    runTurnStartKeywords(this.state, this.rng, this.interactiveHooks(), (d) => this.playTopDeckFree(d), this.onGoldDelta);
     return result;
   }
 }
