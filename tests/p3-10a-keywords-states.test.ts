@@ -189,28 +189,39 @@ describe('P3-10a 八色新状态/衍生与进阶关键词引擎（纯逻辑）',
     expect(s2 - s1).toBe(5);
   });
 
-  it('6. 【任务】四大终局任务进度追踪与永久光环（含紫牌反转与彩牌算 3 色）', () => {
+  it('6. 【任务】四大终局任务后台驻场追踪、解放不重置、后台达成自动消耗与永久光环', () => {
     const session = makeBattle();
 
-    // A. 五彩斑斓的Live：彩牌视作 3 色 + 绿状态 = 4 色，立刻完成并给予 ×1.6 独立倍率
+    // A. 五彩斑斓的Live：彩牌视作 3 色 + 绿状态 = 4 色；任务卡打出进入后台瞬间达标 -> 自动消耗并激活 ×1.6
     const prism = createCardInstance(CARD_BY_ID.get('prism_chorus_cue')!);
     const green = createCardInstance(CARD_BY_ID.get(AFTERGLOW_STATUS_ID)!, 1);
     pushToBackstage(session.state.backstage, prism, 'top', session.state.discardPile, 6);
     pushToBackstage(session.state.backstage, green, 'top', session.state.discardPile, 6);
     expect(countBackstageDistinctColors(session.state.backstage)).toBe(4);
-    const qColor = activateBattleQuest(session.state, 'quest_colorful_live');
-    expect(qColor.completed).toBe(true);
+    const colorQuestCard = createCardInstance(CARD_BY_ID.get('quest_card_colorful_live')!);
+    session.state.hand.push(colorQuestCard);
+    expect(session.playCard(colorQuestCard.uid).ok).toBe(true);
+    expect(session.state.quests.find((q) => q.id === 'quest_colorful_live')?.completed).toBe(true);
+    expect(session.state.backstage.some((c) => c.uid === colorQuestCard.uid)).toBe(false);
+    expect(session.state.exhaustPile.some((c) => c.uid === colorQuestCard.uid)).toBe(true);
 
-    // B. 吉他英雄之路：单人叠加至 35 分 -> 演奏时 >30 分角色额外 ×1.5
-    const qHero = activateBattleQuest(session.state, 'quest_guitar_hero');
-    expect(qHero.completed).toBe(false);
+    // B. 吉他英雄之路：打出入后台 -> 单人叠加至 35 分 -> 后台达成自动消耗，演奏时 >30 分角色额外 ×1.5
+    const heroCard = createCardInstance(CARD_BY_ID.get('quest_card_guitar_hero')!);
+    session.state.hand.push(heroCard);
+    expect(session.playCard(heroCard.uid).ok).toBe(true);
+    expect(session.state.backstage.some((c) => c.uid === heroCard.uid)).toBe(true);
+    expect(session.state.quests.find((q) => q.id === 'quest_guitar_hero')?.completed).toBe(false);
     session.state.members[0]!.tempBonus = 31; // 5 + 31 = 36 >= 35
     const qHeroAfter = activateBattleQuest(session.state, 'quest_guitar_hero');
     expect(qHeroAfter.completed).toBe(true);
+    expect(session.state.exhaustPile.some((c) => c.uid === heroCard.uid)).toBe(true);
 
-    // C. 向世界竖起中指：累计 6 紫牌 -> 紧张/破音/走神全部翻转为等额增益
-    const qPurple = activateBattleQuest(session.state, 'quest_middle_finger');
-    expect(qPurple.completed).toBe(false);
+    // C. 向世界竖起中指：打出入后台 -> 累计 6 紫牌 -> 自动消耗，紧张/破音/走神全部翻转为等额增益
+    const purpleCard = createCardInstance(CARD_BY_ID.get('quest_card_middle_finger')!);
+    session.state.hand.push(purpleCard);
+    expect(session.playCard(purpleCard.uid).ok).toBe(true);
+    expect(session.state.backstage.some((c) => c.uid === purpleCard.uid)).toBe(true);
+    expect(session.state.quests.find((q) => q.id === 'quest_middle_finger')?.completed).toBe(false);
     const pressure: CardDef = {
       id: 'test_add_purple',
       name: '生成紫牌',
@@ -225,6 +236,7 @@ describe('P3-10a 八色新状态/衍生与进阶关键词引擎（纯逻辑）',
       session.playCard(c.uid);
     }
     expect(isPurpleInverted(session.state)).toBe(true);
+    expect(session.state.exhaustPile.some((c) => c.uid === purpleCard.uid)).toBe(true);
 
     // 塞入破音与走神，验证全部反转成正增益
     pushToBackstage(session.state.backstage, createCardInstance(CARD_BY_ID.get('status_off_pitch')!, 1), 'top', session.state.discardPile, 6);

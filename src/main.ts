@@ -20,6 +20,7 @@ import './ui/card-colors.css';
 import './ui/backstage.css';
 import './ui/battle-fx.css';
 import './ui/battle-intro.css';
+import './ui/quest-complete.css';
 import './ui/live-fx.css';
 import './ui/perform-juice.css';
 import './ui/perform-spotlight.css';

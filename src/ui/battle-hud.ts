@@ -6,6 +6,7 @@ import type { CardDef } from '../content/types';
 import type { BattleState, CardInstance } from '../game/battle-types';
 import type { EnemyLiveBuffItem } from '../game/enemy-buff-status';
 import { getCardDisplayInfo } from '../game/card-preview';
+import { isQuestCardInBackstage } from '../game/quest-engine';
 import { renderEnemyEmblemSvg } from './battle-art';
 import type { PileViewKind } from './choice-overlay';
 import { evaluateEnemyVisualState, evaluateRelicVisualState } from './four-dim-fx';
@@ -138,12 +139,19 @@ export function renderBattleRelicBar(bar: HTMLElement, state: BattleState, activ
   const questsHtml = (state.quests ?? [])
     .map((q) => {
       const pct = Math.min(100, Math.round((q.progress / Math.max(1, q.target)) * 100));
+      const inBs = q.completed ? false : isQuestCardInBackstage(state, q.id);
+      const offBs = !q.completed && !inBs;
+      const statusHint = q.completed
+        ? '已完成并消耗，本场永久生效'
+        : inBs
+          ? '驻场后台追踪中，达成后自动消耗'
+          : '已离开后台（计数不重置，重新进入后台达成即可消耗完成）';
       return `
-        <div class="quest-hud-pill c-${q.color} ${q.completed ? 'is-completed' : ''}" data-testid="hud-quest-pill" data-quest-id="${escapeHtml(q.id)}">
+        <div class="quest-hud-pill c-${q.color} ${q.completed ? 'is-completed' : ''} ${offBs ? 'is-off-backstage' : ''}" data-testid="hud-quest-pill" data-quest-id="${escapeHtml(q.id)}">
           <span class="quest-hud-fill" style="width:${pct}%"></span>
-          <span class="quest-hud-label">${q.completed ? '✓' : '⚑'} ${escapeHtml(q.name)}</span>
+          <span class="quest-hud-label">${q.completed ? '✓' : offBs ? '↩' : '⚑'} ${escapeHtml(q.name)}</span>
           <b class="quest-hud-prog">${q.completed ? '达成' : `${q.progress}/${q.target}`}</b>
-          <div class="relic-tip"><b>【任务】${escapeHtml(q.name)}</b><br/>目标：${escapeHtml(q.goalText)}（${q.progress}/${q.target}）<br/>光环：${escapeHtml(q.rewardText)}</div>
+          <div class="relic-tip"><b>【任务】${escapeHtml(q.name)}</b><br/>目标：${escapeHtml(q.goalText)}（${q.progress}/${q.target}）<br/>状态：${escapeHtml(statusHint)}<br/>光环：${escapeHtml(q.rewardText)}</div>
         </div>
       `;
     })

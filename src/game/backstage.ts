@@ -23,14 +23,15 @@ export interface PushBackstageResult {
   evicted: CardInstance | null;
 }
 
-/** 判定一张牌是否为状态牌（绿色正面状态或紫色负面状态：离开后台直接销毁，同名自动合并叠层） */
-export function isStatusCard(card: Pick<CardInstance, 'color'>): boolean {
+/** 判定一张牌是否为状态牌（绿色正面状态或紫色负面状态：离开后台直接销毁，同名自动合并叠层；排除非 status 的任务卡等真实牌） */
+export function isStatusCard(card: Pick<CardInstance, 'color'> & { rarity?: CardInstance['rarity'] }): boolean {
+  if (card.rarity && card.rarity !== 'status') return false;
   return card.color === 'green' || card.color === 'purple';
 }
 
 /** 判定一张牌离开后台时是否直接销毁（状态牌或带「离场销毁」的衍生资源牌，如小石头/空白筹备） */
 export function isDestroyedOnBackstageLeave(
-  card: Pick<CardInstance, 'color' | 'destroyOnLeaveBackstage'>,
+  card: Pick<CardInstance, 'color' | 'destroyOnLeaveBackstage'> & { rarity?: CardInstance['rarity'] },
 ): boolean {
   return isStatusCard(card) || Boolean(card.destroyOnLeaveBackstage);
 }
@@ -43,7 +44,7 @@ export function cardMatchesColor(color: CardColor, target: 'red' | 'blue' | 'yel
 /** 判断某张牌当前是否能进入后台（同名状态合并豁免满格；特化 allowOverflow 豁免满格） */
 export function canPushToBackstage(
   backstage: readonly CardInstance[],
-  incoming: Pick<CardInstance, 'defId' | 'color'>,
+  incoming: Pick<CardInstance, 'defId' | 'color'> & { rarity?: CardInstance['rarity'] },
   capacity = BACKSTAGE_CAPACITY,
   allowOverflow = false,
 ): boolean {
@@ -60,7 +61,7 @@ export function canPushToBackstage(
  */
 export function previewBackstageEviction(
   backstage: readonly CardInstance[],
-  incoming: Pick<CardInstance, 'defId' | 'color'>,
+  incoming: Pick<CardInstance, 'defId' | 'color'> & { rarity?: CardInstance['rarity'] },
   position: 'top' | 'bottom',
   capacity = BACKSTAGE_CAPACITY,
   allowOverflow = false,

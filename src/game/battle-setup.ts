@@ -135,6 +135,7 @@ export function createInitialBattleState(params: BattleInitParams): BattleState 
     turnCounters: createEmptyTurnCounters(),
     battleCounters: createEmptyBattleCounters(),
     quests: [],
+    pendingQuestCompletions: [],
     enemyState: createEmptyEnemyRuntimeState(params.initialGold),
   };
 }

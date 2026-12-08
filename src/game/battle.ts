@@ -252,8 +252,8 @@ export class BattleSession {
     applyEnemyCardPlayedTrait(this.state, card, prevLastColor, enemyHooks);
     onMemberPassivesCardPlayed(this.state, card, playWeight, this.memberPassiveHooks());
     onRelicsCardPlayed(this.state, card, hooks);
-    syncBattleHandLimit(this.state);
     syncBattleQuests(this.state);
+    syncBattleHandLimit(this.state);
     this.replay?.record('PLAY_CARD', { cardId: card.defId, target }, this.state.turn);
   }
 

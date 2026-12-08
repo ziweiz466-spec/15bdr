@@ -5,6 +5,7 @@ import { cardMatchesColor, isDestroyedOnBackstageLeave, isStatusCard } from '../
 import type { BattleState, CardInstance } from '../game/battle-types';
 import { type EvictionPreview, getBackstageTriggerPreview } from '../game/card-preview';
 import { getBackstageCostDelta } from '../game/enemy-traits';
+import { getQuestProgressSnapshot } from '../game/quest-engine';
 import type { BackstageChoiceMode } from './in-place-choice';
 import { buildCardTooltipData } from './glossary';
 import { escapeHtml, type TooltipController } from './tooltip';
@@ -18,7 +19,11 @@ export interface BackstageRenderOptions {
   activeStepText?: string;
 }
 
-function getPocketEarTag(card: CardInstance): string {
+function getPocketEarTag(card: CardInstance, state: BattleState): string {
+  if (card.questId) {
+    const q = getQuestProgressSnapshot(state, card.questId);
+    return q.completed ? '✓ 达成' : `⚑ ${q.progress}/${q.target}`;
+  }
   if (typeof card.countdown === 'number') return `⏳ ${card.countdown}T`;
   if (card.brewSpec) return (card.brewBonus ?? 0) > 0 ? `✨ +${card.brewBonus}` : '✨ 酝酿';
   if (isStatusCard(card)) return `×${card.stacks}`;
@@ -113,12 +118,18 @@ export function renderBackstagePanel(
     const isBuryTarget = insertHint === 'bottom' && isBottom;
     const isTopTarget = insertHint === 'top' && isTop && emptyCount === 0;
 
+    const questSnap = card.questId ? getQuestProgressSnapshot(state, card.questId) : null;
+    const questPct = questSnap ? Math.min(100, Math.round((questSnap.progress / Math.max(1, questSnap.target)) * 100)) : 0;
+    const isQuestNear = Boolean(questSnap && !questSnap.completed && questPct >= 75);
+
     const classes = [
       'pocket-slot',
       'is-filled',
       `c-${card.color}`,
       isTop ? 'is-top' : '',
       trigger.willTrigger ? 'has-condition-glow' : '',
+      questSnap ? 'is-quest-slot' : '',
+      isQuestNear ? 'is-quest-near' : '',
       typeof card.countdown === 'number' ? (card.countdown <= 1 ? 'is-countdown-urgent' : 'is-countdown') : '',
       card.brewSpec && (card.brewBonus ?? 0) > 0 ? 'is-brewed' : '',
       isLibTarget ? 'is-lib-target' : '',
@@ -131,12 +142,17 @@ export function renderBackstagePanel(
       .filter(Boolean)
       .join(' ');
 
+    const questBarHtml = questSnap
+      ? `<span class="pocket-quest-bar" aria-hidden="true"><span class="pocket-quest-fill" style="width:${questPct}%"></span></span>`
+      : '';
+
     slots.push(`
-      <div class="${classes}" data-bs-index="${idx}" data-bs-uid="${escapeHtml(card.uid)}">
+      <div class="${classes}" data-bs-index="${idx}" data-bs-uid="${escapeHtml(card.uid)}"${card.questId ? ` data-quest-id="${escapeHtml(card.questId)}"` : ''}>
         <div class="pocket-card">
           <span class="pocket-stripe"></span>
           <span class="pocket-name">${escapeHtml(card.name)}</span>
-          <span class="pocket-ear">${escapeHtml(isPicked ? '✓ 已选' : getPocketEarTag(card))}</span>
+          <span class="pocket-ear">${escapeHtml(isPicked ? '✓ 已选' : getPocketEarTag(card, state))}</span>
+          ${questBarHtml}
         </div>
         <div class="pocket-lip"></div>
         ${isPop && opts.activeStepText ? `<div class="step-float-pop">${escapeHtml(opts.activeStepText)}</div>` : ''}
@@ -159,7 +175,11 @@ export function renderBackstagePanel(
     const uid = el.dataset.bsUid;
     const card = bs.find((c) => c.uid === uid);
     if (!card) return;
-    const payload = buildCardTooltipData(state, card, card.text, {
+    const qSnap = card.questId ? getQuestProgressSnapshot(state, card.questId) : null;
+    const bodyText = qSnap
+      ? `${card.text}\n当前全局计数：${qSnap.progress} / ${qSnap.target}（被解放不重置；在后台区达成条件时触发完成并消耗）`
+      : card.text;
+    const payload = buildCardTooltipData(state, card, bodyText, {
       eviction: card.uid === evictedUid ? opts.evictionPreview : null,
     });
     el.addEventListener('pointerenter', (e) =>

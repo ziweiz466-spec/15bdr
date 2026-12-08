@@ -841,11 +841,12 @@
     "name": "【任务】吉他英雄之路",
     "color": "red",
     "rarity": "rare",
-    "text": "消耗。任务：单人达 35 分→演奏超 30 分角色 ×1.5。",
-    "keywords": ["消耗", "任务"],
-    "exhaust": true,
+    "text": "驻场。在后台达成单人 35 分时消耗，演奏超 30 分角色 ×1.5。",
+    "keywords": ["任务", "驻场", "消耗"],
+    "backstageSupport": true,
     "questId": "quest_guitar_hero",
     "playEffects": [
+      { "type": "put_self_backstage", "position": "top" },
       { "type": "activate_quest", "questId": "quest_guitar_hero" }
     ]
   },
@@ -854,11 +855,12 @@
     "name": "【任务】极速节拍挑战",
     "color": "blue",
     "rarity": "rare",
-    "text": "消耗。任务：单回合打 10 牌→每回合多抽 2 张牌。",
-    "keywords": ["消耗", "任务"],
-    "exhaust": true,
+    "text": "驻场。在后台达成单回合打 10 牌时消耗，每回合多抽 2 牌。",
+    "keywords": ["任务", "驻场", "消耗"],
+    "backstageSupport": true,
     "questId": "quest_speed_beat",
     "playEffects": [
+      { "type": "put_self_backstage", "position": "top" },
       { "type": "activate_quest", "questId": "quest_speed_beat" }
     ]
   },
@@ -867,11 +869,12 @@
     "name": "【任务】五彩斑斓的Live",
     "color": "yellow",
     "rarity": "rare",
-    "text": "消耗。任务：后台集齐 4 色→演奏独立倍率 ×1.6。",
-    "keywords": ["消耗", "任务", "独立倍率"],
-    "exhaust": true,
+    "text": "驻场。在后台集齐 4 色时消耗，演奏独立倍率 ×1.6。",
+    "keywords": ["任务", "驻场", "消耗", "独立倍率"],
+    "backstageSupport": true,
     "questId": "quest_colorful_live",
     "playEffects": [
+      { "type": "put_self_backstage", "position": "top" },
       { "type": "activate_quest", "questId": "quest_colorful_live" }
     ]
   },
@@ -880,11 +883,12 @@
     "name": "【任务】向世界竖起中指",
     "color": "purple",
     "rarity": "rare",
-    "text": "消耗。任务：生成或消耗 6 紫牌→紫牌惩罚翻转增益。",
-    "keywords": ["消耗", "任务"],
-    "exhaust": true,
+    "text": "驻场。在后台达成生成或消耗 6 紫牌时消耗，紫牌惩罚翻转增益。",
+    "keywords": ["任务", "驻场", "消耗"],
+    "backstageSupport": true,
     "questId": "quest_middle_finger",
     "playEffects": [
+      { "type": "put_self_backstage", "position": "top" },
       { "type": "activate_quest", "questId": "quest_middle_finger" }
     ]
   },

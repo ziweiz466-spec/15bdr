@@ -2,6 +2,7 @@
  * P2-3b 卡牌动效协调器（抽/弃飞行委派至 battle-fx-flights.ts · 四维生效反馈 · 演奏帧特效）
  */
 import type { BattleState, CardInstance } from '../game/battle-types';
+import { drainPendingQuestCompletions } from '../game/quest-engine';
 import type { SpeedMode } from './battle-hud';
 import {
   captureBattleUiSnapshot,
@@ -28,6 +29,7 @@ import { SpeechBubbleLimiter, spawnMemberSpeechBubble } from './mygo-bubbles';
 import { formatCompactNumber } from './num-format';
 import { getFxDuration, NumberTweenController, type TweenTargets } from './number-tween';
 import type { PerformFrame } from './perform-runner';
+import { playQuestCompleteFx } from './quest-complete-fx';
 
 export { extractMemberScoreMap, type TweenTargets } from './number-tween';
 
@@ -87,14 +89,24 @@ export class BattleFxCoordinator {
     this.pendingSnapshot = null;
     if (!snap) return;
 
+    const questCompletions = drainPendingQuestCompletions(state);
+    const mergedSkipUids =
+      questCompletions.length > 0
+        ? new Set([...(skipBackstageLeaveUids ?? []), ...questCompletions.map((q) => q.cardUid)])
+        : skipBackstageLeaveUids;
+
     const { nextBsIds } = runPostMutationFlights(
       root,
       state,
       snap,
       speed,
       () => this.pulseStageShake(root),
-      skipBackstageLeaveUids,
+      mergedSkipUids,
     );
+
+    if (questCompletions.length > 0) {
+      playQuestCompleteFx(root, questCompletions, snap, speed);
+    }
 
     const played = snap.playedCard;
     const events = detectTriggeredVisualEvents(snap.fourDim, state, played);

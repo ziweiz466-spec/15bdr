@@ -320,4 +320,11 @@
 .quest-hud-pill.is-completed .quest-hud-fill { display: none; }
 .quest-hud-label, .quest-hud-prog { position: relative; z-index: 1; white-space: nowrap; }
 .quest-hud-prog { font-variant-numeric: tabular-nums; padding: 0 4px; border-radius: 4px; background: rgba(20, 22, 30, 0.1); }
-.quest-hud-pill:hover .relic-tip { opacity: 1; pointer-events: auto; transform: translateY(0); }
+.quest-hud-pill .relic-tip {
+  display: none; position: absolute; top: 118%; left: 0; width: 244px; z-index: 95;
+  background: var(--panel-dark); color: #fff; border: 2px solid #000; border-radius: 8px;
+  padding: 7px 9px; font-size: 11.5px; line-height: 1.42; font-weight: 600;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28); pointer-events: none;
+}
+.quest-hud-pill:hover { z-index: 40; }
+.quest-hud-pill:hover .relic-tip { display: block; }

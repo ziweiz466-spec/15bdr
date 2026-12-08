@@ -3,7 +3,7 @@
  * 从 card-effects.ts 拆分，严守单文件 350 行红线，严禁依赖 DOM 或浏览器 API。
  */
 import type { CardEffectSpec } from '../content/types';
-import { popBackstageTop, pushToBackstage } from './backstage';
+import { isDestroyedOnBackstageLeave, popBackstageTop, pushToBackstage } from './backstage';
 import type { BattleState, CardInstance, CardPlayTarget } from './battle-types';
 import { clearBackstageByColor, countBackstageDistinctColors, getBrewedEffectValue, isTeamLockImmuneBySupport } from './card-keywords';
 import { addMemberScore, applyMemberMultiply, applyOnDiscardedEffects, type EffectContext, resolveMemberTargets } from './card-effects';
@@ -98,7 +98,7 @@ export function applyExpCardPlayEffect(
         const item = state.backstage[i]!;
         if (eff.colors.includes(item.color)) {
           state.backstage.splice(i, 1);
-          if (!item.destroyOnLeaveBackstage && item.color !== 'green' && item.color !== 'purple') {
+          if (!isDestroyedOnBackstageLeave(item)) {
             state.exhaustPile.push(item);
           }
           removedBs.push(item);

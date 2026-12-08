@@ -132,7 +132,7 @@ describe('P3-10b 26 张 [Exp] 拓展通用卡池与倒计时/酝酿/任务联动
     expect(session.state.hand.some((c) => c.uid === light.uid)).toBe(true);
   });
 
-  it('4. 四张【任务】卡可正常打出消耗并激活 state.quests 进度追踪', () => {
+  it('4. 四张【任务】卡打出进入后台并激活计数器；被解放不重置，在后台区达成条件后自动消耗并产生待播动画', () => {
     const session = makeSession('exp-quests');
     const qIds = [
       'quest_card_guitar_hero',
@@ -144,7 +144,6 @@ describe('P3-10b 26 张 [Exp] 拓展通用卡池与倒计时/酝酿/任务联动
       const card = createCardInstance(CARD_BY_ID.get(id)!);
       session.state.hand.push(card);
       expect(session.playCard(card.uid).ok).toBe(true);
-      expect(session.state.exhaustPile.some((c) => c.defId === id)).toBe(true);
     }
     expect(session.state.quests).toHaveLength(4);
     expect(session.state.quests.map((q) => q.id)).toEqual([
@@ -153,5 +152,42 @@ describe('P3-10b 26 张 [Exp] 拓展通用卡池与倒计时/酝酿/任务联动
       'quest_colorful_live',
       'quest_middle_finger',
     ]);
+    // 4 张任务卡颜色分别为 红/蓝/黄/紫，第 4 张打入后台瞬间正好集齐 4 色 -> 五彩斑斓的Live 在后台达成并自动消耗！
+    const colorfulQuest = session.state.quests.find((q) => q.id === 'quest_colorful_live')!;
+    expect(colorfulQuest.completed).toBe(true);
+    expect(session.state.exhaustPile.some((c) => c.defId === 'quest_card_colorful_live')).toBe(true);
+    expect(session.state.backstage.some((c) => c.defId === 'quest_card_colorful_live')).toBe(false);
+    expect(session.state.pendingQuestCompletions?.some((e) => e.questId === 'quest_colorful_live')).toBe(true);
+
+    // 其余 3 张任务卡驻留在后台区并提供实时计数
+    expect(session.state.backstage.some((c) => c.defId === 'quest_card_guitar_hero')).toBe(true);
+    expect(session.state.backstage.some((c) => c.defId === 'quest_card_speed_beat')).toBe(true);
+    expect(session.state.backstage.some((c) => c.defId === 'quest_card_middle_finger')).toBe(true);
+
+    // 将栈顶【向世界竖起中指】解放进弃牌堆 -> 计数器不重置且继续全局记录，但不在后台时不提前完成
+    const light = createCardInstance(CARD_BY_ID.get('starter_backstage_light')!);
+    session.state.hand.push(light);
+    expect(session.playCard(light.uid).ok).toBe(true);
+    expect(session.state.backstage.some((c) => c.defId === 'quest_card_middle_finger')).toBe(false);
+    expect(session.state.discardPile.some((c) => c.defId === 'quest_card_middle_finger')).toBe(true);
+
+    // 在不在后台期间累计生成 6 紫牌 -> 全局计数涨到 6/6 且不重置，但因不在后台暂不完成
+    session.state.battleCounters.purpleGeneratedOrConsumed = 6;
+    const filler = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
+    session.state.hand.push(filler);
+    expect(session.playCard(filler.uid, { memberSlot: 0 }).ok).toBe(true);
+    const mfQuest = session.state.quests.find((q) => q.id === 'quest_middle_finger')!;
+    expect(mfQuest.progress).toBe(6);
+    expect(mfQuest.completed).toBe(false);
+
+    // 将被解放的任务卡重新摸回手牌并打入后台 -> 立刻检测到已在后台且计数已满，触发完成、消耗该卡并写入动画队列！
+    const idx = session.state.discardPile.findIndex((c) => c.defId === 'quest_card_middle_finger');
+    const [returnedMf] = session.state.discardPile.splice(idx, 1);
+    session.state.hand.push(returnedMf!);
+    expect(session.playCard(returnedMf!.uid).ok).toBe(true);
+    expect(mfQuest.completed).toBe(true);
+    expect(session.state.backstage.some((c) => c.uid === returnedMf!.uid)).toBe(false);
+    expect(session.state.exhaustPile.some((c) => c.uid === returnedMf!.uid)).toBe(true);
+    expect(session.state.pendingQuestCompletions?.some((e) => e.questId === 'quest_middle_finger')).toBe(true);
   });
 });

@@ -17,9 +17,9 @@ import type {
 } from '../content/types';
 import type { SpecialBattleAffixId } from './battle-affixes';
 import type { EnemyBattleRuntimeState } from './enemy-trait-types';
-import type { BattleQuestState } from './quest-engine';
+import type { BattleQuestState, QuestCompletionEvent } from './quest-engine';
 
-export type { BattleQuestState };
+export type { BattleQuestState, QuestCompletionEvent };
 
 export type BattlePhase = 'setup' | 'perform' | 'victory' | 'defeat' | 'retreat';
 
@@ -291,6 +291,8 @@ export interface BattleState {
   battleCounters: BattleLifetimeCounters;
   /** V5.1 本场战斗已激活的跨回合【任务】列表 */
   quests: BattleQuestState[];
+  /** 任务卡在后台达成并消耗后的待播动画事件队列 */
+  pendingQuestCompletions?: QuestCompletionEvent[];
   /** 三幕 45 敌人运行时特质状态 */
   enemyState?: EnemyBattleRuntimeState;
   pendingChoice?: PendingBattleChoice;

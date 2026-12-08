@@ -1,6 +1,7 @@
 /**
- * V5.1 【任务】跨回合状态机与永久光环引擎（纯逻辑，严禁依赖 DOM 或浏览器 API）
- * 支持四大终局任务：吉他英雄之路 / 极速节拍挑战 / 五彩斑斓的Live / 向世界竖起中指。
+ * V5.3 【任务】后台驻场计数器与永久光环引擎（纯逻辑，严禁依赖 DOM 或浏览器 API）
+ * 规则：打出进入后台并提供全局计数器（被解放离场不重置计数器且持续全局记录）；
+ * 当任务卡位于后台区且进度达成条件时，自动完成任务、消耗该后台卡并写入待播动画队列。
  */
 import type { CardColor, QuestId } from '../content/types';
 import type { BattleState, CardInstance } from './battle-types';
@@ -14,6 +15,14 @@ export interface BattleQuestState {
   target: number;
   completed: boolean;
   goalText: string;
+  rewardText: string;
+}
+
+export interface QuestCompletionEvent {
+  questId: QuestId;
+  cardUid: string;
+  cardName: string;
+  color: CardColor;
   rewardText: string;
 }
 
@@ -76,13 +85,10 @@ export function countBackstageDistinctColors(backstage: readonly Pick<CardInstan
   return colors.size;
 }
 
-/** 激活指定任务（重复打出同一任务卡不会重复添加），并立即同步当前进度 */
-export function activateBattleQuest(state: BattleState, questId: QuestId): BattleQuestState {
+/** 确保指定任务已注册到全局计数器表（已存在时直接复用，绝不重置进度） */
+function ensureQuestRegistered(state: BattleState, questId: QuestId): BattleQuestState {
   const existing = state.quests.find((q) => q.id === questId);
-  if (existing) {
-    syncBattleQuests(state);
-    return existing;
-  }
+  if (existing) return existing;
   const meta = QUEST_CATALOG[questId];
   const created: BattleQuestState = {
     id: meta.id,
@@ -95,8 +101,34 @@ export function activateBattleQuest(state: BattleState, questId: QuestId): Battl
     rewardText: meta.rewardText,
   };
   state.quests.push(created);
-  syncBattleQuests(state);
   return created;
+}
+
+/** 激活指定任务（重复打出或被解放后再打回不会重置进度），并立即同步当前进度与后台完成判定 */
+export function activateBattleQuest(state: BattleState, questId: QuestId): BattleQuestState {
+  const quest = ensureQuestRegistered(state, questId);
+  syncBattleQuests(state);
+  return quest;
+}
+
+/** 查询对应任务卡当前是否驻留在后台区 */
+export function isQuestCardInBackstage(state: BattleState, questId: QuestId): boolean {
+  return state.backstage.some((c) => c.questId === questId);
+}
+
+/** 获取指定任务的实时进度快照（供后台卡槽与 Tooltip 展示） */
+export function getQuestProgressSnapshot(
+  state: BattleState,
+  questId: QuestId,
+): { progress: number; target: number; completed: boolean; inBackstage: boolean } {
+  const q = state.quests.find((item) => item.id === questId);
+  const meta = QUEST_CATALOG[questId];
+  return {
+    progress: q ? q.progress : 0,
+    target: q ? q.target : meta.target,
+    completed: q ? q.completed : false,
+    inBackstage: isQuestCardInBackstage(state, questId),
+  };
 }
 
 /** 记录本战生成紫牌（供【任务】向世界竖起中指累计与井芹仁菜被动触发） */
@@ -133,20 +165,52 @@ function measureQuestCurrentProgress(state: BattleState, questId: QuestId): numb
   return state.battleCounters.purpleGeneratedOrConsumed;
 }
 
-/** 同步所有已激活任务的实时进度与完成状态（单调保留最高进度，达成后永久生效） */
+/**
+ * 同步所有任务的全局计数器与后台完成状态：
+ * 1. 若有任务卡通过置入进入后台，自动注册计数器；
+ * 2. 全局单调记录最高进度（被解放离场绝不重置）；
+ * 3. 仅当任务卡当前位于后台区且进度达到目标时，触发完成、将该卡移入消耗堆并记录待播动画事件。
+ */
 export function syncBattleQuests(state: BattleState): boolean {
+  for (const bsCard of state.backstage) {
+    if (bsCard.questId) ensureQuestRegistered(state, bsCard.questId);
+  }
+
   let newlyCompleted = false;
   for (const quest of state.quests) {
     if (quest.completed) continue;
     const cur = measureQuestCurrentProgress(state, quest.id);
     if (cur > quest.progress) quest.progress = Math.min(quest.target, cur);
+
     if (quest.progress >= quest.target) {
-      quest.progress = quest.target;
-      quest.completed = true;
-      newlyCompleted = true;
+      const bsIdx = state.backstage.findIndex((c) => c.questId === quest.id);
+      if (bsIdx >= 0) {
+        const [doneCard] = state.backstage.splice(bsIdx, 1);
+        if (doneCard) {
+          doneCard.zeroedByEnemy = false;
+          state.exhaustPile.push(doneCard);
+          if (!state.pendingQuestCompletions) state.pendingQuestCompletions = [];
+          state.pendingQuestCompletions.push({
+            questId: quest.id,
+            cardUid: doneCard.uid,
+            cardName: doneCard.name,
+            color: quest.color,
+            rewardText: quest.rewardText,
+          });
+        }
+        quest.progress = quest.target;
+        quest.completed = true;
+        newlyCompleted = true;
+      }
     }
   }
   return newlyCompleted;
+}
+
+/** 取出并清空待播放的任务达成动画队列（由 UI 消费） */
+export function drainPendingQuestCompletions(state: BattleState): QuestCompletionEvent[] {
+  if (!state.pendingQuestCompletions || state.pendingQuestCompletions.length === 0) return [];
+  return state.pendingQuestCompletions.splice(0);
 }
 
 export function isQuestCompleted(state: BattleState, questId: QuestId): boolean {

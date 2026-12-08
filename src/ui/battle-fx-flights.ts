@@ -126,7 +126,7 @@ export function runPostMutationFlights(
   const nextExhaustIds = new Set(state.exhaustPile.map((c) => c.uid));
 
   const played = snap.playedCard;
-  if (played) {
+  if (played && !skipBackstageLeaveUids?.has(played.uid)) {
     const fromRect = snap.handRects.get(played.uid);
     const clone = snap.handClones.get(played.uid);
     const targetCard =

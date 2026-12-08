@@ -1,0 +1,178 @@
+/* V5.3 任务卡后台计数器与后台达成消耗专属动效 */
+
+/* 后台任务卡槽专属计数器耳标与底边进度条 */
+.pocket-slot.is-quest-slot .pocket-card {
+  box-shadow: 0 -2px 8px rgba(217, 249, 38, 0.28), 0 0 0 1.8px rgba(255, 223, 43, 0.72);
+}
+
+.pocket-slot.is-quest-slot .pocket-ear {
+  background: #14161e;
+  color: var(--acid, #d9f926);
+  border-color: #000;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.pocket-slot.is-quest-near .pocket-ear {
+  background: var(--acid, #d9f926);
+  color: #14161e;
+  animation: bs-quest-near-pulse 0.7s ease-in-out infinite alternate;
+}
+
+.pocket-quest-bar {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 0;
+  height: 3.5px;
+  background: rgba(20, 22, 30, 0.16);
+  overflow: hidden;
+  border-radius: 0 0 3px 3px;
+  pointer-events: none;
+}
+
+.pocket-quest-fill {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #ffdf2b 0%, #d9f926 100%);
+  transition: width 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes bs-quest-near-pulse {
+  from { box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.35), 0 0 4px rgba(217, 249, 38, 0.5); }
+  to { box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.35), 0 0 12px rgba(217, 249, 38, 0.95); transform: scale(1.06); }
+}
+
+/* 顶栏任务胶囊：已解放待回后台态 & 刚达成脉冲 */
+.quest-hud-pill.is-off-backstage {
+  border-style: dashed;
+  background: #f8fafc;
+  color: #475569;
+  opacity: 0.92;
+}
+
+.quest-hud-pill.is-just-completed {
+  animation: qhp-complete-pop 0.65s cubic-bezier(0.18, 1.45, 0.32, 1);
+}
+
+@keyframes qhp-complete-pop {
+  0% { transform: scale(0.88); box-shadow: 0 0 0 0 rgba(217, 249, 38, 0.9); }
+  45% { transform: scale(1.18); box-shadow: 0 0 0 8px rgba(217, 249, 38, 0.28), 0 0 22px rgba(217, 249, 38, 0.9); }
+  100% { transform: scale(1); box-shadow: 2px 2px 0 #14161e, 0 0 10px rgba(217, 249, 38, 0.7); }
+}
+
+/* 舞台中央上方：任务达成潮酷杂志横幅 */
+.quest-complete-banner {
+  position: absolute;
+  top: calc(96px + var(--qcb-offset-y, 0px));
+  left: 50%;
+  z-index: 8750;
+  min-width: 300px;
+  max-width: 440px;
+  padding: 10px 22px 11px;
+  border-radius: 14px;
+  border: 3px solid #000;
+  background: #14161e;
+  color: #fff;
+  text-align: center;
+  pointer-events: none;
+  box-shadow: 6px 6px 0 #000, 0 0 0 3px var(--acid, #d9f926), 0 16px 36px rgba(0, 0, 0, 0.42);
+  transform: translate3d(-50%, 0, 0) skewX(-4deg);
+  animation: qcb-enter 0.26s cubic-bezier(0.18, 1.45, 0.34, 1) both;
+}
+
+.quest-complete-banner > * {
+  transform: skewX(4deg);
+}
+
+.quest-complete-banner.c-red { box-shadow: 6px 6px 0 #000, 0 0 0 3px #ff335c, 0 16px 36px rgba(255, 51, 92, 0.45); }
+.quest-complete-banner.c-blue { box-shadow: 6px 6px 0 #000, 0 0 0 3px #1890ff, 0 16px 36px rgba(24, 144, 255, 0.45); }
+.quest-complete-banner.c-yellow { box-shadow: 6px 6px 0 #000, 0 0 0 3px #ffdf2b, 0 16px 36px rgba(255, 223, 43, 0.5); }
+.quest-complete-banner.c-purple { box-shadow: 6px 6px 0 #000, 0 0 0 3px #9254ff, 0 16px 36px rgba(146, 84, 255, 0.5); }
+
+.quest-complete-banner.is-leaving {
+  opacity: 0;
+  transform: translate3d(-50%, -14px, 0) skewX(-4deg) scale(0.94);
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.qcb-eyebrow {
+  display: inline-block;
+  padding: 1px 10px;
+  border-radius: 999px;
+  background: var(--acid, #d9f926);
+  color: #14161e;
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  margin-bottom: 4px;
+}
+
+.qcb-title {
+  font-size: 16.5px;
+  font-weight: 900;
+  line-height: 1.2;
+  color: #fff;
+}
+
+.qcb-reward {
+  margin-top: 3px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--acid, #d9f926);
+}
+
+@keyframes qcb-enter {
+  0% { opacity: 0; transform: translate3d(-50%, -18px, 0) skewX(-4deg) scale(0.76); }
+  70% { opacity: 1; transform: translate3d(-50%, 3px, 0) skewX(-4deg) scale(1.04); }
+  100% { opacity: 1; transform: translate3d(-50%, 0, 0) skewX(-4deg) scale(1); }
+}
+
+/* 后台任务卡达成后蓄能爆光并飞入 EXHAUST 消耗堆 */
+.quest-exhaust-clone {
+  position: absolute;
+  z-index: 8740;
+  min-width: 176px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 2.5px solid #000;
+  background: #14161e;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  pointer-events: none;
+  transform: translate3d(-50%, -50%, 0) scale(1);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.42), 0 0 0 2.5px var(--acid, #d9f926), 0 0 22px rgba(217, 249, 38, 0.72);
+}
+
+.quest-exhaust-clone.is-charging {
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.48), 0 0 0 3.5px #fff, 0 0 34px rgba(217, 249, 38, 0.96);
+}
+
+.qec-badge {
+  font-size: 9.5px;
+  font-weight: 900;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--acid, #d9f926);
+  color: #14161e;
+}
+
+.qec-name {
+  font-size: 12.5px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.qec-sub {
+  font-size: 10px;
+  font-weight: 800;
+  color: #cbd5e1;
+}
+
+.tape-pile.fx-quest-exhaust-hit {
+  background: var(--acid, #d9f926) !important;
+  box-shadow: 3px 3px 0 #000, 0 0 18px rgba(217, 249, 38, 0.9) !important;
+}
