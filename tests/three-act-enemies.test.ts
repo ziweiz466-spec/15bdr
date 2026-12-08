@@ -69,7 +69,7 @@ describe('三幕 45 敌人池（Act 1/2/3）、难度曲线与二三幕沿用第
   it('第一幕核心敌人机制：波澜哥/圆头耄耋/东海帝王/面筋哥/雪王/雷军/丰川定治/薇欧拉/弗洛洛/温迪/神曼波', () => {
     // 东海帝王：战初目标分 -15%，第 3 回合末 +100
     const teio = makeBattle('enemy_act1_teio');
-    expect(teio.state.targetScore).toBe(Math.round(580 * 0.85));
+    expect(teio.state.targetScore).toBe(Math.round(450 * 0.85));
     teio.perform(); // T1
     teio.perform(); // T2
     const beforeT3 = teio.state.targetScore;

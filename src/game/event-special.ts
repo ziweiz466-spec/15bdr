@@ -31,12 +31,12 @@ const SPECIAL_BATTLE_EVENTS: Readonly<Record<string, SpecialBattleEventMeta>> = 
     eventId: 'evt_battle_record_shop',
     acceptChoiceId: 'accept_record_shop',
     declineChoiceId: 'decline_record_shop',
-    acceptLabel: '⚔ 接下秘密擂台（困难战 · 前 2 回合手牌上限 -2 / 首红 +6）',
+    acceptLabel: '⚔ 接下秘密擂台（特殊普通战 · 前 2 回合手牌上限 -2 / 首红 +6）',
     acceptHint: '胜必掉：精选混搭包 ×1 + 通用池遗物 ×1',
     declineLabel: '礼貌婉拒，离开音像店',
     declineHint: '安然返回巡演路线图',
     affix: 'record_shop_duel',
-    nodeKind: 'battle_hard',
+    nodeKind: 'battle_easy',
     rewardSpec: {
       eventId: 'evt_battle_record_shop',
       bonusMixedPackTier: 'select',
@@ -70,7 +70,7 @@ const SPECIAL_BATTLE_EVENTS: Readonly<Record<string, SpecialBattleEventMeta>> = 
     declineLabel: '摇手婉拒，继续赶路',
     declineHint: '安然返回巡演路线图',
     affix: 'street_speedrun',
-    nodeKind: 'battle_hard',
+    nodeKind: 'battle_easy',
     rewardSpec: {
       eventId: 'evt_battle_speedrun',
       bonusGold: 65,

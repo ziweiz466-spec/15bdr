@@ -248,16 +248,16 @@
     "starScores": [5, 5, 5],
     "passiveTitle": "抓拍连按",
     "starPassives": [
-      { "title": "抓拍连按", "desc": "每回合首次有牌进入后台时，本回合基本分 +3。" },
-      { "title": "抓拍连按", "desc": "每回合首次有牌进入后台时，本回合基本分 +3。" },
-      { "title": "抓拍连按", "desc": "每回合首次有牌进入后台时，本回合基本分 +3。" }
+      { "title": "抓拍连按", "desc": "每回合首次有牌进入后台时，自身能力值 +5。" },
+      { "title": "抓拍连按", "desc": "每回合首次有牌进入后台时，自身能力值 +5。" },
+      { "title": "抓拍连按", "desc": "每回合首次有牌进入后台时，自身能力值 +5。" }
     ],
     "toolCardId": "npc_tool_freeze_shot",
     "starterCardId": "npc_tool_freeze_shot",
     "lv1Title": "抓拍连按",
-    "lv1Desc": "每回合首次有牌进入后台时，本回合基本分 +3。",
+    "lv1Desc": "每回合首次有牌进入后台时，自身能力值 +5。",
     "lv3Title": "抓拍连按",
-    "lv3Desc": "每回合首次有牌进入后台时，本回合基本分 +3。"
+    "lv3Desc": "每回合首次有牌进入后台时，自身能力值 +5。"
   },
   {
     "id": "npc_ac_roadie",

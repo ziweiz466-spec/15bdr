@@ -119,7 +119,7 @@ function pickWeightedKind(
   const entries = (Object.entries(weights) as [RunNodeKind, number][]).filter(
     ([kind, w]) => w > 0 && !disallowed.has(kind),
   );
-  if (entries.length === 0) return 'battle_hard';
+  if (entries.length === 0) return 'battle_easy';
 
   const preferred = entries.filter(([kind]) => !avoid.has(kind));
   const pool = preferred.length > 0 ? preferred : entries;
@@ -158,7 +158,7 @@ function enforceZeroElitePath(nodes: RunMapNode[], rng: SeededRngStream): void {
   const byId = new Map(nodes.map((n) => [n.id, n]));
   let cur = rng.pick(nodes.filter((n) => n.floor === 1));
   while (cur.floor < MAP_FLOORS) {
-    if (isEliteKind(cur.kind)) cur.kind = 'battle_hard';
+    if (isEliteKind(cur.kind)) cur.kind = 'battle_easy';
     const next = byId.get(rng.pick(cur.nextIds));
     if (!next) break;
     cur = next;
@@ -195,10 +195,12 @@ function ensureEliteAndHeadliner(
     }
   }
 
-  const preferredElites = elites.filter((n) => n.floor >= 5);
-  const headlinerPool = rng.shuffle(preferredElites.length > 0 ? preferredElites : elites);
-  for (let i = 0; i < Math.min(config.headlinerCount, headlinerPool.length); i += 1) {
-    headlinerPool[i]!.kind = 'elite_headliner';
+  if (config.headlinerCount > 0) {
+    const preferredElites = elites.filter((n) => n.floor >= 5);
+    const headlinerPool = rng.shuffle(preferredElites.length > 0 ? preferredElites : elites);
+    for (let i = 0; i < Math.min(config.headlinerCount, headlinerPool.length); i += 1) {
+      headlinerPool[i]!.kind = 'elite_headliner';
+    }
   }
 }
 

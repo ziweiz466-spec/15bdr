@@ -89,6 +89,10 @@ export function evaluateMemberVisualState(state: BattleState, member: MemberSlot
     }
     return { readyGlow: state.turnCounters.cardsPlayed === 0 };
   }
+  if (member.defId === 'npc_gear_photographer') {
+    const done = Boolean(state.turnCounters.npcPhotographerTriggered);
+    return { readyGlow: !done, hint: done ? '已抓拍 +5' : '入后台 +5' };
+  }
   return { readyGlow: false };
 }
 

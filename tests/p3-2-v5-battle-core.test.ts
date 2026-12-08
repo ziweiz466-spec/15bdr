@@ -354,11 +354,11 @@ describe('P3-2 V5.0 Battle Core: MyGO 1★–3★ Passives, Evolution Signatures
     expect(
       s2.resolvePendingChoice({ kind: 'put_hand_backstage', putBackstageHandUid: f1.uid }).ok,
     ).toBe(true);
-    expect(s2.state.hand).toHaveLength(1); // drew 1 card after putting hand card to backstage!
-    expect(s2.state.turnFlatBonus).toBe(3); // gear_photographer triggered once
+    expect(s2.state.hand).toHaveLength(0); // 定格抓拍去掉抽牌能力，仅投入后台
+    expect(s2.state.members[0]?.tempBonus).toBe(5); // gear_photographer triggered once -> +5 self score
     // Second card entering backstage same turn does NOT trigger again
     pushToBackstage(s2.state.backstage, createCardInstance(card('token_blank_prep')), 'top', s2.state.discardPile, 6);
-    expect(s2.state.turnFlatBonus).toBe(3);
+    expect(s2.state.members[0]?.tempBonus).toBe(5);
   });
 
   it('enforces curse_debt_flyer (-15 this turn when in hand, unplayable, avoidable by discard)', () => {

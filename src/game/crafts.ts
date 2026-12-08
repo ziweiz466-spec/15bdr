@@ -22,7 +22,7 @@ export const CARD_CRAFT_META: Readonly<Record<CardCraftKind, CardCraftMeta>> = {
     id: 'foil',
     name: '闪膜',
     badge: '✦ 闪膜',
-    desc: '打出或后台演奏时基本分 +5',
+    desc: '基本分 +5',
     flatScore: 5,
     baseMult: 0,
     recycleBonusGold: 4,
@@ -31,18 +31,17 @@ export const CARD_CRAFT_META: Readonly<Record<CardCraftKind, CardCraftMeta>> = {
     id: 'emboss',
     name: '浮雕',
     badge: '◆ 浮雕',
-    desc: '赋予「本场保留」；已有保留则基本分 +8',
+    desc: '赋予「保留」',
     flatScore: 0,
     baseMult: 0,
     grantsRetain: true,
-    alreadyRetainFlatScore: 8,
     recycleBonusGold: 6,
   },
   holo: {
     id: 'holo',
     name: '全息',
     badge: '❖ 全息',
-    desc: '打出或后台演奏时全队基础倍率 +0.25',
+    desc: '演奏倍率 +0.25',
     flatScore: 0,
     baseMult: 0.25,
     recycleBonusGold: 8,
@@ -51,7 +50,7 @@ export const CARD_CRAFT_META: Readonly<Record<CardCraftKind, CardCraftMeta>> = {
     id: 'full_art',
     name: '出框',
     badge: '★ 出框',
-    desc: '打出时额外抽 1 张牌（每回合每卡限 1 次）',
+    desc: '打出时额外抽 1 张（每回合限 1 次）',
     flatScore: 0,
     baseMult: 0,
     recycleBonusGold: 12,
@@ -99,18 +98,13 @@ export function getMemberCraftBaseBonus(craft: MemberCraftKind | undefined): num
   return craft ? MEMBER_CRAFT_META[craft].permBaseScore : 0;
 }
 
-/** 计算一张工艺卡触发时提供的基本分与全队倍率加成 */
+/** 计算一张工艺卡触发时提供的基本分与全队倍率加成（若与原卡效果重叠则以原卡优先，不做额外补偿） */
 export function getCardCraftTriggerBonus(
   card: Pick<CardInstance, 'craft' | 'nativeRetain'>,
 ): { flatScore: number; baseMult: number; label: string } | null {
   const meta = getCardCraftMeta(card.craft);
   if (!meta) return null;
-  const flatScore =
-    meta.id === 'emboss'
-      ? card.nativeRetain
-        ? (meta.alreadyRetainFlatScore ?? 15)
-        : 0
-      : meta.flatScore;
+  const flatScore = meta.flatScore;
   const baseMult = meta.baseMult;
   if (flatScore === 0 && baseMult === 0) return null;
   return { flatScore, baseMult, label: meta.name };

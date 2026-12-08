@@ -2,7 +2,7 @@
  * V5.1 卡牌执行管线与回合周期辅助模块（从 battle.ts 拆分，严守单文件 350 行红线）
  * 纯逻辑模块，严禁依赖 DOM 或浏览器 API。
  */
-import { CARD_BY_ID } from '../content/catalog';
+import { CARD_BY_ID, getMemberAllBoundCardIds, getMemberBoundCardId, MEMBER_BY_ID } from '../content/catalog';
 import type { CardColor } from '../content/types';
 import type { MultiStreamRng } from '../core/rng';
 import { pushToBackstage } from './backstage';
@@ -14,7 +14,8 @@ import { applySupportAuraExtraRetain, type KeywordTurnHooks, runKeywordsTurnEnd,
 import { applyEnemyTurnEndTrait, canTargetMemberSlot, DISTRACTED_STATUS_ID, isMikuExhaustingUnplayedHand, OFF_PITCH_STATUS_ID } from './enemy-traits';
 import { type MemberPassiveHooks, onMemberPassivesBackstageEntered, onMemberPassivesTurnEnd } from './member-passives';
 import { syncBattleQuests } from './quest-engine';
-import { applyRelicsTurnEndRetain, hasBackstageOverflowRelic, notifyBackstageLeave, onRelicsBackstageEntered } from './relics';
+import { applyRelicsTurnEndRetain, getRelicMemberLv2PlusTeamPermBonus, hasBackstageOverflowRelic, notifyBackstageLeave, onRelicsBackstageEntered } from './relics';
+import type { RunMemberState } from './run-types';
 import { NERVOUS_STATUS_ID } from './scoring';
 
 export { applyInitialBattleBackstage, type BattleInitParams, createInitialBattleState, syncBattleHandLimit };
@@ -203,6 +204,61 @@ export function resolveAutoTargetForFreePlay(
     .map((m) => m.slotIndex);
   if (legalSlots.length === 0) return { skipEffects: true };
 
-  const pickIdx = rng.stream('battle').int(0, legalSlots.length - 1);
+  const pickIdx = rng.stream('battle').int(0, Math.max(0, legalSlots.length - 1));
   return { autoTarget: { memberSlot: legalSlots[pickIdx] }, skipEffects: false };
+}
+
+/** 战中分配排练点后，将成员星级、能力增量（含花篮全队加成）与绑定招牌卡同步至当前战斗快照 */
+export function syncBattleMemberRehearsalFromRun(
+  state: BattleState,
+  runMembers: readonly RunMemberState[],
+  allocatedDefId: string,
+  gain: number,
+): void {
+  const bm = state.members.find((m) => m.defId === allocatedDefId);
+  const rm = runMembers.find((m) => m.defId === allocatedDefId);
+  if (!bm || !rm) return;
+  const prevStar = bm.star ?? bm.level ?? 1;
+  bm.permBonus += gain;
+  bm.star = rm.star;
+  bm.level = rm.star;
+  if (rm.star <= prevStar) return;
+
+  const teamBonus = getRelicMemberLv2PlusTeamPermBonus(state.relicIds);
+  if (teamBonus > 0) {
+    for (const m of state.members) {
+      if (!m.absent) m.permBonus += teamBonus;
+    }
+  }
+  const def = MEMBER_BY_ID.get(allocatedDefId);
+  if (!def || def.rarity === 'N') return;
+  const targetId = getMemberBoundCardId(def, rm.star);
+  const targetDef = CARD_BY_ID.get(targetId);
+  const allBoundIds = new Set(getMemberAllBoundCardIds(def));
+  if (!targetDef) return;
+  const piles = [state.hand, state.drawPile, state.discardPile, state.backstage, state.exhaustPile];
+  for (const pile of piles) {
+    for (const card of pile) {
+      if (!allBoundIds.has(card.defId) || card.defId === targetId) continue;
+      const evolved = createCardInstance(targetDef, card.stacks);
+      card.defId = evolved.defId;
+      card.name = evolved.name;
+      card.text = evolved.text;
+      card.tooltip = evolved.tooltip;
+      card.keywords = evolved.keywords;
+      card.requiresTarget = evolved.requiresTarget;
+      card.retain = evolved.retain || card.retain;
+      card.exhaust = evolved.exhaust;
+      card.backstageSupport = evolved.backstageSupport;
+      card.backstagePerform = evolved.backstagePerform;
+      card.destroyOnLeaveBackstage = evolved.destroyOnLeaveBackstage;
+      card.playCountValue = evolved.playCountValue;
+      card.backstageTrigger = evolved.backstageTrigger;
+      card.costs = evolved.costs;
+      card.playEffects = evolved.playEffects;
+      card.onDiscarded = evolved.onDiscarded;
+      card.performEffects = evolved.performEffects;
+      if (rm.star === 3 && !card.craft) card.craft = targetDef.defaultCraft ?? 'holo';
+    }
+  }
 }

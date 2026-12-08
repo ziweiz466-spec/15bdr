@@ -26,6 +26,7 @@ import {
 import {
   MIXED_PACK_SHOP_PRICES,
   MIXED_PACK_TIER_META,
+  ORDINARY_GOLD_UPGRADE_CHANCE,
   resolveMixedPackTierForNode,
   type MixedPackPayload,
   type MixedPackSlot,
@@ -51,6 +52,7 @@ export {
   inspectMixedPackSlot,
   MIXED_PACK_SHOP_PRICES,
   MIXED_PACK_TIER_META,
+  ORDINARY_GOLD_UPGRADE_CHANCE,
   openMixedPack,
   previewMixedPack,
   recycleMixedPackSlot,
@@ -169,13 +171,14 @@ export function generateMixedPack(
     const picked = pickMemberWithFallback(rolled, slotMin, memberPool, usedMemberIds, shunnedSet, maxStarSet, rng);
     if (!picked) continue;
     usedMemberIds.add(picked.id);
+    const isDupN = picked.rarity === 'N' && (state.members ?? []).some((m) => m.defId === picked.id);
     slots.push({
       slotIndex: slots.length,
       kind: 'member',
       memberDefId: picked.id,
       rarity: picked.rarity,
       state: 'kept',
-      recycleGold: getMemberRecycleGold(picked.rarity),
+      recycleGold: getMemberRecycleGold(picked.rarity, isDupN),
     });
   }
 

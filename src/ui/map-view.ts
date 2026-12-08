@@ -23,11 +23,11 @@ export interface NodeVisualMeta {
 }
 
 export const NODE_KIND_META: Readonly<Record<RunNodeKind, NodeVisualMeta>> = {
-  battle_easy: { icon: '🎸', label: '普通战', desc: '基础演出对决，胜利获得金币与 1+3 白银卡包', cssClass: 'node-battle-easy' },
+  battle_easy: { icon: '🎸', label: '普通战', desc: '常规演出对决，胜利获得金币与白银卡包（小概率升黄金）', cssClass: 'node-battle-easy' },
   battle_hard: { icon: '⚔️', label: '困难战', desc: '高目标分演出对决，掉落 1+3 黄金卡包', cssClass: 'node-battle-hard' },
   elite: { icon: '🔥', label: '精英战', desc: '精英特质舞台，必掉遗物与 1+3 黄金卡包', cssClass: 'node-elite' },
   elite_headliner: { icon: '👑', label: '巡演头牌', desc: '强化精英舞台，必掉遗物与 1+3 黑金典藏包', cssClass: 'node-headliner' },
-  boss: { icon: '💀', label: '本幕 Boss', desc: '第 10 层终极舞台大考，击败完成本幕巡演', cssClass: 'node-boss' },
+  boss: { icon: '💀', label: '本幕 Boss', desc: '第 10 层终极舞台大考，击败完成本幕巡演（必掉黑金典藏包）', cssClass: 'node-boss' },
   rehearsal: { icon: '🎵', label: '排练室', desc: '免费二选一：恢复 1 格电池体力 / 获得 1 点排练点', cssClass: 'node-rehearsal' },
   shop: { icon: '🛍️', label: '乐器行', desc: '3 栏货架：卡包补货涨价 / 3 遗物 / 跨幕删卡', cssClass: 'node-shop' },
   event: { icon: '❓', label: '突发事件', desc: '随机触发特殊战、高风险赌约、痛包寻宝等奇遇', cssClass: 'node-event' },
@@ -84,7 +84,7 @@ function renderLegendBar(map: RunMapState, selectableCount: number, readOnly = f
         : '本幕巡演终点！';
 
   const legendKinds: RunNodeKind[] = [
-    'battle_easy', 'battle_hard', 'elite', 'elite_headliner', 'rehearsal', 'shop', 'event', 'chest', 'boss',
+    'battle_easy', 'elite', 'rehearsal', 'shop', 'event', 'chest', 'boss',
   ];
   const items = legendKinds
     .map((k) => {

@@ -14,8 +14,9 @@ import type { RunMemberState, RunState } from './run-types';
 
 export const RARITY_ORDER: readonly MemberRarity[] = ['N', 'R', 'SR', 'SSR', 'UR'];
 export const RARITY_RANK: Readonly<Record<MemberRarity, number>> = { N: 0, R: 1, SR: 2, SSR: 3, UR: 4 };
-/** V5.2 五档角色回收/离队换金定价（N 0 / R 15 / SR 25 / SSR 40 / UR 60） */
+/** V5.2 五档角色回收/离队换金定价（非重复 N 0，重复 N 卡补贴 8 金 / R 15 / SR 25 / SSR 40 / UR 60） */
 export const MEMBER_RECYCLE_GOLD: Readonly<Record<MemberRarity, number>> = { N: 0, R: 15, SR: 25, SSR: 40, UR: 60 };
+export const DUPLICATE_N_RECYCLE_GOLD = 8;
 /** V5.2 冷落潜规则：被回收或被替换离队的非 N 角色在后续卡包中的权重缩放 */
 export const SHUNNED_MEMBER_WEIGHT = 0.2;
 /** 商店声乐排练台定向升星每 1 点单价（N 卡不可升星） */
@@ -50,7 +51,10 @@ export function getMemberRunPermScoreBonus(
 }
 
 export function getMemberMaxStars(rarity: MemberRarity): 1 | 3 { return rarity === 'N' ? 1 : 3; }
-export function getMemberRecycleGold(rarity: MemberRarity): number { return MEMBER_RECYCLE_GOLD[rarity]; }
+export function getMemberRecycleGold(rarity: MemberRarity, isDuplicateN = false): number {
+  if (rarity === 'N' && isDuplicateN) return DUPLICATE_N_RECYCLE_GOLD;
+  return MEMBER_RECYCLE_GOLD[rarity];
+}
 export function getMemberStarUpCost(rarity: MemberRarity): number | null { return MEMBER_STAR_UP_POINT_COST[rarity] ?? null; }
 export function getRequiredPointsForNextStar(star: MemberStar): number {
   return star === 1 ? STAR_UP_REQUIRED_POINTS[1] : star === 2 ? STAR_UP_REQUIRED_POINTS[2] : 0;

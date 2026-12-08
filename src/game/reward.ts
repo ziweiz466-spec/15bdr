@@ -69,7 +69,10 @@ function resolveTier(nodeKind: RunNodeKind): 'normal' | 'elite' | 'boss' {
   return 'normal';
 }
 
-export function getBaseGoldForNode(nodeKind: RunNodeKind): number {
+export function getBaseGoldForNode(nodeKind: RunNodeKind, enemyId?: string): number {
+  if (nodeKind === 'battle_easy' && enemyId && ENEMY_BY_ID.get(enemyId)?.pool === 'hard') {
+    return 26;
+  }
   return BASE_GOLD_BY_NODE[nodeKind] ?? 20;
 }
 
@@ -94,7 +97,7 @@ export function generateBattleReward(
   const special = state.currentRoom?.specialReward;
 
   const ownedRelics = state.relicIds ?? [];
-  const baseGold = getBaseGoldForNode(nodeKind) + (special?.bonusGold ?? 0);
+  const baseGold = getBaseGoldForNode(nodeKind, enemyId) + (special?.bonusGold ?? 0);
   const turnBonusGold = calcRemainingTurnBonusGold(remainingTurns);
   const relicBonusGold =
     getRelicPostBattleGoldBonus(ownedRelics) +
@@ -110,7 +113,9 @@ export function generateBattleReward(
   }
 
   const mixedTier =
-    special?.bonusMixedPackTier ?? special?.bonusCardPackTier ?? resolveMixedPackTierForNode(nodeKind);
+    special?.bonusMixedPackTier ??
+    special?.bonusCardPackTier ??
+    resolveMixedPackTierForNode(nodeKind, rng, state.floor ?? 1);
   const isFloor1FirstBattle = (state.floor ?? 0) === 1 && nodeKind === 'battle_easy';
   const mixedPack = generateMixedPack(state, mixedTier, rng, {
     cardPool,

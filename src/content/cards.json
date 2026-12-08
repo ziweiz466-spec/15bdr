@@ -424,13 +424,13 @@
     "name": "一键退带",
     "color": "blue",
     "rarity": "common",
-    "text": "解放后台 2 张牌，抽 2 张牌。",
+    "text": "解放后台 2 张牌，抽 3 张牌。",
     "keywords": ["解放"],
     "costs": [
       { "type": "liberate_backstage", "count": 2 }
     ],
     "playEffects": [
-      { "type": "draw_cards", "count": 2 }
+      { "type": "draw_cards", "count": 3 }
     ]
   },
   {
@@ -947,11 +947,10 @@
     "color": "blue",
     "rarity": "npc_tool",
     "ownerMemberId": "npc_gear_photographer",
-    "text": "将 1 张其他手牌投入后台，抽 1 张牌。",
+    "text": "将 1 张其他手牌投入后台。",
     "keywords": ["投入"],
     "playEffects": [
-      { "type": "put_hand_card_backstage", "position": "top" },
-      { "type": "draw_cards", "count": 1 }
+      { "type": "put_hand_card_backstage", "position": "top" }
     ]
   },
   {

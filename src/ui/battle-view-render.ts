@@ -1,6 +1,7 @@
 /**
  * 战斗外框与交互子面板渲染辅助（从 battle-view.ts 拆分以释放 350 行红线空间）
  */
+import { syncBattleMemberRehearsalFromRun } from '../game/battle-play';
 import type { BattleSession } from '../game/battle';
 import type { BattleState, CardInstance } from '../game/battle-types';
 import { type EvictionPreview, getCardDisplayInfo } from '../game/card-preview';
@@ -73,8 +74,12 @@ export function renderBattleChrome(p: BattleChromeRenderParams): Omit<TweenTarge
       if (runConfig) {
         openRunRosterModal(runConfig.run, {
           onAllocated: (memberDefId, gain) => {
-            const bm = p.session.state.members.find((m) => m.defId === memberDefId);
-            if (bm) bm.permBonus += gain;
+            syncBattleMemberRehearsalFromRun(
+              p.session.state,
+              runConfig.run.state.members,
+              memberDefId,
+              gain,
+            );
             runConfig.onRunStateUpdated();
             p.onRender();
           },

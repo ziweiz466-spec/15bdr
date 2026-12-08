@@ -2,6 +2,7 @@
  * V5.2 1+3 混搭卡包与商店角色卡包类型定义与档位元配置（默认全收 + 单向不可逆回收）
  * 纯逻辑模块，严禁依赖 DOM 或浏览器 API。
  */
+import type { SeededRngStream } from '../core/rng';
 import type { CardCraftKind, MemberRarity } from '../content/types';
 import type { RewardRarity } from './reward-pool';
 import type { RunNodeKind } from './run-room-types';
@@ -134,8 +135,16 @@ export const MIXED_PACK_TIER_META: Readonly<Record<MixedPackTier, MixedPackTierM
   },
 };
 
-export function resolveMixedPackTierForNode(nodeKind: RunNodeKind): MixedPackTier {
+export const ORDINARY_GOLD_UPGRADE_CHANCE = 0.15;
+
+export function resolveMixedPackTierForNode(
+  nodeKind: RunNodeKind,
+  rng?: SeededRngStream,
+  floor = 1,
+): MixedPackTier {
   if (nodeKind === 'boss') return 'master';
-  if (nodeKind === 'battle_hard' || nodeKind === 'elite' || nodeKind === 'elite_headliner') return 'select';
+  if (nodeKind === 'elite' || nodeKind === 'elite_headliner') return 'select';
+  if (nodeKind === 'battle_hard') return 'select';
+  if (rng && floor > 1 && rng.next() < ORDINARY_GOLD_UPGRADE_CHANCE) return 'select';
   return 'common';
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EVENT_BY_ID, MYGO_MEMBERS } from '../src/content/catalog';
+import { ENEMY_BY_ID, EVENT_BY_ID, MYGO_MEMBERS } from '../src/content/catalog';
 import type { StorageAdapter } from '../src/core/save';
 import { runAct1SimulationBatch } from '../src/game/act1-sim';
 import { ACT1_TARGET_SCORE_BASELINE, getAct1TargetScore } from '../src/game/battle-scaling';
@@ -45,6 +45,7 @@ describe('P2-4 详细战绩历程日志与第一幕千局模拟校验', () => {
     // F1：进入第一层普通战，胜利后领金币与选卡（pickRewardCard 保留指定卡并回收其余槽）
     const f1Node = getSelectableNodeIds(run.state.map!)[0]!;
     run.enterMapNode(f1Node);
+    const f1EnemyId = run.state.currentRoom?.enemyId;
     const reward = enterBattleReward(run, { turnsUsed: 4, maxTurns: 6, scoreEarned: 320 });
     claimRewardGold(run);
     const pickedId = reward.cardOptions[0]!.cardId;
@@ -61,7 +62,7 @@ describe('P2-4 详细战绩历程日志与第一幕千局模拟校验', () => {
     expect(f1Log.floor).toBe(1);
     expect(f1Log.battle?.outcome).toBe('victory');
     expect(f1Log.battle?.scoreEarned).toBe(320);
-    expect(f1Log.battle?.targetScore).toBe(ACT1_TARGET_SCORE_BASELINE.easyF1);
+    expect(f1Log.battle?.targetScore).toBe(ENEMY_BY_ID.get(f1EnemyId!)?.targetScore ?? 280);
     expect(f1Log.deltas.gold).toBe(reward.totalGold + recycleBonus);
     expect(f1Log.deltas.cardsAdded).toEqual([pickedId]);
 
@@ -155,11 +156,10 @@ describe('P2-4 详细战绩历程日志与第一幕千局模拟校验', () => {
     expect(report.history).toEqual([]);
   });
 
-  it('第一幕按楼层目标分缩放函数覆盖全部战斗节点且平滑递进', () => {
+  it('三幕静态目标分与去层数缩放锚点对齐', () => {
     expect(getAct1TargetScore('battle_easy', 1)).toBe(280);
-    expect(getAct1TargetScore('battle_easy', 2)).toBeLessThan(getAct1TargetScore('battle_easy', 3)!);
-    expect(getAct1TargetScore('battle_hard', 5)).toBeLessThan(getAct1TargetScore('battle_hard', 7)!);
-    expect(getAct1TargetScore('elite', 4)).toBeLessThan(getAct1TargetScore('elite', 7)!);
+    expect(getAct1TargetScore('battle_easy', 4)).toBe(ACT1_TARGET_SCORE_BASELINE.hardMid);
+    expect(getAct1TargetScore('elite', 4)).toBe(ACT1_TARGET_SCORE_BASELINE.eliteEarly);
     expect(getAct1TargetScore('boss', 10)).toBe(ACT1_TARGET_SCORE_BASELINE.boss);
   });
 

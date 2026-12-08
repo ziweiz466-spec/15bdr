@@ -218,7 +218,7 @@ describe('V5.0 Data Validation (11 Members / 63 Cards / 21 Relics / 8 Enemies / 
       expect(list.filter((e) => e.tier === 'boss')).toHaveLength(3);
     }
     expect(ENEMY_BY_ID.get('enemy_act1_nyanpasu')?.targetScore).toBe(280);
-    expect(ENEMY_BY_ID.get('enemy_act1_phrolova')?.targetScore).toBe(1250);
+    expect(ENEMY_BY_ID.get('enemy_act1_phrolova')?.targetScore).toBe(620);
     expect(ENEMY_BY_ID.get('enemy_act2_furina')?.targetScore).toBe(4800);
     expect(ENEMY_BY_ID.get('enemy_act3_flandre')?.targetScore).toBe(18000);
     for (const e of PHASE1_ENEMIES) {

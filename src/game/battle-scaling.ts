@@ -81,22 +81,10 @@ export const ACT_STAGE_THEMES: Readonly<Record<1 | 2 | 3, string>> = {
 export function getActTargetScore(act: 1 | 2 | 3, kind: RunNodeKind, floor: number): number | null {
   const b = act === 3 ? ACT3_TARGET_SCORE_BASELINE : act === 2 ? ACT2_TARGET_SCORE_BASELINE : ACT1_TARGET_SCORE_BASELINE;
   if (kind === 'battle_easy') {
-    if (floor <= 1) return b.easyF1;
-    if (floor === 2) return b.easyF2;
-    return b.easyF3Plus;
+    return floor >= 4 ? b.hardMid : b.easyF1;
   }
-  if (kind === 'battle_hard') {
-    if (floor <= 4) return b.hardF4;
-    if (floor <= 5) return b.hardEarly;
-    if (floor <= 7) return b.hardMid;
-    return b.hardLate;
-  }
-  if (kind === 'elite') {
-    return floor <= 5 ? b.eliteEarly : b.eliteLate;
-  }
-  if (kind === 'elite_headliner') {
-    return floor <= 5 ? b.eliteHeadlinerEarly : b.eliteHeadlinerLate;
-  }
+  if (kind === 'battle_hard') return b.hardMid;
+  if (kind === 'elite' || kind === 'elite_headliner') return b.eliteEarly;
   if (kind === 'boss') return b.boss;
   return null;
 }
@@ -110,7 +98,7 @@ export function getInitialBlankPrepForFloor(floor: number, act: 1 | 2 | 3 = 1): 
   return act > 1 || floor >= 6 ? 1 : 0;
 }
 
-/** 根据当前 RunState 房间上下文解析实际出战敌人定义（含三幕层级目标分缩放） */
+/** 根据当前 RunState 房间上下文解析实际出战敌人定义（难度收束于 3 幕敌人池静态 targetScore，不再按层缩放） */
 export function resolveRunBattleEnemy(
   state: Pick<RunState, 'act' | 'floor' | 'currentRoom'>,
 ): EnemyDef {
@@ -123,14 +111,9 @@ export function resolveRunBattleEnemy(
         ? 'elite'
         : 'normal';
   const actPool = getEnemiesByAct(state.act);
-  const base =
+  return (
     (room?.enemyId ? ENEMY_BY_ID.get(room.enemyId) : undefined) ??
     actPool.find((e) => e.tier === expectedTier) ??
-    actPool[0]!;
-
-  let targetScore = base.targetScore;
-  const scaled = getActTargetScore(state.act, kind, state.floor);
-  if (scaled !== null) targetScore = scaled;
-
-  return targetScore === base.targetScore ? base : { ...base, targetScore };
+    actPool[0]!
+  );
 }

@@ -81,7 +81,15 @@ export function inspectMixedPackSlot(
   const dup = state.members.find((m) => m.defId === slot.memberDefId);
   if (dup) {
     if (def.rarity === 'N') {
-      return { ok: false, mode: 'member_dup_n', state: slotState, recycleGold, reason: '已在队中（N 卡锁死 1★ 不可升星）' };
+      const dupGold = recycleGold > 0 ? recycleGold : getMemberRecycleGold('N', true);
+      slot.recycleGold = dupGold;
+      return {
+        ok: false,
+        mode: 'member_dup_n',
+        state: slotState,
+        recycleGold: dupGold,
+        reason: `已在队中（重复 N 卡可回收 +${dupGold} 金）`,
+      };
     }
     return {
       ok: slotState === 'kept',

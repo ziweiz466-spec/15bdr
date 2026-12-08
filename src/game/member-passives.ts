@@ -258,9 +258,9 @@ export function onBackstageCardLeftEffects(
 /** 卡牌进入后台时钩子（N 卡器材党摄影 + 八幡海铃 3 色翻面检测） */
 export function onMemberPassivesBackstageEntered(state: BattleState): void {
   const photographer = findMemberById(state, 'npc_gear_photographer');
-  if (photographer && !state.turnCounters.npcPhotographerTriggered) {
+  if (photographer && !photographer.absent && !state.turnCounters.npcPhotographerTriggered) {
     state.turnCounters.npcPhotographerTriggered = true;
-    state.turnFlatBonus += 3;
+    photographer.tempBonus += 5;
   }
   onAveBackstageEntered(state);
 }

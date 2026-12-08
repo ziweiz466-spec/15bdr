@@ -87,7 +87,7 @@ function renderMixedMemberSlot(
         ? `<span class="mp-slot-pill is-promote">同名突破 ${existing.star + 1}★!</span>`
         : `<span class="mp-slot-pill is-star">同名升星 +1 (${existing.starPoints + 1}/${need})</span>`;
   } else if (existing && def.rarity === 'N') {
-    badge = '<span class="mp-slot-pill is-locked">已在队 (N锁1★)</span>';
+    badge = `<span class="mp-slot-pill is-locked">已在队 · 回收 +${recycleGold}金</span>`;
   } else if (currentMembers.length >= 5) {
     badge = '<span class="mp-slot-pill is-star">✓ 收入 · 确认时替换队友</span>';
   }

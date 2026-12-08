@@ -208,13 +208,9 @@ export function buildCardTooltipData(
 
   const craftMeta = getCardCraftMeta(card.craft);
   if (craftMeta) {
-    const extraInfo =
-      craftMeta.id === 'emboss' && card.nativeRetain
-        ? `本牌已有原生「保留」，触发时转为基本分 +${craftMeta.alreadyRetainFlatScore ?? 8}`
-        : craftMeta.desc;
     entries.push({
       term: `工艺 · ${craftMeta.badge}`,
-      desc: extraInfo,
+      desc: craftMeta.desc,
     });
   }
 

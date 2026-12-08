@@ -128,7 +128,7 @@ describe('P2-6e 分档TCG卡包、逐卡回收防套利、4卡工艺+2角色工�
     expect(abRes.goldGained).toBeGreaterThan(0);
   });
 
-  it('scores all 4 V5.1 card crafts (foil +5 / emboss retain|+8 / holo +0.25 / full_art draw1) and 2 member crafts in battle', () => {
+  it('scores all 4 V5.1 card crafts (foil +5 / emboss retain no extra bonus / holo +0.25 / full_art draw1) and 2 member crafts in battle', () => {
     const cleanEnemy = { ...ENEMY_BY_ID.get('enemy_cold_crowd')!, traitId: undefined, targetScore: 9999 };
     const session = new BattleSession({
       enemy: cleanEnemy,
@@ -169,8 +169,8 @@ describe('P2-6e 分档TCG卡包、逐卡回收防套利、4卡工艺+2角色工�
     expect(session.state.hand.some((c) => c.runCardUid === 'c6')).toBe(true); // 出框抽 1 生效
 
     const perf = session.perform();
-    // flatBonus = 5 (foil) + 8 (emboss on native retain) = 13
-    expect(perf.performFlatBonus).toBe(13);
+    // 浮雕遵循“原卡优先且不做补偿”：flatBonus = 5 (foil)，原生保留卡不再额外 +8
+    expect(perf.performFlatBonus).toBe(5);
     // baseMult = 1.0 + 0.25 (holo) + 0.3 (full_mic) = 1.55
     expect(perf.teamBaseMult).toBeCloseTo(1.55, 4);
   });
