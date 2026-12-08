@@ -46,7 +46,7 @@ describe('三幕 45 敌人池（Act 1/2/3）、难度曲线与二三幕沿用第
     expect(ACT3_ENEMIES).toHaveLength(15);
 
     expect(getActTargetScore(1, 'battle_easy', 1)).toBe(280);
-    expect(getActTargetScore(1, 'boss', 10)).toBe(1250);
+    expect(getActTargetScore(1, 'boss', 10)).toBe(620);
     expect(getActTargetScore(2, 'battle_easy', 1)).toBe(1500);
     expect(getActTargetScore(2, 'boss', 10)).toBe(4800);
     expect(getActTargetScore(3, 'battle_easy', 1)).toBe(5500);

@@ -213,20 +213,25 @@ function scoreTraitOverride(
   if (trait === 'act3_kafka' && state.enemyState?.kafkaForcedUid === card.uid) return 240;
   if (trait === 'act1_tiancan' && state.turnCounters.actualCardsPlayed === 0) {
     if ((card.color === 'red' || card.color === 'blue' || card.color === 'prism') && !wouldSacrificeValuable(state, card)) return 210;
-    const hasRB = state.hand.some((c) => (c.color === 'red' || c.color === 'blue' || c.color === 'prism') && !wouldSacrificeValuable(state, c));
-    if (hasRB) return -140;
+    if (state.hand.some((c) => (c.color === 'red' || c.color === 'blue' || c.color === 'prism') && !wouldSacrificeValuable(state, c))) return -140;
   }
   if ((trait === 'act1_lanlanlu' || trait === 'act3_malenia') && state.turnCounters.actualCardsPlayed >= 3) {
     const highImpact =
-      card.defId === 'yellow_deep_breath' ||
-      card.defId === 'yellow_big_amp' ||
-      card.defId.startsWith('sig_tomori_') ||
+      card.defId === 'yellow_deep_breath' || card.defId === 'yellow_big_amp' || card.defId.startsWith('sig_tomori_') ||
       card.playEffects?.some((e) => e.type === 'multiply_member_score') ||
       card.performEffects?.some((e) => e.type === 'perform_team_indep_mult');
     if (!highImpact) return -130;
   }
   if (trait === 'act1_dingzhen' && topIsNervous && bsNeed.need === 1 && !wouldSacrificeValuable(state, card)) {
     if (card.color !== 'yellow' || state.turnCounters.enemyYellowFeedbackTriggered) return 135;
+  }
+  if (trait === 'act1_phrolova') {
+    const isOdd = state.turn % 2 === 1;
+    if (isOdd && card.color === 'red' && card.exhaust && state.turn < state.maxTurns) return -85;
+    if (!isOdd && card.color === 'yellow' && card.retain && state.turn < state.maxTurns) return -75;
+  }
+  if (trait === 'act1_mambo' && state.enemyState && state.enemyState.mamboPlayCount % 6 === 5) {
+    if (card.defId === 'starter_backstage_prep' || card.defId === 'npc_tool_prop_box' || card.defId === 'blue_slacking') return 12;
   }
   return undefined;
 }
@@ -260,38 +265,44 @@ function scoreCardPriority(state: BattleState, card: CardInstance, skill: Battle
   const pebbleCount = state.backstage.filter((b) => b.defId === 'token_pebble').length;
   if (smart && card.defId.startsWith('sig_tomori_')) {
     if (pebbleCount === 0) return -80;
-    if (pebbleCount < 2 && state.turn < state.maxTurns && state.totalScore + 180 < state.targetScore) return -40;
-    return 86;
+    const nearEnd = state.turn >= 6 || state.turn >= state.maxTurns;
+    if (!nearEnd && pebbleCount < 2 && state.totalScore + 180 < state.targetScore) return -40;
+    return 90;
   }
-  if (card.defId === 'sig_soyo_1' || card.defId === 'blue_tape_swap') return smart && state.backstage[0] && isValuableBackstageCard(state.backstage[0]!) ? -80 : 74;
+  const sameColorPenalty = smart && state.enemy.traitId === 'act1_xuewang' && state.turnCounters.colorStreakColor === card.color ? -24 : 0;
+  if (card.defId === 'sig_soyo_1' || card.defId === 'blue_tape_swap') return smart && state.backstage[0] && isValuableBackstageCard(state.backstage[0]!) ? -80 : 74 + sameColorPenalty;
   if (card.defId === 'sig_soyo_3') return state.backstage.some(isValuableBackstageCard) ? -70 : state.backstage.length >= 2 ? 105 : -30;
   if (smart && (card.backstageSupport || card.backstagePerform) && bsNeed.need > 0 && topFodder >= bsNeed.need) {
-    let base = (card.backstageSupport ? 118 : 108) + (topIsNervous ? 12 : 0);
+    let base = (card.backstageSupport ? 118 : 108) + (topIsNervous ? 12 : 0) + sameColorPenalty;
+    if (state.enemy.traitId === 'act1_phrolova' && state.turn % 2 === 0 && card.color === 'yellow' && !card.backstageSupport) base -= 28;
     if (card.performEffects?.some((e) => e.type === 'perform_team_indep_mult')) base += 6;
     if (card.defId === 'yellow_big_amp' || card.defId === 'sig_anon_2') base += 4;
     return base;
   }
-  if (card.defId === 'blue_pay_to_win' && state.hand.length <= 4) return 116;
-  if (card.defId === 'prism_chorus_cue') return 115;
-  if (card.playEffects?.some((e) => e.type === 'generate_card_to_hand')) return 110;
-  if (card.defId === 'red_full_momentum') return 106;
-  if (card.playEffects?.some((e) => e.type === 'draw_cards' && e.count >= 2)) return bsNeed.need > 0 && topFodder < bsNeed.need ? -60 : 104 + (topIsNervous ? 10 : 0);
-  if (card.defId === 'npc_tool_borrow_pick' || card.defId === 'blue_lyrics_sticky') return 100;
-  if (card.defId === 'starter_backstage_prep' || card.defId === 'blue_empty_promise' || card.defId === 'blue_slacking' || card.defId === 'npc_tool_prop_box') return 94;
+  if (card.defId === 'blue_pay_to_win' && state.hand.length <= 4) return 116 + sameColorPenalty;
+  if (card.defId === 'prism_chorus_cue') return 115 + sameColorPenalty;
+  if (card.playEffects?.some((e) => e.type === 'generate_card_to_hand')) return 110 + sameColorPenalty;
+  if (card.defId === 'red_full_momentum') return 106 + sameColorPenalty;
+  if (card.playEffects?.some((e) => e.type === 'draw_cards' && e.count >= 2)) return bsNeed.need > 0 && topFodder < bsNeed.need ? -60 : 104 + (topIsNervous ? 10 : 0) + sameColorPenalty;
+  if (card.defId === 'npc_tool_borrow_pick' || card.defId === 'blue_lyrics_sticky') {
+    if (smart && state.enemy.traitId === 'act1_leijun' && state.hand.length >= 4) return 42;
+    return 100 + sameColorPenalty;
+  }
+  if (card.defId === 'starter_backstage_prep' || card.defId === 'blue_empty_promise' || card.defId === 'blue_slacking' || card.defId === 'npc_tool_prop_box') return 94 + sameColorPenalty;
   if (card.defId === 'blue_backdoor' || card.defId === 'npc_tool_freeze_shot') {
     if (state.backstage.length >= state.backstageCapacity) return -30;
     const hasHighCostBackstage = state.hand.some(
       (c) => c.uid !== card.uid && (c.backstageSupport || c.backstagePerform) && (c.costs?.length ?? 0) > 0,
     );
-    return hasHighCostBackstage ? 112 : 88;
+    return (hasHighCostBackstage ? 114 : 88) + sameColorPenalty;
   }
-  if (card.backstagePerform && bsNeed.need === 0) return card.defId === 'sig_anon_3' ? 52 : 82;
+  if (card.backstagePerform && bsNeed.need === 0) return (card.defId === 'sig_anon_3' ? 52 : 82) + sameColorPenalty;
   const isAddScore = Boolean(card.playEffects?.some((e) => e.type === 'add_member_temp_score' || e.type === 'add_member_temp_score_if_red_buffed' || e.type === 'add_member_temp_score_per_backstage_left' || e.type === 'consume_all_backstage_by_id'));
   if (isAddScore) {
     if (card.defId === 'red_nonsense_lit' && state.hand.some((c) => c.costs?.some((k) => k.type === 'discard_other_hand'))) return 36;
-    return card.defId === 'red_eject_energy' ? 66 : smart ? 78 : 58;
+    return (card.defId === 'red_eject_energy' ? 66 : smart ? 78 : 58) + sameColorPenalty;
   }
-  return card.playEffects?.some((e) => e.type === 'multiply_member_score') ? (smart ? 56 : 66) : 32;
+  return (card.playEffects?.some((e) => e.type === 'multiply_member_score') ? (smart ? 56 : 66) : 32) + sameColorPenalty;
 }
 
 /** 驱动单场战斗从第 1 回合运行至 victory / defeat / retreat */

@@ -47,11 +47,11 @@ export interface MixedPackPayload {
   resultSummary?: string;
 }
 
-/** V5.2 商店 3 档卡包基础售价（白银 50 / 黄金 85 / 角色卡包 55，均严格高于 200 次全回收期望） */
+/** V5.2 商店 3 档卡包基础售价（白银 55 / 黄金 85 / 角色卡包 50，含盲盒指南全回收补助亦严格防套利） */
 export const MIXED_PACK_SHOP_PRICES: Readonly<Record<'common' | 'select' | 'character', number>> = {
-  common: 50,
+  common: 55,
   select: 85,
-  character: 55,
+  character: 50,
 };
 
 export interface MixedPackTierMeta {

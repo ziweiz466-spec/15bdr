@@ -36,9 +36,42 @@ const CARD_PRIORITY: Readonly<Record<string, number>> = {
   blue_slacking: 68,
   red_nonsense_lit: 66,
   yellow_deep_breath: 64,
-  blue_backdoor: 58,
+  blue_backdoor: 84,
   blue_tank_pressure: 52,
 };
+
+const NPC_KEEP_RANK: Readonly<Record<string, number>> = {
+  npc_ac_roadie: 5,
+  npc_no_pick_bass: 4,
+  npc_thermos_drummer: 3,
+  npc_gear_photographer: 2,
+  npc_parttime_lighting: 1,
+  npc_c_chord_newbie: 0,
+};
+
+/** 排练点智能分配目标：3★ 双倍(+4)最优先，其次主力非爱音输出核（避开爱音以便双邻加成一分两吃） */
+export function pickBestRehearsalTarget(state: RunState): string | null {
+  const nonN = state.members
+    .map((m) => ({ m, def: MEMBER_BY_ID.get(m.defId) }))
+    .filter((x) => x.def && x.def.rarity !== 'N');
+  if (nonN.length === 0) return null;
+
+  const hasAnon = nonN.some((x) => x.m.defId === 'member_anon');
+  const ranked = [...nonN].sort((a, b) => {
+    const scoreOf = (x: (typeof nonN)[number]): number => {
+      let s = x.m.star >= 3 ? 200 : x.m.star * 20;
+      if (hasAnon && x.m.defId === 'member_anon' && nonN.length >= 2) s -= 45;
+      if (x.m.defId === 'member_rana') s += 26;
+      if (x.m.defId === 'member_tomori') s += 24;
+      if (x.m.defId === 'member_taki') s += 16;
+      if (x.m.defId === 'member_soyo') s += 14;
+      s += x.def?.baseScore ?? 0;
+      return s;
+    };
+    return scoreOf(b) - scoreOf(a);
+  });
+  return ranked[0]?.m.defId ?? null;
+}
 
 /** 特化流派（specialized）按当前上阵 MyGO 核心计算单卡流派协同加分 */
 function getArchetypeSynergyBonus(state: RunState, cardId: string): number {
@@ -115,29 +148,31 @@ export function chooseNextMapNode(
 ): string {
   const gold = state?.gold ?? 0;
   const floor = state?.floor ?? 1;
+  const stamina = state?.stamina ?? 3;
+  const lowStamina = stamina <= 1;
   const weights: Record<SimPlayerProfile, Record<RunNodeKind, number>> = {
     casual: {
       battle_easy: 70, battle_hard: 40, elite: 25, elite_headliner: 20, boss: 100,
-      rehearsal: 65, shop: 60, event: 75, chest: 90,
+      rehearsal: lowStamina ? 92 : 65, shop: 60, event: 75, chest: 90,
     },
     balanced: {
-      battle_easy: 78, battle_hard: 68, elite: 65, elite_headliner: 60, boss: 100,
-      rehearsal: 82, shop: 74, event: 72, chest: 95,
+      battle_easy: 78, battle_hard: lowStamina ? 52 : 68, elite: lowStamina ? 44 : 68, elite_headliner: lowStamina ? 40 : 62, boss: 100,
+      rehearsal: lowStamina ? 96 : 84, shop: gold >= 120 ? 86 : 70, event: 74, chest: 98,
     },
     specialized: {
       battle_easy: 86,
-      battle_hard: floor >= 6 ? 76 : 62,
-      elite: floor >= 6 ? 72 : 48,
-      elite_headliner: floor >= 7 ? 70 : 40,
+      battle_hard: lowStamina ? 50 : floor >= 6 ? 76 : 62,
+      elite: lowStamina ? 42 : floor >= 6 ? 74 : 50,
+      elite_headliner: lowStamina ? 38 : floor >= 7 ? 70 : 42,
       boss: 100,
-      rehearsal: 94,
+      rehearsal: lowStamina ? 98 : 92,
       shop: gold >= 125 ? 92 : gold >= 65 ? 76 : 45,
       event: 80,
-      chest: 95,
+      chest: 98,
     },
     greedy_elite: {
-      battle_easy: 66, battle_hard: 72, elite: 96, elite_headliner: 94, boss: 100,
-      rehearsal: 88, shop: gold >= 125 ? 84 : 62, event: 68, chest: 95,
+      battle_easy: 66, battle_hard: 72, elite: lowStamina ? 70 : 96, elite_headliner: lowStamina ? 66 : 94, boss: 100,
+      rehearsal: lowStamina ? 95 : 88, shop: gold >= 125 ? 86 : 64, event: 68, chest: 98,
     },
   };
   let bestId = selectableIds[0]!;
@@ -211,7 +246,7 @@ export function resolveSimCharPack(
   onAbandon();
 }
 
-/** V5.2 1+3 混搭包与角色卡包 AI 决策辅助（默认全收，回收不需要的槽位后确认领取） */
+/** V5.2 1+3 混搭包与角色卡包 AI 决策辅助（默认全收，精选核心牌并智能回收冗余牌/角色换金） */
 export function resolveSimMixedPack(
   run: RunController,
   pack: MixedPackPayload,
@@ -222,8 +257,13 @@ export function resolveSimMixedPack(
   if (pack.resolved) return;
   const s = run.state;
   const members = s.members;
-  const npcSlot = members.find((m) => MEMBER_BY_ID.get(m.defId)?.rarity === 'N');
+  // 优先替换掉最弱的 N 卡路人（保留搬运工/拨片贝斯到最后）
+  const weakestNpc = [...members]
+    .filter((m) => MEMBER_BY_ID.get(m.defId)?.rarity === 'N')
+    .sort((a, b) => (NPC_KEEP_RANK[a.defId] ?? 0) - (NPC_KEEP_RANK[b.defId] ?? 0))[0];
   let replaceSlotIndex: number | undefined;
+
+  const cardCandidates: { slotIndex: number; score: number }[] = [];
 
   for (const slot of pack.slots) {
     const check = inspectMixedPackSlot(s, pack, slot.slotIndex);
@@ -233,27 +273,60 @@ export function resolveSimMixedPack(
         continue;
       }
       if (check.mode === 'member_replace') {
-        if (npcSlot) {
-          replaceSlotIndex = npcSlot.slotIndex;
+        if (weakestNpc) {
+          replaceSlotIndex = weakestNpc.slotIndex;
         } else {
-          onRecycleSlot(slot.slotIndex);
+          // 队伍全为非 N 核心时，非同名新角色仅在稀有度显著更高时替换最弱 1★ 非 N，否则直接回收换金
+          const weakestCore = [...members]
+            .filter((m) => m.star === 1 && (m.rehearsalPointsSpent ?? 0) === 0)
+            .sort((a, b) => RARITY_RANK[MEMBER_BY_ID.get(a.defId)?.rarity ?? 'R'] - RARITY_RANK[MEMBER_BY_ID.get(b.defId)?.rarity ?? 'R'])[0];
+          const weakestRank = weakestCore ? RARITY_RANK[MEMBER_BY_ID.get(weakestCore.defId)?.rarity ?? 'R'] : 99;
+          if (profile !== 'casual' && weakestCore && RARITY_RANK[slot.rarity] > weakestRank) {
+            replaceSlotIndex = weakestCore.slotIndex;
+          } else {
+            onRecycleSlot(slot.slotIndex);
+          }
         }
       }
       continue;
     }
 
     const baseVal = evaluateCardForDeck(slot.cardId, s.deck.length, s, profile);
-    const craftBonus = slot.craft === 'full_art' ? 20 : slot.craft === 'holo' ? 16 : slot.craft ? 10 : 0;
-    const score = baseVal + craftBonus;
-    const minThreshold =
-      profile === 'casual'
-        ? 55
-        : profile === 'specialized'
-          ? (s.deck.length >= 20 ? 88 : 74)
-          : s.deck.length >= 22
-            ? 82
-            : 68;
-    if (score < minThreshold) onRecycleSlot(slot.slotIndex);
+    const craftBonus = slot.craft === 'full_art' ? 22 : slot.craft === 'holo' ? 18 : slot.craft ? 10 : 0;
+    const copies = s.deck.filter((c) => c.defId === slot.cardId).length;
+    const dupPenalty = copies >= 2 ? 18 : copies === 1 ? 6 : 0;
+    cardCandidates.push({ slotIndex: slot.slotIndex, score: baseVal + craftBonus - dupPenalty });
+  }
+
+  // 卡牌槽精选留取 + 其余回收换金，防止 1+3 撑爆牌组
+  cardCandidates.sort((a, b) => b.score - a.score);
+  const deckSize = s.deck.length;
+  const maxKeep =
+    profile === 'casual'
+      ? 2
+      : deckSize < 16
+        ? 2
+        : deckSize < 21
+          ? 1
+          : 1;
+  const minThreshold =
+    profile === 'casual'
+      ? 48
+      : profile === 'specialized'
+        ? (deckSize >= 20 ? 90 : deckSize >= 17 ? 80 : 72)
+        : deckSize >= 20
+          ? 86
+          : deckSize >= 17
+            ? 77
+            : 70;
+
+  let kept = 0;
+  for (const cand of cardCandidates) {
+    if (kept < maxKeep && cand.score >= minThreshold) {
+      kept += 1;
+    } else {
+      onRecycleSlot(cand.slotIndex);
+    }
   }
 
   onConfirm(replaceSlotIndex);

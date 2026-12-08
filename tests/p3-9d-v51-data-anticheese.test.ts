@@ -163,18 +163,18 @@ describe('P3-9f V5.2 撤除防逃课限制、词典玩家化、紧张常驻扣�
       expect(npc.maxStars).toBe(1);
     }
 
-    // V5.1 第一幕目标分阶梯校验
-    expect(ACT1_TARGET_SCORE_BASELINE.boss).toBe(1250);
+    // V5.2 第一幕目标分阶梯校验（千局模拟定量校准定案 D-039）
+    expect(ACT1_TARGET_SCORE_BASELINE.boss).toBe(620);
     expect(getAct1TargetScore('battle_easy', 1)).toBe(280);
-    expect(getAct1TargetScore('battle_easy', 2)).toBe(350);
-    expect(getAct1TargetScore('battle_easy', 3)).toBe(400);
-    expect(getAct1TargetScore('battle_hard', 4)).toBe(540);
-    expect(getAct1TargetScore('battle_hard', 5)).toBe(600);
-    expect(getAct1TargetScore('battle_hard', 7)).toBe(680);
-    expect(getAct1TargetScore('battle_hard', 8)).toBe(780);
-    expect(getAct1TargetScore('elite', 5)).toBe(600);
-    expect(getAct1TargetScore('elite', 7)).toBe(680);
-    expect(getAct1TargetScore('boss', 10)).toBe(1250);
+    expect(getAct1TargetScore('battle_easy', 2)).toBe(320);
+    expect(getAct1TargetScore('battle_easy', 3)).toBe(350);
+    expect(getAct1TargetScore('battle_hard', 4)).toBe(380);
+    expect(getAct1TargetScore('battle_hard', 5)).toBe(420);
+    expect(getAct1TargetScore('battle_hard', 7)).toBe(450);
+    expect(getAct1TargetScore('battle_hard', 8)).toBe(500);
+    expect(getAct1TargetScore('elite', 5)).toBe(510);
+    expect(getAct1TargetScore('elite', 7)).toBe(590);
+    expect(getAct1TargetScore('boss', 10)).toBe(620);
     expect(getMemberCurrentScore(s.state.members[2]!)).toBe(5);
   });
 });

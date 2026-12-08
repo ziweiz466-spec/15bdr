@@ -1,6 +1,7 @@
 /**
- * V5.0 第一幕（Act 1）自动化全流程批量模拟器（纯逻辑，零 DOM / Math.random 依赖）
- * 驱动 RunController 真实跑完开局新手拆包 + 第 1–10 层全闭环（地图/战斗/角色包/通用包/排练室/商店/宝箱/11 事件/结算）。
+ * V5.2 第一幕（Act 1）自动化全流程批量模拟器（纯逻辑，零 DOM / Math.random 依赖）
+ * 驱动 RunController 真实跑完开局新手拆包 + 第 1–10 层全闭环：
+ * 局外 3 体力超时续命 / 排练室二选一与排练点解耦分配 / F6 纯遗物宝箱 / 1+3 回收包 / 3 栏商店 / 11 事件。
  */
 import { CARD_BY_ID, MEMBER_BY_ID, RELIC_BY_ID } from '../content/catalog';
 import type { StorageAdapter } from '../core/save';
@@ -12,7 +13,15 @@ import {
   handleSimShop,
   resolveSimCharPack,
   type SimPlayerProfile,
+  type SimRunTracker,
 } from './act1-sim-policy';
+import {
+  runShopPackArbitrageCheck,
+  type Act1SimBatchReport,
+  type SimAttributionRow,
+  type SimBattleBucket,
+  type SimPackArbitrageRow,
+} from './act1-sim-report';
 import { resolveSimMixedPack } from './act1-sim-scoring';
 import { runAutoBattle, type BattleBotSkill } from './ai-battle-bot';
 import { BattleSession } from './battle';
@@ -41,44 +50,14 @@ import { RunController } from './run-state';
 import type { RunNodeKind, RunPhase } from './run-types';
 import { enterDefeatSummary } from './summary';
 
-export type { SimPlayerProfile };
-
-export interface SimBattleBucket {
-  fights: number;
-  wins: number;
-  totalTurns: number;
-  totalScore: number;
-  fastWins: number;
-}
-
-export interface SimAttributionRow {
-  id: string;
-  name: string;
-  runs: number;
-  wins: number;
-  winRate: number;
-}
-
-export interface Act1SimBatchReport {
-  profile: SimPlayerProfile;
-  totalRuns: number;
-  wins: number;
-  winRate: number;
-  avgFloorReached: number;
-  avgDeckSizeOnWin: number;
-  avgGoldEarnedOnWin: number;
-  avgRelicsOnWin: number;
-  avgTotalLvOnWin: number;
-  avgTotalStarsAllOnWin: number;
-  avgTwoStarOnWin: number;
-  avgThreeStarOnWin: number;
-  avgTurnsOnWin: number;
-  deathByKind: Record<string, number>;
-  battleBuckets: Record<string, SimBattleBucket>;
-  topCards: SimAttributionRow[];
-  bottomCards: SimAttributionRow[];
-  relicStats: SimAttributionRow[];
-}
+export {
+  runShopPackArbitrageCheck,
+  type Act1SimBatchReport,
+  type SimAttributionRow,
+  type SimBattleBucket,
+  type SimPackArbitrageRow,
+  type SimPlayerProfile,
+};
 
 function createNoopStorage(): StorageAdapter {
   const store = new Map<string, string>();
@@ -109,22 +88,41 @@ export function runAct1SimulationBatch(options: {
 
   let wins = 0;
   let sumFloor = 0;
+  let sumStaminaUsedAll = 0;
+  let totalRehearsalRest = 0;
+  let totalRehearsalPoint = 0;
   let winDeckSum = 0;
   let winGoldSum = 0;
+  let winRecycleSum = 0;
   let winRelicSum = 0;
   let winStarSum = 0;
   let winAllStarSum = 0;
   let winTwoStarSum = 0;
   let winThreeStarSum = 0;
   let winTurnSum = 0;
+  let winStaminaUsedSum = 0;
+  let winStaminaLeftSum = 0;
+  let winRehearsalSpentSum = 0;
   const deathByKind: Record<string, number> = {};
+  const deathByFloor: Record<number, number> = {};
+  const deathByEnemy: Record<string, number> = {};
   const battleBuckets: Record<string, SimBattleBucket> = {};
   const cardRuns = new Map<string, { runs: number; wins: number }>();
   const relicRuns = new Map<string, { runs: number; wins: number }>();
 
   for (let i = 0; i < count; i += 1) {
     const run = RunController.startNew(createNoopStorage(), { seed: `${seedPrefix}-${i + 1}`, devMode: false });
-    // V5.0 开局新手招募包：智能选最高稀有度核心（casual 选首槽）
+    const tracker: SimRunTracker = {
+      rehearsalRestCount: 0,
+      rehearsalPointCount: 0,
+      rehearsalPointsAllocated: 0,
+      recycleGoldTotal: 0,
+      shopPacksBought: 0,
+      shopRelicsBought: 0,
+      shopRemovesUsed: 0,
+    };
+    let staminaConsumedInRun = 0;
+
     if (run.state.starterCharPack) {
       run.openStarterCharPack();
       const opts = run.state.starterCharPack.options;
@@ -138,6 +136,7 @@ export function runAct1SimulationBatch(options: {
 
     let guard = 0;
     let lastDeathKind = 'unknown';
+    let lastDeathEnemy = 'unknown';
     while (run.state.phase !== 'summary' && run.state.act === 1 && guard < 36) {
       guard += 1;
       if (run.state.phase === 'map') {
@@ -168,16 +167,23 @@ export function runAct1SimulationBatch(options: {
           initialNervousStacks,
           initialBlankPrepCount: getInitialBlankPrepForFloor(s.floor),
           initialStamina: s.stamina,
-          onConsumeStamina: () => run.consumeStamina(1),
+          onConsumeStamina: () => {
+            const ok = run.consumeStamina(1);
+            if (ok) staminaConsumedInRun += 1;
+            return ok;
+          },
           runDeck: s.deck,
           rng: run.rng,
         });
         const res = runAutoBattle(session, skill);
         const bKey = s.currentRoom?.specialAffix ? `sp_${s.currentRoom.specialAffix}` : getBucketKey(kind, s.floor);
-        const bucket = (battleBuckets[bKey] ??= { fights: 0, wins: 0, totalTurns: 0, totalScore: 0, fastWins: 0 });
+        const bucket = (battleBuckets[bKey] ??= {
+          fights: 0, wins: 0, totalTurns: 0, totalScore: 0, fastWins: 0, overtimeFights: 0,
+        });
         bucket.fights += 1;
         bucket.totalTurns += res.turnsUsed;
         bucket.totalScore += res.totalScore;
+        if ((session.state.overtimeTurnsUsed ?? 0) > 0) bucket.overtimeFights += 1;
         if (res.outcome === 'victory') {
           bucket.wins += 1;
           if (res.turnsUsed <= 4) bucket.fastWins += 1;
@@ -196,18 +202,15 @@ export function runAct1SimulationBatch(options: {
               reward.mixedPack,
               profile,
               (slotIndex) => { recycleRewardMixedPackSlot(run, slotIndex); },
-              (replaceSlot) => { confirmRewardMixedPack(run, typeof replaceSlot === 'number' ? { replaceSlotIndex: replaceSlot } : undefined); },
+              (replaceSlot) => {
+                const cRes = confirmRewardMixedPack(run, typeof replaceSlot === 'number' ? { replaceSlotIndex: replaceSlot } : undefined);
+                if (cRes.ok) tracker.recycleGoldTotal += cRes.totalGoldGained;
+              },
             );
           }
           if (reward.charPack) {
             openRewardCharPack(run);
-            resolveSimCharPack(
-              run,
-              reward.charPack,
-              profile,
-              (id, slot) => { pickRewardCharPackMember(run, id, slot); },
-              () => { abandonRewardCharPack(run); },
-            );
+            resolveSimCharPack(run, reward.charPack, profile, (id, slot) => { pickRewardCharPackMember(run, id, slot); }, () => { abandonRewardCharPack(run); });
           }
           if (reward.pack) {
             openRewardPack(run);
@@ -219,6 +222,7 @@ export function runAct1SimulationBatch(options: {
           run.transitionTo('map', { room: null });
         } else {
           lastDeathKind = bKey;
+          lastDeathEnemy = enemy.name;
           enterDefeatSummary(run, { turnsUsed: res.turnsUsed, scoreEarned: res.totalScore });
         }
       } else if (phase === 'chest') {
@@ -227,11 +231,11 @@ export function runAct1SimulationBatch(options: {
         claimSponsorChest(run);
         leaveChestRoom(run);
       } else if (phase === 'rehearsal') {
-        handleSimRehearsal(run, i, profile);
+        handleSimRehearsal(run, i, profile, tracker);
       } else if (phase === 'shop') {
-        handleSimShop(run, profile);
+        handleSimShop(run, profile, tracker);
       } else if (phase === 'event') {
-        handleSimEvent(run, profile);
+        handleSimEvent(run, profile, tracker);
       } else {
         break;
       }
@@ -239,19 +243,30 @@ export function runAct1SimulationBatch(options: {
 
     const s = run.state;
     const isWin = s.act > 1 || s.currentRoom?.outcome === 'victory' || s.stats.bossesWon > 0;
-    sumFloor += s.act > 1 ? 10 : s.floor;
+    const reachedFloor = s.act > 1 ? 10 : s.floor;
+    sumFloor += reachedFloor;
+    sumStaminaUsedAll += staminaConsumedInRun;
+    totalRehearsalRest += tracker.rehearsalRestCount;
+    totalRehearsalPoint += tracker.rehearsalPointCount;
+
     if (isWin) {
       wins += 1;
       winDeckSum += s.deck.length;
       winGoldSum += s.stats.goldEarned;
+      winRecycleSum += tracker.recycleGoldTotal;
       winRelicSum += s.relicIds.length;
       winStarSum += s.members.reduce((sum, m) => sum + (MEMBER_BY_ID.get(m.defId)?.rarity === 'N' ? 0 : m.star), 0);
       winAllStarSum += s.members.reduce((sum, m) => sum + (m.star ?? 1), 0);
       winTwoStarSum += s.members.filter((m) => m.star === 2).length;
       winThreeStarSum += s.members.filter((m) => m.star >= 3).length;
       winTurnSum += s.stats.turnsUsed;
+      winStaminaUsedSum += staminaConsumedInRun;
+      winStaminaLeftSum += s.stamina;
+      winRehearsalSpentSum += tracker.rehearsalPointsAllocated;
     } else {
       deathByKind[lastDeathKind] = (deathByKind[lastDeathKind] ?? 0) + 1;
+      deathByFloor[reachedFloor] = (deathByFloor[reachedFloor] ?? 0) + 1;
+      deathByEnemy[lastDeathEnemy] = (deathByEnemy[lastDeathEnemy] ?? 0) + 1;
     }
 
     const uniqueNonStarterCards = new Set(
@@ -283,6 +298,7 @@ export function runAct1SimulationBatch(options: {
     .map(([id, v]) => ({ id, name: RELIC_BY_ID.get(id)?.name ?? id, runs: v.runs, wins: v.wins, winRate: v.wins / v.runs }))
     .sort((a, b) => b.winRate - a.winRate);
 
+  const totalRehearsals = totalRehearsalRest + totalRehearsalPoint;
   return {
     profile,
     totalRuns: count,
@@ -291,13 +307,21 @@ export function runAct1SimulationBatch(options: {
     avgFloorReached: sumFloor / count,
     avgDeckSizeOnWin: wins > 0 ? winDeckSum / wins : 0,
     avgGoldEarnedOnWin: wins > 0 ? winGoldSum / wins : 0,
+    avgRecycleGoldOnWin: wins > 0 ? winRecycleSum / wins : 0,
     avgRelicsOnWin: wins > 0 ? winRelicSum / wins : 0,
     avgTotalLvOnWin: wins > 0 ? winStarSum / wins : 0,
     avgTotalStarsAllOnWin: wins > 0 ? winAllStarSum / wins : 0,
     avgTwoStarOnWin: wins > 0 ? winTwoStarSum / wins : 0,
     avgThreeStarOnWin: wins > 0 ? winThreeStarSum / wins : 0,
     avgTurnsOnWin: wins > 0 ? winTurnSum / wins : 0,
+    avgStaminaUsedAll: sumStaminaUsedAll / count,
+    avgStaminaUsedOnWin: wins > 0 ? winStaminaUsedSum / wins : 0,
+    avgStaminaLeftOnWin: wins > 0 ? winStaminaLeftSum / wins : 0,
+    avgRehearsalPointsOnWin: wins > 0 ? winRehearsalSpentSum / wins : 0,
+    rehearsalRestRate: totalRehearsals > 0 ? totalRehearsalRest / totalRehearsals : 0,
     deathByKind,
+    deathByFloor,
+    deathByEnemy,
     battleBuckets,
     topCards: cardRows.slice(0, 8),
     bottomCards: [...cardRows].reverse().slice(0, 6),

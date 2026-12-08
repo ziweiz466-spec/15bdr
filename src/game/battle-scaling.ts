@@ -1,7 +1,7 @@
 /**
  * 三幕 30 层战斗敌人目标分缩放纯逻辑
  * 数值锚点严格对齐三幕总难度曲线规划：
- * - 第一幕（地下 LiveHouse，F1–F10）：280 → 540/780 → 600/720 → 1250
+ * - 第一幕（地下 LiveHouse，F1–F10，V5.2 千局模拟校准 D-039）：280 → 380/500 → 510/640 → 620
  * - 第二幕（巡演音乐节，F11–F20）：1500 → 2400/3400 → 2600/3200 → 4800
  * - 第三幕（武道馆终局，F21–F30）：5500 → 8500/12000 → 9500/11500 → 18000
  */
@@ -24,20 +24,20 @@ export interface ActTargetBaseline {
   boss: number;
 }
 
-/** 第一幕分节点目标分基线 */
+/** 第一幕分节点目标分基线（V5.2 千局模拟校准定案） */
 export const ACT1_TARGET_SCORE_BASELINE: ActTargetBaseline = {
   easyF1: 280,
-  easyF2: 350,
-  easyF3Plus: 400,
-  hardF4: 540,
-  hardEarly: 600,
-  hardMid: 680,
-  hardLate: 780,
-  eliteEarly: 600,
-  eliteLate: 680,
-  eliteHeadlinerEarly: 640,
-  eliteHeadlinerLate: 720,
-  boss: 1250,
+  easyF2: 320,
+  easyF3Plus: 350,
+  hardF4: 380,
+  hardEarly: 420,
+  hardMid: 450,
+  hardLate: 500,
+  eliteEarly: 510,
+  eliteLate: 590,
+  eliteHeadlinerEarly: 550,
+  eliteHeadlinerLate: 640,
+  boss: 620,
 };
 
 /** 第二幕分节点目标分基线（巡演音乐节 · F11–F20） */

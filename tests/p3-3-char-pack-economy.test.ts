@@ -190,7 +190,7 @@ describe('P3-3 V5.0 角色卡包、共享双保底、升星换人同步与经济
 
   it('通用卡包零回收金与 5 包稀有大保底生效', () => {
     expect(PACK_PRICES).toEqual({ common: 50, select: 85 });
-    expect(RECYCLE_BASE_GOLD).toEqual({ common: 6, uncommon: 12, rare: 22 });
+    expect(RECYCLE_BASE_GOLD).toEqual({ common: 5, uncommon: 10, rare: 18 });
 
     const rng = new MultiStreamRng('P3-3-CARD-PITY');
     const st = { relicIds: [], cardPity: { packsSinceRare: 4 }, rarePityBonus: 16 };
@@ -246,7 +246,7 @@ describe('P3-3 V5.0 角色卡包、共享双保底、升星换人同步与经济
     run.addGold(300);
     run.transitionTo('shop', { floor: 7, room: { nodeKind: 'shop' } });
     const shop = ensureShopRoom(run)!;
-    expect(shop.packs?.[0]?.price).toBe(Math.round(50 * 1.25));
+    expect(shop.packs?.[0]?.price).toBe(Math.round(55 * 1.25));
     expect(getShopRemovePrice(0, run.state.shopPriceMultiplier, run.state.act)).toBe(Math.round(40 * 1.25));
     expect(buyShopPack(run, 'shop_pack_common').ok).toBe(true);
     expect(abandonShopMixedPack(run).goldGained).toBeGreaterThan(0);

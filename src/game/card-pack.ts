@@ -74,11 +74,11 @@ export const PACK_TIER_META: Readonly<
   },
 };
 
-/** V5.2 卡牌基础回收价（普通 6 / 进阶 12 / 稀有 22） */
+/** V5.2 卡牌基础回收价（普通 5 / 进阶 10 / 稀有 18，千局防套利校准） */
 export const RECYCLE_BASE_GOLD: Readonly<Record<RewardRarity, number>> = {
-  common: 6,
-  uncommon: 12,
-  rare: 22,
+  common: 5,
+  uncommon: 10,
+  rare: 18,
 };
 
 export function createDefaultCardPity(): CardPackPityState {

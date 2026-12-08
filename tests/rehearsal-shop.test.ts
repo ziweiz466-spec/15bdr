@@ -87,7 +87,7 @@ describe('P3-9c / V5.2 免费二选一排练室与 3 栏货架乐器行商店', 
     expect(SHOP_RELIC_OFFER_COUNT).toBe(3);
     expect(shop.cards).toEqual([]);
     expect(shop.packs?.map((p) => p.tier)).toEqual(['common', 'select', 'character']);
-    expect(shop.packs?.map((p) => p.price)).toEqual([50, 85, 55]);
+    expect(shop.packs?.map((p) => p.price)).toEqual([55, 85, 50]);
     expect(shop.relics).toHaveLength(3);
 
     // SL 货架锁定一致

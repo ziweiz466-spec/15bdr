@@ -111,12 +111,12 @@ describe('P3-9h V5.2 1+3 回收包、3 栏商店、冷落潜规则与 SL 保护'
   });
 
   it('2. 回收定价、默认全收、单向不可逆回收、满 5 人原子替换与 3★ 重复 +4', () => {
-    // 校验定价
-    expect(RECYCLE_BASE_GOLD).toEqual({ common: 6, uncommon: 12, rare: 22 });
+    // 校验定价（V5.2 千局防套利校准 D-039）
+    expect(RECYCLE_BASE_GOLD).toEqual({ common: 5, uncommon: 10, rare: 18 });
     expect(MEMBER_RECYCLE_GOLD).toEqual({ N: 0, R: 15, SR: 25, SSR: 40, UR: 60 });
-    expect(calcCardRecycleGold('common', undefined, [])).toBe(6);
-    expect(calcCardRecycleGold('uncommon', 'foil', [])).toBe(12 + CARD_CRAFT_META.foil.recycleBonusGold);
-    expect(calcCardRecycleGold('rare', 'full_art', [])).toBe(22 + CARD_CRAFT_META.full_art.recycleBonusGold);
+    expect(calcCardRecycleGold('common', undefined, [])).toBe(5);
+    expect(calcCardRecycleGold('uncommon', 'foil', [])).toBe(10 + CARD_CRAFT_META.foil.recycleBonusGold);
+    expect(calcCardRecycleGold('rare', 'full_art', [])).toBe(18 + CARD_CRAFT_META.full_art.recycleBonusGold);
 
     const { storage } = createTrackedStorage();
     const run = RunController.startNew(storage, {
@@ -132,14 +132,14 @@ describe('P3-9h V5.2 1+3 回收包、3 栏商店、冷落潜规则与 SL 保护'
       resolved: false,
       slots: [
         { slotIndex: 0, kind: 'member' as const, memberDefId: 'member_rana', rarity: 'SSR' as const, state: 'kept' as const, recycleGold: 40 },
-        { slotIndex: 1, kind: 'card' as const, cardId: 'red_brute_force', state: 'kept' as const, recycleGold: 6 },
-        { slotIndex: 2, kind: 'card' as const, cardId: 'blue_unplug', state: 'kept' as const, recycleGold: 6 },
-        { slotIndex: 3, kind: 'card' as const, cardId: 'yellow_max_lights', state: 'kept' as const, recycleGold: 12 },
+        { slotIndex: 1, kind: 'card' as const, cardId: 'red_brute_force', state: 'kept' as const, recycleGold: 5 },
+        { slotIndex: 2, kind: 'card' as const, cardId: 'blue_unplug', state: 'kept' as const, recycleGold: 5 },
+        { slotIndex: 3, kind: 'card' as const, cardId: 'yellow_max_lights', state: 'kept' as const, recycleGold: 10 },
       ],
     };
     expect(openMixedPack(pack1)).toBe(true);
     // 单向回收 slot 1：第二次回收失败（不可逆、无反悔函数）
-    expect(recycleMixedPackSlot(pack1, 1)).toEqual({ ok: true, slotIndex: 1, recycleGold: 6 });
+    expect(recycleMixedPackSlot(pack1, 1)).toEqual({ ok: true, slotIndex: 1, recycleGold: 5 });
     expect(recycleMixedPackSlot(pack1, 1).ok).toBe(false);
     expect(pack1.slots[1]!.state).toBe('recycled');
 
@@ -147,7 +147,7 @@ describe('P3-9h V5.2 1+3 回收包、3 栏商店、冷落潜规则与 SL 保护'
     expect(prev.needsReplacement).toBe(true);
     expect(prev.pendingMemberDefId).toBe('member_rana');
     expect(prev.keptCardCount).toBe(2);
-    expect(prev.slotRecycleGold).toBe(6);
+    expect(prev.slotRecycleGold).toBe(5);
 
     const deckBefore = run.state.deck.length;
     const goldBefore = run.state.gold;
@@ -168,10 +168,10 @@ describe('P3-9h V5.2 1+3 回收包、3 栏商店、冷落潜规则与 SL 保护'
     expect(settled.memberMode).toBe('replaced');
     expect(settled.replacedMemberDefId).toBe('member_taki');
     expect(settled.keptCardIds).toEqual(['blue_unplug', 'yellow_max_lights']);
-    expect(settled.recycledGold).toBe(6);
+    expect(settled.recycledGold).toBe(5);
     expect(settled.replaceRecycleGold).toBe(getMemberRecycleGold('SR'));
-    expect(settled.totalGoldGained).toBe(6 + 25);
-    expect(run.state.gold).toBe(goldBefore + 31);
+    expect(settled.totalGoldGained).toBe(5 + 25);
+    expect(run.state.gold).toBe(goldBefore + 30);
     expect(run.state.shunnedMemberIds).toContain('member_taki');
     expect(run.state.deck.some((c) => getMemberAllBoundCardIds(takiDef).includes(c.defId))).toBe(false);
     expect(run.state.deck.some((c) => c.defId === getMemberBoundCardId(ranaDef, 1))).toBe(true);

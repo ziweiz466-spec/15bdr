@@ -31,8 +31,8 @@ function createMemoryStorage(): StorageAdapter {
 }
 
 describe('P3-9b / V5.2 1+3 混搭卡包引擎与双保底状态机', () => {
-  it('四档卡包构成正确：白银/黄金/黑金均为 1+3、角色卡包固定 1 R+ 角色，商店定价 50/85/55', () => {
-    expect(MIXED_PACK_SHOP_PRICES).toEqual({ common: 50, select: 85, character: 55 });
+  it('四档卡包构成正确：白银/黄金/黑金均为 1+3、角色卡包固定 1 R+ 角色，商店定价 55/85/50', () => {
+    expect(MIXED_PACK_SHOP_PRICES).toEqual({ common: 55, select: 85, character: 50 });
     expect(resolveMixedPackTierForNode('battle_easy')).toBe('common');
     expect(resolveMixedPackTierForNode('battle_hard')).toBe('select');
     expect(resolveMixedPackTierForNode('elite')).toBe('select');
