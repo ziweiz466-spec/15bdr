@@ -298,3 +298,26 @@
 }
 .in-place-backdrop { position: fixed; inset: 0; z-index: 50; background: rgba(10, 13, 20, 0.62); backdrop-filter: blur(1.5px); }
 .battle-aim-svg { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 8900; }
+
+/* V5.1 战斗 HUD 任务进度胶囊（嵌在遗物栏同行，零高度溢出） */
+.quest-hud-pill {
+  position: relative; display: inline-flex; align-items: center; gap: 6px;
+  height: 26px; padding: 0 9px; border-radius: 999px; border: 2px solid #14161e;
+  background: #fff; color: #14161e; font-size: 11px; font-weight: 900;
+  box-shadow: 2px 2px 0 rgba(20, 22, 30, 0.25); cursor: default; overflow: visible;
+}
+.quest-hud-pill .quest-hud-fill {
+  position: absolute; inset: 0 auto 0 0; border-radius: 999px; z-index: 0;
+  background: rgba(24, 144, 255, 0.2); pointer-events: none; transition: width 0.25s ease;
+}
+.quest-hud-pill.c-red .quest-hud-fill { background: rgba(255, 51, 92, 0.22); }
+.quest-hud-pill.c-yellow .quest-hud-fill { background: rgba(255, 223, 43, 0.35); }
+.quest-hud-pill.c-purple .quest-hud-fill { background: rgba(146, 84, 255, 0.24); }
+.quest-hud-pill.is-completed {
+  background: var(--acid, #d9f926); border-color: #14161e;
+  box-shadow: 2px 2px 0 #14161e, 0 0 10px rgba(217, 249, 38, 0.7);
+}
+.quest-hud-pill.is-completed .quest-hud-fill { display: none; }
+.quest-hud-label, .quest-hud-prog { position: relative; z-index: 1; white-space: nowrap; }
+.quest-hud-prog { font-variant-numeric: tabular-nums; padding: 0 4px; border-radius: 4px; background: rgba(20, 22, 30, 0.1); }
+.quest-hud-pill:hover .relic-tip { opacity: 1; pointer-events: auto; transform: translateY(0); }

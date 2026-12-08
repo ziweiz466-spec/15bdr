@@ -303,6 +303,7 @@ export type PendingBattleChoice =
       position: 'top' | 'bottom';
       allowOverflow?: boolean;
       drawAfterCount?: number;
+      triggerPerformOnce?: boolean;
     }
   | {
       kind: 'grant_retain_hand';
@@ -315,5 +316,6 @@ export type PendingBattleChoice =
       card: CardInstance;
       target?: CardPlayTarget;
       maxCount: number;
+      drawAfterCount?: number;
       thenPutHandBackstage?: { position: 'top' | 'bottom'; allowOverflow?: boolean };
     };

@@ -114,8 +114,8 @@ describe('V5.0 Data Validation (11 Members / 63 Cards / 21 Relics / 8 Enemies / 
     expect(v5Deck.some((c) => c.id === 'sig_anon_3')).toBe(true);
     expect(v5Deck.some((c) => c.id === 'npc_tool_borrow_pick')).toBe(true);
 
-    // 72 张全量卡组成校验：4 starter + 12 token + 28 general + 6 npc_tool + 15 signature + 7 status
-    expect(PHASE1_CARDS).toHaveLength(72);
+    // 98 张全量卡组成校验：4 starter + 12 token + 54 general(28 Act1 + 26 Exp) + 6 npc_tool + 15 signature + 7 status
+    expect(PHASE1_CARDS).toHaveLength(98);
     expect(PHASE1_CARDS.filter((c) => c.rarity === 'signature')).toHaveLength(15);
     expect(PHASE1_CARDS.filter((c) => c.rarity === 'npc_tool')).toHaveLength(6);
     for (const c of PHASE1_CARDS) {
@@ -132,16 +132,17 @@ describe('V5.0 Data Validation (11 Members / 63 Cards / 21 Relics / 8 Enemies / 
     expect(STARTER_DECK_IDS.filter((id) => id === 'starter_full_strike')).toHaveLength(1);
   });
 
-  it('V5.0 Act 1 general pool has 28 cards (14普/10进/4稀) and excludes tokens, signatures, npc tools, and curses', () => {
+  it('V5.1 full general pool has 54 cards (28 Act1 + 26 Exp: 18普/23进/13稀) and excludes tokens/signatures/npc tools', () => {
     const generalCards = getGeneralRewardPool(PHASE1_CARDS);
-    expect(generalCards).toHaveLength(28);
-    expect(generalCards.filter((c) => c.color === 'red')).toHaveLength(10);
-    expect(generalCards.filter((c) => c.color === 'blue')).toHaveLength(10);
-    expect(generalCards.filter((c) => c.color === 'yellow')).toHaveLength(7);
-    expect(generalCards.filter((c) => c.color === 'prism')).toHaveLength(1);
-    expect(generalCards.filter((c) => c.rarity === 'common')).toHaveLength(14);
-    expect(generalCards.filter((c) => c.rarity === 'uncommon')).toHaveLength(10);
-    expect(generalCards.filter((c) => c.rarity === 'rare')).toHaveLength(4);
+    expect(generalCards).toHaveLength(54);
+    expect(generalCards.filter((c) => c.color === 'red')).toHaveLength(17);
+    expect(generalCards.filter((c) => c.color === 'blue')).toHaveLength(17);
+    expect(generalCards.filter((c) => c.color === 'yellow')).toHaveLength(15);
+    expect(generalCards.filter((c) => c.color === 'prism')).toHaveLength(4);
+    expect(generalCards.filter((c) => c.color === 'purple')).toHaveLength(1);
+    expect(generalCards.filter((c) => c.rarity === 'common')).toHaveLength(18);
+    expect(generalCards.filter((c) => c.rarity === 'uncommon')).toHaveLength(23);
+    expect(generalCards.filter((c) => c.rarity === 'rare')).toHaveLength(13);
 
     // 确认 8 张原 MyGO 专属并入通用池的新 ID 全部就位
     const promotedIds = [

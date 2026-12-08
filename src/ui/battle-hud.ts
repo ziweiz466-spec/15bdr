@@ -114,27 +114,40 @@ export function renderTopBar(bar: HTMLElement, p: TopBarProps): void {
 }
 
 export function renderBattleRelicBar(bar: HTMLElement, state: BattleState, activeRelicId?: string): void {
-  if (state.relicIds.length === 0) {
-    bar.innerHTML = `<span class="relic-empty-chip">暂无遗物</span>`;
-    return;
-  }
-  bar.innerHTML = state.relicIds
-    .map((id) => {
-      const def = RELIC_BY_ID.get(id);
-      const icon = def?.icon ?? '🏅';
-      const name = def?.name ?? id;
-      const text = def?.text ?? '';
-      const rarity = def?.rarity ?? 'common';
-      const glow = evaluateRelicVisualState(state, id);
-      const triggered = activeRelicId === id ? 'is-triggered' : '';
+  const relicsHtml =
+    state.relicIds.length === 0
+      ? `<span class="relic-empty-chip">暂无遗物</span>`
+      : state.relicIds
+          .map((id) => {
+            const def = RELIC_BY_ID.get(id);
+            const icon = def?.icon ?? '🏅';
+            const name = def?.name ?? id;
+            const text = def?.text ?? '';
+            const rarity = def?.rarity ?? 'common';
+            const glow = evaluateRelicVisualState(state, id);
+            const triggered = activeRelicId === id ? 'is-triggered' : '';
+            return `
+              <div class="relic-icon-btn rarity-${rarity} is-${glow} ${triggered}" data-relic-id="${escapeHtml(id)}" aria-label="${escapeHtml(name)}">
+                <span class="relic-dot"></span>${escapeHtml(icon)}
+                <div class="relic-tip"><b>${escapeHtml(name)}</b><br/>${escapeHtml(text)}</div>
+              </div>
+            `;
+          })
+          .join('');
+  const questsHtml = (state.quests ?? [])
+    .map((q) => {
+      const pct = Math.min(100, Math.round((q.progress / Math.max(1, q.target)) * 100));
       return `
-        <div class="relic-icon-btn rarity-${rarity} is-${glow} ${triggered}" data-relic-id="${escapeHtml(id)}" aria-label="${escapeHtml(name)}">
-          <span class="relic-dot"></span>${escapeHtml(icon)}
-          <div class="relic-tip"><b>${escapeHtml(name)}</b><br/>${escapeHtml(text)}</div>
+        <div class="quest-hud-pill c-${q.color} ${q.completed ? 'is-completed' : ''}" data-testid="hud-quest-pill" data-quest-id="${escapeHtml(q.id)}">
+          <span class="quest-hud-fill" style="width:${pct}%"></span>
+          <span class="quest-hud-label">${q.completed ? '✓' : '⚑'} ${escapeHtml(q.name)}</span>
+          <b class="quest-hud-prog">${q.completed ? '达成' : `${q.progress}/${q.target}`}</b>
+          <div class="relic-tip"><b>【任务】${escapeHtml(q.name)}</b><br/>目标：${escapeHtml(q.goalText)}（${q.progress}/${q.target}）<br/>光环：${escapeHtml(q.rewardText)}</div>
         </div>
       `;
     })
     .join('');
+  bar.innerHTML = `${relicsHtml}${questsHtml}`;
 }
 
 export function renderScoreAndEnemy(

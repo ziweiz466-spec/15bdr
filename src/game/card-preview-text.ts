@@ -7,6 +7,7 @@ import { getAffixFirstRedBonus } from './battle-affixes';
 import type { BattleState, CardInstance } from './battle-types';
 import { MOMENTUM_BONUS_PER_STACK, MOMENTUM_STATUS_ID } from './card-effects';
 import { countCardsInExhaustById } from './card-effects-extra';
+import { consumeSupportFirstRedBonus, getBrewedEffectValue } from './card-keywords';
 import type { DynamicTextToken, ModifierNote } from './card-preview';
 import { PARFAIT_CARD_ID, PEBBLE_CARD_ID } from './member-passives';
 import { resolveRelicMemberMultiplyFactor } from './relics';
@@ -38,7 +39,9 @@ export function buildDynamicCardTokens(
   const momentumStacks = isRed ? getStatusStacks(state.backstage, MOMENTUM_STATUS_ID) : 0;
   const momentum = momentumStacks * MOMENTUM_BONUS_PER_STACK;
   const affixRedBonus = isRed ? getAffixFirstRedBonus(state.specialAffix, state.turnCounters.redPlayedThisTurn) : 0;
-  const totalRedBonus = momentum + affixRedBonus;
+  const supportRedBonus = isRed ? consumeSupportFirstRedBonus(state, true) : 0;
+  const brewTempBonus = card.brewSpec?.kind === 'temp_score' ? (card.brewBonus ?? 0) : 0;
+  const totalRedBonus = momentum + affixRedBonus + supportRedBonus + brewTempBonus;
 
   if (totalRedBonus > 0 && isRed) {
     const m = /\+(\d+)/.exec(card.text);
@@ -47,6 +50,8 @@ export function buildDynamicCardTokens(
       const totalVal = baseVal + totalRedBonus;
       if (momentum > 0) modifierNotes.push({ label: '气势加成', detail: `气势(${momentumStacks}层) +${momentum}` });
       if (affixRedBonus > 0) modifierNotes.push({ label: '秘密擂台', detail: `本回合首张红牌能力值额外 +${affixRedBonus}` });
+      if (supportRedBonus > 0) modifierNotes.push({ label: '驻场增幅', detail: `本回合首张红牌额外 +${supportRedBonus}` });
+      if (brewTempBonus > 0) modifierNotes.push({ label: '酝酿成长', detail: `后台酝酿 ${card.brewTurns ?? 0} 回合：数值 +${brewTempBonus}` });
       dynamicTokens = [];
       const before = card.text.slice(0, m.index);
       const after = card.text.slice(m.index + m[0].length);
@@ -56,15 +61,37 @@ export function buildDynamicCardTokens(
     }
   }
 
-  // 超频功放动态预览：本回合首次角色乘算倍率额外 +0.4
+  // 酝酿倍率成长（如绝版母带 perform_base_mult）
+  if (card.brewSpec?.kind === 'perform_base_mult' && (card.brewBonus ?? 0) > 0) {
+    const m = /\+(\d+(?:\.\d+)?)/.exec(card.text);
+    if (m) {
+      const baseVal = Number(m[1]);
+      const totalVal = Number((baseVal + (card.brewBonus ?? 0)).toFixed(2));
+      modifierNotes.push({ label: '酝酿成长', detail: `后台酝酿 ${card.brewTurns ?? 0} 回合：倍率 +${card.brewBonus}` });
+      dynamicTokens = [];
+      const before = card.text.slice(0, m.index);
+      const after = card.text.slice(m.index + m[0].length);
+      if (before) dynamicTokens.push({ text: before });
+      dynamicTokens.push({ text: `+${totalVal}`, tone: 'buff' });
+      if (after) dynamicTokens.push({ text: after });
+    }
+  }
+
+  // 超频功放 & 酝酿乘算动态预览
   const multEff = card.playEffects?.find((e) => e.type === 'multiply_member_score');
   if (multEff?.type === 'multiply_member_score') {
-    const previewMult = resolveRelicMemberMultiplyFactor(state, multEff.factor, true);
-    if (previewMult.overriddenBy && previewMult.factor !== multEff.factor) {
-      modifierNotes.push({
-        label: previewMult.overriddenBy.name,
-        detail: `本回合首次角色乘算（×${multEff.factor}）强化为 ×${previewMult.factor}`,
-      });
+    const brewedFactor = getBrewedEffectValue(card, 'member_mult', multEff.factor);
+    const previewMult = resolveRelicMemberMultiplyFactor(state, brewedFactor, true);
+    if (previewMult.factor !== multEff.factor) {
+      if (brewedFactor !== multEff.factor) {
+        modifierNotes.push({ label: '酝酿成长', detail: `后台酝酿 ${card.brewTurns ?? 0} 回合：倍率升至 ×${brewedFactor}` });
+      }
+      if (previewMult.overriddenBy && previewMult.factor !== brewedFactor) {
+        modifierNotes.push({
+          label: previewMult.overriddenBy.name,
+          detail: `本回合首次角色乘算（×${brewedFactor}）强化为 ×${previewMult.factor}`,
+        });
+      }
       const fromText = `×${multEff.factor}`;
       const toText = `×${previewMult.factor}`;
       const nextTokens: DynamicTextToken[] = [];

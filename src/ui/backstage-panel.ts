@@ -19,6 +19,8 @@ export interface BackstageRenderOptions {
 }
 
 function getPocketEarTag(card: CardInstance): string {
+  if (typeof card.countdown === 'number') return `⏳ ${card.countdown}T`;
+  if (card.brewSpec) return (card.brewBonus ?? 0) > 0 ? `✨ +${card.brewBonus}` : '✨ 酝酿';
   if (isStatusCard(card)) return `×${card.stacks}`;
   if (card.counter !== undefined) return `计数 ${card.counter}`;
   if (card.backstageSupport) return '常驻';
@@ -117,6 +119,8 @@ export function renderBackstagePanel(
       `c-${card.color}`,
       isTop ? 'is-top' : '',
       trigger.willTrigger ? 'has-condition-glow' : '',
+      typeof card.countdown === 'number' ? (card.countdown <= 1 ? 'is-countdown-urgent' : 'is-countdown') : '',
+      card.brewSpec && (card.brewBonus ?? 0) > 0 ? 'is-brewed' : '',
       isLibTarget ? 'is-lib-target' : '',
       isEvicted ? 'is-evict-warning' : '',
       isPop ? 'is-performing-pop' : '',

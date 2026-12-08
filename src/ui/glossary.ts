@@ -192,6 +192,12 @@ export function buildCardTooltipData(
   for (const note of extra.modifierNotes ?? []) {
     entries.push({ term: note.label, desc: note.detail });
   }
+  if (typeof card.countdown === 'number') {
+    entries.push({ term: `⏳ 倒计时 ${card.countdown}`, desc: `停留在后台每回合末 -1，还剩 ${card.countdown} 回合后触发爆发并离场。` });
+  }
+  if (card.brewSpec && (card.brewBonus ?? 0) > 0) {
+    entries.push({ term: `✨ 已酝酿 +${card.brewBonus}`, desc: `已在后台酝酿 ${card.brewTurns ?? 0} 回合，打出时数值自动叠加 +${card.brewBonus}。` });
+  }
   if (extra.conditionBadge) entries.push({ term: '条件已激活', desc: extra.conditionBadge });
   if (extra.unplayableReason) entries.push({ term: '暂不可打出', desc: extra.unplayableReason });
   if (extra.eviction) {

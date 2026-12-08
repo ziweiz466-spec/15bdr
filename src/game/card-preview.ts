@@ -202,9 +202,13 @@ export function getCardDisplayInfo(state: BattleState, card: CardInstance): Card
     (Boolean(card.playEffects?.some((e) => e.type === 'retrieve_backstage_up_to')) && state.backstage.length > 0);
   const putHandEff = card.playEffects?.find((e) => e.type === 'put_hand_card_backstage');
   if (!unplayableReason && !retrievesBeforePut && putHandEff?.type === 'put_hand_card_backstage') {
+    const discardCostCount = (card.costs ?? []).reduce(
+      (sum, c) => sum + (c.type === 'discard_other_hand' || c.type === 'discard_random_other_hand' ? c.count : 0),
+      0,
+    );
     const others = state.hand.filter((c) => c.uid !== card.uid);
-    if (others.length === 0) {
-      unplayableReason = '需要至少 1 张其他手牌';
+    if (others.length < discardCostCount + 1) {
+      unplayableReason = `需要至少 ${discardCostCount + 1} 张其他手牌`;
     }
   }
   if (!unplayableReason) {
@@ -241,6 +245,12 @@ export function getBackstageTriggerPreview(
   _state: BattleState,
   card: CardInstance,
 ): { willTrigger: boolean; badge?: string } {
+  if (typeof card.countdown === 'number') {
+    return { willTrigger: card.countdown <= 1, badge: `倒计时 ${card.countdown} 回合` };
+  }
+  if (card.brewSpec) {
+    return { willTrigger: true, badge: card.brewBonus ? `酝酿 +${card.brewBonus}` : '酝酿中' };
+  }
   if (!card.backstageSupport && !card.backstagePerform) return { willTrigger: false };
   if (card.backstageTrigger === 'tea_charge') {
     return { willTrigger: true, badge: `计数: ${card.counter ?? 0}` };

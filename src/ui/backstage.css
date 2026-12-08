@@ -237,3 +237,22 @@
 .c-purple .pocket-ear { background: #9254ff; }
 .c-prism .pocket-ear { background: #ff335c; }
 .c-white .pocket-ear { background: #e2e8f0; color: #000; }
+
+/* V5.1 倒计时与酝酿后台耳标视效 */
+.pocket-slot.is-countdown .pocket-ear {
+  background: #f59e0b;
+  color: #14161e;
+}
+.pocket-slot.is-countdown-urgent .pocket-ear {
+  background: #ff335c;
+  color: #fff;
+  animation: bs-cd-urgent 0.7s ease-in-out infinite alternate;
+}
+.pocket-slot.is-brewed .pocket-ear {
+  background: linear-gradient(135deg, #9254ff, #ffdf2b);
+  color: #14161e;
+}
+@keyframes bs-cd-urgent {
+  from { box-shadow: 0 0 0 1px #ffdf2b; transform: scale(1); }
+  to { box-shadow: 0 0 10px rgba(255, 51, 92, 0.9), 0 0 0 2px #ffdf2b; transform: scale(1.06); }
+}

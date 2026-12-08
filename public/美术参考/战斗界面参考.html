@@ -3,18 +3,20 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>战斗主界面原型 · 吧唧遗物 × LIFO后台弹匣 × 角色拱形舞台 × LIVE结算</title>
+<title>战斗主界面 V2 · 绝区零斜切机能风 × 半透明塑料后台卡盒 × 纯透底吧唧栏</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
 
   body {
     font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
-    background-color: #f4f1ea;
+    /* 浅水泥灰白工作台：既保留欢快明亮，又能清晰衬托出“半透明塑料盒”的白色高光边！ */
+    background-color: #eae9e2;
     background-image:
-      radial-gradient(#d5d0c3 1.4px, transparent 1.4px),
-      radial-gradient(circle at 60% 78%, rgba(212,255,0,0.14) 0%, transparent 55%);
-    background-size: 20px 20px, 100% 100%;
-    color: #14151a;
+      radial-gradient(#cfcdc3 1.4px, transparent 1.4px),
+      radial-gradient(circle at 55% 85%, rgba(216,255,0,0.16) 0%, transparent 52%),
+      radial-gradient(circle at 20% 25%, rgba(0,149,255,0.08) 0%, transparent 45%);
+    background-size: 20px 20px, 100% 100%, 100% 100%;
+    color: #16181f;
     height: 100vh;
     display: flex;
     flex-direction: column;
@@ -22,12 +24,13 @@
     user-select: none;
   }
 
-  /* ================= 1. 顶部 HUD ================= */
+  /* ================= 1. 顶部 ZZZ 机能斜切 HUD ================= */
   .top-hud {
-    height: 48px;
-    background: #ffffff;
-    border-bottom: 2.5px solid #14151a;
-    padding: 0 18px;
+    height: 50px;
+    background: linear-gradient(180deg, #1b1e27 0%, #14161d 100%);
+    border-bottom: 2.5px solid #0b0c10;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.18);
+    padding: 0 20px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -35,196 +38,211 @@
     flex-shrink: 0;
   }
 
-  .hud-left, .hud-right { display: flex; align-items: center; gap: 10px; }
+  .hud-left, .hud-right { display: flex; align-items: center; gap: 12px; }
 
-  .mode-pill {
-    background: #14151a; color: #d4ff00;
-    font-family: "Consolas", monospace; font-size: 11px; font-weight: 900;
-    padding: 3px 9px; letter-spacing: 0.6px;
-    clip-path: polygon(6% 0, 100% 0, 94% 100%, 0 100%);
+  /* ZZZ 经典斜切块 */
+  .zzz-skew-tag {
+    background: #d8ff00; color: #12141a;
+    font-family: "Arial Black", "Consolas", sans-serif;
+    font-size: 11px; font-weight: 900; letter-spacing: 0.6px;
+    padding: 4px 12px;
+    transform: skewX(-14deg);
+    border: 1.5px solid #0b0c10;
+    box-shadow: 2px 2px 0 rgba(255,255,255,0.2);
+  }
+  .zzz-skew-tag span { display: inline-block; transform: skewX(14deg); }
+
+  .stage-label {
+    color: #e6e8f0; font-size: 13px; font-weight: 800; letter-spacing: 0.4px;
+    padding-right: 10px; border-right: 1.5px solid #2e3342;
   }
 
-  .stage-name { font-size: 13px; font-weight: 900; padding-right: 6px; border-right: 2px solid #e2dfd6; }
-
-  /* 电池体力条 */
-  .battery-box {
+  /* 拟物电池电量条 (带正极凸起头 + 斜切格) */
+  .battery-wrap {
     display: flex; align-items: center; gap: 6px;
-    background: #f4f1ea; border: 2px solid #14151a; border-radius: 5px;
-    padding: 3px 8px; box-shadow: 2px 2px 0 #14151a;
+  }
+  .battery-shell {
+    display: flex; align-items: center; gap: 3px;
+    background: #0d0f14; border: 2px solid #353b4d;
+    border-radius: 4px; padding: 3px 5px;
     position: relative;
   }
-  .battery-cells { display: flex; gap: 2px; }
+  /* 右侧正极金属头 */
+  .battery-shell::after {
+    content: ""; position: absolute; right: -5px; top: 50%; transform: translateY(-50%);
+    width: 4px; height: 10px; background: #8e96ad; border-radius: 0 2px 2px 0;
+  }
   .b-cell {
-    width: 9px; height: 14px; border-radius: 1.5px;
-    background: #33e06c; border: 1.5px solid #14151a;
-    transition: background 0.2s, opacity 0.2s;
+    width: 10px; height: 14px;
+    background: #3dff77;
+    box-shadow: 0 0 8px rgba(61,255,119,0.55);
+    transform: skewX(-14deg);
+    transition: all 0.2s;
   }
-  .b-cell.empty { background: #d4d1c8; opacity: 0.5; }
-  .battery-text { font-family: "Consolas", monospace; font-size: 12px; font-weight: 900; }
+  .b-cell.empty { background: #262a36; box-shadow: none; }
+  .battery-num {
+    margin-left: 4px; font-family: "Consolas", monospace;
+    font-size: 12px; font-weight: 900; color: #3dff77;
+  }
 
-  /* 金币 */
-  .gold-pill {
+  /* 金币计数器 */
+  .gold-chip {
+    display: flex; align-items: center; gap: 6px;
+    background: #0d0f14; border: 1.5px solid #353b4d;
+    padding: 4px 12px; border-radius: 4px;
+    transform: skewX(-12deg);
+    color: #ffd84d; font-family: "Consolas", monospace; font-size: 13px; font-weight: 900;
+  }
+  .gold-chip > * { transform: skewX(12deg); }
+  .coin-icon {
+    width: 15px; height: 15px; border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #fff7b2, #ffd22b 65%, #a87000);
+    color: #543400; font-size: 9px; display: grid; place-items: center;
+  }
+
+  /* 顶部右侧 ZZZ 斜切操作按钮 */
+  .zzz-btn {
+    font-family: inherit; font-size: 12px; font-weight: 900;
+    background: #232734; color: #eceef5;
+    border: 1.5px solid #3c4257;
+    padding: 5px 13px;
+    transform: skewX(-12deg);
+    cursor: pointer; transition: all 0.14s;
     display: flex; align-items: center; gap: 5px;
-    background: #fff8d6; border: 2px solid #14151a; border-radius: 5px;
-    padding: 3px 9px; box-shadow: 2px 2px 0 #14151a;
-    font-family: "Consolas", monospace; font-size: 12.5px; font-weight: 900;
   }
-  .coin-dot {
-    width: 14px; height: 14px; border-radius: 50%;
-    background: #ffd22b; border: 1.5px solid #14151a;
-    display: grid; place-items: center; font-size: 9px;
+  .zzz-btn > span { display: inline-flex; align-items: center; gap: 5px; transform: skewX(12deg); }
+  .zzz-btn:hover { background: #d8ff00; color: #12141a; border-color: #d8ff00; }
+  .zzz-btn.highlight { background: #ffd84d; color: #12141a; border-color: #ffd84d; }
+  .zzz-btn.highlight:hover { background: #ffe885; }
+  .dot-alert {
+    background: #ff2e63; color: #fff; font-size: 9.5px; padding: 0 5px;
+    border-radius: 99px; font-weight: 900;
   }
 
-  .hud-btn {
-    font-family: inherit; font-size: 12px; font-weight: 800;
-    background: #ffffff; color: #14151a;
-    border: 2px solid #14151a; border-radius: 5px;
-    padding: 4px 10px; box-shadow: 2px 2px 0 #14151a;
-    cursor: pointer; display: flex; align-items: center; gap: 5px;
-    transition: transform 0.1s;
-  }
-  .hud-btn:hover { background: #d4ff00; transform: translate(-1px, -1px); box-shadow: 3px 3px 0 #14151a; }
-  .hud-btn.roster-btn { background: #ffe600; }
-  .badge-plus { background: #ff2e63; color: #fff; font-size: 10px; padding: 0 5px; border-radius: 99px; border: 1.5px solid #14151a; }
-
-  /* ================= 2. 透明痛包吧唧遗物带 (Relic Bar) ================= */
-  .relic-strap {
+  /* ================= 2. 纯透底吧唧遗物栏 (绝不加多余边框/占位圆!) ================= */
+  .relic-floating-row {
     height: 44px;
-    background: rgba(255, 255, 255, 0.45);
-    backdrop-filter: blur(4px);
-    border-bottom: 1.5px dashed rgba(20,21,26,0.22);
-    padding: 0 18px;
+    padding: 6px 22px 0;
     display: flex;
     align-items: center;
     gap: 10px;
     z-index: 35;
     flex-shrink: 0;
-    transition: box-shadow 0.25s, background 0.25s;
-  }
-  .relic-strap.settling {
-    background: rgba(212, 255, 0, 0.22);
-    box-shadow: inset 0 0 0 2px #d4ff00;
+    /* 完全透底！融入背景桌面 */
+    background: transparent;
   }
 
-  .relic-label {
-    font-family: "Consolas", monospace; font-size: 10px; font-weight: 900;
-    color: rgba(20,21,26,0.5); letter-spacing: 0.8px;
-    border: 1.5px solid rgba(20,21,26,0.2); padding: 2px 6px; border-radius: 3px;
-  }
-
-  .badge-pins { display: flex; align-items: center; gap: 10px; }
-
-  /* 吧唧 (Tin Badge) 实体样式 */
   .tin-badge {
     width: 34px; height: 34px; border-radius: 50%;
-    border: 2px solid #14151a;
-    box-shadow: 2px 2.5px 0 #14151a;
+    border: 2px solid #16181f;
+    box-shadow: 0 3px 6px rgba(0,0,0,0.28), inset 0 -2px 4px rgba(0,0,0,0.35);
     position: relative; cursor: help;
     display: grid; place-items: center;
     transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
-  /* 吧唧弧面高光 + 金属拉丝 */
+  /* 吧唧金属弧面高光 */
   .tin-badge::after {
     content: ""; position: absolute; inset: 0; border-radius: 50%;
-    background: radial-gradient(circle at 28% 25%, rgba(255,255,255,0.75) 0%, rgba(255,255,255,0.12) 32%, transparent 60%);
+    background: radial-gradient(circle at 28% 24%, rgba(255,255,255,0.8) 0%, rgba(255,255,255,0.12) 32%, transparent 62%);
     pointer-events: none;
   }
-  .tin-badge:hover { transform: scale(1.16) rotate(-8deg); z-index: 60; }
+  .tin-badge:hover { transform: scale(1.18) rotate(-8deg); z-index: 60; }
   .tin-badge.pop { animation: badge-bounce 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
   @keyframes badge-bounce {
     0%,100% { transform: scale(1); }
-    40% { transform: scale(1.32) rotate(-10deg); }
+    40% { transform: scale(1.36) rotate(-10deg); }
   }
-
   .tin-badge[data-tip]:hover::before {
     content: attr(data-tip);
     position: absolute; top: calc(100% + 8px); left: 0;
-    width: 196px; background: #14151a; color: #f4f1ea;
-    border: 2px solid #d4ff00; box-shadow: 4px 4px 0 rgba(0,0,0,0.3);
-    padding: 6px 8px; border-radius: 4px;
-    font-size: 11px; font-weight: 700; line-height: 1.4;
-    z-index: 80; pointer-events: none;
+    width: 205px; background: #14161d; color: #f4f1ea;
+    border: 2px solid #d8ff00; box-shadow: 4px 4px 0 rgba(0,0,0,0.35);
+    padding: 6px 9px; font-size: 11px; font-weight: 700; line-height: 1.4;
+    z-index: 90; pointer-events: none;
   }
 
-  .empty-pin-slot {
-    width: 32px; height: 32px; border-radius: 50%;
-    border: 1.5px dashed rgba(20,21,26,0.2);
-    display: grid; place-items: center;
-    font-size: 10px; color: rgba(20,21,26,0.22); font-weight: 900;
-  }
-
-  /* ================= 3. 主桌面三栏布局 ================= */
+  /* ================= 3. 主战场三栏 ================= */
   .arena-grid {
     flex: 1;
     display: grid;
-    grid-template-columns: 236px 1fr 240px;
+    grid-template-columns: 242px 1fr 248px;
     gap: 14px;
-    padding: 12px 18px 14px;
+    padding: 6px 20px 14px;
     min-height: 0;
     position: relative;
   }
 
-  /* ---------- 左侧：敌人海报/通告模块 ---------- */
-  .enemy-panel {
-    background: #171922;
-    color: #f4f1ea;
-    border: 2.5px solid #14151a;
-    box-shadow: 5px 5px 0 #14151a;
-    border-radius: 10px;
+  /* ---------- 左栏：ZZZ 复古 CRT 敌人监视器 ---------- */
+  .crt-enemy-unit {
+    height: 416px;
+    align-self: start;
+    background: linear-gradient(165deg, #212531 0%, #15171f 100%);
+    border: 2.5px solid #0d0e13;
+    /* 绝区零式左上/右下斜切硬件角 */
+    clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+    padding: 10px;
     display: flex;
     flex-direction: column;
-    overflow: hidden;
-    align-self: start;
-    height: 416px;
+    gap: 8px;
+    box-shadow: 0 16px 32px rgba(0,0,0,0.28);
+    position: relative;
   }
 
-  .enemy-head {
-    background: #1f222e;
-    padding: 8px 12px;
-    border-bottom: 2px solid #2e3242;
+  .crt-header {
     display: flex; align-items: center; justify-content: space-between;
+    padding: 4px 4px 6px;
+    border-bottom: 1.5px solid #2e3445;
   }
-  .enemy-name { font-size: 15px; font-weight: 900; }
-  .enemy-tier {
-    background: #0088ff; color: #fff; font-family: "Consolas", monospace;
-    font-size: 9.5px; font-weight: 900; padding: 2px 6px; border-radius: 3px;
+  .crt-name { font-size: 15px; font-weight: 900; color: #ffffff; letter-spacing: 0.4px; }
+  .crt-tier {
+    background: #0095ff; color: #fff;
+    font-family: "Consolas", monospace; font-size: 10px; font-weight: 900;
+    padding: 2px 9px; transform: skewX(-14deg);
   }
+  .crt-tier span { display: inline-block; transform: skewX(14deg); }
 
-  .enemy-art-box {
+  /* CRT 显示屏 (带轻微扫描线与荧光内光) */
+  .crt-screen {
     flex: 1;
-    margin: 10px;
-    border-radius: 8px;
-    background: radial-gradient(circle at 50% 45%, #242b3d 0%, #101219 80%);
-    border: 1.5px solid #2d3242;
+    background: radial-gradient(circle at 50% 45%, #1d2840 0%, #0b0e16 85%);
+    border: 2px solid #0b0d12;
+    box-shadow: inset 0 0 18px rgba(0, 149, 255, 0.22);
+    border-radius: 10px;
     display: grid; place-items: center;
     position: relative; overflow: hidden;
   }
-  .enemy-art-box::before {
-    content: "HEADLINER"; position: absolute; bottom: -6px; right: 4px;
-    font-size: 28px; font-weight: 900; color: rgba(255,255,255,0.04); letter-spacing: -1px;
+  .crt-screen::after {
+    content: ""; position: absolute; inset: 0;
+    background: repeating-linear-gradient(0deg, rgba(255,255,255,0.04) 0 1px, transparent 1px 3px);
+    pointer-events: none;
+  }
+  .crt-scan-tag {
+    position: absolute; top: 6px; left: 8px;
+    font-family: "Consolas", monospace; font-size: 8.5px; color: rgba(0,170,255,0.7); font-weight: 800;
   }
 
-  .enemy-skill-box {
-    margin: 0 10px 10px;
+  .crt-skill {
+    background: #101219;
+    border: 1.5px solid #2b3040;
+    border-left: 3.5px solid #d8ff00;
     padding: 8px 10px;
-    background: #101218;
-    border: 1.5px solid #2e3242;
-    border-left: 3px solid #ffe600;
-    border-radius: 5px;
-    font-size: 11px; line-height: 1.45; color: #cfd3e0;
+    font-size: 11px; line-height: 1.45; color: #ced3e2;
   }
-  .enemy-skill-title { color: #ffe600; font-weight: 900; margin-bottom: 2px; }
+  .crt-skill-ttl { color: #d8ff00; font-weight: 900; margin-bottom: 2px; }
 
-  .enemy-target-foot {
-    background: #11131a;
-    border-top: 2px solid #2b2f3d;
-    padding: 8px 12px;
+  .crt-target-foot {
+    background: #0d0f14;
+    border-top: 1.5px solid #2c3142;
+    padding: 7px 10px;
     display: flex; align-items: center; justify-content: space-between;
   }
-  .target-lbl { font-family: "Consolas", monospace; font-size: 10px; color: #8c92a6; font-weight: 800; }
-  .target-num { font-family: "Arial Black", sans-serif; font-size: 20px; color: #ffe600; }
+  .crt-target-lbl { font-family: "Consolas", monospace; font-size: 10px; color: #7e859c; font-weight: 800; }
+  .crt-target-num {
+    font-family: "Arial Black", sans-serif; font-size: 20px; color: #d8ff00;
+    transform: skewX(-10deg);
+  }
 
-  /* ---------- 中央主舞台 (目标条 + 计分板 + 角色区 + 手牌区) ---------- */
+  /* ---------- 中央主舞台 ---------- */
   .center-stage {
     display: flex;
     flex-direction: column;
@@ -234,204 +252,192 @@
     position: relative;
   }
 
-  /* 水印背景字 */
   .stage-watermark {
-    position: absolute;
-    top: 32%; left: 50%; transform: translate(-50%, -50%);
-    font-size: 62px; font-weight: 900; letter-spacing: 3px;
-    color: rgba(20,21,26,0.045); white-space: nowrap; pointer-events: none; z-index: 0;
+    position: absolute; top: 38%; left: 50%; transform: translate(-50%, -50%) rotate(-3deg);
+    font-size: 64px; font-weight: 900; letter-spacing: 3px;
+    color: rgba(20,22,30,0.05); white-space: nowrap; pointer-events: none; z-index: 0;
   }
 
-  /* 顶部：绝区零风目标进度条 + 基础x倍率计分板 */
+  /* 顶部：绝区零风格目标血条 + 斜切计分板 */
   .score-header {
     width: 100%; max-width: 680px;
-    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
     z-index: 10;
   }
 
   .zzz-bar-wrap { width: 100%; }
   .zzz-bar-meta {
-    display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;
   }
-  .beat-pill {
-    background: #14151a; color: #ffe600; font-family: "Consolas", monospace;
-    font-size: 11px; font-weight: 900; padding: 2px 8px; border-radius: 3px;
+  .beat-tag {
+    background: #16181f; color: #d8ff00;
+    font-family: "Consolas", monospace; font-size: 11px; font-weight: 900;
+    padding: 2px 10px; transform: skewX(-14deg);
   }
-  .pts-pill {
-    background: #14151a; color: #ffffff; font-family: "Consolas", monospace;
-    font-size: 12px; font-weight: 900; padding: 2px 10px; border-radius: 3px;
-  }
-  .pts-pill strong { color: #d4ff00; }
+  .beat-tag span { display: inline-block; transform: skewX(14deg); }
 
+  .pts-tag {
+    background: #16181f; color: #ffffff;
+    font-family: "Consolas", monospace; font-size: 12px; font-weight: 900;
+    padding: 2px 12px; transform: skewX(-14deg);
+  }
+  .pts-tag span { display: inline-block; transform: skewX(14deg); }
+  .pts-tag strong { color: #d8ff00; }
+
+  /* ZZZ 斜切双层进度条 */
   .zzz-track {
-    width: 100%; height: 14px;
-    background: #14151a; border: 2px solid #14151a; border-radius: 99px;
+    width: 100%; height: 13px;
+    background: #14161d; border: 2px solid #0b0c10;
+    transform: skewX(-16deg);
     overflow: hidden; position: relative;
-    box-shadow: 2px 2px 0 rgba(20,21,26,0.25);
+    box-shadow: 3px 3px 0 rgba(0,0,0,0.16);
   }
   .zzz-fill {
     height: 100%; width: 0%;
-    background: repeating-linear-gradient(-45deg, #d4ff00 0 10px, #a8eb00 10px 20px);
+    background: repeating-linear-gradient(-45deg, #d8ff00 0 12px, #b4e600 12px 24px);
+    box-shadow: 0 0 12px rgba(216,255,0,0.6);
     transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  /* 基础 × 倍率 Balatro 式计分器 */
-  .mixer-scoreboard {
-    display: flex; align-items: center; gap: 8px;
-    background: #14151a; padding: 5px 10px; border-radius: 8px;
-    border: 2px solid #14151a; box-shadow: 4px 4px 0 rgba(20,21,26,0.25);
+  /* 回归经典的斜切 基础 × 倍率 (加 ZZZ 硬件质感壳) */
+  .mixer-board {
+    display: flex; align-items: center; gap: 10px;
+    background: #16181f; padding: 6px 14px;
+    transform: skewX(-12deg);
+    border: 2px solid #0b0c10;
+    box-shadow: 4px 5px 0 rgba(0,0,0,0.22);
     transition: transform 0.2s;
   }
-  .mixer-scoreboard.bump { transform: scale(1.08); }
+  .mixer-board.bump { transform: skewX(-12deg) scale(1.09); }
 
-  .score-chip {
+  .score-block {
     display: flex; align-items: center; gap: 8px;
-    padding: 3px 12px; border-radius: 5px;
-    border: 1.5px solid #14151a;
+    padding: 3px 14px; border: 1.5px solid #0b0c10;
   }
-  .chip-base { background: #0088ff; color: #fff; }
-  .chip-mult { background: #ff2e63; color: #fff; }
-  .chip-lbl { font-size: 10px; font-weight: 800; opacity: 0.88; }
-  .chip-num { font-family: "Arial Black", "Consolas", sans-serif; font-size: 21px; font-weight: 900; font-variant-numeric: tabular-nums; }
-  .mult-x { font-weight: 900; font-size: 16px; color: #d4ff00; }
+  .score-block > * { transform: skewX(12deg); }
+  .block-base { background: linear-gradient(135deg, #0095ff, #0066cc); color: #fff; }
+  .block-mult { background: linear-gradient(135deg, #ff2e63, #d91448); color: #fff; }
+  .b-lbl { font-size: 10px; font-weight: 900; opacity: 0.9; }
+  .b-num { font-family: "Arial Black", "Consolas", sans-serif; font-size: 21px; font-weight: 900; font-variant-numeric: tabular-nums; }
+  .mult-x { transform: skewX(12deg); font-weight: 900; font-size: 16px; color: #d8ff00; }
 
-  /* ================= 角色区（舞台垫板 + 5卡拱形排布 + 换位箭头） ================= */
-  .roster-stage-mat {
+  /* ---------- 角色区 (拱形排布 + ZZZ 暗色斜切舞台轨道底座) ---------- */
+  .roster-zone {
     position: relative;
     z-index: 10;
-    padding: 16px 22px 14px;
-    border-radius: 14px;
-    background: rgba(255, 255, 255, 0.62);
-    border: 2px dashed rgba(20,21,26,0.18);
     display: flex;
     align-items: flex-end;
     justify-content: center;
-    gap: 12px;
-    transition: box-shadow 0.25s, border-color 0.25s;
+    gap: 14px;
+    padding: 14px 20px 8px;
   }
-  .roster-stage-mat.settling {
-    border-color: #0088ff;
-    box-shadow: 0 0 0 3px rgba(0,136,255,0.2);
+
+  /* 背后的斜切舞台轨道光带，托住5张角色卡但不笨重 */
+  .stage-track-bar {
+    position: absolute;
+    left: -12px; right: -12px; bottom: 0; height: 42px;
+    background: linear-gradient(90deg, transparent 0%, rgba(22,24,31,0.92) 8%, rgba(22,24,31,0.92) 92%, transparent 100%);
+    transform: skewX(-16deg);
+    z-index: -1;
+    border-top: 2px solid #d8ff00;
+    transition: box-shadow 0.25s;
+  }
+  .roster-zone.settling .stage-track-bar {
+    box-shadow: 0 -4px 18px rgba(0, 149, 255, 0.55);
+    border-top-color: #00aaff;
   }
 
   .char-slot {
     width: 122px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 5px;
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
     transform: translateY(var(--arch-y));
     transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
     position: relative;
   }
-
-  /* 拱形高度偏移：中间C位最突出 */
   .char-slot[data-pos="0"] { --arch-y: 8px; }
   .char-slot[data-pos="1"] { --arch-y: 0px; }
-  .char-slot[data-pos="2"] { --arch-y: -12px; } /* C 位突出 */
+  .char-slot[data-pos="2"] { --arch-y: -12px; }
   .char-slot[data-pos="3"] { --arch-y: 0px; }
   .char-slot[data-pos="4"] { --arch-y: 8px; }
 
   .char-slot.active-settle .char-card-mini {
-    transform: translateY(-10px) scale(1.06);
-    box-shadow: 0 0 0 3px #d4ff00, 0 14px 24px rgba(0,0,0,0.45);
+    transform: translateY(-10px) scale(1.07);
+    box-shadow: 0 0 0 3px #d8ff00, 0 14px 26px rgba(0,0,0,0.45);
   }
 
-  /* 缩略版 V5 角色卡 (适配桌面尺寸 122x182) */
   .char-card-mini {
-    width: 122px; height: 182px;
-    border-radius: 9px; padding: 4px;
-    background: linear-gradient(145deg, rgba(255,255,255,0.45), rgba(255,255,255,0.12));
+    width: 122px; height: 182px; border-radius: 9px; padding: 4px;
+    background: linear-gradient(145deg, rgba(255,255,255,0.48), rgba(255,255,255,0.14));
     border: 2px solid #14151a;
-    box-shadow: 4px 5px 0 rgba(20,21,26,0.88);
-    position: relative;
-    transition: transform 0.2s, box-shadow 0.2s;
-    cursor: pointer;
+    box-shadow: 0 10px 20px rgba(0,0,0,0.28);
+    position: relative; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s;
   }
   .char-card-mini[data-rarity="SSR"] {
-    background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 55%, #fff), rgba(255,255,255,0.2));
-    border-color: #14151a;
+    background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 55%, #fff), rgba(255,255,255,0.22));
   }
-  .char-card-mini:hover { transform: translateY(-6px); }
-
-  /* 左侧卡扣细节 */
   .char-card-mini::before, .char-card-mini::after {
     content: ""; position: absolute; left: -3px; width: 3px; height: 12px;
-    background: #fff; border: 1px solid #14151a; border-radius: 1.5px 0 0 1.5px;
+    background: #fff; border: 1px solid #14151a;
   }
   .char-card-mini::before { top: 24px; } .char-card-mini::after { bottom: 24px; }
+  .char-card-mini:hover { transform: translateY(-6px); }
 
-  /* 悬停角色详细窗 */
-  .char-slot:hover .char-hover-pop {
-    opacity: 1; transform: translateX(-50%) translateY(0);
-  }
+  .char-slot:hover .char-hover-pop { opacity: 1; transform: translateX(-50%) translateY(0); }
   .char-hover-pop {
     position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%) translateY(6px);
-    width: 196px; background: #14151a; color: #f4f1ea;
+    width: 196px; background: #14161d; color: #f4f1ea;
     border: 2px solid var(--accent); box-shadow: 4px 4px 0 rgba(0,0,0,0.35);
     padding: 8px 10px; border-radius: 6px; font-size: 11px; line-height: 1.4;
     opacity: 0; pointer-events: none; transition: all 0.16s; z-index: 70;
   }
 
-  /* 底部轨道编号与换位左右箭头 */
   .swap-bar {
-    display: flex; align-items: center; gap: 5px;
-    font-family: "Consolas", monospace; font-size: 9.5px; font-weight: 900;
-    color: rgba(20,21,26,0.55);
+    display: flex; align-items: center; gap: 6px;
+    font-family: "Consolas", monospace; font-size: 9.5px; font-weight: 900; color: #d8ff00;
   }
   .swap-btn {
-    width: 20px; height: 16px; border-radius: 3px;
-    background: #fff; border: 1.5px solid #14151a; color: #14151a;
+    width: 22px; height: 17px;
+    background: #232734; border: 1px solid #454c63; color: #ffffff;
     font-size: 9px; font-weight: 900; cursor: pointer;
-    display: grid; place-items: center;
+    transform: skewX(-12deg); display: grid; place-items: center;
   }
-  .swap-btn:hover:not(:disabled) { background: #d4ff00; }
+  .swap-btn:hover:not(:disabled) { background: #d8ff00; color: #14161d; border-color: #d8ff00; }
   .swap-btn:disabled { opacity: 0.25; cursor: default; }
 
-  /* ================= 手牌区（底部扇形） + 左右卡堆 & LIVE! ================= */
+  /* ---------- 底部：卡堆 + 手牌扇形 + 斜切 LIVE! 键 ---------- */
   .bottom-deck-bar {
-    width: 100%;
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    padding: 0 6px;
-    z-index: 20;
-    position: relative;
+    width: 100%; display: flex; align-items: flex-end; justify-content: space-between;
+    padding: 0 6px; z-index: 20; position: relative;
   }
 
   .pile-corner { display: flex; align-items: flex-end; gap: 8px; flex-shrink: 0; }
-
-  .pile-tray {
-    width: 58px; height: 64px;
-    background: #f6f4ec; border: 2px solid #14151a; border-radius: 6px;
-    box-shadow: 3px 3px 0 #14151a;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  .pile-chip {
+    background: #16181f; color: #fff;
+    border: 2px solid #0b0c10;
+    transform: skewX(-10deg);
+    padding: 6px 12px;
+    display: flex; flex-direction: column; align-items: center;
+    box-shadow: 3px 3px 0 rgba(0,0,0,0.22);
     cursor: pointer; transition: transform 0.12s;
   }
-  .pile-tray:hover { transform: translateY(-3px); background: #fff; }
-  .pile-lbl { font-family: "Consolas", monospace; font-size: 8.5px; font-weight: 900; color: #5b6070; }
-  .pile-cnt { font-family: "Arial Black", sans-serif; font-size: 20px; line-height: 1.1; }
+  .pile-chip:hover { transform: skewX(-10deg) translateY(-3px); border-color: #d8ff00; }
+  .pile-chip > * { transform: skewX(10deg); }
+  .pile-lbl { font-family: "Consolas", monospace; font-size: 8.5px; color: #8c93ab; font-weight: 900; }
+  .pile-cnt { font-family: "Arial Black", sans-serif; font-size: 18px; color: #fff; line-height: 1.1; }
 
   .mini-deck-backs { display: flex; margin-right: 4px; }
   .mini-back {
     width: 34px; height: 50px; border-radius: 4px;
-    background: #14151a; border: 1.5px solid #d4ff00;
+    background: #14161d; border: 1.5px solid #d8ff00;
     transform: rotate(-8deg); margin-left: -18px;
-    display: grid; place-items: center; color: #d4ff00; font-size: 7px; font-weight: 900;
+    display: grid; place-items: center; color: #d8ff00; font-size: 7px; font-weight: 900;
   }
 
-  /* 手牌扇形容器 */
   .hand-fan {
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    height: 178px;
-    padding: 0 10px;
-    flex: 1;
-    transition: box-shadow 0.2s;
+    display: flex; align-items: flex-end; justify-content: center;
+    height: 178px; padding: 0 10px; flex: 1;
   }
 
-  /* 桌面缩放版 普通卡牌 v2 (124x176) */
   .hand-card {
     --c-main: #0088ff; --c-soft: #eff7ff; --c-ink: #fff;
     width: 124px; height: 176px;
@@ -442,299 +448,279 @@
   }
   .hand-card[data-color="red"] { --c-main: #ff2e63; --c-soft: #fff0f4; --c-ink: #fff; }
   .hand-card[data-color="yellow"] { --c-main: #ffe600; --c-soft: #fffbe0; --c-ink: #14151a; }
-
-  .hand-card:hover {
-    transform: rotate(0deg) translateY(-28px) scale(1.12);
-    z-index: 50;
-    margin: 0 8px;
-  }
+  .hand-card:hover { transform: rotate(0deg) translateY(-28px) scale(1.12); z-index: 50; margin: 0 8px; }
 
   .hand-shell {
     width: 100%; height: 100%; border-radius: 8px; padding: 3.5px;
     background: #ffffff; border: 2px solid #14151a;
-    box-shadow: 3px 4px 0 rgba(20,21,26,0.85);
-    position: relative;
+    box-shadow: 0 8px 18px rgba(0,0,0,0.22); position: relative;
   }
   .hand-shell::before, .hand-shell::after {
     content: ""; position: absolute; left: -2.5px; width: 3px; height: 11px;
     background: #fff; border: 1px solid #14151a;
   }
   .hand-shell::before { top: 22px; } .hand-shell::after { bottom: 22px; }
-
   .hand-paper {
-    width: 100%; height: 100%; border-radius: 5px;
-    border: 1.5px solid #14151a; overflow: hidden;
-    display: flex; flex-direction: column; position: relative; background: #f8f7f3;
+    width: 100%; height: 100%; border-radius: 5px; border: 1.5px solid #14151a;
+    overflow: hidden; display: flex; flex-direction: column; position: relative; background: #f8f7f3;
   }
 
-  /* 右下角 LIVE! 实体大按键 */
+  /* 右下角 ZZZ 斜切 LIVE! 触发键 */
   .right-controls { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex-shrink: 0; }
-
   .live-btn {
-    width: 186px; height: 64px;
-    background: #d4ff00; color: #14151a;
-    border: 3px solid #14151a; border-radius: 10px;
-    box-shadow: 5px 5px 0 #14151a;
+    width: 192px; height: 62px;
+    background: #d8ff00; color: #12141a;
+    border: 2.5px solid #0b0c10;
+    transform: skewX(-12deg);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
+    box-shadow: 6px 6px 0 #14161d;
     font-family: "Arial Black", sans-serif; font-size: 24px; font-weight: 900;
-    letter-spacing: 1px; cursor: pointer;
-    display: flex; align-items: center; justify-content: center; gap: 8px;
-    transition: transform 0.1s, box-shadow 0.1s;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: transform 0.1s, box-shadow 0.1s, background 0.15s;
   }
-  .live-btn:hover:not(:disabled) { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 #14151a; background: #e1ff4d; }
-  .live-btn:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: 2px 2px 0 #14151a; }
+  .live-btn span { transform: skewX(12deg); display: flex; align-items: center; gap: 8px; }
+  .live-btn:hover:not(:disabled) { transform: skewX(-12deg) translate(-2px, -2px); box-shadow: 8px 8px 0 #14161d; background: #e6ff54; }
+  .live-btn:active:not(:disabled) { transform: skewX(-12deg) translate(3px, 3px); box-shadow: 2px 2px 0 #14161d; }
   .live-btn:disabled { opacity: 0.55; cursor: wait; }
 
-  /* ================= 4. 右侧：透明亚克力 LIFO 后台弹匣卡夹 (核心升级!) ================= */
-  .backstage-magazine {
-    height: 416px;
+  /* ================= 4. 右栏重做：半透明塑料卡盒 / 透明挂袋式后台 (BACKSTAGE) ================= */
+  .plastic-card-box {
+    height: 418px;
     align-self: start;
+    position: relative;
+    /* 真正的半透明磨砂塑料质感：透出后面的浅灰工作台网格！ */
+    background: linear-gradient(155deg, rgba(255,255,255,0.68) 0%, rgba(226,232,242,0.42) 55%, rgba(255,255,255,0.58) 100%);
+    backdrop-filter: blur(8px);
+    border: 2px solid rgba(255,255,255,0.92);
+    border-radius: 12px;
+    box-shadow:
+      0 14px 28px rgba(0,0,0,0.14),
+      0 0 0 1.5px rgba(20,22,30,0.28),
+      inset 0 2px 3px rgba(255,255,255,0.95),
+      inset 0 -4px 10px rgba(0,0,0,0.08);
     display: flex;
     flex-direction: column;
-    border-radius: 10px;
-    border: 2.5px solid #14151a;
-    background: linear-gradient(160deg, rgba(25, 28, 38, 0.94) 0%, rgba(16, 18, 24, 0.96) 100%);
-    box-shadow: 5px 5px 0 #14151a;
-    position: relative;
     overflow: hidden;
     transition: box-shadow 0.25s;
   }
-  .backstage-magazine.settling {
-    box-shadow: 0 0 0 3px #00c8ff, 5px 5px 0 #14151a;
+  .plastic-card-box.settling {
+    box-shadow: 0 0 0 3px #0095ff, 0 14px 28px rgba(0,149,255,0.28);
   }
 
-  /* 顶部开口漏斗：明确提示 LIFO（只能从顶部进/出！） */
-  .mag-mouth {
-    background: #101218;
-    border-bottom: 2px solid #00c8ff;
-    padding: 8px 11px;
+  /* 塑料卡盒顶部的深色标签盖口 (明确标识 TOP 开口，先进后出) */
+  .box-top-collar {
+    background: #16181f;
+    color: #fff;
+    padding: 8px 12px;
     display: flex; align-items: center; justify-content: space-between;
-  }
-  .mag-title-group { display: flex; flex-direction: column; }
-  .mag-title {
-    font-family: "Consolas", monospace; font-size: 12px; font-weight: 900;
-    color: #ffffff; letter-spacing: 0.8px;
-  }
-  .mag-lifo-hint {
-    font-family: "Consolas", monospace; font-size: 8.5px; font-weight: 800;
-    color: #00c8ff; margin-top: 1px;
-  }
-  .mag-count {
-    font-family: "Consolas", monospace; font-size: 12px; font-weight: 900;
-    background: #00c8ff; color: #14151a; padding: 2px 7px; border-radius: 4px;
-  }
-
-  /* 透明亚克力弹匣仓体 */
-  .mag-chamber {
-    flex: 1;
-    padding: 10px 10px 8px;
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
+    border-bottom: 2.5px solid #0095ff;
     position: relative;
-    /* 纵向压纹卡夹质感 */
-    background:
-      linear-gradient(90deg, rgba(255,255,255,0.06) 0%, transparent 14%, transparent 86%, rgba(255,255,255,0.05) 100%),
-      #14161e;
+    z-index: 15;
   }
-
-  /* 顶部“待解放槽位”虚线框标识 */
-  .top-eject-banner {
-    font-family: "Consolas", monospace; font-size: 8.5px; font-weight: 900;
-    color: #ffe600; display: flex; justify-content: space-between; align-items: center;
-    padding: 0 2px;
+  .collar-title { font-family: "Consolas", monospace; font-size: 12px; font-weight: 900; letter-spacing: 0.8px; }
+  .collar-sub { font-size: 9px; color: #00b8ff; font-weight: 800; }
+  .collar-count {
+    background: #0095ff; color: #fff;
+    font-family: "Consolas", monospace; font-size: 11px; font-weight: 900;
+    padding: 2px 8px; transform: skewX(-12deg);
   }
+  .collar-count span { display: inline-block; transform: skewX(12deg); }
 
-  .mag-slots {
+  /* 塑料卡盒内部装卡区：上下阶梯重叠放置真卡！ */
+  .plastic-pockets-area {
     flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
+    padding: 12px 12px 10px;
     position: relative;
+    overflow: hidden;
   }
 
-  .mag-slot-bg {
-    height: 44px;
-    border-radius: 5px;
-    border: 1.5px dashed rgba(255,255,255,0.12);
-    background: rgba(0,0,0,0.22);
+  /* 塑料反光斜条纹，覆在卡槽最前层模拟半透明塑料壁 */
+  .plastic-box-glare {
+    position: absolute; inset: 0; pointer-events: none; z-index: 20;
+    background: linear-gradient(122deg, rgba(255,255,255,0) 22%, rgba(255,255,255,0.42) 34%, rgba(255,255,255,0.08) 42%, rgba(255,255,255,0) 60%);
+  }
+
+  /* 空塑料兜槽位 (让玩家清楚看到一共 6 个塑料挂袋兜) */
+  .pocket-outline {
+    height: 46px;
+    margin-bottom: 8px;
+    border-radius: 7px;
+    border: 1.5px dashed rgba(20,22,30,0.18);
+    background: rgba(255,255,255,0.22);
     display: flex; align-items: center; justify-content: space-between;
     padding: 0 10px;
-    font-family: "Consolas", monospace; font-size: 9px; color: rgba(255,255,255,0.18);
-    position: relative;
+    font-family: "Consolas", monospace; font-size: 9px; font-weight: 800; color: rgba(20,22,30,0.32);
   }
-  .mag-slot-bg:first-child {
-    border-color: rgba(255, 230, 0, 0.4);
-    background: rgba(255, 230, 0, 0.05);
+  .pocket-outline:first-child {
+    height: 66px;
+    border-color: rgba(0, 149, 255, 0.45);
+    background: rgba(0, 149, 255, 0.06);
+    color: rgba(0, 110, 200, 0.7);
   }
 
-  /* 存入弹匣的实体卡片背脊 (Index 0 永远在最上方！) */
-  .stacked-card-item {
+  /* 放进半透明塑料卡盒里的“真实缩略卡牌实体”！ */
+  .boxed-card {
+    --bc: #0088ff; --bink: #fff;
     position: absolute;
-    left: 0; right: 0;
-    height: 44px;
-    border-radius: 5px;
-    border: 2px solid #14151a;
-    background: #f6f4ec;
-    color: #14151a;
-    padding: 0 9px;
-    display: flex; align-items: center; justify-content: space-between;
-    box-shadow: 0 3px 0 #090a0d;
-    transition: top 0.36s cubic-bezier(0.22, 1, 0.36, 1), transform 0.36s, opacity 0.25s, filter 0.25s;
-    z-index: 5;
+    left: 12px; right: 12px;
+    height: 118px; /* 是真实卡片尺寸！下面的卡自然被前面的塑料袋和上层卡压住一半！ */
+    border-radius: 8px;
+    padding: 3px;
+    background: #ffffff;
+    border: 2px solid #14161d;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.18);
+    transition: top 0.36s cubic-bezier(0.22, 1, 0.36, 1), transform 0.36s, opacity 0.25s;
   }
 
-  /* 只有最顶层 (index=0) 全亮且带“▲ 顶层待解放”标志，压在下面的自动略暗显出深度！ */
-  .stacked-card-item.is-top {
-    z-index: 10;
-    box-shadow: 0 0 0 2px #ffe600, 0 5px 12px rgba(0,0,0,0.55);
+  /* 最顶层卡 (index=0)：完整露出顶部卡名+卡图+荧光“待解放”标志！ */
+  .boxed-card.is-top {
+    z-index: 14;
+    box-shadow: 0 0 0 2.5px #d8ff00, 0 8px 18px rgba(0,0,0,0.28);
   }
-  .stacked-card-item:not(.is-top) {
-    filter: brightness(0.76);
-    transform: scale(0.97);
+  /* 压在下层的卡逐渐被塑料袋层遮掩淡化，直观体现“压在底下” */
+  .boxed-card:not(.is-top) {
+    filter: saturate(0.82) brightness(0.95);
+    opacity: 0.92;
   }
 
-  .stack-left { display: flex; align-items: center; gap: 7px; }
-  .stack-stripe { width: 6px; height: 26px; border-radius: 2px; border: 1px solid #14151a; }
-  .stack-name { font-size: 12.5px; font-weight: 900; }
-  .stack-tag {
+  /* 透明塑料挂袋兜的“兜口弧线高光”，包住下半张卡 */
+  .pocket-sleeve-lip {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 42%;
+    background: linear-gradient(180deg, rgba(255,255,255,0.45) 0%, rgba(220,228,240,0.55) 100%);
+    border-top: 1.5px solid rgba(255,255,255,0.85);
+    border-radius: 0 0 6px 6px;
+    pointer-events: none;
+  }
+
+  .boxed-card.entering { transform: translateY(-48px) scale(1.06); opacity: 0; }
+
+  .top-ready-badge {
+    position: absolute; top: -8px; right: 8px; z-index: 4;
+    background: #14161d; color: #d8ff00;
+    border: 1.5px solid #d8ff00;
     font-family: "Consolas", monospace; font-size: 8.5px; font-weight: 900;
-    padding: 1px 5px; border-radius: 3px;
-    background: #14151a; color: #ffe600;
+    padding: 1px 6px; transform: skewX(-12deg);
   }
 
-  /* 推入/弹出瞬间动画类 */
-  .stacked-card-item.entering { transform: translateY(-48px) scale(1.06); opacity: 0; }
-  .stacked-card-item.popping { transform: translateY(-56px) scale(1.08); opacity: 0; }
-
-  /* 底部弹簧推板 (强化 LIFO 弹匣物理隐喻) */
-  .mag-spring-foot {
-    height: 22px;
-    background: #0d0f14;
-    border-top: 2px solid #2b2f3d;
-    display: flex; align-items: center; justify-content: center; gap: 8px;
-    font-family: "Consolas", monospace; font-size: 8.5px; color: #676e85; font-weight: 800;
-  }
-
-  /* 结算阶段浮层提示 */
   .phase-toast {
-    position: fixed; top: 106px; left: 50%; transform: translateX(-50%);
-    background: #14151a; color: #d4ff00; border: 2px solid #d4ff00;
-    box-shadow: 4px 4px 0 rgba(0,0,0,0.35);
-    padding: 5px 16px; border-radius: 99px;
-    font-size: 12px; font-weight: 900; letter-spacing: 0.6px;
-    opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 90;
+    position: fixed; top: 96px; left: 50%; transform: translateX(-50%);
+    background: #14161d; color: #d8ff00; border: 2px solid #d8ff00;
+    padding: 5px 18px; transform: translateX(-50%) skewX(-12deg);
+    box-shadow: 4px 4px 0 rgba(0,0,0,0.28);
+    font-size: 12px; font-weight: 900; opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 95;
   }
+  .phase-toast span { display: inline-block; transform: skewX(12deg); }
   .phase-toast.show { opacity: 1; }
 </style>
 </head>
 <body>
 
-  <!-- 1. 顶部 HUD -->
+  <!-- 1. ZZZ 斜切黑灰机能顶栏 -->
   <header class="top-hud">
     <div class="hud-left">
-      <span class="mode-pill">SANDBOX</span>
-      <span class="stage-name">试玩沙盒 // STAGE 01</span>
-      <div class="battery-box" title="当前演奏体力">
-        <div class="battery-cells" id="batteryCells">
+      <div class="zzz-skew-tag"><span>SANDBOX</span></div>
+      <span class="stage-label">试玩沙盒 // STAGE 01</span>
+
+      <!-- 拟物电池电量体力条 -->
+      <div class="battery-wrap" title="演奏体力">
+        <div class="battery-shell" id="batteryCells">
           <div class="b-cell"></div><div class="b-cell"></div><div class="b-cell"></div>
         </div>
-        <span class="battery-text" id="energyText">3/3</span>
+        <span class="battery-num" id="energyText">3/3</span>
       </div>
-      <div class="gold-pill"><span class="coin-dot">G</span><span id="goldVal">120</span></div>
+
+      <div class="gold-chip"><span class="coin-icon">G</span><span id="goldVal">120</span></div>
     </div>
 
     <div class="hud-right">
-      <button class="hud-btn" onclick="resetTurn()">↺ 重置演示回合</button>
-      <button class="hud-btn roster-btn">★ 阵容 <span class="badge-plus">+1</span></button>
-      <button class="hud-btn">🗺 地图</button>
-      <button class="hud-btn">▤ 卡组 (36)</button>
-      <button class="hud-btn">⚙ 设置</button>
+      <button class="zzz-btn" onclick="resetTurn()"><span>↺ 重置回合</span></button>
+      <button class="zzz-btn highlight"><span>★ 阵容 <span class="dot-alert">+1</span></span></button>
+      <button class="zzz-btn"><span>地图</span></button>
+      <button class="zzz-btn"><span>卡组 (36)</span></button>
+      <button class="zzz-btn"><span>设置</span></button>
     </div>
   </header>
 
-  <!-- 2. 透明痛包吧唧遗物栏 -->
-  <div class="relic-strap" id="relicStrap">
-    <span class="relic-label">RELICS // 吧唧栏</span>
-    <div class="badge-pins">
-      <div class="tin-badge" style="background:linear-gradient(135deg,#ff2e63,#ff8fab);" data-tip="【吧唧】粉红拨片：每次释放后台顶部卡牌时，倍率额外 +0.25。">
-        <svg viewBox="0 0 24 24" width="16" height="16"><polygon points="12,3 20,9 17,19 12,22 7,19 4,9" fill="#fff" stroke="#14151a" stroke-width="2"/></svg>
-      </div>
-      <div class="tin-badge" style="background:linear-gradient(135deg,#00c8ff,#99f0ff);" data-tip="【吧唧】监听耳机：C位（3号位）角色基础能力值 +4。">
-        <svg viewBox="0 0 24 24" width="16" height="16"><path d="M5,14 A7,7 0 0 1 19,14" fill="none" stroke="#14151a" stroke-width="2.5"/><rect x="3" y="13" width="4" height="6" rx="1" fill="#14151a"/><rect x="17" y="13" width="4" height="6" rx="1" fill="#14151a"/></svg>
-      </div>
-      <div class="tin-badge" style="background:linear-gradient(135deg,#ffe600,#fff6a3);" data-tip="【吧唧】荧光贴纸：LIVE 结算末尾，全队总倍率 ×1.1。">
-        <svg viewBox="0 0 24 24" width="16" height="16"><polygon points="13,2 5,13 11,13 9,22 19,11 13,11" fill="#14151a"/></svg>
-      </div>
-      <div class="empty-pin-slot">+</div>
-      <div class="empty-pin-slot">+</div>
+  <!-- 2. 纯透底遗物栏 (去掉所有冗余框和空占位，只有实打实的吧唧) -->
+  <div class="relic-floating-row" id="relicRow">
+    <div class="tin-badge" style="background:linear-gradient(135deg,#ff2e63,#ff8fab);" data-tip="【吧唧】粉红拨片：每次释放后台顶部卡牌时，倍率 +0.25。">
+      <svg viewBox="0 0 24 24" width="16" height="16"><polygon points="12,3 20,9 17,19 12,22 7,19 4,9" fill="#fff" stroke="#14151a" stroke-width="2"/></svg>
+    </div>
+    <div class="tin-badge" style="background:linear-gradient(135deg,#00c8ff,#99f0ff);" data-tip="【吧唧】监听耳机：C位（3号位）角色能力值 +4。">
+      <svg viewBox="0 0 24 24" width="16" height="16"><path d="M5,14 A7,7 0 0 1 19,14" fill="none" stroke="#14151a" stroke-width="2.5"/><rect x="3" y="13" width="4" height="6" rx="1" fill="#14151a"/><rect x="17" y="13" width="4" height="6" rx="1" fill="#14151a"/></svg>
+    </div>
+    <div class="tin-badge" style="background:linear-gradient(135deg,#ffe600,#fff6a3);" data-tip="【吧唧】荧光贴纸：LIVE 结算末尾，全队总倍率 ×1.1。">
+      <svg viewBox="0 0 24 24" width="16" height="16"><polygon points="13,2 5,13 11,13 9,22 19,11 13,11" fill="#14151a"/></svg>
     </div>
   </div>
 
-  <div class="phase-toast" id="phaseToast"></div>
+  <div class="phase-toast" id="phaseToast"><span id="toastText"></span></div>
 
-  <!-- 3. 主战场三栏 -->
+  <!-- 3. 战场三栏 -->
   <main class="arena-grid">
 
-    <!-- 左栏：敌人信息 -->
-    <aside class="enemy-panel">
-      <div class="enemy-head">
-        <span class="enemy-name">雷军</span>
-        <span class="enemy-tier">NORMAL</span>
+    <!-- 左：ZZZ CRT 监视器风格敌人信息栏 -->
+    <aside class="crt-enemy-unit">
+      <div class="crt-header">
+        <span class="crt-name">雷军</span>
+        <span class="crt-tier"><span>NORMAL</span></span>
       </div>
-      <div class="enemy-art-box">
+      <div class="crt-screen">
+        <span class="crt-scan-tag">CH-01 // LIVE</span>
         <svg viewBox="0 0 120 120" width="96" height="96">
-          <circle cx="60" cy="60" r="36" fill="#0d111a" stroke="#0088ff" stroke-width="4"/>
+          <circle cx="60" cy="60" r="36" fill="#0d111a" stroke="#0095ff" stroke-width="4"/>
           <polygon points="60,32 67,51 87,51 71,63 77,82 60,70 43,82 49,63 33,51 53,51" fill="#00aaff" stroke="#fff" stroke-width="2"/>
         </svg>
       </div>
-      <div class="enemy-skill-box">
-        <div class="enemy-skill-title">⚡ Are You OK</div>
+      <div class="crt-skill">
+        <div class="crt-skill-ttl">⚡ Are You OK</div>
         <div>每回合主动抽牌（除回合初外）时，随机弃 1 张手牌。</div>
       </div>
-      <div class="enemy-target-foot">
-        <span class="target-lbl">TARGET SCORE</span>
-        <span class="target-num">560</span>
+      <div class="crt-target-foot">
+        <span class="crt-target-lbl">TARGET</span>
+        <span class="crt-target-num">560</span>
       </div>
     </aside>
 
-    <!-- 中央主舞台 -->
+    <!-- 中：Z 绝区零斜切目标条 + 计分板 + 拱形角色站位 + 扇形手牌 -->
     <section class="center-stage">
       <div class="stage-watermark">MYGO!!!!! // SANDBOX</div>
 
-      <!-- 目标条 + 计分板 -->
       <div class="score-header">
         <div class="zzz-bar-wrap">
           <div class="zzz-bar-meta">
-            <span class="beat-pill" id="beatPill">BEAT 1 / 6</span>
-            <span class="pts-pill">PTS <strong id="ptsVal">0</strong> / 560</span>
+            <div class="beat-tag"><span id="beatPill">BEAT 1 / 6</span></div>
+            <div class="pts-tag"><span>PTS <strong id="ptsVal">0</strong> / 560</span></div>
           </div>
           <div class="zzz-track"><div class="zzz-fill" id="zzzFill"></div></div>
         </div>
 
-        <div class="mixer-scoreboard" id="mixerBoard">
-          <div class="score-chip chip-base">
-            <span class="chip-lbl">基础</span>
-            <span class="chip-num" id="baseNum">0</span>
+        <div class="mixer-board" id="mixerBoard">
+          <div class="score-block block-base">
+            <span class="b-lbl">基础</span>
+            <span class="b-num" id="baseNum">0</span>
           </div>
           <span class="mult-x">×</span>
-          <div class="score-chip chip-mult">
-            <span class="chip-lbl">倍率</span>
-            <span class="chip-num" id="multNum">1.00</span>
+          <div class="score-block block-mult">
+            <span class="b-lbl">倍率</span>
+            <span class="b-num" id="multNum">1.00</span>
           </div>
         </div>
       </div>
 
-      <!-- 角色区：拱形舞台垫板 + 5卡 + 换位箭头 -->
-      <div class="roster-stage-mat" id="rosterMat"></div>
+      <!-- 角色拱形舞台 + ZZZ 暗色斜切底轨 -->
+      <div class="roster-zone" id="rosterZone">
+        <div class="stage-track-bar"></div>
+      </div>
 
-      <!-- 底部：牌库 + 扇形手牌 + LIVE大按键 -->
+      <!-- 底部出牌区 -->
       <div class="bottom-deck-bar">
         <div class="pile-corner">
           <div class="mini-deck-backs">
             <div class="mini-back">LIVE</div>
             <div class="mini-back">LIVE</div>
           </div>
-          <div class="pile-tray">
+          <div class="pile-chip">
             <span class="pile-lbl">DRAW</span>
             <span class="pile-cnt" id="drawCnt">30</span>
           </div>
@@ -743,13 +729,13 @@
         <div class="hand-fan" id="handFan"></div>
 
         <div class="right-controls">
-          <button class="live-btn" id="liveBtn" onclick="runLiveSequence()">▶ LIVE!</button>
+          <button class="live-btn" id="liveBtn" onclick="runLiveSequence()"><span>▶ LIVE!</span></button>
           <div class="pile-corner">
-            <div class="pile-tray">
+            <div class="pile-chip">
               <span class="pile-lbl">DISCARD</span>
               <span class="pile-cnt" id="discardCnt">0</span>
             </div>
-            <div class="pile-tray">
+            <div class="pile-chip">
               <span class="pile-lbl">EXHAUST</span>
               <span class="pile-cnt" id="exhaustCnt">0</span>
             </div>
@@ -758,36 +744,22 @@
       </div>
     </section>
 
-    <!-- 右栏：透明亚克力 LIFO 后台弹匣卡夹 -->
-    <aside class="backstage-magazine" id="backstageMag">
-      <div class="mag-mouth">
-        <div class="mag-title-group">
-          <span class="mag-title">BACKSTAGE // 卡夹</span>
-          <span class="mag-lifo-hint">▲ 先进后出 (顶入顶出)</span>
+    <!-- 右：半透明塑料卡盒 / 透明挂袋式后台区 -->
+    <aside class="plastic-card-box" id="backstageBox">
+      <div class="box-top-collar">
+        <div>
+          <div class="collar-title">BACKSTAGE</div>
+          <div class="collar-sub">▲ 顶插顶出 // 透明卡盒</div>
         </div>
-        <span class="mag-count" id="magCount">1/6</span>
+        <div class="collar-count"><span id="magCount">1/6</span></div>
       </div>
 
-      <div class="mag-chamber">
-        <div class="top-eject-banner">
-          <span>▼ PUSH / ▲ NEXT OUT</span>
-          <span>LIFO STACK</span>
-        </div>
-        <div class="mag-slots" id="magSlots">
-          <!-- 6个实体栈背景槽 -->
-          <div class="mag-slot-bg"><span>SLOT 01 (TOP)</span><span>▲</span></div>
-          <div class="mag-slot-bg"><span>SLOT 02</span><span></span></div>
-          <div class="mag-slot-bg"><span>SLOT 03</span><span></span></div>
-          <div class="mag-slot-bg"><span>SLOT 04</span><span></span></div>
-          <div class="mag-slot-bg"><span>SLOT 05</span><span></span></div>
-          <div class="mag-slot-bg"><span>SLOT 06 (BOTTOM)</span><span></span></div>
-        </div>
-      </div>
-
-      <div class="mag-spring-foot">
-        <span>▲ SPRING PUSHER // 弹簧推板 ▲</span>
+      <div class="plastic-pockets-area" id="pocketsArea">
+        <div class="plastic-box-glare"></div>
+        <!-- 6个透明卡兜背景 + 动态插入的真实卡实体由 JS 渲染 -->
       </div>
     </aside>
+
   </main>
 
 <script>
@@ -809,20 +781,13 @@
 
   let chars = JSON.parse(JSON.stringify(initialChars));
   let hand = JSON.parse(JSON.stringify(initialHand));
-  // 后台 LIFO 栈 (索引 0 永远是栈顶！)
+  // 真实存入透明卡盒的卡牌队列（index 0 永远是最顶层待解放）
   let backstageStack = [
-    { title: "旧日旋律", color: "#0088ff", bonus: "+0.2" }
+    { title: "旧日旋律", color: "blue", bonus: "倍率 +0.2", icon: "cards" }
   ];
 
-  let energy = 3;
-  let baseScore = 0;
-  let multScore = 1.0;
-  let pts = 0;
-  let beat = 1;
-  let drawCnt = 30;
-  let discardCnt = 0;
-  let exhaustCnt = 0;
-  let settling = false;
+  let energy = 3, baseScore = 0, multScore = 1.0, pts = 0, beat = 1;
+  let drawCnt = 30, discardCnt = 0, exhaustCnt = 0, settling = false;
 
   function renderTopStats() {
     document.querySelectorAll('#batteryCells .b-cell').forEach((el, i) => {
@@ -840,8 +805,8 @@
   }
 
   function renderChars() {
-    const mat = document.getElementById('rosterMat');
-    mat.innerHTML = chars.map((c, idx) => `
+    const zone = document.getElementById('rosterZone');
+    zone.innerHTML = `<div class="stage-track-bar"></div>` + chars.map((c, idx) => `
       <div class="char-slot" data-pos="${idx}" id="charSlot-${idx}" style="--accent:${c.accent}">
         <div class="char-hover-pop">
           <div style="font-weight:900;color:${c.accent};border-bottom:1px dashed rgba(255,255,255,0.2);padding-bottom:3px;margin-bottom:4px;">${c.name} · ${c.rarity} (${idx===2?'C位':'0'+(idx+1)+'位'})</div>
@@ -867,9 +832,9 @@
           </div>
         </div>
         <div class="swap-bar">
-          <button class="swap-btn" onclick="swapChar(${idx}, -1)" ${idx===0?'disabled':''} title="左移换位">◀</button>
+          <button class="swap-btn" onclick="swapChar(${idx}, -1)" ${idx===0?'disabled':''}>◀</button>
           <span>${idx===2?'★C位':'0'+(idx+1)}</span>
-          <button class="swap-btn" onclick="swapChar(${idx}, 1)" ${idx===4?'disabled':''} title="右移换位">▶</button>
+          <button class="swap-btn" onclick="swapChar(${idx}, 1)" ${idx===4?'disabled':''}>▶</button>
         </div>
       </div>
     `).join('');
@@ -877,38 +842,55 @@
 
   function swapChar(idx, dir) {
     if (settling) return;
-    const target = idx + dir;
-    if (target < 0 || target >= chars.length) return;
-    [chars[idx], chars[target]] = [chars[target], chars[idx]];
+    const t = idx + dir;
+    if (t < 0 || t >= chars.length) return;
+    [chars[idx], chars[t]] = [chars[t], chars[idx]];
     renderChars();
   }
 
+  // 半透明塑料卡盒渲染：真实缩略卡片逐个插进透明塑料挂袋里！
   function renderBackstage(animateTop = false) {
-    const container = document.getElementById('magSlots');
+    const area = document.getElementById('pocketsArea');
     document.getElementById('magCount').textContent = `${backstageStack.length}/6`;
-    // 保留6个背景空槽
-    container.innerHTML = `
-      <div class="mag-slot-bg"><span>SLOT 01 (TOP)</span><span>▲</span></div>
-      <div class="mag-slot-bg"><span>SLOT 02</span><span></span></div>
-      <div class="mag-slot-bg"><span>SLOT 03</span><span></span></div>
-      <div class="mag-slot-bg"><span>SLOT 04</span><span></span></div>
-      <div class="mag-slot-bg"><span>SLOT 05</span><span></span></div>
-      <div class="mag-slot-bg"><span>SLOT 06 (BOTTOM)</span><span></span></div>
+
+    // 6个清晰的塑料卡兜轮廓
+    area.innerHTML = `
+      <div class="plastic-box-glare"></div>
+      <div class="pocket-outline"><span>POCKET 01 // 待解放出口</span><span>▲</span></div>
+      <div class="pocket-outline"><span>POCKET 02</span><span></span></div>
+      <div class="pocket-outline"><span>POCKET 03</span><span></span></div>
+      <div class="pocket-outline"><span>POCKET 04</span><span></span></div>
+      <div class="pocket-outline"><span>POCKET 05</span><span></span></div>
+      <div class="pocket-outline"><span>POCKET 06</span><span></span></div>
     `;
 
-    // 渲染叠入栈的卡牌脊线 (每个槽高44px + gap 6px = 50px步进)
+    // 把真实卡牌叠插进去：index=0 在最顶 (top: 12px)，后面依次向下偏移 54px（像透明卡册一样叠露！）
+    // 注意 z-index：最顶层(0)压在最前还是后？——在真实直立卡盒里，顶层(0)露在最上方口袋，下面(1..5)被各自前面的塑料袋兜住并错层下排！
     backstageStack.forEach((item, idx) => {
+      const mainHex = item.color === 'yellow' ? '#ffe600' : (item.color === 'red' ? '#ff2e63' : '#0088ff');
+      const inkHex = item.color === 'yellow' ? '#14151a' : '#ffffff';
       const el = document.createElement('div');
-      el.className = `stacked-card-item ${idx === 0 ? 'is-top' : ''} ${animateTop && idx === 0 ? 'entering' : ''}`;
-      el.style.top = `${idx * 50}px`;
+      el.className = `boxed-card ${idx === 0 ? 'is-top' : ''} ${animateTop && idx === 0 ? 'entering' : ''}`;
+      // 第一张顶卡在 top:12px，第二张起下方阶梯排开
+      el.style.top = idx === 0 ? '12px' : `${36 + idx * 54}px`;
+      el.style.zIndex = 14 - idx;
+
       el.innerHTML = `
-        <div class="stack-left">
-          <div class="stack-stripe" style="background:${item.color}"></div>
-          <span class="stack-name">${item.title}</span>
+        ${idx === 0 ? '<div class="top-ready-badge">▲ 优先解放</div>' : ''}
+        <div style="width:100%;height:100%;border-radius:5px;background:#f8f7f3;border:1.5px solid #14161d;overflow:hidden;position:relative;display:flex;flex-direction:column;">
+          <div style="position:absolute;left:0;top:0;bottom:0;width:11px;background:#14161d;"></div>
+          <div style="height:24px;margin-left:11px;background:${mainHex};color:${inkHex};border-bottom:1.5px solid #14161d;padding:0 8px;display:flex;align-items:center;justify-content:space-between;font-size:11.5px;font-weight:900;">
+            <span>${item.title}</span>
+            <span style="font-family:'Consolas',monospace;font-size:9px;">${item.bonus}</span>
+          </div>
+          <div style="flex:1;margin-left:11px;background:${mainHex};opacity:0.88;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:900;color:${inkHex};">
+            ${idx === 0 ? '✦ 准备响应解放' : ''}
+          </div>
+          <!-- 模拟透明塑料卡套下半截把卡身兜住！ -->
+          <div class="pocket-sleeve-lip"></div>
         </div>
-        <span class="stack-tag">${idx === 0 ? '▲ 顶层待解放' : item.bonus}</span>
       `;
-      container.appendChild(el);
+      area.appendChild(el);
       if (animateTop && idx === 0) {
         requestAnimationFrame(() => el.classList.remove('entering'));
       }
@@ -947,38 +929,36 @@
     if (settling) return;
     const card = hand[idx];
     if (energy < card.cost) {
-      showToast('电池能量不足！请点击右下角 ▶ LIVE! 进入演奏结算');
+      showToast('电池能量不足！请点击右下角 ▶ LIVE! 结算本拍');
       return;
     }
 
     energy -= card.cost;
-    const colorHex = card.color === 'red' ? '#ff2e63' : (card.color === 'yellow' ? '#ffe600' : '#0088ff');
-
     if (card.type === 'push') {
       if (backstageStack.length < 6) {
-        backstageStack.unshift({ title: card.title, color: colorHex, bonus: '+0.2' });
+        backstageStack.unshift({ title: card.title, color: card.color, bonus: '倍率 +0.2' });
         renderBackstage(true);
       }
       drawCnt = Math.max(0, drawCnt - 1);
-      showToast(`「${card.title}」已压入后台弹匣顶部！`);
+      showToast(`「${card.title}」已插入半透明卡盒顶部 1 号兜！`);
     } else if (card.type === 'pop_mult') {
       if (backstageStack.length === 0) {
         energy += card.cost;
-        showToast('后台弹匣为空，无法解放顶部卡牌！');
+        showToast('卡盒为空，无法解放顶部卡牌！');
         return;
       }
       const popped = backstageStack.shift();
       multScore += 0.4;
       discardCnt++;
-      backstageStack.unshift({ title: card.title, color: colorHex, bonus: '+0.4' });
+      backstageStack.unshift({ title: card.title, color: card.color, bonus: '倍率 +0.4' });
       renderBackstage(true);
-      showToast(`解放了顶部的「${popped.title}」并投入「${card.title}」，倍率 +0.40！`);
+      showToast(`解放顶层「${popped.title}」并存入「${card.title}」，倍率 +0.40！`);
     } else if (card.type === 'push_mult') {
       if (backstageStack.length < 6) {
-        backstageStack.unshift({ title: card.title, color: colorHex, bonus: '+0.3' });
+        backstageStack.unshift({ title: card.title, color: card.color, bonus: '倍率 +0.3' });
         renderBackstage(true);
       }
-      showToast(`「${card.title}」已存入后台顶部！`);
+      showToast(`「${card.title}」已压入卡盒顶部！`);
     } else if (card.type === 'boost') {
       baseScore += 18;
       discardCnt++;
@@ -1004,46 +984,39 @@
     setTimeout(() => b.classList.remove('bump'), 220);
   }
 
-  // ▶ LIVE! 四段顺序演奏结算动画：角色区 -> 后台区 -> 手牌区 -> 遗物区
   async function runLiveSequence() {
     if (settling) return;
     settling = true;
     document.getElementById('liveBtn').disabled = true;
-
     const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-    // Step 1: 角色区结算
-    showToast('⚡ 演奏顺序 1/4：角色区结算中...');
-    document.getElementById('rosterMat').classList.add('settling');
+    showToast('⚡ 结算 1/4：角色区依次响应');
+    document.getElementById('rosterZone').classList.add('settling');
     for (let i = 0; i < chars.length; i++) {
       const slot = document.getElementById(`charSlot-${i}`);
       slot.classList.add('active-settle');
       baseScore += chars[i].pwr;
       bumpMixer();
       renderTopStats();
-      await sleep(220);
+      await sleep(200);
       slot.classList.remove('active-settle');
     }
-    document.getElementById('rosterMat').classList.remove('settling');
+    document.getElementById('rosterZone').classList.remove('settling');
 
-    // Step 2: 后台区结算
-    showToast('⚡ 演奏顺序 2/4：后台弹匣提供倍率...');
-    document.getElementById('backstageMag').classList.add('settling');
+    showToast('⚡ 结算 2/4：透明卡盒后台区结算倍率');
+    document.getElementById('backstageBox').classList.add('settling');
     for (let i = 0; i < backstageStack.length; i++) {
       multScore += 0.3;
       bumpMixer();
       renderTopStats();
-      await sleep(260);
+      await sleep(240);
     }
-    document.getElementById('backstageMag').classList.remove('settling');
+    document.getElementById('backstageBox').classList.remove('settling');
 
-    // Step 3: 手牌区检查
-    showToast('⚡ 演奏顺序 3/4：手牌残留响应...');
-    await sleep(360);
+    showToast('⚡ 结算 3/4：手牌区检查');
+    await sleep(300);
 
-    // Step 4: 吧唧遗物区结算
-    showToast('⚡ 演奏顺序 4/4：吧唧遗物加成！');
-    document.getElementById('relicStrap').classList.add('settling');
+    showToast('⚡ 结算 4/4：透底吧唧遗物加成');
     const badges = document.querySelectorAll('.tin-badge');
     for (const b of badges) {
       b.classList.add('pop');
@@ -1053,23 +1026,17 @@
       await sleep(220);
       b.classList.remove('pop');
     }
-    document.getElementById('relicStrap').classList.remove('settling');
 
-    // 传入绝区零目标进度条
     const roundGain = Math.round(baseScore * multScore);
     pts += roundGain;
-    showToast(`★ LIVE 本拍结算：+${roundGain} PTS 注入目标条！`);
+    showToast(`★ LIVE 本拍总得分：+${roundGain} PTS！`);
     renderTopStats();
 
-    await sleep(1000);
-    // 重置下一拍体验
-    baseScore = 0;
-    multScore = 1.0;
-    energy = 3;
+    await sleep(950);
+    baseScore = 0; multScore = 1.0; energy = 3;
     beat = Math.min(6, beat + 1);
     hand = JSON.parse(JSON.stringify(initialHand));
-    renderHand();
-    renderTopStats();
+    renderHand(); renderTopStats();
     settling = false;
     document.getElementById('liveBtn').disabled = false;
   }
@@ -1078,7 +1045,7 @@
     if (settling) return;
     chars = JSON.parse(JSON.stringify(initialChars));
     hand = JSON.parse(JSON.stringify(initialHand));
-    backstageStack = [{ title: "旧日旋律", color: "#0088ff", bonus: "+0.2" }];
+    backstageStack = [{ title: "旧日旋律", color: "blue", bonus: "倍率 +0.2" }];
     energy = 3; baseScore = 0; multScore = 1.0; pts = 0; beat = 1;
     drawCnt = 30; discardCnt = 0; exhaustCnt = 0;
     renderChars(); renderBackstage(); renderHand(); renderTopStats();
@@ -1086,7 +1053,7 @@
 
   function showToast(msg) {
     const t = document.getElementById('phaseToast');
-    t.textContent = msg;
+    document.getElementById('toastText').textContent = msg;
     t.classList.add('show');
     clearTimeout(window._tt);
     window._tt = setTimeout(() => t.classList.remove('show'), 2200);

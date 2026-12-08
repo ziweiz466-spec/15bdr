@@ -6,6 +6,7 @@ import type { CardDef } from '../content/types';
 import { cardMatchesColor, popBackstageTop, pushToBackstage } from './backstage';
 import type { BattleState, CardInstance, CardPlayTarget, PendingBattleChoice } from './battle-types';
 import { MOMENTUM_STATUS_ID } from './card-effects';
+import { triggerCardPerformEffectsImmediately } from './card-effects-exp';
 import { hasBackstageOverflowRelic, notifyBackstageLeave } from './relics';
 import type { RunCardInstance } from './run-types';
 
@@ -103,25 +104,26 @@ export function tryBeginInteractiveEffect(
       nextEff?.type === 'put_hand_card_backstage'
         ? { position: nextEff.position, allowOverflow: nextEff.allowOverflow }
         : undefined;
+    const drawAfterCount = nextEff?.type === 'draw_cards' ? nextEff.count : undefined;
     if (state.backstage.length > 0 && !target?.retrieveBackstageUids) {
-      return {
-        kind: 'retrieve_backstage_up_to',
-        card,
-        target,
-        maxCount: eff.maxCount,
-        thenPutHandBackstage,
-      };
+      return { kind: 'retrieve_backstage_up_to', card, target, maxCount: eff.maxCount, drawAfterCount, thenPutHandBackstage };
     }
     if (thenPutHandBackstage && !target?.putBackstageHandUid) {
       if (state.hand.length === 0) return null;
-      return {
-        kind: 'put_hand_backstage',
-        card,
-        target,
-        position: thenPutHandBackstage.position,
-        allowOverflow: thenPutHandBackstage.allowOverflow,
-      };
+      return { kind: 'put_hand_backstage', card, target, position: thenPutHandBackstage.position, allowOverflow: thenPutHandBackstage.allowOverflow };
     }
+  }
+
+  if (eff.type === 'add_status_backstage' && card.playEffects?.[1]?.type === 'put_hand_card_backstage' && !target?.putBackstageHandUid) {
+    const putEff = card.playEffects[1];
+    const statusCard = hooks.createStatusInstance(eff.statusId, eff.statusName, eff.stacks);
+    const res = pushToBackstage(state.backstage, statusCard, eff.position ?? 'top', state.discardPile, state.backstageCapacity, {
+      allowOverflow: Boolean(eff.allowOverflow) || hasBackstageOverflowRelic(state.relicIds),
+    });
+    if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict', { drawCards: hooks.drawCards, pickRandomIndex: hooks.pickRandomIndex });
+    if (res.pushed) hooks.recordEnterBackstage();
+    if (state.hand.length === 0) return null;
+    return { kind: 'put_hand_backstage', card, target, position: putEff.position, allowOverflow: putEff.allowOverflow, triggerPerformOnce: putEff.triggerPerformOnce };
   }
 
   if (eff.type === 'put_hand_card_backstage' && !target?.putBackstageHandUid) {
@@ -131,14 +133,7 @@ export function tryBeginInteractiveEffect(
       if (drawAfterCount > 0) hooks.drawCards(drawAfterCount);
       return null;
     }
-    return {
-      kind: 'put_hand_backstage',
-      card,
-      target,
-      position: eff.position,
-      allowOverflow: eff.allowOverflow,
-      drawAfterCount: drawAfterCount > 0 ? drawAfterCount : undefined,
-    };
+    return { kind: 'put_hand_backstage', card, target, position: eff.position, allowOverflow: eff.allowOverflow, drawAfterCount: drawAfterCount > 0 ? drawAfterCount : undefined, triggerPerformOnce: eff.triggerPerformOnce };
   }
 
   if (eff.type === 'grant_retain_hand' && !target?.retainHandUid) {
@@ -146,12 +141,7 @@ export function tryBeginInteractiveEffect(
       if (eff.drawAfterCount && eff.drawAfterCount > 0) hooks.drawCards(eff.drawAfterCount);
       return null;
     }
-    return {
-      kind: 'grant_retain_hand',
-      card,
-      target,
-      drawAfterCount: eff.drawAfterCount ?? 0,
-    };
+    return { kind: 'grant_retain_hand', card, target, drawAfterCount: eff.drawAfterCount ?? 0 };
   }
 
   return null;
@@ -251,8 +241,10 @@ export function applyPendingChoice(
         allowOverflow,
       });
       if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict', leaveHooks);
-      if (res.pushed) hooks.recordEnterBackstage();
-      else state.hand.splice(idx, 0, picked);
+      if (res.pushed) {
+        hooks.recordEnterBackstage();
+        if (pending.triggerPerformOnce) triggerCardPerformEffectsImmediately(state, picked);
+      } else state.hand.splice(idx, 0, picked);
     }
     if (pending.drawAfterCount && pending.drawAfterCount > 0) {
       hooks.drawCards(pending.drawAfterCount);
@@ -315,6 +307,9 @@ export function applyPendingChoice(
           allowOverflow: nextPut.allowOverflow,
         },
       };
+    }
+    if (pending.drawAfterCount && pending.drawAfterCount > 0) {
+      hooks.drawCards(pending.drawAfterCount);
     }
     return { ok: true, fullTarget };
   }

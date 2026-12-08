@@ -498,6 +498,397 @@
     ]
   },
   {
+    "id": "red_emotional_outburst",
+    "name": "情绪失控",
+    "color": "red",
+    "rarity": "common",
+    "text": "生成 1 张「紧张」投入后台，使 1 名角色能力值 +14。",
+    "keywords": ["紧张", "投入"],
+    "requiresTarget": true,
+    "playEffects": [
+      { "type": "add_status_backstage", "statusId": "status_nervous", "statusName": "紧张", "stacks": 1, "position": "top" },
+      { "type": "add_member_temp_score", "amount": 14, "target": "selected" }
+    ]
+  },
+  {
+    "id": "red_louder_fight",
+    "name": "越吵越嗨",
+    "color": "red",
+    "rarity": "uncommon",
+    "text": "后台每有 1 张紫牌，全队本回合能力值 +4。",
+    "keywords": ["紧张"],
+    "playEffects": [
+      { "type": "add_member_temp_score_per_backstage_color", "colors": ["purple"], "amountPerCard": 4, "target": "all" }
+    ]
+  },
+  {
+    "id": "red_underground_demo",
+    "name": "地下试音带",
+    "color": "red",
+    "rarity": "common",
+    "text": "使 1 名角色 +5；酝酿：在后台每回合数值 +5。",
+    "keywords": ["酝酿"],
+    "requiresTarget": true,
+    "brewSpec": { "kind": "temp_score", "perTurn": 5 },
+    "playEffects": [
+      { "type": "add_member_temp_score", "amount": 5, "target": "selected" }
+    ]
+  },
+  {
+    "id": "red_trump_solo",
+    "name": "压箱底Solo",
+    "color": "red",
+    "rarity": "uncommon",
+    "text": "使 1 名角色 ×1.2；酝酿：在后台每回合倍率 +0.25。",
+    "keywords": ["酝酿"],
+    "requiresTarget": true,
+    "brewSpec": { "kind": "member_mult", "perTurn": 0.25 },
+    "playEffects": [
+      { "type": "multiply_member_score", "factor": 1.2, "target": "selected" }
+    ]
+  },
+  {
+    "id": "red_distortion_pedal",
+    "name": "失真效果器",
+    "color": "red",
+    "rarity": "uncommon",
+    "text": "驻场：解放 1 投入后台，每回合首张红牌额外 +8。",
+    "keywords": ["驻场", "解放", "投入"],
+    "backstageSupport": true,
+    "supportAura": { "type": "first_red_bonus_score", "amount": 8 },
+    "costs": [
+      { "type": "liberate_backstage", "count": 1 }
+    ],
+    "playEffects": [
+      { "type": "put_self_backstage", "position": "top" }
+    ]
+  },
+  {
+    "id": "red_burnout_encore",
+    "name": "燃尽安可",
+    "color": "red",
+    "rarity": "rare",
+    "text": "消耗后台全部绿牌与灰牌，每张使 1 名角色 +10。",
+    "keywords": ["消耗后台"],
+    "requiresTarget": true,
+    "playEffects": [
+      { "type": "consume_all_backstage_by_colors", "colors": ["green", "gray"], "perCardMode": "member_temp_score", "amount": 10, "target": "selected" }
+    ]
+  },
+  {
+    "id": "blue_force_cut",
+    "name": "强行切歌",
+    "color": "blue",
+    "rarity": "common",
+    "text": "弃 1，指定取回后台 1 张牌，抽 1 张牌。",
+    "keywords": ["弃置", "取回"],
+    "costs": [
+      { "type": "discard_other_hand", "count": 1 }
+    ],
+    "playEffects": [
+      { "type": "retrieve_backstage_up_to", "maxCount": 1 },
+      { "type": "draw_cards", "count": 1 }
+    ]
+  },
+  {
+    "id": "blue_smuggle_stage",
+    "name": "暗度陈仓",
+    "color": "blue",
+    "rarity": "rare",
+    "text": "弃 2，生 1 紧张入后台，投入 1 手牌并触发其演出效果。",
+    "keywords": ["弃置", "紧张", "投入"],
+    "costs": [
+      { "type": "discard_other_hand", "count": 2 }
+    ],
+    "playEffects": [
+      { "type": "add_status_backstage", "statusId": "status_nervous", "statusName": "紧张", "stacks": 1, "position": "top" },
+      { "type": "put_hand_card_backstage", "position": "top", "triggerPerformOnce": true }
+    ]
+  },
+  {
+    "id": "blue_midnight_compose",
+    "name": "深夜作曲",
+    "color": "blue",
+    "rarity": "uncommon",
+    "text": "解放 1，生成 1 张「灵感」投入后台。",
+    "keywords": ["解放", "灵感", "投入"],
+    "costs": [
+      { "type": "liberate_backstage", "count": 1 }
+    ],
+    "playEffects": [
+      { "type": "add_status_backstage", "statusId": "status_inspiration", "statusName": "灵感", "stacks": 1, "position": "top" }
+    ]
+  },
+  {
+    "id": "blue_delay_pedal",
+    "name": "延时效果器",
+    "color": "blue",
+    "rarity": "uncommon",
+    "text": "倒计时 2：投入后台，归 0 时抽 3 且手牌上限 +2。",
+    "keywords": ["倒计时", "投入"],
+    "initialCountdown": 2,
+    "playEffects": [
+      { "type": "put_self_backstage", "position": "top" }
+    ],
+    "countdownEffects": [
+      { "type": "add_turn_hand_limit", "amount": 2 },
+      { "type": "draw_cards", "count": 3 }
+    ]
+  },
+  {
+    "id": "blue_dual_cassette",
+    "name": "双卡录音座",
+    "color": "blue",
+    "rarity": "uncommon",
+    "text": "驻场：解放 1 投入后台，每回合首次取回抽 1 牌。",
+    "keywords": ["驻场", "解放", "投入", "取回"],
+    "backstageSupport": true,
+    "supportAura": { "type": "first_retrieve_draw", "count": 1 },
+    "costs": [
+      { "type": "liberate_backstage", "count": 1 }
+    ],
+    "playEffects": [
+      { "type": "put_self_backstage", "position": "top" }
+    ]
+  },
+  {
+    "id": "blue_auto_mixer",
+    "name": "自动调音台",
+    "color": "blue",
+    "rarity": "uncommon",
+    "text": "驻场：弃 1 投入后台，回合末额外保留 2 张手牌。",
+    "keywords": ["驻场", "弃置", "投入", "保留"],
+    "backstageSupport": true,
+    "supportAura": { "type": "turn_end_extra_retain", "count": 2 },
+    "costs": [
+      { "type": "discard_other_hand", "count": 1 }
+    ],
+    "playEffects": [
+      { "type": "put_self_backstage", "position": "top" }
+    ]
+  },
+  {
+    "id": "yellow_rainbow_lights",
+    "name": "彩虹灯阵",
+    "color": "yellow",
+    "rarity": "uncommon",
+    "text": "解放 1 投入后台。后台每有 1 种颜色，演奏倍率 +0.3。",
+    "keywords": ["解放", "投入", "后台演出"],
+    "backstagePerform": true,
+    "costs": [
+      { "type": "liberate_backstage", "count": 1 }
+    ],
+    "playEffects": [
+      { "type": "put_self_backstage", "position": "top" }
+    ],
+    "performEffects": [
+      { "type": "perform_per_distinct_color_base_mult", "amount": 0.3 }
+    ]
+  },
+  {
+    "id": "yellow_distortion_wave",
+    "name": "破音失真潮",
+    "color": "yellow",
+    "rarity": "uncommon",
+    "text": "生 2 张「破音」入后台，本牌投入后台。独立倍率 ×1.45。",
+    "keywords": ["破音", "投入", "后台演出", "独立倍率"],
+    "backstagePerform": true,
+    "playEffects": [
+      { "type": "add_status_backstage", "statusId": "status_off_pitch", "statusName": "破音", "stacks": 2, "position": "top" },
+      { "type": "put_self_backstage", "position": "top" }
+    ],
+    "performEffects": [
+      { "type": "perform_team_indep_mult", "amount": 1.45 }
+    ]
+  },
+  {
+    "id": "yellow_finale_countdown",
+    "name": "压轴倒数",
+    "color": "yellow",
+    "rarity": "uncommon",
+    "text": "倒计时 3：解放 1 投入后台，归 0 时独立倍率 ×1.7。",
+    "keywords": ["倒计时", "解放", "投入", "独立倍率"],
+    "initialCountdown": 3,
+    "costs": [
+      { "type": "liberate_backstage", "count": 1 }
+    ],
+    "playEffects": [
+      { "type": "put_self_backstage", "position": "top" }
+    ],
+    "countdownEffects": [
+      { "type": "add_turn_indep_mult", "amount": 1.7 }
+    ]
+  },
+  {
+    "id": "yellow_rare_master_tape",
+    "name": "绝版母带",
+    "color": "yellow",
+    "rarity": "uncommon",
+    "text": "解放 1 投入后台，本回合倍率 +0.3；酝酿：每回合 +0.35。",
+    "keywords": ["解放", "投入", "酝酿"],
+    "brewSpec": { "kind": "perform_base_mult", "perTurn": 0.35 },
+    "costs": [
+      { "type": "liberate_backstage", "count": 1 }
+    ],
+    "playEffects": [
+      { "type": "add_turn_base_mult", "amount": 0.3 },
+      { "type": "put_self_backstage", "position": "top" }
+    ]
+  },
+  {
+    "id": "yellow_amp_stack",
+    "name": "主音箱堆叠",
+    "color": "yellow",
+    "rarity": "uncommon",
+    "text": "驻场：解放 2 投入后台，演奏时全队倍率 +0.5。",
+    "keywords": ["驻场", "解放", "投入"],
+    "backstageSupport": true,
+    "costs": [
+      { "type": "liberate_backstage", "count": 2 }
+    ],
+    "playEffects": [
+      { "type": "put_self_backstage", "position": "top" }
+    ],
+    "performEffects": [
+      { "type": "perform_team_base_mult", "amount": 0.5 }
+    ]
+  },
+  {
+    "id": "yellow_tea_table",
+    "name": "痛风茶歇桌",
+    "color": "yellow",
+    "rarity": "uncommon",
+    "text": "驻场：消耗后台 1 投入后台，每回合初生 1 随机衍生。",
+    "keywords": ["驻场", "消耗后台", "投入", "衍生"],
+    "backstageSupport": true,
+    "supportAura": {
+      "type": "turn_start_random_token",
+      "pool": ["token_pebble", "token_stardust", "token_blank_prep", "token_matcha_parfait", "token_strawberry_cake"]
+    },
+    "costs": [
+      { "type": "consume_backstage", "count": 1 }
+    ],
+    "playEffects": [
+      { "type": "put_self_backstage", "position": "top" }
+    ]
+  },
+  {
+    "id": "yellow_vinyl_collector",
+    "name": "黑胶典藏版",
+    "color": "yellow",
+    "rarity": "rare",
+    "text": "驻场：消耗后台 2 投入后台，每满 2 格独立倍率 ×1.15。",
+    "keywords": ["驻场", "消耗后台", "投入", "独立倍率"],
+    "backstageSupport": true,
+    "costs": [
+      { "type": "consume_backstage", "count": 2 }
+    ],
+    "playEffects": [
+      { "type": "put_self_backstage", "position": "top" }
+    ],
+    "performEffects": [
+      { "type": "perform_per_backstage_pair_indep_mult", "multPerPair": 1.15 }
+    ]
+  },
+  {
+    "id": "prism_improv_mod",
+    "name": "即兴变调",
+    "color": "prism",
+    "rarity": "common",
+    "text": "抽 1 张牌，生成 1 张「和声」投入后台。",
+    "keywords": ["和声", "投入"],
+    "playEffects": [
+      { "type": "draw_cards", "count": 1 },
+      { "type": "add_status_backstage", "statusId": "status_harmony", "statusName": "和声", "stacks": 1, "position": "top" }
+    ]
+  },
+  {
+    "id": "prism_total_chaos",
+    "name": "全员失控",
+    "color": "prism",
+    "rarity": "rare",
+    "text": "弃 2，将牌库顶 2 张投入后台，抽 2 张牌。",
+    "keywords": ["弃置", "投入"],
+    "costs": [
+      { "type": "discard_other_hand", "count": 2 }
+    ],
+    "playEffects": [
+      { "type": "put_top_deck_backstage", "count": 2 },
+      { "type": "draw_cards", "count": 2 }
+    ]
+  },
+  {
+    "id": "prism_budokan_dream",
+    "name": "武道馆之梦",
+    "color": "prism",
+    "rarity": "rare",
+    "text": "倒计时 3：消耗后台 2 投入，归 0 时全队 +15 且 ×1.5。",
+    "keywords": ["倒计时", "消耗后台", "投入", "独立倍率"],
+    "initialCountdown": 3,
+    "costs": [
+      { "type": "consume_backstage", "count": 2 }
+    ],
+    "playEffects": [
+      { "type": "put_self_backstage", "position": "top" }
+    ],
+    "countdownEffects": [
+      { "type": "add_member_temp_score", "amount": 15, "target": "all" },
+      { "type": "add_turn_indep_mult", "amount": 1.5 }
+    ]
+  },
+  {
+    "id": "quest_card_guitar_hero",
+    "name": "【任务】吉他英雄之路",
+    "color": "red",
+    "rarity": "rare",
+    "text": "消耗。任务：单人达 35 分→演奏超 30 分角色 ×1.5。",
+    "keywords": ["消耗", "任务"],
+    "exhaust": true,
+    "questId": "quest_guitar_hero",
+    "playEffects": [
+      { "type": "activate_quest", "questId": "quest_guitar_hero" }
+    ]
+  },
+  {
+    "id": "quest_card_speed_beat",
+    "name": "【任务】极速节拍挑战",
+    "color": "blue",
+    "rarity": "rare",
+    "text": "消耗。任务：单回合打 10 牌→每回合多抽 2 张牌。",
+    "keywords": ["消耗", "任务"],
+    "exhaust": true,
+    "questId": "quest_speed_beat",
+    "playEffects": [
+      { "type": "activate_quest", "questId": "quest_speed_beat" }
+    ]
+  },
+  {
+    "id": "quest_card_colorful_live",
+    "name": "【任务】五彩斑斓的Live",
+    "color": "yellow",
+    "rarity": "rare",
+    "text": "消耗。任务：后台集齐 4 色→演奏独立倍率 ×1.6。",
+    "keywords": ["消耗", "任务", "独立倍率"],
+    "exhaust": true,
+    "questId": "quest_colorful_live",
+    "playEffects": [
+      { "type": "activate_quest", "questId": "quest_colorful_live" }
+    ]
+  },
+  {
+    "id": "quest_card_middle_finger",
+    "name": "【任务】向世界竖起中指",
+    "color": "purple",
+    "rarity": "rare",
+    "text": "消耗。任务：生成或消耗 6 紫牌→紫牌惩罚翻转增益。",
+    "keywords": ["消耗", "任务"],
+    "exhaust": true,
+    "questId": "quest_middle_finger",
+    "playEffects": [
+      { "type": "activate_quest", "questId": "quest_middle_finger" }
+    ]
+  },
+  {
     "id": "npc_tool_borrow_pick",
     "name": "借个拨片",
     "color": "blue",

@@ -5,7 +5,7 @@ import type { CardColor, CardEffectSpec, MemberTargetMode } from '../content/typ
 import { cardMatchesColor, getStatusStacks, popBackstageTop, pushToBackstage } from './backstage';
 import { getAffixFirstRedBonus } from './battle-affixes';
 import type { BattleState, CardInstance, CardPlayTarget, MemberSlot } from './battle-types';
-import { applyExpCardPlayEffect } from './card-effects-exp';
+import { applyExpCardPlayEffect, triggerCardPerformEffectsImmediately } from './card-effects-exp';
 import { applyExtraCardPlayEffect } from './card-effects-extra';
 import { consumeSupportFirstRedBonus, getBrewedEffectValue, isTeamLockImmuneBySupport } from './card-keywords';
 import { applyEnemyGoldDelta, CENTER_SLOT_INDEX, getCardRedScoreModifier, isBackstageTimeStopped } from './enemy-traits';
@@ -228,8 +228,10 @@ export function applyCardPlayEffect(
           { allowOverflow: Boolean(eff.allowOverflow) || globalOverflow },
         );
         if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict', leaveHooks);
-        if (res.pushed) ctx.onEnterBackstage(picked, eff.position);
-        else state.hand.splice(idx, 0, picked);
+        if (res.pushed) {
+          ctx.onEnterBackstage(picked, eff.position);
+          if (eff.triggerPerformOnce) triggerCardPerformEffectsImmediately(state, picked);
+        } else state.hand.splice(idx, 0, picked);
       }
       break;
     }

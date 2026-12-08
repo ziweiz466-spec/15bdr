@@ -1,0 +1,157 @@
+import { describe, expect, it } from 'vitest';
+import { CARD_BY_ID, ENEMY_BY_ID, PHASE1_MEMBERS } from '../src/content/catalog';
+import { MultiStreamRng } from '../src/core/rng';
+import { BattleSession, createCardInstance } from '../src/game/battle';
+import { pushToBackstage } from '../src/game/backstage';
+import { getBackstageTriggerPreview, getCardDisplayInfo } from '../src/game/card-preview';
+import { buildCardTooltipData } from '../src/ui/glossary';
+
+function makeSession(seed = 'p3-10b-seed') {
+  const enemy = { ...ENEMY_BY_ID.get('enemy_act1_bolange')!, targetScore: 9999 };
+  const filler = CARD_BY_ID.get('starter_full_play')!;
+  return new BattleSession({
+    enemy,
+    members: PHASE1_MEMBERS,
+    memberStars: [1, 1, 1, 1, 1],
+    deck: Array.from({ length: 12 }, () => filler),
+    rng: new MultiStreamRng(seed),
+  });
+}
+
+describe('P3-10b 26 张 [Exp] 拓展通用卡池与倒计时/酝酿/任务联动', () => {
+  it('1. 情绪失控 / 越吵越嗨 / 燃尽安可 / 破音失真潮 / 彩虹灯阵 / 黑胶典藏版 全部正常结算', () => {
+    const session = makeSession('exp-batch-1');
+    const outburst = createCardInstance(CARD_BY_ID.get('red_emotional_outburst')!);
+    const louder = createCardInstance(CARD_BY_ID.get('red_louder_fight')!);
+    const wave = createCardInstance(CARD_BY_ID.get('yellow_distortion_wave')!);
+    const rainbow = createCardInstance(CARD_BY_ID.get('yellow_rainbow_lights')!);
+    const vinyl = createCardInstance(CARD_BY_ID.get('yellow_vinyl_collector')!);
+    const encore = createCardInstance(CARD_BY_ID.get('red_burnout_encore')!);
+    const improv = createCardInstance(CARD_BY_ID.get('prism_improv_mod')!);
+    session.state.hand.push(outburst, louder, wave, rainbow, vinyl, encore, improv);
+
+    // 情绪失控：生 1 紧张 + 1 人 +14
+    const s0 = session.state.members[0]!.baseScore + session.state.members[0]!.tempBonus;
+    expect(session.playCard(outburst.uid, { memberSlot: 0 }).ok).toBe(true);
+    expect(session.state.members[0]!.baseScore + session.state.members[0]!.tempBonus).toBe(s0 + 14);
+    expect(session.state.backstage.some((c) => c.defId === 'status_nervous')).toBe(true);
+
+    // 破音失真潮：生 2 破音 + 本牌入后台（×1.45）
+    expect(session.playCard(wave.uid).ok).toBe(true);
+    expect(session.state.backstage.some((c) => c.defId === 'status_off_pitch' && c.stacks === 2)).toBe(true);
+
+    // 越吵越嗨：后台 2 张紫牌（紧张、破音）-> 全队 +8
+    const s1 = session.state.members[1]!.baseScore + session.state.members[1]!.tempBonus;
+    expect(session.playCard(louder.uid).ok).toBe(true);
+    expect(session.state.members[1]!.baseScore + session.state.members[1]!.tempBonus).toBe(s1 + 8);
+
+    // 即兴变调（彩）生 1 和声入后台，随后燃尽安可消耗后台绿牌（和声）使 1 人 +10
+    expect(session.playCard(improv.uid).ok).toBe(true);
+    expect(session.state.backstage.some((c) => c.defId === 'status_harmony')).toBe(true);
+    const s2 = session.state.members[2]!.baseScore + session.state.members[2]!.tempBonus;
+    expect(session.playCard(encore.uid, { memberSlot: 2 }).ok).toBe(true);
+    expect(session.state.members[2]!.baseScore + session.state.members[2]!.tempBonus).toBe(s2 + 10);
+    expect(session.state.backstage.some((c) => c.defId === 'status_harmony')).toBe(false);
+
+    // 黑胶典藏版（消耗后台 2 入驻）+ 彩虹灯阵
+    pushToBackstage(session.state.backstage, createCardInstance(CARD_BY_ID.get('token_stardust')!), 'top', session.state.discardPile, 6);
+    pushToBackstage(session.state.backstage, createCardInstance(CARD_BY_ID.get('token_pebble')!), 'top', session.state.discardPile, 6);
+    expect(session.playCard(vinyl.uid).ok).toBe(true);
+    expect(session.playCard(rainbow.uid).ok).toBe(true);
+    const res = session.perform();
+    // 后台至少满 4 格，黑胶典藏版独立倍率 ×1.15^2，彩虹灯阵按色加倍率
+    expect(res.teamIndepMultProduct).toBeGreaterThan(1.3);
+  });
+
+  it('2. 地下试音带 / 压箱底Solo / 绝版母带【酝酿】动态预览、Tooltip 与出牌兑现', () => {
+    const session = makeSession('exp-brew');
+    const demo = createCardInstance(CARD_BY_ID.get('red_underground_demo')!);
+    const solo = createCardInstance(CARD_BY_ID.get('red_trump_solo')!);
+    const master = createCardInstance(CARD_BY_ID.get('yellow_rare_master_tape')!);
+    pushToBackstage(session.state.backstage, demo, 'top', session.state.discardPile, 6);
+    pushToBackstage(session.state.backstage, solo, 'top', session.state.discardPile, 6);
+    pushToBackstage(session.state.backstage, master, 'top', session.state.discardPile, 6);
+
+    session.perform(); // 酝酿 1 回合
+    expect(demo.brewBonus).toBe(5);
+    expect(solo.brewBonus).toBe(0.25);
+    expect(master.brewBonus).toBe(0.35);
+
+    expect(getBackstageTriggerPreview(session.state, demo).badge).toBe('酝酿 +5');
+    expect(buildCardTooltipData(session.state, demo, demo.text, {}).entries.some((e) => e.term.includes('已酝酿'))).toBe(true);
+
+    // 取回手牌后，动态文案绿升预览并正确结算
+    session.state.backstage = [];
+    session.state.hand.push(demo, solo, master);
+    const demoInfo = getCardDisplayInfo(session.state, demo);
+    expect(demoInfo.dynamicText).toContain('+10');
+    const soloInfo = getCardDisplayInfo(session.state, solo);
+    expect(soloInfo.dynamicText).toContain('×1.45');
+    const masterInfo = getCardDisplayInfo(session.state, master);
+    expect(masterInfo.dynamicText).toContain('+0.65');
+
+    // 绝版母带释放 1 入后台并加本回合倍率 +0.65
+    pushToBackstage(session.state.backstage, createCardInstance(CARD_BY_ID.get('token_blank_prep')!), 'top', session.state.discardPile, 6);
+    expect(session.playCard(master.uid).ok).toBe(true);
+    expect(session.state.teamBaseMult).toBeCloseTo(1.65, 2);
+  });
+
+  it('3. 延时效果器 / 压轴倒数 / 武道馆之梦【倒计时】与暗度陈仓/全员失控/强行切歌', () => {
+    const session = makeSession('exp-cd-blue');
+    const delay = createCardInstance(CARD_BY_ID.get('blue_delay_pedal')!);
+    const chaos = createCardInstance(CARD_BY_ID.get('prism_total_chaos')!);
+    const smuggle = createCardInstance(CARD_BY_ID.get('blue_smuggle_stage')!);
+    const light = createCardInstance(CARD_BY_ID.get('starter_backstage_light')!);
+    const forceCut = createCardInstance(CARD_BY_ID.get('blue_force_cut')!);
+    session.state.hand.push(delay, chaos, smuggle, light, forceCut);
+
+    // 暗度陈仓：弃 2，生 1 紧张，投入 1 手牌（后台打光 +0.4）并立刻触发一次演出效果
+    const discards = session.state.hand.filter((c) => c.defId === 'starter_full_play').slice(0, 2).map((c) => c.uid);
+    expect(
+      session.playCard(smuggle.uid, {
+        preCostDiscardUids: discards,
+        putBackstageHandUid: light.uid,
+      }).ok,
+    ).toBe(true);
+    expect(session.state.teamBaseMult).toBeCloseTo(1.4, 2);
+    expect(session.state.backstage[0]?.uid).toBe(light.uid);
+
+    // 延时效果器倒计时 2 预览与 Tooltip
+    expect(session.playCard(delay.uid).ok).toBe(true);
+    expect(getBackstageTriggerPreview(session.state, delay).badge).toBe('倒计时 2 回合');
+    expect(buildCardTooltipData(session.state, delay, delay.text, {}).entries.some((e) => e.term.includes('倒计时 2'))).toBe(true);
+
+    // 强行切歌交互指定取回后台打光并抽 1 牌
+    const cutDiscard = session.state.hand.find((c) => c.uid !== forceCut.uid && c.uid !== chaos.uid)!.uid;
+    expect(
+      session.playCard(forceCut.uid, {
+        discardHandUid: cutDiscard,
+        retrieveBackstageUids: [light.uid],
+      }).ok,
+    ).toBe(true);
+    expect(session.state.hand.some((c) => c.uid === light.uid)).toBe(true);
+  });
+
+  it('4. 四张【任务】卡可正常打出消耗并激活 state.quests 进度追踪', () => {
+    const session = makeSession('exp-quests');
+    const qIds = [
+      'quest_card_guitar_hero',
+      'quest_card_speed_beat',
+      'quest_card_colorful_live',
+      'quest_card_middle_finger',
+    ];
+    for (const id of qIds) {
+      const card = createCardInstance(CARD_BY_ID.get(id)!);
+      session.state.hand.push(card);
+      expect(session.playCard(card.uid).ok).toBe(true);
+      expect(session.state.exhaustPile.some((c) => c.defId === id)).toBe(true);
+    }
+    expect(session.state.quests).toHaveLength(4);
+    expect(session.state.quests.map((q) => q.id)).toEqual([
+      'quest_guitar_hero',
+      'quest_speed_beat',
+      'quest_colorful_live',
+      'quest_middle_finger',
+    ]);
+  });
+});

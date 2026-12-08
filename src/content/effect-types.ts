@@ -86,7 +86,7 @@ export type CardEffectSpec =
   | { type: 'draw_cards'; count: number }
   | { type: 'draw_until_hand_size'; targetSize: number }
   | { type: 'put_self_backstage'; position: 'top' | 'bottom'; allowOverflow?: boolean }
-  | { type: 'put_hand_card_backstage'; position: 'top' | 'bottom'; allowOverflow?: boolean }
+  | { type: 'put_hand_card_backstage'; position: 'top' | 'bottom'; allowOverflow?: boolean; triggerPerformOnce?: boolean }
   | { type: 'retrieve_backstage_top'; count: number }
   | { type: 'retrieve_backstage_up_to'; maxCount: number }
   | { type: 'add_status_backstage'; statusId: string; statusName: string; stacks: number; position?: 'top' | 'bottom'; allowOverflow?: boolean }
@@ -184,7 +184,19 @@ export type CardEffectSpec =
   | { type: 'perform_per_distinct_color_base_mult'; amount: number }
   | { type: 'perform_per_backstage_pair_indep_mult'; multPerPair: number }
   | { type: 'perform_per_backstage_color_indep_mult'; colors: CardColor[]; multPerCard: number }
-  | { type: 'perform_per_backstage_color_base_mult'; colors: CardColor[]; amount: number };
+  | { type: 'perform_per_backstage_color_base_mult'; colors: CardColor[]; amount: number }
+  | { type: 'add_member_temp_score_per_backstage_color'; colors: CardColor[]; amountPerCard: number; target?: MemberTargetMode; memberDefId?: string }
+  | {
+      type: 'consume_all_backstage_by_colors';
+      colors: CardColor[];
+      perCardMode: 'member_temp_score' | 'member_multiply' | 'team_indep_mult' | 'team_base_mult';
+      amount?: number;
+      factor?: number;
+      target?: MemberTargetMode;
+      memberDefId?: string;
+      alsoIncludeHand?: boolean;
+    }
+  | { type: 'put_top_deck_backstage'; count: number; allowOverflow?: boolean };
 
 /** 数据驱动的遗物钩子效果（严禁函数或 eval） */
 export type RelicEffectSpec =

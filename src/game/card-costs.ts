@@ -100,11 +100,16 @@ export function validateCardPlayable(
     (Boolean(card.playEffects?.some((e) => e.type === 'retrieve_backstage_up_to')) && state.backstage.length > 0);
   const putEff = card.playEffects?.find((e) => e.type === 'put_hand_card_backstage');
   if (putEff && putEff.type === 'put_hand_card_backstage') {
+    const discardCostCount = (card.costs ?? []).reduce(
+      (sum, c) => sum + (c.type === 'discard_other_hand' || c.type === 'discard_random_other_hand' ? c.count : 0),
+      0,
+    );
     const eligibleOthers = state.hand.filter((c) => c.uid !== card.uid);
-    if (!retrievesBeforePut && eligibleOthers.length < 1) {
+    const needOthers = retrievesBeforePut ? 0 : discardCostCount + 1;
+    if (eligibleOthers.length < needOthers) {
       return {
         ok: false,
-        reason: '需要至少 1 张其他手牌才能投入后台',
+        reason: `需要至少 ${needOthers} 张其他手牌才能完成弃置与投入后台`,
       };
     }
     if (target?.putBackstageHandUid) {
