@@ -1,7 +1,7 @@
 # 项目进度与路线图 — STATUS
 
 > 更新时间：2026-12-09
-> 当前阶段：**Phase 3.2（`P3-11d` 任务卡后台驻场计数器与达成消耗演出改版已完工并通过 1280×720 浏览器实机验收 → 下一步：`P3-10f` 全 25 池三幕千局校准与 1280×720 实机验收）**
+> 当前阶段：**Phase 3.2（`UI-1` 新版磁带塑料盒卡牌与角色卡 UI 换装已完工并通过 `1280×720 / 1440×900` 实机验收 → 下一步：等待 `D-7` 过牌收束/工艺/三幕遗物策划定案落盘，或推进 `UI-2` 卡包封面与开局包换装）**
 
 ## 当前冲刺（Current Sprint）
 
@@ -94,7 +94,11 @@
 - [x] **P3-11b（试玩反馈整改 Part 2・UI 可读性重构）**：**动态赋予关键词正文直显 + 技能点式排练弹窗 + 敌人醒目实时 Buff UI** — ① 在 `card-preview-text.ts` / `card-renderer.ts` / `card-renderer.css` 新增 `applyInlineGrantedTraits` / `buildStaticCardTokens` 与 `.kw-ref.is-granted`，将卡牌/遗物/工艺动态赋予的「保留」「消耗」「基本分 +N」「倍率 +0.25」「额外抽 1」「数值 ×N」等特性直接加粗高亮拼入战斗手牌与展示卡面正文（去除旧版隐藏胶囊并同步 Tooltip）；② 拆出 `roster-skill-track.ts` 并重构 `roster-modal.ts` / `roster-modal.css` 为 5 节点图形化技能树轨道（`+2 ─ 2★ ─ +2 ─ +2 ─ 3★`，满 3★ 解锁 `∞` 超限加点，支持悬停 2★/3★ 节点预览进化被动与招牌卡、直接点击发光节点加点/突破并砍掉冗余文字条，1280×720 高度收敛至 477px 零滚动）；③ 新建 `enemy-buff-status.ts` / `enemy-buff-status-acts.ts` / `enemy-buffs.css` 并重构 `four-dim-fx.ts` / `battle-hud.ts`，移除弱小 `.eh-trait-badge`，落地覆盖三幕全部 45 名敌人的五态高对比度实时 Buff 与分段计数条（神曼波 6 段节拍、温迪风眼、芙兰朵露四重护盾、初音歌姬墙等）；补齐 `p3-11b-ui-readability.test.ts`，通过 `npm run check`（**196/196**，**175 文件均 ≤350 行**）与 1280×720 Playwright 全流程 0 报错 0 重叠验收。
 - [x] **P3-11c（试玩反馈整改 Part 3・战斗开局进场演出 + 悬浮窗残留 Bug 根治）**：**遮罩特写敌人效果落位 + 后台挂袋展开 + 角色从右向左滑入 + 全局 Tooltip 单例自愈防残留** — ① 根治悬停状态下切入战后奖励/退回主界面导致悬浮窗永驻的严重 Bug：在 `tooltip.ts` 实装全局唯一共享单例 `getSharedTooltip()`、全局清屏 `hideAllTooltips()` 与锚点断连/移出/点击/120ms 存活守卫，`BattleApp` 与 `card-renderer.ts` 复用单例杜绝 `document.body` 僵尸节点堆积，并在 `AppShell.render()`、`BattleApp.tryAutoEnterRunReward()`、LIVE 演出与开场演出期间同步抑制/清屏；② 新建 `battle-intro-fx.ts` / `battle-intro.css` 编排战斗开局四段进场演出（全屏暗化遮罩 + 居中特写展开完整敌人效果与实时 Buff → 精准 FLIP 滑入左侧敌人栏落位弹跳 → 后台黑塑挂袋自顶部下拉展开 + 5 名角色卡按 1→5 号位从右向左错峰刹车滑入 → 衔接起手发牌），支持 1x/2x/5x 倍速缩放、单击/空格即时跳过与重开/离战安全中止；补齐 `p3-11c-intro-tooltip.test.ts`，通过 `npm run check`（**198/198**，**177 文件均 ≤350 行**）与 1280×720 Playwright 全流程 0 报错验收。
 - [x] **P3-11d（任务卡后台驻场计数器与达成消耗演出改版）**：**打出入后台 + 全局不重置计数器 + 后台达成播动画消耗** — 重构 4 张【任务】卡（`cards.json` 改 `backstageSupport: true` 并接入 `put_self_backstage`），更新 `quest-engine.ts`/`battle-types.ts`/`battle-setup.ts`/`battle.ts`/`glossary.ts` 实现全局单调计数器（被解放离场不重置且持续累加，仅当任务卡驻留后台且达成条件时自动消耗移入消耗堆并写入 `pendingQuestCompletions` 队列）；同步修复 `backstage.ts`/`card-effects-exp.ts` 将非 `status` 紫/绿真实牌（【向世界竖起中指】）误判为状态牌销毁的缺陷；升级 `backstage-panel.ts`（`⚑ 进度/目标` 耳标与进度底条）、`battle-hud.ts`/`battle-panels.css`（修复 `.quest-hud-pill .relic-tip` 默认未隐藏的布局重叠 Bug，并区分驻场/暂离后台胶囊态）与新建 `quest-complete-fx.ts`/`quest-complete.css`（达成横幅 + 蓄能飞入 `EXHAUST` 动画与音效）；更新 `p3-10a`/`p3-10b` 单测并通过 `npm run check`（**198/198**，**179 文件均 ≤350 行**）与 1280×720 Playwright 全流程 0 报错验收。
-- [ ] **P3-10f（下一步・V5.3 三幕千局校准与实机验收）**：**全 25 池三幕千局模拟器升级、三幕目标分曲线与 1280×720 Playwright 全流程验收** — 基于简化后的普通/精英/Boss 节点与静态敌人池扩展模拟器跑通全 3 幕（F1–F30），校准目标分并完成 1280×720 浏览器全链路验收。*推荐：主力推理模型（高强度）*。
+- [x] **UI-1（新版磁带塑料盒卡牌与角色卡换装）**：**依据 `public/美术参考/卡牌设计.html` 与 `角色卡设计.html` 全面落地磁带盒视觉规范** — 新增 `card-art-svg.ts`（10 种 2D 低多边形色块卡图与竖脊/序号元数据）、`member-card-meta.ts`（全 31 人元数据）与 `member-card-renderer.ts`（磁带塑料盒+合页卡扣+黑色星级竖脊+左上全息贴纸+斜切蜂窝背景+底部纸质腰封/PWR块+鼠标随动反光）；重构 `card-renderer.ts` 并拆分新增 `card-cassette.css` / `card-cassette-body.css` / `member-cassette.css` / `member-cassette-obi.css`；接入 `stage-members.ts` / `depart-view.ts` / `hand-panel.ts` 并同步适配 `battle-cards.css` / `crafts-vfx.css` / `member-flip.css` / `char-pack.css`，覆盖战斗手牌、舞台、开幕阵容、卡组/商店/开包/聚光展示卡与全部 9 色/4 工艺/3D 翻面；更新 `ui-logic.test.ts` 并通过 `npm run check`（**198/198**，**186 文件均 ≤350 行**）及 Playwright `1280×720` / `1440×900` 实机截图 0 报错验收。
+- [ ] **D-7（网页端策划派单）**：**过牌膨胀收束 × 工艺调整 × 三幕遗物池扩充（21 → ~40–45 件）** — 收束通用池/遗物/`出框`工艺过牌频率，定案后落盘并在 `P3-10f` 一起校准三幕目标分。*推荐：网页端高推理模型*。
+- [ ] **UI-2（后续微任务）**：**卡包封面与单人/开局包换装**（依据 `卡包设计.html` / `单人卡包设计.html`）。*推荐：轻量或标准模型*。
+- [ ] **UI-3（后续微任务）**：**开包全流程动画升级**（依据 `开包动画参考.html`）。*推荐：标准/主力推理模型*。
+- [ ] **P3-10f（V5.3 三幕千局校准与实机验收）**：**全 25 池三幕千局模拟器升级、三幕目标分曲线与 1280×720 Playwright 全流程验收** — 基于简化后的普通/精英/Boss 节点与静态敌人池扩展模拟器跑通全 3 幕（F1–F30），校准目标分并完成 1280×720 浏览器全链路验收。*推荐：主力推理模型（高强度）*。
 - [ ] **D-4.5（后续网页端策划派单）**：**第一幕互联网热梗敌人池扩充（普通 8 / 精英 4 / Boss 3）+ 热梗遗物与第 2–4 幕内容规划**。*推荐：网页端高推理模型*。
 
 > **双端协作约定**：IDE 主程负责向用户派发网页端策划单；每轮 IDE 会话只做 1 个微任务（预计工具请求 ≤ 20 次），改完必跑 `npm run check` 并 `git commit`，结束时汇报工具请求消耗与推荐的下一会话模型及强度。

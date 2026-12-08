@@ -1,6 +1,6 @@
 /**
- * 全局通用 5 要素卡面渲染组件（P2-3d）
- * 统一手牌、卡组查看、抽/弃/消耗堆、检视牌堆顶、删牌、乐器行商店、战后三选一与 LV2 专属三选一的卡面规范。
+ * 全局通用磁带塑料盒卡面渲染组件（对齐 public/美术参考/卡牌设计.html）
+ * 统一手牌、卡组查看、牌堆、删牌、商店、开包、战利品与中心舞台聚光特写的卡面规范。
  */
 import { CARD_BY_ID } from '../content/catalog';
 import type { CardDef } from '../content/types';
@@ -9,8 +9,9 @@ import { type DynamicTextToken, getCardDisplayInfo } from '../game/card-preview'
 import { buildStaticCardTokens } from '../game/card-preview-text';
 import { getCardCraftMeta } from '../game/crafts';
 import type { RunCardInstance } from '../game/run-types';
-import { renderCardArtSvg } from './battle-art';
+import { getCardCassetteMeta, renderLowPolyCardArtSvg } from './card-art-svg';
 import { buildCardTooltipData, highlightCardKeywordsHtml } from './glossary';
+import { bindCassetteGlare } from './member-card-renderer';
 import { escapeHtml, getSharedTooltip, hideAllTooltips, type TooltipController } from './tooltip';
 
 export type UnifiedCardInput = CardInstance | RunCardInstance | CardDef | string;
@@ -167,7 +168,7 @@ export function renderCardBackHtml(options: { extraClasses?: readonly string[]; 
   `;
 }
 
-/** 渲染符合 6 件套规范的统一卡面 HTML（复用 .play-card.c-* 外观） */
+/** 渲染新版磁带塑料盒统一卡面 HTML（复用 .play-card.c-* 外观） */
 export function renderUnifiedCardHtml(
   input: UnifiedCardInput,
   opts: UnifiedCardRenderOptions = {},
@@ -179,6 +180,7 @@ export function renderUnifiedCardHtml(
   const tag = opts.tagName ?? 'article';
   const info = opts.battleState ? getCardDisplayInfo(opts.battleState, card) : null;
   const textHtml = renderDynamicTokensHtml(info ? info.dynamicTokens : buildStaticCardTokens(card));
+  const meta = getCardCassetteMeta(card);
 
   const craftMeta = getCardCraftMeta(card.craft);
   const classes = [
@@ -205,26 +207,53 @@ export function renderUnifiedCardHtml(
   const extraAttrs = formatAttrs(opts.attrs);
 
   return `
-    <${tag}${typeAttr} class="${classes}"${disabledAttr}${styleAttr}${extraAttrs}>
+    <${tag}${typeAttr} class="${classes}" data-rarity="${escapeHtml(card.rarity)}" data-rarity-tier="${meta.rarityTier}"${disabledAttr}${styleAttr}${extraAttrs}>
       ${opts.overlayTopHtml ?? ''}
-      <div class="pc-band">
-        <span class="pc-title">${escapeHtml(card.name)}</span>
-        <span class="pc-band-right">
-          ${qtyHtml}
-          <span class="rarity-gem ${card.rarity}" aria-label="${escapeHtml(card.rarity)}"></span>
-        </span>
-      </div>
-      <div class="pc-art">${renderCardArtSvg(card.color)}</div>
-      <div class="pc-body">
-        <p class="pc-text">${textHtml}</p>
-        ${badgeHtml}
-        ${opts.footerHtml ?? ''}
+      <div class="pc-sleeve">
+        <div class="pc-inner-lip"></div>
+        <div class="pc-glare"></div>
+        <div class="pc-paper">
+          <div class="pc-left-spine">
+            <span class="pc-spine-type">${meta.typeTag}</span>
+            <span class="pc-spine-code">${meta.serial}</span>
+          </div>
+          <div class="pc-rarity-sticker">
+            <div class="pc-sticker-ribbon">${meta.rarityLabel}</div>
+          </div>
+          <div class="pc-band">
+            <span class="pc-title">${escapeHtml(card.name)}</span>
+            ${qtyHtml}
+          </div>
+          <div class="pc-art">
+            <div class="pc-art-pattern"></div>
+            <div class="pc-art-watermark">${meta.watermark}</div>
+            ${renderLowPolyCardArtSvg(meta.artKind)}
+          </div>
+          <svg class="pc-art-slash" viewBox="0 0 200 22" preserveAspectRatio="none" aria-hidden="true">
+            <line x1="0" y1="20" x2="200" y2="1" stroke="#14151a" stroke-width="2.6"/>
+          </svg>
+          <div class="pc-body">
+            <div class="pc-text-wrap"><p class="pc-text">${textHtml}</p></div>
+            ${badgeHtml}
+            ${opts.footerHtml ?? ''}
+            <div class="pc-footer-micro" aria-hidden="true">
+              <svg class="pc-micro-barcode" viewBox="0 0 36 10">
+                <rect x="0" y="0" width="2" height="10"/><rect x="3" y="0" width="1" height="10"/>
+                <rect x="6" y="0" width="3" height="10"/><rect x="11" y="0" width="1" height="10"/>
+                <rect x="14" y="0" width="2" height="10"/><rect x="18" y="0" width="4" height="10"/>
+                <rect x="24" y="0" width="1" height="10"/><rect x="27" y="0" width="2" height="10"/>
+                <rect x="31" y="0" width="3" height="10"/>
+              </svg>
+              <span>MIXTAPE // ${meta.rarityLabel}</span>
+            </div>
+          </div>
+        </div>
       </div>
     </${tag}>
   `;
 }
 
-/** 为容器内的 .play-card 统一绑定防遮挡词条 Tooltip */
+/** 为容器内的 .play-card 统一绑定防遮挡词条 Tooltip 与塑料高光随动 */
 export function bindUnifiedCardTooltips(
   container: HTMLElement,
   resolveCard: (el: HTMLElement) => CardInstance | null,
@@ -237,6 +266,8 @@ export function bindUnifiedCardTooltips(
   const tooltip = options?.tooltip ?? getSharedCardTooltip();
   const selector = options?.selector ?? '.play-card';
   const battleState = options?.battleState ?? null;
+
+  bindCassetteGlare(container, selector);
 
   container.querySelectorAll<HTMLElement>(selector).forEach((el) => {
     const card = resolveCard(el);

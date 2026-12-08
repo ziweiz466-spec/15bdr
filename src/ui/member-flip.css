@@ -8,26 +8,26 @@
   transform-style: preserve-3d;
 }
 
-/* 表·素颜态：翻面进度暗紫胶囊 */
+/* 表·素颜态：翻面进度暗紫胶囊（避让左上角全息稀有度贴纸，置右上） */
 .ac-flip-progress {
   position: absolute;
-  top: 28px;
-  left: 6px;
-  z-index: 6;
+  top: 22px;
+  right: 5px;
+  z-index: 20;
   padding: 1px 6px;
   border-radius: 999px;
-  background: rgba(20, 14, 34, 0.88);
+  background: rgba(20, 14, 34, 0.9);
   color: #e9d5ff;
   border: 1.5px solid #a855f7;
-  font-size: 9.5px;
+  font-size: 9px;
   font-weight: 900;
   letter-spacing: 0.03em;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
   pointer-events: none;
 }
 
-/* 里·假面形态：哥特紫金边框 + 假面铭牌 + 暗紫光晕 */
-.album-card.is-flipped {
+/* 里·假面形态：哥特紫金外壳 + 假面铭牌 + 暗紫光晕 */
+.album-card.is-flipped .mc-acrylic-shell {
   border-color: #d8b4fe !important;
   box-shadow:
     5px 5px 0 #1a0b2e,
@@ -35,15 +35,15 @@
     0 0 22px rgba(168, 85, 247, 0.72) !important;
 }
 
-.album-card.is-flipped .ac-art {
+.album-card.is-flipped .mc-jcard.ac-art {
   background: radial-gradient(circle at 50% 30%, #3b1764 0%, #150826 78%) !important;
 }
 
-.album-card.is-flipped .ac-art::after {
+.album-card.is-flipped .mc-jcard.ac-art::after {
   content: '';
   position: absolute;
   inset: 0;
-  z-index: 2;
+  z-index: 8;
   pointer-events: none;
   background: linear-gradient(
     145deg,
@@ -55,17 +55,17 @@
 
 .ac-mask-alias {
   position: absolute;
-  top: 28px;
-  left: 6px;
-  z-index: 7;
-  padding: 2px 7px;
+  top: 22px;
+  right: 5px;
+  z-index: 20;
+  padding: 2px 6px;
   border-radius: 5px;
   background: linear-gradient(135deg, #2e1065, #581c87);
   color: #fde047;
   border: 1.5px solid #facc15;
-  font-size: 9.5px;
+  font-size: 9px;
   font-weight: 900;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.65);
   pointer-events: none;

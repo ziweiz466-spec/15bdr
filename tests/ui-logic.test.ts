@@ -7,6 +7,7 @@ import { BattleSession, createCardInstance, MOMENTUM_STATUS_ID } from '../src/ga
 import { getCardDisplayInfo, getProjectedPerformSummary, previewCardBackstageEviction } from '../src/game/card-preview';
 import { formatCompactNumber, formatMultiplier } from '../src/ui/num-format';
 import { renderUnifiedCardHtml, toReadonlyCardInstance } from '../src/ui/card-renderer';
+import { renderMemberCassetteInnerHtml } from '../src/ui/member-card-renderer';
 import { summarizeRunDeck } from '../src/ui/run-hud';
 import {
   buildInPlaceChoiceView,
@@ -377,11 +378,52 @@ describe('Interactive Choices & Dynamic Card Preview (V4.5)', () => {
       attrs: { 'data-uid': playCard.uid },
     });
     expect(battleCardHtml).toContain('play-card c-red is-display-card');
+    expect(battleCardHtml).toContain('data-rarity="starter"');
+    expect(battleCardHtml).toContain('pc-left-spine');
+    expect(battleCardHtml).toContain('pc-sticker-ribbon');
+    expect(battleCardHtml).toContain('lowpoly-art');
     expect(battleCardHtml).toContain('pc-band');
-    expect(battleCardHtml).toContain('rarity-gem starter');
     expect(battleCardHtml).toContain('×3');
     expect(battleCardHtml).toContain('<strong class="kw-ref is-granted">保留</strong>');
     expect(battleCardHtml).toContain('+9');
+
+    // Member cassette card rendering verification
+    const ssrMemberHtml = renderMemberCassetteInnerHtml({
+      memberDefId: 'member_tomori',
+      name: '高松灯',
+      rarity: 'SSR',
+      star: 3,
+      score: 12,
+      baseScore: 9,
+    });
+    expect(ssrMemberHtml).toContain('mc-acrylic-shell');
+    expect(ssrMemberHtml).toContain('mc-left-spine');
+    expect(ssrMemberHtml).toContain('mc-star-box is-lit is-holo');
+    expect(ssrMemberHtml).toContain('data-member-score="member_tomori"');
+    expect(ssrMemberHtml).toContain('ac-poster-name');
+    expect(ssrMemberHtml).toContain('ac-score is-buffed');
+
+    const npcMemberHtml = renderMemberCassetteInnerHtml({
+      memberDefId: 'npc_no_pick_bass',
+      name: '忘带拨片的贝斯路人',
+      rarity: 'N',
+      star: 1,
+      score: 6,
+      baseScore: 6,
+    });
+    expect(npcMemberHtml).toContain('mc-npc-chip');
+    expect(npcMemberHtml).not.toContain('mc-star-box');
+
+    const aveMemberHtml = renderMemberCassetteInnerHtml({
+      memberDefId: 'member_sakiko',
+      name: '丰川祥子',
+      rarity: 'SSR',
+      star: 2,
+      score: 8,
+      baseScore: 8,
+      flipBadgeHtml: '<span class="ac-mask-alias">🎭 Oblivionis</span>',
+    });
+    expect(aveMemberHtml).toContain('ac-mask-alias');
 
     // RunCardInstance should list every card individually in items without collapsing
     const runSummary = summarizeRunDeck([

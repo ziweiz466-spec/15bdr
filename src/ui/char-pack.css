@@ -1,10 +1,10 @@
 /* V5.0 角色卡包、五档稀有度标签、星级进点与正式立绘适配样式 */
 
-/* 战斗舞台立绘全画幅铺满 + 底部压暗护字 + 顶角稀有度星标 */
-.ac-art.has-portrait {
+/* 兼容旧非磁带容器的立绘样式（磁带盒角色卡由 member-cassette.css 接管） */
+.ac-art:not(.mc-jcard).has-portrait {
   background: #14161e;
 }
-.ac-portrait-img {
+.ac-art:not(.mc-jcard) .ac-portrait-img {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -15,7 +15,7 @@
   user-select: none;
   pointer-events: none;
 }
-.ac-art.has-portrait::after {
+.ac-art:not(.mc-jcard).has-portrait::after {
   content: '';
   position: absolute;
   left: 0;

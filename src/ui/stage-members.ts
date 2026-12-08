@@ -3,14 +3,13 @@
  */
 import { MEMBER_BY_ID } from '../content/catalog';
 import type { BattleState, CardInstance } from '../game/battle-types';
-import { MEMBER_CRAFT_META } from '../game/crafts';
 import { canTargetMemberSlot } from '../game/enemy-traits';
 import { isDualCenterActive } from '../game/perform-members';
 import { getMemberCurrentScore } from '../game/scoring';
-import { getMemberPortraitUrl, getMemberThemeColor, renderMemberPortraitHtml, renderMemberStarsText } from './battle-art';
+import { getMemberThemeColor } from './battle-art';
 import { evaluateMemberVisualState } from './four-dim-fx';
 import { buildMemberTooltipData } from './glossary';
-import { formatCompactNumber } from './num-format';
+import { bindCassetteGlare, renderMemberCassetteInnerHtml } from './member-card-renderer';
 import { escapeHtml, type TooltipController } from './tooltip';
 
 export interface StageMembersCallbacks {
@@ -51,8 +50,6 @@ export function renderStageMembers(
   container.innerHTML = ordered
     .map((m) => {
       const currentScore = opts.memberScoreOverrides?.get(m.defId) ?? getMemberCurrentScore(m);
-      const formattedScore = formatCompactNumber(currentScore);
-      const scoreToneClass = currentScore > m.baseScore ? 'is-buffed' : currentScore < m.baseScore ? 'is-nerfed' : '';
       const targeting = opts.targetingCard;
       const canTarget = targeting ? canTargetMemberSlot(state.enemy, targeting, m.slotIndex) && !m.absent : false;
       const blockedTarget = targeting ? !canTarget : false;
@@ -109,28 +106,29 @@ export function renderStageMembers(
 
       const rarity = m.rarity ?? def?.rarity ?? 'R';
       const star = m.star ?? 1;
-      const hasPortrait = Boolean(getMemberPortraitUrl(m.defId));
-      const starLabel = rarity === 'N' ? 'N' : `${rarity} ${renderMemberStarsText(star, rarity)}`;
       const flipBadgeHtml = hasFlip
         ? isFlipped
           ? `<span class="ac-mask-alias" data-testid="member-mask-alias">🎭 ${escapeHtml(def!.maskAlias!)}</span>`
           : `<span class="ac-flip-progress" data-testid="member-flip-progress">🎭 ${m.flipProgress ?? 0}/${m.flipTarget ?? 3}</span>`
         : '';
+      const cassetteHtml = renderMemberCassetteInnerHtml({
+        memberDefId: m.defId,
+        name: m.name,
+        rarity,
+        star,
+        score: currentScore,
+        baseScore: m.baseScore,
+        craft: m.craft,
+        locked: m.locked,
+        flipBadgeHtml,
+      });
 
       return `
         <div class="${colClasses}" data-slot="${m.slotIndex}" data-member-id="${escapeHtml(m.defId)}">
-          <div class="${cardClasses}" data-slot="${m.slotIndex}" data-flipped="${isFlipped ? '1' : '0'}" style="--m-color: ${getMemberThemeColor(m.defId)}; --slot-idx: ${m.slotIndex}">
+          <div class="${cardClasses}" data-slot="${m.slotIndex}" data-rarity="${escapeHtml(rarity)}" data-stars="${star}" data-flipped="${isFlipped ? '1' : '0'}" style="--m-color: ${getMemberThemeColor(m.defId)}; --slot-idx: ${m.slotIndex}">
             ${isPop && opts.activeStepText ? `<div class="step-float-pop">${escapeHtml(opts.activeStepText)}</div>` : ''}
             ${isPerforming ? '<span class="member-eq-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>' : ''}
-            <div class="ac-art ${hasPortrait ? 'has-portrait' : ''}">
-              <span class="ac-star-pill rarity-${rarity}">${escapeHtml(starLabel)}</span>
-              ${flipBadgeHtml}
-              ${m.locked ? '<span class="ac-lock">🔒</span>' : ''}
-              ${m.craft ? `<span class="ac-craft-badge is-${m.craft}">${escapeHtml(MEMBER_CRAFT_META[m.craft].badge)}</span>` : ''}
-              ${renderMemberPortraitHtml(m.defId, m.name)}
-              <div class="ac-poster-name">${escapeHtml(m.name)}</div>
-              <span class="ac-score ${scoreToneClass} ${formattedScore.length >= 4 ? 'is-compact' : ''}" data-member-score="${escapeHtml(m.defId)}">${formattedScore}</span>
-            </div>
+            ${cassetteHtml}
           </div>
           <div class="arch-swap-bar ${targeting || opts.interactionDisabled ? 'is-disabled' : ''}">
             <button type="button" class="swap-mini" data-swap-slot="${m.slotIndex}" data-dir="-1" ${disableLeft ? 'disabled' : ''}>◀</button>
@@ -141,6 +139,7 @@ export function renderStageMembers(
     })
     .join('');
   prevFlippedMap.set(container, nextFlipped);
+  bindCassetteGlare(container, '.album-card');
 
   container.querySelectorAll<HTMLButtonElement>('.swap-mini').forEach((btn) => {
     btn.addEventListener('pointerdown', (e) => e.stopPropagation());

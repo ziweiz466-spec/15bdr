@@ -8,17 +8,13 @@ import {
   MEMBER_BY_ID,
 } from '../content/catalog';
 import type { CardDef, MemberDef } from '../content/types';
-import { getMemberCraftBaseBonus, MEMBER_CRAFT_META } from '../game/crafts';
+import { getMemberCraftBaseBonus } from '../game/crafts';
 import { getMemberRunPermScoreBonus } from '../game/member-roster';
 import type { RunMemberState, RunState } from '../game/run-types';
-import {
-  getMemberPortraitUrl,
-  getMemberThemeColor,
-  renderMemberPortraitHtml,
-  renderMemberStarsText,
-} from './battle-art';
+import { getMemberThemeColor } from './battle-art';
 import { getSharedCardTooltip, hideSharedCardTooltip } from './card-renderer';
 import { buildMemberTooltipData } from './glossary';
+import { bindCassetteGlare, renderMemberCassetteInnerHtml } from './member-card-renderer';
 import { bindCharPackStageEvents, renderCharPackStageHtml } from './pack-stage-modal';
 import { escapeHtml } from './tooltip';
 
@@ -131,9 +127,17 @@ export function renderDepartView(
       .map(({ state: m, def }) => {
         const isCenter = m.slotIndex === 2;
         const isPicked = selectedSlot === m.slotIndex;
-        const score = getMemberBaseScore(def, m.star) + getMemberRunPermScoreBonus(m) + getMemberCraftBaseBonus(m.craft);
-        const hasPortrait = Boolean(getMemberPortraitUrl(def.id));
-        const starLabel = def.rarity === 'N' ? 'N' : `${def.rarity} ${renderMemberStarsText(m.star, def.rarity)}`;
+        const baseScore = getMemberBaseScore(def, m.star);
+        const score = baseScore + getMemberRunPermScoreBonus(m) + getMemberCraftBaseBonus(m.craft);
+        const cassetteHtml = renderMemberCassetteInnerHtml({
+          memberDefId: def.id,
+          name: def.name,
+          rarity: def.rarity,
+          star: m.star,
+          score,
+          baseScore,
+          craft: m.craft,
+        });
 
         return `
           <div class="depart-stage-col ${isCenter ? 'is-center-col' : ''}" data-slot="${m.slotIndex}">
@@ -142,18 +146,14 @@ export function renderDepartView(
               class="album-card depart-album-card ${isPicked ? 'is-swap-origin' : ''}"
               data-slot="${m.slotIndex}"
               data-member-id="${escapeHtml(def.id)}"
+              data-rarity="${escapeHtml(def.rarity)}"
+              data-stars="${m.star}"
               style="--m-color:${getMemberThemeColor(def.id)}"
               tabindex="0"
               role="button"
               aria-pressed="${isPicked ? 'true' : 'false'}"
             >
-              <div class="ac-art ${hasPortrait ? 'has-portrait' : ''}">
-                <span class="ac-star-pill rarity-${def.rarity}">${escapeHtml(starLabel)}</span>
-                ${m.craft ? `<span class="ac-craft-badge is-${m.craft}">${escapeHtml(MEMBER_CRAFT_META[m.craft].badge)}</span>` : ''}
-                ${renderMemberPortraitHtml(def.id, def.name)}
-                <div class="ac-poster-name">${escapeHtml(def.name)}</div>
-                <span class="ac-score">${score}</span>
-              </div>
+              ${cassetteHtml}
             </div>
             <div class="depart-swap-arrows">
               <button type="button" class="swap-mini" data-depart-swap="${m.slotIndex}" data-dir="-1" ${m.slotIndex === 0 ? 'disabled' : ''}>◀</button>
@@ -197,6 +197,7 @@ export function renderDepartView(
       });
     });
 
+    bindCassetteGlare(mount, '.depart-album-card');
     mount.querySelectorAll<HTMLElement>('.depart-album-card').forEach((cardEl) => {
       const slot = Number(cardEl.dataset.slot);
       const entry = summary.members.find((item) => item.state.slotIndex === slot);

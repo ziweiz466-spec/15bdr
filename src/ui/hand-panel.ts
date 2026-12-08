@@ -10,6 +10,7 @@ import {
 import { canTargetMemberSlot } from '../game/enemy-traits';
 import { clearAimLine, showAimLine } from './battle-art';
 import { renderUnifiedCardHtml } from './card-renderer';
+import { bindCassetteGlare } from './member-card-renderer';
 import type { HandChoiceMode } from './in-place-choice';
 import { buildCardTooltipData } from './glossary';
 import { computeHandFanLayout } from './layout-math';
@@ -106,6 +107,7 @@ export function renderHandPanel(
     .join('');
 
   container.innerHTML = `<div class="hand-fan">${cardsHtml}</div>`;
+  bindCassetteGlare(container, '.play-card');
   const cardEls = [...container.querySelectorAll<HTMLElement>('.play-card')];
 
   const applyFanSpread = (hoverIdx: number | null) => {
