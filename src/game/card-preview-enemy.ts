@@ -83,6 +83,7 @@ export function resolveCardEnemyPreviewContext(
   const hasMemberMult = !isQuestCard && (
     hasEffectType(card, MEMBER_MULT_TYPES) ||
     playEffs.some((e) =>
+      (e.type === 'discard_all_hand_bonus' && Boolean(e.selfMult)) ||
       (e.type === 'consume_all_backstage_by_colors' && e.perCardMode === 'member_multiply') ||
       (e.type === 'consume_all_backstage_by_id' && (e.perCardMode === 'member_multiply' || e.perCardMode === 'member_linear_multiply')),
     )
@@ -305,7 +306,7 @@ export function buildModifiedCardTextTokens(
         const effective = Math.floor(baseVal * ctx.flatPerformFactor);
         const tone = effective > baseVal ? 'buff' : effective < baseVal ? 'nerf' : undefined;
         out.push({ text: `+${effective}`, tone });
-      } else if (ctx.hasScoreGain && !(ctx.isCountdownOnly && card.defId !== 'sig_tomo_3')) {
+      } else if (ctx.hasScoreGain && !ctx.isCountdownOnly) {
         const playBonuses = !inDiscardClause && !firstScoreReplaced
           ? ctx.momentum + ctx.affixRedBonus + ctx.supportRedBonus + ctx.brewTempBonus + ctx.scoreFlatAdd
           : inDiscardClause

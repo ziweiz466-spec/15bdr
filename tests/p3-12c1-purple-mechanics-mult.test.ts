@@ -244,8 +244,22 @@ describe('P3-12c-1 纯净紫牌重定 + 三类新机制引擎 + 实时个人倍�
     expect(getMemberCurrentScore(session.state.members[0]!)).toBe((9 + 14) * 2);
     expect(session.state.pendingMemberMultPops).toEqual([{ memberDefId: 'member_tomori', factor: 2 }]);
 
-    // 翻面若麦 Amoris（3★：演奏时吸取左右邻位 40% 后自身 ×1.9）
+    // 翻面若麦 Amoris（3★：每弃1吸取左邻35%并实时 ×1.25），通过弃1+【撕毁假面】弃2触发实时连乘并叠加战力探测器
     flipMemberToMask(session.state, 'member_nyamu');
+    const nyamu = session.state.members[3]!;
+    const sigNyamu3 = createCardInstance(CARD_BY_ID.get('sig_nyamu_3')!); // 弃2，自身 ×2.2
+    const d1 = createCardInstance(CARD_BY_ID.get('starter_backstage_prep')!);
+    const d2 = createCardInstance(CARD_BY_ID.get('starter_backstage_prep')!);
+    session.state.hand.push(sigNyamu3, d1, d2);
+    session.state.pendingMemberMultPops = [];
+    expect(session.playCard(sigNyamu3.uid, { preCostDiscardUids: [d1.uid, d2.uid] }).ok).toBe(true);
+    expect(session.state.pendingMemberMultPops).toEqual([
+      { memberDefId: 'member_nyamu', factor: 1.25 },
+      { memberDefId: 'member_nyamu', factor: 1.25 },
+      { memberDefId: 'member_nyamu', factor: 2.2 },
+    ]);
+    // 给若麦再补分使其 >=30 以触发演奏期战力探测器 ×1.25
+    nyamu.tempBonus += 10;
     const preRoster = session.state.members.map((m) => ({
       defId: m.defId,
       slotIndex: m.slotIndex,
@@ -254,17 +268,17 @@ describe('P3-12c-1 纯净紫牌重定 + 三类新机制引擎 + 实时个人倍�
     }));
     const res = session.perform();
 
-    // 验证 1 号位灯触发战力探测器 ×1.25、4 号位若麦因弃2获+12后翻面 Amoris ×1.9 且叠加战力探测器 ×1.25 = ×2.375
+    // 验证 1 号位灯与 4 号位若麦均触发演奏期战力探测器 ×1.25
     const tomoriStep = res.steps.find((s) => s.block === 'members' && s.sourceId === 'member_tomori');
     const nyamuStep = res.steps.find((s) => s.block === 'members' && s.sourceId === 'member_nyamu');
     expect(tomoriStep?.memberMultFactor).toBeCloseTo(1.25, 2);
-    expect(nyamuStep?.memberMultFactor).toBeCloseTo(2.375, 3);
+    expect(nyamuStep?.memberMultFactor).toBeCloseTo(1.25, 2);
 
     const plan = buildPerformPlan(res, 1, preRoster);
     const tomoriPlan = plan.memberSteps.find((m) => m.defId === 'member_tomori');
     const nyamuPlan = plan.memberSteps.find((m) => m.defId === 'member_nyamu');
     expect(tomoriPlan?.preBoostLabel).toBe('×1.25');
-    expect(nyamuPlan?.preBoostLabel).toBe('×2.38');
+    expect(nyamuPlan?.preBoostLabel).toBe('×1.25');
     expect(plan.memberSteps.map((m) => m.slotIndex)).toEqual([0, 1, 2, 3, 4]);
   });
 });

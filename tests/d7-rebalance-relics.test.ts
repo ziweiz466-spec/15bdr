@@ -105,9 +105,9 @@ describe('D-7 过牌收束、工艺重构与 44 件三幕遗物池扩充', () =>
     expect(eject.rarity).toBe('uncommon');
     expect(eject.exhaust).toBe(true);
 
-    // 极速节拍打 8 张达成 → 下回合多抽 1（与硬扛压力 -1 抵消为 5）
+    // 极速节拍打 8 张达成（严格仅后台计进度）→ 下回合多抽 1（与硬扛压力 -1 抵消为 5）
     expect(s.playCard(speed.uid).ok).toBe(true);
-    for (let i = 0; i < 6; i += 1) {
+    for (let i = 0; i < 7; i += 1) {
       const f = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
       s.state.hand.push(f);
       expect(s.playCard(f.uid, { memberSlot: 0 }).ok).toBe(true);

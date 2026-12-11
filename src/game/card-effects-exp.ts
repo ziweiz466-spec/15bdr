@@ -205,6 +205,12 @@ export function applyExpCardPlayEffect(
       syncBattleQuests(state);
       return true;
     }
+    case 'draw_if_hand_size_lte': {
+      if (state.hand.length <= eff.maxHandSize) {
+        ctx.drawCards(eff.count);
+      }
+      return true;
+    }
     case 'discard_all_hand_bonus': {
       const discarded = [...state.hand];
       state.hand = [];
@@ -224,6 +230,11 @@ export function applyExpCardPlayEffect(
           for (const m of resolveMemberTargets(state, 'member_id', undefined, undefined, eff.memberDefId)) {
             addMemberScore(state, m, eff.selfScorePerCard * count, card.color, false, false, card.zeroedByEnemy);
           }
+        }
+      }
+      if (eff.selfMult && eff.memberDefId) {
+        for (const m of resolveMemberTargets(state, 'member_id', undefined, undefined, eff.memberDefId)) {
+          applyMemberMultiply(state, m, eff.selfMult, card);
         }
       }
       if (eff.indepMult) {

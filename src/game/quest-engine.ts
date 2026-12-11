@@ -1,11 +1,14 @@
 /**
- * V5.3 【任务】后台驻场计数器与永久光环引擎（纯逻辑，严禁依赖 DOM 或浏览器 API）
- * 规则：打出进入后台并提供全局计数器（被解放离场不重置计数器且持续全局记录）；
- * 当任务卡位于后台区且进度达成条件时，自动完成任务、消耗该后台卡并写入待播动画队列。
+ * V5.3 【任务】后台追踪与同名叠加引擎（纯逻辑，严禁依赖 DOM 或浏览器 API）
+ * D-044 规则：
+ * 1. 非驻场占 1 常规格，可作解放/消耗代价；
+ * 2. 严格仅在后台区时记录任务进度（不在后台期间不推进进度）；
+ * 3. 在后台区达成条件瞬间自动消耗并赋予永久光环；
+ * 4. 允许携带并完成复数张同名任务卡，光环效果叠加。
  */
 import type { CardColor, QuestId } from '../content/types';
 import { countBackstageDistinctColors } from './backstage';
-import type { BattleState } from './battle-types';
+import type { BattleState, CardInstance } from './battle-types';
 import { onGbcPurpleGenerated } from './member-passives-flip';
 import { onRelicCardExhausted, onRelicPurpleGenerated } from './relic-hooks-extra';
 
@@ -16,6 +19,7 @@ export interface BattleQuestState {
   progress: number;
   target: number;
   completed: boolean;
+  completedCount?: number;
   goalText: string;
   rewardText: string;
 }
@@ -74,10 +78,15 @@ export const QUEST_CATALOG: Readonly<Record<QuestId, QuestMeta>> = {
 
 export { countBackstageDistinctColors };
 
-/** 确保指定任务已注册到全局计数器表（已存在时直接复用，绝不重置进度） */
+/** 确保指定任务已注册到任务状态表（已存在时直接复用，绝不覆盖已完成次数） */
 function ensureQuestRegistered(state: BattleState, questId: QuestId): BattleQuestState {
   const existing = state.quests.find((q) => q.id === questId);
-  if (existing) return existing;
+  if (existing) {
+    if (existing.completedCount === undefined) {
+      existing.completedCount = existing.completed ? 1 : 0;
+    }
+    return existing;
+  }
   const meta = QUEST_CATALOG[questId];
   const created: BattleQuestState = {
     id: meta.id,
@@ -86,6 +95,7 @@ function ensureQuestRegistered(state: BattleState, questId: QuestId): BattleQues
     progress: 0,
     target: meta.target,
     completed: false,
+    completedCount: 0,
     goalText: meta.goalText,
     rewardText: meta.rewardText,
   };
@@ -93,108 +103,177 @@ function ensureQuestRegistered(state: BattleState, questId: QuestId): BattleQues
   return created;
 }
 
-/** 激活指定任务（重复打出或被解放后再打回不会重置进度），并立即同步当前进度与后台完成判定 */
+/** 激活指定任务，并立即同步当前在后台的任务进度与完成判定 */
 export function activateBattleQuest(state: BattleState, questId: QuestId): BattleQuestState {
   const quest = ensureQuestRegistered(state, questId);
   syncBattleQuests(state);
   return quest;
 }
 
-/** 查询对应任务卡当前是否驻留在后台区 */
+/** 查询对应任务卡当前是否位于后台区 */
 export function isQuestCardInBackstage(state: BattleState, questId: QuestId): boolean {
   return state.backstage.some((c) => c.questId === questId);
 }
 
-/** 获取指定任务的实时进度快照（供后台卡槽与 Tooltip 展示） */
+/** 获取指定任务（或特定任务卡实例）的实时进度快照 */
 export function getQuestProgressSnapshot(
   state: BattleState,
   questId: QuestId,
-): { progress: number; target: number; completed: boolean; inBackstage: boolean } {
+  card?: Pick<CardInstance, 'counter'>,
+): { progress: number; target: number; completed: boolean; completedCount: number; inBackstage: boolean } {
   const q = state.quests.find((item) => item.id === questId);
   const meta = QUEST_CATALOG[questId];
+  const completedCount = q ? (q.completedCount ?? (q.completed ? 1 : 0)) : 0;
+  if (card) {
+    return {
+      progress: Math.min(meta.target, card.counter ?? 0),
+      target: meta.target,
+      completed: false,
+      completedCount,
+      inBackstage: true,
+    };
+  }
   return {
     progress: q ? q.progress : 0,
     target: q ? q.target : meta.target,
-    completed: q ? q.completed : false,
+    completed: completedCount > 0,
+    completedCount,
     inBackstage: isQuestCardInBackstage(state, questId),
   };
 }
 
-/** 记录本战生成紫牌（供【任务】向世界竖起中指累计与井芹仁菜被动触发） */
+/** 记录本战生成紫牌（仅在后台区内的【向世界竖起中指】才会累计任务进度） */
 export function recordPurpleGenerated(state: BattleState, count = 1): void {
   if (count <= 0) return;
   state.battleCounters.purpleGeneratedOrConsumed += count;
+  for (const bsCard of state.backstage) {
+    if (bsCard.questId === 'quest_middle_finger') {
+      bsCard.counter = Math.min(QUEST_CATALOG.quest_middle_finger.target, (bsCard.counter ?? 0) + count);
+    }
+  }
   onRelicPurpleGenerated(state);
   onGbcPurpleGenerated(state);
   syncBattleQuests(state);
 }
 
-/** 记录本战消耗紫牌（供【任务】向世界竖起中指累计） */
+/** 记录本战消耗紫牌（仅在后台区内的【向世界竖起中指】才会累计任务进度） */
 export function recordPurpleConsumed(state: BattleState, count = 1): void {
   if (count <= 0) return;
   state.battleCounters.purpleGeneratedOrConsumed += count;
+  for (const bsCard of state.backstage) {
+    if (bsCard.questId === 'quest_middle_finger') {
+      bsCard.counter = Math.min(QUEST_CATALOG.quest_middle_finger.target, (bsCard.counter ?? 0) + count);
+    }
+  }
   syncBattleQuests(state);
 }
 
-function measureQuestCurrentProgress(state: BattleState, questId: QuestId): number {
-  if (questId === 'quest_guitar_hero') {
-    let peak = 0;
-    for (const m of state.members) {
-      if (m.absent) continue;
-      const score = Math.max(0, m.baseScore + m.permBonus + m.tempBonus);
-      if (score > peak) peak = score;
+/** 记录本回合出牌数至后台区内的【极速节拍挑战】（仅后台计进度） */
+export function recordCardPlayedForQuests(state: BattleState, playWeight = 1): void {
+  if (playWeight <= 0) return;
+  for (const bsCard of state.backstage) {
+    if (bsCard.questId === 'quest_speed_beat') {
+      bsCard.counter = Math.min(QUEST_CATALOG.quest_speed_beat.target, (bsCard.counter ?? 0) + playWeight);
     }
-    return peak;
   }
-  if (questId === 'quest_speed_beat') {
-    return state.turnCounters.cardsPlayed;
+}
+
+/** 回合结束清空单回合任务卡（极速节拍挑战）的临时计数 */
+export function resetTurnQuestsProgress(state: BattleState): void {
+  const piles = [state.backstage, state.hand, state.drawPile, state.discardPile];
+  for (const pile of piles) {
+    for (const card of pile) {
+      if (card.questId === 'quest_speed_beat') {
+        card.counter = 0;
+      }
+    }
   }
-  if (questId === 'quest_colorful_live') {
-    return countBackstageDistinctColors(state.backstage);
+}
+
+function measureGuitarHeroPeak(state: BattleState): number {
+  let peak = 0;
+  for (const m of state.members) {
+    if (m.absent) continue;
+    const score = Math.max(0, m.baseScore + m.permBonus + m.tempBonus);
+    if (score > peak) peak = score;
   }
-  return state.battleCounters.purpleGeneratedOrConsumed;
+  return peak;
 }
 
 /**
- * 同步所有任务的全局计数器与后台完成状态：
- * 1. 若有任务卡通过置入进入后台，自动注册计数器；
- * 2. 全局单调记录最高进度（被解放离场绝不重置）；
- * 3. 仅当任务卡当前位于后台区且进度达到目标时，触发完成、将该卡移入消耗堆并记录待播动画事件。
+ * 同步后台区任务卡的实时进度与完成状态：
+ * 1. 严格仅在后台区时记录任务进度（离场不推进，但保留既有事件型进度或受当前局面约束）；
+ * 2. 允许复数同名任务卡各自独立在后台追踪与达成，完成时全部消耗并叠加光环次数。
  */
 export function syncBattleQuests(state: BattleState): boolean {
   for (const bsCard of state.backstage) {
     if (bsCard.questId) ensureQuestRegistered(state, bsCard.questId);
   }
 
-  let newlyCompleted = false;
-  for (const quest of state.quests) {
-    if (quest.completed) continue;
-    const cur = measureQuestCurrentProgress(state, quest.id);
-    if (cur > quest.progress) quest.progress = Math.min(quest.target, cur);
+  const guitarPeak = measureGuitarHeroPeak(state);
+  const distinctColors = countBackstageDistinctColors(state.backstage);
 
-    if (quest.progress >= quest.target) {
-      const bsIdx = state.backstage.findIndex((c) => c.questId === quest.id);
-      if (bsIdx >= 0) {
-        const [doneCard] = state.backstage.splice(bsIdx, 1);
-        if (doneCard) {
-          doneCard.zeroedByEnemy = false;
-          state.exhaustPile.push(doneCard);
-          onRelicCardExhausted(state, 1);
-          if (!state.pendingQuestCompletions) state.pendingQuestCompletions = [];
-          state.pendingQuestCompletions.push({
-            questId: quest.id,
-            cardUid: doneCard.uid,
-            cardName: doneCard.name,
-            color: quest.color,
-            rewardText: quest.rewardText,
-          });
-        }
-        quest.progress = quest.target;
-        quest.completed = true;
-        newlyCompleted = true;
-      }
+  for (const bsCard of state.backstage) {
+    if (!bsCard.questId) continue;
+    const meta = QUEST_CATALOG[bsCard.questId];
+    if (bsCard.questId === 'quest_guitar_hero') {
+      bsCard.counter = Math.min(meta.target, guitarPeak);
+    } else if (bsCard.questId === 'quest_colorful_live') {
+      bsCard.counter = Math.min(meta.target, distinctColors);
+    } else {
+      bsCard.counter = Math.min(meta.target, bsCard.counter ?? 0);
     }
   }
+
+  const completedList: CardInstance[] = [];
+  for (const bsCard of state.backstage) {
+    if (!bsCard.questId) continue;
+    const meta = QUEST_CATALOG[bsCard.questId];
+    if ((bsCard.counter ?? 0) >= meta.target) {
+      completedList.push(bsCard);
+    }
+  }
+
+  let newlyCompleted = false;
+  for (const doneCard of completedList) {
+    const idx = state.backstage.indexOf(doneCard);
+    if (idx < 0 || !doneCard.questId) continue;
+    state.backstage.splice(idx, 1);
+    const quest = ensureQuestRegistered(state, doneCard.questId);
+    doneCard.zeroedByEnemy = false;
+    state.exhaustPile.push(doneCard);
+    onRelicCardExhausted(state, 1);
+    if (!state.pendingQuestCompletions) state.pendingQuestCompletions = [];
+    state.pendingQuestCompletions.push({
+      questId: quest.id,
+      cardUid: doneCard.uid,
+      cardName: doneCard.name,
+      color: quest.color,
+      rewardText: quest.rewardText,
+    });
+    quest.completedCount = (quest.completedCount ?? (quest.completed ? 1 : 0)) + 1;
+    quest.completed = true;
+    quest.progress = quest.target;
+    newlyCompleted = true;
+  }
+
+  for (const quest of state.quests) {
+    const inBs = state.backstage.filter((c) => c.questId === quest.id);
+    if (inBs.length > 0) {
+      quest.progress = Math.max(...inBs.map((c) => Math.min(quest.target, c.counter ?? 0)));
+    } else if ((quest.completedCount ?? 0) > 0) {
+      quest.progress = quest.target;
+    } else {
+      const offCopies = [...state.hand, ...state.drawPile, ...state.discardPile].filter(
+        (c) => c.questId === quest.id,
+      );
+      quest.progress =
+        quest.id === 'quest_middle_finger' && offCopies.length > 0
+          ? Math.max(...offCopies.map((c) => Math.min(quest.target, c.counter ?? 0)))
+          : 0;
+    }
+  }
+
   return newlyCompleted;
 }
 
@@ -204,8 +283,14 @@ export function drainPendingQuestCompletions(state: BattleState): QuestCompletio
   return state.pendingQuestCompletions.splice(0);
 }
 
+export function getCompletedQuestCount(state: BattleState, questId: QuestId): number {
+  const q = state.quests.find((item) => item.id === questId);
+  if (!q) return 0;
+  return Math.max(q.completedCount ?? 0, q.completed ? 1 : 0);
+}
+
 export function isQuestCompleted(state: BattleState, questId: QuestId): boolean {
-  return state.quests.some((q) => q.id === questId && q.completed);
+  return getCompletedQuestCount(state, questId) > 0;
 }
 
 /** 任务【向世界竖起中指】完成后，所有紫牌惩罚翻转为等额增益 */
@@ -213,20 +298,22 @@ export function isPurpleInverted(state: BattleState): boolean {
   return isQuestCompleted(state, 'quest_middle_finger');
 }
 
-/** 任务【极速节拍挑战】完成后，每回合多抽 1 牌 */
+/** 任务【极速节拍挑战】每完成 1 次，每回合多抽 1 牌（可叠加） */
 export function getCompletedQuestDrawBonus(state: BattleState): number {
-  return isQuestCompleted(state, 'quest_speed_beat') ? 1 : 0;
+  return getCompletedQuestCount(state, 'quest_speed_beat');
 }
 
-/** 任务【吉他英雄之路】完成后，单人演奏能力值超过 30 分时额外 ×1.5 */
+/** 任务【吉他英雄之路】每完成 1 次，单人演奏能力值超过 30 分时额外 ×1.5（可叠加） */
 export function getQuestGuitarHeroBonusFactor(state: BattleState, memberScore: number): number {
-  if (memberScore > 30 && isQuestCompleted(state, 'quest_guitar_hero')) {
-    return 1.5;
+  const count = getCompletedQuestCount(state, 'quest_guitar_hero');
+  if (memberScore > 30 && count > 0) {
+    return Number(Math.pow(1.5, count).toFixed(4));
   }
   return 1;
 }
 
-/** 任务【五彩斑斓的Live】完成后，演奏独立倍率 ×1.6 */
+/** 任务【五彩斑斓的Live】每完成 1 次，演奏独立倍率 ×1.6（可叠加） */
 export function getQuestColorfulIndepMult(state: BattleState): number {
-  return isQuestCompleted(state, 'quest_colorful_live') ? 1.6 : 1;
+  const count = getCompletedQuestCount(state, 'quest_colorful_live');
+  return count > 0 ? Number(Math.pow(1.6, count).toFixed(4)) : 1;
 }

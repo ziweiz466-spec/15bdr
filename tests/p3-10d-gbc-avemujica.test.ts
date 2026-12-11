@@ -41,13 +41,16 @@ describe('P3-10d 哭泣少女 GBC（5人）与 Ave Mujica（5人 + 翻面状态�
     expect(session.playCard(sigNina2.uid).ok).toBe(true);
     expect(session.state.teamIndepMults).toContain(1.69);
 
-    // 桃香 2★ 弃全部手牌（每张被动全队 +3 + 招牌全队 +6 = +9/张）
+    // 桃香 2★ 弃全部其他手牌（纯自身：被动 +10 + 招牌 +6 = +16/张，不再给队友加分）
+    const nina = session.state.members.find((m) => m.defId === 'member_nina')!;
+    const ninaBefore = nina.baseScore + nina.tempBonus;
     const handCountBefore = session.state.hand.length;
     const sigMomoka2 = createCardInstance(CARD_BY_ID.get('sig_momoka_2')!);
     session.state.hand.push(sigMomoka2);
     const beforeAll = momoka.baseScore + momoka.tempBonus;
     expect(session.playCard(sigMomoka2.uid).ok).toBe(true);
-    expect(momoka.baseScore + momoka.tempBonus).toBe(beforeAll + handCountBefore * 9);
+    expect(momoka.baseScore + momoka.tempBonus).toBe(beforeAll + handCountBefore * 16);
+    expect(nina.baseScore + nina.tempBonus).toBe(ninaBefore);
 
     // 海老冢智 2★ 演奏时手牌 <= 2 张，自身 +15
     session.state.hand = session.state.hand.slice(0, 2);
@@ -117,7 +120,7 @@ describe('P3-10d 哭泣少女 GBC（5人）与 Ave Mujica（5人 + 翻面状态�
     expect(tipAfter.entries.some((e) => e.term.includes('假面形态 · Oblivionis'))).toBe(true);
   });
 
-  it('4. Ave Mujica：若叶睦（Mortis 锁其余全员加倍率）、三角初华（保留3翻面→Doloris）、祐天寺若麦（弃3翻面→Amoris 吸取40%并乘算）', () => {
+  it('4. Ave Mujica：若叶睦（Mortis 锁其余全员加倍率）、三角初华（保留3翻面→Doloris）、祐天寺若麦（弃3翻面→Amoris 吸左实时连乘）', () => {
     const session = makeBandSession(AVEMUJICA_MEMBERS, [3, 3, 3, 3, 3], 'ave-2');
     const mutsumi = session.state.members.find((m) => m.defId === 'member_mutsumi')!;
     const uika = session.state.members.find((m) => m.defId === 'member_uika')!;
@@ -131,23 +134,23 @@ describe('P3-10d 哭泣少女 GBC（5人）与 Ave Mujica（5人 + 翻面状态�
     expect(mutsumi.locked).toBe(false);
     expect(session.state.members.filter((m) => m.locked)).toHaveLength(4);
 
-    // 若麦 3★ 招牌卡：弃置全部手牌并立即翻面为 Amoris；把若麦换/放到中间位测吸取邻位 40% × 1.9
-    // 先把 uika 赋予 3 张保留牌，测初华回合末保留 >= 3 翻面
+    // 若麦 3★：先打 1 张弃1牌（表·素颜 +7，进度 1/3），再打【撕毁假面】（弃2：第2张 +7 后第3张翻面 Amoris，再自身 ×2.2）
+    const brute = createCardInstance(CARD_BY_ID.get('red_brute_force')!);
     const sigNyamu3 = createCardInstance(CARD_BY_ID.get('sig_nyamu_3')!);
-    session.state.hand.push(sigNyamu3);
-    expect(session.playCard(sigNyamu3.uid).ok).toBe(true);
+    const f1 = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
+    const f2 = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
+    const f3 = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
+    session.state.hand.push(brute, sigNyamu3, f1, f2, f3);
+    expect(session.playCard(brute.uid, { memberSlot: nyamu.slotIndex, preCostDiscardUids: [f1.uid] }).ok).toBe(true);
+    expect(nyamu.flipped).toBeFalsy();
+    expect(session.playCard(sigNyamu3.uid, { preCostDiscardUids: [f2.uid, f3.uid] }).ok).toBe(true);
     expect(nyamu.flipped).toBe(true);
 
-    // 演奏结算：验证 Mortis 4 锁位 +2.8 倍率，且 Amoris 吸取左邻位 40% 后 ×1.9
+    // 演奏结算：验证 Mortis 4 锁位 +2.8 倍率，且若麦数值已在操作阶段实时结算完毕
     const nyamuScoreBeforePerform = nyamu.baseScore + nyamu.tempBonus;
-    const leftNeighbor = session.state.members[nyamu.slotIndex - 1]!;
-    const leftRaw = leftNeighbor.baseScore + leftNeighbor.tempBonus;
-    const drained = Math.floor(leftRaw * 0.4);
     const res = session.perform();
     expect(res.teamBaseMult).toBeGreaterThanOrEqual(3.8); // 1.0 + 4 * 0.7
-    expect(res.steps.find((s) => s.sourceId === 'member_nyamu')?.deltaScore).toBe(
-      Math.floor((nyamuScoreBeforePerform + drained) * 1.9),
-    );
+    expect(res.steps.find((s) => s.sourceId === 'member_nyamu')?.deltaScore).toBe(nyamuScoreBeforePerform);
 
     // 第 2 回合给全手牌加保留 -> 回合末保留 >= 3 触发三角初华翻面为 Doloris！
     const sigUika2 = createCardInstance(CARD_BY_ID.get('sig_uika_2')!);

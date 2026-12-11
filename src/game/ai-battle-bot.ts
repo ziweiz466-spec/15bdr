@@ -19,7 +19,7 @@ function getMemberScore(m: MemberSlot): number {
 }
 
 function isValuableBackstageCard(c: CardInstance): boolean {
-  return Boolean(c.backstageSupport || c.backstagePerform);
+  return Boolean(c.backstageSupport || c.backstagePerform || c.questId);
 }
 function countTopFodder(state: BattleState): number {
   let n = 0;

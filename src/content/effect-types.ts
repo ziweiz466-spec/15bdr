@@ -93,6 +93,7 @@ export type CardEffectSpec =
   | { type: 'multiply_member_score'; factor: number; target?: MemberTargetMode; memberDefId?: string }
   | { type: 'lock_member_position'; target?: MemberTargetMode; memberDefId?: string }
   | { type: 'draw_cards'; count: number }
+  | { type: 'draw_if_hand_size_lte'; maxHandSize: number; count: number }
   | { type: 'draw_until_hand_size'; targetSize: number }
   | { type: 'put_self_backstage'; position: 'top' | 'bottom'; allowOverflow?: boolean }
   | { type: 'put_hand_card_backstage'; position: 'top' | 'bottom'; allowOverflow?: boolean; triggerPerformOnce?: boolean }
@@ -217,6 +218,7 @@ export type CardEffectSpec =
       teamScorePerCard?: number;
       selfScorePerCard?: number;
       memberDefId?: string;
+      selfMult?: number;
       indepMult?: number;
       flipMemberDefId?: string;
     }

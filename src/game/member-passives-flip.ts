@@ -76,27 +76,60 @@ export function onGbcPurpleGenerated(state: BattleState): void {
   }
 }
 
-/** 弃牌触发：河原木桃香（每弃 1 全队 +2/+3/+5）& 祐天寺若麦表形态（每弃 1 自身 +3/+4/+6，单回合弃≥3翻面） */
+function getMemberScoreForDrain(m: MemberSlot): number {
+  if (m.absent) return 0;
+  const edge = m.defId === 'npc_c_chord_newbie' && (m.slotIndex === 0 || m.slotIndex === 4) ? 2 : 0;
+  return Math.max(0, m.baseScore + m.permBonus + m.tempBonus + edge);
+}
+
+/** 祐天寺若麦 [Amoris]：每弃 1 牌从固定左侧相邻队友（1号位取5号位）吸取 25%/30%/35%（下取整至少1、目标至少留1）并实时 ×1.15/1.2/1.25 */
+function applyAmorisDiscardDrainAndMult(state: BattleState, nyamu: MemberSlot): void {
+  const leftSlot = (nyamu.slotIndex + 4) % 5;
+  const left = state.members.find((m) => m.slotIndex === leftSlot && !m.absent);
+  if (left && left.defId !== nyamu.defId) {
+    const leftScore = getMemberScoreForDrain(left);
+    if (leftScore > 1) {
+      const ratio = nyamu.level >= 3 ? 0.35 : nyamu.level === 2 ? 0.3 : 0.25;
+      const rawTake = Math.max(1, Math.floor(leftScore * ratio));
+      const take = Math.min(rawTake, leftScore - 1);
+      if (take > 0) {
+        left.tempBonus -= take;
+        nyamu.tempBonus += take;
+      }
+    }
+  }
+  const mult = nyamu.level >= 3 ? 1.25 : nyamu.level === 2 ? 1.2 : 1.15;
+  const cur = getMemberScoreForDrain(nyamu);
+  const next = Math.max(0, Math.floor(cur * mult));
+  nyamu.tempBonus += next - cur;
+  state.pendingMemberMultPops ??= [];
+  state.pendingMemberMultPops.push({ memberDefId: nyamu.defId, factor: mult });
+}
+
+/** 弃牌触发：河原木桃香（每弃 1 自身 +6/+10/+15）& 祐天寺若麦（表：每弃 1 自身 +3/+5/+7 单回合弃≥3翻面；里：固定吸左并实时连乘） */
 export function onGbcAndAveDiscard(state: BattleState, discardedCount: number): void {
   if (discardedCount <= 0) return;
-  state.turnCounters.discardedCountThisTurn += discardedCount;
 
   const momoka = findActive(state, 'member_momoka');
   if (momoka && momoka.level >= 1) {
-    const per = momoka.level >= 3 ? 5 : momoka.level === 2 ? 3 : 2;
-    for (const m of state.members) {
-      if (!m.absent) m.tempBonus += per * discardedCount;
-    }
+    const per = momoka.level >= 3 ? 15 : momoka.level === 2 ? 10 : 6;
+    momoka.tempBonus += per * discardedCount;
   }
 
   const nyamu = findActive(state, 'member_nyamu');
-  if (nyamu && nyamu.level >= 1 && !nyamu.flipped) {
-    const per = nyamu.level >= 3 ? 6 : nyamu.level === 2 ? 4 : 3;
-    nyamu.tempBonus += per * discardedCount;
-    nyamu.flipTarget = FLIP_TARGETS.member_nyamu;
-    nyamu.flipProgress = Math.min(3, state.turnCounters.discardedCountThisTurn);
-    if (state.turnCounters.discardedCountThisTurn >= 3) {
-      flipMemberToMask(state, 'member_nyamu');
+  for (let i = 0; i < discardedCount; i += 1) {
+    state.turnCounters.discardedCountThisTurn += 1;
+    if (!nyamu || nyamu.level < 1) continue;
+    if (!nyamu.flipped) {
+      const per = nyamu.level >= 3 ? 7 : nyamu.level === 2 ? 5 : 3;
+      nyamu.tempBonus += per;
+      nyamu.flipTarget = FLIP_TARGETS.member_nyamu;
+      nyamu.flipProgress = Math.min(3, state.turnCounters.discardedCountThisTurn);
+      if (state.turnCounters.discardedCountThisTurn >= 3) {
+        flipMemberToMask(state, 'member_nyamu');
+      }
+    } else {
+      applyAmorisDiscardDrainAndMult(state, nyamu);
     }
   }
 }
@@ -222,9 +255,14 @@ export function onGbcAndAveTurnEnd(state: BattleState, hooks: MemberPassiveHooks
       flipMemberToMask(state, 'member_uika');
     }
   }
+
+  const nyamu = findActive(state, 'member_nyamu');
+  if (nyamu && !nyamu.flipped) {
+    nyamu.flipProgress = 0;
+  }
 }
 
-/** 演奏快照叠加：海老冢智、RUPA、若叶睦(表/里)、三角初华(里)、八幡海铃(里)、祐天寺若麦(里吸取乘算) */
+/** 演奏快照叠加：海老冢智、RUPA、若叶睦(表/里)、三角初华(里)、八幡海铃(里) */
 export function applyGbcAndAvePerformSnapshot(
   state: BattleState,
   ordered: readonly MemberSlot[],
@@ -307,27 +345,5 @@ export function applyGbcAndAvePerformSnapshot(
       const amt = Number((per * colors).toFixed(4));
       out.extraBaseMults.push({ member: umiri, amount: amt, note: `【Timoris】后台 ${colors} 色：基础倍率 +${amt}` });
     }
-  }
-
-  // 6. 祐天寺若麦 [Amoris]：吸取左右邻位各 40% 能力值，自身演奏分 ×1.4 / ×1.6 / ×1.9
-  const nyamuIdx = ordered.findIndex((m) => m.defId === 'member_nyamu' && !m.absent && m.level >= 1 && m.flipped);
-  if (nyamuIdx >= 0) {
-    const nyamu = ordered[nyamuIdx]!;
-    let drained = 0;
-    for (const adj of [nyamuIdx - 1, nyamuIdx + 1]) {
-      const neighbor = ordered[adj];
-      if (neighbor && !neighbor.absent && scores[adj]! > 0) {
-        const take = Math.floor(scores[adj]! * 0.4);
-        scores[adj] = Math.max(0, scores[adj]! - take);
-        notes[adj] = `${notes[adj]} [被Amoris吸取 -${take}]`;
-        drained += take;
-      }
-    }
-    const mult = nyamu.level >= 3 ? 1.9 : nyamu.level === 2 ? 1.6 : 1.4;
-    const nextScore = Math.floor((scores[nyamuIdx]! + drained) * mult);
-    scores[nyamuIdx] = nextScore;
-    out.memberMultFactors ??= new Map();
-    out.memberMultFactors.set(nyamu.defId, Number(((out.memberMultFactors.get(nyamu.defId) ?? 1) * mult).toFixed(4)));
-    notes[nyamuIdx] = `${notes[nyamuIdx]} [Amoris 吸取+${drained} ×${mult} → ${nextScore}]`;
   }
 }

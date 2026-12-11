@@ -263,6 +263,9 @@ export function getBackstageTriggerPreview(
   _state: BattleState,
   card: CardInstance,
 ): { willTrigger: boolean; badge?: string } {
+  if (card.questId) {
+    return { willTrigger: false, badge: '任务追踪' };
+  }
   if (typeof card.countdown === 'number') {
     return { willTrigger: card.countdown <= 1, badge: `倒计时 ${card.countdown} 回合` };
   }

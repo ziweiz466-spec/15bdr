@@ -14,6 +14,7 @@ import {
 import { getCardMultGainFactor } from './enemy-traits';
 import { MAX_HAND_LIMIT } from './member-passives';
 import { hasBackstageOverflowRelic, notifyBackstageLeave } from './relics';
+import { recordPurpleGenerated } from './quest-engine';
 
 /** 查询消耗堆中指定 defId 卡牌的数量（如「抹茶芭菲」） */
 export function countCardsInExhaustById(state: BattleState, cardDefId: string): number {
@@ -59,8 +60,10 @@ export function applyExtraCardPlayEffect(
           { allowOverflow: Boolean(eff.allowOverflow) || globalOverflow },
         );
         if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict', leaveHooks);
-        if (res.pushed) ctx.onEnterBackstage(token, pos);
-        else break;
+        if (res.pushed) {
+          if (token.color === 'purple') recordPurpleGenerated(state, Math.max(1, token.stacks));
+          ctx.onEnterBackstage(token, pos);
+        } else break;
       }
       return true;
     }

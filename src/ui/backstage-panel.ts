@@ -26,7 +26,7 @@ function getPocketEarTag(card: CardInstance, state: BattleState): string {
     return `⚑ ${cur}/${card.negativeQuest.target}红`;
   }
   if (card.questId) {
-    const q = getQuestProgressSnapshot(state, card.questId);
+    const q = getQuestProgressSnapshot(state, card.questId, card);
     return q.completed ? '✓ 达成' : `⚑ ${q.progress}/${q.target}`;
   }
   if (typeof card.countdown === 'number') return `⏳ ${card.countdown}T`;
@@ -123,7 +123,7 @@ export function renderBackstagePanel(
     const isBuryTarget = insertHint === 'bottom' && isBottom;
     const isTopTarget = insertHint === 'top' && isTop && emptyCount === 0;
 
-    const questSnap = card.questId ? getQuestProgressSnapshot(state, card.questId) : null;
+    const questSnap = card.questId ? getQuestProgressSnapshot(state, card.questId, card) : null;
     const questPct = questSnap ? Math.min(100, Math.round((questSnap.progress / Math.max(1, questSnap.target)) * 100)) : 0;
     const isQuestNear = Boolean(questSnap && !questSnap.completed && questPct >= 75);
 
@@ -181,10 +181,10 @@ export function renderBackstagePanel(
     const uid = el.dataset.bsUid;
     const card = bs.find((c) => c.uid === uid);
     if (!card) return;
-    const qSnap = card.questId ? getQuestProgressSnapshot(state, card.questId) : null;
+    const qSnap = card.questId ? getQuestProgressSnapshot(state, card.questId, card) : null;
     const negCur = card.negativeQuest ? getNegativeQuestProgress(state, card) : 0;
     const baseBody = qSnap
-      ? `${card.text}\n当前全局计数：${qSnap.progress} / ${qSnap.target}（被解放不重置；在后台区达成条件时触发完成并消耗）`
+      ? `${card.text}\n当前任务进度：${qSnap.progress} / ${qSnap.target}（仅在后台区时记录进度；达成即消耗并可叠加）`
       : card.negativeQuest
         ? `${card.text}\n本回合解咒进度：${negCur} / ${card.negativeQuest.target} 张红牌（达成立即销毁，未达成回合末惩罚）`
         : card.text;

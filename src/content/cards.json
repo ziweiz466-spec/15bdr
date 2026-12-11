@@ -531,12 +531,13 @@
     "name": "地下试音带",
     "color": "red",
     "rarity": "common",
-    "text": "使 1 名角色 +5；酝酿：在后台每回合数值 +5。",
-    "keywords": ["酝酿"],
+    "text": "投入后台，使 1 名角色 +5；酝酿：在后台每回合数值 +5。",
+    "keywords": ["投入", "酝酿"],
     "requiresTarget": true,
     "brewSpec": { "kind": "temp_score", "perTurn": 5 },
     "playEffects": [
-      { "type": "add_member_temp_score", "amount": 5, "target": "selected" }
+      { "type": "add_member_temp_score", "amount": 5, "target": "selected" },
+      { "type": "put_self_backstage", "position": "top" }
     ]
   },
   {
@@ -544,12 +545,13 @@
     "name": "压箱底Solo",
     "color": "red",
     "rarity": "uncommon",
-    "text": "使 1 名角色 ×1.2；酝酿：在后台每回合倍率 +0.25。",
-    "keywords": ["酝酿"],
+    "text": "投入后台，使 1 名角色 ×1.2；酝酿：在后台每回合倍率 +0.25。",
+    "keywords": ["投入", "酝酿"],
     "requiresTarget": true,
     "brewSpec": { "kind": "member_mult", "perTurn": 0.25 },
     "playEffects": [
-      { "type": "multiply_member_score", "factor": 1.2, "target": "selected" }
+      { "type": "multiply_member_score", "factor": 1.2, "target": "selected" },
+      { "type": "put_self_backstage", "position": "top" }
     ]
   },
   {
@@ -710,9 +712,9 @@
     "name": "压轴倒数",
     "color": "yellow",
     "rarity": "uncommon",
-    "text": "倒计时 3：解放 1 投入后台，归 0 时独立倍率 ×1.7。",
+    "text": "倒计时 2：解放 1 投入后台，归 0 时独立倍率 ×1.65。",
     "keywords": ["倒计时", "解放", "投入", "独立倍率"],
-    "initialCountdown": 3,
+    "initialCountdown": 2,
     "costs": [
       { "type": "liberate_backstage", "count": 1 }
     ],
@@ -720,7 +722,7 @@
       { "type": "put_self_backstage", "position": "top" }
     ],
     "countdownEffects": [
-      { "type": "add_turn_indep_mult", "amount": 1.7 }
+      { "type": "add_turn_indep_mult", "amount": 1.65 }
     ]
   },
   {
@@ -826,9 +828,9 @@
     "name": "武道馆之梦",
     "color": "prism",
     "rarity": "rare",
-    "text": "倒计时 3：消耗后台 2 投入，归 0 时全队 +15 且 ×1.5。",
+    "text": "倒计时 2：消耗后台 2 投入，归 0 时全队 +15 且 ×1.5。",
     "keywords": ["倒计时", "消耗后台", "投入", "独立倍率"],
-    "initialCountdown": 3,
+    "initialCountdown": 2,
     "costs": [
       { "type": "consume_backstage", "count": 2 }
     ],
@@ -845,9 +847,8 @@
     "name": "【任务】吉他英雄之路",
     "color": "red",
     "rarity": "rare",
-    "text": "驻场。在后台达成单人 35 分时消耗，演奏超 30 分角色 ×1.5。",
-    "keywords": ["任务", "驻场", "消耗"],
-    "backstageSupport": true,
+    "text": "投入后台。在后台达成单人 35 分时消耗，演奏超 30 分角色 ×1.5。",
+    "keywords": ["任务", "投入", "消耗"],
     "questId": "quest_guitar_hero",
     "playEffects": [
       { "type": "put_self_backstage", "position": "top" },
@@ -859,9 +860,8 @@
     "name": "【任务】极速节拍挑战",
     "color": "blue",
     "rarity": "rare",
-    "text": "驻场。单回合打 8 牌消耗，每回合多抽 1 牌。",
-    "keywords": ["任务", "驻场", "消耗"],
-    "backstageSupport": true,
+    "text": "投入后台。在后台单回合打 8 牌时消耗，每回合多抽 1 牌。",
+    "keywords": ["任务", "投入", "消耗"],
     "questId": "quest_speed_beat",
     "playEffects": [
       { "type": "put_self_backstage", "position": "top" },
@@ -873,9 +873,8 @@
     "name": "【任务】五彩斑斓的Live",
     "color": "yellow",
     "rarity": "rare",
-    "text": "驻场。在后台集齐 4 色时消耗，演奏独立倍率 ×1.6。",
-    "keywords": ["任务", "驻场", "消耗", "独立倍率"],
-    "backstageSupport": true,
+    "text": "投入后台。在后台集齐 4 色时消耗，演奏独立倍率 ×1.6。",
+    "keywords": ["任务", "投入", "消耗", "独立倍率"],
     "questId": "quest_colorful_live",
     "playEffects": [
       { "type": "put_self_backstage", "position": "top" },
@@ -887,9 +886,8 @@
     "name": "【任务】向世界竖起中指",
     "color": "purple",
     "rarity": "rare",
-    "text": "驻场。在后台达成生成或消耗 6 紫牌时消耗，紫牌惩罚翻转增益。",
-    "keywords": ["任务", "驻场", "消耗"],
-    "backstageSupport": true,
+    "text": "投入后台。在后台达成生成或消耗 6 紫牌时消耗，紫牌惩罚翻转增益。",
+    "keywords": ["任务", "投入", "消耗"],
     "questId": "quest_middle_finger",
     "playEffects": [
       { "type": "put_self_backstage", "position": "top" },
@@ -1800,10 +1798,10 @@
     "rarity": "signature",
     "ownerMemberId": "member_momoka",
     "signatureStar": 1,
-    "text": "弃置全部手牌，每弃 1 张抽 1 且全队 +4。",
+    "text": "弃置全部其他手牌，每弃 1 张自身 +4 并抽 1。",
     "keywords": ["弃置"],
     "playEffects": [
-      { "type": "discard_all_hand_bonus", "drawPerCard": 1, "teamScorePerCard": 4 }
+      { "type": "discard_all_hand_bonus", "drawPerCard": 1, "selfScorePerCard": 4, "memberDefId": "member_momoka" }
     ]
   },
   {
@@ -1813,10 +1811,10 @@
     "rarity": "signature",
     "ownerMemberId": "member_momoka",
     "signatureStar": 2,
-    "text": "弃置全部手牌，每弃 1 张抽 1 且全队 +6。",
+    "text": "弃置全部其他手牌，每弃 1 张自身 +6 并抽 1。",
     "keywords": ["弃置"],
     "playEffects": [
-      { "type": "discard_all_hand_bonus", "drawPerCard": 1, "teamScorePerCard": 6 }
+      { "type": "discard_all_hand_bonus", "drawPerCard": 1, "selfScorePerCard": 6, "memberDefId": "member_momoka" }
     ]
   },
   {
@@ -1827,10 +1825,10 @@
     "ownerMemberId": "member_momoka",
     "signatureStar": 3,
     "defaultCraft": "full_art",
-    "text": "弃全手牌，每弃 1 张抽 1、全队 +6 且 ×1.35。",
-    "keywords": ["弃置", "独立倍率"],
+    "text": "弃置全部其他手牌，每弃 1 张自身 +7 并抽 1，然后自身 ×1.35。",
+    "keywords": ["弃置"],
     "playEffects": [
-      { "type": "discard_all_hand_bonus", "drawPerCard": 1, "teamScorePerCard": 6, "indepMult": 1.35 }
+      { "type": "discard_all_hand_bonus", "drawPerCard": 1, "selfScorePerCard": 7, "selfMult": 1.35, "memberDefId": "member_momoka" }
     ]
   },
   {
@@ -1911,15 +1909,13 @@
     "ownerMemberId": "member_tomo",
     "signatureStar": 3,
     "defaultCraft": "full_art",
-    "text": "弃 1，手牌距 7 每少 1 张自身 +6；倒计时 1 抽 2。",
-    "keywords": ["弃置", "倒计时", "投入"],
-    "initialCountdown": 1,
+    "text": "弃 1，手牌距 7 每少 1 张自身 +6；若弃牌后手牌 ≤ 2，抽 1 牌。",
+    "keywords": ["弃置"],
     "costs": [{ "type": "discard_other_hand", "count": 1 }],
     "playEffects": [
       { "type": "add_member_score_per_missing_hand", "baseline": 7, "amountPerMissing": 6, "memberDefId": "member_tomo" },
-      { "type": "put_self_backstage", "position": "top" }
-    ],
-    "countdownEffects": [{ "type": "draw_cards", "count": 2 }]
+      { "type": "draw_if_hand_size_lte", "maxHandSize": 2, "count": 1 }
+    ]
   },
   {
     "id": "sig_rupa_1",
@@ -2155,11 +2151,11 @@
     "rarity": "signature",
     "ownerMemberId": "member_nyamu",
     "signatureStar": 1,
-    "text": "弃 2，自身能力值 +12。",
+    "text": "弃 2，自身能力值 ×1.5。",
     "keywords": ["弃置"],
     "costs": [{ "type": "discard_other_hand", "count": 2 }],
     "playEffects": [
-      { "type": "add_member_temp_score", "amount": 12, "target": "member_id", "memberDefId": "member_nyamu" }
+      { "type": "multiply_member_score", "factor": 1.5, "target": "member_id", "memberDefId": "member_nyamu" }
     ]
   },
   {
@@ -2169,12 +2165,11 @@
     "rarity": "signature",
     "ownerMemberId": "member_nyamu",
     "signatureStar": 2,
-    "text": "弃 2，抽 2 张牌，自身能力值 +14。",
+    "text": "弃 2，自身能力值 ×1.8。",
     "keywords": ["弃置"],
     "costs": [{ "type": "discard_other_hand", "count": 2 }],
     "playEffects": [
-      { "type": "draw_cards", "count": 2 },
-      { "type": "add_member_temp_score", "amount": 14, "target": "member_id", "memberDefId": "member_nyamu" }
+      { "type": "multiply_member_score", "factor": 1.8, "target": "member_id", "memberDefId": "member_nyamu" }
     ]
   },
   {
@@ -2185,10 +2180,11 @@
     "ownerMemberId": "member_nyamu",
     "signatureStar": 3,
     "defaultCraft": "full_art",
-    "text": "弃置全部手牌，每弃 1 张自身 +8 并立即翻面。",
-    "keywords": ["弃置", "翻面"],
+    "text": "弃 2，自身能力值 ×2.2。",
+    "keywords": ["弃置"],
+    "costs": [{ "type": "discard_other_hand", "count": 2 }],
     "playEffects": [
-      { "type": "discard_all_hand_bonus", "selfScorePerCard": 8, "memberDefId": "member_nyamu", "flipMemberDefId": "member_nyamu" }
+      { "type": "multiply_member_score", "factor": 2.2, "target": "member_id", "memberDefId": "member_nyamu" }
     ]
   },
   {

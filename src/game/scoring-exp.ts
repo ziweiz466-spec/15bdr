@@ -13,7 +13,7 @@ import {
   HARMONY_STATUS_ID,
 } from './card-keywords';
 import { OFF_PITCH_MULT_PENALTY, OFF_PITCH_STATUS_ID } from './enemy-traits';
-import { getQuestColorfulIndepMult, isPurpleInverted } from './quest-engine';
+import { getCompletedQuestCount, getQuestColorfulIndepMult, isPurpleInverted } from './quest-engine';
 import { getRelicPostPerformStatusClear } from './relics';
 
 export interface PerformAcc {
@@ -167,6 +167,8 @@ export function applyExpPerformEffect(
 export function applyQuestPerformModifiers(state: BattleState, mutators: PerformMutators): void {
   const colorfulMult = getQuestColorfulIndepMult(state);
   if (colorfulMult > 1) {
-    mutators.addIndepMult('backstage', 'quest_colorful_live', '【任务】五彩斑斓的Live', colorfulMult, `任务达成：独立倍率 ×${colorfulMult}`);
+    const count = getCompletedQuestCount(state, 'quest_colorful_live');
+    const note = count > 1 ? `任务达成 ×${count}：独立倍率 ×${colorfulMult}` : `任务达成：独立倍率 ×${colorfulMult}`;
+    mutators.addIndepMult('backstage', 'quest_colorful_live', '【任务】五彩斑斓的Live', colorfulMult, note);
   }
 }

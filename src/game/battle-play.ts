@@ -15,7 +15,7 @@ import { triggerCardPerformEffectsImmediately } from './card-effects-exp';
 import { applySupportAuraExtraRetain, type KeywordTurnHooks, runKeywordsTurnEnd, runKeywordsTurnStart } from './card-keywords';
 import { applyEnemyTurnEndTrait, canTargetMemberSlot, DISTRACTED_STATUS_ID, type EnemyTraitHooks, isMikuExhaustingUnplayedHand, OFF_PITCH_STATUS_ID } from './enemy-traits';
 import { type MemberPassiveHooks, onMemberPassivesBackstageEntered, onMemberPassivesTurnEnd } from './member-passives';
-import { recordPurpleGenerated, syncBattleQuests } from './quest-engine';
+import { recordPurpleGenerated, resetTurnQuestsProgress, syncBattleQuests } from './quest-engine';
 import { applyRelicsTurnEndRetain, getRelicMemberLv2PlusTeamPermBonus, hasBackstageOverflowRelic, notifyBackstageLeave, onRelicsBackstageEntered } from './relics';
 import { hasFirstCardEchoRelic, onRelicCardExhausted } from './relic-hooks-extra';
 import type { RunMemberState } from './run-types';
@@ -95,6 +95,7 @@ export function runEndTurnCleanup(
     state.hand = retained;
   }
   for (const m of state.members) m.locked = false;
+  resetTurnQuestsProgress(state);
   state.turnCursePenalty = state.nextTurnCursePenalty + curseInHand * 12;
   state.nextTurnCursePenalty = 0;
 }

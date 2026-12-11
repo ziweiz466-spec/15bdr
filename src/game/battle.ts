@@ -22,7 +22,7 @@ import {
   syncBattleHandLimit, tryEchoFirstPlayedCard,
 } from './battle-play';
 import { isTeamLockImmuneBySupport } from './card-keywords';
-import { getCompletedQuestDrawBonus, syncBattleQuests } from './quest-engine';
+import { getCompletedQuestDrawBonus, recordCardPlayedForQuests, syncBattleQuests } from './quest-engine';
 import type { BattleState, CardInstance, CardPlayTarget, PerformResult } from './battle-types';
 import { payCardCosts, validateCardPlayable } from './card-costs';
 import { MOMENTUM_STATUS_ID } from './card-effects';
@@ -226,6 +226,10 @@ export class BattleSession {
         if (craftBonus.baseMult > 0) this.state.teamBaseMult = Number((this.state.teamBaseMult + craftBonus.baseMult).toFixed(4));
       }
     }
+    if (card.brewSpec) {
+      card.brewBonus = 0;
+      card.brewTurns = 0;
+    }
     const prevLastColor = this.state.turnCounters.lastCardColor;
     const playWeight = getCardPlayCountWeight(this.state, card);
     this.state.turnCounters.cardsPlayed += playWeight;
@@ -234,6 +238,7 @@ export class BattleSession {
     applyEnemyCardPlayedTrait(this.state, card, prevLastColor, enemyHooks);
     onMemberPassivesCardPlayed(this.state, card, playWeight, this.memberPassiveHooks());
     onRelicsCardPlayed(this.state, card, hooks);
+    recordCardPlayedForQuests(this.state, playWeight);
     syncBattleQuests(this.state);
     syncNegativeBackstageQuests(this.state, (c, reason) =>
       notifyBackstageLeave(this.state, c, reason, { drawCards: hooks.drawCards, pickRandomIndex: hooks.pickRandomIndex }),

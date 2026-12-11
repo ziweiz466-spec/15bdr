@@ -139,19 +139,26 @@ export function renderBattleRelicBar(bar: HTMLElement, state: BattleState, activ
           .join('');
   const questsHtml = (state.quests ?? [])
     .map((q) => {
+      const completedCount = q.completedCount ?? (q.completed ? 1 : 0);
       const pct = Math.min(100, Math.round((q.progress / Math.max(1, q.target)) * 100));
-      const inBs = q.completed ? false : isQuestCardInBackstage(state, q.id);
-      const offBs = !q.completed && !inBs;
-      const statusHint = q.completed
-        ? '已完成并消耗，本场永久生效'
-        : inBs
-          ? '驻场后台追踪中，达成后自动消耗'
-          : '已离开后台（计数不重置，重新进入后台达成即可消耗完成）';
+      const inBs = isQuestCardInBackstage(state, q.id);
+      const isCompletedOnly = completedCount > 0 && !inBs;
+      const offBs = completedCount === 0 && !inBs;
+      const statusHint = inBs && completedCount > 0
+        ? `已完成 ${completedCount} 次，后台另有同名任务追踪中（达成可叠加）`
+        : isCompletedOnly
+          ? `已完成 ${completedCount} 次并消耗，本场永久生效`
+          : inBs
+            ? '后台追踪中，达成后自动消耗'
+            : '已离开后台（仅在后台时记录进度，重新进入后台可继续）';
+      const progLabel = isCompletedOnly
+        ? completedCount > 1 ? `达成×${completedCount}` : '达成'
+        : completedCount > 0 ? `${q.progress}/${q.target} (×${completedCount})` : `${q.progress}/${q.target}`;
       return `
-        <div class="quest-hud-pill c-${q.color} ${q.completed ? 'is-completed' : ''} ${offBs ? 'is-off-backstage' : ''}" data-testid="hud-quest-pill" data-quest-id="${escapeHtml(q.id)}">
+        <div class="quest-hud-pill c-${q.color} ${isCompletedOnly ? 'is-completed' : ''} ${offBs ? 'is-off-backstage' : ''}" data-testid="hud-quest-pill" data-quest-id="${escapeHtml(q.id)}">
           <span class="quest-hud-fill" style="width:${pct}%"></span>
-          <span class="quest-hud-label">${q.completed ? '✓' : offBs ? '↩' : '⚑'} ${escapeHtml(q.name)}</span>
-          <b class="quest-hud-prog">${q.completed ? '达成' : `${q.progress}/${q.target}`}</b>
+          <span class="quest-hud-label">${isCompletedOnly ? '✓' : offBs ? '↩' : '⚑'} ${escapeHtml(q.name)}</span>
+          <b class="quest-hud-prog">${progLabel}</b>
           <div class="relic-tip"><b>【任务】${escapeHtml(q.name)}</b><br/>目标：${escapeHtml(q.goalText)}（${q.progress}/${q.target}）<br/>状态：${escapeHtml(statusHint)}<br/>光环：${escapeHtml(q.rewardText)}</div>
         </div>
       `;
