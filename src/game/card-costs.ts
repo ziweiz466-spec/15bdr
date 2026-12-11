@@ -6,6 +6,7 @@ import type { CardColor } from '../content/types';
 import {
   cardMatchesColor,
   getCardBackstageBlockedReason,
+  popBackstageBottom,
   popBackstageByColor,
   popBackstageTop,
 } from './backstage';
@@ -80,7 +81,7 @@ export function validateCardPlayable(
       if (state.hand.length - 1 < cost.count) {
         return { ok: false, reason: `其他手牌不足 ${cost.count} 张，无法支付随机弃置代价` };
       }
-    } else if (cost.type === 'liberate_backstage' || cost.type === 'consume_backstage') {
+    } else if (cost.type === 'liberate_backstage' || cost.type === 'liberate_backstage_bottom' || cost.type === 'consume_backstage') {
       if (!skipBackstageCost && state.backstage.length < cost.count + costDelta) {
         return { ok: false, reason: `需要后台至少 ${cost.count + costDelta} 张牌` };
       }
@@ -132,6 +133,9 @@ export function validateCardPlayable(
   const globalOverflow = hasBackstageOverflowRelic(state.relicIds);
   const backstageBlocked = getCardBackstageBlockedReason(state, card, skipBackstageCost, costDelta, globalOverflow);
   if (backstageBlocked) return { ok: false, reason: backstageBlocked };
+  if (card.playEffects?.some((e) => e.type === 'consume_backstage_bottom_up_to') && state.backstage.length === 0) {
+    return { ok: false, reason: '后台为空，无法消耗' };
+  }
 
   const needsMember =
     Boolean(card.requiresTarget) ||
@@ -162,6 +166,7 @@ export function payCardCosts(
   let paidBackstageCount = 0;
   const costDelta = getBackstageCostDelta(state.enemy);
   const leaveHooks = { drawCards: ctx.drawCards, pickRandomIndex: ctx.pickRandomIndex };
+  state.turnCounters.lastCostLiberatedColors = [];
 
   for (const cost of card.costs ?? []) {
     if (cost.type === 'discard_other_hand') {
@@ -216,17 +221,21 @@ export function payCardCosts(
           onBackstageEvicted: () => {}, recordEnterBackstage: () => {},
         });
       }
-    } else if (cost.type === 'liberate_backstage') {
+    } else if (cost.type === 'liberate_backstage' || cost.type === 'liberate_backstage_bottom') {
       if (skipBackstageCost) {
         usedSkip = true;
         continue;
       }
       const total = cost.count + costDelta;
       for (let i = 0; i < total; i += 1) {
-        const popped = popBackstageTop(state.backstage, 'discard', state.discardPile, state.hand, state.exhaustPile);
+        const popped =
+          cost.type === 'liberate_backstage_bottom'
+            ? popBackstageBottom(state.backstage, 'discard', state.discardPile, state.hand, state.exhaustPile)
+            : popBackstageTop(state.backstage, 'discard', state.discardPile, state.hand, state.exhaustPile);
         if (popped) {
           state.turnCounters.liberatedCount += 1;
           paidBackstageCount += 1;
+          state.turnCounters.lastCostLiberatedColors?.push(popped.color);
           notifyBackstageLeave(state, popped, 'liberate', leaveHooks);
         }
       }

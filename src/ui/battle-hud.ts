@@ -24,7 +24,7 @@ export type DeckPreset = 'showcase' | 'starter_lv1' | 'lv3_high';
 
 const SHOWCASE_EXTRA_IDS = [
   'red_brute_force', 'red_mic_grab', 'red_nonsense_lit', 'red_headbang', 'red_full_momentum',
-  'blue_empty_promise', 'blue_backdoor', 'blue_slacking', 'blue_tank_pressure',
+  'blue_bottom_draw', 'blue_beat_fast_forward', 'blue_slacking', 'blue_tank_pressure',
   'yellow_full_mic', 'yellow_crowd_call', 'yellow_deep_breath', 'yellow_max_lights',
 ];
 

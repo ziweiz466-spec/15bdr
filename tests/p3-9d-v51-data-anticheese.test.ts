@@ -26,13 +26,13 @@ describe('P3-9f V5.2 撤除防逃课限制、词典玩家化、紧张常驻扣�
       rng: new MultiStreamRng('V52-FREE-BACKSTAGE-1'),
     });
 
-    const backdoor = createCardInstance(card('blue_backdoor'));
-    const bigAmp = createCardInstance(card('yellow_big_amp')); // 后台演出：倍率 +0.6
+    const freezeShot = createCardInstance(card('npc_tool_freeze_shot')); // 将 1 手牌投入后台
+    const bigAmp = createCardInstance(card('yellow_big_amp')); // 后台演出：倍率 +0.7
     const fullMic = createCardInstance(card('yellow_full_mic')); // 后台演出：倍率 +0.3
-    session.state.hand = [backdoor, bigAmp, fullMic];
+    session.state.hand = [freezeShot, bigAmp, fullMic];
 
-    // 用走后门把【大功率音响】投入后台 -> 正常可触发后台演出
-    expect(session.playCard(backdoor.uid, { putBackstageHandUid: bigAmp.uid }).ok).toBe(true);
+    // 用调度卡把【大功率音响】投入后台 -> 正常可触发后台演出
+    expect(session.playCard(freezeShot.uid, { putBackstageHandUid: bigAmp.uid }).ok).toBe(true);
     expect(session.state.backstage[0]?.defId).toBe('yellow_big_amp');
     expect(getBackstageTriggerPreview(session.state, session.state.backstage[0]!).willTrigger).toBe(true);
 
@@ -40,11 +40,11 @@ describe('P3-9f V5.2 撤除防逃课限制、词典玩家化、紧张常驻扣�
     expect(session.playCard(fullMic.uid).ok).toBe(true);
     expect(session.state.backstage[0]?.defId).toBe('yellow_full_mic');
 
-    // 演奏预览与实际结算都同时计入全开麦 (+0.3) 与被调度投入的大功率音响 (+0.6) -> 1.9
+    // 演奏预览与实际结算都同时计入全开麦 (+0.3) 与被调度投入的大功率音响 (+0.7) -> 2.0
     const proj = getProjectedPerformSummary(session.state);
-    expect(proj.baseMult).toBeCloseTo(1.9, 4);
+    expect(proj.baseMult).toBeCloseTo(2.0, 4);
     const res = session.perform();
-    expect(res.teamBaseMult).toBeCloseTo(1.9, 4);
+    expect(res.teamBaseMult).toBeCloseTo(2.0, 4);
 
     // 两张后台演出牌演后均正常回弃
     expect(session.state.backstage).toHaveLength(0);
@@ -60,20 +60,20 @@ describe('P3-9f V5.2 撤除防逃课限制、词典玩家化、紧张常驻扣�
       rng: new MultiStreamRng('V52-FREE-BACKSTAGE-2'),
     });
 
-    const backdoor = createCardInstance(card('blue_backdoor'));
+    const freezeShot = createCardInstance(card('npc_tool_freeze_shot'));
     const chorusCue = createCardInstance(card('prism_chorus_cue')); // backstageSupport: true
-    session.state.hand = [backdoor, chorusCue];
+    session.state.hand = [freezeShot, chorusCue];
 
-    // 手牌只剩驻场卡时，走后门也可正常打出并高亮驻场卡作为候选
-    expect(session.canPlayCard(backdoor.uid).ok).toBe(true);
-    expect(getCardDisplayInfo(session.state, backdoor).playable).toBe(true);
-    const picker = detectPreCommitPicker(session.state, backdoor);
+    // 手牌只剩驻场卡时，调度卡也可正常打出并高亮驻场卡作为候选
+    expect(session.canPlayCard(freezeShot.uid).ok).toBe(true);
+    expect(getCardDisplayInfo(session.state, freezeShot).playable).toBe(true);
+    const picker = detectPreCommitPicker(session.state, freezeShot);
     expect(picker?.mode).toBe('put_backstage');
     const choiceView = buildInPlaceChoiceView(session.state, picker, []);
     expect(choiceView.handChoice?.candidateUids.has(chorusCue.uid)).toBe(true);
 
     // 实际将驻场卡投入后台成功，且留驻后台正常生效
-    expect(session.playCard(backdoor.uid, { putBackstageHandUid: chorusCue.uid }).ok).toBe(true);
+    expect(session.playCard(freezeShot.uid, { putBackstageHandUid: chorusCue.uid }).ok).toBe(true);
     expect(session.state.backstage[0]?.defId).toBe('prism_chorus_cue');
     expect(getBackstageTriggerPreview(session.state, session.state.backstage[0]!).willTrigger).toBe(true);
   });

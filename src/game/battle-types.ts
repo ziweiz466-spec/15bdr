@@ -215,6 +215,7 @@ export interface BattleTurnCounters {
   sakikoFirstConsumeUsed: boolean;
   umiriTriColorTriggered: boolean;
   firstCardEchoUsed?: boolean;
+  lastCostLiberatedColors?: CardColor[];
 }
 
 export function createEmptyTurnCounters(): BattleTurnCounters {

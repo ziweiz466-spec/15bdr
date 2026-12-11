@@ -19,6 +19,7 @@ export function hasBackstagePaidCost(card: CardInstance): boolean {
     card.costs?.some(
       (c) =>
         c.type === 'liberate_backstage' ||
+        c.type === 'liberate_backstage_bottom' ||
         c.type === 'consume_backstage' ||
         c.type === 'liberate_backstage_color' ||
         c.type === 'consume_backstage_color',
@@ -151,6 +152,25 @@ export function evaluateConditionHighlight(
   card: CardInstance,
   skipYellow: boolean,
 ): { conditionActive: boolean; conditionBadge?: string } {
+  if (card.defId === 'blue_bottom_draw' && state.backstage[state.backstage.length - 1]?.color === 'purple') {
+    return { conditionActive: true, conditionBadge: '底部为紫牌：额外再抽 1 张' };
+  }
+  if (card.defId === 'blue_beat_fast_forward') {
+    const cdCards = state.backstage.filter((c) => typeof c.countdown === 'number' && c.countdown > 0);
+    if (cdCards.length > 0) {
+      const bursting = cdCards.filter((c) => c.countdown === 1).length;
+      return {
+        conditionActive: true,
+        conditionBadge: bursting > 0 ? `推进 ${cdCards.length} 倒计时（${bursting} 张立即爆发）` : `推进 ${cdCards.length} 张倒计时`,
+      };
+    }
+  }
+  if (card.defId === 'blue_deep_tidy') {
+    const bottomSlice = state.backstage.slice(-2);
+    if (bottomSlice.some((c) => c.color === 'purple')) {
+      return { conditionActive: true, conditionBadge: `底部含紫牌 · 消耗抽 ${bottomSlice.length} 牌` };
+    }
+  }
   if (card.defId === 'yellow_deep_breath' && state.backstage.some((c) => c.color === 'purple')) {
     return { conditionActive: true, conditionBadge: '紫牌可消耗 +0.8倍率' };
   }

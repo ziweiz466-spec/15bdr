@@ -141,7 +141,8 @@ function resolveCardArtKind(
   const id = card.defId;
   if (id.includes('pick') || id.includes('solo') || id.includes('guitar')) return 'pick';
   if (id.includes('shot') || id.includes('light') || id.includes('spotlight') || id.includes('wing')) return 'camera';
-  if (id.includes('tape') || id.includes('cassette') || id.includes('eject')) return 'cassette';
+  if (id.includes('tape') || id.includes('cassette') || id.includes('eject') || id.includes('bottom_draw') || id.includes('deep_tidy')) return 'cassette';
+  if (id.includes('doubler') || id.includes('fast_forward')) return 'wave';
   if (card.keywords?.includes('任务')) return 'star';
   if (card.backstageSupport && card.color === 'yellow') return 'camera';
   return COLOR_META[card.color].art;

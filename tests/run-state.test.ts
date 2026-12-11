@@ -200,7 +200,7 @@ describe('RunState 状态机与房间级自动存档/SL', () => {
     const targetCard = st.deck.find((c) => c.defId === 'red_brute_force')!;
     targetCard.permRetain = true;
     targetCard.permBonusScore = 4;
-    const extra = resumed.controller.addCardToDeck('blue_backdoor', { origin: 'shop' });
+    const extra = resumed.controller.addCardToDeck('blue_bottom_draw', { origin: 'shop' });
     expect(extra.uid).toBe(`rc_${STARTER_DECK_IDS.length + 2}`);
 
     const session = new BattleSession({

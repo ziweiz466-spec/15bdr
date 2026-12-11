@@ -60,11 +60,11 @@ describe('Interactive Choices & Dynamic Card Preview (V4.5)', () => {
     expect(fodder.retain).toBe(true);
     expect(session.state.hand).toHaveLength(2);
 
-    // 2. 走后门: interactive choice puts selected hand card to backstage top
-    const backdoor = createCardInstance(CARD_BY_ID.get('blue_backdoor')!);
+    // 2. 定格抓拍: interactive choice puts selected hand card to backstage top
+    const freezeShot = createCardInstance(CARD_BY_ID.get('npc_tool_freeze_shot')!);
     const targetCard = createCardInstance(CARD_BY_ID.get('yellow_encore_return')!);
-    session.state.hand = [backdoor, targetCard];
-    expect(session.playCard(backdoor.uid, undefined, true).ok).toBe(true);
+    session.state.hand = [freezeShot, targetCard];
+    expect(session.playCard(freezeShot.uid, undefined, true).ok).toBe(true);
     expect(session.state.pendingChoice?.kind).toBe('put_hand_backstage');
     expect(session.resolvePendingChoice({ kind: 'put_hand_backstage', putBackstageHandUid: targetCard.uid }).ok).toBe(true);
     expect(session.state.backstage[0]?.uid).toBe(targetCard.uid);
@@ -124,12 +124,12 @@ describe('Interactive Choices & Dynamic Card Preview (V4.5)', () => {
     expect(evict?.evicted.defId).toBe(MOMENTUM_STATUS_ID);
     expect(evict?.destroysStatus).toBe(true);
 
-    // 预期演奏得分应包含全场打Call 的 +38 演奏固定分与两张大功率音响 +1.2：(37 + 38) * 2.2 = 165
+    // 预期演奏得分应包含全场打Call 的 +24 演奏固定分与两张大功率音响 +1.4：(37 + 24) * 2.4 = 146
     const proj = getProjectedPerformSummary(session.state);
     expect(proj.sumMembers).toBe(37);
-    expect(proj.performFlatBonus).toBe(38);
-    expect(proj.baseMult).toBe(2.2);
-    expect(proj.projectedTurnScore).toBe(165);
+    expect(proj.performFlatBonus).toBe(24);
+    expect(proj.baseMult).toBe(2.4);
+    expect(proj.projectedTurnScore).toBe(146);
   });
 
   it('formats compact numbers and scientific notation per D-018 thresholds', () => {
@@ -178,23 +178,23 @@ describe('Interactive Choices & Dynamic Card Preview (V4.5)', () => {
       target: { memberSlot: 2, preCostDiscardUids: [c1.uid, c2.uid] },
     });
 
-    // 走后门 (put_hand_backstage) uses identical pre-commit hand-pick + backdrop + cancellable UX
-    const backdoor = createCardInstance(CARD_BY_ID.get('blue_backdoor')!);
-    session.state.hand = [backdoor, c1, c2];
-    const bdPicker = detectPreCommitPicker(session.state, backdoor)!;
+    // 定格抓拍 (put_hand_backstage) uses identical pre-commit hand-pick + backdrop + cancellable UX
+    const freezeShot = createCardInstance(CARD_BY_ID.get('npc_tool_freeze_shot')!);
+    session.state.hand = [freezeShot, c1, c2];
+    const bdPicker = detectPreCommitPicker(session.state, freezeShot)!;
     expect(bdPicker?.mode).toBe('put_backstage');
     const bdView = buildInPlaceChoiceView(session.state, bdPicker, []);
     expect(bdView.showBackdrop).toBe(true);
-    expect(bdView.handChoice?.sourceCardUid).toBe(backdoor.uid);
+    expect(bdView.handChoice?.sourceCardUid).toBe(freezeShot.uid);
     expect(bdView.banner?.cancellable).toBe(true);
     expect(stepPickInPlaceCard(c1.uid, bdPicker, undefined, [])).toEqual({
       action: 'commit_play',
-      cardUid: backdoor.uid,
+      cardUid: freezeShot.uid,
       target: { putBackstageHandUid: c1.uid },
     });
 
     // Engine pendingChoice fallback (e.g. 温柔提醒 after retrieve) also shows backdrop
-    expect(session.playCard(backdoor.uid, undefined, true).ok).toBe(true);
+    expect(session.playCard(freezeShot.uid, undefined, true).ok).toBe(true);
     expect(isInPlacePendingChoice(session.state.pendingChoice)).toBe(true);
     const pendingView = buildInPlaceChoiceView(session.state, null, []);
     expect(pendingView.backstageChoice?.insertHint).toBe('top');

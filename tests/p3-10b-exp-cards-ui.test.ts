@@ -30,10 +30,10 @@ describe('P3-10b 26 张 [Exp] 拓展通用卡池与倒计时/酝酿/任务联动
     const improv = createCardInstance(CARD_BY_ID.get('prism_improv_mod')!);
     session.state.hand.push(outburst, louder, wave, rainbow, vinyl, encore, improv);
 
-    // 情绪失控：生 1 紧张 + 1 人 +14
+    // 情绪失控：生 1 紧张 + 1 人 +16
     const s0 = session.state.members[0]!.baseScore + session.state.members[0]!.tempBonus;
     expect(session.playCard(outburst.uid, { memberSlot: 0 }).ok).toBe(true);
-    expect(session.state.members[0]!.baseScore + session.state.members[0]!.tempBonus).toBe(s0 + 14);
+    expect(session.state.members[0]!.baseScore + session.state.members[0]!.tempBonus).toBe(s0 + 16);
     expect(session.state.backstage.some((c) => c.defId === 'status_nervous')).toBe(true);
 
     // 破音失真潮：生 2 破音 + 本牌入后台（×1.25）
@@ -45,12 +45,12 @@ describe('P3-10b 26 张 [Exp] 拓展通用卡池与倒计时/酝酿/任务联动
     expect(session.playCard(louder.uid).ok).toBe(true);
     expect(session.state.members[1]!.baseScore + session.state.members[1]!.tempBonus).toBe(s1 + 12);
 
-    // 即兴变调（彩）生 1 和声入后台，随后燃尽安可消耗后台绿牌（和声）使 1 人 +10
+    // 即兴变调（彩）生 2 和声入后台，随后燃尽安可消耗后台绿牌（和声 ×2）使 1 人 +20
     expect(session.playCard(improv.uid).ok).toBe(true);
     expect(session.state.backstage.some((c) => c.defId === 'status_harmony')).toBe(true);
     const s2 = session.state.members[2]!.baseScore + session.state.members[2]!.tempBonus;
     expect(session.playCard(encore.uid, { memberSlot: 2 }).ok).toBe(true);
-    expect(session.state.members[2]!.baseScore + session.state.members[2]!.tempBonus).toBe(s2 + 10);
+    expect(session.state.members[2]!.baseScore + session.state.members[2]!.tempBonus).toBe(s2 + 20);
     expect(session.state.backstage.some((c) => c.defId === 'status_harmony')).toBe(false);
 
     // 黑胶典藏版（消耗后台 2 入驻）+ 彩虹灯阵
@@ -86,7 +86,7 @@ describe('P3-10b 26 张 [Exp] 拓展通用卡池与倒计时/酝酿/任务联动
     const demoInfo = getCardDisplayInfo(session.state, demo);
     expect(demoInfo.dynamicText).toContain('+10');
     const soloInfo = getCardDisplayInfo(session.state, solo);
-    expect(soloInfo.dynamicText).toContain('×1.45');
+    expect(soloInfo.dynamicText).toContain('×1.5');
     const masterInfo = getCardDisplayInfo(session.state, master);
     expect(masterInfo.dynamicText).toContain('+0.65');
 
@@ -105,7 +105,7 @@ describe('P3-10b 26 张 [Exp] 拓展通用卡池与倒计时/酝酿/任务联动
     const forceCut = createCardInstance(CARD_BY_ID.get('blue_force_cut')!);
     session.state.hand.push(delay, chaos, smuggle, light, forceCut);
 
-    // 暗度陈仓：弃 2，生 1 紧张，投入 1 手牌（后台打光 +0.4）并立刻触发一次演出效果
+    // 暗度陈仓：弃 2，生 1 紧张，投入 1 手牌（后台打光 +0.3）并立刻触发一次演出效果
     const discards = session.state.hand.filter((c) => c.defId === 'starter_full_play').slice(0, 2).map((c) => c.uid);
     expect(
       session.playCard(smuggle.uid, {
@@ -113,7 +113,7 @@ describe('P3-10b 26 张 [Exp] 拓展通用卡池与倒计时/酝酿/任务联动
         putBackstageHandUid: light.uid,
       }).ok,
     ).toBe(true);
-    expect(session.state.teamBaseMult).toBeCloseTo(1.4, 2);
+    expect(session.state.teamBaseMult).toBeCloseTo(1.3, 2);
     expect(session.state.backstage[0]?.uid).toBe(light.uid);
 
     // 延时效果器倒计时 2 预览与 Tooltip

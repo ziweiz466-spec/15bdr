@@ -24,19 +24,20 @@ const CARD_PRIORITY: Readonly<Record<string, number>> = {
   blue_unplug: 84,
   blue_quick_eject: 84,
   yellow_full_mic: 82,
-  blue_clear_field: 80,
+  blue_deep_tidy: 84,
+  blue_beat_fast_forward: 80,
+  yellow_resonance_doubler: 82,
   red_side_sneak: 78,
   red_duo_spotlight: 77,
   red_mic_grab: 76,
-  blue_empty_promise: 75,
+  blue_bottom_draw: 78,
   blue_lyrics_sticky: 74,
-  yellow_crowd_call: 73,
-  red_brute_force: 72,
+  yellow_crowd_call: 70,
+  red_brute_force: 75,
   blue_tape_swap: 70,
   blue_slacking: 68,
   red_nonsense_lit: 66,
   yellow_deep_breath: 64,
-  blue_backdoor: 84,
   blue_tank_pressure: 52,
 };
 
@@ -79,10 +80,10 @@ function getArchetypeSynergyBonus(state: RunState, cardId: string): number {
   let bonus = 0;
   if (ids.has('member_soyo')) {
     if (cardId === 'blue_quick_eject' || cardId === 'blue_unplug' || cardId === 'yellow_big_amp' || cardId === 'red_eject_energy') bonus += 16;
-    if (cardId === 'blue_clear_field' || cardId === 'yellow_encore_return' || cardId === 'blue_tape_swap') bonus += 10;
+    if (cardId === 'blue_deep_tidy' || cardId === 'blue_bottom_draw' || cardId === 'yellow_encore_return' || cardId === 'blue_tape_swap') bonus += 10;
   }
   if (ids.has('member_tomori')) {
-    if (cardId === 'blue_empty_promise' || cardId === 'blue_lyrics_sticky' || cardId === 'red_headbang' || cardId === 'red_twin_wings_light') bonus += 14;
+    if (cardId === 'blue_lyrics_sticky' || cardId === 'red_headbang' || cardId === 'red_twin_wings_light') bonus += 14;
   }
   if (ids.has('member_anon')) {
     if (cardId === 'red_duo_spotlight' || cardId === 'red_twin_wings_light' || cardId === 'red_headbang') bonus += 14;

@@ -42,24 +42,24 @@ describe('P3-12b: enemy dynamic card modifiers, HUD affix pills & silent feedbac
     expect(phroDef.traitText).toContain('红牌提供的能力值减半');
     expect(phroDef.traitText).toContain('黄牌提供的倍率减半');
 
-    // Turn 1 (奇回合)：红牌能力值减半 +5 -> +2，×1.5 -> ×1.25（不再显示冗余数值徽章，保留变色数字与 Tooltip 说明）
+    // Turn 1 (奇回合)：红牌能力值减半 +5 -> +2，×1.25 -> ×1.125（不再显示冗余数值徽章，保留变色数字与 Tooltip 说明）
     const rPlayInfo = getCardDisplayInfo(s.state, redPlay);
     expect(rPlayInfo.dynamicTokens.some((t) => t.text === '+2' && t.tone === 'nerf')).toBe(true);
     expect(rPlayInfo.enemyBadge).toBeUndefined();
     expect(rPlayInfo.modifierNotes.some((n) => n.detail.includes('红牌提供的能力值'))).toBe(true);
-    expect(getCardDisplayInfo(s.state, redStrike).dynamicTokens.some((t) => t.text === '×1.25' && t.tone === 'nerf')).toBe(true);
+    expect(getCardDisplayInfo(s.state, redStrike).dynamicTokens.some((t) => t.text === '×1.125' && t.tone === 'nerf')).toBe(true);
     expect(getCardDisplayInfo(s.state, yellowLight).enemyBadge).toBeUndefined();
 
     const html1 = renderUnifiedCardHtml(redPlay, { variant: 'hand', battleState: s.state });
     expect(html1).not.toContain('data-testid="card-enemy-badge"');
     expect(html1).toContain('<span class="dyn-num is-nerf">+2</span>');
 
-    // Turn 2 (偶回合)：红牌恢复 +5，黄牌倍率减半 +0.4 -> +0.2、×1.25 -> ×1.125
+    // Turn 2 (偶回合)：红牌恢复 +5，黄牌倍率减半 +0.3 -> +0.15、×1.25 -> ×1.125
     s.perform();
     s.state.hand = [redPlay, yellowLight, yellowMax];
     expect(getCardDisplayInfo(s.state, redPlay).dynamicTokens.some((t) => t.text === '+5' && !t.tone)).toBe(true);
     const yLightInfo = getCardDisplayInfo(s.state, yellowLight);
-    expect(yLightInfo.dynamicTokens.some((t) => t.text === '+0.2' && t.tone === 'nerf')).toBe(true);
+    expect(yLightInfo.dynamicTokens.some((t) => t.text === '+0.15' && t.tone === 'nerf')).toBe(true);
     expect(yLightInfo.enemyBadge).toBeUndefined();
     expect(yLightInfo.modifierNotes.some((n) => n.detail.includes('黄牌提供的演奏倍率减半'))).toBe(true);
     expect(getCardDisplayInfo(s.state, yellowMax).dynamicTokens.some((t) => t.text === '×1.125' && t.tone === 'nerf')).toBe(true);
@@ -76,13 +76,13 @@ describe('P3-12b: enemy dynamic card modifiers, HUD affix pills & silent feedbac
     s.state.enemyState!.ahaDoubleColor = 'yellow';
     s.state.enemyState!.ahaZeroColor = 'blue';
 
-    const crowdCall = createCardInstance(CARD_BY_ID.get('yellow_crowd_call')!); // +38 perform_flat_score
+    const crowdCall = createCardInstance(CARD_BY_ID.get('yellow_crowd_call')!); // +24 perform_flat_score
     const takiSig = createCardInstance(CARD_BY_ID.get('sig_taki_1')!); // 蓝：抽 2；立希左侧 +3
     const unplug = createCardInstance(CARD_BY_ID.get('blue_unplug')!); // 蓝：纯解放抽牌
     s.state.hand = [crowdCall, takiSig, unplug];
 
     const ccInfo = getCardDisplayInfo(s.state, crowdCall);
-    expect(ccInfo.dynamicTokens.some((t) => t.text === '+76' && t.tone === 'buff')).toBe(true);
+    expect(ccInfo.dynamicTokens.some((t) => t.text === '+48' && t.tone === 'buff')).toBe(true);
     expect(ccInfo.enemyBadge).toBeUndefined();
     expect(ccInfo.modifierNotes.some((n) => n.detail.includes('提供的能力值、基本分与倍率 ×2（不影响抽牌、生成与代价）'))).toBe(true);
 
@@ -95,12 +95,12 @@ describe('P3-12b: enemy dynamic card modifiers, HUD affix pills & silent feedbac
     const unplugInfo = getCardDisplayInfo(s.state, unplug);
     expect(unplugInfo.enemyBadge).toBeUndefined();
 
-    // 验证 perform_flat_score 在阿哈黄×2下实际演奏分也同步翻倍为 +76
+    // 验证 perform_flat_score 在阿哈黄×2下实际演奏分也同步翻倍为 +48
     pushToBackstage(s.state.backstage, createCardInstance(CARD_BY_ID.get('token_blank_prep')!), 'top', s.state.discardPile, 6);
     expect(s.playCard(crowdCall.uid).ok).toBe(true);
-    expect(getProjectedPerformSummary(s.state).performFlatBonus).toBe(76);
+    expect(getProjectedPerformSummary(s.state).performFlatBonus).toBe(48);
     const perf = s.perform();
-    expect(perf.performFlatBonus).toBe(76);
+    expect(perf.performFlatBonus).toBe(48);
 
     // 阿哈黄×0时 perform_flat_score 归 0
     const s2 = makeSession('enemy_act3_aha');
@@ -134,7 +134,7 @@ describe('P3-12b: enemy dynamic card modifiers, HUD affix pills & silent feedbac
     const yLight = createCardInstance(CARD_BY_ID.get('starter_backstage_light')!);
     robin.state.hand = [yLight];
     const robinInfo = getCardDisplayInfo(robin.state, yLight);
-    expect(robinInfo.dynamicTokens.some((t) => t.text === '+0.28' && t.tone === 'nerf')).toBe(true);
+    expect(robinInfo.dynamicTokens.some((t) => t.text === '+0.21' && t.tone === 'nerf')).toBe(true);
     expect(robinInfo.enemyBadge).toBeUndefined();
 
     const gojo = makeSession('enemy_act3_gojo');

@@ -31,7 +31,7 @@ describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
       handSize: 5,
     });
 
-    // Turn 1: 后台筹备 + 后台打光 + 全力弹奏(slot 4: 12+5=17) + 全力一击(×1.5 -> floor(17*1.5)=25)
+    // Turn 1: 后台筹备 + 后台打光 + 全力弹奏(slot 4: 9+5=14) + 全力一击(×1.25 -> floor(14*1.25)=17)
     const fodder = createCardInstance(card('starter_full_play'));
     session.state.hand = [
       createCardInstance(card('starter_backstage_prep')),
@@ -49,20 +49,20 @@ describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
         discardHandUid: fodder.uid,
       }).ok,
     ).toBe(true);
-    // V5.1 乐奈 base 9 -> +5 = 14 -> ×1.5 = 21
-    expect(getMemberCurrentScore(session.state.members[4]!)).toBe(21);
+    // V5.3 乐奈 base 9 -> +5 = 14 -> ×1.25 = 17
+    expect(getMemberCurrentScore(session.state.members[4]!)).toBe(17);
 
-    // 喵帕斯第 1 回合锁定倍率 ×1.0；基础 37 - 9 + 21 = 49
+    // 喵帕斯第 1 回合锁定倍率 ×1.0；基础 37 - 9 + 17 = 45
     const t1 = session.perform();
     expect(t1.teamBaseMult).toBe(1.0);
-    expect(t1.turnScore).toBe(49);
+    expect(t1.turnScore).toBe(45);
     expect(session.state.backstage).toHaveLength(0);
 
     // Turn 2: 无新倍率卡，默认 ×1.0
     const t2 = session.perform();
     expect(t2.teamBaseMult).toBe(1.0);
 
-    // Turn 3: 慢热结束；后台筹备 + 后台打光(+0.4) + 全力弹奏(slot 4) + 全力一击(×1.5 -> 21) => 49 * 1.4 = 68
+    // Turn 3: 慢热结束；后台筹备 + 后台打光(+0.3) + 全力弹奏(slot 4) + 全力一击(×1.25 -> 17) => 45 * 1.3 = 58
     const fodder3 = createCardInstance(card('starter_full_play'));
     session.state.hand = [
       createCardInstance(card('starter_backstage_prep')),
@@ -81,10 +81,10 @@ describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
       }).ok,
     ).toBe(true);
     const t3 = session.perform();
-    expect(t3.teamBaseMult).toBeCloseTo(1.4, 4);
-    expect(t3.turnScore).toBe(Math.floor(49 * 1.4));
+    expect(t3.teamBaseMult).toBeCloseTo(1.3, 4);
+    expect(t3.turnScore).toBe(Math.floor(45 * 1.3));
 
-    // Turn 4: 灯光拉满 (×1.25) + 全场打Call (+38) + 后台打光 (+0.4) + 全力弹奏 (+5) + 王炸破音 (×2.0) 收尾击破 280
+    // Turn 4: 灯光拉满 (×1.25) + 全场打Call (+24) + 后台打光 (+0.3) + 2×全力弹奏 (+10) + 王炸破音 (×2.0) 收尾击破 280
     const d1 = createCardInstance(card('starter_full_play'));
     const d2 = createCardInstance(card('starter_full_play'));
     const p1 = createCardInstance(card('starter_backstage_prep'));
@@ -94,8 +94,9 @@ describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
     const maxLights4 = createCardInstance(card('yellow_max_lights'));
     const crowdCall4 = createCardInstance(card('yellow_crowd_call'));
     const buff4 = createCardInstance(card('starter_full_play'));
+    const buff4b = createCardInstance(card('starter_full_play'));
     const scream4 = createCardInstance(card('red_overdrive_scream'));
-    session.state.hand = [p1, light4, p2, maxLights4, p3, crowdCall4, buff4, scream4, d1, d2];
+    session.state.hand = [p1, light4, p2, maxLights4, p3, crowdCall4, buff4, buff4b, scream4, d1, d2];
     expect(session.playCard(p1.uid).ok).toBe(true);
     expect(session.playCard(light4.uid).ok).toBe(true);
     expect(session.playCard(p2.uid).ok).toBe(true);
@@ -103,6 +104,7 @@ describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
     expect(session.playCard(p3.uid).ok).toBe(true);
     expect(session.playCard(crowdCall4.uid).ok).toBe(true);
     expect(session.playCard(buff4.uid, { memberSlot: 4 }).ok).toBe(true);
+    expect(session.playCard(buff4b.uid, { memberSlot: 4 }).ok).toBe(true);
     expect(
       session.playCard(scream4.uid, {
         memberSlot: 4,
@@ -150,17 +152,17 @@ describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
     expect(session.state.members[2]?.locked).toBe(true);
     expect(session.swapMembers(2, 1).ok).toBe(false);
 
-    // 3. 硬扛压力生成 2 层紫牌「紧张」默认入底→「走后门」将大功率音响投入后台顶部→「深呼吸别慌」精准解放紫牌
+    // 3. 硬扛压力生成 2 层紫牌「紧张」默认入底→「定格抓拍」将大功率音响投入后台顶部→「深呼吸别慌」精准解放紫牌
     const tank = createCardInstance(card('blue_tank_pressure'));
-    const backdoor = createCardInstance(card('blue_backdoor'));
+    const freezeShot = createCardInstance(card('npc_tool_freeze_shot'));
     const bigAmp = createCardInstance(card('yellow_big_amp'));
     const deepBreath = createCardInstance(card('yellow_deep_breath'));
-    session.state.hand = [tank, backdoor, bigAmp, deepBreath];
+    session.state.hand = [tank, freezeShot, bigAmp, deepBreath];
     expect(session.playCard(tank.uid).ok).toBe(true);
     expect(session.state.backstage[session.state.backstage.length - 1]?.defId).toBe(NERVOUS_STATUS_ID);
     expect(session.state.backstage[session.state.backstage.length - 1]?.stacks).toBe(2);
-    // 走后门将「大功率音响」投入后台顶部（紧张仍处于底部）
-    expect(session.playCard(backdoor.uid, { putBackstageHandUid: bigAmp.uid }).ok).toBe(true);
+    // 定格抓拍将「大功率音响」投入后台顶部（紧张仍处于底部）
+    expect(session.playCard(freezeShot.uid, { putBackstageHandUid: bigAmp.uid }).ok).toBe(true);
     expect(session.state.backstage[0]?.defId).toBe('yellow_big_amp');
     expect(session.state.backstage[session.state.backstage.length - 1]?.defId).toBe(NERVOUS_STATUS_ID);
     // 深呼吸别慌跳过顶部的大功率音响，精准解放「紧张」（紫牌）
@@ -168,7 +170,7 @@ describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
     expect(session.state.backstage.some((c) => c.defId === NERVOUS_STATUS_ID)).toBe(false);
     expect(session.state.backstage.some((c) => c.defId === 'yellow_big_amp')).toBe(true);
 
-    // 4. 全场打Call (+38 演奏固定分) & 加钱居士 (D-7 需花费 12 金币抽至 6 张手牌并消耗)
+    // 4. 全场打Call (+24 演奏固定分) & 加钱居士 (D-7 需花费 12 金币抽至 6 张手牌并消耗)
     const crowdCall = createCardInstance(card('yellow_crowd_call'));
     const payWin = createCardInstance(card('blue_pay_to_win'));
     session.state.enemyState!.availableGold = 20;
@@ -180,10 +182,10 @@ describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
     expect(session.state.enemyState!.availableGold).toBe(8);
     expect(session.state.exhaustPile.some((c) => c.defId === 'blue_pay_to_win')).toBe(true);
 
-    // 5. 演奏结算：包含全场打Call +38 固定分，以及经走后门投入的「大功率音响」正常触发 +0.6 倍率并演后离场回牌库循环
+    // 5. 演奏结算：包含全场打Call +24 固定分，以及经调度投入的「大功率音响」正常触发 +0.7 倍率并演后离场回牌库循环
     const perf = session.perform();
-    expect(perf.performFlatBonus).toBe(38);
-    expect(perf.teamBaseMult).toBeCloseTo(1.6, 4);
+    expect(perf.performFlatBonus).toBe(24);
+    expect(perf.teamBaseMult).toBeCloseTo(1.7, 4);
     expect(session.state.backstage.some((c) => c.defId === 'yellow_big_amp')).toBe(false);
     const inCycle = [...session.state.discardPile, ...session.state.drawPile, ...session.state.hand];
     expect(inCycle.some((c) => c.defId === 'yellow_big_amp')).toBe(true);
@@ -218,7 +220,7 @@ describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
     expect(bossSession.state.hand.length).toBeLessThanOrEqual(MAX_HAND_SIZE);
   });
 
-  it('covers remaining Act 1 general cards: 大力出奇迹, 边路偷家, 气势拉满, 先画大饼, 拔掉电源, 一键清场, 安可返场', () => {
+  it('covers remaining Act 1 general cards: 大力出奇迹, 边路偷家, 气势拉满, 底轨抽带, 拔掉电源, 深层整理, 安可返场', () => {
     const enemy = ENEMY_BY_ID.get('enemy_act1_nyanpasu')!;
     const session = new BattleSession({
       enemy: { ...enemy, traitId: undefined, targetScore: 9999 },
@@ -232,47 +234,50 @@ describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
     const fullMomentum = createCardInstance(card('red_full_momentum'));
     const bruteForce = createCardInstance(card('red_brute_force'));
     const sideSneak = createCardInstance(card('red_side_sneak'));
-    const emptyPromise = createCardInstance(card('blue_empty_promise'));
+    const bottomDraw = createCardInstance(card('blue_bottom_draw'));
     const f1 = createCardInstance(card('starter_full_play'));
     const f2 = createCardInstance(card('starter_full_play'));
     const f3 = createCardInstance(card('starter_full_play'));
-    session.state.hand = [fullMomentum, bruteForce, sideSneak, emptyPromise, f1, f2, f3];
+    session.state.hand = [fullMomentum, bruteForce, sideSneak, bottomDraw, f1, f2, f3];
 
     expect(session.playCard(fullMomentum.uid).ok).toBe(true);
     expect(session.state.backstage[0]?.defId).toBe('status_momentum');
     expect(session.state.backstage[0]?.stacks).toBe(2);
 
-    // 2. 大力出奇迹：V5.1 弃 2 牌，目标角色 +16（气势 2 层额外 +4 = +20 -> slot 1: 9+20=29）
+    // 2. 大力出奇迹：V5.3 弃 2 牌，目标角色 +22（气势 2 层额外 +4 = +26 -> slot 1: 9+26=35）
     expect(session.playCard(bruteForce.uid, { memberSlot: 1, preCostDiscardUids: [f1.uid, f2.uid] }).ok).toBe(true);
-    expect(getMemberCurrentScore(session.state.members[1]!)).toBe(29);
+    expect(getMemberCurrentScore(session.state.members[1]!)).toBe(35);
 
     // 3. 边路偷家：V5.1 弃 1 牌，1/5 号位各 +9（气势 2 层各额外 +4 = +13 -> slot 0: 5+13=18, slot 4: 9+13=22）
     expect(session.playCard(sideSneak.uid, { discardHandUid: f3.uid }).ok).toBe(true);
     expect(getMemberCurrentScore(session.state.members[0]!)).toBe(18);
     expect(getMemberCurrentScore(session.state.members[4]!)).toBe(22);
 
-    // 4. 先画大饼：D-7 移除保留属性，打出抽 1 张并投入后台
-    expect(emptyPromise.retain).toBeUndefined();
-    const handBeforePromise = session.state.hand.length;
-    expect(session.playCard(emptyPromise.uid).ok).toBe(true);
-    expect(session.state.hand.length).toBe(handBeforePromise); // -1 +1
-    expect(session.state.backstage[0]?.defId).toBe('blue_empty_promise');
+    // 4. 底轨抽带：从底部解放 1 张牌（紫牌再抽 1），先投入筹备与紧张测试底轨抽 2
+    const prepTop = createCardInstance(card('starter_backstage_prep'));
+    pushToBackstage(session.state.backstage, createCardInstance(card('status_nervous')!), 'bottom', session.state.discardPile, 6);
+    pushToBackstage(session.state.backstage, prepTop, 'top', session.state.discardPile, 6);
+    const handBeforeBottom = session.state.hand.length;
+    expect(session.playCard(bottomDraw.uid).ok).toBe(true);
+    expect(session.state.hand.length).toBe(handBeforeBottom + 1); // -1 +2
+    expect(session.state.backstage.some((c) => c.defId === 'status_nervous')).toBe(false);
 
-    // 5. 拔掉电源：解放后台 1 张牌（先画大饼），抽 1 张
+    // 5. 拔掉电源：解放后台 1 张牌（starter_backstage_prep），抽 1 张
     const unplug = createCardInstance(card('blue_unplug'));
     session.state.hand = [unplug];
     expect(session.playCard(unplug.uid).ok).toBe(true);
     expect(session.state.hand).toHaveLength(1);
-    expect(session.state.discardPile.some((c) => c.defId === 'blue_empty_promise')).toBe(true);
+    expect(session.state.discardPile.some((c) => c.defId === 'starter_backstage_prep')).toBe(true);
 
-    // 6. 一键清场：消耗后台顶 2 张牌，抽 2 张
+    // 6. 深层整理：消耗后台底部至多 2 张牌（顶部 2 张筹备 + 底部 2 层气势 → 底部先消气势和 1 张筹备），抽 2 张
     pushToBackstage(session.state.backstage, createCardInstance(card('starter_backstage_prep')), 'top', session.state.discardPile, 6);
     pushToBackstage(session.state.backstage, createCardInstance(card('starter_backstage_prep')), 'top', session.state.discardPile, 6);
-    const clearField = createCardInstance(card('blue_clear_field'));
-    session.state.hand = [clearField];
-    expect(session.playCard(clearField.uid).ok).toBe(true);
+    const deepTidy = createCardInstance(card('blue_deep_tidy'));
+    session.state.hand = [deepTidy];
+    expect(session.playCard(deepTidy.uid).ok).toBe(true);
     expect(session.state.hand).toHaveLength(2);
-    expect(session.state.exhaustPile.filter((c) => c.defId === 'starter_backstage_prep')).toHaveLength(2);
+    expect(session.state.exhaustPile.filter((c) => c.defId === 'starter_backstage_prep')).toHaveLength(1);
+    expect(session.state.backstage.some((c) => c.defId === 'status_momentum')).toBe(false);
 
     // 7. 安可返场：V5.1 改为入场（消耗后台 2 张，独立倍率 ×1.45，演奏后进弃牌堆）
     pushToBackstage(session.state.backstage, createCardInstance(card('token_blank_prep')), 'top', session.state.discardPile, 6);

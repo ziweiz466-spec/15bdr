@@ -149,7 +149,7 @@ export function scoreTraitOverride(
 
   // Act 2 知更鸟：后台空 1 格 +80 目标分，空位多时积极往后台塞牌
   if (trait === 'act2_robin' && state.backstage.length < state.backstageCapacity) {
-    if (card.backstageSupport || card.backstagePerform || card.defId === 'blue_empty_promise' || card.defId === 'blue_backdoor') {
+    if (card.backstageSupport || card.backstagePerform || card.defId === 'starter_backstage_prep' || card.defId === 'yellow_resonance_doubler') {
       return 128;
     }
   }

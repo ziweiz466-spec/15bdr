@@ -68,8 +68,9 @@ const EXTRA_DISCARD_CARD_IDS = new Set([
 ]);
 
 const EXTRA_BACKSTAGE_CARD_IDS = new Set([
-  'blue_backdoor',
-  'blue_empty_promise',
+  'blue_bottom_draw',
+  'blue_beat_fast_forward',
+  'blue_deep_tidy',
   'yellow_full_mic',
   'prism_total_chaos',
 ]);

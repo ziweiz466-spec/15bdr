@@ -126,10 +126,10 @@ describe('V4.5 9色枚举、新版10件第一幕遗物钩子与赞助宝箱', ()
     expect(session.state.backstage[1]?.defId).toBe('starter_backstage_light');
 
     // 5. 消耗栈顶「气势」(绿状态) -> 触发神秘假面残片（不抽牌，全队倍率 +0.4）
-    const clearField = createCardInstance(CARD_BY_ID.get('blue_clear_field')!);
-    session.state.hand = [clearField];
-    expect(session.playCard(clearField.uid).ok).toBe(true);
-    expect(session.state.hand).toHaveLength(2); // 只抽清场本身的 2 张，假面残片不再抽牌
+    const encore = createCardInstance(CARD_BY_ID.get('yellow_encore_return')!);
+    session.state.hand = [encore];
+    expect(session.playCard(encore.uid).ok).toBe(true);
+    expect(session.state.hand).toHaveLength(0);
     expect(session.state.teamBaseMult).toBeCloseTo(1.4, 4);
     expect(session.state.backstage.some((c) => c.defId === 'status_momentum')).toBe(false);
   });
@@ -169,17 +169,17 @@ describe('V4.5 9色枚举、新版10件第一幕遗物钩子与赞助宝箱', ()
     session.state.hand = [hb1, hb2];
 
     const preview1 = getCardDisplayInfo(session.state, hb1);
-    expect(preview1.dynamicText).toContain('×1.8');
-    expect(preview1.dynamicTokens.some((t) => t.text === '×1.8' && t.tone === 'buff')).toBe(true);
+    expect(preview1.dynamicText).toContain('×1.9');
+    expect(preview1.dynamicTokens.some((t) => t.text === '×1.9' && t.tone === 'buff')).toBe(true);
 
-    // slot 4 要乐奈 V5.1 base 9 -> 首次乘算 ×1.4 + 0.4 = ×1.8 => floor(9*1.8) = 16；第二次正常 ×1.4 => floor(16*1.4) = 22
+    // slot 4 要乐奈 V5.1 base 9 -> 首次乘算 ×1.5 + 0.4 = ×1.9 => floor(9*1.9) = 17；第二次正常 ×1.5 => floor(17*1.5) = 25
     expect(session.playCard(hb1.uid, { memberSlot: 4 }).ok).toBe(true);
-    expect(getMemberCurrentScore(session.state.members[4]!)).toBe(16);
+    expect(getMemberCurrentScore(session.state.members[4]!)).toBe(17);
     expect(session.state.turnCounters.overclockAmpUsedThisTurn).toBe(true);
     expect(session.state.exhaustPile.some((c) => c.uid === hb1.uid)).toBe(true);
-    expect(getCardDisplayInfo(session.state, hb2).dynamicText).toContain('×1.4');
+    expect(getCardDisplayInfo(session.state, hb2).dynamicText).toContain('×1.5');
     expect(session.playCard(hb2.uid, { memberSlot: 4 }).ok).toBe(true);
-    expect(getMemberCurrentScore(session.state.members[4]!)).toBe(22);
+    expect(getMemberCurrentScore(session.state.members[4]!)).toBe(25);
   });
 
   it('applies 门票存根 (+10 gold/remaining turn) and elite/boss relic drops in battle reward', () => {

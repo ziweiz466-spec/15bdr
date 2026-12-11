@@ -3,15 +3,18 @@
  * 从 card-effects.ts 拆分，严守单文件 350 行红线，严禁依赖 DOM 或浏览器 API。
  */
 import type { CardEffectSpec } from '../content/types';
-import { cardMatchesColor, popBackstageTop, pushToBackstage } from './backstage';
+import { cardMatchesColor, popBackstageBottom, popBackstageTop, pushToBackstage } from './backstage';
+import { syncBattleHandLimit } from './battle-setup';
 import type { BattleState, CardInstance, CardPlayTarget } from './battle-types';
 import {
   addMemberScore,
+  applyCardPlayEffect,
   applyMemberMultiply,
   type EffectContext,
   resolveMemberTargets,
 } from './card-effects';
-import { getCardMultGainFactor } from './enemy-traits';
+import { advanceAllBackstageCountdowns } from './card-keywords';
+import { applyEnemyDiscardOrExhaustTrait, getCardMultGainFactor } from './enemy-traits';
 import { MAX_HAND_LIMIT } from './member-passives';
 import { hasBackstageOverflowRelic, notifyBackstageLeave } from './relics';
 import { recordPurpleGenerated } from './quest-engine';
@@ -286,6 +289,35 @@ export function applyExtraCardPlayEffect(
         state.turnCounters.freeTopDeckPlaysUsed += 1;
         ctx.playTopDeckFree();
       }
+      return true;
+    }
+    case 'draw_if_liberated_color': {
+      if (state.turnCounters.lastCostLiberatedColors?.includes(eff.color)) ctx.drawCards(eff.count);
+      return true;
+    }
+    case 'advance_all_countdowns': {
+      advanceAllBackstageCountdowns(state, eff.amount, {
+        applyEffect: (cdCard, cdEff) => applyCardPlayEffect(state, cdCard, cdEff, ctx, undefined),
+        syncHandLimit: () => syncBattleHandLimit(state),
+        onBackstageLeave: (c, reason) => notifyBackstageLeave(state, c, reason, leaveHooks),
+      });
+      return true;
+    }
+    case 'consume_backstage_bottom_up_to': {
+      let consumed = 0;
+      for (let i = 0; i < eff.maxCount && state.backstage.length > 0; i += 1) {
+        const popped = popBackstageBottom(state.backstage, 'exhaust', state.discardPile, state.hand, state.exhaustPile);
+        if (!popped) continue;
+        consumed += 1;
+        state.turnCounters.liberatedCount += 1;
+        notifyBackstageLeave(state, popped, 'consume', leaveHooks);
+        applyEnemyDiscardOrExhaustTrait(state, {
+          createStatusInstance: ctx.createInstance, createCardById: ctx.createCardById,
+          pickRandomIndex: ctx.pickRandomIndex, hasOverflowRelic: () => globalOverflow,
+          onBackstageEvicted: () => {}, recordEnterBackstage: () => {},
+        });
+      }
+      if (consumed > 0 && eff.drawPerCard > 0) ctx.drawCards(consumed * eff.drawPerCard);
       return true;
     }
     case 'transform_hand_to_card': {

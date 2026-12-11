@@ -118,8 +118,8 @@ describe('V5.0 Data Validation (11 Members / 63 Cards / 21 Relics / 8 Enemies / 
     expect(v5Deck.some((c) => c.id === 'sig_anon_3')).toBe(true);
     expect(v5Deck.some((c) => c.id === 'npc_tool_borrow_pick')).toBe(true);
 
-    // 163 张全量卡组成校验：4 starter + 17 token + 54 general + 6 npc_tool + 75 signature(25人×3) + 7 status
-    expect(PHASE1_CARDS).toHaveLength(163);
+    // 164 张全量卡组成校验：5 starter + 17 token + 54 general + 6 npc_tool + 75 signature(25人×3) + 7 status
+    expect(PHASE1_CARDS).toHaveLength(164);
     expect(PHASE1_CARDS.filter((c) => c.rarity === 'signature')).toHaveLength(75);
     expect(PHASE1_CARDS.filter((c) => c.rarity === 'npc_tool')).toHaveLength(6);
     for (const c of PHASE1_CARDS) {
@@ -127,12 +127,13 @@ describe('V5.0 Data Validation (11 Members / 63 Cards / 21 Relics / 8 Enemies / 
     }
   });
 
-  it('D-024 12-card starter deck matches 5x全力弹奏 + 3x后台筹备 + 3x后台打光 + 1x全力一击', () => {
+  it('D-044 12-card starter deck matches 5x全力弹奏 + 3x后台筹备 + 2x后台打光 + 1x后台整理 + 1x全力一击', () => {
     expect(STARTER_DECK_IDS).toHaveLength(12);
     expect(buildStarterDeck()).toHaveLength(12);
     expect(STARTER_DECK_IDS.filter((id) => id === 'starter_full_play')).toHaveLength(5);
     expect(STARTER_DECK_IDS.filter((id) => id === 'starter_backstage_prep')).toHaveLength(3);
-    expect(STARTER_DECK_IDS.filter((id) => id === 'starter_backstage_light')).toHaveLength(3);
+    expect(STARTER_DECK_IDS.filter((id) => id === 'starter_backstage_light')).toHaveLength(2);
+    expect(STARTER_DECK_IDS.filter((id) => id === 'starter_backstage_organize')).toHaveLength(1);
     expect(STARTER_DECK_IDS.filter((id) => id === 'starter_full_strike')).toHaveLength(1);
   });
 

@@ -3,8 +3,9 @@
  * 支持 LIFO 后台防误解放交错出牌、MyGO/NPC 站位优化、先加再乘、防紧张常驻与敌人特质应对。
  */
 import { getBackstageCostDelta } from './enemy-traits';
+import { getMemberScore, isValuableBackstageCard } from './ai-battle-bot-stage';
 import type { BattleSession } from './battle';
-import type { BattleState, CardInstance, CardPlayTarget, MemberSlot } from './battle-types';
+import type { BattleState, CardInstance, CardPlayTarget } from './battle-types';
 
 export type BattleBotSkill = 'casual' | 'smart' | 'expert';
 
@@ -14,23 +15,17 @@ function isSlowStartLocked(state: BattleState): boolean {
   return state.enemy.traitId === 'act1_nyanpasu' && state.turn === 1;
 }
 
-function getMemberScore(m: MemberSlot): number {
-  return Math.max(0, m.baseScore + m.permBonus + m.tempBonus);
-}
-
-function isValuableBackstageCard(c: CardInstance): boolean {
-  return Boolean(c.backstageSupport || c.backstagePerform || c.questId);
-}
 function countTopFodder(state: BattleState): number {
   let n = 0;
   for (const c of state.backstage) { if (isValuableBackstageCard(c)) break; n += 1; }
   return n;
 }
-function getBackstageNeed(state: BattleState, card: CardInstance): { kind: 'none' | 'liberate' | 'consume' | 'purple'; need: number } {
+function getBackstageNeed(state: BattleState, card: CardInstance): { kind: 'none' | 'liberate' | 'liberate_bottom' | 'consume' | 'purple'; need: number } {
   const skipYellow = card.color === 'yellow' && state.turnCounters.nextYellowSkipBackstageCost;
   const delta = getBackstageCostDelta(state.enemy);
   for (const c of card.costs ?? []) {
     if (c.type === 'liberate_backstage_color' && c.color === 'purple') return { kind: 'purple', need: skipYellow ? 0 : c.count + delta };
+    if (c.type === 'liberate_backstage_bottom') return { kind: 'liberate_bottom', need: skipYellow ? 0 : c.count + delta };
     if (c.type === 'liberate_backstage') return { kind: 'liberate', need: skipYellow ? 0 : c.count + delta };
     if (c.type === 'consume_backstage') return { kind: 'consume', need: skipYellow ? 0 : c.count + delta };
   }
@@ -38,6 +33,12 @@ function getBackstageNeed(state: BattleState, card: CardInstance): { kind: 'none
 }
 function wouldSacrificeValuable(state: BattleState, card: CardInstance): boolean {
   const { kind, need } = getBackstageNeed(state, card);
+  if (kind === 'liberate_bottom') {
+    for (let i = 0; i < need && i < state.backstage.length; i += 1) {
+      if (isValuableBackstageCard(state.backstage[state.backstage.length - 1 - i]!)) return true;
+    }
+    return false;
+  }
   if (need <= 0 || kind === 'purple') return false;
   for (let i = 0; i < need && i < state.backstage.length; i += 1) { if (isValuableBackstageCard(state.backstage[i]!)) return true; }
   return false;
@@ -258,7 +259,7 @@ function scoreCardPriority(state: BattleState, card: CardInstance, skill: Battle
   if (smart && slowLocked && card.exhaust && card.playEffects?.some((e) => e.type === 'multiply_member_score')) return -95;
   if (card.defId === 'yellow_deep_breath' && state.backstage.some((b) => b.color === 'purple')) return 126;
   if (card.defId === 'blue_tank_pressure') {
-    const hasClear = state.hand.some((c) => c.uid !== card.uid && (c.defId === 'yellow_deep_breath' || c.defId === 'blue_clear_field' || c.defId === 'blue_quick_eject'));
+    const hasClear = state.hand.some((c) => c.uid !== card.uid && (c.defId === 'yellow_deep_breath' || c.defId === 'blue_deep_tidy' || c.defId === 'blue_bottom_draw'));
     if (smart && !hasClear && !state.relicIds.includes('relic_earplugs')) return -60;
     return state.backstage.length >= state.backstageCapacity ? -40 : 102;
   }
@@ -288,8 +289,11 @@ function scoreCardPriority(state: BattleState, card: CardInstance, skill: Battle
     if (smart && state.enemy.traitId === 'act1_leijun' && state.hand.length >= 4) return 42;
     return 100 + sameColorPenalty;
   }
-  if (card.defId === 'starter_backstage_prep' || card.defId === 'blue_empty_promise' || card.defId === 'blue_slacking' || card.defId === 'npc_tool_prop_box') return 94 + sameColorPenalty;
-  if (card.defId === 'blue_backdoor' || card.defId === 'npc_tool_freeze_shot') {
+  if (card.defId === 'starter_backstage_prep' || card.defId === 'blue_slacking' || card.defId === 'npc_tool_prop_box') return 94 + sameColorPenalty;
+  if (card.defId === 'blue_bottom_draw') return (state.backstage[state.backstage.length - 1]?.color === 'purple' ? 120 : 98) + sameColorPenalty;
+  if (card.defId === 'blue_deep_tidy') return state.backstage.slice(-2).some((c) => c.color === 'purple') ? 122 + sameColorPenalty : state.backstage.slice(-2).some(isValuableBackstageCard) ? -90 : 96 + sameColorPenalty;
+  if (card.defId === 'blue_beat_fast_forward') return (state.backstage.some((c) => typeof c.countdown === 'number' && c.countdown > 0) ? 112 : 92) + sameColorPenalty;
+  if (card.defId === 'npc_tool_freeze_shot') {
     if (state.backstage.length >= state.backstageCapacity) return -30;
     const hasHighCostBackstage = state.hand.some(
       (c) => c.uid !== card.uid && (c.backstageSupport || c.backstagePerform) && (c.costs?.length ?? 0) > 0,

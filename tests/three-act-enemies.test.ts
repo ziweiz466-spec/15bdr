@@ -213,7 +213,7 @@ describe('三幕 45 敌人池（Act 1/2/3）、难度曲线与二三幕沿用第
 
     // 初音未来：回合末无视保留直接消耗手牌 + <6 牌倍率上限 ×3.0
     const miku = makeBattle('enemy_act3_miku');
-    const retainCard = createCardInstance(CARD_BY_ID.get('blue_empty_promise')!);
+    const retainCard = createCardInstance(CARD_BY_ID.get('blue_lyrics_sticky')!);
     miku.state.hand = [retainCard];
     miku.state.teamBaseMult = 5.0;
     const mikuPerf = miku.perform();

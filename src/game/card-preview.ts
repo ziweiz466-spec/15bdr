@@ -78,7 +78,7 @@ export function previewCardBackstageEviction(state: BattleState, card: CardInsta
   const skipYellow = cardMatchesColor(card.color, 'yellow') && state.turnCounters.nextYellowSkipBackstageCost;
   const costDelta = getBackstageCostDelta(state.enemy);
   for (const cost of card.costs ?? []) {
-    if ((cost.type === 'liberate_backstage' || cost.type === 'consume_backstage') && !skipYellow) {
+    if ((cost.type === 'liberate_backstage' || cost.type === 'liberate_backstage_bottom' || cost.type === 'consume_backstage') && !skipYellow) {
       paidCount += cost.count + costDelta;
     } else if ((cost.type === 'liberate_backstage_color' || cost.type === 'consume_backstage_color') && !skipYellow) {
       paidCount += cost.count + costDelta;
@@ -155,8 +155,9 @@ export function getCardDisplayInfo(state: BattleState, card: CardInstance): Card
       if (!unplayableReason && state.hand.length - 1 < cost.count) {
         unplayableReason = `需至少 ${cost.count} 张其他手牌`;
       }
-    } else if (cost.type === 'liberate_backstage' || cost.type === 'consume_backstage') {
-      const label = cost.type === 'liberate_backstage' ? '解放' : '消耗';
+    } else if (cost.type === 'liberate_backstage' || cost.type === 'liberate_backstage_bottom' || cost.type === 'consume_backstage') {
+      const label =
+        cost.type === 'liberate_backstage_bottom' ? '底解放' : cost.type === 'liberate_backstage' ? '解放' : '消耗';
       const need = getEffectiveBackstageCost(state, card, cost.count);
       if (need === 0) {
         costBadges.push('免后台代价');
@@ -231,6 +232,9 @@ export function getCardDisplayInfo(state: BattleState, card: CardInstance): Card
   if (!unplayableReason) {
     const blocked = getCardBackstageBlockedReason(state, card, skipYellow, costDelta, globalOverflow);
     if (blocked) unplayableReason = blocked;
+    else if (card.playEffects?.some((e) => e.type === 'consume_backstage_bottom_up_to') && state.backstage.length === 0) {
+      unplayableReason = '后台为空，无法消耗';
+    }
   }
   if (!unplayableReason && needsMemberTarget) {
     const hasLegal = state.members.some((m) => !m.absent && canTargetMemberSlot(state.enemy, card, m.slotIndex));

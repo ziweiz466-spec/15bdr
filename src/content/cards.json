@@ -15,10 +15,9 @@
     "name": "后台筹备",
     "color": "blue",
     "rarity": "starter",
-    "text": "抽 1 张牌，将本牌投入后台。",
+    "text": "投入后台。",
     "keywords": ["投入"],
     "playEffects": [
-      { "type": "draw_cards", "count": 1 },
       { "type": "put_self_backstage", "position": "top" }
     ]
   },
@@ -27,7 +26,7 @@
     "name": "后台打光",
     "color": "yellow",
     "rarity": "starter",
-    "text": "解放后台 1 张牌，投入后台。演奏时全队倍率 +0.4。",
+    "text": "解放后台 1 张牌，投入后台。演奏时全队倍率 +0.3。",
     "keywords": ["解放", "投入", "后台演出"],
     "backstagePerform": true,
     "costs": [
@@ -37,7 +36,21 @@
       { "type": "put_self_backstage", "position": "top" }
     ],
     "performEffects": [
-      { "type": "perform_team_base_mult", "amount": 0.4 }
+      { "type": "perform_team_base_mult", "amount": 0.3 }
+    ]
+  },
+  {
+    "id": "starter_backstage_organize",
+    "name": "后台整理",
+    "color": "blue",
+    "rarity": "starter",
+    "text": "解放后台 2 张牌，抽 2 张牌。",
+    "keywords": ["解放"],
+    "costs": [
+      { "type": "liberate_backstage", "count": 2 }
+    ],
+    "playEffects": [
+      { "type": "draw_cards", "count": 2 }
     ]
   },
   {
@@ -45,14 +58,14 @@
     "name": "全力一击",
     "color": "red",
     "rarity": "starter",
-    "text": "弃置 1 张其他手牌，使 1 名角色本回合能力值 ×1.5。",
+    "text": "弃置 1 张其他手牌，使 1 名角色本回合能力值 ×1.25。",
     "keywords": ["弃置"],
     "requiresTarget": true,
     "costs": [
       { "type": "discard_other_hand", "count": 1 }
     ],
     "playEffects": [
-      { "type": "multiply_member_score", "factor": 1.5, "target": "selected" }
+      { "type": "multiply_member_score", "factor": 1.25, "target": "selected" }
     ]
   },
   {
@@ -96,14 +109,14 @@
     "name": "大力出奇迹",
     "color": "red",
     "rarity": "common",
-    "text": "弃置 2 张其他手牌，使 1 名角色本回合能力值 +16。",
+    "text": "弃置 2 张其他手牌，使 1 名角色本回合能力值 +22。",
     "keywords": ["弃置"],
     "requiresTarget": true,
     "costs": [
       { "type": "discard_other_hand", "count": 2 }
     ],
     "playEffects": [
-      { "type": "add_member_temp_score", "amount": 16, "target": "selected" }
+      { "type": "add_member_temp_score", "amount": 22, "target": "selected" }
     ]
   },
   {
@@ -138,13 +151,13 @@
     "name": "甩头燃起来",
     "color": "red",
     "rarity": "uncommon",
-    "text": "保留。消耗。使 1 名角色本回合能力值 ×1.4。",
+    "text": "保留。消耗。使 1 名角色本回合能力值 ×1.5。",
     "keywords": ["保留", "消耗"],
     "requiresTarget": true,
     "retain": true,
     "exhaust": true,
     "playEffects": [
-      { "type": "multiply_member_score", "factor": 1.4, "target": "selected" }
+      { "type": "multiply_member_score", "factor": 1.5, "target": "selected" }
     ]
   },
   {
@@ -189,26 +202,30 @@
     ]
   },
   {
-    "id": "blue_empty_promise",
-    "name": "先画大饼",
+    "id": "blue_bottom_draw",
+    "name": "底轨抽带",
     "color": "blue",
     "rarity": "common",
-    "text": "抽 1 张牌，将本牌投入后台。",
-    "keywords": ["投入"],
+    "text": "从后台底部解放 1 张牌，抽 1 牌；若解放了紫牌，再抽 1 牌。",
+    "keywords": ["解放"],
+    "costs": [
+      { "type": "liberate_backstage_bottom", "count": 1 }
+    ],
     "playEffects": [
       { "type": "draw_cards", "count": 1 },
-      { "type": "put_self_backstage", "position": "top" }
+      { "type": "draw_if_liberated_color", "color": "purple", "count": 1 }
     ]
   },
   {
-    "id": "blue_backdoor",
-    "name": "走后门",
+    "id": "blue_beat_fast_forward",
+    "name": "节拍快进",
     "color": "blue",
     "rarity": "common",
-    "text": "将 1 张其他手牌投入后台。",
-    "keywords": ["投入"],
+    "text": "使后台所有「倒计时」推进 1 回合，抽 1 张牌。",
+    "keywords": ["倒计时"],
     "playEffects": [
-      { "type": "put_hand_card_backstage", "position": "top" }
+      { "type": "advance_all_countdowns", "amount": 1 },
+      { "type": "draw_cards", "count": 1 }
     ]
   },
   {
@@ -244,7 +261,7 @@
     "name": "硬扛压力",
     "color": "blue",
     "rarity": "uncommon",
-    "text": "消耗。抽 3 张牌，下回合少抽 1 张，生成 2 层「紧张」投入后台。",
+    "text": "消耗。抽 3 张牌，下回合少抽 1 张，生成 2 层「紧张」投入后台底部。",
     "keywords": ["消耗", "投入", "紧张"],
     "exhaust": true,
     "playEffects": [
@@ -254,17 +271,14 @@
     ]
   },
   {
-    "id": "blue_clear_field",
-    "name": "一键清场",
+    "id": "blue_deep_tidy",
+    "name": "深层整理",
     "color": "blue",
     "rarity": "uncommon",
-    "text": "消耗后台顶 2 张牌，抽 2 张牌。",
+    "text": "消耗后台底部至多 2 张牌（可作用于紫牌），每消耗 1 张抽 1 牌。",
     "keywords": ["消耗后台"],
-    "costs": [
-      { "type": "consume_backstage", "count": 2 }
-    ],
     "playEffects": [
-      { "type": "draw_cards", "count": 2 }
+      { "type": "consume_backstage_bottom_up_to", "maxCount": 2, "drawPerCard": 1 }
     ]
   },
   {
@@ -302,7 +316,7 @@
     "name": "全场打Call",
     "color": "yellow",
     "rarity": "common",
-    "text": "解放后台 1 张牌，投入后台。演奏时基本分 +38。",
+    "text": "解放后台 1 张牌，投入后台。演奏时基本分 +24。",
     "keywords": ["解放", "投入", "后台演出"],
     "backstagePerform": true,
     "costs": [
@@ -312,7 +326,7 @@
       { "type": "put_self_backstage", "position": "top" }
     ],
     "performEffects": [
-      { "type": "perform_flat_score", "amount": 38 }
+      { "type": "perform_flat_score", "amount": 24 }
     ]
   },
   {
@@ -356,7 +370,7 @@
     "name": "大功率音响",
     "color": "yellow",
     "rarity": "uncommon",
-    "text": "解放后台 2 张牌，投入后台。演奏时全队倍率 +0.6。",
+    "text": "解放后台 2 张牌，投入后台。演奏时全队倍率 +0.7。",
     "keywords": ["解放", "投入", "后台演出"],
     "backstagePerform": true,
     "costs": [
@@ -366,7 +380,7 @@
       { "type": "put_self_backstage", "position": "top" }
     ],
     "performEffects": [
-      { "type": "perform_team_base_mult", "amount": 0.6 }
+      { "type": "perform_team_base_mult", "amount": 0.7 }
     ]
   },
   {
@@ -507,12 +521,12 @@
     "name": "情绪失控",
     "color": "red",
     "rarity": "common",
-    "text": "生成 1 张「紧张」投入后台，使 1 名角色能力值 +14。",
+    "text": "生成 1 张「紧张」投入后台底部，使 1 名角色能力值 +16。",
     "keywords": ["紧张", "投入"],
     "requiresTarget": true,
     "playEffects": [
       { "type": "add_status_backstage", "statusId": "status_nervous", "statusName": "紧张", "stacks": 1, "position": "bottom" },
-      { "type": "add_member_temp_score", "amount": 14, "target": "selected" }
+      { "type": "add_member_temp_score", "amount": 16, "target": "selected" }
     ]
   },
   {
@@ -545,12 +559,12 @@
     "name": "压箱底Solo",
     "color": "red",
     "rarity": "uncommon",
-    "text": "投入后台，使 1 名角色 ×1.2；酝酿：在后台每回合倍率 +0.25。",
+    "text": "投入后台，使 1 名角色 ×1.25；酝酿：在后台每回合倍率 +0.25。",
     "keywords": ["投入", "酝酿"],
     "requiresTarget": true,
     "brewSpec": { "kind": "member_mult", "perTurn": 0.25 },
     "playEffects": [
-      { "type": "multiply_member_score", "factor": 1.2, "target": "selected" },
+      { "type": "multiply_member_score", "factor": 1.25, "target": "selected" },
       { "type": "put_self_backstage", "position": "top" }
     ]
   },
@@ -602,7 +616,7 @@
     "name": "暗度陈仓",
     "color": "blue",
     "rarity": "rare",
-    "text": "弃 2，生 1 紧张入后台，投入 1 手牌并触发其演出效果。",
+    "text": "弃 2，生 1「紧张」投入后台底部，投入 1 手牌并触发其演出效果。",
     "keywords": ["弃置", "紧张", "投入"],
     "costs": [
       { "type": "discard_other_hand", "count": 2 }
@@ -696,7 +710,7 @@
     "name": "破音失真潮",
     "color": "yellow",
     "rarity": "uncommon",
-    "text": "生 2 张「破音」入后台，本牌投入后台。独立倍率 ×1.25。",
+    "text": "生 2 张「破音」投入后台底部，本牌投入后台。独立倍率 ×1.4。",
     "keywords": ["破音", "投入", "后台演出", "独立倍率"],
     "backstagePerform": true,
     "playEffects": [
@@ -704,7 +718,7 @@
       { "type": "put_self_backstage", "position": "top" }
     ],
     "performEffects": [
-      { "type": "perform_team_indep_mult", "amount": 1.25 }
+      { "type": "perform_team_indep_mult", "amount": 1.4 }
     ]
   },
   {
@@ -742,21 +756,18 @@
     ]
   },
   {
-    "id": "yellow_amp_stack",
-    "name": "主音箱堆叠",
+    "id": "yellow_resonance_doubler",
+    "name": "共鸣倍频器",
     "color": "yellow",
     "rarity": "uncommon",
-    "text": "驻场：解放 2 投入后台，演奏时全队倍率 +0.5。",
-    "keywords": ["驻场", "解放", "投入"],
-    "backstageSupport": true,
-    "costs": [
-      { "type": "liberate_backstage", "count": 2 }
-    ],
+    "text": "倒计时 1：投入后台，归 0 时全队基础倍率 +0.8。",
+    "keywords": ["倒计时", "投入"],
+    "initialCountdown": 1,
     "playEffects": [
       { "type": "put_self_backstage", "position": "top" }
     ],
-    "performEffects": [
-      { "type": "perform_team_base_mult", "amount": 0.5 }
+    "countdownEffects": [
+      { "type": "add_turn_base_mult", "amount": 0.8 }
     ]
   },
   {
@@ -801,11 +812,10 @@
     "name": "即兴变调",
     "color": "prism",
     "rarity": "common",
-    "text": "抽 1 张牌，生成 1 张「和声」投入后台。",
+    "text": "生成 2 张「和声」投入后台。",
     "keywords": ["和声", "投入"],
     "playEffects": [
-      { "type": "draw_cards", "count": 1 },
-      { "type": "add_status_backstage", "statusId": "status_harmony", "statusName": "和声", "stacks": 1, "position": "top" }
+      { "type": "add_status_backstage", "statusId": "status_harmony", "statusName": "和声", "stacks": 2, "position": "top" }
     ]
   },
   {

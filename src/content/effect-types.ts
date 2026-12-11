@@ -79,6 +79,7 @@ export type CardCostSpec =
   | { type: 'discard_other_hand'; count: number }
   | { type: 'discard_random_other_hand'; count: number }
   | { type: 'liberate_backstage'; count: number }
+  | { type: 'liberate_backstage_bottom'; count: number }
   | { type: 'liberate_backstage_color'; color: CardColor; count: number }
   | { type: 'consume_backstage'; count: number }
   | { type: 'consume_backstage_color'; color: CardColor; count: number }
@@ -93,7 +94,10 @@ export type CardEffectSpec =
   | { type: 'multiply_member_score'; factor: number; target?: MemberTargetMode; memberDefId?: string }
   | { type: 'lock_member_position'; target?: MemberTargetMode; memberDefId?: string }
   | { type: 'draw_cards'; count: number }
+  | { type: 'draw_if_liberated_color'; color: CardColor; count: number }
   | { type: 'draw_if_hand_size_lte'; maxHandSize: number; count: number }
+  | { type: 'advance_all_countdowns'; amount: number }
+  | { type: 'consume_backstage_bottom_up_to'; maxCount: number; drawPerCard: number }
   | { type: 'draw_until_hand_size'; targetSize: number }
   | { type: 'put_self_backstage'; position: 'top' | 'bottom'; allowOverflow?: boolean }
   | { type: 'put_hand_card_backstage'; position: 'top' | 'bottom'; allowOverflow?: boolean; triggerPerformOnce?: boolean }

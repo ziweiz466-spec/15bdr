@@ -119,6 +119,47 @@ export function applySupportAuraExtraRetain(
   }
 }
 
+/** 触发单张已归 0 的【倒计时】卡牌爆发并离场 */
+export function triggerCountdownCardBurst(
+  state: BattleState,
+  card: CardInstance,
+  hooks: Pick<KeywordTurnHooks, 'applyEffect' | 'syncHandLimit' | 'onBackstageLeave'>,
+): void {
+  const idx = state.backstage.indexOf(card);
+  if (idx >= 0) state.backstage.splice(idx, 1);
+  card.countdownReady = false;
+  for (const eff of card.countdownEffects ?? []) {
+    hooks.applyEffect(card, eff);
+  }
+  hooks.syncHandLimit();
+  resetCardCountdown(card);
+  if (card.exhaust) {
+    state.exhaustPile.push(card);
+    onRelicCardExhausted(state, 1);
+  } else if (!isStatusCard(card) && !card.destroyOnLeaveBackstage) state.discardPile.push(card);
+  hooks.onBackstageLeave(card, 'perform_end');
+}
+
+/** 推进后台所有【倒计时】卡牌 N 回合，归 0 时立即触发爆发并离场 */
+export function advanceAllBackstageCountdowns(
+  state: BattleState,
+  amount: number,
+  hooks: Pick<KeywordTurnHooks, 'applyEffect' | 'syncHandLimit' | 'onBackstageLeave'>,
+): number {
+  if (amount <= 0) return 0;
+  let triggered = 0;
+  for (const card of [...state.backstage]) {
+    if (typeof card.countdown !== 'number' || card.countdown <= 0) continue;
+    card.countdown = Math.max(0, card.countdown - amount);
+    if (card.countdown === 0) {
+      triggerCountdownCardBurst(state, card, hooks);
+      triggered += 1;
+    }
+  }
+  syncBattleQuests(state);
+  return triggered;
+}
+
 /** 回合初执行：1. 绿状态「灵感」抽牌消去；2. 驻场回合初光环；3. 已归 0 的【倒计时】爆发并离场 */
 export function runKeywordsTurnStart(state: BattleState, hooks: KeywordTurnHooks): void {
   const timeStopped = isBackstageTimeStopped(state);
@@ -165,19 +206,7 @@ export function runKeywordsTurnStart(state: BattleState, hooks: KeywordTurnHooks
   applyRelicTurnStartCountdownAndBrew(state);
   const readyCards = state.backstage.filter((c) => c.countdown === 0 && c.countdownReady);
   for (const card of readyCards) {
-    const idx = state.backstage.indexOf(card);
-    if (idx >= 0) state.backstage.splice(idx, 1);
-    card.countdownReady = false;
-    for (const eff of card.countdownEffects ?? []) {
-      hooks.applyEffect(card, eff);
-    }
-    hooks.syncHandLimit();
-    resetCardCountdown(card);
-    if (card.exhaust) {
-      state.exhaustPile.push(card);
-      onRelicCardExhausted(state, 1);
-    } else if (!isStatusCard(card) && !card.destroyOnLeaveBackstage) state.discardPile.push(card);
-    hooks.onBackstageLeave(card, 'perform_end');
+    triggerCountdownCardBurst(state, card, hooks);
   }
 
   resolveTurnStartDistracted(state, hooks);
