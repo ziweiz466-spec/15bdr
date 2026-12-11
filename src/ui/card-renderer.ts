@@ -183,16 +183,23 @@ export function renderUnifiedCardHtml(
   const meta = getCardCassetteMeta(card);
 
   const craftMeta = getCardCraftMeta(card.craft);
+  const enemyBadge = variant === 'hand' ? info?.enemyBadge : undefined;
   const classes = [
     'play-card',
     `c-${card.color}`,
     craftMeta ? `craft-${craftMeta.id}` : '',
     variant === 'display' ? 'is-display-card' : '',
     info?.conditionActive ? 'has-condition-glow' : '',
+    enemyBadge ? `has-enemy-${enemyBadge.tone}` : '',
     ...(opts.extraClasses ?? []),
   ]
     .filter(Boolean)
     .join(' ');
+  const enemyBadgeHtml = enemyBadge
+    ? `<div class="pc-enemy-badge tone-${enemyBadge.tone}" data-testid="card-enemy-badge">${
+        enemyBadge.colorTag ? `<span class="pc-enemy-dot c-${enemyBadge.colorTag}" aria-hidden="true"></span>` : ''
+      }<span>${escapeHtml(enemyBadge.text)}</span></div>`
+    : '';
 
   const showBadges = opts.showInstanceBadges ?? variant === 'display';
   const badgeHtml = showBadges ? renderInstanceBadgesHtml(card) : '';
@@ -228,6 +235,7 @@ export function renderUnifiedCardHtml(
             <div class="pc-art-pattern"></div>
             <div class="pc-art-watermark">${meta.watermark}</div>
             ${renderLowPolyCardArtSvg(meta.artKind)}
+            ${enemyBadgeHtml}
           </div>
           <svg class="pc-art-slash" viewBox="0 0 200 22" preserveAspectRatio="none" aria-hidden="true">
             <line x1="0" y1="20" x2="200" y2="1" stroke="#14151a" stroke-width="2.6"/>

@@ -150,6 +150,7 @@ export function applyInitialBattleBackstage(
 ): void {
   if (opts.initialNervousStacks && opts.initialNervousStacks > 0) {
     const nervous = hooks.createStatusInstance('status_nervous', '紧张', opts.initialNervousStacks);
+    nervous.originNote = `来源：事件惩罚（本场战斗开场带入 ${opts.initialNervousStacks} 层「紧张」）`;
     const res = pushToBackstage(state.backstage, nervous, 'top', state.discardPile, state.backstageCapacity, { allowOverflow: false });
     if (res.pushed) recordPurpleGenerated(state, opts.initialNervousStacks);
   }

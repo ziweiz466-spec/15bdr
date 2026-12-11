@@ -6,6 +6,7 @@ import { countBackstageColorStacks, pushToBackstage, resetCardCountdown } from '
 import type { BattleState, CardInstance, ScoreStep } from './battle-types';
 import { onRelicCardExhausted, onRelicPurpleGenerated } from './relic-hooks-extra';
 import {
+  appendEnemyTraitLog,
   colorToZh,
   DISTRACTED_STATUS_ID,
   type EnemyTraitHooks,
@@ -126,29 +127,30 @@ export function applyEnemyTurnStartTrait(state: BattleState, hooks: EnemyTraitHo
     case 'act1_sadaharu': {
       const paid = applyEnemyGoldDelta(state, -4, hooks);
       if (!paid) pushEnemyStatusToBackstage(state, hooks, 'status_nervous', '紧张', 1);
+      appendEnemyTraitLog(es, paid ? '家族施压：扣除 4 金币' : '家族施压：金币不足，投入 1 层「紧张」');
       break;
     }
     case 'act1_viola':
       pushEnemyStatusToBackstage(state, hooks, 'status_nervous', '紧张', 1);
+      appendEnemyTraitLog(es, '焦躁独奏：投入 1 层「紧张」');
       break;
     case 'act1_venti':
       shuffleMembersPositions(state, hooks);
       lockRandomMembers(state, 1, hooks);
+      appendEnemyTraitLog(es, '高天狂风：随机打乱站位并锁位 1 人');
       break;
     case 'act1_mambo':
       if (state.turn >= 4 && !es.mamboScaled) {
         es.mamboScaled = true;
         state.targetScore = Math.round(state.targetScore * 1.2);
+        appendEnemyTraitLog(es, `祭典加速：目标分 ×1.2 → ${state.targetScore}`);
       }
       break;
     case 'act2_laoba': {
-      const purples = [
-        { id: 'status_nervous', name: '紧张' },
-        { id: OFF_PITCH_STATUS_ID, name: '破音' },
-        { id: DISTRACTED_STATUS_ID, name: '走神' },
-      ];
+      const purples = [{ id: 'status_nervous', name: '紧张' }, { id: OFF_PITCH_STATUS_ID, name: '破音' }, { id: DISTRACTED_STATUS_ID, name: '走神' }];
       const picked = purples[Math.min(2, Math.max(0, hooks.pickRandomIndex(3)))]!;
       pushEnemyStatusToBackstage(state, hooks, picked.id, picked.name, 1);
+      appendEnemyTraitLog(es, `秘制小汉堡：投入 1 层「${picked.name}」`);
       break;
     }
     case 'act2_huaqiang':
@@ -186,9 +188,7 @@ export function applyEnemyTurnStartTrait(state: BattleState, hooks: EnemyTraitHo
         const all = [...state.drawPile, ...state.hand, ...state.backstage];
         for (let i = all.length - 1; i > 0; i -= 1) {
           const j = Math.min(i, Math.max(0, hooks.pickRandomIndex(i + 1)));
-          const tmp = all[i]!;
-          all[i] = all[j]!;
-          all[j] = tmp;
+          [all[i], all[j]] = [all[j]!, all[i]!];
         }
         state.hand = all.slice(0, hCount);
         state.backstage = all.slice(hCount, hCount + bCount);
@@ -209,7 +209,7 @@ export function applyEnemyTurnStartTrait(state: BattleState, hooks: EnemyTraitHo
       const zeroIdx = Math.min(1, Math.max(0, hooks.pickRandomIndex(2)));
       es.ahaDoubleColor = PRIMARY_COLORS[dblIdx]!;
       es.ahaZeroColor = rest[zeroIdx]!;
-      es.lastTraitLog = `欢愉规则：${colorToZh(es.ahaDoubleColor)}×2 / ${colorToZh(es.ahaZeroColor)}×0`;
+      es.lastTraitLog = `欢愉规则：${colorToZh(es.ahaDoubleColor)}数值×2 / ${colorToZh(es.ahaZeroColor)}数值×0（不含抽牌与代价）`;
       break;
     }
     case 'act3_flandre':
@@ -245,22 +245,23 @@ export function applyEnemyPostPerformTrait(state: BattleState, turnScore: number
   const es = state.enemyState;
   if (!trait || !es) return;
   if (trait === 'act2_huaqiang' && turnScore < 450) {
-    const highest = state.members.filter((m) => !m.absent)
-      .sort((a, b) => (b.baseScore + b.permBonus + b.tempBonus) - (a.baseScore + a.permBonus + a.tempBonus))[0];
+    const highest = state.members.filter((m) => !m.absent).sort((a, b) => (b.baseScore + b.permBonus + b.tempBonus) - (a.baseScore + a.permBonus + a.tempBonus))[0];
     if (highest && !es.huaqiangPermLockedIds.includes(highest.defId)) es.huaqiangPermLockedIds.push(highest.defId);
     applyEnemyGoldDelta(state, -8, hooks);
+    appendEnemyTraitLog(es, `保熟吗：<450 分，${highest?.name ?? '主力'}永久锁位并扣 8 金`);
   } else if (trait === 'act2_aventurine' && turnScore >= 800) {
     applyEnemyGoldDelta(state, 25, hooks);
-    es.lastTraitLog = '底注全押达标：额外掠夺 25 金！';
+    appendEnemyTraitLog(es, '底注全押达标：额外掠夺 25 金！');
   } else if (trait === 'act3_madara' && turnScore < state.targetScore / 3) {
     state.targetScore += 600;
+    appendEnemyTraitLog(es, '你也想起舞吗：单回不足 1/3，目标分 +600');
   } else if (trait === 'act3_treesentinel' && state.turn === 1 && turnScore < state.targetScore * 0.15) {
     state.targetScore += 1500;
     pushEnemyStatusToBackstage(state, hooks, 'status_nervous', '紧张', 1);
-  } else if (trait === 'act3_bainan') {
-    if (state.members.some((m) => !m.absent && Math.max(0, m.baseScore + m.permBonus + m.tempBonus) < 20)) {
-      pushEnemyStatusToBackstage(state, hooks, OFF_PITCH_STATUS_ID, '破音', 1);
-    }
+    appendEnemyTraitLog(es, '新手劝退官：首回不足 15%，目标分 +1500 并生 1「紧张」');
+  } else if (trait === 'act3_bainan' && state.members.some((m) => !m.absent && Math.max(0, m.baseScore + m.permBonus + m.tempBonus) < 20)) {
+    pushEnemyStatusToBackstage(state, hooks, OFF_PITCH_STATUS_ID, '破音', 1);
+    appendEnemyTraitLog(es, '百万匹磁场：角色 <20 分，投入 1 层「破音」');
   } else if (trait === 'act3_flandre' && turnScore > 0) {
     const cap = es.flandreShieldCap ?? Math.max(1, Math.ceil(state.targetScore / 4));
     if (turnScore >= cap) es.flandreShieldsBroken = Math.min(4, es.flandreShieldsBroken + 1);
@@ -275,7 +276,7 @@ export function applyEnemyTurnEndTrait(state: BattleState, hooks: EnemyTraitHook
 
   switch (trait) {
     case 'act1_teio':
-      if (state.turn >= 3) state.targetScore += 100;
+      if (state.turn >= 3) { state.targetScore += 100; appendEnemyTraitLog(es, '帝王舞步：目标分 +100'); }
       break;
     case 'act1_mianjin':
       if (state.backstage.length > 0) {
@@ -283,10 +284,10 @@ export function applyEnemyTurnEndTrait(state: BattleState, hooks: EnemyTraitHook
         if (bottom) {
           resetCardCountdown(bottom);
           if (bottom.color !== 'green' && bottom.color !== 'purple' && !bottom.destroyOnLeaveBackstage) state.exhaustPile.push(bottom);
-          if (hooks.onBackstageConsumed) hooks.onBackstageConsumed(bottom);
-          else onRelicCardExhausted(state, 1);
+          if (hooks.onBackstageConsumed) hooks.onBackstageConsumed(bottom); else onRelicCardExhausted(state, 1);
         }
         state.targetScore += 40;
+        appendEnemyTraitLog(es, '烤面筋吞带：消耗底牌，目标分 +40');
       }
       break;
     case 'act1_viola': {
@@ -294,7 +295,7 @@ export function applyEnemyTurnEndTrait(state: BattleState, hooks: EnemyTraitHook
       if (retained.length > 0) {
         const target = retained[Math.min(retained.length - 1, Math.max(0, hooks.pickRandomIndex(retained.length)))]!;
         const idx = state.hand.findIndex((c) => c.uid === target.uid);
-        if (idx >= 0) { const [disc] = state.hand.splice(idx, 1); if (disc) state.discardPile.push(disc); }
+        if (idx >= 0) { const [disc] = state.hand.splice(idx, 1); if (disc) { state.discardPile.push(disc); appendEnemyTraitLog(es, `焦躁独奏：弃置保留牌【${disc.name}】`); } }
       }
       break;
     }
@@ -315,19 +316,16 @@ export function applyEnemyTurnEndTrait(state: BattleState, hooks: EnemyTraitHook
     case 'act2_dazhangwei':
       if (state.hand.length >= 2) {
         let dupes = 0;
-        for (let i = 1; i < state.hand.length; i += 1) {
-          if (state.hand[i]!.color === state.hand[i - 1]!.color) dupes += 1;
-        }
-        if (dupes > 0) state.targetScore += dupes * 40;
+        for (let i = 1; i < state.hand.length; i += 1) if (state.hand[i]!.color === state.hand[i - 1]!.color) dupes += 1;
+        if (dupes > 0) { state.targetScore += dupes * 40; appendEnemyTraitLog(es, `同色相邻：目标分 +${dupes * 40}`); }
       }
       break;
     case 'act2_zhuge': {
       const isOdd = state.turn % 2 === 1;
-      const matcher = (c: CardInstance) =>
-        isOdd ? c.rarity === 'rare' || c.rarity === 'uncommon' || c.rarity === 'signature' : c.rarity === 'common' || c.rarity === 'starter' || c.rarity === 'npc_tool';
+      const matcher = (c: CardInstance) => isOdd ? c.rarity === 'rare' || c.rarity === 'uncommon' || c.rarity === 'signature' : c.rarity === 'common' || c.rarity === 'starter' || c.rarity === 'npc_tool';
       const idx = state.hand.findIndex(matcher);
-      if (idx >= 0) { const [disc] = state.hand.splice(idx, 1); if (disc) state.discardPile.push(disc); }
-      else { const curse = hooks.createCardById('curse_high_pitch'); if (curse) state.discardPile.push(curse); }
+      if (idx >= 0) { const [disc] = state.hand.splice(idx, 1); if (disc) { state.discardPile.push(disc); appendEnemyTraitLog(es, `阵前骂战：强制弃置【${disc.name}】`); } }
+      else { const curse = hooks.createCardById('curse_high_pitch'); if (curse) state.discardPile.push(curse); appendEnemyTraitLog(es, '阵前骂战：无牌可弃，生 1「高音啸叫」'); }
       break;
     }
     case 'act3_kanna': {
@@ -339,10 +337,9 @@ export function applyEnemyTurnEndTrait(state: BattleState, hooks: EnemyTraitHook
           if (card) hooks.onBackstageConsumed?.(card);
         }
       }
-      if (eaten > 0) state.targetScore += eaten * 180;
+      if (eaten > 0) { state.targetScore += eaten * 180; appendEnemyTraitLog(es, `大胃王龙娘：吞噬 ${eaten} 绿牌，目标分 +${eaten * 180}`); }
       break;
     }
-    default:
-      break;
+    default: break;
   }
 }

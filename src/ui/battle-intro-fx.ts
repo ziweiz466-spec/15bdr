@@ -3,6 +3,7 @@
  * 编排顺序：全屏暗化遮罩 + 居中特写敌人效果 → 滑入左侧敌人栏落位 → 后台挂袋展开 + 5 名角色从右向左依次滑入 → 衔接起手发牌。
  * 支持 1x/2x/5x 倍速缩放、单击/空格即时跳过与重开/离战安全中止。
  */
+import { getSpecialBattleAffix } from '../game/battle-affixes';
 import type { BattleState } from '../game/battle-types';
 import { sound } from './audio';
 import type { SpeedMode } from './battle-hud';
@@ -68,8 +69,14 @@ function buildEnemyShowcaseClone(enemyPanel: HTMLElement, state: BattleState): H
   inner.classList.remove('is-intro-hidden', 'is-intro-docked');
   inner.querySelectorAll('.ep-tip').forEach((n) => n.remove());
 
+  const affix = getSpecialBattleAffix(state.specialAffix);
+  const affixHtml = affix
+    ? `<div class="battle-intro-affix-tag" data-testid="battle-intro-affix">⚔ ${affix.title} · ${affix.desc}</div>`
+    : '';
+
   clone.innerHTML = `
     <div class="battle-intro-vs-tag">${tierMeta.label}</div>
+    ${affixHtml}
     <div class="battle-intro-enemy-body">${inner.innerHTML}</div>
   `;
   return clone;

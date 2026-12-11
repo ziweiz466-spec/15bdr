@@ -104,19 +104,19 @@ export function applyExtraCardPlayEffect(
           for (const m of state.members) {
             if (m.absent) continue;
             const gain = m.defId === eff.memberDefId ? ownerGain : teamGain;
-            if (gain !== 0) addMemberScore(state, m, gain, card.color, false);
+            if (gain !== 0) addMemberScore(state, m, gain, card.color, false, false, card.zeroedByEnemy);
           }
         } else if (eff.perCardMode === 'owner_linear_mult_and_team_score') {
           const teamGain = (eff.amount ?? 0) * count;
           if (teamGain !== 0) {
             for (const m of state.members) {
-              if (!m.absent) addMemberScore(state, m, teamGain, card.color, false);
+              if (!m.absent) addMemberScore(state, m, teamGain, card.color, false, false, card.zeroedByEnemy);
             }
           }
           const owner = state.members.find((m) => m.defId === eff.memberDefId && !m.absent);
           if (owner) {
             const totalFactor = Number((1 + (eff.step ?? 0.4) * count).toFixed(4));
-            applyMemberMultiply(state, owner, totalFactor);
+            applyMemberMultiply(state, owner, totalFactor, card);
           }
         }
       }
@@ -125,7 +125,7 @@ export function applyExtraCardPlayEffect(
     case 'add_member_temp_score_if_locked': {
       for (const m of resolveMemberTargets(state, eff.target ?? 'selected', target, ctx.pickRandomIndex, eff.memberDefId)) {
         const amount = m.locked ? eff.lockedAmount : eff.baseAmount;
-        addMemberScore(state, m, amount, card.color, false);
+        addMemberScore(state, m, amount, card.color, false, false, card.zeroedByEnemy);
       }
       return true;
     }
@@ -133,7 +133,7 @@ export function applyExtraCardPlayEffect(
       for (const m of resolveMemberTargets(state, eff.target ?? 'selected', target, ctx.pickRandomIndex, eff.memberDefId)) {
         const wasRedBuffed = state.turnCounters.redTargetMemberIds.includes(m.defId);
         const amount = wasRedBuffed ? eff.boostedAmount : eff.baseAmount;
-        addMemberScore(state, m, amount, card.color, false);
+        addMemberScore(state, m, amount, card.color, false, false, card.zeroedByEnemy);
       }
       return true;
     }
@@ -190,7 +190,7 @@ export function applyExtraCardPlayEffect(
       const effectivePlayed = state.turnCounters.cardsPlayed + weight;
       const amount = effectivePlayed >= eff.minCardsPlayed ? eff.boostedAmount : eff.baseAmount;
       for (const m of resolveMemberTargets(state, eff.target ?? 'selected', target, ctx.pickRandomIndex, eff.memberDefId)) {
-        addMemberScore(state, m, amount, card.color, false);
+        addMemberScore(state, m, amount, card.color, false, false, card.zeroedByEnemy);
       }
       return true;
     }
@@ -199,7 +199,7 @@ export function applyExtraCardPlayEffect(
       const effectivePlayed = state.turnCounters.cardsPlayed + weight;
       if (effectivePlayed >= eff.minCardsPlayed) {
         for (const m of resolveMemberTargets(state, eff.target ?? 'selected', target, ctx.pickRandomIndex, eff.memberDefId)) {
-          applyMemberMultiply(state, m, eff.factor);
+          applyMemberMultiply(state, m, eff.factor, card);
         }
       }
       return true;
@@ -208,7 +208,7 @@ export function applyExtraCardPlayEffect(
       const total = eff.amountPerLeave * state.turnCounters.backstageLeftCount;
       if (total > 0) {
         for (const m of resolveMemberTargets(state, eff.target ?? 'selected', target, ctx.pickRandomIndex, eff.memberDefId)) {
-          addMemberScore(state, m, total, card.color, false);
+          addMemberScore(state, m, total, card.color, false, false, card.zeroedByEnemy);
         }
       }
       return true;
@@ -248,7 +248,7 @@ export function applyExtraCardPlayEffect(
       if (count > 0) {
         const total = count * eff.amountPerCard;
         for (const m of resolveMemberTargets(state, eff.target ?? 'selected', target, ctx.pickRandomIndex, eff.memberDefId)) {
-          addMemberScore(state, m, total, card.color, false);
+          addMemberScore(state, m, total, card.color, false, false, card.zeroedByEnemy);
         }
       }
       return true;

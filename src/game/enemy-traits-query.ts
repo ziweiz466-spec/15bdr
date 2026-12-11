@@ -128,6 +128,21 @@ export function getCardMultGainFactor(
   return factor;
 }
 
+/** 获取卡牌演出固定基本分（perform_flat_score）的敌方系数（五条悟归 0 / 阿哈翻倍归零） */
+export function getCardFlatPerformScoreFactor(
+  state: BattleState,
+  card: Pick<CardInstance, 'color' | 'zeroedByEnemy'>,
+): number {
+  if (card.zeroedByEnemy) return 0;
+  if (state.enemy.traitId === 'act3_aha') {
+    const dbl = state.enemyState?.ahaDoubleColor;
+    const zero = state.enemyState?.ahaZeroColor;
+    if (zero && matchesPrimary(card.color, zero)) return 0;
+    if (dbl && matchesPrimary(card.color, dbl)) return 2;
+  }
+  return 1;
+}
+
 /** 获取角色区演奏分敌方修正（圆头耄耋 / 庞麦郎 / Happy猫 / 芙宁娜荒芒双生） */
 export function adjustMemberPerformScoresByEnemy(
   state: BattleState,

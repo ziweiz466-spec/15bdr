@@ -33,6 +33,12 @@ export interface ModifierNote {
   detail: string;
 }
 
+export interface EnemyCardBadge {
+  text: string;
+  tone: 'buff' | 'nerf' | 'ban' | 'warn';
+  colorTag?: CardColor;
+}
+
 export interface CardDisplayInfo {
   playable: boolean;
   unplayableReason?: string;
@@ -46,6 +52,7 @@ export interface CardDisplayInfo {
   costBadge?: string;
   costBadgeTone?: 'buff' | 'nerf';
   modifierNotes: ModifierNote[];
+  enemyBadge?: EnemyCardBadge;
 }
 
 export interface EvictionPreview {
@@ -228,7 +235,7 @@ export function getCardDisplayInfo(state: BattleState, card: CardInstance): Card
     if (!hasLegal) unplayableReason = '场上无合法角色目标';
   }
 
-  const dynamicTokens = buildDynamicCardTokens(state, card, skipYellow, costDelta, modifierNotes);
+  const { tokens: dynamicTokens, enemyBadge } = buildDynamicCardTokens(state, card, skipYellow, costDelta, modifierNotes);
   const dynamicText = dynamicTokens.map((t) => t.text).join('');
   const { conditionActive, conditionBadge } = evaluateConditionHighlight(state, card, skipYellow);
 
@@ -245,6 +252,7 @@ export function getCardDisplayInfo(state: BattleState, card: CardInstance): Card
     costBadge: costBadges.length > 0 ? costBadges.join(' · ') : undefined,
     costBadgeTone,
     modifierNotes,
+    enemyBadge,
   };
 }
 

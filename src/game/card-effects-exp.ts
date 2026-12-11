@@ -7,7 +7,7 @@ import { countBackstageColorStacks, getBackstageCardEffectiveCount, isDestroyedO
 import type { BattleState, CardInstance, CardPlayTarget } from './battle-types';
 import { clearBackstageByColor, countBackstageDistinctColors, getBrewedEffectValue, isTeamLockImmuneBySupport } from './card-keywords';
 import { addMemberScore, applyMemberMultiply, applyOnDiscardedEffects, type EffectContext, resolveMemberTargets } from './card-effects';
-import { getCardMultGainFactor } from './enemy-traits';
+import { getCardFlatPerformScoreFactor, getCardMultGainFactor } from './enemy-traits';
 import { relocateAndLockMember } from './member-passives';
 import { onExpPassivesDiscardOrSpendGold, onExpPassivesGrayTriggered } from './member-passives-exp';
 import { flipMemberToMask, onGbcAndAveDiscard } from './member-passives-flip';
@@ -28,7 +28,8 @@ export function triggerCardPerformEffectsImmediately(state: BattleState, card: C
       const m = scaleIndep(eff.amount);
       if (m !== 1) state.teamIndepMults.push(m);
     } else if (eff.type === 'perform_flat_score') {
-      if (!card.zeroedByEnemy && eff.amount !== 0) state.turnFlatBonus += eff.amount;
+      const amt = Math.floor(eff.amount * getCardFlatPerformScoreFactor(state, card));
+      if (amt !== 0) state.turnFlatBonus += amt;
     } else if (eff.type === 'perform_per_backstage_base_mult') {
       const amt = scaleBase(eff.amount * state.backstage.length);
       if (amt !== 0) state.teamBaseMult = Number((state.teamBaseMult + amt).toFixed(4));

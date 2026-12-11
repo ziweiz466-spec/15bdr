@@ -97,6 +97,7 @@ export class BattleApp {
       runConfig: this.runConfig, engine: this.engine,
     });
     this.renderAll();
+    this.drainEnemyTraitLog(false);
     this.fx.startBattleAudio(this.session.state, this.speed, this.runConfig?.run.state.act ?? 1, this.runConfig?.run.state.floor ?? 1);
     this.isAnimatingIntro = true; this.tooltip.setSuppressed(true);
     this.introHandle = playBattleIntroSequence(this.root, this.session.state, this.speed, (wasCancelled) => {
@@ -287,12 +288,17 @@ export class BattleApp {
     this.checkAutoForcePerform();
   }
 
-  private checkAutoForcePerform(): void {
+  private drainEnemyTraitLog(pulseEnemy = true): void {
     const es = this.session.state.enemyState;
-    if (es?.lastTraitLog) {
-      this.showToast(es.lastTraitLog);
-      es.lastTraitLog = undefined;
-    }
+    if (!es?.lastTraitLog) return;
+    this.showToast(es.lastTraitLog);
+    es.lastTraitLog = undefined;
+    if (pulseEnemy) this.fx.pulseEnemy(this.root);
+  }
+
+  private checkAutoForcePerform(): void {
+    this.drainEnemyTraitLog(true);
+    const es = this.session.state.enemyState;
     if (es?.forceEndTurnPending && this.session.state.phase === 'setup' && !this.session.state.pendingChoice) {
       void this.runPerformSequence();
     }
@@ -319,6 +325,8 @@ export class BattleApp {
       this.showToast(this.session.state.lastOvertimeEvent.message, true);
       this.session.state.lastOvertimeEvent = null;
       window.setTimeout(() => { this.staminaDrainFlash = false; }, 650);
+    } else {
+      this.drainEnemyTraitLog(true);
     }
     this.renderAll();
     this.fx.playPostMutationFx(this.root, this.session.state, this.speed, ejectedBackstageUids);

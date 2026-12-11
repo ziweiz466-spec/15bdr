@@ -173,3 +173,43 @@
   height: 5px;
   fill: rgba(20, 21, 26, 0.55);
 }
+
+/* 敌方动态修正角标与颜色标识（左下曝光区，扇形手牌叠放时仍清晰可见） */
+.pc-enemy-badge {
+  position: absolute;
+  left: 4px;
+  bottom: 6px;
+  z-index: 9;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  max-width: calc(100% - 8px);
+  padding: 1.5px 6px;
+  border-radius: 999px;
+  border: 1.5px solid #14151a;
+  font-size: 9px;
+  font-weight: 900;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 2px 2px 0 rgba(20, 21, 26, 0.72);
+  pointer-events: none;
+}
+.pc-enemy-badge.tone-buff { background: #10b981; color: #ffffff; }
+.pc-enemy-badge.tone-nerf { background: #fef3c7; color: #b45309; border-color: #d97706; }
+.pc-enemy-badge.tone-ban { background: #ff335c; color: #ffffff; }
+.pc-enemy-badge.tone-warn { background: #fff7ed; color: #c2410c; border-color: #ea580c; }
+.pc-enemy-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1px solid #14151a;
+  flex-shrink: 0;
+}
+.pc-enemy-dot.c-red { background: #ff2e63; }
+.pc-enemy-dot.c-yellow { background: #ffe600; }
+.pc-enemy-dot.c-blue { background: #0088ff; }
+.pc-enemy-dot.c-green { background: #12c978; }
+.pc-enemy-dot.c-purple { background: #9254ff; }
+.pc-enemy-dot.c-prism { background: linear-gradient(135deg, #ff2e63, #ffe600, #0088ff); }

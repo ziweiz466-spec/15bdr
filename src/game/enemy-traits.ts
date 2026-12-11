@@ -5,6 +5,7 @@
 import { cardMatchesColor, pushToBackstage } from './backstage';
 import type { BackstageLeaveReason, BattleState, CardInstance } from './battle-types';
 import {
+  appendEnemyTraitLog,
   DISTRACTED_STATUS_ID,
   type EnemyTraitHooks,
   OFF_PITCH_STATUS_ID,
@@ -34,6 +35,7 @@ export {
   CENTER_SLOT_INDEX,
   getBackstageCapacity,
   getBackstageCostDelta,
+  getCardFlatPerformScoreFactor,
   getCardMultGainFactor,
   getCardRedScoreModifier,
   getEnemyBaseHandLimit,
@@ -106,10 +108,14 @@ export function applyEnemyCardPlayedTrait(
       if (cardMatchesColor(card.color, 'yellow') && !state.turnCounters.enemyYellowFeedbackTriggered) {
         state.turnCounters.enemyYellowFeedbackTriggered = true;
         pushEnemyStatusToBackstage(state, hooks, DISTRACTED_STATUS_ID, '走神', 1);
+        appendEnemyTraitLog(es, '纯真烟雾：首张黄牌触发，投入 1 层「走神」');
       }
       break;
     case 'act1_lanlanlu':
-      if (state.turnCounters.actualCardsPlayed >= 4) es.lanlanluPenaltyThisTurn += 20;
+      if (state.turnCounters.actualCardsPlayed >= 4) {
+        es.lanlanluPenaltyThisTurn += 20;
+        appendEnemyTraitLog(es, `鬼畜连打税：第 ${state.turnCounters.actualCardsPlayed} 张牌使演奏总分 -20`);
+      }
       break;
     case 'act1_xuewang': {
       const sameColor =
@@ -121,12 +127,14 @@ export function applyEnemyCardPlayedTrait(
       if (sameColor) {
         const blank = hooks.createCardById('token_blank_prep');
         if (blank) state.drawPile.unshift(blank);
+        appendEnemyTraitLog(es, '洗脑主题曲：同色连打，洗入 1 张「空白筹备」至牌库顶');
       }
       break;
     }
     case 'act1_tiancan':
       if (state.turnCounters.actualCardsPlayed === 1 && !cardMatchesColor(card.color, 'red') && !cardMatchesColor(card.color, 'blue')) {
         pushEnemyStatusToBackstage(state, hooks, OFF_PITCH_STATUS_ID, '破音', 1);
+        appendEnemyTraitLog(es, '琴魔断弦：首牌非红/蓝，投入 1 层「破音」');
       }
       break;
     case 'act1_venti':
@@ -138,6 +146,7 @@ export function applyEnemyCardPlayedTrait(
           if (res.evicted) hooks.onBackstageEvicted(res.evicted);
           if (res.pushed) hooks.recordEnterBackstage();
           else state.discardPile.push(picked);
+          appendEnemyTraitLog(es, `高天狂风：将【${picked.name}】${res.pushed ? '卷入后台' : '卷入弃牌堆'}`);
         }
       }
       break;
@@ -163,6 +172,7 @@ export function applyEnemyCardPlayedTrait(
         state.members[neighbor] = c;
         n.slotIndex = 2;
         c.slotIndex = neighbor;
+        appendEnemyTraitLog(es, `铁山靠：3 号位与 ${neighbor + 1} 号位强制互换`);
       }
       break;
     case 'act2_furina':
@@ -171,6 +181,7 @@ export function applyEnemyCardPlayedTrait(
         if (debt) {
           if (state.hand.length < state.handLimit) state.hand.push(debt);
           else state.discardPile.push(debt);
+          appendEnemyTraitLog(es, '众水审判：打出违禁色，塞入诅咒【催债传单】');
         }
       }
       break;
@@ -178,7 +189,10 @@ export function applyEnemyCardPlayedTrait(
       if (state.turnCounters.actualCardsPlayed >= 3 && state.hand.length > 0) {
         const idx = Math.min(state.hand.length - 1, Math.max(0, hooks.pickRandomIndex(state.hand.length)));
         const [disc] = state.hand.splice(idx, 1);
-        if (disc) state.discardPile.push(disc);
+        if (disc) {
+          state.discardPile.push(disc);
+          appendEnemyTraitLog(es, `十倍筹码：随机弃置了【${disc.name}】`);
+        }
       }
       break;
     case 'act3_malenia':
@@ -186,6 +200,7 @@ export function applyEnemyCardPlayedTrait(
         pushEnemyStatusToBackstage(state, hooks, 'status_nervous', '紧张', 2);
         const curse = hooks.createCardById('curse_high_pitch');
         if (curse) state.discardPile.push(curse);
+        appendEnemyTraitLog(es, '水鸟乱舞：强塞 2 层「紧张」与 1 张「高音啸叫」');
       }
       break;
     default:
@@ -203,7 +218,10 @@ export function applyEnemyActiveDrawTrait(
   if (state.enemy.traitId === 'act1_leijun' && state.hand.length > 0) {
     const idx = Math.min(state.hand.length - 1, Math.max(0, hooks.pickRandomIndex(state.hand.length)));
     const [disc] = state.hand.splice(idx, 1);
-    if (disc) state.discardPile.push(disc);
+    if (disc) {
+      state.discardPile.push(disc);
+      appendEnemyTraitLog(state.enemyState, `Are You OK：主动抽牌随机弃置了【${disc.name}】`);
+    }
   }
 }
 
@@ -211,7 +229,10 @@ export function applyEnemyActiveDrawTrait(
 export function applyEnemyBackstageLeftTrait(state: BattleState, reason: BackstageLeaveReason): void {
   if (state.enemy.traitId === 'act1_phrolova' && (reason === 'liberate' || reason === 'consume')) {
     state.targetScore += 20;
-    if (state.enemyState) state.enemyState.phrolovaTargetAdded += 20;
+    if (state.enemyState) {
+      state.enemyState.phrolovaTargetAdded += 20;
+      appendEnemyTraitLog(state.enemyState, `残象调律：后台离场使目标分 +20（已累计 +${state.enemyState.phrolovaTargetAdded}）`);
+    }
   }
 }
 
@@ -219,5 +240,6 @@ export function applyEnemyBackstageLeftTrait(state: BattleState, reason: Backsta
 export function applyEnemyDiscardOrExhaustTrait(state: BattleState, hooks: EnemyTraitHooks): void {
   if (state.enemy.traitId === 'act3_aha') {
     shuffleMembersPositions(state, hooks);
+    appendEnemyTraitLog(state.enemyState, '欢愉大笑：弃置/消耗触发全队随机换位！');
   }
 }

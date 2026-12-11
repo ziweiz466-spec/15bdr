@@ -6,7 +6,7 @@ import type { CardEffectSpec } from '../content/types';
 import { cardMatchesColor } from './backstage';
 import type { BattleState, CardInstance, MemberSlot, PerformResult, ScoreStep } from './battle-types';
 import { getCardCraftTriggerBonus } from './crafts';
-import { applyEnemyPreScoreTargetDelta, capTurnScoreByEnemyTrait, getCardMultGainFactor, getEnemyPerformFlatPenalty, getPerformMultCap, isBackstageTimeStopped, isPerformMultLocked } from './enemy-traits';
+import { applyEnemyPreScoreTargetDelta, capTurnScoreByEnemyTrait, getCardFlatPerformScoreFactor, getCardMultGainFactor, getEnemyPerformFlatPenalty, getPerformMultCap, isBackstageTimeStopped, isPerformMultLocked } from './enemy-traits';
 import { getBrewedEffectValue } from './card-keywords';
 import { computeBattleMvp, computeMemberPerformSnapshot, getMemberRawScore, isMemberInCenter, recordMemberContribution } from './perform-members';
 import { collectRelicPerformModifiers, hasDoubleFirstYellowBackstageRelic } from './relics';
@@ -96,7 +96,7 @@ function applyPerformEffects(
       const m = scaleIndep(eff.amount);
       if (m !== 1) addIndepMult(state, steps, block, sourceId, sourceName, m);
     } else if (eff.type === 'perform_flat_score') {
-      const amt = sourceCard.zeroedByEnemy ? 0 : eff.amount;
+      const amt = Math.floor(eff.amount * getCardFlatPerformScoreFactor(state, sourceCard));
       if (amt !== 0) {
         acc.flatBonus += amt;
         steps.push({ block, sourceId, sourceName, deltaScore: amt, note: `演出固定分 +${amt}` });

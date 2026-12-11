@@ -4,6 +4,7 @@
 import { buildDeckWithMemberStarters, CARD_BY_ID, PHASE1_MEMBERS, RELIC_BY_ID } from '../content/catalog';
 import type { CardDef } from '../content/types';
 import type { BattleState, CardInstance } from '../game/battle-types';
+import { renderStageRulePillsHtml } from './battle-hud-rules';
 import type { EnemyLiveBuffItem } from '../game/enemy-buff-status';
 import { getCardDisplayInfo } from '../game/card-preview';
 import { isQuestCardInBackstage } from '../game/quest-engine';
@@ -156,10 +157,8 @@ export function renderBattleRelicBar(bar: HTMLElement, state: BattleState, activ
       `;
     })
     .join('');
-  const blankRuleHtml = state.initialBlankPrepRule
-    ? `<div class="stage-rule-pill" data-testid="hud-f6-blank-prep"><span>📼 开场筹备</span><div class="relic-tip"><b>中后期场馆规则（F6+ / 第 2–3 幕）</b><br/>每场战斗开局自动向后台置入 1 张「空白筹备」，与角色被动无关。</div></div>`
-    : '';
-  bar.innerHTML = `${relicsHtml}${questsHtml}${blankRuleHtml}`;
+  const stageRulesHtml = renderStageRulePillsHtml(state);
+  bar.innerHTML = `${relicsHtml}${questsHtml}${stageRulesHtml}`;
 }
 
 function renderEnemyLiveBuffsHtml(items: readonly EnemyLiveBuffItem[]): string {

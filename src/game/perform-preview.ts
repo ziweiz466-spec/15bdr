@@ -15,6 +15,7 @@ import {
 import { getCardCraftTriggerBonus } from './crafts';
 import {
   capTurnScoreByEnemyTrait,
+  getCardFlatPerformScoreFactor,
   getCardMultGainFactor,
   getEnemyPerformFlatPenalty,
   getPerformMultCap,
@@ -64,7 +65,7 @@ export function getProjectedPerformSummary(state: BattleState): ProjectedPerform
     for (const eff of card.performEffects ?? []) {
       if (eff.type === 'perform_team_base_mult') baseMult += getBrewedEffectValue(card, 'perform_base_mult', eff.amount) * mf;
       else if (eff.type === 'perform_team_indep_mult') { if (mf > 0) indepMults.push(1 + (eff.amount - 1) * mf); }
-      else if (eff.type === 'perform_flat_score') { if (!card.zeroedByEnemy) performFlatBonus += eff.amount; }
+      else if (eff.type === 'perform_flat_score') { performFlatBonus += Math.floor(eff.amount * getCardFlatPerformScoreFactor(state, card)); }
       else if (eff.type === 'perform_per_backstage_base_mult') baseMult += eff.amount * state.backstage.length * mf;
       else if (eff.type === 'perform_per_distinct_color_base_mult') baseMult += eff.amount * countBackstageDistinctColors(state.backstage) * mf;
       else if (eff.type === 'perform_per_backstage_pair_indep_mult') {

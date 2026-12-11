@@ -238,9 +238,17 @@ export function evaluateAct3EnemyBuffs(state: BattleState): EnemyLiveStatusSumma
 
     case 'act3_aha':
       if (es?.ahaDoubleColor && es?.ahaZeroColor) {
+        const dblZh = colorToZh(es.ahaDoubleColor);
+        const zeroZh = colorToZh(es.ahaZeroColor);
         return makeSummary(true, [
-          { id: 'aha_dbl', icon: '✨', label: '欢愉翻倍', value: `${colorToZh(es.ahaDoubleColor)}×2`, tone: 'buff' },
-          { id: 'aha_zero', icon: '🚫', label: '欢愉归零', value: `${colorToZh(es.ahaZeroColor)}×0`, tone: 'danger' },
+          {
+            id: 'aha_dbl', icon: '✨', label: '欢愉翻倍', value: `${dblZh}×2`, tone: 'buff',
+            detail: `本回合【${dblZh}】牌的加分与倍率数值 ×2（彩牌受归零优先影响，不含抽牌与代价）`,
+          },
+          {
+            id: 'aha_zero', icon: '🚫', label: '欢愉归零', value: `${zeroZh}×0`, tone: 'danger',
+            detail: `本回合【${zeroZh}】牌的加分与倍率数值归 0（彩牌同步归 0，不含抽牌与代价）`,
+          },
         ]);
       }
       return makeSummary(false, []);

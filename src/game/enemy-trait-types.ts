@@ -103,3 +103,10 @@ export function colorToZh(color: CardColor | PrimaryColor): string {
   if (color === 'prism') return '彩';
   return String(color);
 }
+
+/** 拼接敌方特质触发简报（避免同阶段多条静默触发互相覆盖） */
+export function appendEnemyTraitLog(es: EnemyBattleRuntimeState | undefined, message: string): void {
+  if (!es || !message) return;
+  if (!es.lastTraitLog) es.lastTraitLog = message;
+  else if (!es.lastTraitLog.includes(message)) es.lastTraitLog = `${es.lastTraitLog}；${message}`;
+}
