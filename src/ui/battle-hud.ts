@@ -4,7 +4,7 @@
 import { buildDeckWithMemberStarters, CARD_BY_ID, PHASE1_MEMBERS, RELIC_BY_ID } from '../content/catalog';
 import type { CardDef } from '../content/types';
 import type { BattleState, CardInstance } from '../game/battle-types';
-import { renderStageRulePillsHtml } from './battle-hud-rules';
+import { renderHandLimitsHtml, renderStageRulePillsHtml } from './battle-hud-rules';
 import type { EnemyLiveBuffItem } from '../game/enemy-buff-status';
 import { getCardDisplayInfo } from '../game/card-preview';
 import { isQuestCardInBackstage } from '../game/quest-engine';
@@ -243,6 +243,7 @@ export function renderActionPiles(
     </button>
   `;
   actionCol.innerHTML = `
+    <div class="action-limits-row" data-testid="action-limits-row">${renderHandLimitsHtml(state)}</div>
     <button type="button" class="btn-live" id="perform-btn" ${canPerform ? '' : 'disabled'}>▶ LIVE!</button>
     <div class="pile-row-right">
       <button type="button" class="tape-pile" data-pile="discard"><span>DISCARD</span><b>${state.discardPile.length}</b></button>

@@ -209,7 +209,7 @@ export function applyEnemyTurnStartTrait(state: BattleState, hooks: EnemyTraitHo
       const zeroIdx = Math.min(1, Math.max(0, hooks.pickRandomIndex(2)));
       es.ahaDoubleColor = PRIMARY_COLORS[dblIdx]!;
       es.ahaZeroColor = rest[zeroIdx]!;
-      es.lastTraitLog = `欢愉规则：${colorToZh(es.ahaDoubleColor)}数值×2 / ${colorToZh(es.ahaZeroColor)}数值×0（不含抽牌与代价）`;
+      es.lastTraitLog = `欢愉规则：${colorToZh(es.ahaDoubleColor)}牌分/倍×2，${colorToZh(es.ahaZeroColor)}牌分/倍×0（不影响抽牌与生成）`;
       break;
     }
     case 'act3_flandre':

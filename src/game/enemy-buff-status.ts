@@ -150,7 +150,7 @@ function evaluateAct1EnemyBuffs(state: BattleState, activeCard?: CardInstance | 
       const added = es?.phrolovaTargetAdded ?? 0;
       const items: EnemyLiveBuffItem[] = [{
         id: 'ph_half', icon: '🔥', label: odd ? '奇回合惩罚' : '偶回合惩罚',
-        value: odd ? '红牌减半' : '黄牌减半', tone: 'danger',
+        value: odd ? '红牌能力值½' : '黄牌倍率½', tone: 'danger',
       }];
       items.push(added > 0
         ? { id: 'ph_add', icon: '📈', label: '离场加目标', value: `+${added}`, tone: 'warn' }

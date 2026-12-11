@@ -215,6 +215,24 @@
 .stage-rule-pill.is-warn { background: #fef3c7; border-color: #d97706; color: #92400e; }
 .stage-rule-pill.is-danger { background: #ffe4e8; border-color: #e11d48; color: #9f1239; }
 .stage-rule-pill.is-buff { background: #dcfce7; border-color: #16a34a; color: #166534; }
+.action-limits-row { display: flex; flex-wrap: wrap; gap: 5px; justify-content: flex-end; align-items: center; }
+.action-limit-pill {
+  position: relative; display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; line-height: 1.3;
+  background: rgba(247, 244, 238, 0.94); border: 1.5px solid #2b2723; color: #1e1b18;
+  cursor: help; user-select: none; box-shadow: 0 2px 0 rgba(25, 22, 19, 0.25);
+}
+.action-limit-pill.is-warn { background: #fef3c7; border-color: #d97706; color: #92400e; }
+.action-limit-pill.is-danger { background: #ffe4e8; border-color: #e11d48; color: #9f1239; }
+.action-limit-pill.is-buff { background: #dcfce7; border-color: #16a34a; color: #166534; }
+.action-limit-pill .relic-tip {
+  display: none; position: absolute; bottom: calc(100% + 6px); right: 0; top: auto; left: auto;
+  min-width: 190px; max-width: 260px; white-space: normal;
+  background: #141210; color: #f6efe2; border: 1px solid #d4a656; border-radius: 6px;
+  padding: 6px 8px; font-size: 11px; font-weight: 500; line-height: 1.45; z-index: 60;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45); pointer-events: none; text-align: left;
+}
+.action-limit-pill:hover .relic-tip { display: block; }
 .relic-empty-chip {
   font-size: 11px;
   font-weight: 700;

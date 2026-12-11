@@ -58,19 +58,7 @@ export function renderStageRulePillsHtml(state: BattleState): string {
   }
 
   if (state.handLimit !== 10 || state.specialAffix === 'record_shop_duel') {
-    const toneCls = state.handLimit < 10 ? 'is-warn' : state.handLimit > 10 ? 'is-buff' : '';
-    const detail = buildHandLimitBreakdown(state);
-    pills.push(
-      `<div class="stage-rule-pill ${toneCls}" data-testid="hud-hand-limit"><span>✋ 手牌 ${state.hand.length}/${state.handLimit}</span><div class="relic-tip"><b>当前手牌上限：${state.handLimit} 张</b><br/>${escapeHtml(detail)}</div></div>`,
-    );
-  }
-
-  const maxPlays = Math.min(getEnemyMaxPlaysPerTurn(state.enemy), getRelicTurnPlayCap(state.relicIds));
-  if (Number.isFinite(maxPlays)) {
-    const atCap = state.turnCounters.actualCardsPlayed >= maxPlays;
-    pills.push(
-      `<div class="stage-rule-pill ${atCap ? 'is-danger' : 'is-warn'}" data-testid="hud-play-cap"><span>⚡ 出牌 ${state.turnCounters.actualCardsPlayed}/${maxPlays}</span><div class="relic-tip"><b>本回合出牌上限</b><br/>当前规则限制每回合最多打出 ${maxPlays} 张牌（已打出 ${state.turnCounters.actualCardsPlayed} 张）。</div></div>`,
-    );
+    // 手牌上限已移至出牌区与 ▶ LIVE! 上方常驻展示（见 renderHandLimitsHtml）
   }
 
   const nextDrawBonus = state.battleCounters.nextTurnDrawBonus ?? 0;
@@ -97,6 +85,28 @@ export function renderStageRulePillsHtml(state: BattleState): string {
   if (state.initialBlankPrepRule) {
     pills.push(
       `<div class="stage-rule-pill" data-testid="hud-f6-blank-prep"><span>📼 开场筹备</span><div class="relic-tip"><b>中后期场馆规则（F6+ / 第 2–3 幕）</b><br/>每场战斗开局自动向后台置入 1 张「空白筹备」，与角色被动无关。</div></div>`,
+    );
+  }
+
+  return pills.join('');
+}
+
+/** 渲染出牌区与 ▶ LIVE! 上方的手牌上限与回合出牌上限胶囊 */
+export function renderHandLimitsHtml(state: BattleState): string {
+  const pills: string[] = [];
+  const nearOrAtLimit = state.hand.length >= state.handLimit;
+  const toneCls =
+    state.handLimit < 10 || nearOrAtLimit ? 'is-warn' : state.handLimit > 10 ? 'is-buff' : '';
+  const detail = buildHandLimitBreakdown(state);
+  pills.push(
+    `<div class="action-limit-pill ${toneCls}" data-testid="hud-hand-limit"><span>✋ 手牌 ${state.hand.length}/${state.handLimit}</span><div class="relic-tip"><b>当前手牌上限：${state.handLimit} 张</b><br/>${escapeHtml(detail)}</div></div>`,
+  );
+
+  const maxPlays = Math.min(getEnemyMaxPlaysPerTurn(state.enemy), getRelicTurnPlayCap(state.relicIds));
+  if (Number.isFinite(maxPlays)) {
+    const atCap = state.turnCounters.actualCardsPlayed >= maxPlays;
+    pills.push(
+      `<div class="action-limit-pill ${atCap ? 'is-danger' : 'is-warn'}" data-testid="hud-play-cap"><span>⚡ 出牌 ${state.turnCounters.actualCardsPlayed}/${maxPlays}</span><div class="relic-tip"><b>本回合出牌上限</b><br/>当前规则限制每回合最多打出 ${maxPlays} 张牌（已打出 ${state.turnCounters.actualCardsPlayed} 张）。</div></div>`,
     );
   }
 

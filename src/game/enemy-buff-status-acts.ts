@@ -242,12 +242,12 @@ export function evaluateAct3EnemyBuffs(state: BattleState): EnemyLiveStatusSumma
         const zeroZh = colorToZh(es.ahaZeroColor);
         return makeSummary(true, [
           {
-            id: 'aha_dbl', icon: '✨', label: '欢愉翻倍', value: `${dblZh}×2`, tone: 'buff',
-            detail: `本回合【${dblZh}】牌的加分与倍率数值 ×2（彩牌受归零优先影响，不含抽牌与代价）`,
+            id: 'aha_dbl', icon: '✨', label: '欢愉翻倍', value: `${dblZh} 分/倍×2`, tone: 'buff',
+            detail: `本回合【${dblZh}】牌提供的能力值、基本分与倍率 ×2（不影响抽牌数、生成数与代价）`,
           },
           {
-            id: 'aha_zero', icon: '🚫', label: '欢愉归零', value: `${zeroZh}×0`, tone: 'danger',
-            detail: `本回合【${zeroZh}】牌的加分与倍率数值归 0（彩牌同步归 0，不含抽牌与代价）`,
+            id: 'aha_zero', icon: '🚫', label: '欢愉归零', value: `${zeroZh} 分/倍×0`, tone: 'danger',
+            detail: `本回合【${zeroZh}】牌提供的能力值、基本分与倍率归 0（不影响抽牌数、生成数与代价）`,
           },
         ]);
       }

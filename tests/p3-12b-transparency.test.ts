@@ -11,7 +11,7 @@ import { MultiStreamRng } from '../src/core/rng';
 import { BattleSession, createCardInstance } from '../src/game/battle';
 import { pushToBackstage } from '../src/game/backstage';
 import { getCardDisplayInfo, getProjectedPerformSummary } from '../src/game/card-preview';
-import { renderStageRulePillsHtml } from '../src/ui/battle-hud-rules';
+import { renderHandLimitsHtml, renderStageRulePillsHtml } from '../src/ui/battle-hud-rules';
 import { renderUnifiedCardHtml } from '../src/ui/card-renderer';
 import { captureFourDimSnapshot, detectTriggeredVisualEvents, evaluateMemberVisualState } from '../src/ui/four-dim-fx';
 
@@ -38,16 +38,20 @@ describe('P3-12b: enemy dynamic card modifiers, HUD affix pills & silent feedbac
     const yellowMax = createCardInstance(CARD_BY_ID.get('yellow_max_lights')!);
     s.state.hand = [redPlay, redStrike, yellowLight, yellowMax];
 
-    // Turn 1 (奇回合)：红牌数值减半 +5 -> +2，×1.5 -> ×1.25
+    const phroDef = ENEMY_BY_ID.get('enemy_act1_phrolova')!;
+    expect(phroDef.traitText).toContain('红牌提供的能力值减半');
+    expect(phroDef.traitText).toContain('黄牌提供的倍率减半');
+
+    // Turn 1 (奇回合)：红牌能力值减半 +5 -> +2，×1.5 -> ×1.25（不再显示冗余数值徽章，保留变色数字与 Tooltip 说明）
     const rPlayInfo = getCardDisplayInfo(s.state, redPlay);
     expect(rPlayInfo.dynamicTokens.some((t) => t.text === '+2' && t.tone === 'nerf')).toBe(true);
-    expect(rPlayInfo.enemyBadge).toEqual({ text: '奇回合 数值½', tone: 'nerf', colorTag: 'red' });
+    expect(rPlayInfo.enemyBadge).toBeUndefined();
+    expect(rPlayInfo.modifierNotes.some((n) => n.detail.includes('红牌提供的能力值'))).toBe(true);
     expect(getCardDisplayInfo(s.state, redStrike).dynamicTokens.some((t) => t.text === '×1.25' && t.tone === 'nerf')).toBe(true);
     expect(getCardDisplayInfo(s.state, yellowLight).enemyBadge).toBeUndefined();
 
     const html1 = renderUnifiedCardHtml(redPlay, { variant: 'hand', battleState: s.state });
-    expect(html1).toContain('has-enemy-nerf');
-    expect(html1).toContain('data-testid="card-enemy-badge"');
+    expect(html1).not.toContain('data-testid="card-enemy-badge"');
     expect(html1).toContain('<span class="dyn-num is-nerf">+2</span>');
 
     // Turn 2 (偶回合)：红牌恢复 +5，黄牌倍率减半 +0.4 -> +0.2、×1.25 -> ×1.125
@@ -56,17 +60,19 @@ describe('P3-12b: enemy dynamic card modifiers, HUD affix pills & silent feedbac
     expect(getCardDisplayInfo(s.state, redPlay).dynamicTokens.some((t) => t.text === '+5' && !t.tone)).toBe(true);
     const yLightInfo = getCardDisplayInfo(s.state, yellowLight);
     expect(yLightInfo.dynamicTokens.some((t) => t.text === '+0.2' && t.tone === 'nerf')).toBe(true);
-    expect(yLightInfo.enemyBadge).toEqual({ text: '偶回合 倍率½', tone: 'nerf', colorTag: 'yellow' });
+    expect(yLightInfo.enemyBadge).toBeUndefined();
+    expect(yLightInfo.modifierNotes.some((n) => n.detail.includes('黄牌提供的演奏倍率减半'))).toBe(true);
     expect(getCardDisplayInfo(s.state, yellowMax).dynamicTokens.some((t) => t.text === '×1.125' && t.tone === 'nerf')).toBe(true);
   });
 
-  it('clarifies Aha wording, shows double/zero badges & values on hand cards, and scales flat perform score', () => {
+  it('clarifies Aha wording, drops redundant card badges while keeping dynamic numbers, and scales flat perform score', () => {
     const ahaDef = ENEMY_BY_ID.get('enemy_act3_aha')!;
     expect(ahaDef.traitText).toContain('红/黄/蓝');
-    expect(ahaDef.traitText).toContain('不含抽牌');
+    expect(ahaDef.traitText).toContain('提供的能力值、基本分与倍率翻倍');
+    expect(ahaDef.traitText).toContain('不影响抽牌、生成与代价');
 
     const s = makeSession('enemy_act3_aha');
-    expect(s.state.enemyState?.lastTraitLog).toContain('数值×2');
+    expect(s.state.enemyState?.lastTraitLog).toContain('分/倍×2');
     s.state.enemyState!.ahaDoubleColor = 'yellow';
     s.state.enemyState!.ahaZeroColor = 'blue';
 
@@ -77,15 +83,17 @@ describe('P3-12b: enemy dynamic card modifiers, HUD affix pills & silent feedbac
 
     const ccInfo = getCardDisplayInfo(s.state, crowdCall);
     expect(ccInfo.dynamicTokens.some((t) => t.text === '+76' && t.tone === 'buff')).toBe(true);
-    expect(ccInfo.enemyBadge).toEqual({ text: '黄 数值×2', tone: 'buff', colorTag: 'yellow' });
+    expect(ccInfo.enemyBadge).toBeUndefined();
+    expect(ccInfo.modifierNotes.some((n) => n.detail.includes('提供的能力值、基本分与倍率 ×2（不影响抽牌、生成与代价）'))).toBe(true);
 
     const takiInfo = getCardDisplayInfo(s.state, takiSig);
     expect(takiInfo.dynamicText).toContain('抽 2 张牌');
     expect(takiInfo.dynamicTokens.some((t) => t.text === '+0' && t.tone === 'nerf')).toBe(true);
-    expect(takiInfo.enemyBadge).toEqual({ text: '蓝 数值×0', tone: 'ban', colorTag: 'blue' });
+    expect(takiInfo.enemyBadge).toBeUndefined();
+    expect(takiInfo.modifierNotes.some((n) => n.detail.includes('不影响抽牌、生成与代价'))).toBe(true);
 
     const unplugInfo = getCardDisplayInfo(s.state, unplug);
-    expect(unplugInfo.enemyBadge).toEqual({ text: '蓝×0 调度照常', tone: 'warn', colorTag: 'blue' });
+    expect(unplugInfo.enemyBadge).toBeUndefined();
 
     // 验证 perform_flat_score 在阿哈黄×2下实际演奏分也同步翻倍为 +76
     pushToBackstage(s.state.backstage, createCardInstance(CARD_BY_ID.get('token_blank_prep')!), 'top', s.state.discardPile, 6);
@@ -106,33 +114,40 @@ describe('P3-12b: enemy dynamic card modifiers, HUD affix pills & silent feedbac
     expect(s2.perform().performFlatBonus).toBe(0);
   });
 
-  it('reflects Wangjingze, Robin and Gojo card modifiers in hand card display info', () => {
+  it('updates Wangjingze/Robin/Gojo dynamic card numbers without numeric badges, while keeping behavioral warning badges', () => {
     const wjz = makeSession('enemy_act2_wangjingze');
     wjz.state.enemyState!.currentTurnRedBonus = 3;
     const redPlay = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
     wjz.state.hand = [redPlay];
     const wjzInfo = getCardDisplayInfo(wjz.state, redPlay);
     expect(wjzInfo.dynamicTokens.some((t) => t.text === '+8' && t.tone === 'buff')).toBe(true);
-    expect(wjzInfo.enemyBadge).toEqual({ text: '真香红 +3', tone: 'buff', colorTag: 'red' });
+    expect(wjzInfo.enemyBadge).toBeUndefined();
+    wjz.perform();
+    expect(getCardDisplayInfo(wjz.state, redPlay).enemyBadge?.text).toBe('偶回合 禁红');
+
+    const dingzhen = makeSession('enemy_act1_dingzhen');
+    const yLightDz = createCardInstance(CARD_BY_ID.get('starter_backstage_light')!);
+    dingzhen.state.hand = [yLightDz];
+    expect(getCardDisplayInfo(dingzhen.state, yLightDz).enemyBadge).toEqual({ text: '首黄生走神', tone: 'warn', colorTag: 'yellow' });
 
     const robin = makeSession('enemy_act2_robin');
     const yLight = createCardInstance(CARD_BY_ID.get('starter_backstage_light')!);
     robin.state.hand = [yLight];
     const robinInfo = getCardDisplayInfo(robin.state, yLight);
     expect(robinInfo.dynamicTokens.some((t) => t.text === '+0.28' && t.tone === 'nerf')).toBe(true);
-    expect(robinInfo.enemyBadge?.text).toBe('倍率 -30%');
+    expect(robinInfo.enemyBadge).toBeUndefined();
 
     const gojo = makeSession('enemy_act3_gojo');
     const gPlay = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
     gojo.state.hand = [gPlay];
     expect(getCardDisplayInfo(gojo.state, gPlay).dynamicTokens.some((t) => t.text === '+0' && t.tone === 'nerf')).toBe(true);
-    expect(getCardDisplayInfo(gojo.state, gPlay).enemyBadge?.text).toBe('无下限 1/2 归0');
+    expect(getCardDisplayInfo(gojo.state, gPlay).enemyBadge).toBeUndefined();
     gojo.state.turnCounters.actualCardsPlayed = 2;
     expect(getCardDisplayInfo(gojo.state, gPlay).dynamicTokens.some((t) => t.text === '+5' && !t.tone)).toBe(true);
     expect(getCardDisplayInfo(gojo.state, gPlay).enemyBadge).toBeUndefined();
   });
 
-  it('renders persistent HUD pills for special battle affixes, hand/play limits and silent penalties', () => {
+  it('renders hand/play limits near LIVE bar (not in top-left relic bar) and keeps affix/penalty pills in top HUD', () => {
     const duel = makeSession('enemy_act1_nyanpasu', { specialAffix: 'record_shop_duel' });
     duel.state.battleCounters.nextTurnDrawBonus = -1;
     duel.state.battleCounters.postBattleBonusGold = 6;
@@ -140,16 +155,23 @@ describe('P3-12b: enemy dynamic card modifiers, HUD affix pills & silent feedbac
     const duelHud = renderStageRulePillsHtml(duel.state);
     expect(duelHud).toContain('data-testid="hud-special-affix"');
     expect(duelHud).toContain('秘密擂台 · 上限8 · 首红+6待触发');
-    expect(duelHud).toContain('data-testid="hud-hand-limit"');
+    expect(duelHud).not.toContain('data-testid="hud-hand-limit"');
+    expect(duelHud).not.toContain('data-testid="hud-play-cap"');
     expect(duelHud).toContain('data-testid="hud-next-draw"');
     expect(duelHud).toContain('data-testid="hud-bonus-gold"');
     expect(duelHud).toContain('data-testid="hud-curse-penalty"');
+
+    const duelLimits = renderHandLimitsHtml(duel.state);
+    expect(duelLimits).toContain('data-testid="hud-hand-limit"');
+    expect(duelLimits).toContain('✋ 手牌 ');
+    expect(duelLimits).toContain('/8');
 
     const speedrun = makeSession('enemy_act1_nyanpasu', { specialAffix: 'street_speedrun' });
     expect(renderStageRulePillsHtml(speedrun.state)).toContain('速通悬赏 · 限1/3回 超时脱战');
 
     const malenia = makeSession('enemy_act3_malenia');
-    expect(renderStageRulePillsHtml(malenia.state)).toContain('data-testid="hud-play-cap"');
+    expect(renderStageRulePillsHtml(malenia.state)).not.toContain('data-testid="hud-play-cap"');
+    expect(renderHandLimitsHtml(malenia.state)).toContain('data-testid="hud-play-cap"');
   });
 
   it('fixes Taki 5/8-card four-dim detection, covers Ave/D-7 triggers, and sets event nervous originNote', () => {

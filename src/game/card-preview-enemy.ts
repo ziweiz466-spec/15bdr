@@ -146,12 +146,12 @@ function buildEnemyCardBadge(
 
   if (trait === 'act1_phrolova') {
     if (state.turn % 2 === 1 && cardMatchesColor(card.color, 'red')) {
-      modifierNotes.push({ label: '鸣潮·弗洛洛（奇回合）', detail: '奇数回合红牌对角色加分/乘算减半' });
-      return { text: '奇回合 数值½', tone: 'nerf', colorTag: 'red' };
+      modifierNotes.push({ label: '鸣潮·弗洛洛（奇回合）', detail: '奇数回合红牌提供的能力值与个人乘算减半（不影响抽牌与生成）' });
+      return undefined;
     }
     if (state.turn % 2 === 0 && cardMatchesColor(card.color, 'yellow') && (opts.hasMultGain || card.backstagePerform)) {
-      modifierNotes.push({ label: '鸣潮·弗洛洛（偶回合）', detail: '偶数回合黄牌演奏倍率减半' });
-      return { text: '偶回合 倍率½', tone: 'nerf', colorTag: 'yellow' };
+      modifierNotes.push({ label: '鸣潮·弗洛洛（偶回合）', detail: '偶数回合黄牌提供的演奏倍率减半' });
+      return undefined;
     }
   }
 
@@ -160,21 +160,23 @@ function buildEnemyCardBadge(
     const dbl = es?.ahaDoubleColor;
     if (zero && cardMatchesColor(card.color, zero)) {
       const zh = colorToZh(zero);
-      if (opts.hasNumericGain) {
-        modifierNotes.push({ label: '星神阿哈 · 欢愉归零', detail: `本回合【${zh}】牌加分与倍率数值归 0（不含抽牌与代价）` });
-        return { text: `${zh} 数值×0`, tone: 'ban', colorTag: zero };
-      }
-      modifierNotes.push({ label: '星神阿哈 · 欢愉归零', detail: `本回合【${zh}】牌加分/倍率归 0；本牌仅抽牌/调度，效果不受影响` });
-      return { text: `${zh}×0 调度照常`, tone: 'warn', colorTag: zero };
+      modifierNotes.push({
+        label: '星神阿哈 · 欢愉归零',
+        detail: opts.hasNumericGain
+          ? `本回合【${zh}】牌提供的能力值、基本分与倍率归 0（不影响抽牌、生成与代价）`
+          : `本回合【${zh}】牌的能力值/倍率归 0；本牌仅抽牌或调度，效果不受影响`,
+      });
+      return undefined;
     }
     if (dbl && cardMatchesColor(card.color, dbl)) {
       const zh = colorToZh(dbl);
-      if (opts.hasNumericGain) {
-        modifierNotes.push({ label: '星神阿哈 · 欢愉翻倍', detail: `本回合【${zh}】牌加分与倍率数值 ×2（不含抽牌与代价）` });
-        return { text: `${zh} 数值×2`, tone: 'buff', colorTag: dbl };
-      }
-      modifierNotes.push({ label: '星神阿哈 · 欢愉翻倍', detail: `本回合【${zh}】牌加分/倍率 ×2；本牌仅抽牌/调度，无数值翻倍` });
-      return { text: `${zh}×2 无加分`, tone: 'warn', colorTag: dbl };
+      modifierNotes.push({
+        label: '星神阿哈 · 欢愉翻倍',
+        detail: opts.hasNumericGain
+          ? `本回合【${zh}】牌提供的能力值、基本分与倍率 ×2（不影响抽牌、生成与代价）`
+          : `本回合【${zh}】牌的能力值/倍率 ×2；本牌仅抽牌或调度，无分数/倍率可翻倍`,
+      });
+      return undefined;
     }
   }
 
@@ -183,20 +185,20 @@ function buildEnemyCardBadge(
       return { text: '偶回合 禁红', tone: 'ban', colorTag: 'red' };
     }
     if (opts.flatAdd > 0) {
-      modifierNotes.push({ label: '王境泽 · 真香红牌', detail: `上回合蓝/黄蓄力，本回合红牌额外 +${opts.flatAdd}` });
-      return { text: `真香红 +${opts.flatAdd}`, tone: 'buff', colorTag: 'red' };
+      modifierNotes.push({ label: '王境泽 · 真香红牌', detail: `上回合蓝/黄蓄力，本回合红牌能力值额外 +${opts.flatAdd}` });
+      return undefined;
     }
   }
 
   if (trait === 'act2_robin' && card.color !== 'prism' && card.color !== 'green' && opts.hasMultGain) {
     modifierNotes.push({ label: '知更鸟 · 协奏世界', detail: '非彩/绿牌产生演奏倍率收益 -30%' });
-    return { text: '倍率 -30%', tone: 'nerf', colorTag: card.color as CardColor };
+    return undefined;
   }
 
   if (opts.gojoZero) {
     const seq = state.turnCounters.actualCardsPlayed + 1;
     modifierNotes.push({ label: '五条悟 · 无下限', detail: `本回合前 2 张打出牌所有数值归 0（当前第 ${seq}/2 张）` });
-    return { text: `无下限 ${seq}/2 归0`, tone: 'ban' };
+    return undefined;
   }
 
   if (trait === 'act2_furina' && es?.furinaBannedColor && cardMatchesColor(card.color, es.furinaBannedColor)) {
