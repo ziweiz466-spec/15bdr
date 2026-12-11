@@ -2,8 +2,8 @@
  * D-7 扩展遗物钩子模块（纯逻辑，严禁依赖 DOM 或浏览器 API）
  * 统一承接 23 件新增遗物及重做遗物的 10 类扩展生命周期钩子，避免挤压已有 350 行红线文件。
  */
-import type { CardColor, RelicDef } from '../content/types';
-import { isStatusCard } from './backstage';
+import type { RelicDef } from '../content/types';
+import { countBackstageColorStacks, countBackstageDistinctColors, isStatusCard } from './backstage';
 import type { BattleState, CardInstance, MemberSlot } from './battle-types';
 import { isBackstageTimeStopped } from './enemy-traits';
 import { getOwnedRelicDefs } from './relic-helpers';
@@ -19,20 +19,6 @@ export interface PerformModifierOut {
 function getExtraFlags(state: BattleState): Record<string, number | boolean> {
   state.battleCounters.extraFlags ??= {};
   return state.battleCounters.extraFlags;
-}
-
-function countDistinctBackstageColors(cards: readonly Pick<CardInstance, 'color'>[]): number {
-  const colors = new Set<CardColor>();
-  for (const c of cards) {
-    if (c.color === 'prism') {
-      colors.add('red');
-      colors.add('blue');
-      colors.add('yellow');
-    } else {
-      colors.add(c.color);
-    }
-  }
-  return colors.size;
 }
 
 /** 战斗开局扩展钩子：检测「疯狂星期四收据」入战低金币条件 */
@@ -152,7 +138,7 @@ export function applyRelicMemberPerformBonuses(
       else if (eff.type === 'perform_locked_member_score') lockedMemberBonus += eff.amount;
     }
   }
-  const purpleCount = purplePerMember > 0 ? state.backstage.filter((c) => c.color === 'purple').length : 0;
+  const purpleCount = purplePerMember > 0 ? countBackstageColorStacks(state.backstage, ['purple']) : 0;
   const purpleTotal = purpleCount * purplePerMember;
 
   ordered.forEach((m, idx) => {
@@ -203,7 +189,7 @@ export function collectExtraRelicPerformModifiers(
       } else if (eff.type === 'perform_min_floor_base_mult' && totalFloor >= eff.minTotalFloor) {
         out.baseMultBonuses.push({ relic, amount: eff.amount });
       } else if (eff.type === 'perform_distinct_colors_indep_mult') {
-        if (countDistinctBackstageColors(backstageList) >= eff.minColors) {
+        if (countBackstageDistinctColors(backstageList) >= eff.minColors) {
           out.indepMultBonuses.push({ relic, amount: eff.mult });
         }
       } else if (eff.type === 'perform_per_flipped_member_indep_mult') {

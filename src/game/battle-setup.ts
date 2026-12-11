@@ -154,9 +154,11 @@ export function applyInitialBattleBackstage(
     if (res.pushed) recordPurpleGenerated(state, opts.initialNervousStacks);
   }
   const blankCount = Math.max(0, Math.floor(opts.initialBlankPrepCount ?? 0));
+  if (blankCount > 0) state.initialBlankPrepRule = true;
   for (let i = 0; i < blankCount; i += 1) {
     const blank = hooks.createCardById('token_blank_prep');
     if (!blank) break;
+    blank.originNote = '场馆规则（第 6 层起 / 第 2–3 幕）：每场战斗开局自动置入后台 1 张「空白筹备」';
     pushToBackstage(state.backstage, blank, 'top', state.discardPile, state.backstageCapacity, { allowOverflow: false });
   }
 }

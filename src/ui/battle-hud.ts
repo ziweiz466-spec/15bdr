@@ -156,7 +156,10 @@ export function renderBattleRelicBar(bar: HTMLElement, state: BattleState, activ
       `;
     })
     .join('');
-  bar.innerHTML = `${relicsHtml}${questsHtml}`;
+  const blankRuleHtml = state.initialBlankPrepRule
+    ? `<div class="stage-rule-pill" data-testid="hud-f6-blank-prep"><span>📼 开场筹备</span><div class="relic-tip"><b>中后期场馆规则（F6+ / 第 2–3 幕）</b><br/>每场战斗开局自动向后台置入 1 张「空白筹备」，与角色被动无关。</div></div>`
+    : '';
+  bar.innerHTML = `${relicsHtml}${questsHtml}${blankRuleHtml}`;
 }
 
 function renderEnemyLiveBuffsHtml(items: readonly EnemyLiveBuffItem[]): string {

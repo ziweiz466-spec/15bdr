@@ -3,7 +3,7 @@
  * 纯逻辑模块，严禁依赖 DOM 或浏览器 API。
  */
 import type { CardDef } from '../content/types';
-import { cardMatchesColor, popBackstageTop, pushToBackstage } from './backstage';
+import { cardMatchesColor, popBackstageTop, pushToBackstage, resetCardCountdown } from './backstage';
 import type { BattleState, CardInstance, CardPlayTarget, PendingBattleChoice } from './battle-types';
 import { MOMENTUM_STATUS_ID } from './card-effects';
 import { triggerCardPerformEffectsImmediately } from './card-effects-exp';
@@ -40,6 +40,7 @@ export function createCardInstance(def: CardDef, stacks = 1): CardInstance {
     performEffects: def.performEffects,
     stacks,
     counter: def.initialCounter,
+    initialCountdown: def.initialCountdown,
     countdown: def.initialCountdown,
     countdownEffects: def.countdownEffects,
     brewSpec: def.brewSpec,
@@ -281,6 +282,7 @@ export function applyPendingChoice(
       if (idx < 0) continue;
       const [popped] = state.backstage.splice(idx, 1);
       if (!popped) continue;
+      resetCardCountdown(popped);
       const destroyed = popped.color === 'green' || popped.color === 'purple' || Boolean(popped.destroyOnLeaveBackstage);
       if (!destroyed && state.hand.length < handLimit) {
         state.hand.push(popped);

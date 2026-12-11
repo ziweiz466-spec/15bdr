@@ -2,7 +2,7 @@
  * V4.5 演奏预期得分预览（纯逻辑，不修改任何 BattleState 状态）
  * 从 card-preview.ts 拆分，确保单文件严守 350 行红线。
  */
-import { cardMatchesColor, getStatusStacks } from './backstage';
+import { cardMatchesColor, countBackstageColorStacks, getStatusStacks } from './backstage';
 import type { BattleState, CardInstance } from './battle-types';
 import {
   AFTERGLOW_MULT_PER_STACK,
@@ -71,10 +71,10 @@ export function getProjectedPerformSummary(state: BattleState): ProjectedPerform
         const pairs = Math.floor(state.backstage.length / 2);
         if (pairs > 0 && mf > 0) indepMults.push(Math.pow(1 + (eff.multPerPair - 1) * mf, pairs));
       } else if (eff.type === 'perform_per_backstage_color_indep_mult') {
-        const count = state.backstage.filter((c) => eff.colors.includes(c.color)).length;
+        const count = countBackstageColorStacks(state.backstage, eff.colors);
         if (count > 0 && mf > 0) indepMults.push(Math.pow(1 + (eff.multPerCard - 1) * mf, count));
       } else if (eff.type === 'perform_per_backstage_color_base_mult') {
-        const count = state.backstage.filter((c) => eff.colors.includes(c.color)).length;
+        const count = countBackstageColorStacks(state.backstage, eff.colors);
         if (count > 0) baseMult += count * eff.amount * mf;
       } else if (eff.type === 'perform_encore_frenzy') {
         if (mf > 0) indepMults.push(1 + (eff.indepMult - 1) * mf);

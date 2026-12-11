@@ -3,6 +3,7 @@
  * 从 scoring.ts 拆分，严守单文件 350 行红线，严禁依赖 DOM 或浏览器 API。
  */
 import type { CardEffectSpec } from '../content/types';
+import { countBackstageColorStacks } from './backstage';
 import type { BattleState, CardInstance, ScoreStep } from './battle-types';
 import {
   AFTERGLOW_MULT_PER_STACK,
@@ -141,21 +142,21 @@ export function applyExpPerformEffect(
     return true;
   }
   if (eff.type === 'perform_per_backstage_color_indep_mult') {
-    const count = acc.backstageSnapshot.filter((c) => eff.colors.includes(c.color)).length;
+    const count = countBackstageColorStacks(acc.backstageSnapshot, eff.colors);
     if (count > 0) {
       const single = scaleIndep(eff.multPerCard);
       const total = Number(Math.pow(single, count).toFixed(4));
       if (total !== 1) {
-        mutators.addIndepMult(block, sourceId, sourceName, total, `后台 ${count} 张指定色牌：独立倍率 ×${total}`);
+        mutators.addIndepMult(block, sourceId, sourceName, total, `后台 ${count} 层/张指定色牌：独立倍率 ×${total}`);
       }
     }
     return true;
   }
   if (eff.type === 'perform_per_backstage_color_base_mult') {
-    const count = acc.backstageSnapshot.filter((c) => eff.colors.includes(c.color)).length;
+    const count = countBackstageColorStacks(acc.backstageSnapshot, eff.colors);
     const gain = scaleBase(count * eff.amount);
     if (count > 0 && gain !== 0) {
-      mutators.addBaseMult(block, sourceId, sourceName, gain, `后台 ${count} 张指定色牌：演奏倍率 +${gain}`);
+      mutators.addBaseMult(block, sourceId, sourceName, gain, `后台 ${count} 层/张指定色牌：演奏倍率 +${gain}`);
     }
     return true;
   }

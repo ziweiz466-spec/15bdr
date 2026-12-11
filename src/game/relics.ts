@@ -107,7 +107,10 @@ export function applyRelicsBattleStart(state: BattleState, hooks: RelicBattleHoo
         const count = Math.max(1, eff.count ?? 1);
         for (let i = 0; i < count; i += 1) {
           const token = hooks.createCardById(eff.cardId);
-          if (token) pushRelicCardToBackstage(state, token, eff.position ?? 'top', hooks);
+          if (token) {
+            token.originNote = `来源：遗物【${relic.name}】`;
+            pushRelicCardToBackstage(state, token, eff.position ?? 'top', hooks);
+          }
         }
       } else if (eff.type === 'battle_start_edge_perm_score') {
         for (const m of state.members) {
@@ -278,7 +281,10 @@ export function notifyBackstageLeave(
     if (leftCard.color === 'purple') recordPurpleConsumed(state, Math.max(1, leftCard.stacks));
   }
   if (reason === 'retrieve') onSupportBackstageRetrieved(state, hooks?.drawCards);
-  onBackstageCardLeftEffects(state, leftCard, reason, hooks);
+  onBackstageCardLeftEffects(state, leftCard, reason, {
+    ...hooks,
+    onAutoLeave: (card, autoReason) => notifyBackstageLeave(state, card, autoReason, hooks),
+  });
   onRelicsBackstageLeft(state, leftCard, reason, hooks);
   syncBattleQuests(state);
 }

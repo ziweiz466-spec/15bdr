@@ -89,7 +89,9 @@ describe('P3-10d 哭泣少女 GBC（5人）与 Ave Mujica（5人 + 翻面状态�
     const tipBefore = buildMemberTooltipData(sakiko, MEMBER_BY_ID.get('member_sakiko'));
     expect(tipBefore.entries.some((e) => e.term.includes('翻面进度 0/3'))).toBe(true);
 
-    // 放入 1 张彩牌入后台 -> 直接集齐红/黄/蓝 3 色，八幡海铃翻面为 Timoris！
+    // 后台已有红/黄 2 色后，再投入 1 张彩牌（N+1 通配第 3 原色）-> 集齐红/黄/蓝 3 色，八幡海铃翻面为 Timoris！
+    pushToBackstage(session.state.backstage, createCardInstance(CARD_BY_ID.get('starter_full_play')!), 'top', session.state.discardPile, 6);
+    pushToBackstage(session.state.backstage, createCardInstance(CARD_BY_ID.get('starter_backstage_light')!), 'top', session.state.discardPile, 6);
     const umiriSig = createCardInstance(CARD_BY_ID.get('sig_umiri_1')!);
     session.state.hand.push(umiriSig);
     expect(session.playCard(umiriSig.uid).ok).toBe(true);

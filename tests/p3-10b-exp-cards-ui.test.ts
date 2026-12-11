@@ -40,10 +40,10 @@ describe('P3-10b 26 张 [Exp] 拓展通用卡池与倒计时/酝酿/任务联动
     expect(session.playCard(wave.uid).ok).toBe(true);
     expect(session.state.backstage.some((c) => c.defId === 'status_off_pitch' && c.stacks === 2)).toBe(true);
 
-    // 越吵越嗨：后台 2 张紫牌（紧张、破音）-> 全队 +8
+    // 越吵越嗨：后台 3 层紫牌（1 层紧张 + 2 层破音）-> 全队 +12
     const s1 = session.state.members[1]!.baseScore + session.state.members[1]!.tempBonus;
     expect(session.playCard(louder.uid).ok).toBe(true);
-    expect(session.state.members[1]!.baseScore + session.state.members[1]!.tempBonus).toBe(s1 + 8);
+    expect(session.state.members[1]!.baseScore + session.state.members[1]!.tempBonus).toBe(s1 + 12);
 
     // 即兴变调（彩）生 1 和声入后台，随后燃尽安可消耗后台绿牌（和声）使 1 人 +10
     expect(session.playCard(improv.uid).ok).toBe(true);

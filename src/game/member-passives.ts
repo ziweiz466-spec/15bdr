@@ -38,6 +38,7 @@ export interface MemberPassiveHooks {
 export interface BackstageLeaveEffectHooks {
   drawCards?: (count: number) => void;
   pickRandomIndex?: (length: number) => number;
+  onAutoLeave?: (card: CardInstance, reason: BackstageLeaveReason) => void;
 }
 
 function findMemberById(state: BattleState, defId: string): MemberSlot | undefined {
@@ -77,6 +78,7 @@ export function onMemberPassivesBattleStart(state: BattleState, hooks: MemberPas
   if (!roadie) return;
   const blank = hooks.createCardById(BLANK_PREP_CARD_ID);
   if (!blank) return;
+  blank.originNote = `来源：队友【${roadie.name}】开场被动`;
   const res = pushToBackstage(
     state.backstage,
     blank,

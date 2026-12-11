@@ -3,10 +3,10 @@
  * 纯逻辑模块，严禁依赖 DOM 或浏览器 API。
  */
 import type { BrewSpec, CardColor, CardEffectSpec } from '../content/types';
-import { isStatusCard, pushToBackstage } from './backstage';
+import { countBackstageDistinctColors, isStatusCard, pushToBackstage, resetCardCountdown } from './backstage';
 import type { BattleState, CardInstance } from './battle-types';
 import { isBackstageTimeStopped } from './enemy-traits';
-import { countBackstageDistinctColors, recordPurpleGenerated, syncBattleQuests } from './quest-engine';
+import { recordPurpleGenerated, syncBattleQuests } from './quest-engine';
 import { applyRelicTurnStartCountdownAndBrew, onRelicCardExhausted } from './relic-hooks-extra';
 
 export { countBackstageDistinctColors };
@@ -171,6 +171,7 @@ export function runKeywordsTurnStart(state: BattleState, hooks: KeywordTurnHooks
       hooks.applyEffect(card, eff);
     }
     hooks.syncHandLimit();
+    resetCardCountdown(card);
     if (card.exhaust) {
       state.exhaustPile.push(card);
       onRelicCardExhausted(state, 1);
@@ -240,6 +241,7 @@ export function clearBackstageByColor(
     const item = state.backstage[i]!;
     if (item.color === color) {
       state.backstage.splice(i, 1);
+      resetCardCountdown(item);
       if (!isStatusCard(item) && !item.destroyOnLeaveBackstage) {
         state.discardPile.push(item);
       }

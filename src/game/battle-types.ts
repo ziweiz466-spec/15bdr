@@ -81,13 +81,14 @@ export interface CardInstance {
   playEffects?: CardEffectSpec[];
   onDiscarded?: CardEffectSpec[];
   performEffects?: CardEffectSpec[];
-  /** 状态牌叠层数（如「气势」「紧张」） */
+  /** 状态牌叠层数；可选计数/倒计时/酝酿/驻场/任务/来源说明字段 */
   stacks: number;
-  /** 可选计数器/倒计时/酝酿/驻场/任务字段 */
   counter?: number;
+  initialCountdown?: number;
   countdown?: number;
   countdownEffects?: CardEffectSpec[];
   countdownReady?: boolean;
+  originNote?: string;
   brewSpec?: BrewSpec;
   brewBonus?: number;
   brewTurns?: number;
@@ -256,6 +257,7 @@ export interface BattleState {
   phase: BattlePhase;
   enemy: EnemyDef;
   runFloor?: number;
+  initialBlankPrepRule?: boolean;
   /** V5.0 特殊战斗事件词缀（如地下擂台 / 加演赌约 / 三回合速通） */
   specialAffix?: SpecialBattleAffixId;
   relicIds: string[];

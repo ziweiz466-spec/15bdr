@@ -15,7 +15,7 @@ import {
 } from './enemy-traits';
 import { applyPendingChoice, createCardInstance, createCardInstanceFromRun, type InteractiveHooks, type ResolveChoiceInput, tryBeginInteractiveEffect } from './battle-interactive';
 import {
-  applyInitialBattleBackstage, applyHoloCraftBackstage, buildCardEffectContext, createInitialBattleState,
+  applyInitialBattleBackstage, applyHoloCraftBackstage, buildCardEffectContext, createEnemyTraitHooks, createInitialBattleState,
   createInteractiveHooks, createMemberPassiveHooks, executeCardPlayEffects, getCardPlayCountWeight,
   MAX_FREE_PLAY_DEPTH, resolveAutoTargetForFreePlay, runEndTurnCleanup, runTurnStartKeywords,
   syncBattleHandLimit, tryEchoFirstPlayedCard,
@@ -102,14 +102,7 @@ export class BattleSession {
   }
 
   private enemyTraitHooks(): EnemyTraitHooks {
-    const ih = this.interactiveHooks();
-    const mph = this.memberPassiveHooks();
-    return {
-      createStatusInstance: ih.createStatusInstance, createCardById: ih.createCardById,
-      pickRandomIndex: mph.pickRandomIndex, hasOverflowRelic: mph.hasOverflowRelic,
-      onBackstageEvicted: mph.onBackstageEvicted, recordEnterBackstage: ih.recordEnterBackstage,
-      onGoldDelta: this.onGoldDelta,
-    };
+    return createEnemyTraitHooks(this.state, this.interactiveHooks(), this.memberPassiveHooks(), this.onGoldDelta);
   }
 
   private getTurnDrawCount(): number {

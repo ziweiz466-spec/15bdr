@@ -3,7 +3,7 @@
  * 从 card-effects.ts 拆分，严守单文件 350 行红线，严禁依赖 DOM 或浏览器 API。
  */
 import type { CardEffectSpec } from '../content/types';
-import { isDestroyedOnBackstageLeave, popBackstageTop, pushToBackstage } from './backstage';
+import { countBackstageColorStacks, getBackstageCardEffectiveCount, isDestroyedOnBackstageLeave, popBackstageTop, pushToBackstage, resetCardCountdown } from './backstage';
 import type { BattleState, CardInstance, CardPlayTarget } from './battle-types';
 import { clearBackstageByColor, countBackstageDistinctColors, getBrewedEffectValue, isTeamLockImmuneBySupport } from './card-keywords';
 import { addMemberScore, applyMemberMultiply, applyOnDiscardedEffects, type EffectContext, resolveMemberTargets } from './card-effects';
@@ -84,7 +84,7 @@ export function applyExpCardPlayEffect(
       return true;
     }
     case 'add_member_temp_score_per_backstage_color': {
-      const count = state.backstage.filter((c) => eff.colors.includes(c.color)).length;
+      const count = countBackstageColorStacks(state.backstage, eff.colors);
       if (count > 0) {
         const total = count * eff.amountPerCard;
         for (const m of resolveMemberTargets(state, eff.target ?? 'all', target, ctx.pickRandomIndex, eff.memberDefId)) {
@@ -99,6 +99,7 @@ export function applyExpCardPlayEffect(
         const item = state.backstage[i]!;
         if (eff.colors.includes(item.color)) {
           state.backstage.splice(i, 1);
+          resetCardCountdown(item);
           if (!isDestroyedOnBackstageLeave(item)) {
             state.exhaustPile.push(item);
           }
@@ -124,7 +125,8 @@ export function applyExpCardPlayEffect(
         if (removedHandCount > 0) onRelicCardExhausted(state, removedHandCount);
       }
       if (removedHandGrayCount > 0) onExpPassivesGrayTriggered(state, removedHandGrayCount);
-      const totalCount = removedBs.length + removedHandCount;
+      const removedBsCount = removedBs.reduce((sum, item) => sum + getBackstageCardEffectiveCount(item), 0);
+      const totalCount = removedBsCount + removedHandCount;
       if (totalCount > 0) {
         if (eff.perCardMode === 'member_temp_score' && eff.amount) {
           for (const m of resolveMemberTargets(state, eff.target ?? 'selected', target, ctx.pickRandomIndex, eff.memberDefId)) {

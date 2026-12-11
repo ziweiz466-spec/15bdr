@@ -2,7 +2,7 @@
  * V5.1 拓展乐队被动与翻面状态机：哭泣少女/GBC（5人）+ Ave Mujica（5人表/里双面人偶）
  * 纯逻辑模块，严禁依赖 DOM 或浏览器 API，严守 350 行红线。
  */
-import { cardMatchesColor, pushToBackstage } from './backstage';
+import { cardMatchesColor, countBackstageColorStacks, pushToBackstage } from './backstage';
 import type { BackstageLeaveReason, BattleState, CardInstance, MemberSlot } from './battle-types';
 import { countBackstageDistinctColors, isTeamLockImmuneBySupport, STARDUST_CARD_ID } from './card-keywords';
 import type { BackstageLeaveEffectHooks, MemberPassiveHooks } from './member-passives';
@@ -43,17 +43,16 @@ export function applyMortisLockAura(state: BattleState, mutsumi: MemberSlot): vo
   }
 }
 
-/** 统计后台已集齐的红/黄/蓝三原色数量（彩牌直接计 3 色） */
-export function countBackstagePrimaryColors(backstage: readonly Pick<CardInstance, 'color'>[]): number {
-  let hasRed = false;
-  let hasYellow = false;
-  let hasBlue = false;
+/** 统计后台已集齐的红/黄/蓝三原色数量（普通彩牌按 N+1 通配尚缺原色；海铃 3★【全能雇佣兵】视作三色） */
+export function countBackstagePrimaryColors(backstage: readonly Pick<CardInstance, 'color' | 'defId'>[]): number {
+  const primaries = new Set<'red' | 'yellow' | 'blue'>();
+  let prismCount = 0;
   for (const c of backstage) {
-    if (cardMatchesColor(c.color, 'red')) hasRed = true;
-    if (cardMatchesColor(c.color, 'yellow')) hasYellow = true;
-    if (cardMatchesColor(c.color, 'blue')) hasBlue = true;
+    if (c.defId === 'sig_umiri_3') return 3;
+    if (c.color === 'prism') prismCount += 1;
+    else if (c.color === 'red' || c.color === 'yellow' || c.color === 'blue') primaries.add(c.color);
   }
-  return (hasRed ? 1 : 0) + (hasYellow ? 1 : 0) + (hasBlue ? 1 : 0);
+  return Math.min(3, primaries.size + prismCount);
 }
 
 /** 初始化 Ave Mujica 成员的翻面阈值（战斗开始时） */
@@ -251,10 +250,10 @@ export function applyGbcAndAvePerformSnapshot(
     }
   }
 
-  // 2. RUPA：后台每有 1 张绿/紫牌，全队演奏分 +3 / +5；3★ 且后台满 6 格时独立倍率 ×1.3
+  // 2. RUPA：后台每有 1 层/张绿/紫牌，全队演奏分 +3 / +5；3★ 且后台满 6 格时独立倍率 ×1.3
   const rupa = ordered.find((m) => m.defId === 'member_rupa' && !m.absent && m.level >= 1);
   if (rupa) {
-    const gpCount = state.backstage.filter((c) => c.color === 'green' || c.color === 'purple').length;
+    const gpCount = countBackstageColorStacks(state.backstage, ['green', 'purple']);
     if (gpCount > 0) {
       const per = rupa.level >= 2 ? 5 : 3;
       const gain = per * gpCount;
@@ -288,10 +287,10 @@ export function applyGbcAndAvePerformSnapshot(
     }
   }
 
-  // 4. 三角初华 [Doloris]：后台每有 1 张灰/紫牌，独立倍率 ×1.08 / ×1.12 / ×1.18
+  // 4. 三角初华 [Doloris]：后台每有 1 层/张灰/紫牌，独立倍率 ×1.08 / ×1.12 / ×1.18
   const uika = ordered.find((m) => m.defId === 'member_uika' && !m.absent && m.level >= 1 && m.flipped);
   if (uika) {
-    const gpCount = state.backstage.filter((c) => c.color === 'gray' || c.color === 'purple').length;
+    const gpCount = countBackstageColorStacks(state.backstage, ['gray', 'purple']);
     if (gpCount > 0) {
       const per = uika.level >= 3 ? 1.18 : uika.level === 2 ? 1.12 : 1.08;
       const mult = Number(Math.pow(per, gpCount).toFixed(4));

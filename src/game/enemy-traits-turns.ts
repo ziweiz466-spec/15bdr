@@ -2,7 +2,7 @@
  * 三幕 45 敌人战初 / 回合初 / 演奏期 / 回合末生命周期处理器（纯逻辑，零 DOM 依赖）
  * 从 enemy-traits.ts 拆分，严守 350 行红线。
  */
-import { pushToBackstage } from './backstage';
+import { countBackstageColorStacks, pushToBackstage, resetCardCountdown } from './backstage';
 import type { BattleState, CardInstance, ScoreStep } from './battle-types';
 import { onRelicCardExhausted, onRelicPurpleGenerated } from './relic-hooks-extra';
 import {
@@ -26,7 +26,10 @@ export function pushEnemyStatusToBackstage(
   });
   if (res.evicted) hooks.onBackstageEvicted(res.evicted);
   if (res.pushed) {
-    if (inst.color === 'purple') onRelicPurpleGenerated(state);
+    if (inst.color === 'purple') {
+      if (hooks.onPurpleGenerated) hooks.onPurpleGenerated(stacks);
+      else onRelicPurpleGenerated(state);
+    }
     hooks.recordEnterBackstage();
   }
 }
@@ -126,7 +129,7 @@ export function applyEnemyTurnStartTrait(state: BattleState, hooks: EnemyTraitHo
       break;
     }
     case 'act1_viola':
-      state.drawPile.unshift(hooks.createStatusInstance('status_nervous', '紧张', 1));
+      pushEnemyStatusToBackstage(state, hooks, 'status_nervous', '紧张', 1);
       break;
     case 'act1_venti':
       shuffleMembersPositions(state, hooks);
@@ -223,10 +226,10 @@ export function applyEnemyTurnStartTrait(state: BattleState, hooks: EnemyTraitHo
 export function applyEnemyPreScoreTargetDelta(state: BattleState, backstageSnapshot: readonly CardInstance[], steps: ScoreStep[]): void {
   const trait = state.enemy.traitId;
   if (trait === 'act2_jinkela') {
-    const greens = backstageSnapshot.filter((c) => c.color === 'green').length;
+    const greens = countBackstageColorStacks(backstageSnapshot, ['green']);
     if (greens > 0) {
       state.targetScore += greens * 35;
-      steps.push({ block: 'enemy', sourceId: state.enemy.id, sourceName: state.enemy.name, note: `金坷垃吸收 ${greens} 张绿牌：目标分 +${greens * 35}` });
+      steps.push({ block: 'enemy', sourceId: state.enemy.id, sourceName: state.enemy.name, note: `金坷垃吸收 ${greens} 层绿牌：目标分 +${greens * 35}` });
     }
   } else if (trait === 'act2_robin') {
     const emptySlots = Math.max(0, state.backstageCapacity - backstageSnapshot.length);
@@ -277,9 +280,11 @@ export function applyEnemyTurnEndTrait(state: BattleState, hooks: EnemyTraitHook
     case 'act1_mianjin':
       if (state.backstage.length > 0) {
         const bottom = state.backstage.pop();
-        if (bottom && bottom.color !== 'green' && bottom.color !== 'purple' && !bottom.destroyOnLeaveBackstage) {
-          state.exhaustPile.push(bottom);
-          onRelicCardExhausted(state, 1);
+        if (bottom) {
+          resetCardCountdown(bottom);
+          if (bottom.color !== 'green' && bottom.color !== 'purple' && !bottom.destroyOnLeaveBackstage) state.exhaustPile.push(bottom);
+          if (hooks.onBackstageConsumed) hooks.onBackstageConsumed(bottom);
+          else onRelicCardExhausted(state, 1);
         }
         state.targetScore += 40;
       }
@@ -294,7 +299,7 @@ export function applyEnemyTurnEndTrait(state: BattleState, hooks: EnemyTraitHook
       break;
     }
     case 'act1_mambo':
-      shuffleCardIntoDrawPile(state, hooks.createStatusInstance('status_nervous', '紧张', 1), hooks);
+      pushEnemyStatusToBackstage(state, hooks, 'status_nervous', '紧张', 1);
       break;
     case 'act2_dashima':
       if (es.firstPlayedCardUid) {
@@ -328,7 +333,11 @@ export function applyEnemyTurnEndTrait(state: BattleState, hooks: EnemyTraitHook
     case 'act3_kanna': {
       let eaten = 0;
       for (let i = state.backstage.length - 1; i >= 0 && eaten < 2; i -= 1) {
-        if (state.backstage[i]!.color === 'green') { state.backstage.splice(i, 1); eaten += 1; }
+        if (state.backstage[i]!.color === 'green') {
+          const [card] = state.backstage.splice(i, 1);
+          eaten += 1;
+          if (card) hooks.onBackstageConsumed?.(card);
+        }
       }
       if (eaten > 0) state.targetScore += eaten * 180;
       break;

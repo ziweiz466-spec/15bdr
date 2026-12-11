@@ -176,9 +176,10 @@ export function renderBackstagePanel(
     const card = bs.find((c) => c.uid === uid);
     if (!card) return;
     const qSnap = card.questId ? getQuestProgressSnapshot(state, card.questId) : null;
-    const bodyText = qSnap
+    const baseBody = qSnap
       ? `${card.text}\n当前全局计数：${qSnap.progress} / ${qSnap.target}（被解放不重置；在后台区达成条件时触发完成并消耗）`
       : card.text;
+    const bodyText = card.originNote ? `${baseBody}\n${card.originNote}` : baseBody;
     const payload = buildCardTooltipData(state, card, bodyText, {
       eviction: card.uid === evictedUid ? opts.evictionPreview : null,
     });

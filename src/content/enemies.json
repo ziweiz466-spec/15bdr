@@ -141,7 +141,7 @@
     "maxTurns": 6,
     "traitId": "act1_viola",
     "traitTitle": "焦躁独奏",
-    "traitText": "每回合初洗 1 张「紧张」入牌库顶；回合末若手牌有保留牌，随机弃 1 张。"
+    "traitText": "每回合初向后台投入 1 层「紧张」；回合末若手牌有保留牌，随机弃 1 张。"
   },
   {
     "id": "enemy_act1_phrolova",
@@ -177,7 +177,7 @@
     "maxTurns": 6,
     "traitId": "act1_mambo",
     "traitTitle": "曼波节拍 · 祭典加速",
-    "traitText": "全局每累计打出 6 张牌立即强制结束回合进入演奏；回合末洗 1 张「紧张」入牌库，第 4 回合起目标分 ×1.2。"
+    "traitText": "全局每累计打出 6 张牌立即强制结束回合进入演奏；回合末向后台投入 1 层「紧张」，第 4 回合起目标分 ×1.2。"
   },
   {
     "id": "enemy_act2_dashima",

@@ -88,6 +88,8 @@ export interface EnemyTraitHooks {
   pickRandomIndex: (length: number) => number;
   hasOverflowRelic: () => boolean;
   onBackstageEvicted: (evicted: CardInstance) => void;
+  onBackstageConsumed?: (consumed: CardInstance) => void;
+  onPurpleGenerated?: (stacks: number) => void;
   recordEnterBackstage: () => void;
   onGoldDelta?: (delta: number) => void;
 }

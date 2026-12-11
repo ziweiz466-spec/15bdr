@@ -4,7 +4,8 @@
  * 当任务卡位于后台区且进度达成条件时，自动完成任务、消耗该后台卡并写入待播动画队列。
  */
 import type { CardColor, QuestId } from '../content/types';
-import type { BattleState, CardInstance } from './battle-types';
+import { countBackstageDistinctColors } from './backstage';
+import type { BattleState } from './battle-types';
 import { onGbcPurpleGenerated } from './member-passives-flip';
 import { onRelicCardExhausted, onRelicPurpleGenerated } from './relic-hooks-extra';
 
@@ -71,20 +72,7 @@ export const QUEST_CATALOG: Readonly<Record<QuestId, QuestMeta>> = {
   },
 };
 
-/** 统计后台当前存在的不同颜色种类（彩牌 prism 同时计入红/黄/蓝三色） */
-export function countBackstageDistinctColors(backstage: readonly Pick<CardInstance, 'color'>[]): number {
-  const colors = new Set<CardColor>();
-  for (const card of backstage) {
-    if (card.color === 'prism') {
-      colors.add('red');
-      colors.add('blue');
-      colors.add('yellow');
-    } else {
-      colors.add(card.color);
-    }
-  }
-  return colors.size;
-}
+export { countBackstageDistinctColors };
 
 /** 确保指定任务已注册到全局计数器表（已存在时直接复用，绝不重置进度） */
 function ensureQuestRegistered(state: BattleState, questId: QuestId): BattleQuestState {

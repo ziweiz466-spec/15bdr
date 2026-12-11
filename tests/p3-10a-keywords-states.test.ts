@@ -192,12 +192,14 @@ describe('P3-10a 八色新状态/衍生与进阶关键词引擎（纯逻辑）',
   it('6. 【任务】四大终局任务后台驻场追踪、解放不重置、后台达成自动消耗与永久光环', () => {
     const session = makeBattle();
 
-    // A. 五彩斑斓的Live：彩牌视作 3 色 + 绿状态 = 4 色；任务卡打出进入后台瞬间达标 -> 自动消耗并激活 ×1.6
+    // A. 五彩斑斓的Live：2 种具体色（红/绿）+ 1 张彩牌（N+1 通配）= 3 色；黄色任务卡打出进入后台后达 4 色 -> 自动消耗并激活 ×1.6
+    const red = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
     const prism = createCardInstance(CARD_BY_ID.get('prism_chorus_cue')!);
     const green = createCardInstance(CARD_BY_ID.get(AFTERGLOW_STATUS_ID)!, 1);
+    pushToBackstage(session.state.backstage, red, 'top', session.state.discardPile, 6);
     pushToBackstage(session.state.backstage, prism, 'top', session.state.discardPile, 6);
     pushToBackstage(session.state.backstage, green, 'top', session.state.discardPile, 6);
-    expect(countBackstageDistinctColors(session.state.backstage)).toBe(4);
+    expect(countBackstageDistinctColors(session.state.backstage)).toBe(3);
     const colorQuestCard = createCardInstance(CARD_BY_ID.get('quest_card_colorful_live')!);
     session.state.hand.push(colorQuestCard);
     expect(session.playCard(colorQuestCard.uid).ok).toBe(true);

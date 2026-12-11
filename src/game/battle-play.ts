@@ -5,16 +5,16 @@
 import { CARD_BY_ID, getMemberAllBoundCardIds, getMemberBoundCardId, MEMBER_BY_ID } from '../content/catalog';
 import type { CardColor } from '../content/types';
 import type { MultiStreamRng } from '../core/rng';
-import { pushToBackstage } from './backstage';
+import { pushToBackstage, resetCardCountdown } from './backstage';
 import { createCardInstance, type InteractiveHooks } from './battle-interactive';
 import { applyInitialBattleBackstage, type BattleInitParams, createInitialBattleState, syncBattleHandLimit } from './battle-setup';
 import { type BattleState, type CardInstance, type CardPlayTarget, createEmptyTurnCounters } from './battle-types';
 import { applyCardPlayEffect, type EffectContext } from './card-effects';
 import { triggerCardPerformEffectsImmediately } from './card-effects-exp';
 import { applySupportAuraExtraRetain, type KeywordTurnHooks, runKeywordsTurnEnd, runKeywordsTurnStart } from './card-keywords';
-import { applyEnemyTurnEndTrait, canTargetMemberSlot, DISTRACTED_STATUS_ID, isMikuExhaustingUnplayedHand, OFF_PITCH_STATUS_ID } from './enemy-traits';
+import { applyEnemyTurnEndTrait, canTargetMemberSlot, DISTRACTED_STATUS_ID, type EnemyTraitHooks, isMikuExhaustingUnplayedHand, OFF_PITCH_STATUS_ID } from './enemy-traits';
 import { type MemberPassiveHooks, onMemberPassivesBackstageEntered, onMemberPassivesTurnEnd } from './member-passives';
-import { syncBattleQuests } from './quest-engine';
+import { recordPurpleGenerated, syncBattleQuests } from './quest-engine';
 import { applyRelicsTurnEndRetain, getRelicMemberLv2PlusTeamPermBonus, hasBackstageOverflowRelic, notifyBackstageLeave, onRelicsBackstageEntered } from './relics';
 import { hasFirstCardEchoRelic, onRelicCardExhausted } from './relic-hooks-extra';
 import type { RunMemberState } from './run-types';
@@ -53,11 +53,21 @@ export function runEndTurnCleanup(
   state: BattleState, passiveHooks: MemberPassiveHooks, hooks?: InteractiveHooks,
   onGoldDelta?: (delta: number) => void, rng?: MultiStreamRng,
 ): void {
+  // 先清空本回合临时分数/倍率/计数，确保回合末敌方消耗或满格顶出触发的离场加成顺延至下回合而非被清零
+  for (const m of state.members) m.tempBonus = 0;
+  state.teamBaseMult = 1.0;
+  state.teamIndepMults = [];
+  state.turnFlatBonus = 0;
+  state.turnCounters = createEmptyTurnCounters();
+  const leaveHooks = hooks ? { drawCards: hooks.drawCards, pickRandomIndex: passiveHooks.pickRandomIndex } : undefined;
   if (hooks) {
     applyEnemyTurnEndTrait(state, {
       createStatusInstance: hooks.createStatusInstance, createCardById: hooks.createCardById,
       pickRandomIndex: passiveHooks.pickRandomIndex, hasOverflowRelic: passiveHooks.hasOverflowRelic,
-      onBackstageEvicted: passiveHooks.onBackstageEvicted, recordEnterBackstage: hooks.recordEnterBackstage,
+      onBackstageEvicted: passiveHooks.onBackstageEvicted,
+      onBackstageConsumed: (card) => notifyBackstageLeave(state, card, 'consume', leaveHooks),
+      onPurpleGenerated: (stacks) => recordPurpleGenerated(state, stacks),
+      recordEnterBackstage: hooks.recordEnterBackstage,
       onGoldDelta,
     });
   }
@@ -83,13 +93,9 @@ export function runEndTurnCleanup(
     for (const c of toDiscard) { c.zeroedByEnemy = false; state.discardPile.push(c); }
     state.hand = retained;
   }
-  for (const m of state.members) { m.tempBonus = 0; m.locked = false; }
-  state.teamBaseMult = 1.0;
-  state.teamIndepMults = [];
-  state.turnFlatBonus = 0;
+  for (const m of state.members) m.locked = false;
   state.turnCursePenalty = state.nextTurnCursePenalty + curseInHand * 12;
   state.nextTurnCursePenalty = 0;
-  state.turnCounters = createEmptyTurnCounters();
 }
 
 export function createInteractiveHooks(
@@ -124,6 +130,22 @@ export function createInteractiveHooks(
       syncBattleQuests(state);
     },
     pickRandomIndex: (len) => rng.stream('battle').int(0, Math.max(0, len - 1)),
+  };
+}
+
+export function createEnemyTraitHooks(
+  state: BattleState,
+  ih: InteractiveHooks,
+  mph: MemberPassiveHooks,
+  onGoldDelta?: (delta: number) => void,
+): EnemyTraitHooks {
+  return {
+    createStatusInstance: ih.createStatusInstance, createCardById: ih.createCardById,
+    pickRandomIndex: mph.pickRandomIndex, hasOverflowRelic: mph.hasOverflowRelic,
+    onBackstageEvicted: mph.onBackstageEvicted,
+    onBackstageConsumed: (c) => notifyBackstageLeave(state, c, 'consume', { drawCards: ih.drawCards, pickRandomIndex: mph.pickRandomIndex }),
+    onPurpleGenerated: (n) => recordPurpleGenerated(state, n),
+    recordEnterBackstage: ih.recordEnterBackstage, onGoldDelta,
   };
 }
 
@@ -179,6 +201,7 @@ export function executeCardPlayEffects(
 
   for (const eff of card.playEffects ?? []) {
     if (eff.type === 'put_self_backstage') {
+      resetCardCountdown(card);
       const res = pushToBackstage(
         state.backstage, card, eff.position, state.discardPile, state.backstageCapacity,
         { allowOverflow: Boolean(eff.allowOverflow) || globalOverflow },
@@ -302,6 +325,12 @@ export function syncBattleMemberRehearsalFromRun(
       card.playEffects = evolved.playEffects;
       card.onDiscarded = evolved.onDiscarded;
       card.performEffects = evolved.performEffects;
+      card.initialCountdown = evolved.initialCountdown;
+      card.countdown = evolved.countdown;
+      card.countdownEffects = evolved.countdownEffects;
+      card.brewSpec = evolved.brewSpec;
+      card.supportAura = evolved.supportAura;
+      card.questId = evolved.questId;
       if (rm.star === 3 && !card.craft) card.craft = targetDef.defaultCraft ?? 'full_art';
     }
   }

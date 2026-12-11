@@ -2,7 +2,7 @@
  * V5.1 拓展乐队被动引擎：孤独摇滚/结束乐队（5人）+ 轻音少女/HTT（5人）
  * 从 member-passives.ts 拆分，严守单文件 350 行红线，严禁依赖 DOM 或浏览器 API。
  */
-import { cardMatchesColor, popBackstageByColor, pushToBackstage } from './backstage';
+import { cardMatchesColor, countBackstageColorStacks, popBackstageByColor, pushToBackstage } from './backstage';
 import type { BackstageLeaveReason, BattleState, CardInstance, MemberSlot } from './battle-types';
 import {
   AFTERGLOW_STATUS_ID,
@@ -173,7 +173,8 @@ export function onExpPassivesBackstageLeft(
         state.turnCounters.nijikaLiberateTriggers += 1;
         hooks?.drawCards?.(1);
         if (nijika.level >= 2) {
-          popBackstageByColor(state.backstage, 'purple', state.discardPile);
+          const cleared = popBackstageByColor(state.backstage, 'purple', state.discardPile);
+          if (cleared) hooks?.onAutoLeave?.(cleared, 'evict');
         }
       }
     }
@@ -194,7 +195,7 @@ export function applyExpPassivesToPerformSnapshot(
 ): ExpMemberPerformExtra {
   const extraBaseMults: ExpMemberPerformExtra['extraBaseMults'] = [];
   const extraIndepMults: ExpMemberPerformExtra['extraIndepMults'] = [];
-  const purpleCount = state.backstage.filter((c) => c.color === 'purple').length;
+  const purpleCount = countBackstageColorStacks(state.backstage, ['purple']);
   const distinctColors = countBackstageDistinctColors(state.backstage);
 
   // 后藤一里：处于 1/5 号位时，后台每有 1 张紫牌自身 +6 / +9 / +13

@@ -41,6 +41,49 @@ export function cardMatchesColor(color: CardColor, target: 'red' | 'blue' | 'yel
   return color === target || color === 'prism';
 }
 
+const MAX_CONCRETE_BACKSTAGE_COLORS = 7;
+
+/** 统计后台当前存在的不同颜色种类（全色/彩牌 prism 视作任意尚缺的颜色，在现有异色基础上每张 +1，受可用颜色上限约束） */
+export function countBackstageDistinctColors(backstage: readonly Pick<CardInstance, 'color'>[]): number {
+  const colors = new Set<CardColor>();
+  let prismCount = 0;
+  for (const card of backstage) {
+    if (card.color === 'prism') prismCount += 1;
+    else colors.add(card.color);
+  }
+  const cap = Math.max(MAX_CONCRETE_BACKSTAGE_COLORS, colors.size);
+  return Math.min(cap, colors.size + prismCount);
+}
+
+/** 统计单张后台牌在「层数/张数」口径下的有效数量（状态牌按 stacks 层数计，普通牌按 1 张计） */
+export function getBackstageCardEffectiveCount(
+  card: Pick<CardInstance, 'color' | 'stacks'> & { rarity?: CardInstance['rarity'] },
+): number {
+  return isStatusCard(card) ? Math.max(1, card.stacks) : 1;
+}
+
+/** 按颜色统计后台卡牌的总层数/张数（状态牌按叠层数累计，非状态牌每张计 1） */
+export function countBackstageColorStacks(
+  backstage: readonly (Pick<CardInstance, 'color' | 'stacks'> & { rarity?: CardInstance['rarity'] })[],
+  colors: readonly CardColor[],
+): number {
+  let total = 0;
+  for (const item of backstage) {
+    if (colors.includes(item.color)) total += getBackstageCardEffectiveCount(item);
+  }
+  return total;
+}
+
+/** 将倒计时卡牌重置为初始倒计时（离场或再次打出入后台时调用，确保非消耗倒计时卡循环重新计时） */
+export function resetCardCountdown(
+  card: Pick<CardInstance, 'initialCountdown' | 'countdown' | 'countdownReady'>,
+): void {
+  if (typeof card.initialCountdown === 'number') {
+    card.countdown = card.initialCountdown;
+    card.countdownReady = false;
+  }
+}
+
 /** 判断某张牌当前是否能进入后台（同名状态合并豁免满格；特化 allowOverflow 豁免满格） */
 export function canPushToBackstage(
   backstage: readonly CardInstance[],
@@ -109,8 +152,9 @@ export function pushToBackstage(
       return { pushed: false, merged: false, blocked: true, evicted: null };
     }
     evicted = position === 'top' ? (backstage.pop() ?? null) : (backstage.shift() ?? null);
-    if (evicted && !isDestroyedOnBackstageLeave(evicted)) {
-      discardPile.push(evicted);
+    if (evicted) {
+      resetCardCountdown(evicted);
+      if (!isDestroyedOnBackstageLeave(evicted)) discardPile.push(evicted);
     }
   }
 
@@ -185,6 +229,7 @@ export function popBackstageTop(
 ): CardInstance | null {
   const top = backstage.shift();
   if (!top) return null;
+  resetCardCountdown(top);
 
   if (isDestroyedOnBackstageLeave(top) || destination === 'exhaust') {
     if (!isDestroyedOnBackstageLeave(top) && destination === 'exhaust') {
@@ -213,6 +258,7 @@ export function popBackstageByColor(
   if (idx < 0) return null;
   const [picked] = backstage.splice(idx, 1);
   if (!picked) return null;
+  resetCardCountdown(picked);
   if (!isDestroyedOnBackstageLeave(picked)) {
     if (destination === 'exhaust' && exhaustPile) exhaustPile.push(picked);
     else discardPile.push(picked);

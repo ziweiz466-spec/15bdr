@@ -328,3 +328,15 @@
 }
 .quest-hud-pill:hover { z-index: 40; }
 .quest-hud-pill:hover .relic-tip { display: block; }
+.stage-rule-pill {
+  position: relative; display: inline-flex; align-items: center; height: 26px; padding: 0 9px;
+  border-radius: 999px; border: 2px dashed #14161e; background: #f3f4f8; color: #14161e;
+  font-size: 11px; font-weight: 900; cursor: default; overflow: visible;
+}
+.stage-rule-pill .relic-tip {
+  display: none; position: absolute; top: 118%; left: 0; width: 244px; z-index: 95;
+  background: var(--panel-dark); color: #fff; border: 2px solid #000; border-radius: 8px;
+  padding: 7px 9px; font-size: 11.5px; line-height: 1.42; font-weight: 600; pointer-events: none;
+}
+.stage-rule-pill:hover { z-index: 40; }
+.stage-rule-pill:hover .relic-tip { display: block; }
