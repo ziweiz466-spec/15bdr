@@ -200,7 +200,10 @@ export function applyCardPlayEffect(
     }
     case 'add_status_backstage': {
       const statusCard = ctx.createInstance(eff.statusId, eff.statusName, eff.stacks);
-      const pos = eff.position ?? (isPurePurpleStatusId(eff.statusId) ? 'bottom' : 'top');
+      const pos =
+        statusCard.color === 'green' || isPurePurpleStatusId(eff.statusId)
+          ? 'bottom'
+          : (eff.position ?? 'top');
       const res = pushToBackstage(state.backstage, statusCard, pos, state.discardPile, state.backstageCapacity, {
         allowOverflow: Boolean(eff.allowOverflow) || globalOverflow,
       });
@@ -306,11 +309,11 @@ export function applyCardPlayEffect(
       }
       if (redDiscarded > 0) {
         const momentum = ctx.createInstance(MOMENTUM_STATUS_ID, '气势', redDiscarded);
-        const res = pushToBackstage(state.backstage, momentum, 'top', state.discardPile, state.backstageCapacity, {
+        const res = pushToBackstage(state.backstage, momentum, 'bottom', state.discardPile, state.backstageCapacity, {
           allowOverflow: globalOverflow,
         });
         if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict', leaveHooks);
-        if (res.pushed) ctx.onEnterBackstage(momentum, 'top');
+        if (res.pushed) ctx.onEnterBackstage(momentum, 'bottom');
       }
       break;
     }

@@ -254,6 +254,27 @@
 .depart-album-card .mc-obi .ac-score { font-size: 18px; }
 .mc-obi .ac-score.is-buffed { color: #60a5fa; text-shadow: 0 0 8px rgba(96, 165, 250, 0.65); background: transparent; border: none; box-shadow: none; }
 .mc-obi .ac-score.is-nerfed { color: #ff5c7c; background: transparent; border: none; box-shadow: none; }
+.album-card.is-nerf-flash {
+  box-shadow: 0 0 0 4px #ff335c, 0 0 28px rgba(255, 51, 92, 0.85), 0 14px 28px rgba(159, 18, 57, 0.4) !important;
+  animation: nerf-flash-shake 0.28s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+@keyframes nerf-flash-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px) scale(0.97); }
+  65% { transform: translateX(4px) scale(0.98); }
+}
+.ac-score.fx-stat-up { animation: stat-num-up 0.32s cubic-bezier(0.22, 1.5, 0.36, 1); }
+.ac-score.fx-stat-down { animation: stat-num-down 0.32s cubic-bezier(0.22, 1.35, 0.36, 1); }
+@keyframes stat-num-up {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.38); color: #93c5fd; }
+  100% { transform: scale(1); }
+}
+@keyframes stat-num-down {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.26); color: #fda4af; }
+  100% { transform: scale(1); }
+}
 .mc-obi .ac-score.is-compact,
 .mc-obi .ac-score.len-mid { font-size: 12px; }
 .mc-obi .ac-score.len-high { font-size: 10px; letter-spacing: -0.4px; }

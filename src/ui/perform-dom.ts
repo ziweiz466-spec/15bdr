@@ -123,6 +123,24 @@ export function updateScoreBoardInPlace(root: HTMLElement, patch: LiveBoardPatch
   }
 }
 
+function applyMemberScoreDisplay(scoreEl: HTMLElement, newScore: number): void {
+  const formatted = formatCompactNumber(newScore);
+  if (scoreEl.textContent !== formatted) {
+    scoreEl.textContent = formatted;
+  }
+  scoreEl.classList.toggle('is-compact', formatted.length >= 4);
+  scoreEl.classList.toggle('len-mid', formatted.length >= 3 && formatted.length <= 4);
+  scoreEl.classList.toggle('len-high', formatted.length >= 5);
+  const rawBase = scoreEl.dataset.baseScore;
+  if (rawBase !== undefined) {
+    const baseScore = Number(rawBase);
+    if (!Number.isNaN(baseScore)) {
+      scoreEl.classList.toggle('is-buffed', newScore > baseScore);
+      scoreEl.classList.toggle('is-nerfed', newScore < baseScore);
+    }
+  }
+}
+
 /** 原地增量更新 5 人角色卡状态（演完保持数值常亮律动，绝不归零、绝不变灰、绝不重建 DOM） */
 export function updateStageMembersInPlace(root: HTMLElement, patch: LiveMembersPatch): void {
   const cols = root.querySelectorAll<HTMLElement>('#stage-members .member-col[data-member-id]');
@@ -149,17 +167,11 @@ export function updateStageMembersInPlace(root: HTMLElement, patch: LiveMembersP
     card.classList.toggle('is-member-performed', isPerformed && !isPerforming);
     card.classList.toggle('is-performing-pop', isPop);
 
-    // 同步快照分（如爱音 C 位复制或 Anon Tokyo 带来的分数更新），保持非归零常亮
+    // 同步快照分（如爱音 C 位复制或 Anon Tokyo 带来的分数更新），保持非归零常亮并刷新变色
     const snapScore = patch.memberSnapshotScores?.get(id);
     if (snapScore !== undefined) {
       const scoreEl = card.querySelector<HTMLElement>(`[data-member-score="${CSS.escape(id)}"]`);
-      if (scoreEl) {
-        const formatted = formatCompactNumber(snapScore);
-        if (scoreEl.textContent !== formatted) {
-          scoreEl.textContent = formatted;
-          scoreEl.classList.toggle('is-compact', formatted.length >= 4);
-        }
-      }
+      if (scoreEl) applyMemberScoreDisplay(scoreEl, snapScore);
     }
 
     // 频谱柱原地增删
@@ -244,12 +256,12 @@ export function updateSourcesInPlace(
   }
 }
 
-/** 原地更新单个角色的能力值显示，并可选触发蓝域乘算/跃升闪光 */
+/** 原地更新单个角色的能力值显示与变色态，并可选触发蓝域增益/红域削弱闪光 */
 export function updateSingleMemberScoreInPlace(
   root: HTMLElement,
   memberId: string,
   score: number,
-  isBlueBoost = false,
+  boostTone: boolean | 'buff' | 'nerf' = false,
 ): HTMLElement | null {
   const card = root.querySelector<HTMLElement>(
     `#stage-members .member-col[data-member-id="${CSS.escape(memberId)}"] .album-card`,
@@ -257,11 +269,12 @@ export function updateSingleMemberScoreInPlace(
   if (!card) return null;
   const scoreEl = card.querySelector<HTMLElement>(`[data-member-score="${CSS.escape(memberId)}"]`);
   if (scoreEl) {
-    const formatted = formatCompactNumber(score);
-    scoreEl.textContent = formatted;
-    scoreEl.classList.toggle('is-compact', formatted.length >= 4);
+    applyMemberScoreDisplay(scoreEl, score);
+    if (boostTone === 'buff' || boostTone === true) retrigger(scoreEl, 'fx-stat-up');
+    else if (boostTone === 'nerf') retrigger(scoreEl, 'fx-stat-down');
   }
-  if (isBlueBoost) retrigger(card, 'is-blue-boost');
+  if (boostTone === 'buff' || boostTone === true) retrigger(card, 'is-blue-boost');
+  else if (boostTone === 'nerf') retrigger(card, 'is-nerf-flash');
   return card;
 }
 

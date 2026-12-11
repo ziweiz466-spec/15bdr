@@ -10,7 +10,8 @@ import { getCardDisplayInfo } from '../game/card-preview';
 import { isQuestCardInBackstage } from '../game/quest-engine';
 import { renderEnemyEmblemSvg } from './battle-art';
 import type { PileViewKind } from './choice-overlay';
-import { evaluateEnemyVisualState, evaluateRelicVisualState } from './four-dim-fx';
+import { evaluateEnemyVisualState } from './four-dim-fx';
+import { evaluateRelicVisualState, getRelicBattleCounter } from './relic-visuals';
 import type { InPlaceBannerModel } from './in-place-choice';
 import { formatCompactNumber } from './num-format';
 import { renderCardBackHtml } from './card-renderer';
@@ -128,13 +129,11 @@ export function renderBattleRelicBar(bar: HTMLElement, state: BattleState, activ
             const text = def?.text ?? '';
             const rarity = def?.rarity ?? 'common';
             const glow = evaluateRelicVisualState(state, id);
+            const counter = getRelicBattleCounter(state, id);
             const triggered = activeRelicId === id ? 'is-triggered' : '';
-            return `
-              <div class="relic-icon-btn rarity-${rarity} is-${glow} ${triggered}" data-relic-id="${escapeHtml(id)}" aria-label="${escapeHtml(name)}">
-                <span class="relic-dot"></span>${escapeHtml(icon)}
-                <div class="relic-tip"><b>${escapeHtml(name)}</b><br/>${escapeHtml(text)}</div>
-              </div>
-            `;
+            const badgeHtml = counter.badge ? `<span class="relic-counter" data-testid="relic-counter">${escapeHtml(counter.badge)}</span>` : '';
+            const statusHtml = counter.detail ? `<div style="margin-top:4px;color:#d9f926;font-weight:800;">${escapeHtml(counter.detail)}</div>` : '';
+            return `<div class="relic-icon-btn rarity-${rarity} is-${glow} ${triggered}" data-relic-id="${escapeHtml(id)}" data-relic-state="${glow}" aria-label="${escapeHtml(name)}"><span class="relic-dot"></span>${escapeHtml(icon)}${badgeHtml}<div class="relic-tip"><b>${escapeHtml(name)}</b><br/>${escapeHtml(text)}${statusHtml}</div></div>`;
           })
           .join('');
   const questsHtml = (state.quests ?? [])

@@ -182,7 +182,7 @@
     "text": "生成 2 层「气势」投入后台。",
     "keywords": ["投入", "气势"],
     "playEffects": [
-      { "type": "add_status_backstage", "statusId": "status_momentum", "statusName": "气势", "stacks": 2, "position": "top" }
+      { "type": "add_status_backstage", "statusId": "status_momentum", "statusName": "气势", "stacks": 2, "position": "bottom" }
     ]
   },
   {
@@ -637,7 +637,7 @@
       { "type": "liberate_backstage", "count": 1 }
     ],
     "playEffects": [
-      { "type": "add_status_backstage", "statusId": "status_inspiration", "statusName": "灵感", "stacks": 1, "position": "top" }
+      { "type": "add_status_backstage", "statusId": "status_inspiration", "statusName": "灵感", "stacks": 1, "position": "bottom" }
     ]
   },
   {
@@ -815,7 +815,7 @@
     "text": "生成 2 张「和声」投入后台。",
     "keywords": ["和声", "投入"],
     "playEffects": [
-      { "type": "add_status_backstage", "statusId": "status_harmony", "statusName": "和声", "stacks": 2, "position": "top" }
+      { "type": "add_status_backstage", "statusId": "status_harmony", "statusName": "和声", "stacks": 2, "position": "bottom" }
     ]
   },
   {
@@ -1391,7 +1391,7 @@
     "keywords": ["解放", "余韵", "投入"],
     "costs": [{ "type": "liberate_backstage", "count": 1 }],
     "playEffects": [
-      { "type": "add_status_backstage", "statusId": "status_afterglow", "statusName": "余韵", "stacks": 1, "position": "top" }
+      { "type": "add_status_backstage", "statusId": "status_afterglow", "statusName": "余韵", "stacks": 1, "position": "bottom" }
     ]
   },
   {
@@ -1405,7 +1405,7 @@
     "keywords": ["解放", "余韵", "投入"],
     "costs": [{ "type": "liberate_backstage", "count": 1 }],
     "playEffects": [
-      { "type": "add_status_backstage", "statusId": "status_afterglow", "statusName": "余韵", "stacks": 2, "position": "top" }
+      { "type": "add_status_backstage", "statusId": "status_afterglow", "statusName": "余韵", "stacks": 2, "position": "bottom" }
     ]
   },
   {
@@ -1703,7 +1703,7 @@
     "keywords": ["灵感", "投入"],
     "playEffects": [
       { "type": "draw_cards", "count": 2 },
-      { "type": "add_status_backstage", "statusId": "status_inspiration", "statusName": "灵感", "stacks": 1, "position": "top" }
+      { "type": "add_status_backstage", "statusId": "status_inspiration", "statusName": "灵感", "stacks": 1, "position": "bottom" }
     ]
   },
   {
@@ -1992,7 +1992,7 @@
     "keywords": ["消耗后台", "余韵", "投入"],
     "costs": [{ "type": "consume_backstage", "count": 1 }],
     "playEffects": [
-      { "type": "add_status_backstage", "statusId": "status_afterglow", "statusName": "余韵", "stacks": 1, "position": "top" }
+      { "type": "add_status_backstage", "statusId": "status_afterglow", "statusName": "余韵", "stacks": 1, "position": "bottom" }
     ]
   },
   {
@@ -2006,7 +2006,7 @@
     "keywords": ["消耗后台", "余韵", "投入"],
     "costs": [{ "type": "consume_backstage", "count": 2 }],
     "playEffects": [
-      { "type": "add_status_backstage", "statusId": "status_afterglow", "statusName": "余韵", "stacks": 2, "position": "top" }
+      { "type": "add_status_backstage", "statusId": "status_afterglow", "statusName": "余韵", "stacks": 2, "position": "bottom" }
     ]
   },
   {
@@ -2052,7 +2052,7 @@
     "requiresTarget": true,
     "playEffects": [
       { "type": "lock_member_position", "target": "selected" },
-      { "type": "add_status_backstage", "statusId": "status_harmony", "statusName": "和声", "stacks": 1, "position": "top" },
+      { "type": "add_status_backstage", "statusId": "status_harmony", "statusName": "和声", "stacks": 1, "position": "bottom" },
       { "type": "draw_cards", "count": 2 }
     ]
   },

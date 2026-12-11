@@ -125,6 +125,8 @@ function advanceMemberStarPointsInState(
         for (const m of state.members) {
           m.permBaseScoreBonus = (m.permBaseScoreBonus ?? 0) + teamBonus;
         }
+        state.relicCounters = state.relicCounters ?? {};
+        state.relicCounters.fanBasketTriggers = (state.relicCounters.fanBasketTriggers ?? 0) + 1;
       }
     }
   }
@@ -167,6 +169,11 @@ export function allocateRehearsalPoint(
   const prevStar = member.star;
   const maxStars = def.maxStars ?? getMemberMaxStars(def.rarity);
   const gain = getRehearsalPointGain(prevStar, state.relicIds);
+  if (getRelicRehearsalPointBonus(state.relicIds) > 0) {
+    state.relicCounters = state.relicCounters ?? {};
+    state.relicCounters.rehearsalTimesheetCount =
+      (state.relicCounters.rehearsalTimesheetCount ?? 0) + (prevStar >= 3 ? 2 : 1);
+  }
   state.rehearsalPoints -= 1;
   member.rehearsalPointsSpent = (member.rehearsalPointsSpent ?? 0) + 1;
   member.rehearsalScoreBonus = (member.rehearsalScoreBonus ?? 0) + gain;

@@ -4,8 +4,9 @@
  */
 import type { RelicDef } from '../content/types';
 import { countBackstageColorStacks, countBackstageDistinctColors, isStatusCard } from './backstage';
-import type { BattleState, CardInstance, MemberSlot } from './battle-types';
+import type { BattleState, CardInstance, MemberAbilityStep, MemberSlot } from './battle-types';
 import { isBackstageTimeStopped } from './enemy-traits';
+import { recordMemberScoreDiff } from './perform-ability-steps';
 import { getOwnedRelicDefs } from './relic-helpers';
 import { recordHistoryNote } from './run-history';
 import type { RunController } from './run-state';
@@ -48,6 +49,7 @@ export function onRelicPurpleGenerated(state: BattleState): void {
     for (const eff of relic.effects ?? []) {
       if (eff.type === 'on_purple_generated_base_mult') {
         state.teamBaseMult = Number((state.teamBaseMult + eff.amount).toFixed(4));
+        state.turnCounters.soulGemTriggersThisTurn = (state.turnCounters.soulGemTriggersThisTurn ?? 0) + 1;
       }
     }
   }
@@ -129,29 +131,55 @@ export function applyRelicMemberPerformBonuses(
   ordered: readonly MemberSlot[],
   scores: number[],
   notes: string[],
+  abilitySteps?: MemberAbilityStep[],
 ): void {
   let purplePerMember = 0;
   let lockedMemberBonus = 0;
+  let suppressorRelic: RelicDef | undefined;
+  let popFilterRelic: RelicDef | undefined;
   for (const relic of getOwnedRelicDefs(state.relicIds)) {
     for (const eff of relic.effects ?? []) {
-      if (eff.type === 'perform_per_purple_team_member_score') purplePerMember += eff.amount;
-      else if (eff.type === 'perform_locked_member_score') lockedMemberBonus += eff.amount;
+      if (eff.type === 'perform_per_purple_team_member_score') {
+        purplePerMember += eff.amount;
+        suppressorRelic = relic;
+      } else if (eff.type === 'perform_locked_member_score') {
+        lockedMemberBonus += eff.amount;
+        popFilterRelic = relic;
+      }
     }
   }
   const purpleCount = purplePerMember > 0 ? countBackstageColorStacks(state.backstage, ['purple']) : 0;
   const purpleTotal = purpleCount * purplePerMember;
-
-  ordered.forEach((m, idx) => {
-    if (m.absent) return;
-    if (purpleTotal > 0) {
-      scores[idx] = scores[idx]! + purpleTotal;
-      notes[idx] = `${notes[idx]} [紫牌×${purpleCount}: +${purpleTotal}]`;
-    }
-    if (lockedMemberBonus > 0 && m.locked) {
-      scores[idx] = scores[idx]! + lockedMemberBonus;
-      notes[idx] = `${notes[idx]} [防喷罩: +${lockedMemberBonus}]`;
-    }
-  });
+  if (purpleTotal > 0) {
+    const before = [...scores];
+    ordered.forEach((m, idx) => {
+      if (!m.absent) {
+        scores[idx] = scores[idx]! + purpleTotal;
+        notes[idx] = `${notes[idx]} [紫牌×${purpleCount}: +${purpleTotal}]`;
+      }
+    });
+    recordMemberScoreDiff(abilitySteps, ordered, before, scores, {
+      sourceKind: 'relic',
+      sourceId: suppressorRelic?.id ?? 'relic_feedback_suppressor',
+      sourceName: suppressorRelic?.name ?? '防啸叫抑制器',
+      label: `紫牌×${purpleCount}`,
+    });
+  }
+  if (lockedMemberBonus > 0) {
+    const before = [...scores];
+    ordered.forEach((m, idx) => {
+      if (!m.absent && m.locked) {
+        scores[idx] = scores[idx]! + lockedMemberBonus;
+        notes[idx] = `${notes[idx]} [防喷罩: +${lockedMemberBonus}]`;
+      }
+    });
+    recordMemberScoreDiff(abilitySteps, ordered, before, scores, {
+      sourceKind: 'relic',
+      sourceId: popFilterRelic?.id ?? 'relic_pop_filter',
+      sourceName: popFilterRelic?.name ?? '防喷罩',
+      label: '锁位增益',
+    });
+  }
 }
 
 /** 演奏阶段单名角色能力值达标乘算（战斗力探测器 ≥30 → ×1.25） */
@@ -248,6 +276,8 @@ export function onRelicDeckCardRemoved(run: RunController): void {
       for (const m of run.state.members) {
         m.permBaseScoreBonus = (m.permBaseScoreBonus ?? 0) + eff.amount;
       }
+      run.state.relicCounters = run.state.relicCounters ?? {};
+      run.state.relicCounters.philosopherRemovals = (run.state.relicCounters.philosopherRemovals ?? 0) + 1;
       recordHistoryNote(run.state, `【${relic.name}】触发：删牌使全队永久能力值 +${eff.amount}`);
     }
   }
@@ -289,6 +319,8 @@ export function onRelicLeaveRehearsal(run: RunController): number {
       if (eff.type !== 'on_leave_rehearsal_full_stamina_gold') continue;
       run.addGold(eff.amount);
       bonusGold += eff.amount;
+      run.state.relicCounters = run.state.relicCounters ?? {};
+      run.state.relicCounters.powerBankTriggers = (run.state.relicCounters.powerBankTriggers ?? 0) + 1;
       recordHistoryNote(run.state, `【${relic.name}】满体力离开排练室：获得 +${eff.amount} 金币`, 'rehearsal');
     }
   }

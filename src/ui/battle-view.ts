@@ -208,10 +208,12 @@ export class BattleApp {
       tooltip: this.tooltip,
       onToggleSwapOrigin: (slot) => { this.swapOriginSlot = slot; if (slot !== null) sound.play('select'); this.renderAll(); },
       onSwap: (a, b) => {
+        this.fx.captureBefore(this.root, this.session.state, null);
         const res = this.session.swapMembers(a, b);
-        if (!res.ok) { sound.play('invalid'); this.showToast(res.reason, true); return; }
+        if (!res.ok) { this.fx.clearSnapshot(); sound.play('invalid'); this.showToast(res.reason, true); return; }
         sound.play('swap');
         this.renderAll();
+        this.fx.playPostMutationFx(this.root, this.session.state, this.speed);
       },
       onSelectTargetMember: (slot) => {
         if (!this.selectedCardUid) return;

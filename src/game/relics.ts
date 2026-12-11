@@ -100,7 +100,7 @@ export function applyRelicsBattleStart(state: BattleState, hooks: RelicBattleHoo
         hooks.drawCards(eff.count);
       } else if (eff.type === 'battle_start_status') {
         const card = hooks.createStatusInstance(eff.statusId, eff.statusName, eff.stacks);
-        const pos = eff.position ?? (isPurePurpleStatusId(eff.statusId) ? 'bottom' : 'top');
+        const pos = isStatusCard(card) || isPurePurpleStatusId(eff.statusId) ? 'bottom' : (eff.position ?? 'top');
         pushRelicCardToBackstage(state, card, pos, hooks);
       } else if (eff.type === 'battle_start_token_backstage' && CARD_BY_ID.has(eff.cardId)) {
         const count = Math.max(1, eff.count ?? 1);
@@ -196,7 +196,7 @@ export function onRelicsCardPlayed(
     for (const eff of relic.effects ?? []) {
       if (eff.type === 'on_first_yellow_played_status' && isFirstYellow && hooks) {
         const status = hooks.createStatusInstance(eff.statusId, eff.statusName, eff.stacks);
-        const pos = eff.position ?? (isPurePurpleStatusId(eff.statusId) ? 'bottom' : 'top');
+        const pos = isStatusCard(status) || isPurePurpleStatusId(eff.statusId) ? 'bottom' : (eff.position ?? 'top');
         pushRelicCardToBackstage(state, status, pos, hooks);
       } else if (eff.type === 'on_first_color_played_base_mult') {
         const hit =

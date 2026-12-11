@@ -229,10 +229,11 @@ export function runKeywordsTurnEnd(state: BattleState, hooks: KeywordTurnHooks):
       }
       for (const spec of toPush) {
         const statusCard = hooks.createStatusInstance(spec.id, spec.name, spec.stacks);
+        const pos = isStatusCard(statusCard) ? 'bottom' : 'top';
         const res = pushToBackstage(
           state.backstage,
           statusCard,
-          'top',
+          pos,
           state.discardPile,
           state.backstageCapacity,
           { allowOverflow },

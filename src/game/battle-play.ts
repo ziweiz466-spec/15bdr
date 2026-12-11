@@ -286,7 +286,11 @@ export function syncBattleMemberRehearsalFromRun(
   runMembers: readonly RunMemberState[],
   allocatedDefId: string,
   gain: number,
+  runRelicCounters?: Readonly<Record<string, number>>,
 ): void {
+  if (runRelicCounters) {
+    state.relicCounters = { ...state.relicCounters, ...runRelicCounters };
+  }
   const bm = state.members.find((m) => m.defId === allocatedDefId);
   const rm = runMembers.find((m) => m.defId === allocatedDefId);
   if (!bm || !rm) return;

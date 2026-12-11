@@ -234,6 +234,7 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
       applyPerformEffects(card.performEffects, card, 'backstage', state, steps, acc);
       if (hasCondenserMic && !condenserMicTriggered && card.backstagePerform && cardMatchesColor(card.color, 'yellow')) {
         condenserMicTriggered = true;
+        state.turnCounters.condenserMicUsedThisTurn = true;
         applyPerformEffects(card.performEffects, { ...card, name: `${card.name}（电容麦复鸣）` }, 'backstage', state, steps, acc);
       }
     }
@@ -334,5 +335,6 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
     newTotalScore,
     victory,
     steps,
+    abilitySteps: snapshot.abilitySteps,
   };
 }

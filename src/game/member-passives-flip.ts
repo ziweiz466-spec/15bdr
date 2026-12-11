@@ -2,11 +2,13 @@
  * V5.1 拓展乐队被动与翻面状态机：哭泣少女/GBC（5人）+ Ave Mujica（5人表/里双面人偶）
  * 纯逻辑模块，严禁依赖 DOM 或浏览器 API，严守 350 行红线。
  */
-import { cardMatchesColor, countBackstageColorStacks, pushToBackstage } from './backstage';
+import { cardMatchesColor, pushToBackstage } from './backstage';
 import type { BackstageLeaveReason, BattleState, CardInstance, MemberSlot } from './battle-types';
-import { countBackstageDistinctColors, isTeamLockImmuneBySupport, STARDUST_CARD_ID } from './card-keywords';
+import { isTeamLockImmuneBySupport, STARDUST_CARD_ID } from './card-keywords';
 import type { BackstageLeaveEffectHooks, MemberPassiveHooks } from './member-passives';
-import type { ExpMemberPerformExtra } from './member-passives-exp';
+import { applyGbcAndAvePerformSnapshot } from './perform-ability-steps';
+
+export { applyGbcAndAvePerformSnapshot };
 
 export const FLIP_TARGETS: Readonly<Record<string, number>> = {
   member_sakiko: 3, // 累计消耗 3 后台牌
@@ -259,91 +261,5 @@ export function onGbcAndAveTurnEnd(state: BattleState, hooks: MemberPassiveHooks
   const nyamu = findActive(state, 'member_nyamu');
   if (nyamu && !nyamu.flipped) {
     nyamu.flipProgress = 0;
-  }
-}
-
-/** 演奏快照叠加：海老冢智、RUPA、若叶睦(表/里)、三角初华(里)、八幡海铃(里) */
-export function applyGbcAndAvePerformSnapshot(
-  state: BattleState,
-  ordered: readonly MemberSlot[],
-  scores: number[],
-  notes: string[],
-  out: ExpMemberPerformExtra,
-): void {
-  // 1. 海老冢智：演奏时手牌 <= 2 张，1★自身+10 / 2★自身+15 / 3★全队+8
-  const tomoIdx = ordered.findIndex((m) => m.defId === 'member_tomo' && !m.absent && m.level >= 1);
-  if (tomoIdx >= 0 && state.hand.length <= 2) {
-    const tomo = ordered[tomoIdx]!;
-    if (tomo.level >= 3) {
-      ordered.forEach((m, i) => {
-        if (!m.absent) {
-          scores[i] = scores[i]! + 8;
-          notes[i] = `${notes[i]} [精打细算 +8]`;
-        }
-      });
-    } else {
-      const gain = tomo.level === 2 ? 15 : 10;
-      scores[tomoIdx] = scores[tomoIdx]! + gain;
-      notes[tomoIdx] = `${notes[tomoIdx]} [精打细算 +${gain}]`;
-    }
-  }
-
-  // 2. RUPA：后台每有 1 层/张绿/紫牌，全队演奏分 +3 / +5；3★ 且后台满 6 格时独立倍率 ×1.3
-  const rupa = ordered.find((m) => m.defId === 'member_rupa' && !m.absent && m.level >= 1);
-  if (rupa) {
-    const gpCount = countBackstageColorStacks(state.backstage, ['green', 'purple']);
-    if (gpCount > 0) {
-      const per = rupa.level >= 2 ? 5 : 3;
-      const gain = per * gpCount;
-      ordered.forEach((m, i) => {
-        if (!m.absent) {
-          scores[i] = scores[i]! + gain;
-          notes[i] = `${notes[i]} [微醺律动 +${gain}]`;
-        }
-      });
-    }
-    if (rupa.level >= 3 && state.backstage.length >= 6) {
-      out.extraIndepMults.push({ member: rupa, mult: 1.3, note: '【微醺律动 3★】后台满 6 格：独立倍率 ×1.3' });
-    }
-  }
-
-  // 3. 若叶睦：表(锁位自身+12/+18/+26)；里 Mortis(每 1 锁位角色基础倍率 +0.35/+0.5/+0.7)
-  const mutsumiIdx = ordered.findIndex((m) => m.defId === 'member_mutsumi' && !m.absent && m.level >= 1);
-  if (mutsumiIdx >= 0) {
-    const mutsumi = ordered[mutsumiIdx]!;
-    if (!mutsumi.flipped && mutsumi.locked) {
-      const gain = mutsumi.level >= 3 ? 26 : mutsumi.level === 2 ? 18 : 12;
-      scores[mutsumiIdx] = scores[mutsumiIdx]! + gain;
-      notes[mutsumiIdx] = `${notes[mutsumiIdx]} [沉默人偶 +${gain}]`;
-    } else if (mutsumi.flipped) {
-      const lockedCount = ordered.filter((m) => !m.absent && m.locked).length;
-      if (lockedCount > 0) {
-        const per = mutsumi.level >= 3 ? 0.7 : mutsumi.level === 2 ? 0.5 : 0.35;
-        const amt = Number((per * lockedCount).toFixed(4));
-        out.extraBaseMults.push({ member: mutsumi, amount: amt, note: `【Mortis】场上 ${lockedCount} 锁位：基础倍率 +${amt}` });
-      }
-    }
-  }
-
-  // 4. 三角初华 [Doloris]：后台每有 1 层/张灰/紫牌，独立倍率 ×1.08 / ×1.12 / ×1.18
-  const uika = ordered.find((m) => m.defId === 'member_uika' && !m.absent && m.level >= 1 && m.flipped);
-  if (uika) {
-    const gpCount = countBackstageColorStacks(state.backstage, ['gray', 'purple']);
-    if (gpCount > 0) {
-      const per = uika.level >= 3 ? 1.18 : uika.level === 2 ? 1.12 : 1.08;
-      const mult = Number(Math.pow(per, gpCount).toFixed(4));
-      out.extraIndepMults.push({ member: uika, mult, note: `【Doloris】后台 ${gpCount} 灰/紫牌：独立倍率 ×${mult}` });
-    }
-  }
-
-  // 5. 八幡海铃 [Timoris]：后台每有 1 种颜色，基础倍率 +0.25 / +0.35 / +0.5
-  const umiri = ordered.find((m) => m.defId === 'member_umiri' && !m.absent && m.level >= 1 && m.flipped);
-  if (umiri) {
-    const colors = countBackstageDistinctColors(state.backstage);
-    if (colors > 0) {
-      const per = umiri.level >= 3 ? 0.5 : umiri.level === 2 ? 0.35 : 0.25;
-      const amt = Number((per * colors).toFixed(4));
-      out.extraBaseMults.push({ member: umiri, amount: amt, note: `【Timoris】后台 ${colors} 色：基础倍率 +${amt}` });
-    }
   }
 }

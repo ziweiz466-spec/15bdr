@@ -48,7 +48,7 @@
     "icon": "✨",
     "text": "每回合首次打出黄牌时，生成 1 张「气势」（绿）投入后台。",
     "effects": [
-      { "type": "on_first_yellow_played_status", "statusId": "status_momentum", "statusName": "气势", "stacks": 1, "position": "top" }
+      { "type": "on_first_yellow_played_status", "statusId": "status_momentum", "statusName": "气势", "stacks": 1, "position": "bottom" }
     ]
   },
   {

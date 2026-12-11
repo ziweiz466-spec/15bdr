@@ -7,9 +7,10 @@
  * 4. 椎名立希 LV3（打牌 ≥6 张，左侧角色额外结算 1 次）
  * 5. 长崎素世 LV1/LV3（本回合后台每离场 1 牌，基础倍率 +0.3 / 独立倍率 ×1.3）
  */
-import type { BattleState, MemberSlot } from './battle-types';
+import type { BattleState, MemberAbilityStep, MemberSlot } from './battle-types';
 import { adjustMemberPerformScoresByEnemy, CENTER_SLOT_INDEX } from './enemy-traits';
 import { applyExpPassivesToPerformSnapshot } from './member-passives-exp';
+import { recordMemberScoreDiff } from './perform-ability-steps';
 import { getQuestGuitarHeroBonusFactor } from './quest-engine';
 import { applyRelicMemberPerformBonuses, getRelicMemberPerformThresholdFactor } from './relic-hooks-extra';
 import type { BattleMvpSummary } from './run-room-types';
@@ -27,6 +28,7 @@ export interface MemberPerformSnapshot {
   dualCenter: boolean;
   anonTokyoActive: boolean;
   entries: MemberPerformEntry[];
+  abilitySteps: MemberAbilityStep[];
   extraTrigger?: {
     sourceMember: MemberSlot;
     targetMember: MemberSlot;
@@ -91,14 +93,16 @@ export function computeMemberPerformSnapshot(state: BattleState): MemberPerformS
   const dualCenter = isDualCenterActive(state);
   const anonTokyoActive = isAnonTokyoActive(state);
   const anonTokyoHalfActive = isAnonTokyoHalfActive(state);
-  const expExtras = applyExpPassivesToPerformSnapshot(state, ordered, scores, notes);
-  applyRelicMemberPerformBonuses(state, ordered, scores, notes);
+  const abilitySteps: MemberAbilityStep[] = [];
+  const expExtras = applyExpPassivesToPerformSnapshot(state, ordered, scores, notes, abilitySteps);
+  applyRelicMemberPerformBonuses(state, ordered, scores, notes, abilitySteps);
 
   // 1. 千早爱音 V5.1 C 位复制（1★ 左右邻位较低者 100% / 2★ 左右之和 60% / 3★ 左右之和 100%，均不低于自身）
   const anonIdx = ordered.findIndex((m) => m.defId === 'member_anon' && !m.absent && m.level >= 1);
   if (anonIdx >= 0) {
     const anon = ordered[anonIdx]!;
     if (isMemberInCenter(state, anon)) {
+      const before = [...scores];
       const leftMember = ordered[anonIdx - 1];
       const rightMember = ordered[anonIdx + 1];
       const leftScore = leftMember && !leftMember.absent ? scores[anonIdx - 1]! : 0;
@@ -117,11 +121,18 @@ export function computeMemberPerformSnapshot(state: BattleState): MemberPerformS
         scores[anonIdx] = copied;
         notes[anonIdx] = `${anon.slotIndex + 1}号位 ${anon.name}【我要当 C 位】: 复制左右较低者 ${copied}`;
       }
+      recordMemberScoreDiff(abilitySteps, ordered, before, scores, {
+        sourceKind: 'member',
+        sourceId: anon.defId,
+        sourceName: anon.name,
+        label: anon.level >= 3 ? '圣爱音' : '我要当 C 位',
+      });
     }
   }
 
   // 2. Anon Tokyo（全量复制 / V5.0 3★ 招牌卡：1/5 号位各复制 3 号位 50%）
   if (anonTokyoActive || anonTokyoHalfActive) {
+    const before = [...scores];
     const slot3Score = ordered[CENTER_SLOT_INDEX] && !ordered[CENTER_SLOT_INDEX]!.absent ? scores[CENTER_SLOT_INDEX]! : 0;
     const slot2Score =
       dualCenter && ordered[DUAL_CENTER_SLOT_INDEX] && !ordered[DUAL_CENTER_SLOT_INDEX]!.absent
@@ -137,9 +148,33 @@ export function computeMemberPerformSnapshot(state: BattleState): MemberPerformS
         notes[edgeIdx] = `${edgeMember.slotIndex + 1}号位 ${edgeMember.name}【Anon Tokyo】: ${label}`;
       }
     }
+    const bsCard = state.backstage.find(
+      (c) =>
+        (c.backstageSupport || c.backstagePerform) &&
+        c.performEffects?.some((e) => e.type === 'perform_rule_anon_tokyo' || e.type === 'perform_rule_anon_tokyo_half'),
+    );
+    recordMemberScoreDiff(abilitySteps, ordered, before, scores, {
+      sourceKind: 'backstage',
+      sourceId: bsCard?.uid ?? 'anon_tokyo',
+      sourceName: bsCard?.name ?? 'Anon Tokyo',
+      label: 'Anon Tokyo',
+    });
   }
 
   const enemyAdj = adjustMemberPerformScoresByEnemy(state, ordered, scores);
+  recordMemberScoreDiff(abilitySteps, ordered, scores, enemyAdj.scores, {
+    sourceKind: 'enemy',
+    sourceId: state.enemy.id,
+    sourceName: state.enemy.name,
+    label: state.enemy.traitTitle || '敌方特质',
+  });
+  const preThresholdScores = [...enemyAdj.scores];
+  const postHeroScores = [...enemyAdj.scores];
+  const heroFactors = new Map<string, number>();
+  const scouterBefore = [...enemyAdj.scores];
+  const scouterAfter = [...enemyAdj.scores];
+  const scouterFactors = new Map<string, number>();
+
   const entries: MemberPerformEntry[] = ordered.map((member, idx) => {
     let finalScore = enemyAdj.scores[idx]!;
     let multFactor = expExtras.memberMultFactors?.get(member.defId) ?? 1;
@@ -148,14 +183,21 @@ export function computeMemberPerformSnapshot(state: BattleState): MemberPerformS
     const heroFactor = getQuestGuitarHeroBonusFactor(state, finalScore);
     if (heroFactor > 1) {
       finalScore = Math.floor(finalScore * heroFactor);
+      postHeroScores[idx] = finalScore;
+      scouterBefore[idx] = finalScore;
+      heroFactors.set(member.defId, heroFactor);
       multFactor = Number((multFactor * heroFactor).toFixed(4));
       finalNote = `${finalNote} [吉他英雄 ×${heroFactor} → ${finalScore}]`;
     }
     const scouterFactor = getRelicMemberPerformThresholdFactor(state.relicIds, finalScore);
     if (scouterFactor > 1) {
       finalScore = Math.floor(finalScore * scouterFactor);
+      scouterAfter[idx] = finalScore;
+      scouterFactors.set(member.defId, scouterFactor);
       multFactor = Number((multFactor * scouterFactor).toFixed(4));
       finalNote = `${finalNote} [战力探测 ×${scouterFactor} → ${finalScore}]`;
+    } else {
+      scouterAfter[idx] = finalScore;
     }
     return {
       member,
@@ -164,6 +206,16 @@ export function computeMemberPerformSnapshot(state: BattleState): MemberPerformS
       note: finalNote,
     };
   });
+  recordMemberScoreDiff(
+    abilitySteps, ordered, preThresholdScores, postHeroScores,
+    { sourceKind: 'quest', sourceId: 'quest_guitar_hero', sourceName: '吉他英雄之路', label: '任务光环' },
+    heroFactors,
+  );
+  recordMemberScoreDiff(
+    abilitySteps, ordered, scouterBefore, scouterAfter,
+    { sourceKind: 'relic', sourceId: 'relic_scouter', sourceName: '战斗力探测器', label: '战力探测' },
+    scouterFactors,
+  );
 
   // 3. 椎名立希 V5.1 3★：本回合打牌 >= 8 张，演奏时左侧角色额外结算 1 次
   let extraTrigger: MemberPerformSnapshot['extraTrigger'];
@@ -208,6 +260,7 @@ export function computeMemberPerformSnapshot(state: BattleState): MemberPerformS
     dualCenter,
     anonTokyoActive: anonTokyoActive || anonTokyoHalfActive,
     entries,
+    abilitySteps,
     extraTrigger,
     soyoBaseMult,
     soyoIndepMult,

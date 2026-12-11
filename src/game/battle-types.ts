@@ -140,6 +140,25 @@ export interface ScoreStep {
   note: string;
 }
 
+export interface MemberAbilityTargetDelta {
+  memberDefId: string;
+  memberName: string;
+  slotIndex: number;
+  beforeScore: number;
+  afterScore: number;
+  delta: number;
+  factor?: number;
+}
+
+export interface MemberAbilityStep {
+  sourceKind: 'member' | 'backstage' | 'relic' | 'quest' | 'enemy';
+  sourceId: string;
+  sourceName: string;
+  label: string;
+  note: string;
+  targets: MemberAbilityTargetDelta[];
+}
+
 export interface PerformResult {
   turn: number;
   sumMemberSegments: number;
@@ -151,6 +170,7 @@ export interface PerformResult {
   newTotalScore: number;
   victory: boolean;
   steps: ScoreStep[];
+  abilitySteps?: MemberAbilityStep[];
   /** V5.2 超时体力续命结果标记 */
   staminaConsumed?: boolean;
   staminaRemaining?: number;
@@ -216,6 +236,8 @@ export interface BattleTurnCounters {
   umiriTriColorTriggered: boolean;
   firstCardEchoUsed?: boolean;
   lastCostLiberatedColors?: CardColor[];
+  soulGemTriggersThisTurn?: number;
+  condenserMicUsedThisTurn?: boolean;
 }
 
 export function createEmptyTurnCounters(): BattleTurnCounters {

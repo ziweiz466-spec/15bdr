@@ -259,7 +259,40 @@
   50% { transform: scale(1.35); opacity: 0.78; }
 }
 .relic-icon-btn.is-spent {
-  opacity: 0.64;
+  filter: grayscale(1);
+  background: #d8dce3;
+  border-color: #94a3b8 !important;
+  color: #64748b;
+  box-shadow: none !important;
+  opacity: 0.56;
+}
+.relic-icon-btn.is-spent .relic-counter {
+  background: #64748b;
+  color: #f1f5f9;
+}
+.relic-counter {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  border-radius: 999px;
+  background: #14161e;
+  color: var(--acid, #d9f926);
+  border: 1.5px solid #fff;
+  font-family: var(--num-font, sans-serif);
+  font-size: 9.5px;
+  font-weight: 900;
+  line-height: 12px;
+  text-align: center;
+  pointer-events: none;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  font-variant-numeric: tabular-nums;
+}
+.relic-icon-btn.is-ready .relic-counter {
+  background: #0f766e;
+  color: #ffffff;
 }
 .relic-icon-btn.is-spent .relic-dot,
 .relic-icon-btn.is-idle .relic-dot {

@@ -14,6 +14,7 @@ import {
   type UnifiedCardInput,
 } from './card-renderer';
 import { renderBatteryStaminaHtml } from './roster-modal';
+import { getRelicRunCounter } from './relic-visuals';
 import { escapeHtml } from './tooltip';
 
 export interface DeckCardGroup {
@@ -107,7 +108,8 @@ function formatFloorLabel(state: RunState): string {
   return `第 ${state.act} 幕 · 第 ${state.floor} / 10 层`;
 }
 
-function renderRelicStrip(relicIds: readonly string[]): string {
+function renderRelicStrip(state: RunState): string {
+  const relicIds = state.relicIds;
   if (relicIds.length === 0) {
     return `
       <div class="hud-relic-strip is-empty" data-testid="hud-relics" title="击败精英战或开启第 6 层赞助宝箱可获得遗物">
@@ -120,9 +122,15 @@ function renderRelicStrip(relicIds: readonly string[]): string {
     .map((id) => {
       const def = RELIC_BY_ID.get(id);
       const label = def ? `${def.icon ?? '🏅'} ${def.name}` : id;
-      const tip = def ? `${def.name}：${def.text}` : id;
+      const counter = getRelicRunCounter(state, id);
+      const tip = def
+        ? `${def.name}：${def.text}${counter.detail ? `\n${counter.detail}` : ''}`
+        : id;
       const rarityCls = def ? `rarity-${def.rarity}` : 'rarity-common';
-      return `<span class="hud-relic-chip ${rarityCls}" data-relic-id="${escapeHtml(id)}" title="${escapeHtml(tip)}">${escapeHtml(label)}</span>`;
+      const countHtml = counter.badge
+        ? `<span class="hud-relic-count" data-testid="hud-relic-counter">${escapeHtml(counter.badge)}</span>`
+        : '';
+      return `<span class="hud-relic-chip ${rarityCls}" data-relic-id="${escapeHtml(id)}" title="${escapeHtml(tip)}">${escapeHtml(label)}${countHtml}</span>`;
     })
     .join('');
   return `
@@ -186,7 +194,7 @@ export function renderRunHudHtml(state: RunState): string {
       </div>
 
       <div class="run-hud-sub">
-        ${renderRelicStrip(state.relicIds)}
+        ${renderRelicStrip(state)}
       </div>
     </header>
   `;

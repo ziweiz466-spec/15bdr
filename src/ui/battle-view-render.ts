@@ -79,6 +79,7 @@ export function renderBattleChrome(p: BattleChromeRenderParams): Omit<TweenTarge
               runConfig.run.state.members,
               memberDefId,
               gain,
+              runConfig.run.state.relicCounters,
             );
             runConfig.onRunStateUpdated();
             p.onRender();

@@ -29,6 +29,13 @@ export function isStatusCard(card: Pick<CardInstance, 'color'> & { rarity?: Card
   return card.color === 'green' || card.color === 'purple';
 }
 
+/** 判定一张牌是否默认插入后台栈底（绿色正面状态、纯净紫牌与敌方注入后台紫牌均默认入底） */
+export function isStatusBottomCard(
+  card: Pick<CardInstance, 'defId' | 'color'> & { rarity?: CardInstance['rarity']; unplayable?: boolean },
+): boolean {
+  return isStatusCard(card) || isPurpleBottomCard(card);
+}
+
 /** 判定一张牌是否默认插入后台栈底（三张纯净紫牌与敌方注入后台紫牌均默认入底） */
 export function isPurpleBottomCard(
   card: Pick<CardInstance, 'defId' | 'color'> & { rarity?: CardInstance['rarity']; unplayable?: boolean },
@@ -126,7 +133,7 @@ export function previewBackstageEviction(
   if (backstage.length < capacity) {
     return null;
   }
-  const effectivePos = isPurpleBottomCard(incoming) ? 'bottom' : position;
+  const effectivePos = isStatusBottomCard(incoming) ? 'bottom' : position;
   return effectivePos === 'top'
     ? (backstage[backstage.length - 1] ?? null)
     : (backstage[0] ?? null);
@@ -157,7 +164,7 @@ export function pushToBackstage(
     card.stacks = Math.min(capStacks, Math.max(1, card.stacks));
   }
 
-  const effectivePos: 'top' | 'bottom' = isPurpleBottomCard(card) ? 'bottom' : position;
+  const effectivePos: 'top' | 'bottom' = isStatusBottomCard(card) ? 'bottom' : position;
   let evicted: CardInstance | null = null;
   if (backstage.length >= capacity) {
     if (!options?.allowOverflow) {

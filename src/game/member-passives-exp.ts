@@ -3,7 +3,7 @@
  * 从 member-passives.ts 拆分，严守单文件 350 行红线，严禁依赖 DOM 或浏览器 API。
  */
 import { cardMatchesColor, countBackstageColorStacks, popBackstageByColor, pushToBackstage } from './backstage';
-import type { BackstageLeaveReason, BattleState, CardInstance, MemberSlot } from './battle-types';
+import type { BackstageLeaveReason, BattleState, CardInstance, MemberAbilityStep, MemberSlot } from './battle-types';
 import {
   AFTERGLOW_STATUS_ID,
   countBackstageDistinctColors,
@@ -11,7 +11,7 @@ import {
 } from './card-keywords';
 import { CENTER_SLOT_INDEX } from './enemy-traits';
 import type { BackstageLeaveEffectHooks, MemberPassiveHooks } from './member-passives';
-import { applyGbcAndAvePerformSnapshot } from './member-passives-flip';
+import { applyGbcAndAvePerformSnapshot, recordMemberScoreDiff } from './perform-ability-steps';
 
 export const STRAWBERRY_CAKE_PLUS_CARD_ID = 'token_strawberry_cake_plus';
 
@@ -127,7 +127,7 @@ export function onExpPassivesTurnEnd(state: BattleState, hooks: MemberPassiveHoo
       const res = pushToBackstage(
         state.backstage,
         status,
-        'top',
+        'bottom',
         state.discardPile,
         state.backstageCapacity,
         { allowOverflow },
@@ -195,6 +195,7 @@ export function applyExpPassivesToPerformSnapshot(
   ordered: readonly MemberSlot[],
   scores: number[],
   notes: string[],
+  abilitySteps?: MemberAbilityStep[],
 ): ExpMemberPerformExtra {
   const extraBaseMults: ExpMemberPerformExtra['extraBaseMults'] = [];
   const extraIndepMults: ExpMemberPerformExtra['extraIndepMults'] = [];
@@ -204,16 +205,24 @@ export function applyExpPassivesToPerformSnapshot(
   // 后藤一里：处于 1/5 号位时，后台每有 1 张紫牌自身 +6 / +9 / +13
   const bocchiIdx = ordered.findIndex((m) => m.defId === 'member_bocchi' && !m.absent && m.level >= 1);
   if (bocchiIdx >= 0 && (bocchiIdx === 0 || bocchiIdx === 4) && purpleCount > 0) {
+    const before = [...scores];
     const bocchi = ordered[bocchiIdx]!;
     const per = bocchi.level >= 3 ? 13 : bocchi.level === 2 ? 9 : 6;
     const gain = per * purpleCount;
     scores[bocchiIdx] = scores[bocchiIdx]! + gain;
     notes[bocchiIdx] = `${notes[bocchiIdx]} [社恐结界 +${gain}]`;
+    recordMemberScoreDiff(abilitySteps, ordered, before, scores, {
+      sourceKind: 'member',
+      sourceId: bocchi.defId,
+      sourceName: bocchi.name,
+      label: '社恐结界',
+    });
   }
 
   // 喜多郁代：后台每有 1 种不同颜色，左右邻位各 +2 / +3 / +5
   const kitaIdx = ordered.findIndex((m) => m.defId === 'member_kita' && !m.absent && m.level >= 1);
   if (kitaIdx >= 0 && distinctColors > 0) {
+    const before = [...scores];
     const kita = ordered[kitaIdx]!;
     const per = kita.level >= 3 ? 5 : kita.level === 2 ? 3 : 2;
     const gain = per * distinctColors;
@@ -224,6 +233,12 @@ export function applyExpPassivesToPerformSnapshot(
         notes[adj] = `${notes[adj]} [喜多光环 +${gain}]`;
       }
     }
+    recordMemberScoreDiff(abilitySteps, ordered, before, scores, {
+      sourceKind: 'member',
+      sourceId: kita.defId,
+      sourceName: kita.name,
+      label: '喜多光环',
+    });
   }
 
   // 广井菊里：后台每有 1 张紫牌，演奏倍率 +0.25 / +0.35 / +0.5
@@ -239,6 +254,6 @@ export function applyExpPassivesToPerformSnapshot(
   }
 
   const out: ExpMemberPerformExtra = { extraBaseMults, extraIndepMults };
-  applyGbcAndAvePerformSnapshot(state, ordered, scores, notes, out);
+  applyGbcAndAvePerformSnapshot(state, ordered, scores, notes, out, abilitySteps);
   return out;
 }

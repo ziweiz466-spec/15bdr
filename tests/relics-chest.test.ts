@@ -119,17 +119,16 @@ describe('V4.5 9色枚举、新版10件第一幕遗物钩子与赞助宝箱', ()
     expect(session.state.hand).toHaveLength(3); // 4 - strike - fodder + 1 draw
     expect(session.state.battleCounters.firstDiscardCostTriggered).toBe(true);
 
-    // 4. 打出首张黄牌（后台打光）：解放「空白筹备」（离场销毁不进弃牌堆！）+ 应援荧光棒生成 1 层「气势」投入后台
+    // 4. 打出首张黄牌（后台打光）：解放「空白筹备」（离场销毁不进弃牌堆！）+ 应援荧光棒生成 1 层「气势」投入后台底部
     expect(session.playCard(light.uid).ok).toBe(true);
     expect(session.state.discardPile.some((c) => c.defId === 'token_blank_prep')).toBe(false);
-    expect(session.state.backstage[0]?.defId).toBe('status_momentum');
-    expect(session.state.backstage[1]?.defId).toBe('starter_backstage_light');
+    expect(session.state.backstage[0]?.defId).toBe('starter_backstage_light');
+    expect(session.state.backstage[session.state.backstage.length - 1]?.defId).toBe('status_momentum');
 
-    // 5. 消耗栈顶「气势」(绿状态) -> 触发神秘假面残片（不抽牌，全队倍率 +0.4）
-    const encore = createCardInstance(CARD_BY_ID.get('yellow_encore_return')!);
-    session.state.hand = [encore];
-    expect(session.playCard(encore.uid).ok).toBe(true);
-    expect(session.state.hand).toHaveLength(0);
+    // 5. 从底部消耗「气势」(绿状态) -> 触发神秘假面残片（全队倍率 +0.4）
+    const deepTidy = createCardInstance(CARD_BY_ID.get('blue_deep_tidy')!);
+    session.state.hand = [deepTidy];
+    expect(session.playCard(deepTidy.uid).ok).toBe(true);
     expect(session.state.teamBaseMult).toBeCloseTo(1.4, 4);
     expect(session.state.backstage.some((c) => c.defId === 'status_momentum')).toBe(false);
   });

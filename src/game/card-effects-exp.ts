@@ -322,7 +322,10 @@ export function applyExpCardPlayEffect(
         }
       } else {
         const statusCard = ctx.createInstance(eff.statusId, eff.statusName, eff.stacks);
-        const pos = eff.position ?? (isPurePurpleStatusId(eff.statusId) ? 'bottom' : 'top');
+        const pos =
+          statusCard.color === 'green' || isPurePurpleStatusId(eff.statusId)
+            ? 'bottom'
+            : (eff.position ?? 'top');
         const res = pushToBackstage(state.backstage, statusCard, pos, state.discardPile, state.backstageCapacity, {
           allowOverflow: globalOverflow,
         });

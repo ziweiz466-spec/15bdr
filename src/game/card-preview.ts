@@ -7,7 +7,7 @@ import {
   cardMatchesColor,
   getCardBackstageBlockedReason,
   isDestroyedOnBackstageLeave,
-  isPurpleBottomCard,
+  isStatusBottomCard,
   previewBackstageEviction,
 } from './backstage';
 import { isPurePurpleStatusId } from './battle-purple-mechanics';
@@ -95,7 +95,7 @@ export function previewCardBackstageEviction(state: BattleState, card: CardInsta
       if (evicted) return { evicted, position: eff.position, destroysStatus: isDestroyedOnBackstageLeave(evicted) };
     } else if (eff.type === 'add_status_backstage' && (eff.allowOverflow || globalOverflow)) {
       const statusColor = isPurePurpleStatusId(eff.statusId) ? 'purple' : 'green';
-      const pos = isPurpleBottomCard({ defId: eff.statusId, color: statusColor }) ? 'bottom' : (eff.position ?? 'top');
+      const pos = isStatusBottomCard({ defId: eff.statusId, color: statusColor }) ? 'bottom' : (eff.position ?? 'top');
       const evicted = previewBackstageEviction(
         state.backstage,
         { defId: eff.statusId, color: statusColor },

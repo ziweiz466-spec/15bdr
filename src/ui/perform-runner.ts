@@ -14,6 +14,7 @@ import { liveSynth } from './live-audio';
 import { advanceLiveMixForStep, createInitialLiveMix } from './live-rhythm';
 import { formatCompactNumber, formatMultiplier } from './num-format';
 import type { NumberTweenController } from './number-tween';
+import { runPrePerformAbilityPhase } from './perform-ability-fx';
 import {
   resolveScoreSourceElement,
   triggerSlowStartLockBounce,
@@ -105,7 +106,15 @@ export async function playPerformAnimation(
     onFxFrame({ liveMix });
     await ctrl.wait(timing.countInMs);
 
-    // ===== 阶段 2：角色区 1→5（蓝域能力值乘算/跃升前奏 → 吐分灌入左侧蓝盒） =====
+    // ===== 阶段 1.5：角色能力发动结算（先结算影响角色能力值的演奏期效果并更新变色提示） =====
+    await runPrePerformAbilityPhase({
+      root,
+      abilitySteps: result.abilitySteps,
+      speed,
+      ctrl,
+    });
+
+    // ===== 阶段 2：角色区 1→5（按次序吐分灌入左侧蓝盒） =====
     for (const mStep of plan.memberSteps) {
       if (mStep.isZero) {
         performedIds.add(mStep.defId);
@@ -143,9 +152,15 @@ export async function playPerformAnimation(
       onFxFrame({ liveMix });
       await ctrl.wait(mStep.enterMs);
 
-      // 蓝域乘算/复制跃升前奏：先原地跳变角色卡 .ac-score + 深钴蓝亮青气泡，再向蓝盒发射音符球
-      const memberCardEl = updateSingleMemberScoreInPlace(root, mStep.defId, mStep.score, Boolean(mStep.preBoostLabel));
-      if (mStep.preBoostLabel && !ctrl.skipped) {
+      // 角色能力跃升已在阶段 1.5 提前结算并更新；此处仅保底同步文本后向蓝盒发射音符球
+      const hasPreAbilityPass = result.abilitySteps !== undefined;
+      const memberCardEl = updateSingleMemberScoreInPlace(
+        root,
+        mStep.defId,
+        mStep.score,
+        !hasPreAbilityPass && Boolean(mStep.preBoostLabel),
+      );
+      if (!hasPreAbilityPass && mStep.preBoostLabel && !ctrl.skipped) {
         liveSynth.playChipsHit(mStep.slotIndex);
         spawnDomainBubble(memberCardEl, mStep.preBoostLabel, 'chips_mul', {
           durationMs: speed >= 5 ? 180 : speed === 2 ? 420 : 620,

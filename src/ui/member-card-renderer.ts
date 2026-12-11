@@ -141,7 +141,7 @@ export function renderMemberCassetteInnerHtml(opts: MemberCassetteRenderOptions)
           </div>
           <div class="mc-stat-block">
             <span class="mc-stat-kicker">PWR</span>
-            <span class="ac-score ${scoreToneClass} ${statScaleClass}" data-member-score="${escapeHtml(opts.memberDefId)}">${escapeHtml(formattedScore)}</span>
+            <span class="ac-score ${scoreToneClass} ${statScaleClass}" data-member-score="${escapeHtml(opts.memberDefId)}" data-base-score="${opts.baseScore ?? opts.score}">${escapeHtml(formattedScore)}</span>
           </div>
         </div>
       </div>

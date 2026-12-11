@@ -7,8 +7,9 @@ import { countBackstageDistinctColors } from '../game/card-keywords';
 import { type EnemyLiveBuffItem, evaluateEnemyLiveStatus } from '../game/enemy-buff-status';
 import { isMemberInCenter } from '../game/perform-members';
 import { getMemberCurrentScore } from '../game/scoring';
+import { evaluateRelicVisualState, type RelicGlowState } from './relic-visuals';
 
-export type RelicGlowState = 'ready' | 'active' | 'spent' | 'idle';
+export { evaluateRelicVisualState, type RelicGlowState };
 
 export interface MemberVisualState {
   readyGlow: boolean;
@@ -41,76 +42,6 @@ export interface TriggeredEvents {
   triggeredRelicIds: string[];
   memberDeltas: { defId: string; delta: number; multed: boolean }[];
   triggeredMemberIds: string[];
-}
-
-export function evaluateRelicVisualState(state: BattleState, relicId: string): RelicGlowState {
-  const extra = state.battleCounters.extraFlags;
-  switch (relicId) {
-    case 'relic_spare_pick':
-    case 'relic_eco_metronome':
-      return state.turn === 1 ? 'active' : 'spent';
-    case 'relic_used_tuner':
-      return state.battleCounters.firstDiscardCostTriggered ? 'spent' : 'ready';
-    case 'relic_glowstick':
-      return state.turnCounters.yellowPlayedThisTurn ? 'spent' : 'ready';
-    case 'relic_ticket_stub':
-      return state.turn <= state.maxTurns - 2 ? 'ready' : 'active';
-    case 'relic_earplugs':
-      return state.backstage.some((c) => c.defId === 'status_nervous') ? 'ready' : 'active';
-    case 'relic_mask_shard':
-      return state.backstage.some((c) => isStatusCard(c)) ? 'ready' : 'idle';
-    case 'relic_power_strip':
-      return 'active';
-    case 'relic_stack_chassis':
-      return state.backstage.length >= state.backstageCapacity ? 'ready' : 'active';
-    case 'relic_overclock_amp':
-      return state.turnCounters.overclockAmpUsedThisTurn ? 'spent' : 'ready';
-    case 'relic_velvet_choker':
-      return state.turnCounters.actualCardsPlayed >= 5 ? 'spent' : 'active';
-    case 'relic_zero_frame':
-      return state.turnCounters.firstCardEchoUsed ? 'spent' : 'ready';
-    case 'relic_dual_mixer':
-      return state.turnCounters.dualMixerTriggers >= 2 ? 'spent' : 'ready';
-    case 'relic_pinhaofan':
-      return state.turn <= 2 ? 'active' : 'spent';
-    case 'relic_cyber_muyu':
-      return Number(extra?.exhaustedCount ?? 0) > 0 ? 'active' : 'ready';
-    case 'relic_feedback_suppressor':
-    case 'relic_soul_gem':
-      return countBackstageColorStacks(state.backstage, ['purple']) > 0 ? 'active' : 'ready';
-    case 'relic_pop_filter':
-      return state.members.some((m) => !m.absent && m.locked) ? 'active' : 'idle';
-    case 'relic_condenser_mic':
-      return state.backstage.some((c) => c.backstagePerform && cardMatchesColor(c.color, 'yellow')) ? 'active' : 'ready';
-    case 'relic_2x_speed':
-      return state.backstage.some((c) => typeof c.countdown === 'number') ? 'active' : 'idle';
-    case 'relic_aged_tape':
-      return state.backstage.some((c) => Boolean(c.brewSpec)) ? 'active' : 'idle';
-    case 'relic_iem_monitor':
-      return state.battleCounters.iemMonitorTriggered ? 'spent' : 'ready';
-    case 'relic_masquerade_invite':
-      return state.members.some((m) => !m.absent && Boolean(m.flipped)) ? 'active' : 'idle';
-    case 'relic_vintage_pedal':
-      return state.turnCounters.redPlayedThisTurn && state.turnCounters.bluePlayedThisTurn ? 'spent' : 'ready';
-    case 'relic_konbini_stamp':
-      return (state.relicCounters?.konbini_visits ?? 0) > 0 ? 'active' : 'idle';
-    case 'relic_scouter':
-      return state.members.some((m) => !m.absent && getMemberCurrentScore(m) >= 30) ? 'active' : 'ready';
-    case 'relic_tui_fan':
-      return extra?.overtimeBoostTurn === state.turn ? 'active' : 'idle';
-    case 'relic_burning_soul':
-      return typeof state.staminaRemaining === 'number' && state.staminaRemaining <= 1 ? 'ready' : 'idle';
-    case 'relic_crazy_thursday':
-      return extra?.crazyThursdayActive ? 'active' : 'idle';
-    case 'relic_ten_year_promise':
-      return (state.runFloor ?? 1) >= 10 ? 'active' : 'idle';
-    case 'relic_red_comet':
-      return state.turnCounters.cardsPlayed >= 7 ? 'active' : 'ready';
-    case 'relic_rainbow_uo':
-      return countBackstageDistinctColors(state.backstage) >= 3 ? 'active' : 'ready';
-    default:
-      return 'active';
-  }
 }
 
 export function evaluateMemberVisualState(state: BattleState, member: MemberSlot): MemberVisualState {
