@@ -2,9 +2,11 @@
  * 战斗 AI 站位优化与目标构建模块（从 ai-battle-bot.ts 拆分，严守 ≤350 行红线）
  * 覆盖 5 乐队 25 核心站位、三幕站位敌对策、双轨混音台、及全部交互目标填充。
  */
+import { CARD_BY_ID } from '../content/catalog';
 import type { BattleSession } from './battle';
 import type { BattleState, CardInstance, CardPlayTarget, MemberSlot } from './battle-types';
 import { isQuestCompleted } from './quest-engine';
+import { evaluateCardStaticValue } from './value-baseline';
 
 export type BattleBotSkill = 'casual' | 'smart' | 'expert';
 
@@ -232,6 +234,7 @@ export function estimateHandKeepValue(state: BattleState, card: CardInstance, sk
   if (card.defId === 'npc_tool_prop_box') return -5;
   if (card.defId === 'starter_full_play' || card.defId === 'npc_tool_strum_c') return 6;
   if (card.defId === 'starter_backstage_prep' && state.backstage.length >= 4) return 10;
+  if (card.defId === 'starter_backstage_organize' && state.backstage.length < 2) return 12;
   if (card.defId === 'token_matcha_parfait') return 55;
   if (card.questId) return 96;
   if (card.playEffects?.some((e) => e.type === 'multiply_member_score')) return 92;
@@ -239,7 +242,9 @@ export function estimateHandKeepValue(state: BattleState, card: CardInstance, sk
   if (card.backstageSupport) return 85;
   if (card.backstagePerform) return 62;
   if (card.color === 'blue') return 36;
-  return 26;
+  const def = CARD_BY_ID.get(card.defId);
+  const staticTie = def ? Math.max(-6, Math.min(12, Math.round(evaluateCardStaticValue(def, 1).netValue * 0.5))) : 0;
+  return 26 + staticTie;
 }
 
 /** 筛选后台值得【取回】的卡牌 UID（优先已酝酿 / 澪3★招牌 / 常规功能牌，绝不误取驻场/任务/未完倒计时） */

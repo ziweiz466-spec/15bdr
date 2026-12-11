@@ -2,8 +2,10 @@
  * 战斗 AI 三幕 45 敌人特质应对覆写模块（从 ai-battle-bot.ts 拆分，严守 ≤350 行红线）
  */
 import { cardMatchesColor } from './backstage';
-import { getMemberScore, isValuableBackstageCard } from './ai-battle-bot-stage';
+import { getMemberScore, isValuableBackstageCard, pickRetrievableBackstageUids } from './ai-battle-bot-stage';
+import type { BattleSession } from './battle';
 import type { BattleState, CardInstance } from './battle-types';
+import { getBackstageCostDelta } from './enemy-traits';
 
 export interface TraitScoreContext {
   topIsNervous: boolean;
@@ -106,18 +108,42 @@ export function scoreTraitOverride(
   }
 
   // Act 1 蓝蓝路（第4张起扣20）/ Act 3 女武神（第4、5张塞诅咒状态）
-  if ((trait === 'act1_lanlanlu' || trait === 'act3_malenia') && state.turnCounters.actualCardsPlayed >= 3) {
-    const highImpact =
-      card.defId === 'yellow_deep_breath' ||
-      card.defId === 'yellow_big_amp' ||
-      card.defId.startsWith('sig_tomori_') ||
-      isHighImpactCard(card);
-    if (!highImpact) return -130;
+  if (trait === 'act1_lanlanlu' || trait === 'act3_malenia') {
+    if (state.turnCounters.actualCardsPlayed >= 3) {
+      const highImpact =
+        card.defId === 'yellow_deep_breath' ||
+        card.defId === 'yellow_big_amp' ||
+        card.defId.startsWith('sig_tomori_') ||
+        isHighImpactCard(card);
+      if (!highImpact) return -130;
+    } else if (trait === 'act1_lanlanlu') {
+      const isPureFiller =
+        card.defId === 'starter_backstage_prep' ||
+        card.defId === 'npc_tool_prop_box' ||
+        card.defId === 'blue_slacking';
+      if (isPureFiller) {
+        const needsFodderForPayoff =
+          state.backstage.length === 0 &&
+          state.hand.some((c) => c.uid !== card.uid && (c.backstagePerform || c.backstageSupport));
+        if (!needsFodderForPayoff) return -40;
+        return 75;
+      }
+      if (card.defId === 'starter_full_play' || card.defId === 'npc_tool_strum_c') {
+        return 42;
+      }
+    } else if (card.defId === 'starter_full_play' || card.defId === 'npc_tool_strum_c') {
+      return 42;
+    }
   }
 
-  // Act 1 丁真：顶层有紫状态时用 1 费解放黄牌顺手清走
-  if (trait === 'act1_dingzhen' && topIsNervous && bsNeed.need === 1 && !wouldSacrificeValuable) {
-    if (card.color !== 'yellow' || state.turnCounters.enemyYellowFeedbackTriggered) return 135;
+  // Act 1 丁真：每回合首次打黄生「走神」入底；无清底手段时非终局慎打普通黄牌
+  if (trait === 'act1_dingzhen' && cardMatchesColor(card.color, 'yellow') && !state.turnCounters.enemyYellowFeedbackTriggered) {
+    const hasBottomClear = state.hand.some(
+      (c) => c.uid !== card.uid && (c.defId === 'blue_bottom_draw' || c.defId === 'blue_deep_tidy' || c.defId === 'yellow_deep_breath'),
+    );
+    if (!hasBottomClear && !card.backstageSupport && !card.questId && state.turn < state.maxTurns && state.totalScore + 80 < state.targetScore) {
+      return -55;
+    }
   }
 
   // Act 1 弗洛洛：奇数回合红牌减半、偶数回合黄牌减半，保住消耗/保留核心牌避开不利回合
@@ -175,4 +201,66 @@ export function scoreTraitOverride(
   }
 
   return undefined;
+}
+
+export function getBackstageNeed(
+  state: BattleState,
+  card: CardInstance,
+): { kind: 'none' | 'liberate' | 'liberate_bottom' | 'consume' | 'purple'; need: number } {
+  const skipYellow = card.color === 'yellow' && state.turnCounters.nextYellowSkipBackstageCost;
+  const delta = getBackstageCostDelta(state.enemy);
+  for (const c of card.costs ?? []) {
+    if (c.type === 'liberate_backstage_color' && c.color === 'purple') {
+      return { kind: 'purple', need: skipYellow ? 0 : c.count + delta };
+    }
+    if (c.type === 'liberate_backstage_bottom') {
+      return { kind: 'liberate_bottom', need: skipYellow ? 0 : c.count + delta };
+    }
+    if (c.type === 'liberate_backstage') {
+      return { kind: 'liberate', need: skipYellow ? 0 : c.count + delta };
+    }
+    if (c.type === 'consume_backstage') {
+      return { kind: 'consume', need: skipYellow ? 0 : c.count + delta };
+    }
+  }
+  return { kind: 'none', need: 0 };
+}
+
+export function wouldSacrificeValuable(state: BattleState, card: CardInstance): boolean {
+  const { kind, need } = getBackstageNeed(state, card);
+  if (kind === 'liberate_bottom') {
+    for (let i = 0; i < need && i < state.backstage.length; i += 1) {
+      if (isValuableBackstageCard(state.backstage[state.backstage.length - 1 - i]!)) return true;
+    }
+    return false;
+  }
+  if (need <= 0 || kind === 'purple') return false;
+  for (let i = 0; i < need && i < state.backstage.length; i += 1) {
+    if (isValuableBackstageCard(state.backstage[i]!)) return true;
+  }
+  return false;
+}
+
+export function resolveUnexpectedPendingChoice(session: BattleSession): void {
+  const pending = session.state.pendingChoice;
+  if (!pending) return;
+  if (pending.kind === 'retrieve_backstage_up_to') {
+    session.resolvePendingChoice({
+      kind: 'retrieve_backstage_up_to',
+      retrieveUids: pickRetrievableBackstageUids(session.state, pending.maxCount),
+    });
+  } else if (pending.kind === 'discard_hand' && session.state.hand.length > 0) {
+    session.resolvePendingChoice({
+      kind: 'discard_hand',
+      discardHandUids: session.state.hand.slice(0, pending.count).map((c) => c.uid),
+    });
+  } else if (pending.kind === 'put_hand_backstage' && session.state.hand.length > 0) {
+    session.resolvePendingChoice({ kind: 'put_hand_backstage', putBackstageHandUid: session.state.hand[0]!.uid });
+  } else if (pending.kind === 'grant_retain_hand' && session.state.hand.length > 0) {
+    session.resolvePendingChoice({ kind: 'grant_retain_hand', retainHandUid: session.state.hand[0]!.uid });
+  } else if (pending.kind === 'bury_hand' && session.state.hand.length > 0) {
+    session.resolvePendingChoice({ kind: 'bury_hand', buryHandUid: session.state.hand[0]!.uid });
+  } else if (pending.kind === 'scry_backstage') {
+    session.resolvePendingChoice({ kind: 'scry_backstage', scryPickIndex: 0 });
+  }
 }

@@ -1,0 +1,132 @@
+/**
+ * D-044 双模式蒙特卡洛数值评估模型 + 静态换算基线控制台看板
+ * 用法：
+ *   npm run sim:eval -- --mode=static
+ *   npm run sim:eval -- --mode=a --runs=1000
+ *   npm run sim:eval -- --mode=a --card=yellow_big_amp --runs=1000
+ *   npm run sim:eval -- --mode=a --member=member_anon --star=1 --runs=1000
+ *   npm run sim:eval -- --mode=b --runs=2000
+ */
+import { evaluateCardIsolation, evaluateMemberIsolation, runModeASweep } from '../src/game/monte-carlo-mode-a';
+import { runModeBEcosystemMonitor } from '../src/game/monte-carlo-mode-b';
+import { evaluateAllCommonCardsStatic } from '../src/game/value-baseline';
+
+function getArg(prefix: string): string | undefined {
+  const hit = process.argv.find((a) => a.startsWith(prefix));
+  return hit ? hit.slice(prefix.length) : undefined;
+}
+
+function pct(v: number): string {
+  return `${(v * 100).toFixed(1)}%`;
+}
+
+function printStaticReport(): void {
+  const act1 = evaluateAllCommonCardsStatic(1);
+  console.log('\n==================== [静态价值换算基线 (54张通用池 · Act 1)] ====================');
+  console.log('Top 10 高净值卡:');
+  for (const row of act1.slice(0, 10)) {
+    console.log(
+      `  ${row.name.padEnd(10)} (${row.rarity.padEnd(8)}/${row.color.padEnd(6)}) 净值:${String(row.netValue).padStart(6)} | 收益:${String(row.rawGain).padStart(5)} | 代价:${String(row.costDelta).padStart(5)}`,
+    );
+  }
+  console.log('Bot 10 低净值卡:');
+  for (const row of [...act1].reverse().slice(0, 10)) {
+    console.log(
+      `  ${row.name.padEnd(10)} (${row.rarity.padEnd(8)}/${row.color.padEnd(6)}) 净值:${String(row.netValue).padStart(6)} | 收益:${String(row.rawGain).padStart(5)} | 代价:${String(row.costDelta).padStart(5)}`,
+    );
+  }
+}
+
+function printModeAReport(runs: number, cardId?: string, memberId?: string, star = 1): void {
+  if (cardId) {
+    const r = evaluateCardIsolation(cardId, { runs });
+    console.log('\n==================== [模式 A · 单卡隔离回归] ====================');
+    console.log(
+      `${r.name} (${r.id}) | N=${r.runs} | 基线:${pct(r.baselineWinRate)} -> 实验:${pct(r.treatmentWinRate)} (ΔWin:${pct(r.deltaWinRate)}) | ΔTurnsSaved:${r.deltaTurnsSaved.toFixed(2)} | DeadHand:${pct(r.deadHandRate)} | Overkill:${pct(r.overkillRatio)} | Fitness:${r.fitness.toFixed(2)} | 状态:${r.status} [${r.alerts.join(',') || 'OK'}]`,
+    );
+    return;
+  }
+  if (memberId) {
+    const r = evaluateMemberIsolation(memberId, { runs, star: (star === 2 || star === 3 ? star : 1) });
+    console.log('\n==================== [模式 A · 单角色隔离回归] ====================');
+    console.log(
+      `${r.name} ${r.copiesOrStar}★ (${r.id}) | N=${r.runs} | 基线:${pct(r.baselineWinRate)} -> 实验:${pct(r.treatmentWinRate)} (ΔWin:${pct(r.deltaWinRate)}) | ΔTurnsSaved:${r.deltaTurnsSaved.toFixed(2)} | DeadHand:${pct(r.deadHandRate)} | Fitness:${r.fitness.toFixed(2)} | 状态:${r.status}`,
+    );
+    return;
+  }
+
+  const sweep = runModeASweep({ runs, includeMembers: true });
+  console.log(`\n==================== [模式 A · 54 通用卡 & 25 核心隔离回归 (N=${sweep.runsPerSubject})] ====================`);
+  console.log(`对照组基准胜率: ${pct(sweep.baselineWinRate)} | 超模告警: ${sweep.overpoweredCards.length} 张 | 废卡告警: ${sweep.underpoweredCards.length} 张`);
+  console.log('--- 通用卡 Fitness Top 8 ---');
+  for (const r of sweep.cards.slice(0, 8)) {
+    console.log(
+      `  ${r.name.padEnd(10)} Fit:${String(r.fitness).padStart(6)} | ΔWin:${pct(r.deltaWinRate).padStart(6)} | ΔTurn:${r.deltaTurnsSaved.toFixed(2).padStart(5)} | Dead:${pct(r.deadHandRate).padStart(5)} | Static:${String(r.staticNetValueAct1 ?? 0).padStart(5)} | ${r.status}`,
+    );
+  }
+  console.log('--- 通用卡 Fitness Bot 8 ---');
+  for (const r of [...sweep.cards].reverse().slice(0, 8)) {
+    console.log(
+      `  ${r.name.padEnd(10)} Fit:${String(r.fitness).padStart(6)} | ΔWin:${pct(r.deltaWinRate).padStart(6)} | ΔTurn:${r.deltaTurnsSaved.toFixed(2).padStart(5)} | Dead:${pct(r.deadHandRate).padStart(5)} | Static:${String(r.staticNetValueAct1 ?? 0).padStart(5)} | ${r.status}`,
+    );
+  }
+  if (sweep.overpoweredCards.length > 0) {
+    console.log(`⚠️ 超模告警卡: ${sweep.overpoweredCards.map((c) => `${c.name}(Fit ${c.fitness}/Δ${pct(c.deltaWinRate)})`).join(' | ')}`);
+  }
+  if (sweep.underpoweredCards.length > 0) {
+    console.log(`⚠️ 废卡告警卡: ${sweep.underpoweredCards.map((c) => `${c.name}(Δ${pct(c.deltaWinRate)}/Dead ${pct(c.deadHandRate)})`).join(' | ')}`);
+  }
+  console.log('--- 25 核心角色 1★ Fitness Top 5 / Bot 5 ---');
+  for (const m of [...sweep.members.slice(0, 5), ...[...sweep.members].reverse().slice(0, 5)]) {
+    console.log(
+      `  ${m.name.padEnd(8)} (${m.rarity.padEnd(3)}/${m.colorOrBand.padEnd(9)}) Fit:${String(m.fitness).padStart(6)} | ΔWin:${pct(m.deltaWinRate).padStart(6)} | Dead:${pct(m.deadHandRate).padStart(5)} | ${m.status}`,
+    );
+  }
+}
+
+function printModeBReport(runs: number): void {
+  const b = runModeBEcosystemMonitor({ runs, maxAct: 3 });
+  console.log(`\n==================== [模式 B · 整局生态监控看板 (N=${b.totalRuns} · Act 1–3)] ====================`);
+  console.log(
+    `通关漏斗: Act1=${pct(b.act1ClearRate)} | Act2=${pct(b.act2ClearRate)} | Act3=${pct(b.act3ClearRate)} | 均抵达: Act${b.avgActReached.toFixed(2)} (F${b.avgTotalFloorReached.toFixed(1)}) | 均耗体:${b.avgStaminaUsedAll.toFixed(2)}`,
+  );
+  console.log(
+    `通关卡组/经济均值: 卡组 ${b.avgDeckSizeOnWin.toFixed(1)} 张 | 累计金币 ${b.avgGoldEarnedOnWin} | 遗物 ${b.avgRelicsOnWin.toFixed(1)} 件`,
+  );
+
+  console.log('--- 初始 4 类卡第 2 / 第 3 幕留存率 ---');
+  for (const cat of b.starterCategoryRetention) {
+    console.log(
+      `  ${cat.label.padEnd(26)} Act2留存(${b.act2ReachedRuns}局): ${pct(cat.act2RetentionRate).padStart(6)} | Act3留存(${b.act3ReachedRuns}局): ${pct(cat.act3RetentionRate).padStart(6)}`,
+    );
+  }
+
+  console.log('--- 紫牌致死率与紫牌流胜率（目标 15%~30%） ---');
+  const p = b.purpleStats;
+  console.log(
+    `  败北含紫牌占比: ${pct(p.purplePresentOnDefeatRate)} (${p.purplePresentOnDefeatCount}/${p.totalDefeats}) | 紫牌致死占比: ${pct(p.purpleCausedDefeatRate)} (全样本 ${pct(p.purpleLethalityOverallRate)}) | 紫牌流胜率: ${pct(p.purpleArchetypeWinRate)} (${p.purpleArchetypeWins}/${p.purpleArchetypeRuns}) [${p.purpleWinBandStatus}]`,
+  );
+
+  console.log('--- 25 核心角色 3★ 通关率（健康 45%~65%，<30% 缺弹药告警） ---');
+  for (const m of b.memberThreeStarStats) {
+    console.log(
+      `  ${m.name.padEnd(8)} (${m.bandId.padEnd(9)}/${m.rarity.padEnd(3)}) 持有:${String(m.runsOwned).padStart(4)}(${pct(m.ownedWinRate).padStart(5)}) | 3★:${String(m.runsThreeStar).padStart(3)} 胜:${String(m.winsThreeStar).padStart(3)} (${pct(m.threeStarWinRate).padStart(6)}) [${m.healthStatus}]`,
+    );
+  }
+  if (b.lowAmmoMembers.length > 0) {
+    console.log(`⚠️ 缺流派弹药告警(<30%): ${b.lowAmmoMembers.map((m) => `${m.name}(${pct(m.threeStarWinRate)})`).join(' | ')}`);
+  }
+}
+
+const mode = getArg('--mode=') ?? 'all';
+const runsArg = Number(getArg('--runs=') ?? '');
+const cardId = getArg('--card=');
+const memberId = getArg('--member=');
+const starArg = Number(getArg('--star=') ?? '1');
+const startMs = Date.now();
+
+if (mode === 'static' || mode === 'all') printStaticReport();
+if (mode === 'a' || mode === 'all') printModeAReport(Number.isFinite(runsArg) && runsArg >= 10 ? runsArg : 1000, cardId, memberId, starArg);
+if (mode === 'b' || mode === 'all') printModeBReport(Number.isFinite(runsArg) && runsArg >= 10 ? runsArg : 2000);
+
+console.log(`\n⏱️ 评估完成，总耗时：${((Date.now() - startMs) / 1000).toFixed(2)} 秒`);

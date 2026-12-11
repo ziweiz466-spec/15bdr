@@ -12,6 +12,7 @@
     "test": "vitest run",
     "test:watch": "vite",
     "sim:act1": "vite-node tools/sim-act1.ts",
+    "sim:eval": "vite-node tools/sim-eval.ts",
     "check": "node tools/check.mjs"
   },
   "devDependencies": {
