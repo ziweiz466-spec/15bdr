@@ -166,9 +166,10 @@ describe('遗物计数器/失效变灰 + 演奏前角色能力结算 + 绿色状
     });
 
     const prep = createCardInstance(CARD_BY_ID.get('starter_backstage_prep')!);
-    session.state.backstage = [prep];
+    const blank = createCardInstance(CARD_BY_ID.get('token_blank_prep')!);
+    session.state.backstage = [blank, prep];
 
-    // 1) 打出《气势拉满》生成 2 层「气势」应进入后台底部（index 1）
+    // 1) 打出《气势拉满》（解放顶部 blank，生成 2 层「气势」）应进入后台底部（index 1）
     const momentumCard = createCardInstance(CARD_BY_ID.get('red_full_momentum')!);
     session.state.hand = [momentumCard];
     expect(session.playCard(momentumCard.uid).ok).toBe(true);

@@ -108,7 +108,7 @@ function applyAmorisDiscardDrainAndMult(state: BattleState, nyamu: MemberSlot): 
   state.pendingMemberMultPops.push({ memberDefId: nyamu.defId, factor: mult });
 }
 
-/** 弃牌触发：河原木桃香（每弃 1 自身 +6/+10/+15）& 祐天寺若麦（表：每弃 1 自身 +3/+5/+7 单回合弃≥3翻面；里：固定吸左并实时连乘） */
+/** 弃牌触发：河原木桃香（每弃 1 自身 +6/+10/+15）& 祐天寺若麦（表：每弃 1 自身 +4/+6/+9 单回合弃≥3翻面；里：固定吸左并实时连乘） */
 export function onGbcAndAveDiscard(state: BattleState, discardedCount: number): void {
   if (discardedCount <= 0) return;
 
@@ -123,7 +123,7 @@ export function onGbcAndAveDiscard(state: BattleState, discardedCount: number): 
     state.turnCounters.discardedCountThisTurn += 1;
     if (!nyamu || nyamu.level < 1) continue;
     if (!nyamu.flipped) {
-      const per = nyamu.level >= 3 ? 7 : nyamu.level === 2 ? 5 : 3;
+      const per = nyamu.level >= 3 ? 9 : nyamu.level === 2 ? 6 : 4;
       nyamu.tempBonus += per;
       nyamu.flipTarget = FLIP_TARGETS.member_nyamu;
       nyamu.flipProgress = Math.min(3, state.turnCounters.discardedCountThisTurn);

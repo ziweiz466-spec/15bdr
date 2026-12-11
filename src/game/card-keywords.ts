@@ -265,25 +265,26 @@ export function runKeywordsTurnEnd(state: BattleState, hooks: KeywordTurnHooks):
   }
 }
 
-/** 清空后台所有指定颜色卡牌（如 RUPA 倒计时清空后台紫牌） */
+/** 清空后台所有指定颜色卡牌（如 RUPA 倒计时清空后台紫牌；先收集移出再触发离场回调，防止回调变更后台数组长度导致越界） */
 export function clearBackstageByColor(
   state: BattleState,
   color: CardColor,
   onLeave: (card: CardInstance, reason: 'liberate') => void,
 ): number {
-  let removed = 0;
+  const removedItems: CardInstance[] = [];
   for (let i = state.backstage.length - 1; i >= 0; i -= 1) {
-    const item = state.backstage[i]!;
-    if (item.color === color) {
-      state.backstage.splice(i, 1);
-      resetCardCountdown(item);
-      if (!isStatusCard(item) && !item.destroyOnLeaveBackstage) {
-        state.discardPile.push(item);
-      }
-      removed += 1;
-      state.turnCounters.liberatedCount += 1;
-      onLeave(item, 'liberate');
+    const item = state.backstage[i];
+    if (!item || item.color !== color) continue;
+    state.backstage.splice(i, 1);
+    resetCardCountdown(item);
+    if (!isStatusCard(item) && !item.destroyOnLeaveBackstage) {
+      state.discardPile.push(item);
     }
+    state.turnCounters.liberatedCount += 1;
+    removedItems.push(item);
   }
-  return removed;
+  for (const item of removedItems) {
+    onLeave(item, 'liberate');
+  }
+  return removedItems.length;
 }

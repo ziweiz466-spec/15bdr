@@ -244,19 +244,17 @@ describe('P3-12c-1 纯净紫牌重定 + 三类新机制引擎 + 实时个人倍�
     expect(getMemberCurrentScore(session.state.members[0]!)).toBe((9 + 16) * 2);
     expect(session.state.pendingMemberMultPops).toEqual([{ memberDefId: 'member_tomori', factor: 2 }]);
 
-    // 翻面若麦 Amoris（3★：每弃1吸取左邻35%并实时 ×1.25），通过弃1+【撕毁假面】弃2触发实时连乘并叠加战力探测器
+    // 翻面若麦 Amoris（3★：每弃1吸取左邻35%并实时 ×1.25），通过【撕毁假面】弃1触发实时连乘并叠加战力探测器
     flipMemberToMask(session.state, 'member_nyamu');
     const nyamu = session.state.members[3]!;
-    const sigNyamu3 = createCardInstance(CARD_BY_ID.get('sig_nyamu_3')!); // 弃2，自身 ×2.2
+    const sigNyamu3 = createCardInstance(CARD_BY_ID.get('sig_nyamu_3')!); // 弃1，自身 ×2.5
     const d1 = createCardInstance(CARD_BY_ID.get('starter_backstage_prep')!);
-    const d2 = createCardInstance(CARD_BY_ID.get('starter_backstage_prep')!);
-    session.state.hand.push(sigNyamu3, d1, d2);
+    session.state.hand.push(sigNyamu3, d1);
     session.state.pendingMemberMultPops = [];
-    expect(session.playCard(sigNyamu3.uid, { preCostDiscardUids: [d1.uid, d2.uid] }).ok).toBe(true);
+    expect(session.playCard(sigNyamu3.uid, { discardHandUid: d1.uid }).ok).toBe(true);
     expect(session.state.pendingMemberMultPops).toEqual([
       { memberDefId: 'member_nyamu', factor: 1.25 },
-      { memberDefId: 'member_nyamu', factor: 1.25 },
-      { memberDefId: 'member_nyamu', factor: 2.2 },
+      { memberDefId: 'member_nyamu', factor: 2.5 },
     ]);
     // 给若麦再补分使其 >=30 以触发演奏期战力探测器 ×1.25
     nyamu.tempBonus += 10;

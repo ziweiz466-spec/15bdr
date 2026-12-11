@@ -38,7 +38,7 @@ describe('P3-12c-2 倒计时/任务边界修正 + 河原木桃香 & 祐天寺若
     }
     expect(KEYWORD_GLOSSARY['任务']).toContain('仅在后台区');
 
-    // A. 极速节拍挑战：入后台前先打出的牌不计入；同名两张同时在后台均达成后每回合 +2 抽牌
+    // A. 极速节拍挑战：入后台前先打出的牌不计入；同名两张同时在后台均达成后每回合 +2 抽牌（门槛 6 牌）
     const sSpeed = new BattleSession({
       enemy: makeCleanEnemy(),
       members: MYGO_MEMBERS,
@@ -53,23 +53,23 @@ describe('P3-12c-2 倒计时/任务边界修正 + 河原木桃香 & 祐天寺若
     sSpeed.state.hand = [pre1, pre2, qSpeed1, qSpeed2];
     expect(sSpeed.playCard(pre1.uid, { memberSlot: 0 }).ok).toBe(true);
     expect(sSpeed.playCard(pre2.uid, { memberSlot: 0 }).ok).toBe(true);
-    expect(sSpeed.playCard(qSpeed1.uid).ok).toBe(true); // 第1张入后台（计数 1/8）
-    expect(sSpeed.playCard(qSpeed2.uid).ok).toBe(true); // 第2张入后台（第1张=2/8, 第2张=1/8）
+    expect(sSpeed.playCard(qSpeed1.uid).ok).toBe(true); // 第1张入后台（计数 1/6）
+    expect(sSpeed.playCard(qSpeed2.uid).ok).toBe(true); // 第2张入后台（第1张=2/6, 第2张=1/6）
     expect(qSpeed1.counter).toBe(2);
     expect(qSpeed2.counter).toBe(1);
 
-    for (let i = 0; i < 6; i += 1) {
+    for (let i = 0; i < 4; i += 1) {
       const f = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
       sSpeed.state.hand.push(f);
       expect(sSpeed.playCard(f.uid, { memberSlot: 0 }).ok).toBe(true);
     }
-    // qSpeed1 达 8/8 自动消耗，qSpeed2 尚为 7/8 留在后台
+    // qSpeed1 达 6/6 自动消耗，qSpeed2 尚为 5/6 留在后台
     expect(sSpeed.state.backstage.some((c) => c.uid === qSpeed1.uid)).toBe(false);
     expect(sSpeed.state.exhaustPile.some((c) => c.uid === qSpeed1.uid)).toBe(true);
     expect(sSpeed.state.backstage.some((c) => c.uid === qSpeed2.uid)).toBe(true);
-    expect(qSpeed2.counter).toBe(7);
+    expect(qSpeed2.counter).toBe(5);
 
-    // 再打 1 张，qSpeed2 也达成 8/8 消耗！
+    // 再打 1 张，qSpeed2 也达成 6/6 消耗！
     const last = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
     sSpeed.state.hand.push(last);
     expect(sSpeed.playCard(last.uid, { memberSlot: 0 }).ok).toBe(true);
@@ -79,7 +79,7 @@ describe('P3-12c-2 倒计时/任务边界修正 + 河原木桃香 & 祐天寺若
     sSpeed.perform(); // 进入第 2 回合，基础 5 + 双极速节拍 2 = 7 张手牌（含乐奈芭菲则 8 张）
     expect(sSpeed.state.hand).toHaveLength(7);
 
-    // B. 吉他英雄之路 & 五彩斑斓的Live：复数同名完成叠加（×1.5^2 = ×2.25，×1.6^2 = ×2.56）
+    // B. 吉他英雄之路 & 五彩斑斓的Live：复数同名完成叠加（×1.5^2 = ×2.25，×1.35^2 = ×1.8225）
     const sStack = new BattleSession({
       enemy: makeCleanEnemy(),
       members: MYGO_MEMBERS,
@@ -103,7 +103,7 @@ describe('P3-12c-2 倒计时/任务边界修正 + 河原木桃香 & 祐天寺若
     expect(sStack.playCard(boost.uid, { memberSlot: 0 }).ok).toBe(true);
     expect(sStack.state.quests.find((q) => q.id === 'quest_guitar_hero')?.completedCount).toBe(2);
 
-    // 两张五彩斑斓的Live 各自在后台完成并叠加 ×1.6^2 = ×2.56
+    // 两张五彩斑斓的Live 各自在后台完成并叠加 ×1.35^2 = ×1.8225
     pushToBackstage(sStack.state.backstage, createCardInstance(CARD_BY_ID.get('starter_full_play')!), 'top', sStack.state.discardPile, 6);
     pushToBackstage(sStack.state.backstage, createCardInstance(CARD_BY_ID.get('starter_backstage_prep')!), 'top', sStack.state.discardPile, 6);
     pushToBackstage(sStack.state.backstage, createCardInstance(CARD_BY_ID.get('prism_chorus_cue')!), 'top', sStack.state.discardPile, 6);
@@ -115,7 +115,7 @@ describe('P3-12c-2 倒计时/任务边界修正 + 河原木桃香 & 祐天寺若
     expect(sStack.state.quests.find((q) => q.id === 'quest_colorful_live')?.completedCount).toBe(2);
 
     const perf = sStack.perform();
-    expect(perf.teamIndepMultProduct).toBeCloseTo(2.56, 2);
+    expect(perf.teamIndepMultProduct).toBeCloseTo(1.8225, 2);
     const anonStep = perf.steps.find((st) => st.block === 'members' && st.sourceId === 'member_anon');
     expect(anonStep?.deltaScore).toBe(Math.floor(40 * 2.25));
   });
@@ -171,7 +171,7 @@ describe('P3-12c-2 倒计时/任务边界修正 + 河原木桃香 & 祐天寺若
     const prepMid = createCardInstance(CARD_BY_ID.get('starter_backstage_prep')!);
     s.state.hand = [budokan, prepMid, finale];
     expect(s.playCard(budokan.uid).ok).toBe(true);
-    expect(s.playCard(prepMid.uid).ok).toBe(true);
+    expect(s.playCard(prepMid.uid, { memberSlot: 0 }).ok).toBe(true);
     expect(s.playCard(finale.uid).ok).toBe(true);
     s.perform(); // 2 -> 1
     expect(finale.countdown).toBe(1);
@@ -248,7 +248,7 @@ describe('P3-12c-2 倒计时/任务边界修正 + 河原木桃香 & 祐天寺若
     expect(s3.state.pendingMemberMultPops).toEqual([{ memberDefId: 'member_momoka', factor: 1.35 }]);
   });
 
-  it('④ 祐天寺若麦重制：表态 +3/+5/+7 单回合弃3翻面，里Amoris每弃1固定吸左(含1号位吸5号位、至少留1)并实时连乘，招牌纯个人倍率', () => {
+  it('④ 祐天寺若麦重制：表态 +4/+6/+9 单回合弃3翻面，里Amoris每弃1固定吸左(含1号位吸5号位、至少留1)并实时连乘，招牌纯个人倍率', () => {
     const members = [
       MEMBER_BY_ID.get('member_nyamu')!, // slot 0 (1号位，左侧固定取 slot 4 = 5号位)
       MEMBER_BY_ID.get('member_anon')!,
@@ -257,7 +257,7 @@ describe('P3-12c-2 倒计时/任务边界修正 + 河原木桃香 & 祐天寺若
       MEMBER_BY_ID.get('member_tomori')!, // slot 4 (5号位，基础 9)
     ];
 
-    // 1★ 验证：1号位若麦表态每弃 +3，第3弃翻面；里态吸取5号位 25% 并实时 ×1.15
+    // 1★ 验证：1号位若麦表态每弃 +4，第3弃翻面；里态吸取5号位 25% 并实时 ×1.15
     const s1 = new BattleSession({
       enemy: makeCleanEnemy(),
       members,
@@ -268,32 +268,36 @@ describe('P3-12c-2 倒计时/任务边界修正 + 河原木桃香 & 祐天寺若
     const nyamu1 = s1.state.members[0]!;
     const tomori5 = s1.state.members[4]!;
     const brute = createCardInstance(CARD_BY_ID.get('red_brute_force')!); // 弃2
-    const sig1 = createCardInstance(CARD_BY_ID.get('sig_nyamu_1')!); // 弃2，自身 ×1.5
+    const sig1 = createCardInstance(CARD_BY_ID.get('sig_nyamu_1')!); // 弃1，自身 ×1.8
     const f1 = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
     const f2 = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
     const f3 = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
     const f4 = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
     s1.state.hand = [brute, sig1, f1, f2, f3, f4];
 
-    // 打 brute 给 2 号位爱音：弃 2 -> 若麦表态 +3+3 = 13，翻面进度 2/3
+    // 打 brute 给 2 号位爱音：弃 2 -> 若麦表态 +4+4 = 15，翻面进度 2/3
     expect(s1.playCard(brute.uid, { memberSlot: 1, preCostDiscardUids: [f1.uid, f2.uid] }).ok).toBe(true);
     expect(nyamu1.flipped).toBeFalsy();
     expect(nyamu1.flipProgress).toBe(2);
-    expect(getMemberCurrentScore(nyamu1)).toBe(7 + 6); // 13
+    expect(getMemberCurrentScore(nyamu1)).toBe(7 + 8); // 15
 
-    // 打【流量密码】1★（弃2，自身 ×1.5）：
-    // 第1弃(总第3弃)：表态 +3 -> 16，触发翻面为 Amoris！
-    // 第2弃(总第4弃)：Amoris 从 5 号位灯(9分) 吸取 floor(9*0.25)=2 -> 灯剩7，若麦 16+2=18 -> 实时 ×1.15 = floor(20.7)=20
-    // 随后招牌卡自身 ×1.5 -> floor(20*1.5)=30
+    // 打【流量密码】1★（弃1，自身 ×1.8）：
+    // 第3弃：表态 +4 -> 19，触发翻面为 Amoris！随后招牌卡自身 ×1.8 -> floor(19*1.8) = 34
     s1.state.pendingMemberMultPops = [];
-    expect(s1.playCard(sig1.uid, { preCostDiscardUids: [f3.uid, f4.uid] }).ok).toBe(true);
+    expect(s1.playCard(sig1.uid, { discardHandUid: f3.uid }).ok).toBe(true);
     expect(nyamu1.flipped).toBe(true);
-    expect(getMemberCurrentScore(tomori5)).toBe(7);
-    expect(getMemberCurrentScore(nyamu1)).toBe(30);
+    expect(getMemberCurrentScore(nyamu1)).toBe(34);
     expect(s1.state.pendingMemberMultPops).toEqual([
-      { memberDefId: 'member_nyamu', factor: 1.15 },
-      { memberDefId: 'member_nyamu', factor: 1.5 },
+      { memberDefId: 'member_nyamu', factor: 1.8 },
     ]);
+
+    // 再触发一次弃 1（Amoris 从 5 号位灯(9分) 吸取 floor(9*0.25)=2 -> 灯剩7，若麦 34+2=36 -> 实时 ×1.15 = floor(41.4)=41）
+    const strike1 = createCardInstance(CARD_BY_ID.get('starter_full_strike')!);
+    s1.state.hand.push(strike1);
+    s1.state.pendingMemberMultPops = [];
+    expect(s1.playCard(strike1.uid, { memberSlot: 1, discardHandUid: f4.uid }).ok).toBe(true);
+    expect(getMemberCurrentScore(tomori5)).toBe(7);
+    expect(getMemberCurrentScore(nyamu1)).toBe(41);
 
     // 边界测试：目标仅剩 2 分（吸取下取整 0 → 至少吸 1、目标留 1），目标仅剩 1 分时不吸（保持 1 分）
     tomori5.tempBonus = 1 - tomori5.baseScore + 1; // 当前 2 分
@@ -303,9 +307,9 @@ describe('P3-12c-2 倒计时/任务边界修正 + 河原木桃香 & 祐天寺若
     s1.state.hand = [extraStrike, fd1, fd2];
     expect(s1.playCard(extraStrike.uid, { memberSlot: 1, discardHandUid: fd1.uid }).ok).toBe(true);
     expect(getMemberCurrentScore(tomori5)).toBe(1); // 从 2 吸走至少 1，留 1
-    expect(s1.playCard(sig1.uid, { preCostDiscardUids: [fd2.uid] }).ok).toBe(false); // 只剩1手牌无法再弃2
+    expect(s1.playCard(sig1.uid, { discardHandUid: fd2.uid }).ok).toBe(false); // sig1 已打出不在手牌，验证非法
 
-    // 再测试 3★ 表态 +7、里态吸 35% + 实时 ×1.25、招牌【撕毁假面】弃2 ×2.2，且 1 分目标不被吸破 1 分
+    // 再测试 3★ 表态 +9、里态吸 35% + 实时 ×1.25、招牌【撕毁假面】弃1 ×2.5，且 1 分目标不被吸破 1 分
     const s3 = new BattleSession({
       enemy: makeCleanEnemy(),
       members: AVEMUJICA_MEMBERS,
@@ -319,21 +323,19 @@ describe('P3-12c-2 倒计时/任务边界修正 + 河原木桃香 & 祐天寺若
     umiri.tempBonus = 1 - umiri.baseScore; // 降至 1 分边界
     const sig3 = createCardInstance(CARD_BY_ID.get('sig_nyamu_3')!);
     const d1 = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
-    const d2 = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
-    s3.state.hand = [sig3, d1, d2];
+    s3.state.hand = [sig3, d1];
     s3.state.pendingMemberMultPops = [];
-    expect(s3.playCard(sig3.uid, { preCostDiscardUids: [d1.uid, d2.uid] }).ok).toBe(true);
+    expect(s3.playCard(sig3.uid, { discardHandUid: d1.uid }).ok).toBe(true);
     expect(getMemberCurrentScore(umiri)).toBe(1); // 目标至少留 1
-    // 若麦基础7：第1弃 ×1.25 = floor(8.75)=8；第2弃 ×1.25 = floor(10)=10；招牌 ×2.2 = 22
-    expect(getMemberCurrentScore(nyamu3)).toBe(22);
+    // 若麦基础7：第1弃 ×1.25 = floor(8.75)=8；招牌 ×2.5 = 20
+    expect(getMemberCurrentScore(nyamu3)).toBe(20);
     expect(s3.state.pendingMemberMultPops).toEqual([
       { memberDefId: 'member_nyamu', factor: 1.25 },
-      { memberDefId: 'member_nyamu', factor: 1.25 },
-      { memberDefId: 'member_nyamu', factor: 2.2 },
+      { memberDefId: 'member_nyamu', factor: 2.5 },
     ]);
 
-    // 动态卡面预览检查：sig_nyamu_3 显示 ×2.2，sig_momoka_3 显示 +7 与 ×1.35
-    expect(getCardDisplayInfo(s3.state, createCardInstance(CARD_BY_ID.get('sig_nyamu_3')!)).dynamicText).toContain('×2.2');
+    // 动态卡面预览检查：sig_nyamu_3 显示 ×2.5，sig_momoka_3 显示 +7 与 ×1.35
+    expect(getCardDisplayInfo(s3.state, createCardInstance(CARD_BY_ID.get('sig_nyamu_3')!)).dynamicText).toContain('×2.5');
     expect(getCardDisplayInfo(s3.state, createCardInstance(CARD_BY_ID.get('sig_momoka_3')!)).dynamicText).toContain('×1.35');
     expect(getProjectedPerformSummary(s3.state).sumMembers).toBeGreaterThan(0);
   });
@@ -373,5 +375,29 @@ describe('P3-12c-2 倒计时/任务边界修正 + 河原木桃香 & 祐天寺若
     renderBackstagePanel(bsEl, s.state, { evictionPreview: null }, { show() {}, hide() {} } as never);
     expect(bsEl.innerHTML).toContain('⚑ 2/6');
     expect(bsEl.innerHTML).toContain('⚑ 0/6');
+  });
+
+  it('⑥ 虹夏 2★ 与 RUPA 倒计时同时清空多张后台紫牌时安全不越界', () => {
+    const s = new BattleSession({
+      enemy: makeCleanEnemy(),
+      members: [
+        MEMBER_BY_ID.get('member_nijika')!,
+        MEMBER_BY_ID.get('member_rupa')!,
+        ...MYGO_MEMBERS.slice(0, 3),
+      ],
+      memberStars: [2, 1, 1, 1, 1],
+      deck: buildStarterDeck(),
+      rng: new MultiStreamRng('P312C2-CLEAR-PURPLE-SAFE'),
+    });
+    pushToBackstage(s.state.backstage, createCardInstance(CARD_BY_ID.get('status_nervous')!, 1), 'bottom', s.state.discardPile, 6);
+    pushToBackstage(s.state.backstage, createCardInstance(CARD_BY_ID.get('status_off_pitch')!, 1), 'bottom', s.state.discardPile, 6);
+    pushToBackstage(s.state.backstage, createCardInstance(CARD_BY_ID.get('token_blank_prep')!), 'top', s.state.discardPile, 6);
+    const sigRupa = createCardInstance(CARD_BY_ID.get('sig_rupa_1')!);
+    s.state.hand.push(sigRupa);
+    expect(s.playCard(sigRupa.uid).ok).toBe(true);
+    // 回合 1->2 倒计时 2->1，回合 2->3 倒计时 1->0，回合 3 初触发清紫（含 虹夏2★ 同步清紫回调）
+    s.perform();
+    expect(() => s.perform()).not.toThrow();
+    expect(s.state.backstage.some((c) => c.color === 'purple')).toBe(false);
   });
 });

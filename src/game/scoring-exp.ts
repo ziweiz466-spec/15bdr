@@ -163,7 +163,7 @@ export function applyExpPerformEffect(
   return false;
 }
 
-/** 演奏阶段注入已完成任务的光环加成（五彩斑斓的Live ×1.6） */
+/** 演奏阶段注入已完成任务的光环加成（五彩斑斓的Live ×1.35） */
 export function applyQuestPerformModifiers(state: BattleState, mutators: PerformMutators): void {
   const colorfulMult = getQuestColorfulIndepMult(state);
   if (colorfulMult > 1) {

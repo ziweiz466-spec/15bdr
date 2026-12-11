@@ -157,7 +157,7 @@ describe('P2-4 详细战绩历程日志与第一幕千局模拟校验', () => {
   });
 
   it('三幕静态目标分与去层数缩放锚点对齐', () => {
-    expect(getAct1TargetScore('battle_easy', 1)).toBe(280);
+    expect(getAct1TargetScore('battle_easy', 1)).toBe(240);
     expect(getAct1TargetScore('battle_easy', 4)).toBe(ACT1_TARGET_SCORE_BASELINE.hardMid);
     expect(getAct1TargetScore('elite', 4)).toBe(ACT1_TARGET_SCORE_BASELINE.eliteEarly);
     expect(getAct1TargetScore('boss', 10)).toBe(ACT1_TARGET_SCORE_BASELINE.boss);

@@ -45,7 +45,8 @@ describe('P3-10b 26 张 [Exp] 拓展通用卡池与倒计时/酝酿/任务联动
     expect(session.playCard(louder.uid).ok).toBe(true);
     expect(session.state.members[1]!.baseScore + session.state.members[1]!.tempBonus).toBe(s1 + 12);
 
-    // 即兴变调（彩）生 2 和声入后台，随后燃尽安可消耗后台绿牌（和声 ×2）使 1 人 +20
+    // 即兴变调（彩）解放1(先垫1空白筹备避免解放走破音失真潮)生 2 和声入后台，随后燃尽安可消耗后台绿牌（和声 ×2）使 1 人 +20
+    pushToBackstage(session.state.backstage, createCardInstance(CARD_BY_ID.get('token_blank_prep')!), 'top', session.state.discardPile, 6);
     expect(session.playCard(improv.uid).ok).toBe(true);
     expect(session.state.backstage.some((c) => c.defId === 'status_harmony')).toBe(true);
     const s2 = session.state.members[2]!.baseScore + session.state.members[2]!.tempBonus;

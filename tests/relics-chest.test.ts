@@ -156,9 +156,9 @@ describe('V4.5 9色枚举、新版10件第一幕遗物钩子与赞助宝箱', ()
 
     const prep = createCardInstance(CARD_BY_ID.get('starter_backstage_prep')!);
     session.state.hand = [prep];
-    expect(session.canPlayCard(prep.uid).ok).toBe(true);
+    expect(session.canPlayCard(prep.uid, { memberSlot: 0 }).ok).toBe(true);
     expect(previewCardBackstageEviction(session.state, prep)?.evicted.uid).toBe(bottomCard.uid);
-    expect(session.playCard(prep.uid).ok).toBe(true);
+    expect(session.playCard(prep.uid, { memberSlot: 0 }).ok).toBe(true);
     expect(session.state.backstage).toHaveLength(7);
     expect(session.state.discardPile.some((c) => c.uid === bottomCard.uid)).toBe(true);
 

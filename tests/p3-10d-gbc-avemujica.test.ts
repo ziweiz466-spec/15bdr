@@ -134,16 +134,16 @@ describe('P3-10d 哭泣少女 GBC（5人）与 Ave Mujica（5人 + 翻面状态�
     expect(mutsumi.locked).toBe(false);
     expect(session.state.members.filter((m) => m.locked)).toHaveLength(4);
 
-    // 若麦 3★：先打 1 张弃1牌（表·素颜 +7，进度 1/3），再打【撕毁假面】（弃2：第2张 +7 后第3张翻面 Amoris，再自身 ×2.2）
+    // 若麦 3★：先打 1 张弃2牌（表·素颜 +9×2，进度 2/3），再打【撕毁假面】（弃1：第3张触发表·素颜 +9 并翻面 Amoris，再自身 ×2.5）
     const brute = createCardInstance(CARD_BY_ID.get('red_brute_force')!);
     const sigNyamu3 = createCardInstance(CARD_BY_ID.get('sig_nyamu_3')!);
     const f1 = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
     const f2 = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
     const f3 = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
     session.state.hand.push(brute, sigNyamu3, f1, f2, f3);
-    expect(session.playCard(brute.uid, { memberSlot: nyamu.slotIndex, preCostDiscardUids: [f1.uid] }).ok).toBe(true);
+    expect(session.playCard(brute.uid, { memberSlot: nyamu.slotIndex, preCostDiscardUids: [f1.uid, f2.uid] }).ok).toBe(true);
     expect(nyamu.flipped).toBeFalsy();
-    expect(session.playCard(sigNyamu3.uid, { preCostDiscardUids: [f2.uid, f3.uid] }).ok).toBe(true);
+    expect(session.playCard(sigNyamu3.uid, { discardHandUid: f3.uid }).ok).toBe(true);
     expect(nyamu.flipped).toBe(true);
 
     // 演奏结算：验证 Mortis 4 锁位 +2.8 倍率，且若麦数值已在操作阶段实时结算完毕

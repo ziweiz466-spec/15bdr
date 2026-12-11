@@ -740,9 +740,9 @@
     "maskAlias": "Amoris",
     "flipConditionDesc": "单回合累计弃置 ≥ 3 张牌后翻面",
     "starPassives": [
-      { "title": "表·素颜", "desc": "每弃置 1 牌自身 +3（单回合弃置 ≥3 翻面）。" },
-      { "title": "表·素颜+", "desc": "每弃置 1 牌自身 +5（单回合弃置 ≥3 翻面）。" },
-      { "title": "表·素颜★", "desc": "每弃置 1 牌自身 +7（单回合弃置 ≥3 翻面）。" }
+      { "title": "表·素颜", "desc": "每弃置 1 牌自身 +4（单回合弃置 ≥3 翻面）。" },
+      { "title": "表·素颜+", "desc": "每弃置 1 牌自身 +6（单回合弃置 ≥3 翻面）。" },
+      { "title": "表·素颜★", "desc": "每弃置 1 牌自身 +9（单回合弃置 ≥3 翻面）。" }
     ],
     "maskPassives": [
       { "title": "里·Amoris", "desc": "每弃置 1 牌，从左侧相邻队友（1号位取5号位，至少留1）吸取 25% 能力值并使自身 ×1.15。" },
@@ -752,7 +752,7 @@
     "signatureCardIds": ["sig_nyamu_1", "sig_nyamu_2", "sig_nyamu_3"],
     "starterCardId": "sig_nyamu_1",
     "lv1Title": "表·素颜",
-    "lv1Desc": "每弃置 1 牌自身 +3（单回合弃置 ≥3 翻面）。",
+    "lv1Desc": "每弃置 1 牌自身 +4（单回合弃置 ≥3 翻面）。",
     "lv3Title": "里·Amoris",
     "lv3Desc": "每弃置 1 牌从左侧邻位吸取 35% 能力值并自身 ×1.25。"
   }

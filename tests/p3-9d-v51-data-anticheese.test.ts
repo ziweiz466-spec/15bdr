@@ -164,11 +164,11 @@ describe('P3-9f V5.2 撤除防逃课限制、词典玩家化、紧张常驻扣�
     }
 
     // 静态目标分锚点校验（难度曲线收束至 3 幕敌人池）
-    expect(ACT1_TARGET_SCORE_BASELINE.boss).toBe(620);
-    expect(getAct1TargetScore('battle_easy', 1)).toBe(280);
-    expect(getAct1TargetScore('battle_easy', 4)).toBe(450);
-    expect(getAct1TargetScore('elite', 5)).toBe(510);
-    expect(getAct1TargetScore('boss', 10)).toBe(620);
+    expect(ACT1_TARGET_SCORE_BASELINE.boss).toBe(520);
+    expect(getAct1TargetScore('battle_easy', 1)).toBe(240);
+    expect(getAct1TargetScore('battle_easy', 4)).toBe(350);
+    expect(getAct1TargetScore('elite', 5)).toBe(420);
+    expect(getAct1TargetScore('boss', 10)).toBe(520);
     expect(getMemberCurrentScore(s.state.members[2]!)).toBe(5);
   });
 });

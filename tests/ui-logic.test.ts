@@ -248,7 +248,7 @@ describe('Interactive Choices & Dynamic Card Preview (V4.5)', () => {
     ]);
 
     // Put prep backstage -> play yellowLight -> detect relic_glowstick trigger
-    expect(session.playCard(prep.uid).ok).toBe(true);
+    expect(session.playCard(prep.uid, { memberSlot: 0 }).ok).toBe(true);
     const snap2 = captureFourDimSnapshot(session.state);
     expect(session.playCard(yellowLight.uid).ok).toBe(true);
     const ev2 = detectTriggeredVisualEvents(snap2, session.state, yellowLight);

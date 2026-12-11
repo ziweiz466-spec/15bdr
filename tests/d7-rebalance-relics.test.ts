@@ -77,7 +77,7 @@ describe('D-7 过牌收束、工艺重构与 44 件三幕遗物池扩充', () =>
     expect(sawNoCraft).toBe(true);
   });
 
-  it('verifies rebalanced general cards: 硬扛压力(-1下回合抽), 一键退带(消耗), 延时(抽2), 极速节拍(8牌+1抽), 深呼吸(消耗紫+0.8)', () => {
+  it('verifies rebalanced general cards: 硬扛压力(-1下回合抽), 一键退带(消耗), 延时(抽2), 极速节拍(6牌+1抽), 深呼吸(消耗紫+0.8)', () => {
     const s = new BattleSession({
       enemy: makeCleanEnemy(),
       members: PHASE1_MEMBERS,
@@ -105,9 +105,9 @@ describe('D-7 过牌收束、工艺重构与 44 件三幕遗物池扩充', () =>
     expect(eject.rarity).toBe('uncommon');
     expect(eject.exhaust).toBe(true);
 
-    // 极速节拍打 8 张达成（严格仅后台计进度）→ 下回合多抽 1（与硬扛压力 -1 抵消为 5）
+    // 极速节拍打 6 张达成（严格仅后台计进度）→ 下回合多抽 1（与硬扛压力 -1 抵消为 5）
     expect(s.playCard(speed.uid).ok).toBe(true);
-    for (let i = 0; i < 7; i += 1) {
+    for (let i = 0; i < 5; i += 1) {
       const f = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
       s.state.hand.push(f);
       expect(s.playCard(f.uid, { memberSlot: 0 }).ok).toBe(true);
@@ -173,7 +173,7 @@ describe('D-7 过牌收束、工艺重构与 44 件三幕遗物池扩充', () =>
     expect(s.playCard(delay.uid).ok).toBe(true); // countdown 2
     expect(s.playCard(emotional.uid, { memberSlot: 1 }).ok).toBe(true); // 生紫牌 → 灵魂宝石 +0.2
     expect(s.state.teamBaseMult).toBeCloseTo(1.2, 4);
-    expect(s.playCard(prep.uid).ok).toBe(true); // 蓝牌入后台（现有蓝/紫/红共 3 色? 至少紫+蓝）
+    expect(s.playCard(prep.uid, { memberSlot: 0 }).ok).toBe(true); // 蓝牌入后台（现有蓝/紫/红共 3 色? 至少紫+蓝）
     pushToBackstage(s.state.backstage, demo, 'top', s.state.discardPile, 6);
     pushToBackstage(s.state.backstage, createCardInstance(CARD_BY_ID.get('yellow_full_mic')!), 'top', s.state.discardPile, 6);
 

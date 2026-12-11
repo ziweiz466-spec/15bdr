@@ -54,8 +54,8 @@ export const QUEST_CATALOG: Readonly<Record<QuestId, QuestMeta>> = {
     id: 'quest_speed_beat',
     name: '极速节拍挑战',
     color: 'blue',
-    target: 8,
-    goalText: '单回合打出 8 张牌',
+    target: 6,
+    goalText: '单回合打出 6 张牌',
     rewardText: '每回合多抽 1 张牌',
   },
   quest_colorful_live: {
@@ -64,7 +64,7 @@ export const QUEST_CATALOG: Readonly<Record<QuestId, QuestMeta>> = {
     color: 'yellow',
     target: 4,
     goalText: '后台同时集齐 4 种颜色',
-    rewardText: '演奏独立倍率 ×1.6',
+    rewardText: '演奏独立倍率 ×1.35',
   },
   quest_middle_finger: {
     id: 'quest_middle_finger',
@@ -312,8 +312,8 @@ export function getQuestGuitarHeroBonusFactor(state: BattleState, memberScore: n
   return 1;
 }
 
-/** 任务【五彩斑斓的Live】每完成 1 次，演奏独立倍率 ×1.6（可叠加） */
+/** 任务【五彩斑斓的Live】每完成 1 次，演奏独立倍率 ×1.35（可叠加） */
 export function getQuestColorfulIndepMult(state: BattleState): number {
   const count = getCompletedQuestCount(state, 'quest_colorful_live');
-  return count > 0 ? Number(Math.pow(1.6, count).toFixed(4)) : 1;
+  return count > 0 ? Number(Math.pow(1.35, count).toFixed(4)) : 1;
 }

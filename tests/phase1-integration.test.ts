@@ -20,7 +20,7 @@ function card(id: string): CardDef {
 }
 
 describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
-  it('simulates multi-turn battle against 喵帕斯 (280) with starter deck', () => {
+  it('simulates multi-turn battle against 喵帕斯 (240) with starter deck', () => {
     const enemy = ENEMY_BY_ID.get('enemy_act1_nyanpasu')!;
     const session = new BattleSession({
       enemy,
@@ -31,7 +31,7 @@ describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
       handSize: 5,
     });
 
-    // Turn 1: 后台筹备 + 后台打光 + 全力弹奏(slot 4: 9+5=14) + 全力一击(×1.25 -> floor(14*1.25)=17)
+    // Turn 1: 后台筹备(slot 0: +3) + 后台打光 + 全力弹奏(slot 4: 9+5=14) + 全力一击(×1.25 -> floor(14*1.25)=17)
     const fodder = createCardInstance(card('starter_full_play'));
     session.state.hand = [
       createCardInstance(card('starter_backstage_prep')),
@@ -40,7 +40,7 @@ describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
       createCardInstance(card('starter_full_strike')),
       fodder,
     ];
-    expect(session.playCard(session.state.hand[0]!.uid).ok).toBe(true);
+    expect(session.playCard(session.state.hand[0]!.uid, { memberSlot: 0 }).ok).toBe(true);
     expect(session.playCard(session.state.hand.find((c) => c.defId === 'starter_backstage_light')!.uid).ok).toBe(true);
     expect(session.playCard(session.state.hand.find((c) => c.defId === 'starter_full_play')!.uid, { memberSlot: 4 }).ok).toBe(true);
     expect(
@@ -52,17 +52,17 @@ describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
     // V5.3 乐奈 base 9 -> +5 = 14 -> ×1.25 = 17
     expect(getMemberCurrentScore(session.state.members[4]!)).toBe(17);
 
-    // 喵帕斯第 1 回合锁定倍率 ×1.0；基础 37 - 9 + 17 = 45
+    // 喵帕斯第 1 回合锁定倍率 ×1.0；基础 37 + 3 - 9 + 17 = 48
     const t1 = session.perform();
     expect(t1.teamBaseMult).toBe(1.0);
-    expect(t1.turnScore).toBe(45);
+    expect(t1.turnScore).toBe(48);
     expect(session.state.backstage).toHaveLength(0);
 
     // Turn 2: 无新倍率卡，默认 ×1.0
     const t2 = session.perform();
     expect(t2.teamBaseMult).toBe(1.0);
 
-    // Turn 3: 慢热结束；后台筹备 + 后台打光(+0.3) + 全力弹奏(slot 4) + 全力一击(×1.25 -> 17) => 45 * 1.3 = 58
+    // Turn 3: 慢热结束；后台筹备(slot 0: +3) + 后台打光(+0.3) + 全力弹奏(slot 4) + 全力一击(×1.25 -> 17) => 48 * 1.3 = 62
     const fodder3 = createCardInstance(card('starter_full_play'));
     session.state.hand = [
       createCardInstance(card('starter_backstage_prep')),
@@ -71,7 +71,7 @@ describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
       createCardInstance(card('starter_full_strike')),
       fodder3,
     ];
-    expect(session.playCard(session.state.hand[0]!.uid).ok).toBe(true);
+    expect(session.playCard(session.state.hand[0]!.uid, { memberSlot: 0 }).ok).toBe(true);
     expect(session.playCard(session.state.hand.find((c) => c.defId === 'starter_backstage_light')!.uid).ok).toBe(true);
     expect(session.playCard(session.state.hand.find((c) => c.defId === 'starter_full_play')!.uid, { memberSlot: 4 }).ok).toBe(true);
     expect(
@@ -82,9 +82,9 @@ describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
     ).toBe(true);
     const t3 = session.perform();
     expect(t3.teamBaseMult).toBeCloseTo(1.3, 4);
-    expect(t3.turnScore).toBe(Math.floor(45 * 1.3));
+    expect(t3.turnScore).toBe(Math.floor(48 * 1.3));
 
-    // Turn 4: 灯光拉满 (×1.25) + 全场打Call (+24) + 后台打光 (+0.3) + 2×全力弹奏 (+10) + 王炸破音 (×2.0) 收尾击破 280
+    // Turn 4: 灯光拉满 (×1.25) + 全场打Call (+24) + 后台打光 (+0.3) + 2×全力弹奏 (+10) + 王炸破音 (×2.0) 收尾击破 240
     const d1 = createCardInstance(card('starter_full_play'));
     const d2 = createCardInstance(card('starter_full_play'));
     const p1 = createCardInstance(card('starter_backstage_prep'));
@@ -97,11 +97,11 @@ describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
     const buff4b = createCardInstance(card('starter_full_play'));
     const scream4 = createCardInstance(card('red_overdrive_scream'));
     session.state.hand = [p1, light4, p2, maxLights4, p3, crowdCall4, buff4, buff4b, scream4, d1, d2];
-    expect(session.playCard(p1.uid).ok).toBe(true);
+    expect(session.playCard(p1.uid, { memberSlot: 0 }).ok).toBe(true);
     expect(session.playCard(light4.uid).ok).toBe(true);
-    expect(session.playCard(p2.uid).ok).toBe(true);
+    expect(session.playCard(p2.uid, { memberSlot: 0 }).ok).toBe(true);
     expect(session.playCard(maxLights4.uid).ok).toBe(true);
-    expect(session.playCard(p3.uid).ok).toBe(true);
+    expect(session.playCard(p3.uid, { memberSlot: 0 }).ok).toBe(true);
     expect(session.playCard(crowdCall4.uid).ok).toBe(true);
     expect(session.playCard(buff4.uid, { memberSlot: 4 }).ok).toBe(true);
     expect(session.playCard(buff4b.uid, { memberSlot: 4 }).ok).toBe(true);
@@ -230,7 +230,8 @@ describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
     });
     session.state.drawPile = Array.from({ length: 12 }, () => createCardInstance(card('starter_full_play')));
 
-    // 1. 气势拉满：生成 2 层气势投入后台
+    // 1. 气势拉满：解放 1 生成 2 层气势投入后台
+    pushToBackstage(session.state.backstage, createCardInstance(card('token_blank_prep')), 'top', session.state.discardPile, 6);
     const fullMomentum = createCardInstance(card('red_full_momentum'));
     const bruteForce = createCardInstance(card('red_brute_force'));
     const sideSneak = createCardInstance(card('red_side_sneak'));

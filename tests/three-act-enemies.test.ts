@@ -45,12 +45,12 @@ describe('三幕 45 敌人池（Act 1/2/3）、难度曲线与二三幕沿用第
     expect(ACT2_ENEMIES).toHaveLength(15);
     expect(ACT3_ENEMIES).toHaveLength(15);
 
-    expect(getActTargetScore(1, 'battle_easy', 1)).toBe(280);
-    expect(getActTargetScore(1, 'boss', 10)).toBe(620);
-    expect(getActTargetScore(2, 'battle_easy', 1)).toBe(1500);
-    expect(getActTargetScore(2, 'boss', 10)).toBe(4800);
-    expect(getActTargetScore(3, 'battle_easy', 1)).toBe(5500);
-    expect(getActTargetScore(3, 'boss', 10)).toBe(18000);
+    expect(getActTargetScore(1, 'battle_easy', 1)).toBe(240);
+    expect(getActTargetScore(1, 'boss', 10)).toBe(520);
+    expect(getActTargetScore(2, 'battle_easy', 1)).toBe(600);
+    expect(getActTargetScore(2, 'boss', 10)).toBe(1450);
+    expect(getActTargetScore(3, 'battle_easy', 1)).toBe(1600);
+    expect(getActTargetScore(3, 'boss', 10)).toBe(4200);
 
     for (const act of [1, 2, 3] as const) {
       const rng = new MultiStreamRng(`MAP-ACT-${act}`);
@@ -69,7 +69,7 @@ describe('三幕 45 敌人池（Act 1/2/3）、难度曲线与二三幕沿用第
   it('第一幕核心敌人机制：波澜哥/圆头耄耋/东海帝王/面筋哥/雪王/雷军/丰川定治/薇欧拉/弗洛洛/温迪/神曼波', () => {
     // 东海帝王：战初目标分 -15%，第 3 回合末 +100
     const teio = makeBattle('enemy_act1_teio');
-    expect(teio.state.targetScore).toBe(Math.round(450 * 0.85));
+    expect(teio.state.targetScore).toBe(Math.round(350 * 0.85));
     teio.perform(); // T1
     teio.perform(); // T2
     const beforeT3 = teio.state.targetScore;
@@ -101,9 +101,15 @@ describe('三幕 45 敌人池（Act 1/2/3）、难度曲线与二三幕沿用第
     const f1 = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
     leijun.state.hand = [b1, f1];
     leijun.state.drawPile = [createCardInstance(CARD_BY_ID.get('starter_full_play')!)];
-    leijun.playCard(b1.uid);
-    // 打出 b1(-1) -> 抽 1(+1) -> 雷军随机弃 1(-1) => 手牌仅剩 1 张
-    expect(leijun.state.hand).toHaveLength(1);
+    leijun.playCard(b1.uid, { memberSlot: 0 });
+    // 后台筹备不再抽牌，改为用蓝牌借个拨片触发主动抽牌：打出(-1) -> 抽 1(+1) -> 雷军随机弃 1(-1) => 手牌仅剩 1 张
+    const leijun2 = makeBattle('enemy_act1_leijun');
+    const borrow = createCardInstance(CARD_BY_ID.get('npc_tool_borrow_pick')!);
+    const f2 = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
+    leijun2.state.hand = [borrow, f2];
+    leijun2.state.drawPile = [createCardInstance(CARD_BY_ID.get('starter_full_play')!)];
+    leijun2.playCard(borrow.uid);
+    expect(leijun2.state.hand).toHaveLength(1);
 
     // 丰川定治：扣 4 金，无金塞紧张
     let goldLog = 0;
@@ -142,7 +148,7 @@ describe('三幕 45 敌人池（Act 1/2/3）、难度曲线与二三幕沿用第
     const wjz = makeBattle('enemy_act2_wangjingze');
     const blue = createCardInstance(CARD_BY_ID.get('starter_backstage_prep')!);
     wjz.state.hand = [blue];
-    wjz.playCard(blue.uid);
+    wjz.playCard(blue.uid, { memberSlot: 0 });
     wjz.perform(); // 进入第 2 回合（偶数）
     const redEven = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
     wjz.state.hand = [redEven];
@@ -226,7 +232,7 @@ describe('三幕 45 敌人池（Act 1/2/3）、难度曲线与二三幕沿用第
     expect(totalCurses).toBe(2);
     flandre.state.members[0]!.tempBonus = 20000;
     const fPerf = flandre.perform();
-    expect(fPerf.turnScore).toBe(Math.ceil(18000 / 4));
+    expect(fPerf.turnScore).toBe(Math.ceil(4200 / 4));
     expect(fPerf.victory).toBe(false);
   });
 

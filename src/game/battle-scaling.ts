@@ -24,52 +24,52 @@ export interface ActTargetBaseline {
   boss: number;
 }
 
-/** 第一幕分节点目标分基线（V5.2 千局模拟校准定案） */
+/** 第一幕分节点目标分基线（P3-10f 三幕曲线校准） */
 export const ACT1_TARGET_SCORE_BASELINE: ActTargetBaseline = {
-  easyF1: 280,
-  easyF2: 320,
-  easyF3Plus: 350,
-  hardF4: 380,
-  hardEarly: 420,
-  hardMid: 450,
-  hardLate: 500,
-  eliteEarly: 510,
-  eliteLate: 590,
-  eliteHeadlinerEarly: 550,
-  eliteHeadlinerLate: 640,
-  boss: 620,
+  easyF1: 240,
+  easyF2: 260,
+  easyF3Plus: 280,
+  hardF4: 320,
+  hardEarly: 335,
+  hardMid: 350,
+  hardLate: 360,
+  eliteEarly: 420,
+  eliteLate: 460,
+  eliteHeadlinerEarly: 440,
+  eliteHeadlinerLate: 480,
+  boss: 520,
 };
 
 /** 第二幕分节点目标分基线（巡演音乐节 · F11–F20） */
 export const ACT2_TARGET_SCORE_BASELINE: ActTargetBaseline = {
-  easyF1: 1500,
-  easyF2: 1750,
-  easyF3Plus: 2000,
-  hardF4: 2400,
-  hardEarly: 2700,
-  hardMid: 3000,
-  hardLate: 3400,
-  eliteEarly: 2600,
-  eliteLate: 3000,
-  eliteHeadlinerEarly: 2900,
-  eliteHeadlinerLate: 3200,
-  boss: 4800,
+  easyF1: 600,
+  easyF2: 640,
+  easyF3Plus: 680,
+  hardF4: 780,
+  hardEarly: 820,
+  hardMid: 860,
+  hardLate: 900,
+  eliteEarly: 980,
+  eliteLate: 1150,
+  eliteHeadlinerEarly: 1080,
+  eliteHeadlinerLate: 1200,
+  boss: 1450,
 };
 
 /** 第三幕分节点目标分基线（武道馆终局 · F21–F30） */
 export const ACT3_TARGET_SCORE_BASELINE: ActTargetBaseline = {
-  easyF1: 5500,
-  easyF2: 6400,
-  easyF3Plus: 7200,
-  hardF4: 8500,
-  hardEarly: 9500,
-  hardMid: 10800,
-  hardLate: 12000,
-  eliteEarly: 9500,
-  eliteLate: 10800,
-  eliteHeadlinerEarly: 10500,
-  eliteHeadlinerLate: 11500,
-  boss: 18000,
+  easyF1: 1600,
+  easyF2: 1700,
+  easyF3Plus: 1800,
+  hardF4: 2050,
+  hardEarly: 2150,
+  hardMid: 2300,
+  hardLate: 2400,
+  eliteEarly: 2600,
+  eliteLate: 3100,
+  eliteHeadlinerEarly: 2850,
+  eliteHeadlinerLate: 3250,
+  boss: 4200,
 };
 
 export const ACT_STAGE_THEMES: Readonly<Record<1 | 2 | 3, string>> = {

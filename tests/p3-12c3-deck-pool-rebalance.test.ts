@@ -28,7 +28,7 @@ function makeSession(seed: string, enemyId = 'enemy_cold_crowd') {
 }
 
 describe('P3-12c-3 初始 12 卡重构与 54 张通用卡池去重调优', () => {
-  it('① 初始 12 卡彻底分离投入与抽牌：后台筹备纯入后台、后台打光×2(+0.3)、新增后台整理(解放2抽2)、全力一击×1.25', () => {
+  it('① 初始 12 卡彻底分离投入与抽牌：后台筹备(入后台+3)、后台打光×2(+0.3)、后台整理(消耗,解放1抽2)、全力一击×1.25', () => {
     expect(STARTER_DECK_IDS).toHaveLength(12);
     expect(STARTER_DECK_IDS.filter((id) => id === 'starter_backstage_organize')).toHaveLength(1);
     expect(STARTER_DECK_IDS.filter((id) => id === 'starter_backstage_light')).toHaveLength(2);
@@ -42,28 +42,27 @@ describe('P3-12c-3 初始 12 卡重构与 54 张通用卡池去重调优', () =>
     session.state.drawPile = Array.from({ length: 8 }, () => createCardInstance(CARD_BY_ID.get('starter_full_play')!));
     session.state.hand = [prep, light, organize, strike, fodder];
 
-    // 后台筹备纯投入后台，不抽牌
-    expect(session.playCard(prep.uid).ok).toBe(true);
+    // 后台为空时，后台整理不可打出（需解放 1）
+    expect(session.canPlayCard(organize.uid).ok).toBe(false);
+
+    // 后台筹备投入后台并给指定角色 +3，不抽牌
+    expect(session.playCard(prep.uid, { memberSlot: 0 }).ok).toBe(true);
+    expect(getMemberCurrentScore(session.state.members[0]!)).toBe(5 + 3);
     expect(session.state.hand).toHaveLength(4);
     expect(session.state.backstage[0]?.uid).toBe(prep.uid);
 
-    // 后台打光解放 1 后入后台，此时只有 1 张后台牌，无法打出后台整理（需解放 2）
+    // 后台打光解放 1 后入后台，此时后台有 1 张牌，可打出后台整理（解放 1，消耗，抽 2）
     expect(session.playCard(light.uid).ok).toBe(true);
-    expect(session.canPlayCard(organize.uid).ok).toBe(false);
-
-    // 再投入 1 张牌使后台达到 2 张，打出后台整理：解放 2 抽 2
-    const prep2 = createCardInstance(CARD_BY_ID.get('starter_backstage_prep')!);
-    session.state.hand.push(prep2);
-    expect(session.playCard(prep2.uid).ok).toBe(true);
-    expect(session.state.backstage).toHaveLength(2);
+    expect(session.state.backstage).toHaveLength(1);
     const handBeforeOrg = session.state.hand.length;
     expect(session.playCard(organize.uid).ok).toBe(true);
     expect(session.state.backstage).toHaveLength(0);
     expect(session.state.hand).toHaveLength(handBeforeOrg - 1 + 2);
+    expect(session.state.exhaustPile.some((c) => c.uid === organize.uid)).toBe(true);
 
-    // 全力一击：slot 0 爱音基础 5 -> ×1.25 = 6
+    // 全力一击：slot 0 爱音当前 8 -> ×1.25 = 10
     expect(session.playCard(strike.uid, { memberSlot: 0, discardHandUid: fodder.uid }).ok).toBe(true);
-    expect(getMemberCurrentScore(session.state.members[0]!)).toBe(Math.floor(5 * 1.25));
+    expect(getMemberCurrentScore(session.state.members[0]!)).toBe(Math.floor(8 * 1.25));
   });
 
   it('② 新通用卡【底轨抽带】与【深层整理】：从后台栈底解放/消耗（可作用于紫牌），并正确校验空场禁打与暗箱评审团代价', () => {
@@ -116,7 +115,8 @@ describe('P3-12c-3 初始 12 卡重构与 54 张通用卡池去重调优', () =>
     const fastForward = createCardInstance(CARD_BY_ID.get('blue_beat_fast_forward')!);
     session.state.hand = [doubler, delay, fastForward];
 
-    // 共鸣倍频器(倒计时1) + 延时效果器(倒计时2) 入后台
+    // 共鸣倍频器(倒计时1，需解放1) + 延时效果器(倒计时2) 入后台
+    pushToBackstage(session.state.backstage, createCardInstance(CARD_BY_ID.get('token_blank_prep')!), 'top', session.state.discardPile, 6);
     expect(session.playCard(doubler.uid).ok).toBe(true);
     expect(session.playCard(delay.uid).ok).toBe(true);
     expect(doubler.countdown).toBe(1);
@@ -127,9 +127,9 @@ describe('P3-12c-3 初始 12 卡重构与 54 张通用卡池去重调优', () =>
     expect(ffInfo.conditionActive).toBe(true);
     expect(ffInfo.conditionBadge).toContain('1 张立即爆发');
 
-    // 打出节拍快进：共鸣倍频器归 0 立即爆发全队基础倍率 +0.8 并重置回弃牌堆；延时效果器 2->1；再抽 1 张
+    // 打出节拍快进：共鸣倍频器归 0 立即爆发全队基础倍率 +0.7 并重置回弃牌堆；延时效果器 2->1；再抽 1 张
     expect(session.playCard(fastForward.uid).ok).toBe(true);
-    expect(session.state.teamBaseMult).toBeCloseTo(1.8, 4);
+    expect(session.state.teamBaseMult).toBeCloseTo(1.7, 4);
     expect(session.state.discardPile.some((c) => c.uid === doubler.uid)).toBe(true);
     expect(doubler.countdown).toBe(1);
     expect(delay.countdown).toBe(1);
@@ -156,8 +156,9 @@ describe('P3-12c-3 初始 12 卡重构与 54 张通用卡池去重调优', () =>
       expect(getCardMechanismTags(def).includes('backstage')).toBe(true);
     }
 
-    // 即兴变调：去抽 1，改为生成 2 张「和声」投入后台
+    // 即兴变调：解放 1 生成 2 张「和声」投入后台底部
     const session = makeSession('P312C3-IMPROV');
+    pushToBackstage(session.state.backstage, createCardInstance(CARD_BY_ID.get('token_blank_prep')!), 'top', session.state.discardPile, 6);
     const improv = createCardInstance(CARD_BY_ID.get('prism_improv_mod')!);
     session.state.hand = [improv];
     expect(session.playCard(improv.uid).ok).toBe(true);

@@ -94,31 +94,31 @@ describe('P3-1 MyGO!!!!! V5.0 Roster, 6 NPCs, 8 Promoted General Cards & Signatu
     s.state.hand = [chorusCue, duoSpot, twinWings, fodder, denseArrange, sigAnon1];
     s.state.drawPile = Array.from({ length: 8 }, () => createCardInstance(card('starter_full_play')));
 
-    // 副歌切入轨入后台后，首张红牌（双人聚光和弦：V5.1 2/4号位各+6）额外抽 1 张
+    // 副歌切入轨入后台后，首张红牌（双人聚光和弦：2/4号位各+5）额外抽 1 张
     expect(s.playCard(chorusCue.uid).ok).toBe(true);
     const handBeforeRed = s.state.hand.length;
     expect(s.playCard(duoSpot.uid).ok).toBe(true);
     expect(s.state.hand.length).toBe(handBeforeRed); // -1 +1
-    expect(getMemberCurrentScore(s.state.members[1]!)).toBe(15); // tomori 9+6
-    expect(getMemberCurrentScore(s.state.members[3]!)).toBe(13); // taki 7+6
+    expect(getMemberCurrentScore(s.state.members[1]!)).toBe(14); // tomori 9+5
+    expect(getMemberCurrentScore(s.state.members[3]!)).toBe(12); // taki 7+5
 
-    // 双翼高光灯：V5.1 2/4 号位各 ×1.35 -> tomori floor(15*1.35)=20, taki floor(13*1.35)=17
+    // 双翼高光灯：V5.1 2/4 号位各 ×1.35 -> tomori floor(14*1.35)=18, taki floor(12*1.35)=16
     expect(s.playCard(twinWings.uid, { discardHandUid: fodder.uid }).ok).toBe(true);
-    expect(getMemberCurrentScore(s.state.members[1]!)).toBe(20);
-    expect(getMemberCurrentScore(s.state.members[3]!)).toBe(17);
+    expect(getMemberCurrentScore(s.state.members[1]!)).toBe(18);
+    expect(getMemberCurrentScore(s.state.members[3]!)).toBe(16);
 
-    // 高密编排 + 爱音 1★ 招牌卡（V5.1 爱慕虚荣：2/3/4号位各+3 -> tomori 23, anon 12, taki 20）
+    // 高密编排 + 爱音 1★ 招牌卡（V5.1 爱慕虚荣：2/3/4号位各+3 -> tomori 21, anon 12, taki 19）
     expect(s.playCard(denseArrange.uid).ok).toBe(true);
     pushToBackstage(s.state.backstage, createCardInstance(card('token_blank_prep')), 'top', s.state.discardPile, 6);
     expect(s.playCard(sigAnon1.uid).ok).toBe(true);
 
     // 演奏快照：已打 5 张牌 -> 高密编排 floor(5/3)=1 => +0.4（素世 LV0 无被动）=> baseMult = 1.4
-    // 爱音 3★ 在 3 号位 = 23 + 20 = 43 => [7, 23, 43, 20, 9] = 102
+    // 爱音 3★ 在 3 号位 = 21 + 19 = 40 => [7, 21, 40, 19, 9] = 96
     const proj = getProjectedPerformSummary(s.state);
-    expect(proj.sumMembers).toBe(102);
+    expect(proj.sumMembers).toBe(96);
     expect(proj.baseMult).toBeCloseTo(1.4, 4);
     const res = s.perform();
-    expect(res.sumMemberSegments).toBe(102);
+    expect(res.sumMemberSegments).toBe(96);
     expect(res.teamBaseMult).toBeCloseTo(1.4, 4);
   });
 

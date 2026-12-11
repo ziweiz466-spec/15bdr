@@ -87,8 +87,8 @@ describe('P3-2 V5.0 Battle Core: MyGO 1★–3★ Passives, Evolution Signatures
     const takiBefore = getMemberCurrentScore(s2.state.members[3]!);
     expect(s2.playCard(parfait.uid).ok).toBe(true);
     expect(s2.state.teamBaseMult).toBeCloseTo(1.1, 4); // Rana 2★ +0.1
-    expect(s2.playCard(prep1.uid).ok).toBe(true);
-    expect(s2.playCard(prep2.uid).ok).toBe(true);
+    expect(s2.playCard(prep1.uid, { memberSlot: 0 }).ok).toBe(true);
+    expect(s2.playCard(prep2.uid, { memberSlot: 0 }).ok).toBe(true);
     expect(s2.playCard(play3.uid, { memberSlot: 0 }).ok).toBe(true);
     expect(s2.playCard(play4.uid, { memberSlot: 0 }).ok).toBe(true); // 5th card -> Taki 2★ draw 1 & +4
     expect(getMemberCurrentScore(s2.state.members[3]!)).toBe(takiBefore + 4);

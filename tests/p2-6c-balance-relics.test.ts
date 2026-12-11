@@ -124,7 +124,7 @@ describe('P2-6c 遗物 4 池分流、新遗物钩子与乘算收敛验证', () =
     expect(getMemberCurrentScore(session.state.members[2]!)).toBe(cBefore + 10);
     expect(session.playCard(m2.uid).ok).toBe(true);
     expect(getMemberCurrentScore(session.state.members[2]!)).toBe(cBefore + 20);
-    expect(session.playCard(b1.uid).ok).toBe(true);
+    expect(session.playCard(b1.uid, { memberSlot: 0 }).ok).toBe(true);
 
     const perf = session.perform();
     // 效果器踏板首红+0.2 + 首蓝+0.2 = 1.4；集点卡 3*5=+15 基本分；应援花篮已移除 T1 ×1.2

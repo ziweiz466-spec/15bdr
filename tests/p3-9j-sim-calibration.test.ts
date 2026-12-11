@@ -24,7 +24,7 @@ describe('P3-9j V5.2 千局校准防套利硬检查与模拟器闭环验收', ()
 
   it('2. V5.2 第一幕目标分曲线严格单调且消除困难/精英倒挂', () => {
     const b = ACT1_TARGET_SCORE_BASELINE;
-    expect(b.easyF1).toBe(280);
+    expect(b.easyF1).toBe(240);
     expect(b.easyF1).toBeLessThan(b.easyF2);
     expect(b.easyF2).toBeLessThan(b.easyF3Plus);
     expect(b.easyF3Plus).toBeLessThan(b.hardF4);
@@ -35,7 +35,7 @@ describe('P3-9j V5.2 千局校准防套利硬检查与模拟器闭环验收', ()
     expect(b.hardLate).toBeLessThan(b.eliteLate);
     expect(b.eliteEarly).toBeLessThan(b.eliteLate);
     expect(b.eliteLate).toBeLessThan(b.eliteHeadlinerLate);
-    expect(getAct1TargetScore('boss', 10)).toBe(620);
+    expect(getAct1TargetScore('boss', 10)).toBe(520);
   });
 
   it('3. V5.2 模拟器完整输出体力/排练点/回收金/死因统计且同种子 100% 可复现', () => {
