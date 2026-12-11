@@ -7,8 +7,10 @@ import {
   cardMatchesColor,
   getCardBackstageBlockedReason,
   isDestroyedOnBackstageLeave,
+  isPurpleBottomCard,
   previewBackstageEviction,
 } from './backstage';
+import { isPurePurpleStatusId } from './battle-purple-mechanics';
 import type { BattleState, CardInstance } from './battle-types';
 import { buildDynamicCardTokens, evaluateConditionHighlight } from './card-preview-text';
 import {
@@ -92,8 +94,8 @@ export function previewCardBackstageEviction(state: BattleState, card: CardInsta
       const evicted = previewBackstageEviction(state.backstage, card, eff.position, state.backstageCapacity, true);
       if (evicted) return { evicted, position: eff.position, destroysStatus: isDestroyedOnBackstageLeave(evicted) };
     } else if (eff.type === 'add_status_backstage' && (eff.allowOverflow || globalOverflow)) {
-      const pos = eff.position ?? 'top';
-      const statusColor = eff.statusId === NERVOUS_STATUS_ID ? 'purple' : 'green';
+      const statusColor = isPurePurpleStatusId(eff.statusId) ? 'purple' : 'green';
+      const pos = isPurpleBottomCard({ defId: eff.statusId, color: statusColor }) ? 'bottom' : (eff.position ?? 'top');
       const evicted = previewBackstageEviction(
         state.backstage,
         { defId: eff.statusId, color: statusColor },

@@ -5,6 +5,7 @@
 import type { BrewSpec, CardColor, CardEffectSpec } from '../content/types';
 import { countBackstageDistinctColors, isStatusCard, pushToBackstage, resetCardCountdown } from './backstage';
 import type { BattleState, CardInstance } from './battle-types';
+import { resolveTurnEndNegativeQuests, resolveTurnStartDistracted } from './battle-purple-mechanics';
 import { isBackstageTimeStopped } from './enemy-traits';
 import { recordPurpleGenerated, syncBattleQuests } from './quest-engine';
 import { applyRelicTurnStartCountdownAndBrew, onRelicCardExhausted } from './relic-hooks-extra';
@@ -179,10 +180,11 @@ export function runKeywordsTurnStart(state: BattleState, hooks: KeywordTurnHooks
     hooks.onBackstageLeave(card, 'perform_end');
   }
 
+  resolveTurnStartDistracted(state, hooks);
   syncBattleQuests(state);
 }
 
-/** 回合末执行：1. 驻场回合末光环（生成绿状态）；2. 后台【酝酿】成长；3. 后台【倒计时】-1（归 0 标记下回合初爆发） */
+/** 回合末执行：1. 驻场回合末光环（生成绿状态）；2. 负面任务卡未达成惩罚；3. 后台【酝酿】成长；4. 后台【倒计时】-1（归 0 标记下回合初爆发） */
 export function runKeywordsTurnEnd(state: BattleState, hooks: KeywordTurnHooks): void {
   const timeStopped = isBackstageTimeStopped(state);
   const allowOverflow = hooks.hasOverflowRelic();
@@ -215,7 +217,10 @@ export function runKeywordsTurnEnd(state: BattleState, hooks: KeywordTurnHooks):
     }
   }
 
-  // 2. 后台【酝酿】成长与【倒计时】递减
+  // 2. 负面任务卡未达成回合末惩罚
+  resolveTurnEndNegativeQuests(state, hooks);
+
+  // 3. 后台【酝酿】成长与【倒计时】递减
   for (const card of state.backstage) {
     if (card.brewSpec) {
       card.brewTurns = (card.brewTurns ?? 0) + 1;

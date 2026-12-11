@@ -150,19 +150,19 @@ describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
     expect(session.state.members[2]?.locked).toBe(true);
     expect(session.swapMembers(2, 1).ok).toBe(false);
 
-    // 3. 硬扛压力生成 2 层紫牌「紧张」→「走后门」将大功率音响投入后台（正常触发后台演出）→「深呼吸别慌」精准解放紫牌 +1.2 倍率
+    // 3. 硬扛压力生成 2 层紫牌「紧张」默认入底→「走后门」将大功率音响投入后台顶部→「深呼吸别慌」精准解放紫牌
     const tank = createCardInstance(card('blue_tank_pressure'));
     const backdoor = createCardInstance(card('blue_backdoor'));
     const bigAmp = createCardInstance(card('yellow_big_amp'));
     const deepBreath = createCardInstance(card('yellow_deep_breath'));
     session.state.hand = [tank, backdoor, bigAmp, deepBreath];
     expect(session.playCard(tank.uid).ok).toBe(true);
-    expect(session.state.backstage[0]?.defId).toBe(NERVOUS_STATUS_ID);
-    expect(session.state.backstage[0]?.stacks).toBe(2);
-    // 走后门将「大功率音响」投入后台顶部（紧张变成第 2 张）
+    expect(session.state.backstage[session.state.backstage.length - 1]?.defId).toBe(NERVOUS_STATUS_ID);
+    expect(session.state.backstage[session.state.backstage.length - 1]?.stacks).toBe(2);
+    // 走后门将「大功率音响」投入后台顶部（紧张仍处于底部）
     expect(session.playCard(backdoor.uid, { putBackstageHandUid: bigAmp.uid }).ok).toBe(true);
     expect(session.state.backstage[0]?.defId).toBe('yellow_big_amp');
-    expect(session.state.backstage[1]?.defId).toBe(NERVOUS_STATUS_ID);
+    expect(session.state.backstage[session.state.backstage.length - 1]?.defId).toBe(NERVOUS_STATUS_ID);
     // 深呼吸别慌跳过顶部的大功率音响，精准解放「紧张」（紫牌）
     expect(session.playCard(deepBreath.uid).ok).toBe(true);
     expect(session.state.backstage.some((c) => c.defId === NERVOUS_STATUS_ID)).toBe(false);

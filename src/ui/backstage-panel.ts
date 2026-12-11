@@ -2,6 +2,7 @@
  * 后台黑塑卡夹挂袋组件（P2-3a：栈顶突出 + 侧耳标 + 悬停联动预览 + 无废话图例）
  */
 import { cardMatchesColor, isDestroyedOnBackstageLeave, isStatusCard } from '../game/backstage';
+import { getNegativeQuestProgress } from '../game/battle-purple-mechanics';
 import type { BattleState, CardInstance } from '../game/battle-types';
 import { type EvictionPreview, getBackstageTriggerPreview } from '../game/card-preview';
 import { getBackstageCostDelta } from '../game/enemy-traits';
@@ -20,6 +21,10 @@ export interface BackstageRenderOptions {
 }
 
 function getPocketEarTag(card: CardInstance, state: BattleState): string {
+  if (card.negativeQuest) {
+    const cur = getNegativeQuestProgress(state, card);
+    return `⚑ ${cur}/${card.negativeQuest.target}红`;
+  }
   if (card.questId) {
     const q = getQuestProgressSnapshot(state, card.questId);
     return q.completed ? '✓ 达成' : `⚑ ${q.progress}/${q.target}`;
@@ -129,6 +134,7 @@ export function renderBackstagePanel(
       isTop ? 'is-top' : '',
       trigger.willTrigger ? 'has-condition-glow' : '',
       questSnap ? 'is-quest-slot' : '',
+      card.negativeQuest ? 'is-negative-quest' : '',
       isQuestNear ? 'is-quest-near' : '',
       typeof card.countdown === 'number' ? (card.countdown <= 1 ? 'is-countdown-urgent' : 'is-countdown') : '',
       card.brewSpec && (card.brewBonus ?? 0) > 0 ? 'is-brewed' : '',
@@ -176,9 +182,12 @@ export function renderBackstagePanel(
     const card = bs.find((c) => c.uid === uid);
     if (!card) return;
     const qSnap = card.questId ? getQuestProgressSnapshot(state, card.questId) : null;
+    const negCur = card.negativeQuest ? getNegativeQuestProgress(state, card) : 0;
     const baseBody = qSnap
       ? `${card.text}\n当前全局计数：${qSnap.progress} / ${qSnap.target}（被解放不重置；在后台区达成条件时触发完成并消耗）`
-      : card.text;
+      : card.negativeQuest
+        ? `${card.text}\n本回合解咒进度：${negCur} / ${card.negativeQuest.target} 张红牌（达成立即销毁，未达成回合末惩罚）`
+        : card.text;
     const bodyText = card.originNote ? `${baseBody}\n${card.originNote}` : baseBody;
     const payload = buildCardTooltipData(state, card, bodyText, {
       eviction: card.uid === evictedUid ? opts.evictionPreview : null,

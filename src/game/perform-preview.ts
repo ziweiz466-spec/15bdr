@@ -151,7 +151,7 @@ export function getProjectedPerformSummary(state: BattleState): ProjectedPerform
   const questMult = getQuestColorfulIndepMult(state);
   if (questMult > 1) indepMults.push(questMult);
   const multLocked = isPerformMultLocked(state.enemy, state.turn);
-  let finalBase = multLocked ? 1.0 : Math.max(0.1, Number(baseMult.toFixed(2)));
+  let finalBase = multLocked ? 1.0 : Math.max(0.2, Number(baseMult.toFixed(2)));
   let finalIndep = multLocked ? 1.0 : Number(calcTeamIndepMultProduct(indepMults).toFixed(2));
   const multCap = getPerformMultCap(state);
   if (multCap !== null && finalBase * finalIndep > multCap) {

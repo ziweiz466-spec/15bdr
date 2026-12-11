@@ -252,6 +252,11 @@
   background: linear-gradient(135deg, #9254ff, #ffdf2b);
   color: #14161e;
 }
+.pocket-slot.is-negative-quest .pocket-ear {
+  background: #ff335c;
+  color: #fff;
+  border-color: #14161e;
+}
 @keyframes bs-cd-urgent {
   from { box-shadow: 0 0 0 1px #ffdf2b; transform: scale(1); }
   to { box-shadow: 0 0 10px rgba(255, 51, 92, 0.9), 0 0 0 2px #ffdf2b; transform: scale(1.06); }

@@ -40,8 +40,8 @@ describe('P3-10c 结束乐队（5人）与 HTT（5人）被动与进化招牌卡
     // 波奇(2★)在 1 号位：9 + 2紫×9 = 27；喜多(2★)在 2 号位给左右(波奇+虹夏)各 +2色×3=+6 -> 波奇 33，虹夏 6+6=12
     expect(res.steps.find((s) => s.sourceId === 'member_bocchi')?.deltaScore).toBe(33);
     expect(res.steps.find((s) => s.sourceId === 'member_nijika')?.deltaScore).toBe(12);
-    // 广井菊里(2★)：2 紫牌 -> +0.7 基础倍率，破音 -0.2 -> 1.5
-    expect(res.teamBaseMult).toBeCloseTo(1.5, 2);
+    // 广井菊里(2★)：2 紫牌 -> +0.7 基础倍率，破音 -0.15 -> 1.55
+    expect(res.teamBaseMult).toBeCloseTo(1.55, 2);
 
     // 第 2 回合测试波奇 2★ 招牌卡：解放 1，移至 3 号位并锁位，自身 ×1.9
     const sigBocchi = createCardInstance(CARD_BY_ID.get('sig_bocchi_2')!);

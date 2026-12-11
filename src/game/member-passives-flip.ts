@@ -326,6 +326,8 @@ export function applyGbcAndAvePerformSnapshot(
     const mult = nyamu.level >= 3 ? 1.9 : nyamu.level === 2 ? 1.6 : 1.4;
     const nextScore = Math.floor((scores[nyamuIdx]! + drained) * mult);
     scores[nyamuIdx] = nextScore;
+    out.memberMultFactors ??= new Map();
+    out.memberMultFactors.set(nyamu.defId, Number(((out.memberMultFactors.get(nyamu.defId) ?? 1) * mult).toFixed(4)));
     notes[nyamuIdx] = `${notes[nyamuIdx]} [Amoris 吸取+${drained} ×${mult} → ${nextScore}]`;
   }
 }

@@ -67,9 +67,7 @@ export function renderMemberCassetteInnerHtml(opts: MemberCassetteRenderOptions)
     : '';
 
   const portraitHtml = renderMemberPortraitHtml(opts.memberDefId, opts.name);
-  const bgEchoHtml = hasPortrait
-    ? ''
-    : `<div class="mc-zoom-echo" aria-hidden="true">${portraitHtml}</div>`;
+  const bgEchoHtml = `<div class="mc-zoom-echo" aria-hidden="true">${portraitHtml}</div>`;
 
   return `
     <div class="mc-acrylic-shell">

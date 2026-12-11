@@ -1,6 +1,7 @@
 /**
  * 角色立绘/占位图素、稀有度/星级徽章、9 色卡牌图标、敌人徽记与瞄准曲线
- * 优先加载 public/assets/ 下的正式立绘，N 卡路人或无立绘角色自动优雅回退至矢量剪影。
+ * 优先加载 public/美术参考/人物插图/ 下的全部 25 名乐队成员正式立绘（透明 PNG），
+ * N 卡路人或无立绘角色自动优雅回退至矢量剪影。
  */
 import type { CardColor, EnemyDef, MemberRarity, MemberStar } from '../content/types';
 import { escapeHtml } from './tooltip';
@@ -40,11 +41,36 @@ export const MEMBER_THEME_COLORS: Record<string, string> = {
 };
 
 const MEMBER_PORTRAIT_FILES: Readonly<Record<string, string>> = {
-  member_anon: 'assets/member_anon.jpg',
-  member_tomori: 'assets/member_tomori.jpg',
-  member_soyo: 'assets/member_soyo.jpg',
-  member_taki: 'assets/member_taki.jpg',
-  member_rana: 'assets/member_rana.jpg',
+  // MyGO!!!!!
+  member_anon: '美术参考/人物插图/爱音.png',
+  member_tomori: '美术参考/人物插图/高松灯.png',
+  member_soyo: '美术参考/人物插图/长崎素世.png',
+  member_taki: '美术参考/人物插图/椎名立希.png',
+  member_rana: '美术参考/人物插图/要乐奈.png',
+  // 结束乐队
+  member_bocchi: '美术参考/人物插图/后藤一里.png',
+  member_kita: '美术参考/人物插图/喜多郁代.png',
+  member_nijika: '美术参考/人物插图/虹夏.png',
+  member_ryo: '美术参考/人物插图/山田凉.png',
+  member_kikuri: '美术参考/人物插图/广井菊里.png',
+  // 放课后茶会 (HTT)
+  member_yui: '美术参考/人物插图/平泽唯.png',
+  member_mugi: '美术参考/人物插图/琴吹紬.png',
+  member_mio: '美术参考/人物插图/秋山澪.png',
+  member_ritsu: '美术参考/人物插图/田井中律.png',
+  member_azusa: '美术参考/人物插图/中野梓.png',
+  // TOGENASHI TOGEARI (GBC)
+  member_nina: '美术参考/人物插图/井芹仁菜 (2).png',
+  member_momoka: '美术参考/人物插图/安和昴 (2).png',
+  member_subaru: '美术参考/人物插图/海老冢智 (2).png',
+  member_tomo: '美术参考/人物插图/海老冢智 (3).png',
+  member_rupa: '美术参考/人物插图/RUPA (2).png',
+  // Ave Mujica
+  member_sakiko: '美术参考/人物插图/丰川祥子.png',
+  member_mutsumi: '美术参考/人物插图/若叶睦.png',
+  member_uika: '美术参考/人物插图/三角初华.png',
+  member_umiri: '美术参考/人物插图/八幡海铃.png',
+  member_nyamu: '美术参考/人物插图/祐天寺若麦.png',
 };
 
 export function getMemberPortraitUrl(memberDefId: string): string | null {
@@ -54,7 +80,7 @@ export function getMemberPortraitUrl(memberDefId: string): string | null {
     typeof import.meta !== 'undefined' && import.meta.env && typeof import.meta.env.BASE_URL === 'string'
       ? import.meta.env.BASE_URL
       : '/';
-  return `${base.endsWith('/') ? base : `${base}/`}${rel}`;
+  return `${base.endsWith('/') ? base : `${base}/`}${encodeURI(rel)}`;
 }
 
 export function getMemberThemeColor(memberDefId: string): string {
@@ -66,7 +92,7 @@ export function renderMemberStarsText(star: MemberStar, rarity?: MemberRarity): 
   return '★'.repeat(Math.max(1, Math.min(3, star)));
 }
 
-/** 优先渲染正式角色立绘（public/assets/*.jpg），无立绘时回退为乐器矢量图标 */
+/** 优先渲染正式角色立绘（public/美术参考/人物插图/*.png），无立绘时回退为乐器矢量图标 */
 export function renderMemberPortraitHtml(
   memberDefId: string,
   name?: string,

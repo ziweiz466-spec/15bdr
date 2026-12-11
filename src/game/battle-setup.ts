@@ -5,7 +5,7 @@
 import { CARD_BY_ID, getMemberBaseScore } from '../content/catalog';
 import type { CardDef, EnemyDef, MemberCraftKind, MemberDef, MemberStar } from '../content/types';
 import type { MultiStreamRng } from '../core/rng';
-import { getStatusStacks, pushToBackstage } from './backstage';
+import { pushToBackstage } from './backstage';
 import { getAffixHandLimitDelta, resolveAffixBattleSetup, type SpecialBattleAffixId } from './battle-affixes';
 import { createCardInstance, createCardInstanceFromRun, type InteractiveHooks } from './battle-interactive';
 import {
@@ -18,11 +18,10 @@ import {
 import { getMemberCraftBaseBonus } from './crafts';
 import {
   createEmptyEnemyRuntimeState,
-  DISTRACTED_STATUS_ID,
   getBackstageCapacity,
   getEnemyBaseHandLimit,
 } from './enemy-traits';
-import { isPurpleInverted, recordPurpleGenerated } from './quest-engine';
+import { recordPurpleGenerated } from './quest-engine';
 import { getRelicBackstageCapacityBonus, getRelicHandLimitBonus } from './relics';
 import type { RunCardInstance } from './run-types';
 
@@ -44,12 +43,10 @@ export interface BattleInitParams {
   rng: MultiStreamRng;
 }
 
-/** 同步当前回合的有效手牌上限（结合敌人特质、走神紫牌[含任务反转]、遗物、本回合修正与特殊词缀） */
+/** 同步当前回合的有效手牌上限（结合敌人特质、遗物、本回合修正与特殊词缀） */
 export function syncBattleHandLimit(state: BattleState): void {
-  const distracted = getStatusStacks(state.backstage, DISTRACTED_STATUS_ID);
-  const purpleSign = isPurpleInverted(state) ? 1 : -1;
   const delta = (state.enemyState?.handLimitDelta ?? 0) + (state.turnCounters.turnHandLimitDelta ?? 0);
-  const base = getEnemyBaseHandLimit(state.enemy) + getRelicHandLimitBonus(state.relicIds) + purpleSign * distracted + delta;
+  const base = getEnemyBaseHandLimit(state.enemy) + getRelicHandLimitBonus(state.relicIds) + delta;
   state.handLimit = Math.max(1, base + getAffixHandLimitDelta(state.specialAffix, state.turn));
 }
 
@@ -138,6 +135,8 @@ export function createInitialBattleState(params: BattleInitParams): BattleState 
     battleCounters: createEmptyBattleCounters(),
     quests: [],
     pendingQuestCompletions: [],
+    pendingMemberMultPops: [],
+    pendingAutoPlayLogs: [],
     enemyState: createEmptyEnemyRuntimeState(params.initialGold),
   };
 }
@@ -151,7 +150,7 @@ export function applyInitialBattleBackstage(
   if (opts.initialNervousStacks && opts.initialNervousStacks > 0) {
     const nervous = hooks.createStatusInstance('status_nervous', '紧张', opts.initialNervousStacks);
     nervous.originNote = `来源：事件惩罚（本场战斗开场带入 ${opts.initialNervousStacks} 层「紧张」）`;
-    const res = pushToBackstage(state.backstage, nervous, 'top', state.discardPile, state.backstageCapacity, { allowOverflow: false });
+    const res = pushToBackstage(state.backstage, nervous, 'bottom', state.discardPile, state.backstageCapacity, { allowOverflow: false });
     if (res.pushed) recordPurpleGenerated(state, opts.initialNervousStacks);
   }
   const blankCount = Math.max(0, Math.floor(opts.initialBlankPrepCount ?? 0));

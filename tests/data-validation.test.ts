@@ -118,8 +118,8 @@ describe('V5.0 Data Validation (11 Members / 63 Cards / 21 Relics / 8 Enemies / 
     expect(v5Deck.some((c) => c.id === 'sig_anon_3')).toBe(true);
     expect(v5Deck.some((c) => c.id === 'npc_tool_borrow_pick')).toBe(true);
 
-    // 159 张全量卡组成校验：4 starter + 13 token + 54 general + 6 npc_tool + 75 signature(25人×3) + 7 status
-    expect(PHASE1_CARDS).toHaveLength(159);
+    // 163 张全量卡组成校验：4 starter + 17 token + 54 general + 6 npc_tool + 75 signature(25人×3) + 7 status
+    expect(PHASE1_CARDS).toHaveLength(163);
     expect(PHASE1_CARDS.filter((c) => c.rarity === 'signature')).toHaveLength(75);
     expect(PHASE1_CARDS.filter((c) => c.rarity === 'npc_tool')).toHaveLength(6);
     for (const c of PHASE1_CARDS) {
@@ -170,11 +170,15 @@ describe('V5.0 Data Validation (11 Members / 63 Cards / 21 Relics / 8 Enemies / 
       'event_faded_lyrics',
       'event_late_bento',
       'gray_scratched_disc',
+      'token_audio_feedback',
       'token_blank_prep',
+      'token_flash_inspiration',
       'token_matcha_parfait',
       'token_mimic_chest',
       'token_pebble',
       'token_rickroll_tape',
+      'token_signal_crosstalk',
+      'token_stage_fright',
       'token_stardust',
       'token_strawberry_cake',
       'token_strawberry_cake_plus',

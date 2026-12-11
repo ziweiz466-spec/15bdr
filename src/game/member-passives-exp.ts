@@ -161,6 +161,8 @@ export function onExpPassivesBackstageLeft(
     if (mio) {
       const cur = Math.max(0, mio.baseScore + mio.permBonus + mio.tempBonus);
       mio.tempBonus += Math.floor(cur * 1.5) - cur;
+      state.pendingMemberMultPops ??= [];
+      state.pendingMemberMultPops.push({ memberDefId: mio.defId, factor: 1.5 });
     }
   }
 
@@ -184,6 +186,7 @@ export function onExpPassivesBackstageLeft(
 export interface ExpMemberPerformExtra {
   extraBaseMults: { member: MemberSlot; amount: number; note: string }[];
   extraIndepMults: { member: MemberSlot; mult: number; note: string }[];
+  memberMultFactors?: Map<string, number>;
 }
 
 /** 演奏阶段快照拓展被动：后藤一里（1/5号位按紫牌加分）、喜多郁代（按色加邻位）、广井菊里（按紫牌加倍率） */

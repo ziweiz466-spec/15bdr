@@ -44,6 +44,13 @@ export type MemberTargetMode =
 
 export type BackstageTriggerKind = 'pink_guitar' | 'tea_charge' | 'lifetime_treasure';
 
+/** D-044 负面任务卡条件与回合末未达成惩罚规格 */
+export interface NegativeQuestSpec {
+  condition: 'turn_red_cards_played';
+  target: number;
+  penaltyEffects: CardEffectSpec[];
+}
+
 /** V5.1 跨回合终局任务 ID */
 export type QuestId =
   | 'quest_guitar_hero'
@@ -219,7 +226,8 @@ export type CardEffectSpec =
   | { type: 'flip_member'; memberDefId: string }
   | { type: 'lock_random_members'; count: number }
   | { type: 'liberate_backstage_effect'; count: number }
-  | { type: 'grant_retain_all_hand' };
+  | { type: 'grant_retain_all_hand' }
+  | { type: 'liberate_or_add_status_backstage'; count: number; statusId: string; statusName: string; stacks: number; position?: 'top' | 'bottom' };
 
 /** 数据驱动的遗物钩子效果（严禁函数或 eval） */
 export type RelicEffectSpec =

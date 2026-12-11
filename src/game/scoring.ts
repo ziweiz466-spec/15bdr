@@ -16,9 +16,16 @@ import { applyExpPerformEffect, applyQuestPerformModifiers, resolveBackstageStat
 export { computeBattleMvp };
 
 export const NERVOUS_STATUS_ID = 'status_nervous';
-export const NERVOUS_PENALTY_PER_STACK = 15;
+export const NERVOUS_PENALTY_PER_STACK = 8;
 export const DEBT_FLYER_CARD_ID = 'curse_debt_flyer';
 export const DEBT_FLYER_PENALTY = 15;
+
+/** 记录操作阶段触发的实时个人倍率飘字事件 */
+export function recordMemberMultPop(state: BattleState | undefined, memberDefId: string, factor: number): void {
+  if (!state || factor === 1) return;
+  state.pendingMemberMultPops ??= [];
+  state.pendingMemberMultPops.push({ memberDefId, factor });
+}
 
 /** 获取角色当前即时能力值（由基础分 + 永久成长 + 本回合即时加减/乘算构成，最低为 0） */
 export function getMemberCurrentScore(member: MemberSlot): number {
@@ -26,11 +33,12 @@ export function getMemberCurrentScore(member: MemberSlot): number {
 }
 
 /** 立即对角色当前能力值乘以指定系数（向下取整，结果即时写回 tempBonus，凸显先加再乘） */
-export function multiplyMemberScore(member: MemberSlot, factor: number): number {
+export function multiplyMemberScore(member: MemberSlot, factor: number, state?: BattleState): number {
   if (member.absent) return 0;
   const current = getMemberCurrentScore(member);
   const next = Math.max(0, Math.floor(current * factor));
   member.tempBonus += next - current;
+  recordMemberMultPop(state, member.defId, factor);
   return next;
 }
 
@@ -148,6 +156,7 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
       sourceId: entry.member.defId,
       sourceName: entry.member.name,
       deltaScore: entry.score,
+      memberMultFactor: entry.memberMultFactor,
       note: entry.note,
     });
   }
@@ -283,7 +292,7 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
   const enemyPenalty = hookPenalty + traitFlatPenalty + cursePenalty + debtFlyerPenalty + acc.nervousPenalty;
 
   const locked = isPerformMultLocked(state.enemy, state.turn);
-  let finalBaseMult = locked ? 1.0 : Math.max(0.1, Number(state.teamBaseMult.toFixed(4)));
+  let finalBaseMult = locked ? 1.0 : Math.max(0.2, Number(state.teamBaseMult.toFixed(4)));
   let finalIndepProduct = locked ? 1.0 : calcTeamIndepMultProduct(state.teamIndepMults);
   if (locked) {
     steps.push({ block: 'enemy', sourceId: state.enemy.id, sourceName: state.enemy.name, note: `${state.enemy.name}【${state.enemy.traitTitle || '锁倍'}】：演奏倍率锁定 ×1.0` });

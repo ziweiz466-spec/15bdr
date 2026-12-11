@@ -241,19 +241,21 @@ describe('P3-10a 八色新状态/衍生与进阶关键词引擎（纯逻辑）',
     expect(session.state.exhaustPile.some((c) => c.uid === purpleCard.uid)).toBe(true);
 
     // 塞入破音与走神，验证全部反转成正增益
-    pushToBackstage(session.state.backstage, createCardInstance(CARD_BY_ID.get('status_off_pitch')!, 1), 'top', session.state.discardPile, 6);
-    pushToBackstage(session.state.backstage, createCardInstance(CARD_BY_ID.get('status_distracted')!, 1), 'top', session.state.discardPile, 6);
+    pushToBackstage(session.state.backstage, createCardInstance(CARD_BY_ID.get('status_off_pitch')!, 1), 'bottom', session.state.discardPile, 6);
+    pushToBackstage(session.state.backstage, createCardInstance(CARD_BY_ID.get('status_distracted')!, 1), 'bottom', session.state.discardPile, 6);
     const p1 = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
     session.state.hand.push(p1);
-    session.playCard(p1.uid, { memberSlot: 1 }); // 触发 syncBattleHandLimit
-    expect(session.state.handLimit).toBe(11); // 10 + 1（走神反转）
+    session.playCard(p1.uid, { memberSlot: 1 });
+    expect(session.state.handLimit).toBe(10); // 走神不再改写手牌上限
 
     const res = session.perform();
-    // 6 层紧张反转 = +90 基础分，1 层破音反转 = +0.2 倍率，1 层余韵 = +0.15 倍率，任务五彩 = ×1.6
+    // 6 层紧张反转 = +48 基础分 (6×8)，1 层破音反转 = +0.15 倍率，1 层余韵 = +0.15 倍率，任务五彩 = ×1.6
     expect(res.enemyPenalty).toBe(0);
-    expect(res.performFlatBonus).toBeGreaterThanOrEqual(90);
-    expect(res.teamBaseMult).toBeCloseTo(1.35, 2);
+    expect(res.performFlatBonus).toBeGreaterThanOrEqual(48);
+    expect(res.teamBaseMult).toBeCloseTo(1.3, 2);
     expect(res.teamIndepMultProduct).toBeCloseTo(1.6, 2);
+    // 进入第 2 回合后，极速节拍(+1) + 1 层走神反转(+1) = 共抽 7 张，且不随机弃牌
+    expect(session.state.hand).toHaveLength(7);
     // 1 号位 36 分触发吉他英雄 ×1.5 -> 54 分
     expect(res.steps.find((s) => s.sourceId === session.state.members[0]!.defId)?.deltaScore).toBe(54);
   });

@@ -3,8 +3,7 @@
  */
 import { getAffixHandLimitDelta, getSpecialBattleAffix } from '../game/battle-affixes';
 import type { BattleState } from '../game/battle-types';
-import { DISTRACTED_STATUS_ID, getEnemyBaseHandLimit, getEnemyMaxPlaysPerTurn } from '../game/enemy-traits';
-import { getStatusStacks } from '../game/backstage';
+import { getEnemyBaseHandLimit, getEnemyMaxPlaysPerTurn } from '../game/enemy-traits';
 import { getRelicHandLimitBonus } from '../game/relics';
 import { getRelicTurnPlayCap } from '../game/relic-hooks-extra';
 import { escapeHtml } from './tooltip';
@@ -15,8 +14,6 @@ function buildHandLimitBreakdown(state: BattleState): string {
   if (enemyBase !== 10) parts.push(`${state.enemy.name} ${enemyBase - 10}`);
   const relicDelta = getRelicHandLimitBonus(state.relicIds);
   if (relicDelta !== 0) parts.push(`遗物 ${relicDelta > 0 ? `+${relicDelta}` : relicDelta}`);
-  const distracted = getStatusStacks(state.backstage, DISTRACTED_STATUS_ID);
-  if (distracted > 0) parts.push(`走神(${distracted}层)`);
   const affixDelta = getAffixHandLimitDelta(state.specialAffix, state.turn);
   if (affixDelta !== 0) parts.push(`特殊事件 ${affixDelta > 0 ? `+${affixDelta}` : affixDelta}`);
   const enemyDelta = state.enemyState?.handLimitDelta ?? 0;

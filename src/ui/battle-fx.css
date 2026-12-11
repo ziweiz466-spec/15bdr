@@ -140,6 +140,12 @@
   background: #ff335c;
   color: #fff;
 }
+.member-delta-pop.is-mult {
+  background: linear-gradient(135deg, #0958d9 0%, #1890ff 100%);
+  color: #fff;
+  border-color: #7dd3fc;
+  box-shadow: 0 0 14px rgba(24, 144, 255, 0.72), 2px 2px 0 rgba(0, 0, 0, 0.45);
+}
 @keyframes delta-float-up {
   0% { opacity: 0; transform: translate(-50%, 10px) scale(0.75); }
   22% { opacity: 1; transform: translate(-50%, -4px) scale(1.12); }

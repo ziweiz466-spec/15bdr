@@ -67,6 +67,20 @@ export class BattleFxCoordinator {
     this.pendingSnapshot = null;
   }
 
+  drainPendingNotices(state: BattleState, onToast: (msg: string) => void, root: HTMLElement, pulseEnemy = true): void {
+    const autoLogs = state.pendingAutoPlayLogs?.splice(0) ?? [];
+    if (autoLogs.length > 0) {
+      const summary = autoLogs.map((l) => `⚡ 抽到自动打出【${l.cardName}】`).join('；');
+      onToast(summary);
+    }
+    const es = state.enemyState;
+    if (es?.lastTraitLog) {
+      onToast(es.lastTraitLog);
+      es.lastTraitLog = undefined;
+      if (pulseEnemy) this.pulseEnemy(root);
+    }
+  }
+
   captureBefore(root: HTMLElement, state: BattleState, playedCard: CardInstance | null = null, targetSlot?: number): void {
     this.pendingSnapshot = captureBattleUiSnapshot(root, state, playedCard, targetSlot);
   }
@@ -110,9 +124,13 @@ export class BattleFxCoordinator {
 
     const played = snap.playedCard;
     const events = detectTriggeredVisualEvents(snap.fourDim, state, played);
+    const multByMember = new Map<string, number>();
+    for (const popEv of state.pendingMemberMultPops?.splice(0) ?? []) {
+      multByMember.set(popEv.memberDefId, Number(((multByMember.get(popEv.memberDefId) ?? 1) * popEv.factor).toFixed(4)));
+    }
     if (played) {
       if (nextBsIds.has(played.uid)) this.pulseCardTrigger(root, played.uid);
-      const cue = resolveCardHitCue(played, { multed: events.memberDeltas.some((d) => d.multed) });
+      const cue = resolveCardHitCue(played, { multed: multByMember.size > 0 || events.memberDeltas.some((d) => d.multed) });
       const anchor = resolveCardHitAnchor(root, {
         targetSlot: snap.targetSlot,
         enteredBackstageUid: nextBsIds.has(played.uid) ? played.uid : undefined,
@@ -121,21 +139,40 @@ export class BattleFxCoordinator {
       spawnCardHitFx(anchor, cue, speed);
       liveSynth.playCardHitCue(cue);
     }
+    const poppedMultIds = new Set<string>();
     for (const deltaInfo of events.memberDeltas) {
       const col = root.querySelector<HTMLElement>(
         `#stage-members .member-col[data-member-id="${CSS.escape(deltaInfo.defId)}"]`,
       );
       const card = col?.querySelector<HTMLElement>('.album-card') ?? null;
+      const multFactor = multByMember.get(deltaInfo.defId);
+      const isMult = Boolean(multFactor && multFactor !== 1);
+      if (isMult) poppedMultIds.add(deltaInfo.defId);
       if (card) {
-        card.classList.add('is-member-activated');
+        card.classList.add(isMult ? 'is-blue-boost' : 'is-member-activated');
         const pop = document.createElement('div');
-        pop.className = `member-delta-pop ${deltaInfo.delta >= 0 ? 'is-pos' : 'is-neg'}`;
-        pop.textContent = `${deltaInfo.delta >= 0 ? '+' : ''}${formatCompactNumber(deltaInfo.delta)}${deltaInfo.multed ? ' ⚡' : ''}`;
+        pop.className = `member-delta-pop ${isMult ? 'is-mult' : deltaInfo.delta >= 0 ? 'is-pos' : 'is-neg'}`;
+        pop.textContent = isMult
+          ? `×${Number(multFactor!.toFixed(2))}`
+          : `${deltaInfo.delta >= 0 ? '+' : ''}${formatCompactNumber(deltaInfo.delta)}`;
         card.appendChild(pop);
       }
       if (col) {
-        const line = this.bubbles.tryPickLine(state.turn, deltaInfo.defId, deltaInfo);
+        const line = this.bubbles.tryPickLine(state.turn, deltaInfo.defId, { ...deltaInfo, multed: isMult || deltaInfo.multed });
         if (line) spawnMemberSpeechBubble(col, line, getMemberThemeColor(deltaInfo.defId));
+      }
+    }
+    for (const [defId, factor] of multByMember.entries()) {
+      if (poppedMultIds.has(defId) || factor === 1) continue;
+      const card = root.querySelector<HTMLElement>(
+        `#stage-members .member-col[data-member-id="${CSS.escape(defId)}"] .album-card`,
+      );
+      if (card) {
+        card.classList.add('is-blue-boost');
+        const pop = document.createElement('div');
+        pop.className = 'member-delta-pop is-mult';
+        pop.textContent = `×${Number(factor.toFixed(2))}`;
+        card.appendChild(pop);
       }
     }
     for (const id of events.triggeredMemberIds) {

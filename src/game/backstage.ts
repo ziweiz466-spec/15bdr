@@ -29,6 +29,16 @@ export function isStatusCard(card: Pick<CardInstance, 'color'> & { rarity?: Card
   return card.color === 'green' || card.color === 'purple';
 }
 
+/** 判定一张牌是否默认插入后台栈底（三张纯净紫牌与敌方注入后台紫牌均默认入底） */
+export function isPurpleBottomCard(
+  card: Pick<CardInstance, 'defId' | 'color'> & { rarity?: CardInstance['rarity']; unplayable?: boolean },
+): boolean {
+  if (card.defId === 'status_nervous' || card.defId === 'status_off_pitch' || card.defId === 'status_distracted') {
+    return true;
+  }
+  return card.color === 'purple' && (card.rarity === 'status' || card.rarity === 'token' || Boolean(card.unplayable));
+}
+
 /** 判定一张牌离开后台时是否直接销毁（状态牌或带「离场销毁」的衍生资源牌，如小石头/空白筹备） */
 export function isDestroyedOnBackstageLeave(
   card: Pick<CardInstance, 'color' | 'destroyOnLeaveBackstage'> & { rarity?: CardInstance['rarity'] },
@@ -104,7 +114,7 @@ export function canPushToBackstage(
  */
 export function previewBackstageEviction(
   backstage: readonly CardInstance[],
-  incoming: Pick<CardInstance, 'defId' | 'color'> & { rarity?: CardInstance['rarity'] },
+  incoming: Pick<CardInstance, 'defId' | 'color'> & { rarity?: CardInstance['rarity']; unplayable?: boolean },
   position: 'top' | 'bottom',
   capacity = BACKSTAGE_CAPACITY,
   allowOverflow = false,
@@ -116,7 +126,8 @@ export function previewBackstageEviction(
   if (backstage.length < capacity) {
     return null;
   }
-  return position === 'top'
+  const effectivePos = isPurpleBottomCard(incoming) ? 'bottom' : position;
+  return effectivePos === 'top'
     ? (backstage[backstage.length - 1] ?? null)
     : (backstage[0] ?? null);
 }
@@ -146,19 +157,20 @@ export function pushToBackstage(
     card.stacks = Math.min(capStacks, Math.max(1, card.stacks));
   }
 
+  const effectivePos: 'top' | 'bottom' = isPurpleBottomCard(card) ? 'bottom' : position;
   let evicted: CardInstance | null = null;
   if (backstage.length >= capacity) {
     if (!options?.allowOverflow) {
       return { pushed: false, merged: false, blocked: true, evicted: null };
     }
-    evicted = position === 'top' ? (backstage.pop() ?? null) : (backstage.shift() ?? null);
+    evicted = effectivePos === 'top' ? (backstage.pop() ?? null) : (backstage.shift() ?? null);
     if (evicted) {
       resetCardCountdown(evicted);
       if (!isDestroyedOnBackstageLeave(evicted)) discardPile.push(evicted);
     }
   }
 
-  if (position === 'top') {
+  if (effectivePos === 'top') {
     backstage.unshift(card);
   } else {
     backstage.push(card);

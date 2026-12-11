@@ -12,14 +12,16 @@ import type {
   MemberCraftKind,
   MemberRarity,
   MemberStar,
+  NegativeQuestSpec,
   QuestId,
   SupportAuraSpec,
 } from '../content/types';
 import type { SpecialBattleAffixId } from './battle-affixes';
+import type { PendingBattleChoice } from './battle-choice-types';
 import type { EnemyBattleRuntimeState } from './enemy-trait-types';
 import type { BattleQuestState, QuestCompletionEvent } from './quest-engine';
 
-export type { BattleQuestState, QuestCompletionEvent };
+export type { BattleQuestState, PendingBattleChoice, QuestCompletionEvent };
 
 export type BattlePhase = 'setup' | 'perform' | 'victory' | 'defeat' | 'retreat';
 
@@ -75,6 +77,7 @@ export interface CardInstance {
   backstagePerform?: boolean;
   destroyOnLeaveBackstage?: boolean;
   unplayable?: boolean;
+  autoPlayOnDraw?: boolean;
   playCountValue?: number;
   backstageTrigger?: BackstageTriggerKind;
   costs?: CardCostSpec[];
@@ -94,6 +97,7 @@ export interface CardInstance {
   brewTurns?: number;
   supportAura?: SupportAuraSpec;
   questId?: QuestId;
+  negativeQuest?: NegativeQuestSpec;
   /** V5.1 本回合被虹夏 3★ 等效果赋予的数值翻倍系数（默认 1） */
   valueMultiplier?: number;
   /** 是否被敌方特质归零（如五条悟无下限前 2 张牌） */
@@ -132,6 +136,7 @@ export interface ScoreStep {
   deltaScore?: number;
   deltaBaseMult?: number;
   indepMult?: number;
+  memberMultFactor?: number;
   note: string;
 }
 
@@ -171,6 +176,7 @@ export interface BattleTurnCounters {
   backstageLeftCount: number;
   backstageEnteredThisTurn: number;
   redTargetMemberIds: string[];
+  redCardsPlayedThisTurn: number;
   redHitsByMember: Record<string, number>;
   nextYellowSkipBackstageCost: boolean;
   relicEnterTriggered: boolean;
@@ -215,7 +221,7 @@ export function createEmptyTurnCounters(): BattleTurnCounters {
   return {
     cardsPlayed: 0, actualCardsPlayed: 0, enemyYellowFeedbackTriggered: false, liberatedCount: 0,
     backstageLeftThisTurn: false, backstageLeftCount: 0, backstageEnteredThisTurn: 0,
-    redTargetMemberIds: [], redHitsByMember: {}, nextYellowSkipBackstageCost: false,
+    redTargetMemberIds: [], redCardsPlayedThisTurn: 0, redHitsByMember: {}, nextYellowSkipBackstageCost: false,
     relicEnterTriggered: false, relicLeaveTriggered: false, yellowPlayedThisTurn: false,
     overclockAmpUsedThisTurn: false, dualCenterActive: false, doubleCardPlayCount: false,
     nonGuitarRedPlayed: 0, ranaParfaitRegenCount: 0, redPlayedThisTurn: false, bluePlayedThisTurn: false,
@@ -302,47 +308,6 @@ export interface BattleState {
   enemyState?: EnemyBattleRuntimeState;
   pendingChoice?: PendingBattleChoice;
   lastPerform?: PerformResult;
+  pendingMemberMultPops?: { memberDefId: string; factor: number }[];
+  pendingAutoPlayLogs?: { cardDefId: string; cardName: string; color: string; text: string }[];
 }
-
-export type PendingBattleChoice =
-  | {
-      kind: 'scry_backstage';
-      card: CardInstance;
-      target?: CardPlayTarget;
-      lookedCards: CardInstance[];
-      drawAfterCount: number;
-    }
-  | {
-      kind: 'discard_hand';
-      card: CardInstance;
-      target?: CardPlayTarget;
-      count: number;
-    }
-  | {
-      kind: 'bury_hand';
-      card: CardInstance;
-      target?: CardPlayTarget;
-    }
-  | {
-      kind: 'put_hand_backstage';
-      card: CardInstance;
-      target?: CardPlayTarget;
-      position: 'top' | 'bottom';
-      allowOverflow?: boolean;
-      drawAfterCount?: number;
-      triggerPerformOnce?: boolean;
-    }
-  | {
-      kind: 'grant_retain_hand';
-      card: CardInstance;
-      target?: CardPlayTarget;
-      drawAfterCount: number;
-    }
-  | {
-      kind: 'retrieve_backstage_up_to';
-      card: CardInstance;
-      target?: CardPlayTarget;
-      maxCount: number;
-      drawAfterCount?: number;
-      thenPutHandBackstage?: { position: 'top' | 'bottom'; allowOverflow?: boolean };
-    };

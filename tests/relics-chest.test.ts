@@ -46,7 +46,7 @@ describe('V4.5 9色枚举、新版10件第一幕遗物钩子与赞助宝箱', ()
     expect(validateCards(mockCards)).toEqual([]);
   });
 
-  it('treats 紧张 as purple backstage status (-15 constant) and clears 1 stack with 隔音耳塞', () => {
+  it('treats 紧张 as purple backstage status (-8 constant) and clears 1 stack with 隔音耳塞', () => {
     const enemy = ENEMY_BY_ID.get('enemy_cold_crowd')!;
     const session = new BattleSession({
       enemy: { ...enemy, traitId: undefined, targetScore: 9999 },
@@ -57,14 +57,14 @@ describe('V4.5 9色枚举、新版10件第一幕遗物钩子与赞助宝箱', ()
     });
 
     const nervousDef = CARD_BY_ID.get(NERVOUS_STATUS_ID)!;
-    pushToBackstage(session.state.backstage, createCardInstance(nervousDef, 4), 'top', session.state.discardPile);
+    pushToBackstage(session.state.backstage, createCardInstance(nervousDef, 4), 'bottom', session.state.discardPile);
     const res1 = session.perform();
-    expect(res1.enemyPenalty).toBe(60);
+    expect(res1.enemyPenalty).toBe(32);
     // V5.1 常驻占格不自减；隔音耳塞清除 1 层 = 剩余 3 层
     expect(session.state.backstage[0]?.stacks).toBe(3);
 
     const res2 = session.perform();
-    expect(res2.enemyPenalty).toBe(45);
+    expect(res2.enemyPenalty).toBe(24);
     expect(session.state.backstage[0]?.stacks).toBe(2);
   });
 

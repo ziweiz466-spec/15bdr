@@ -4,6 +4,7 @@
 import type { CardColor, CardEffectSpec, MemberTargetMode } from '../content/types';
 import { cardMatchesColor, getStatusStacks, popBackstageTop, pushToBackstage } from './backstage';
 import { getAffixFirstRedBonus } from './battle-affixes';
+import { isPurePurpleStatusId } from './battle-purple-mechanics';
 import type { BattleState, CardInstance, CardPlayTarget, MemberSlot } from './battle-types';
 import { applyExpCardPlayEffect, triggerCardPerformEffectsImmediately } from './card-effects-exp';
 import { applyExtraCardPlayEffect } from './card-effects-extra';
@@ -13,7 +14,7 @@ import { onExpPassivesRedBuffApplied } from './member-passives-exp';
 import { DUAL_CENTER_SLOT_INDEX, isDualCenterActive } from './perform-members';
 import { recordPurpleGenerated, syncBattleQuests } from './quest-engine';
 import { hasBackstageOverflowRelic, notifyBackstageLeave, resolveRelicMemberMultiplyFactor } from './relics';
-import { getMemberCurrentScore, multiplyMemberScore } from './scoring';
+import { getMemberCurrentScore, multiplyMemberScore, recordMemberMultPop } from './scoring';
 
 export const MOMENTUM_STATUS_ID = 'status_momentum';
 export const MOMENTUM_BONUS_PER_STACK = 2;
@@ -108,7 +109,7 @@ export function applyMemberMultiply(state: BattleState, member: MemberSlot, fact
   const mod = card ? getCardRedScoreModifier(state, card) : { mult: 1, flatAdd: 0 };
   if (mod.mult === 0) return getMemberCurrentScore(member);
   const adjusted = mod.mult === 1 ? factor : Number((1 + (factor - 1) * mod.mult).toFixed(4));
-  return multiplyMemberScore(member, resolveRelicMemberMultiplyFactor(state, adjusted).factor);
+  return multiplyMemberScore(member, resolveRelicMemberMultiplyFactor(state, adjusted).factor, state);
 }
 
 /** 当卡牌因其他牌的弃置代价被弃置时，触发其 onDiscarded 效果（如《废话文学》《摸鱼划水》） */
@@ -199,13 +200,14 @@ export function applyCardPlayEffect(
     }
     case 'add_status_backstage': {
       const statusCard = ctx.createInstance(eff.statusId, eff.statusName, eff.stacks);
-      const res = pushToBackstage(state.backstage, statusCard, eff.position ?? 'top', state.discardPile, state.backstageCapacity, {
+      const pos = eff.position ?? (isPurePurpleStatusId(eff.statusId) ? 'bottom' : 'top');
+      const res = pushToBackstage(state.backstage, statusCard, pos, state.discardPile, state.backstageCapacity, {
         allowOverflow: Boolean(eff.allowOverflow) || globalOverflow,
       });
       if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict', leaveHooks);
       if (res.pushed) {
         if (statusCard.color === 'purple') recordPurpleGenerated(state, eff.stacks);
-        ctx.onEnterBackstage(statusCard, eff.position ?? 'top');
+        ctx.onEnterBackstage(statusCard, pos);
       }
       break;
     }
@@ -266,6 +268,7 @@ export function applyCardPlayEffect(
         if (m.absent) continue;
         if (m.slotIndex === CENTER_SLOT_INDEX) {
           m.tempBonus += getMemberCurrentScore(m);
+          recordMemberMultPop(state, m.defId, 2);
         } else {
           const minTemp = -(m.baseScore + m.permBonus);
           m.tempBonus = Math.max(minTemp, m.tempBonus - eff.otherPenalty);

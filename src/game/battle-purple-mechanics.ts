@@ -1,0 +1,178 @@
+/**
+ * D-044 纯净紫牌（走神/底栈规则）、负面任务卡与抽到自动打出引擎（纯逻辑，严禁依赖 DOM）
+ */
+import type { MultiStreamRng } from '../core/rng';
+import { getStatusStacks, resetCardCountdown } from './backstage';
+import type { BattleState, CardInstance } from './battle-types';
+import type { KeywordTurnHooks } from './card-keywords';
+import { getCardCraftTriggerBonus } from './crafts';
+import { appendEnemyTraitLog, DISTRACTED_STATUS_ID, type EnemyTraitHooks, RICKROLL_TAPE_CARD_ID } from './enemy-trait-types';
+import { applyEnemyActiveDrawTrait } from './enemy-traits';
+import { isPurpleInverted, syncBattleQuests } from './quest-engine';
+import { onRelicCardExhausted } from './relic-hooks-extra';
+
+export function isPurePurpleStatusId(statusId: string): boolean {
+  return statusId === 'status_nervous' || statusId === 'status_off_pitch' || statusId === DISTRACTED_STATUS_ID;
+}
+
+/** 回合初抽牌后结算「走神」：每层随机弃 1 张手牌（至多减至 2 张）；若紫牌任务反转则改为多抽 1 张 */
+export function resolveTurnStartDistracted(state: BattleState, hooks: KeywordTurnHooks): void {
+  const stacks = getStatusStacks(state.backstage, DISTRACTED_STATUS_ID);
+  if (stacks <= 0) return;
+  if (isPurpleInverted(state)) {
+    hooks.drawCards(stacks);
+    return;
+  }
+  const discardedNames: string[] = [];
+  for (let i = 0; i < stacks && state.hand.length > 2; i += 1) {
+    const idx = Math.min(state.hand.length - 1, Math.max(0, hooks.pickRandomIndex(state.hand.length)));
+    const [disc] = state.hand.splice(idx, 1);
+    if (disc) {
+      disc.zeroedByEnemy = false;
+      state.discardPile.push(disc);
+      discardedNames.push(disc.name);
+    }
+  }
+  if (discardedNames.length > 0) {
+    appendEnemyTraitLog(state.enemyState, `「走神」×${stacks}：回合初随机弃置 ${discardedNames.join('、')}`);
+  }
+}
+
+/** 查询负面任务卡在当前回合的实时进度（供引擎判定与后台 UI 展示） */
+export function getNegativeQuestProgress(state: BattleState, card: Pick<CardInstance, 'negativeQuest'>): number {
+  if (!card.negativeQuest) return 0;
+  if (card.negativeQuest.condition === 'turn_red_cards_played') {
+    return state.turnCounters.redCardsPlayedThisTurn;
+  }
+  return 0;
+}
+
+/** 检查后台负面任务卡是否达成解咒条件；达成则立即从后台移除并销毁 */
+export function syncNegativeBackstageQuests(
+  state: BattleState,
+  onLeave: (card: CardInstance, reason: 'perform_end') => void,
+): number {
+  let cured = 0;
+  for (let i = state.backstage.length - 1; i >= 0; i -= 1) {
+    const card = state.backstage[i]!;
+    if (!card.negativeQuest) continue;
+    const progress = getNegativeQuestProgress(state, card);
+    if (progress >= card.negativeQuest.target) {
+      state.backstage.splice(i, 1);
+      resetCardCountdown(card);
+      cured += 1;
+      onLeave(card, 'perform_end');
+    }
+  }
+  return cured;
+}
+
+/** 回合末结算未达成解咒条件的后台负面任务卡惩罚 */
+export function resolveTurnEndNegativeQuests(state: BattleState, hooks: KeywordTurnHooks): void {
+  syncNegativeBackstageQuests(state, hooks.onBackstageLeave);
+  for (const card of [...state.backstage]) {
+    if (!card.negativeQuest) continue;
+    const progress = getNegativeQuestProgress(state, card);
+    if (progress < card.negativeQuest.target) {
+      for (const eff of card.negativeQuest.penaltyEffects) {
+        hooks.applyEffect(card, eff);
+      }
+    }
+  }
+}
+
+export interface AutoDrawExecHooks {
+  executeAutoPlay: (card: CardInstance) => boolean;
+  syncHandLimit: () => void;
+}
+
+/** 结算【抽到自动打出】卡牌（不占出牌动作与手牌位）；返回是否需要中断后续抽牌（如诈骗磁带） */
+export function resolveAutoPlayDrawnCard(
+  state: BattleState,
+  top: CardInstance,
+  _rng: MultiStreamRng,
+  hooks: AutoDrawExecHooks,
+): { stopDrawing: boolean } {
+  if (top.defId === RICKROLL_TAPE_CARD_ID) {
+    state.exhaustPile.push(top);
+    onRelicCardExhausted(state, 1);
+    if (state.enemyState) {
+      state.enemyState.noExtraDrawThisTurn = true;
+      state.enemyState.lastTraitLog = '抽到「诈骗磁带」：自动消耗并中断本回合额外抽牌！';
+    }
+    return { stopDrawing: true };
+  }
+
+  const movedToBackstage = hooks.executeAutoPlay(top);
+  if (!movedToBackstage) {
+    top.zeroedByEnemy = false;
+    if (top.exhaust) {
+      state.exhaustPile.push(top);
+      onRelicCardExhausted(state, 1);
+    } else if (!top.destroyOnLeaveBackstage) {
+      state.discardPile.push(top);
+    }
+  }
+  if (top.permBonusScore && top.permBonusScore !== 0 && !top.zeroedByEnemy) {
+    state.turnFlatBonus += top.permBonusScore;
+  }
+  if (!movedToBackstage && !top.zeroedByEnemy) {
+    const craftBonus = getCardCraftTriggerBonus(top);
+    if (craftBonus) {
+      if (craftBonus.flatScore > 0) state.turnFlatBonus += craftBonus.flatScore;
+      if (craftBonus.baseMult > 0) state.teamBaseMult = Number((state.teamBaseMult + craftBonus.baseMult).toFixed(4));
+    }
+  }
+  syncBattleQuests(state);
+  hooks.syncHandLimit();
+  state.pendingAutoPlayLogs ??= [];
+  state.pendingAutoPlayLogs.push({
+    cardDefId: top.defId,
+    cardName: top.name,
+    color: top.color,
+    text: top.text,
+  });
+  return { stopDrawing: false };
+}
+
+/** 抽取指定数量卡牌，支持【抽到自动打出】立即触发并补抽不占手牌位 */
+export function drawCardsFromPile(
+  state: BattleState,
+  count: number,
+  isActiveDraw: boolean,
+  maxHandSize: number,
+  rng: MultiStreamRng,
+  hooks: AutoDrawExecHooks & { enemyHooks: EnemyTraitHooks },
+): CardInstance[] {
+  if (isActiveDraw && state.enemyState?.noExtraDrawThisTurn) return [];
+  const drawn: CardInstance[] = [];
+  const limit = state.handLimit || maxHandSize;
+  const seenAutoUids = new Set<string>();
+  let safety = 0;
+  while (drawn.length < count && safety < 60) {
+    safety += 1;
+    if (state.hand.length >= limit) break;
+    if (state.drawPile.length === 0) {
+      if (state.discardPile.length === 0) break;
+      state.drawPile = rng.stream('draw').shuffle(state.discardPile);
+      state.discardPile = [];
+    }
+    const top = state.drawPile.shift();
+    if (!top) break;
+    if (top.autoPlayOnDraw || top.defId === RICKROLL_TAPE_CARD_ID) {
+      if (seenAutoUids.has(top.uid)) {
+        state.drawPile.unshift(top);
+        break;
+      }
+      seenAutoUids.add(top.uid);
+      if (resolveAutoPlayDrawnCard(state, top, rng, hooks).stopDrawing) break;
+      continue;
+    }
+    state.hand.push(top);
+    drawn.push(top);
+  }
+  if (isActiveDraw && drawn.length > 0) {
+    applyEnemyActiveDrawTrait(state, drawn.length, hooks.enemyHooks);
+  }
+  return drawn;
+}

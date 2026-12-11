@@ -45,7 +45,7 @@
     "maxTurns": 6,
     "traitId": "act1_bolange",
     "traitTitle": "掀翻波澜",
-    "traitText": "偶数回合初，向后台投入 1 张「破音」（倍率 -0.2）。"
+    "traitText": "偶数回合初，向后台底部投入 1 层「破音」（倍率 -0.15）。"
   },
   {
     "id": "enemy_act1_maodie",

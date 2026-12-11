@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildStarterDeck, CARD_BY_ID, ENEMY_BY_ID, PHASE1_MEMBERS } from '../src/content/catalog';
+import { ALL_MEMBERS, buildStarterDeck, CARD_BY_ID, ENEMY_BY_ID, PHASE1_MEMBERS } from '../src/content/catalog';
+import { getMemberPortraitUrl, renderMemberPortraitHtml } from '../src/ui/battle-art';
 import { ReplayRecorder } from '../src/core/replay';
 import { MultiStreamRng } from '../src/core/rng';
 import { pushToBackstage } from '../src/game/backstage';
@@ -435,5 +436,29 @@ describe('Interactive Choices & Dynamic Card Preview (V4.5)', () => {
     expect(runSummary.items).toHaveLength(3);
     expect(runSummary.items.map((it) => it.sample.uid)).toEqual(['rc_1', 'rc_2', 'rc_3']);
     expect(toReadonlyCardInstance({ uid: 'rc_3', defId: 'starter_full_play', permRetain: true })?.retain).toBe(true);
+  });
+
+  it('resolves portrait URLs for all 25 core band members and falls back to SVG for NPCs', () => {
+    const coreMembers = ALL_MEMBERS.filter((m) => m.rarity !== 'N');
+    const npcMembers = ALL_MEMBERS.filter((m) => m.rarity === 'N');
+    expect(coreMembers).toHaveLength(25);
+    expect(npcMembers).toHaveLength(6);
+
+    const seenUrls = new Set<string>();
+    for (const m of coreMembers) {
+      const url = getMemberPortraitUrl(m.id);
+      expect(url, `missing portrait for ${m.id}`).toBeTruthy();
+      expect(decodeURIComponent(url!)).toMatch(/^\/美术参考\/人物插图\/.+\.png$/);
+      expect(seenUrls.has(url!)).toBe(false);
+      seenUrls.add(url!);
+      const html = renderMemberPortraitHtml(m.id, m.name);
+      expect(html).toContain('<img');
+      expect(html).toContain(url!);
+    }
+
+    for (const npc of npcMembers) {
+      expect(getMemberPortraitUrl(npc.id)).toBeNull();
+      expect(renderMemberPortraitHtml(npc.id, npc.name)).toContain('<svg');
+    }
   });
 });

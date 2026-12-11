@@ -19,6 +19,7 @@ export const DUAL_CENTER_SLOT_INDEX = 1; // 2 号位（0-based index 1）
 export interface MemberPerformEntry {
   member: MemberSlot;
   score: number;
+  memberMultFactor?: number;
   note: string;
 }
 
@@ -141,19 +142,27 @@ export function computeMemberPerformSnapshot(state: BattleState): MemberPerformS
   const enemyAdj = adjustMemberPerformScoresByEnemy(state, ordered, scores);
   const entries: MemberPerformEntry[] = ordered.map((member, idx) => {
     let finalScore = enemyAdj.scores[idx]!;
+    let multFactor = expExtras.memberMultFactors?.get(member.defId) ?? 1;
     const suffix = enemyAdj.notes[idx];
     let finalNote = suffix ? `${notes[idx]} (${suffix})` : notes[idx]!;
     const heroFactor = getQuestGuitarHeroBonusFactor(state, finalScore);
     if (heroFactor > 1) {
       finalScore = Math.floor(finalScore * heroFactor);
+      multFactor = Number((multFactor * heroFactor).toFixed(4));
       finalNote = `${finalNote} [吉他英雄 ×${heroFactor} → ${finalScore}]`;
     }
     const scouterFactor = getRelicMemberPerformThresholdFactor(state.relicIds, finalScore);
     if (scouterFactor > 1) {
       finalScore = Math.floor(finalScore * scouterFactor);
+      multFactor = Number((multFactor * scouterFactor).toFixed(4));
       finalNote = `${finalNote} [战力探测 ×${scouterFactor} → ${finalScore}]`;
     }
-    return { member, score: finalScore, note: finalNote };
+    return {
+      member,
+      score: finalScore,
+      memberMultFactor: multFactor !== 1 ? multFactor : undefined,
+      note: finalNote,
+    };
   });
 
   // 3. 椎名立希 V5.1 3★：本回合打牌 >= 8 张，演奏时左侧角色额外结算 1 次

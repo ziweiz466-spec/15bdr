@@ -250,7 +250,7 @@
     "playEffects": [
       { "type": "draw_cards", "count": 3 },
       { "type": "add_next_turn_draw", "count": -1 },
-      { "type": "add_status_backstage", "statusId": "status_nervous", "statusName": "紧张", "stacks": 2, "position": "top" }
+      { "type": "add_status_backstage", "statusId": "status_nervous", "statusName": "紧张", "stacks": 2, "position": "bottom" }
     ]
   },
   {
@@ -511,7 +511,7 @@
     "keywords": ["紧张", "投入"],
     "requiresTarget": true,
     "playEffects": [
-      { "type": "add_status_backstage", "statusId": "status_nervous", "statusName": "紧张", "stacks": 1, "position": "top" },
+      { "type": "add_status_backstage", "statusId": "status_nervous", "statusName": "紧张", "stacks": 1, "position": "bottom" },
       { "type": "add_member_temp_score", "amount": 14, "target": "selected" }
     ]
   },
@@ -606,7 +606,7 @@
       { "type": "discard_other_hand", "count": 2 }
     ],
     "playEffects": [
-      { "type": "add_status_backstage", "statusId": "status_nervous", "statusName": "紧张", "stacks": 1, "position": "top" },
+      { "type": "add_status_backstage", "statusId": "status_nervous", "statusName": "紧张", "stacks": 1, "position": "bottom" },
       { "type": "put_hand_card_backstage", "position": "top", "triggerPerformOnce": true }
     ]
   },
@@ -698,7 +698,7 @@
     "keywords": ["破音", "投入", "后台演出", "独立倍率"],
     "backstagePerform": true,
     "playEffects": [
-      { "type": "add_status_backstage", "statusId": "status_off_pitch", "statusName": "破音", "stacks": 2, "position": "top" },
+      { "type": "add_status_backstage", "statusId": "status_off_pitch", "statusName": "破音", "stacks": 2, "position": "bottom" },
       { "type": "put_self_backstage", "position": "top" }
     ],
     "performEffects": [
@@ -1508,7 +1508,7 @@
     "text": "生 2 张「紧张」投入后台，抽 2 张牌。",
     "keywords": ["紧张", "投入"],
     "playEffects": [
-      { "type": "add_status_backstage", "statusId": "status_nervous", "statusName": "紧张", "stacks": 2, "position": "top" },
+      { "type": "add_status_backstage", "statusId": "status_nervous", "statusName": "紧张", "stacks": 2, "position": "bottom" },
       { "type": "draw_cards", "count": 2 }
     ]
   },
@@ -1522,7 +1522,7 @@
     "text": "生 2 张「破音」投入后台，抽 3 张牌。",
     "keywords": ["破音", "投入"],
     "playEffects": [
-      { "type": "add_status_backstage", "statusId": "status_off_pitch", "statusName": "破音", "stacks": 2, "position": "top" },
+      { "type": "add_status_backstage", "statusId": "status_off_pitch", "statusName": "破音", "stacks": 2, "position": "bottom" },
       { "type": "draw_cards", "count": 3 }
     ]
   },
@@ -2196,7 +2196,7 @@
     "name": "紧张",
     "color": "purple",
     "rarity": "status",
-    "text": "驻场：每层使演奏基本分 -15，离场时销毁。",
+    "text": "入底：每层使演奏基本分 -8，离场时销毁。",
     "keywords": ["状态"],
     "unplayable": true
   },
@@ -2205,7 +2205,7 @@
     "name": "破音",
     "color": "purple",
     "rarity": "status",
-    "text": "驻场：每层使演奏倍率 -0.2，离场时销毁。",
+    "text": "入底：每层使全队基础倍率 -0.15（底 0.2），离场时销毁。",
     "keywords": ["状态"],
     "unplayable": true
   },
@@ -2214,7 +2214,7 @@
     "name": "走神",
     "color": "purple",
     "rarity": "status",
-    "text": "驻场：每层使手牌上限 -1，离场时销毁。",
+    "text": "入底：每层回合初抽牌后随机弃 1 牌（留底 2），离场时销毁。",
     "keywords": ["状态"],
     "unplayable": true
   },
@@ -2236,8 +2236,65 @@
     "color": "gray",
     "rarity": "token",
     "text": "抽到时自动打出并消耗，本回合禁止额外抽牌。",
-    "keywords": ["消耗", "杂音"],
-    "exhaust": true
+    "keywords": ["抽到自动打出", "消耗", "杂音"],
+    "exhaust": true,
+    "autoPlayOnDraw": true
+  },
+  {
+    "id": "token_audio_feedback",
+    "name": "音频啸叫",
+    "color": "purple",
+    "rarity": "token",
+    "text": "倒计时 2：入底。归 0 时全队基础倍率 -0.6 并销毁。",
+    "keywords": ["倒计时", "离场销毁"],
+    "unplayable": true,
+    "destroyOnLeaveBackstage": true,
+    "initialCountdown": 2,
+    "countdownEffects": [
+      { "type": "add_turn_base_mult", "amount": -0.6 }
+    ]
+  },
+  {
+    "id": "token_stage_fright",
+    "name": "怯场诅咒",
+    "color": "purple",
+    "rarity": "token",
+    "text": "紫任务：本回合打 ≥2 红牌销毁解咒；否则回末生 1 紧张。",
+    "keywords": ["任务", "紧张", "离场销毁"],
+    "unplayable": true,
+    "destroyOnLeaveBackstage": true,
+    "negativeQuest": {
+      "condition": "turn_red_cards_played",
+      "target": 2,
+      "penaltyEffects": [
+        { "type": "add_status_backstage", "statusId": "status_nervous", "statusName": "紧张", "stacks": 1, "position": "bottom" }
+      ]
+    }
+  },
+  {
+    "id": "token_signal_crosstalk",
+    "name": "信号串扰",
+    "color": "gray",
+    "rarity": "token",
+    "text": "抽到自动打出，消耗。解放 1 后台牌；无则生 1「破音」入底。",
+    "keywords": ["抽到自动打出", "消耗", "解放", "破音"],
+    "exhaust": true,
+    "autoPlayOnDraw": true,
+    "playEffects": [
+      { "type": "liberate_or_add_status_backstage", "count": 1, "statusId": "status_off_pitch", "statusName": "破音", "stacks": 1, "position": "bottom" }
+    ]
+  },
+  {
+    "id": "token_flash_inspiration",
+    "name": "灵光一闪",
+    "color": "prism",
+    "rarity": "token",
+    "text": "抽到自动打出：随机 1 名角色本回合能力值 +10，进弃牌堆。",
+    "keywords": ["抽到自动打出"],
+    "autoPlayOnDraw": true,
+    "playEffects": [
+      { "type": "add_member_temp_score", "amount": 10, "target": "random" }
+    ]
   },
   {
     "id": "event_late_bento",

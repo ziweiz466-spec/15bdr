@@ -190,7 +190,7 @@ describe('P3-12a 战斗逻辑 Bug 止血回归', () => {
     sNijika.state.hand = [unplug];
     expect(sNijika.playCard(unplug.uid).ok).toBe(true);
     expect(sNijika.state.backstage.some((c) => c.defId === 'status_distracted')).toBe(false);
-    expect(sNijika.state.handLimit).toBe(10); // 走神被清后手牌上限立刻恢复 10
+    expect(sNijika.state.handLimit).toBe(10); // 走神被清后手牌上限保持 10
     expect(sNijika.state.turnCounters.backstageLeftCount).toBe(2); // 解放 prep + 清除走神 = 2
 
     // 2. 面筋哥回合末消耗后台底部的绿状态牌：神秘假面残片(+0.4)与里·祥子(×1.2)应顺延至下一回合，不被清零

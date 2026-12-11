@@ -8,6 +8,7 @@ import type { MultiStreamRng } from '../core/rng';
 import { pushToBackstage, resetCardCountdown } from './backstage';
 import { createCardInstance, type InteractiveHooks } from './battle-interactive';
 import { applyInitialBattleBackstage, type BattleInitParams, createInitialBattleState, syncBattleHandLimit } from './battle-setup';
+import { syncNegativeBackstageQuests } from './battle-purple-mechanics';
 import { type BattleState, type CardInstance, type CardPlayTarget, createEmptyTurnCounters } from './battle-types';
 import { applyCardPlayEffect, type EffectContext } from './card-effects';
 import { triggerCardPerformEffectsImmediately } from './card-effects-exp';
@@ -128,6 +129,9 @@ export function createInteractiveHooks(
       onMemberPassivesBackstageEntered(state);
       onRelicsBackstageEntered(state);
       syncBattleQuests(state);
+      syncNegativeBackstageQuests(state, (c, reason) =>
+        notifyBackstageLeave(state, c, reason, { drawCards, pickRandomIndex: (len) => rng.stream('battle').int(0, Math.max(0, len - 1)) }),
+      );
     },
     pickRandomIndex: (len) => rng.stream('battle').int(0, Math.max(0, len - 1)),
   };
@@ -331,6 +335,8 @@ export function syncBattleMemberRehearsalFromRun(
       card.brewSpec = evolved.brewSpec;
       card.supportAura = evolved.supportAura;
       card.questId = evolved.questId;
+      card.autoPlayOnDraw = evolved.autoPlayOnDraw;
+      card.negativeQuest = evolved.negativeQuest;
       if (rm.star === 3 && !card.craft) card.craft = targetDef.defaultCraft ?? 'full_art';
     }
   }

@@ -6,14 +6,8 @@ import { countBackstageColorStacks, pushToBackstage, resetCardCountdown } from '
 import type { BattleState, CardInstance, ScoreStep } from './battle-types';
 import { onRelicCardExhausted, onRelicPurpleGenerated } from './relic-hooks-extra';
 import {
-  appendEnemyTraitLog,
-  colorToZh,
-  DISTRACTED_STATUS_ID,
-  type EnemyTraitHooks,
-  MIMIC_CHEST_CARD_ID,
-  OFF_PITCH_STATUS_ID,
-  type PrimaryColor,
-  RICKROLL_TAPE_CARD_ID,
+  appendEnemyTraitLog, colorToZh, DISTRACTED_STATUS_ID, type EnemyTraitHooks,
+  MIMIC_CHEST_CARD_ID, OFF_PITCH_STATUS_ID, type PrimaryColor, RICKROLL_TAPE_CARD_ID,
 } from './enemy-trait-types';
 
 const PRIMARY_COLORS: readonly PrimaryColor[] = ['red', 'yellow', 'blue'];
@@ -22,7 +16,8 @@ export function pushEnemyStatusToBackstage(
   state: BattleState, hooks: EnemyTraitHooks, statusId: string, statusName: string, stacks = 1,
 ): void {
   const inst = hooks.createStatusInstance(statusId, statusName, stacks);
-  const res = pushToBackstage(state.backstage, inst, 'top', state.discardPile, state.backstageCapacity, {
+  const pos = inst.color === 'purple' ? 'bottom' : 'top';
+  const res = pushToBackstage(state.backstage, inst, pos, state.discardPile, state.backstageCapacity, {
     allowOverflow: hooks.hasOverflowRelic(),
   });
   if (res.evicted) hooks.onBackstageEvicted(res.evicted);
@@ -36,6 +31,7 @@ export function pushEnemyStatusToBackstage(
 }
 
 export function shuffleCardIntoDrawPile(state: BattleState, card: CardInstance, hooks: EnemyTraitHooks): void {
+  if (card.color === 'purple' && (card.rarity === 'status' || card.unplayable)) return;
   const pos = hooks.pickRandomIndex(state.drawPile.length + 1);
   state.drawPile.splice(Math.min(state.drawPile.length, Math.max(0, pos)), 0, card);
 }
@@ -183,17 +179,20 @@ export function applyEnemyTurnStartTrait(state: BattleState, hooks: EnemyTraitHo
     }
     case 'act3_okabe':
       if (state.turn === 3) {
+        const isLockedPurple = (c: CardInstance) => c.color === 'purple' && (c.rarity === 'status' || Boolean(c.unplayable));
+        const fixedBs = state.backstage.filter(isLockedPurple);
+        const movableBs = state.backstage.filter((c) => !isLockedPurple(c));
         const hCount = state.hand.length;
-        const bCount = state.backstage.length;
-        const all = [...state.drawPile, ...state.hand, ...state.backstage];
+        const bCount = movableBs.length;
+        const all = [...state.drawPile, ...state.hand, ...movableBs];
         for (let i = all.length - 1; i > 0; i -= 1) {
           const j = Math.min(i, Math.max(0, hooks.pickRandomIndex(i + 1)));
           [all[i], all[j]] = [all[j]!, all[i]!];
         }
         state.hand = all.slice(0, hCount);
-        state.backstage = all.slice(hCount, hCount + bCount);
+        state.backstage = [...all.slice(hCount, hCount + bCount), ...fixedBs];
         state.drawPile = all.slice(hCount + bCount);
-        es.lastTraitLog = '世界线变动：牌库、手牌与后台全部随机重洗！';
+        es.lastTraitLog = '世界线变动：牌库、手牌与非紫后台全部随机重洗！';
       }
       break;
     case 'act3_wukong':

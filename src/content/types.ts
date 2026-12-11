@@ -10,6 +10,7 @@ export type {
   CardEffectSpec,
   CardRarity,
   MemberTargetMode,
+  NegativeQuestSpec,
   QuestId,
   RelicEffectSpec,
   SupportAuraSpec,
@@ -22,6 +23,7 @@ import type {
   CardCostSpec,
   CardEffectSpec,
   CardRarity,
+  NegativeQuestSpec,
   QuestId,
   RelicEffectSpec,
   SupportAuraSpec,
@@ -63,6 +65,8 @@ export interface CardDef {
   destroyOnLeaveBackstage?: boolean;
   /** 是否为无法打出的永久诅咒牌（如黑牌「高音啸叫」「催债传单」） */
   unplayable?: boolean;
+  /** D-044 抽到时自动触发效果并立即离场，不占出牌动作与手牌位 */
+  autoPlayOnDraw?: boolean;
   /** 单次打出计入本回合出牌数的权重（默认 1） */
   playCountValue?: number;
   /** 后台实体计数初始值 */
@@ -77,6 +81,8 @@ export interface CardDef {
   supportAura?: SupportAuraSpec;
   /** V5.1 【任务】本卡对应的跨回合任务 ID */
   questId?: QuestId;
+  /** D-044 负面任务卡规格（入后台占 1 格，达成条件立即销毁，未达成回合末惩罚） */
+  negativeQuest?: NegativeQuestSpec;
   /** 后台常驻事件触发器标识 */
   backstageTrigger?: BackstageTriggerKind;
   /** 角色绑定卡归属（V5.0 进化招牌卡或 N 卡随行工具牌；通用/初始/状态卡为空） */

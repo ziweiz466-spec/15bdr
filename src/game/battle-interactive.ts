@@ -4,6 +4,7 @@
  */
 import type { CardDef } from '../content/types';
 import { cardMatchesColor, popBackstageTop, pushToBackstage, resetCardCountdown } from './backstage';
+import { isPurePurpleStatusId } from './battle-purple-mechanics';
 import type { BattleState, CardInstance, CardPlayTarget, PendingBattleChoice } from './battle-types';
 import { MOMENTUM_STATUS_ID } from './card-effects';
 import { triggerCardPerformEffectsImmediately } from './card-effects-exp';
@@ -32,6 +33,7 @@ export function createCardInstance(def: CardDef, stacks = 1): CardInstance {
     backstagePerform: def.backstagePerform,
     destroyOnLeaveBackstage: def.destroyOnLeaveBackstage,
     unplayable: def.unplayable,
+    autoPlayOnDraw: def.autoPlayOnDraw,
     playCountValue: def.playCountValue,
     backstageTrigger: def.backstageTrigger,
     costs: def.costs,
@@ -46,6 +48,7 @@ export function createCardInstance(def: CardDef, stacks = 1): CardInstance {
     brewSpec: def.brewSpec,
     supportAura: def.supportAura,
     questId: def.questId,
+    negativeQuest: def.negativeQuest,
   };
 }
 
@@ -118,7 +121,8 @@ export function tryBeginInteractiveEffect(
   if (eff.type === 'add_status_backstage' && card.playEffects?.[1]?.type === 'put_hand_card_backstage' && !target?.putBackstageHandUid) {
     const putEff = card.playEffects[1];
     const statusCard = hooks.createStatusInstance(eff.statusId, eff.statusName, eff.stacks);
-    const res = pushToBackstage(state.backstage, statusCard, eff.position ?? 'top', state.discardPile, state.backstageCapacity, {
+    const pos = eff.position ?? (isPurePurpleStatusId(eff.statusId) ? 'bottom' : 'top');
+    const res = pushToBackstage(state.backstage, statusCard, pos, state.discardPile, state.backstageCapacity, {
       allowOverflow: Boolean(eff.allowOverflow) || hasBackstageOverflowRelic(state.relicIds),
     });
     if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict', { drawCards: hooks.drawCards, pickRandomIndex: hooks.pickRandomIndex });

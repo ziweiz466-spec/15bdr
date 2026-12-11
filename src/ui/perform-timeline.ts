@@ -151,8 +151,8 @@ export function formatBlueBoostLabel(preRawScore: number, finalScore: number): s
   if (finalScore <= preRawScore) return null;
   if (preRawScore > 0) {
     const ratio = finalScore / preRawScore;
-    if (ratio >= 1.5 && Math.abs(ratio * 10 - Math.round(ratio * 10)) < 0.05) {
-      const clean = Number(ratio.toFixed(1));
+    if (ratio >= 1.2 && Math.abs(ratio * 100 - Math.round(ratio * 100)) < 0.05) {
+      const clean = Number(ratio.toFixed(2));
       return `×${clean}`;
     }
     return `+${finalScore - preRawScore}`;
@@ -203,6 +203,7 @@ export function buildPerformPlan(
 ): PerformPlan {
   const timing = getPerformTiming(speed);
   const memberFinalScores = new Map<string, number>();
+  const memberMultFactors = new Map<string, number>();
   const memberNames = new Map<string, string>();
   const memberOrderIds: string[] = [];
   const rawMultSteps: ScoreStep[] = [];
@@ -225,6 +226,12 @@ export function buildPerformPlan(
         memberNames.set(step.sourceId, step.sourceName);
       }
       memberFinalScores.set(step.sourceId, (memberFinalScores.get(step.sourceId) ?? 0) + step.deltaScore);
+      if (step.memberMultFactor && step.memberMultFactor !== 1) {
+        memberMultFactors.set(
+          step.sourceId,
+          Number(((memberMultFactors.get(step.sourceId) ?? 1) * step.memberMultFactor).toFixed(4)),
+        );
+      }
       continue;
     }
     rawMultSteps.push(step);
@@ -239,7 +246,11 @@ export function buildPerformPlan(
     const score = Math.max(0, memberFinalScores.get(defId) ?? 0);
     const rosterEntry = roster?.find((r) => r.defId === defId);
     const preRawScore = rosterEntry?.rawScore ?? score;
-    const preBoostLabel = formatBlueBoostLabel(preRawScore, score);
+    const explicitMult = memberMultFactors.get(defId);
+    const preBoostLabel =
+      explicitMult && explicitMult !== 1
+        ? `×${Number(explicitMult.toFixed(2))}`
+        : formatBlueBoostLabel(preRawScore, score);
     const share = totalMemberScore > 0 ? score / totalMemberScore : 0;
     const isZero = score <= 0;
     const { isSolo, juiceTier, orbCount } = calcMemberJuice(score, share, speed);

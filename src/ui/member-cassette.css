@@ -177,6 +177,12 @@
   transform: scale(1.45);
   pointer-events: none;
 }
+.mc-zoom-echo .ac-portrait-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 6%;
+}
 .mc-hex-mesh {
   position: absolute;
   inset: 0;

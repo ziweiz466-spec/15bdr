@@ -81,6 +81,14 @@ export function validateCards(cards: readonly CardDef[]): string[] {
     if (card.brewSpec && !(card.brewSpec.perTurn > 0)) {
       errors.push(`Card ${card.id} brewSpec.perTurn must be > 0`);
     }
+    if (card.negativeQuest) {
+      if (!Number.isInteger(card.negativeQuest.target) || card.negativeQuest.target < 1) {
+        errors.push(`Card ${card.id} negativeQuest.target must be integer >= 1`);
+      }
+      if (!card.negativeQuest.penaltyEffects || card.negativeQuest.penaltyEffects.length === 0) {
+        errors.push(`Card ${card.id} negativeQuest must define penaltyEffects`);
+      }
+    }
     if (card.rarity === 'signature') {
       if (!card.ownerMemberId) {
         errors.push(`Signature card ${card.id} must specify ownerMemberId`);

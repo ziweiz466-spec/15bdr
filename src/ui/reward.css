@@ -74,7 +74,7 @@
   display: flex; flex-direction: column; justify-content: space-between;
 }
 .reward-mvp-art { position: absolute; inset: 0; z-index: 1; }
-.reward-mvp-art img { width: 100%; height: 100%; object-fit: cover; object-position: center 14%; display: block; }
+.reward-mvp-art img { width: 100%; height: 100%; object-fit: cover; object-position: center 4%; display: block; }
 .reward-mvp-art .member-portrait-fallback, .reward-mvp-art svg { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
 .reward-mvp-art::after {
   content: ''; position: absolute; inset: 0;

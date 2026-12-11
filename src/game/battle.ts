@@ -9,10 +9,11 @@ import type { SpecialBattleAffixId } from './battle-affixes';
 import { resolveTimeoutOutcome } from './battle-overtime';
 import { getCardCraftTriggerBonus } from './crafts';
 import {
-  applyEnemyActiveDrawTrait, applyEnemyBattleStartTrait, applyEnemyCardPlayedTrait,
+  applyEnemyBattleStartTrait, applyEnemyCardPlayedTrait,
   applyEnemyDiscardOrExhaustTrait, applyEnemyPostPerformTrait, applyEnemyPrePlayIntercept,
-  applyEnemyTurnStartTrait, type EnemyTraitHooks, RICKROLL_TAPE_CARD_ID,
+  applyEnemyTurnStartTrait, type EnemyTraitHooks,
 } from './enemy-traits';
+import { drawCardsFromPile, syncNegativeBackstageQuests } from './battle-purple-mechanics';
 import { applyPendingChoice, createCardInstance, createCardInstanceFromRun, type InteractiveHooks, type ResolveChoiceInput, tryBeginInteractiveEffect } from './battle-interactive';
 import {
   applyInitialBattleBackstage, applyHoloCraftBackstage, buildCardEffectContext, createEnemyTraitHooks, createInitialBattleState,
@@ -26,7 +27,7 @@ import type { BattleState, CardInstance, CardPlayTarget, PerformResult } from '.
 import { payCardCosts, validateCardPlayable } from './card-costs';
 import { MOMENTUM_STATUS_ID } from './card-effects';
 import { type MemberPassiveHooks, onMemberPassivesBattleStart, onMemberPassivesCardPlayed, onMemberPassivesTurnStart } from './member-passives';
-import { applyRelicsBattleStart, applyRelicsTurnStart, getRelicRemainingTurnGoldBonus, getRelicTurnDrawBonus, onRelicsCardPlayed, onRelicsMembersSwapped } from './relics';
+import { applyRelicsBattleStart, applyRelicsTurnStart, getRelicRemainingTurnGoldBonus, getRelicTurnDrawBonus, notifyBackstageLeave, onRelicsCardPlayed, onRelicsMembersSwapped } from './relics';
 import { hasDisablePostBattleGoldRelic, onRelicCardExhausted } from './relic-hooks-extra';
 import type { RunCardInstance } from './run-types';
 import { evaluatePerformance, type PerformHooks } from './scoring';
@@ -111,36 +112,19 @@ export class BattleSession {
     return Math.max(1, this.handSize + getRelicTurnDrawBonus(this.state.relicIds) + getCompletedQuestDrawBonus(this.state) + nextBonus);
   }
 
-  /** 抽取指定数量卡牌；受手牌上限与诈骗磁带/雷军等敌方特质约束 */
+  /** 抽取指定数量卡牌；自动结算抽到自动打出牌（不占动作与手牌位）并受手牌上限/敌方特质约束 */
   drawCards(count: number, isActiveDraw = false): CardInstance[] {
-    if (isActiveDraw && this.state.enemyState?.noExtraDrawThisTurn) return [];
-    const drawn: CardInstance[] = [];
-    const limit = this.state.handLimit || MAX_HAND_SIZE;
-    for (let i = 0; i < count; i += 1) {
-      if (this.state.hand.length >= limit) break;
-      if (this.state.drawPile.length === 0) {
-        if (this.state.discardPile.length === 0) break;
-        this.state.drawPile = this.rng.stream('draw').shuffle(this.state.discardPile);
-        this.state.discardPile = [];
-      }
-      const top = this.state.drawPile.shift();
-      if (!top) break;
-      if (top.defId === RICKROLL_TAPE_CARD_ID) {
-        this.state.exhaustPile.push(top);
-        onRelicCardExhausted(this.state, 1);
-        if (this.state.enemyState) {
-          this.state.enemyState.noExtraDrawThisTurn = true;
-          this.state.enemyState.lastTraitLog = '抽到「诈骗磁带」：自动消耗并中断本回合额外抽牌！';
-        }
-        break;
-      }
-      this.state.hand.push(top);
-      drawn.push(top);
-    }
-    if (isActiveDraw && drawn.length > 0) {
-      applyEnemyActiveDrawTrait(this.state, drawn.length, this.enemyTraitHooks());
-    }
-    return drawn;
+    const hooks = this.interactiveHooks();
+    return drawCardsFromPile(this.state, count, isActiveDraw, MAX_HAND_SIZE, this.rng, {
+      executeAutoPlay: (c) => {
+        const { autoTarget, skipEffects } = resolveAutoTargetForFreePlay(this.state, c, this.rng);
+        return skipEffects
+          ? false
+          : executeCardPlayEffects(this.state, this.rng, hooks, c, autoTarget, [], (d) => this.playTopDeckFree(d), 0, this.onGoldDelta);
+      },
+      syncHandLimit: () => syncBattleHandLimit(this.state),
+      enemyHooks: this.enemyTraitHooks(),
+    });
   }
 
   /** 操作阶段免费调整 1–5 号位站位（若任一目标处于「锁位」则拒绝换位） */
@@ -225,9 +209,12 @@ export class BattleSession {
         this.state.discardPile.push(card);
       }
     }
-    if (cardMatchesColor(card.color, 'red') && target?.memberSlot !== undefined) {
-      const m = this.state.members[target.memberSlot];
-      if (m) this.state.turnCounters.redTargetMemberIds.push(m.defId);
+    if (cardMatchesColor(card.color, 'red')) {
+      this.state.turnCounters.redCardsPlayedThisTurn += 1;
+      if (target?.memberSlot !== undefined) {
+        const m = this.state.members[target.memberSlot];
+        if (m) this.state.turnCounters.redTargetMemberIds.push(m.defId);
+      }
     }
     if (card.permBonusScore && card.permBonusScore !== 0 && !card.zeroedByEnemy) {
       this.state.turnFlatBonus += card.permBonusScore;
@@ -248,6 +235,9 @@ export class BattleSession {
     onMemberPassivesCardPlayed(this.state, card, playWeight, this.memberPassiveHooks());
     onRelicsCardPlayed(this.state, card, hooks);
     syncBattleQuests(this.state);
+    syncNegativeBackstageQuests(this.state, (c, reason) =>
+      notifyBackstageLeave(this.state, c, reason, { drawCards: hooks.drawCards, pickRandomIndex: hooks.pickRandomIndex }),
+    );
     syncBattleHandLimit(this.state);
     this.replay?.record('PLAY_CARD', { cardId: card.defId, target }, this.state.turn);
   }

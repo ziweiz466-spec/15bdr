@@ -33,7 +33,7 @@ function createMemoryStorage(): StorageAdapter {
 
 describe('P2-6d 第一幕 8 敌特质与 11 个交互/连续事件生态验证', () => {
   it('enforces Act 1 new enemy traits and curse_high_pitch unplayable penalty', () => {
-    // 1. 丁真：手牌上限 -1(9)；每回合首次打出黄牌生 1 走神入后台
+    // 1. 丁真：手牌上限 -1(9)；每回合首次打出黄牌生 1 走神入后台底部（不再减少手牌上限，改为下回合初抽牌后随机弃 1 留底 2）
     const dz = new BattleSession({
       enemy: ENEMY_BY_ID.get('enemy_act1_dingzhen')!,
       members: PHASE1_MEMBERS,
@@ -44,8 +44,8 @@ describe('P2-6d 第一幕 8 敌特质与 11 个交互/连续事件生态验证',
     const fullMic = createCardInstance(CARD_BY_ID.get('yellow_full_mic')!);
     dz.state.hand = [fullMic];
     expect(dz.playCard(fullMic.uid).ok).toBe(true);
-    expect(dz.state.backstage.some((c) => c.defId === 'status_distracted')).toBe(true);
-    expect(dz.state.handLimit).toBe(8);
+    expect(dz.state.backstage[dz.state.backstage.length - 1]?.defId).toBe('status_distracted');
+    expect(dz.state.handLimit).toBe(9);
 
     // 2. 天残地缺：1/5 号位自动锁位，首牌非红/蓝生破音
     const tc = new BattleSession({

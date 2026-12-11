@@ -120,7 +120,7 @@ describe('P3-9f V5.2 撤除防逃课限制、词典玩家化、紧张常驻扣�
     }
   });
 
-  it('紧张常驻占格：每层 -15 且演奏后不自动衰减，除非被主动解放/消耗/遗物清除', () => {
+  it('紧张常驻占格：每层 -8 且演奏后不自动衰减，除非被主动解放/消耗/遗物清除', () => {
     const session = new BattleSession({
       enemy: makeCleanEnemy(),
       members: MYGO_MEMBERS,
@@ -128,13 +128,13 @@ describe('P3-9f V5.2 撤除防逃课限制、词典玩家化、紧张常驻扣�
       rng: new MultiStreamRng('V51-NERVOUS-CONST'),
     });
 
-    pushToBackstage(session.state.backstage, createCardInstance(card(NERVOUS_STATUS_ID), 2), 'top', session.state.discardPile);
+    pushToBackstage(session.state.backstage, createCardInstance(card(NERVOUS_STATUS_ID), 2), 'bottom', session.state.discardPile);
     const t1 = session.perform();
-    expect(t1.enemyPenalty).toBe(30);
+    expect(t1.enemyPenalty).toBe(16);
     expect(session.state.backstage[0]?.stacks).toBe(2); // 常驻不衰减！
 
     const t2 = session.perform();
-    expect(t2.enemyPenalty).toBe(30);
+    expect(t2.enemyPenalty).toBe(16);
     expect(session.state.backstage[0]?.stacks).toBe(2);
   });
 

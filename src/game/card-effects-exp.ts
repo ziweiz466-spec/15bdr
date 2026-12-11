@@ -4,6 +4,7 @@
  */
 import type { CardEffectSpec } from '../content/types';
 import { countBackstageColorStacks, getBackstageCardEffectiveCount, isDestroyedOnBackstageLeave, popBackstageTop, pushToBackstage, resetCardCountdown } from './backstage';
+import { isPurePurpleStatusId } from './battle-purple-mechanics';
 import type { BattleState, CardInstance, CardPlayTarget } from './battle-types';
 import { clearBackstageByColor, countBackstageDistinctColors, getBrewedEffectValue, isTeamLockImmuneBySupport } from './card-keywords';
 import { addMemberScore, applyMemberMultiply, applyOnDiscardedEffects, type EffectContext, resolveMemberTargets } from './card-effects';
@@ -11,7 +12,7 @@ import { getCardFlatPerformScoreFactor, getCardMultGainFactor } from './enemy-tr
 import { relocateAndLockMember } from './member-passives';
 import { onExpPassivesDiscardOrSpendGold, onExpPassivesGrayTriggered } from './member-passives-exp';
 import { flipMemberToMask, onGbcAndAveDiscard } from './member-passives-flip';
-import { activateBattleQuest, syncBattleQuests } from './quest-engine';
+import { activateBattleQuest, isPurpleInverted, recordPurpleGenerated, syncBattleQuests } from './quest-engine';
 import { hasBackstageOverflowRelic, notifyBackstageLeave } from './relics';
 import { onRelicCardExhausted } from './relic-hooks-extra';
 
@@ -63,8 +64,9 @@ export function applyExpCardPlayEffect(
       return true;
     }
     case 'add_turn_base_mult': {
-      const raw = getBrewedEffectValue(card, 'perform_base_mult', eff.amount);
-      const mf = getCardMultGainFactor(state, card);
+      let raw = getBrewedEffectValue(card, 'perform_base_mult', eff.amount);
+      if (card.color === 'purple' && raw < 0 && isPurpleInverted(state)) raw = -raw;
+      const mf = raw < 0 ? 1 : getCardMultGainFactor(state, card);
       const gain = Number((raw * mf).toFixed(4));
       if (gain !== 0) state.teamBaseMult = Number((state.teamBaseMult + gain).toFixed(4));
       return true;
@@ -295,6 +297,29 @@ export function applyExpCardPlayEffect(
       for (const h of state.hand) {
         h.retain = true;
         if (!h.keywords.includes('保留')) h.keywords.unshift('保留');
+      }
+      return true;
+    }
+    case 'liberate_or_add_status_backstage': {
+      if (state.backstage.length > 0) {
+        for (let i = 0; i < eff.count && state.backstage.length > 0; i += 1) {
+          const popped = popBackstageTop(state.backstage, 'discard', state.discardPile, state.hand, state.exhaustPile);
+          if (popped) {
+            state.turnCounters.liberatedCount += 1;
+            notifyBackstageLeave(state, popped, 'liberate', leaveHooks);
+          }
+        }
+      } else {
+        const statusCard = ctx.createInstance(eff.statusId, eff.statusName, eff.stacks);
+        const pos = eff.position ?? (isPurePurpleStatusId(eff.statusId) ? 'bottom' : 'top');
+        const res = pushToBackstage(state.backstage, statusCard, pos, state.discardPile, state.backstageCapacity, {
+          allowOverflow: globalOverflow,
+        });
+        if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict', leaveHooks);
+        if (res.pushed) {
+          if (statusCard.color === 'purple') recordPurpleGenerated(state, eff.stacks);
+          ctx.onEnterBackstage(statusCard, pos);
+        }
       }
       return true;
     }

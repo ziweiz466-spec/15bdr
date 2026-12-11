@@ -289,11 +289,7 @@ export class BattleApp {
   }
 
   private drainEnemyTraitLog(pulseEnemy = true): void {
-    const es = this.session.state.enemyState;
-    if (!es?.lastTraitLog) return;
-    this.showToast(es.lastTraitLog);
-    es.lastTraitLog = undefined;
-    if (pulseEnemy) this.fx.pulseEnemy(this.root);
+    this.fx.drainPendingNotices(this.session.state, (msg) => this.showToast(msg), this.root, pulseEnemy);
   }
 
   private checkAutoForcePerform(): void {

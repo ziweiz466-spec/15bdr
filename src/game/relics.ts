@@ -6,15 +6,13 @@ import { CARD_BY_ID } from '../content/catalog';
 import type { RelicDef } from '../content/types';
 import { cardMatchesColor, isStatusCard, pushToBackstage } from './backstage';
 import type { BackstageLeaveReason, BattleState, CardInstance, MemberSlot } from './battle-types';
-import { applyEnemyBackstageLeftTrait, CENTER_SLOT_INDEX, DISTRACTED_STATUS_ID, getEnemyBaseHandLimit } from './enemy-traits';
-import { getAffixHandLimitDelta } from './battle-affixes';
-import { getStatusStacks } from './backstage';
+import { isPurePurpleStatusId } from './battle-purple-mechanics';
+import { applyEnemyBackstageLeftTrait, CENTER_SLOT_INDEX } from './enemy-traits';
 import { onSupportBackstageRetrieved } from './card-keywords';
 import { onBackstageCardLeftEffects } from './member-passives';
-import { isPurpleInverted, recordPurpleConsumed, syncBattleQuests } from './quest-engine';
+import { recordPurpleConsumed, syncBattleQuests } from './quest-engine';
 import {
   getOwnedRelicDefs,
-  getRelicHandLimitBonus,
   hasBackstageOverflowRelic,
 } from './relic-helpers';
 import {
@@ -102,7 +100,8 @@ export function applyRelicsBattleStart(state: BattleState, hooks: RelicBattleHoo
         hooks.drawCards(eff.count);
       } else if (eff.type === 'battle_start_status') {
         const card = hooks.createStatusInstance(eff.statusId, eff.statusName, eff.stacks);
-        pushRelicCardToBackstage(state, card, eff.position ?? 'top', hooks);
+        const pos = eff.position ?? (isPurePurpleStatusId(eff.statusId) ? 'bottom' : 'top');
+        pushRelicCardToBackstage(state, card, pos, hooks);
       } else if (eff.type === 'battle_start_token_backstage' && CARD_BY_ID.has(eff.cardId)) {
         const count = Math.max(1, eff.count ?? 1);
         for (let i = 0; i < count; i += 1) {
@@ -137,7 +136,7 @@ export function applyRelicsTurnStart(state: BattleState): void {
         for (const m of resolveMemberTargets(state, eff.target)) m.tempBonus += eff.amount;
       } else if (eff.type === 'turn_start_member_multiply') {
         for (const m of resolveMemberTargets(state, eff.target)) {
-          multiplyMemberScore(m, resolveRelicMemberMultiplyFactor(state, eff.factor).factor);
+          multiplyMemberScore(m, resolveRelicMemberMultiplyFactor(state, eff.factor).factor, state);
         }
       }
     }
@@ -197,7 +196,8 @@ export function onRelicsCardPlayed(
     for (const eff of relic.effects ?? []) {
       if (eff.type === 'on_first_yellow_played_status' && isFirstYellow && hooks) {
         const status = hooks.createStatusInstance(eff.statusId, eff.statusName, eff.stacks);
-        pushRelicCardToBackstage(state, status, eff.position ?? 'top', hooks);
+        const pos = eff.position ?? (isPurePurpleStatusId(eff.statusId) ? 'bottom' : 'top');
+        pushRelicCardToBackstage(state, status, pos, hooks);
       } else if (eff.type === 'on_first_color_played_base_mult') {
         const hit =
           (eff.color === 'red' && isFirstRed) ||
@@ -270,12 +270,6 @@ export function notifyBackstageLeave(
   state.turnCounters.backstageLeftThisTurn = true;
   state.turnCounters.backstageLeftCount += 1;
   applyEnemyBackstageLeftTrait(state, reason);
-  if (leftCard.defId === DISTRACTED_STATUS_ID) {
-    const stacks = getStatusStacks(state.backstage, DISTRACTED_STATUS_ID);
-    const sign = isPurpleInverted(state) ? 1 : -1;
-    const base = getEnemyBaseHandLimit(state.enemy) + getRelicHandLimitBonus(state.relicIds) + sign * stacks + (state.enemyState?.handLimitDelta ?? 0) + (state.turnCounters.turnHandLimitDelta ?? 0);
-    state.handLimit = Math.max(1, base + getAffixHandLimitDelta(state.specialAffix, state.turn));
-  }
   if (reason === 'consume') {
     onRelicCardExhausted(state, 1);
     if (leftCard.color === 'purple') recordPurpleConsumed(state, Math.max(1, leftCard.stacks));

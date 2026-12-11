@@ -7,7 +7,7 @@ import type { CardInstance } from './battle-types';
 export type PrimaryColor = 'red' | 'yellow' | 'blue';
 
 export const OFF_PITCH_STATUS_ID = 'status_off_pitch';
-export const OFF_PITCH_MULT_PENALTY = 0.2;
+export const OFF_PITCH_MULT_PENALTY = 0.15;
 export const DISTRACTED_STATUS_ID = 'status_distracted';
 export const MIMIC_CHEST_CARD_ID = 'token_mimic_chest';
 export const RICKROLL_TAPE_CARD_ID = 'token_rickroll_tape';
