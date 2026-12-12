@@ -1,77 +1,43 @@
-/* V5.0 角色卡包、五档稀有度标签、星级进点与新版磁带角色卡适配样式 */
+/* V5.0 角色卡包、五档稀有度标签、星级进点与新版磁带角色卡+绑定牌滑出适配样式 */
 
-.ac-art:not(.mc-jcard).has-portrait {
-  background: #14161e;
-}
+.ac-art:not(.mc-jcard).has-portrait { background: #14161e; }
 .ac-art:not(.mc-jcard) .ac-portrait-img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 4%;
-  z-index: 1;
-  user-select: none;
-  pointer-events: none;
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; object-position: center 4%; z-index: 1;
+  user-select: none; pointer-events: none;
 }
 .ac-art:not(.mc-jcard).has-portrait::after {
-  content: '';
-  position: absolute;
-  left: 0; right: 0; bottom: 0; height: 46%;
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 46%;
   background: linear-gradient(to top, rgba(12, 14, 22, 0.88) 0%, rgba(12, 14, 22, 0.32) 55%, transparent 100%);
-  z-index: 2;
-  pointer-events: none;
+  z-index: 2; pointer-events: none;
 }
 .ac-star-pill {
-  position: absolute;
-  top: 6px; left: 6px; z-index: 4;
+  position: absolute; top: 6px; left: 6px; z-index: 4;
   padding: 2px 6px; border-radius: 6px; border: 1.5px solid #000;
   font-size: 10px; font-weight: 900; line-height: 1.1; letter-spacing: 0.02em;
   box-shadow: 1.5px 1.5px 0 rgba(0, 0, 0, 0.45);
 }
 
 /* 五档稀有度统一潮酷色板 */
-.rarity-N,
-.cp-rarity-tag.rarity-N,
-.ac-star-pill.rarity-N { background: #64748b; color: #fff; }
-.rarity-R,
-.cp-rarity-tag.rarity-R,
-.ac-star-pill.rarity-R { background: #1890ff; color: #fff; }
-.rarity-SR,
-.cp-rarity-tag.rarity-SR,
-.ac-star-pill.rarity-SR { background: #9254ff; color: #fff; }
-.rarity-SSR,
-.cp-rarity-tag.rarity-SSR,
-.ac-star-pill.rarity-SSR { background: linear-gradient(135deg, #ff8c00, #ffdf2b); color: #14161e; }
-.rarity-UR,
-.cp-rarity-tag.rarity-UR,
-.ac-star-pill.rarity-UR { background: linear-gradient(120deg, #ff335c, #ffdf2b, #1890ff, #9254ff); color: #fff; }
+.rarity-N, .cp-rarity-tag.rarity-N, .ac-star-pill.rarity-N { background: #64748b; color: #fff; }
+.rarity-R, .cp-rarity-tag.rarity-R, .ac-star-pill.rarity-R { background: #1890ff; color: #fff; }
+.rarity-SR, .cp-rarity-tag.rarity-SR, .ac-star-pill.rarity-SR { background: #9254ff; color: #fff; }
+.rarity-SSR, .cp-rarity-tag.rarity-SSR, .ac-star-pill.rarity-SSR { background: linear-gradient(135deg, #ff8c00, #ffdf2b); color: #14161e; }
+.rarity-UR, .cp-rarity-tag.rarity-UR, .ac-star-pill.rarity-UR { background: linear-gradient(120deg, #ff335c, #ffdf2b, #1890ff, #9254ff); color: #fff; }
 
-.reward-mvp-portrait {
-  overflow: hidden;
-  padding: 0 !important;
-}
+.reward-mvp-portrait { overflow: hidden; padding: 0 !important; }
 .reward-mvp-portrait .ac-portrait-img {
-  position: static;
-  width: 100%; height: 100%;
-  object-fit: cover; object-position: center 12%;
-  border-radius: inherit;
+  position: static; width: 100%; height: 100%;
+  object-fit: cover; object-position: center 12%; border-radius: inherit;
 }
 
-/* ===== 角色卡包未拆封（新版珠光单人包居中舞台） ===== */
+/* ===== 未拆封居中舞台 ===== */
 .cp-sealed-stage {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 12px;
   padding: 6px 0 4px;
-}
-.cp-sealed-sub {
-  margin: 0;
-  font-size: 12.5px;
-  font-weight: 700;
-  color: #cbd5e1;
-  text-align: center;
 }
 .cp-pity-pill {
   display: inline-block;
@@ -84,87 +50,98 @@
   color: #334155;
 }
 
-/* ===== 角色卡包已拆开 3 选 1（新版磁带角色卡） ===== */
+/* ===== 已拆开 3 选 1（开包同款磁带角色卡 + 倾斜滑出绑定牌 + 极简招募按钮） ===== */
 .char-pack-opened {
   border: 2.5px solid #14161e;
-  border-radius: 14px;
-  padding: 14px 16px;
+  border-radius: 16px;
+  padding: 14px 20px 16px;
   background: #ffffff;
-  box-shadow: 4px 4px 0 #14161e;
+  box-shadow: 6px 6px 0 #14161e;
 }
 .cp-opened-head {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-bottom: 12px;
+  justify-content: flex-end;
+  margin-bottom: 8px;
 }
-.cp-opened-head h4 { margin: 0 0 3px; font-size: 16px; font-weight: 900; color: #14161e; }
-.cp-opened-head p { margin: 0; font-size: 12.5px; color: #475569; }
 
 .cp-candidates-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-}
-@media (max-width: 860px) {
-  .cp-candidates-grid { grid-template-columns: 1fr; }
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 34px;
 }
 
-.cp-candidate-card {
+.cp-candidate-slot {
+  width: 184px;
   display: flex;
   flex-direction: column;
-  border: 2.5px solid #14161e;
-  border-radius: 14px;
-  overflow: hidden;
-  background: #f8fafc;
-  box-shadow: 4px 4px 0 #14161e;
-  transition: transform 0.14s ease, box-shadow 0.14s ease;
-}
-.cp-candidate-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 6px 8px 0 #14161e;
+  align-items: center;
+  position: relative;
 }
 
 .cp-candidate-top-meta {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: 6px;
-  padding: 8px 10px 4px;
+  min-height: 24px;
+  margin-bottom: 6px;
   flex-wrap: wrap;
 }
 .cp-band-chip {
-  padding: 2px 8px;
+  padding: 2px 9px;
   border-radius: 6px;
-  background: #14161e;
+  background: #14151a;
   color: #f8fafc;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 900;
 }
 
-.cp-cassette-stage {
-  display: flex;
-  justify-content: center;
-  padding: 4px 10px 6px;
-}
-.album-card.cp-cassette-card {
-  width: 158px;
-  height: 222px;
-  flex: 0 0 auto;
-  cursor: default;
+.cp-bundle-wrap {
+  width: 174px;
+  height: 246px;
+  position: relative;
 }
 
-.cp-card-info {
-  padding: 8px 11px;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  background: #ffffff;
-  border-top: 2px solid #14161e;
+.album-card.cp-cassette-card {
+  position: relative;
+  z-index: 10;
+  width: 170px;
+  height: 242px;
+  margin: 0 auto;
+  cursor: help;
 }
+
+.cp-candidate-slot.is-exclusive-out .exclusive-attachment {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(18px, 50px) rotate(5deg) scale(0.88);
+}
+.cp-candidate-slot.is-exclusive-out .exclusive-attachment:hover {
+  z-index: 40;
+  transform: translate(18px, 38px) rotate(1deg) scale(1.02);
+}
+.cp-candidate-slot.is-exclusive-out .tether-connector {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.cp-action-bar {
+  margin-top: 58px;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  position: relative;
+  z-index: 35;
+}
+.cp-pick-btn {
+  width: 148px;
+  padding: 8px 14px !important;
+  font-size: 13.5px !important;
+  font-weight: 900 !important;
+}
+
 .cp-dup-badge {
   display: inline-block;
   padding: 2px 7px;
@@ -175,28 +152,12 @@
 }
 .cp-dup-badge.is-star { background: #d9f926; color: #14161e; }
 .cp-dup-badge.is-gold { background: #ffdf2b; color: #14161e; }
-.cp-passive-title { font-size: 12.5px; font-weight: 900; color: #14161e; }
-.cp-passive-desc { margin: 0; font-size: 11.5px; line-height: 1.4; color: #334155; }
-.cp-sig-chip {
-  margin-top: auto;
-  font-size: 11px;
-  font-weight: 800;
-  color: #0f172a;
-  background: #f1f5f9;
-  border: 1.5px solid #cbd5e1;
-  border-radius: 6px;
-  padding: 3px 7px;
-  cursor: help;
-}
-.cp-pick-btn {
-  margin: 0 10px 10px;
-  width: calc(100% - 20px);
-}
 
 .cp-opened-footer {
-  margin-top: 10px;
+  margin-top: 12px;
   display: flex;
-  justify-content: flex-end;
+  justify-content: center;
+  align-items: center;
 }
 .char-pack-done {
   padding: 10px 14px;
@@ -211,19 +172,8 @@
   color: #065f46;
 }
 
-.star-pips {
-  display: inline-flex;
-  gap: 4px;
-  align-items: center;
-  margin-left: 6px;
-}
-.star-pip {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  border: 1.5px solid #14161e;
-  background: #e2e8f0;
-}
+.star-pips { display: inline-flex; gap: 4px; align-items: center; margin-left: 6px; }
+.star-pip { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid #14161e; background: #e2e8f0; }
 .star-pip.is-filled { background: #ffdf2b; }
 
 .cp-reroll-used {

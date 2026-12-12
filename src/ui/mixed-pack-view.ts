@@ -103,7 +103,7 @@ export function renderMixedPackStageHtml(
         testId: `${prefix}-open-btn`,
         countText: `0${pack.slots.length} ${pack.tier === 'character' ? 'UNIT' : 'CARDS'}`,
       })}
-      <p class="mp-sealed-tip">按住顶部虚线往右划（或点击卡包）撕开 · ${escapeHtml(meta.desc)}</p>
+      <p class="mp-sealed-tip">${escapeHtml(meta.desc)}</p>
     </div>
   `;
 
@@ -118,7 +118,7 @@ export function renderMixedPackStageHtml(
   const openedHtml = `
     <div class="pack-stage-body mp-stage-body ${freshReveal ? 'is-fresh-reveal' : ''}">
       <div class="mp-top-meta">
-        <span class="d031-tag is-acid" data-mp-flip-status>点击卡背逐张翻开（${flippedCount}/${pack.slots.length}）· 默认全收，可单向回收</span>
+        <span class="d031-tag is-acid" data-mp-flip-status>已翻开 ${flippedCount}/${pack.slots.length} · 默认全收，可单向回收</span>
         <div class="mp-top-actions">
           ${pityHint}
           ${!allFlipped ? `<button type="button" class="shell-btn shell-btn-secondary mp-flip-all-btn" data-mp-flip-all>✨ 一键全部翻开</button>` : ''}
@@ -229,7 +229,7 @@ export function bindMixedPackStageEvents(
   const syncAfterFlip = () => {
     const flippedCount = pack.slots.filter((s) => flipState.flipped.has(s.slotIndex)).length;
     const statusEl = host.querySelector('[data-mp-flip-status]');
-    if (statusEl) statusEl.textContent = `点击卡背逐张翻开（${flippedCount}/${pack.slots.length}）· 默认全收，可单向回收`;
+    if (statusEl) statusEl.textContent = `已翻开 ${flippedCount}/${pack.slots.length} · 默认全收，可单向回收`;
     if (flippedCount >= pack.slots.length) {
       const confirmLabel = formatMixedConfirmLabel(previewMixedPack({ members: [...currentMembers] }, pack));
       const footerBtn = host.querySelector<HTMLButtonElement>('.mp-confirm-btn');

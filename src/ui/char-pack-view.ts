@@ -1,12 +1,12 @@
 /**
  * V5.0 通用角色招募包交互组件（覆盖出发新手包 / 战利品 / 排练室 / 商店 / 突发事件）
- * UI-2 更新：未拆封态使用新版珠光/铝箔卡包封面；候选角色卡使用新版磁带塑料盒角色卡（保留原位置与三选一/换批逻辑）。
+ * - 未拆封态：新版珠光/铝箔卡包封面；
+ * - 展开态：与开包一致的新版磁带塑料盒角色卡 + 倾斜滑出绑定招牌卡 + 悬停 Tooltip + 极简「招募」按钮。
  */
 import {
   CARD_BY_ID,
   getMemberBaseScore,
   getMemberBoundCardId,
-  getMemberPassive,
   MEMBER_BY_ID,
 } from '../content/catalog';
 import {
@@ -17,9 +17,14 @@ import {
 import type { CharPackPayload, CharPackPityState, RunMemberState } from '../game/run-types';
 import { getBandDisplayName } from '../game/starter-pack';
 import { getMemberThemeColor } from './battle-art';
-import { getSharedCardTooltip, toReadonlyCardInstance } from './card-renderer';
+import {
+  bindUnifiedCardTooltips,
+  getSharedCardTooltip,
+  renderUnifiedCardHtml,
+  toReadonlyCardInstance,
+} from './card-renderer';
 import { closeCharReplaceModal, openCharReplaceModal } from './char-replace-modal';
-import { buildCardTooltipData } from './glossary';
+import { buildMemberTooltipData } from './glossary';
 import { bindCassetteGlare, renderMemberCassetteInnerHtml } from './member-card-renderer';
 import { bindPackTearEvents, type PackCoverTier, renderPackCoverHtml } from './pack-cover-renderer';
 import { escapeHtml } from './tooltip';
@@ -64,7 +69,6 @@ export function renderCharPackHtml(
     return `
       <div class="cp-sealed-stage" data-testid="${prefix}-sealed">
         ${coverHtml}
-        <p class="cp-sealed-sub">${escapeHtml(meta.desc)}</p>
         ${pityHint}
       </div>
     `;
@@ -73,8 +77,8 @@ export function renderCharPackHtml(
   if (pack.resolved) {
     return `
       <div class="char-pack-done" data-testid="${prefix}-done">
-        <strong>✓ ${escapeHtml(meta.name)}已完成招募</strong>
-        <span>${escapeHtml(pack.resultSummary ?? '已处理完毕')}</span>
+        <strong>✓ ${escapeHtml(meta.name)}已完成</strong>
+        <span>${escapeHtml(pack.resultSummary ?? '已处理')}</span>
       </div>
     `;
   }
@@ -89,26 +93,21 @@ export function renderCharPackHtml(
       const isMaxStarDup = Boolean(isNonNDup && existing!.star >= 3);
       const nextStar = isNonNDup && !isMaxStarDup ? Math.min(3, existing!.star + 1) : 1;
       const previewStar = (isNonNDup ? existing!.star : 1) as 1 | 2 | 3;
-      const passive = getMemberPassive(def, previewStar);
       const boundCard = CARD_BY_ID.get(getMemberBoundCardId(def, previewStar));
       const score = getMemberBaseScore(def, previewStar);
 
-      let ctaText = '✨ 招募入队';
+      let ctaText = '招募';
       let badgeHtml = '';
       if (isMaxStarDup) {
-        ctaText = '✨ 3★ 同名强化 +4';
-        badgeHtml = `<span class="cp-dup-badge is-gold">已满 3★ · 永久能力值 +4</span>`;
+        ctaText = '强化 +4';
+        badgeHtml = `<span class="cp-dup-badge is-gold">3★ 满星 +4</span>`;
       } else if (isNonNDup) {
         const curPts = existing!.starPoints;
         const needPts = getRequiredPointsForNextStar(existing!.star);
-        ctaText = curPts + 1 >= needPts ? `⬆ 突破至 ${nextStar}★` : `⬆ 升星点 +1 (${curPts + 1}/${needPts})`;
-        badgeHtml = `<span class="cp-dup-badge is-star">队内同名 · 升星进度 +1</span>`;
-      } else if (currentMembers.length < 5) {
-        ctaText = '✨ 招募入 3 号 C 位';
+        ctaText = curPts + 1 >= needPts ? `突破 ${nextStar}★` : `升星 +1`;
+        badgeHtml = `<span class="cp-dup-badge is-star">升星 ${curPts + 1}/${needPts}</span>`;
       } else if (isSameNDup) {
-        ctaText = '队内已有该 N 卡';
-      } else {
-        ctaText = '🔄 招募并替换队友';
+        ctaText = '已在队';
       }
 
       const cassetteHtml = renderMemberCassetteInnerHtml({
@@ -120,34 +119,44 @@ export function renderCharPackHtml(
         baseScore: score,
       });
 
+      const exclusiveHtml = boundCard
+        ? `
+          <div class="exclusive-attachment">
+            ${renderUnifiedCardHtml(
+              { uid: `cp_bound_${def.id}_${boundCard.id}`, defId: boundCard.id },
+              {
+                variant: 'display',
+                extraClasses: ['mp-card-face', 'mp-bound-card-face'],
+                attrs: { 'data-card-id': boundCard.id },
+              },
+            )}
+          </div>
+          <div class="tether-connector">🔗 ${def.rarity === 'N' ? '随行工具牌' : '绑定招牌卡'}</div>
+        `
+        : '';
+
       return `
-        <article class="cp-candidate-card rarity-${def.rarity}" style="--m-color:${getMemberThemeColor(def.id)}" data-testid="${prefix}-opt-${escapeHtml(def.id)}">
+        <article class="cp-candidate-slot is-exclusive-out rarity-${def.rarity}" style="--m-color:${getMemberThemeColor(def.id)}" data-testid="${prefix}-opt-${escapeHtml(def.id)}">
           <div class="cp-candidate-top-meta">
             <span class="cp-band-chip">${escapeHtml(getBandDisplayName(def.bandId))}</span>
             ${badgeHtml}
           </div>
-          <div class="cp-cassette-stage">
-            <div class="album-card cp-cassette-card" data-rarity="${escapeHtml(def.rarity)}" data-stars="${previewStar}" style="--m-color:${getMemberThemeColor(def.id)}">
+          <div class="bundle-wrap cp-bundle-wrap">
+            ${exclusiveHtml}
+            <div class="album-card cp-cassette-card" data-cp-member-tip="${escapeHtml(def.id)}" data-rarity="${escapeHtml(def.rarity)}" data-stars="${previewStar}" style="--m-color:${getMemberThemeColor(def.id)}">
               ${cassetteHtml}
             </div>
           </div>
-          <div class="cp-card-info">
-            <div class="cp-passive-title">【${escapeHtml(passive.title)}】</div>
-            <p class="cp-passive-desc">${escapeHtml(passive.desc)}</p>
-            ${
-              boundCard
-                ? `<div class="cp-sig-chip" data-cp-card-tip="${escapeHtml(boundCard.id)}">${def.rarity === 'N' ? '🛠 工具牌' : '✨ 招牌卡'}：《${escapeHtml(boundCard.name)}》</div>`
-                : ''
-            }
+          <div class="cp-action-bar">
+            <button
+              type="button"
+              class="shell-btn shell-btn-primary cp-pick-btn"
+              data-cp-pick="${escapeHtml(def.id)}"
+              data-cp-needs-replace="${!isNonNDup && currentMembers.length >= 5 ? '1' : '0'}"
+              data-testid="${prefix}-pick-${escapeHtml(def.id)}"
+              ${isSameNDup ? 'disabled' : ''}
+            >${ctaText}</button>
           </div>
-          <button
-            type="button"
-            class="shell-btn shell-btn-primary cp-pick-btn"
-            data-cp-pick="${escapeHtml(def.id)}"
-            data-cp-needs-replace="${!isNonNDup && currentMembers.length >= 5 ? '1' : '0'}"
-            data-testid="${prefix}-pick-${escapeHtml(def.id)}"
-            ${isSameNDup ? 'disabled' : ''}
-          >${ctaText}</button>
         </article>
       `;
     })
@@ -160,38 +169,32 @@ export function renderCharPackHtml(
         <div class="cp-opened-footer">
           ${
             rerollsLeft > 0
-              ? `<button type="button" class="shell-btn shell-btn-secondary cp-reroll-btn" data-cp-reroll data-testid="${prefix}-reroll-btn">🔄 免费换一批（剩余 ${rerollsLeft} 次）</button>`
-              : `<span class="cp-reroll-used" data-testid="${prefix}-reroll-used">✓ 免费换批重随已使用</span>`
+              ? `<button type="button" class="shell-btn shell-btn-secondary cp-reroll-btn" data-cp-reroll data-testid="${prefix}-reroll-btn">🔄 免费换一批（${rerollsLeft}）</button>`
+              : `<span class="cp-reroll-used" data-testid="${prefix}-reroll-used">已换批</span>`
           }
         </div>
       `
       : `
         <div class="cp-opened-footer">
           <button type="button" class="shell-btn shell-btn-ghost cp-abandon-btn" data-cp-abandon data-testid="${prefix}-abandon-btn">
-            💰 全部放弃并回收 +${abandonGold} 金币
+            💰 全部放弃 +${abandonGold} 金
           </button>
         </div>
       `;
 
   return `
     <div class="char-pack-opened tier-${pack.tier}" data-testid="${prefix}-opened">
-      <div class="cp-opened-head">
-        <div>
-          <h4>${escapeHtml(meta.name)} · ${pack.tier === 'starter' ? 'SR 3 选 1' : '3 选 1 招募'}</h4>
-          <p>${pack.tier === 'starter' ? '3 名 SR 候选严格来自 3 支不同乐队，选定后直入 3 号 C 位（含 1 次免费换批重随）。' : '选 1 名招募（同名自动升星），或全部放弃回收换金。'}</p>
-        </div>
-        ${pityHint}
-      </div>
+      ${pityHint ? `<div class="cp-opened-head">${pityHint}</div>` : ''}
       <div class="cp-candidates-grid">${cardsHtml}</div>
       ${footerHtml}
     </div>
   `;
 }
 
-/** 绑定角色卡包交互事件（满编替换时弹出独立全屏覆盖层弹窗） */
+/** 绑定角色卡包交互事件（含角色卡与绑定招牌卡悬停 Tooltip、满编独立替换弹窗） */
 export function bindCharPackEvents(
   host: HTMLElement,
-  _pack: CharPackPayload,
+  pack: CharPackPayload,
   currentMembers: readonly RunMemberState[],
   callbacks: CharPackViewCallbacks,
   opts?: { testPrefix?: string; pity?: CharPackPityState },
@@ -204,15 +207,41 @@ export function bindCharPackEvents(
     callbacks.onOpenPack?.();
   });
 
-  host.querySelectorAll<HTMLElement>('[data-cp-card-tip]').forEach((chip) => {
-    const id = chip.dataset.cpCardTip;
-    const inst = id ? toReadonlyCardInstance(id) : null;
-    if (!inst) return;
-    const tipData = buildCardTooltipData(null, inst, inst.text, {});
-    chip.addEventListener('pointerenter', (e) => {
-      tooltip.show(tipData, e.clientX, e.clientY, { anchorEl: chip, preferSide: 'top', padAnchorX: 8 });
+  bindUnifiedCardTooltips(host, (el) => {
+    const id = el.dataset.cardId;
+    return id ? toReadonlyCardInstance(id) : null;
+  });
+
+  host.querySelectorAll<HTMLElement>('[data-cp-member-tip]').forEach((cardEl) => {
+    const id = cardEl.dataset.cpMemberTip ?? '';
+    const def = MEMBER_BY_ID.get(id);
+    if (!def) return;
+    const existing = currentMembers.find((m) => m.defId === def.id);
+    const star = (existing && def.rarity !== 'N' ? existing.star : 1) as 1 | 2 | 3;
+    const tipPayload = buildMemberTooltipData(
+      {
+        defId: def.id,
+        name: def.name,
+        slotIndex: 2,
+        level: star,
+        star,
+        rarity: def.rarity,
+        baseScore: getMemberBaseScore(def, star),
+        permBonus: 0,
+        tempBonus: 0,
+        absent: false,
+        locked: false,
+      },
+      def,
+    );
+    cardEl.addEventListener('pointerenter', (e) => {
+      tooltip.show(tipPayload, e.clientX, e.clientY, {
+        anchorEl: cardEl,
+        preferSide: 'top',
+        padAnchorX: 8,
+      });
     });
-    chip.addEventListener('pointerleave', () => tooltip.hide());
+    cardEl.addEventListener('pointerleave', () => tooltip.hide());
   });
 
   host.querySelectorAll<HTMLButtonElement>('[data-cp-pick]').forEach((btn) => {
@@ -221,7 +250,7 @@ export function bindCharPackEvents(
       if (!id) return;
       tooltip.hide();
       const needsReplace = btn.dataset.cpNeedsReplace === '1';
-      if (needsReplace) {
+      if (needsReplace && pack.tier !== 'starter') {
         openCharReplaceModal({
           incomingMemberId: id,
           currentMembers,

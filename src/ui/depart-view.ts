@@ -97,7 +97,7 @@ export function renderDepartView(
         <section class="depart-view is-step-pack" data-testid="depart-view">
           <div class="depart-step-head">
             <span class="d031-tag is-ink">STEP 1 / 2</span>
-            <h2 class="depart-title">招募你的首发 SR 核心（3 选 1）</h2>
+            <h2 class="depart-title">招募首发 SR 核心</h2>
           </div>
           <div class="depart-pack-stage" data-testid="depart-starter-pack">
             ${renderCharPackStageHtml(starterPack, state.members, { testPrefix: 'starter-pack', inline: true })}

@@ -37,10 +37,12 @@ describe('UI-2 & UI-3: 卡包封面换装、开局包新版角色卡与开包全
 
     pack.opened = true;
     const openedHtml = renderCharPackHtml(pack, [], { testPrefix: 'starter-pack' });
-    expect(openedHtml).toContain('SR 3 选 1');
     expect(openedHtml).toContain('starter-pack-reroll-btn');
     expect(openedHtml).toContain('mc-acrylic-shell');
     expect(openedHtml).toContain('cp-cassette-card');
+    expect(openedHtml).toContain('data-cp-member-tip');
+    expect(openedHtml).toContain('exclusive-attachment');
+    expect(openedHtml).toContain('>招募</button>');
   });
 
   it('混搭包开包流程：未撕封封面 -> 刚撕开卡背入场 -> 包含角色磁带背/黑胶背与绑定招牌卡滑出结构', () => {
