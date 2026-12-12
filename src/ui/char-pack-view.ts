@@ -1,9 +1,10 @@
 /**
  * V5.0 通用角色招募包交互组件（覆盖出发新手包 / 战利品 / 排练室 / 商店 / 突发事件）
- * 支持未拆封撕包态、3 选 1 角色立绘展示、同名升星/满星折现、独立覆盖层满编换人弹窗与全弃回收换金。
+ * UI-2 更新：未拆封态使用新版珠光/铝箔卡包封面；候选角色卡使用新版磁带塑料盒角色卡（保留原位置与三选一/换批逻辑）。
  */
 import {
   CARD_BY_ID,
+  getMemberBaseScore,
   getMemberBoundCardId,
   getMemberPassive,
   MEMBER_BY_ID,
@@ -13,12 +14,14 @@ import {
   getCharPackAbandonGold,
   getRequiredPointsForNextStar,
 } from '../game/char-pack';
-import { getBandDisplayName } from '../game/starter-pack';
 import type { CharPackPayload, CharPackPityState, RunMemberState } from '../game/run-types';
-import { getMemberPortraitUrl, getMemberThemeColor, renderMemberPortraitHtml } from './battle-art';
+import { getBandDisplayName } from '../game/starter-pack';
+import { getMemberThemeColor } from './battle-art';
 import { getSharedCardTooltip, toReadonlyCardInstance } from './card-renderer';
 import { closeCharReplaceModal, openCharReplaceModal } from './char-replace-modal';
 import { buildCardTooltipData } from './glossary';
+import { bindCassetteGlare, renderMemberCassetteInnerHtml } from './member-card-renderer';
+import { bindPackTearEvents, type PackCoverTier, renderPackCoverHtml } from './pack-cover-renderer';
 import { escapeHtml } from './tooltip';
 
 export interface CharPackViewCallbacks {
@@ -26,6 +29,12 @@ export interface CharPackViewCallbacks {
   onPickMember: (memberDefId: string, replaceSlotIndex?: number) => void;
   onRerollPack?: () => void;
   onAbandonPack?: () => void;
+}
+
+function resolveCoverTier(pack: CharPackPayload): PackCoverTier {
+  if (pack.tier === 'starter') return 'starter';
+  if (pack.tier === 'high') return 'blackgold';
+  return 'character';
 }
 
 export function renderCharPackHtml(
@@ -45,20 +54,18 @@ export function renderCharPackHtml(
       : '';
 
   if (!pack.opened) {
+    const coverHtml = renderPackCoverHtml({
+      tier: resolveCoverTier(pack),
+      openAttr: 'data-cp-open',
+      testId: `${prefix}-open-btn`,
+      cnSpec: pack.tier === 'starter' ? '新手首发 // SR 3选1' : meta.name,
+      enSpec: pack.isBossPack ? 'BOSS SR+ GUARANTEE' : meta.english,
+    });
     return `
-      <div class="char-pack-sealed tier-${pack.tier}" data-testid="${prefix}-sealed">
-        <div class="cp-foil-strip">${escapeHtml(meta.english)}${pack.isBossPack ? ' · BOSS SR+' : ''}</div>
-        <div class="cp-sealed-body">
-          <div class="cp-sealed-icon">${pack.tier === 'high' ? '🌟' : pack.tier === 'starter' ? '🎤' : '🎟️'}</div>
-          <div class="cp-sealed-copy">
-            <h4>${escapeHtml(meta.name)}</h4>
-            <p>${escapeHtml(meta.desc)}</p>
-            ${pityHint}
-          </div>
-          <button type="button" class="shell-btn shell-btn-primary cp-open-btn" data-cp-open data-testid="${prefix}-open-btn">
-            ✂ 拆开招募包
-          </button>
-        </div>
+      <div class="cp-sealed-stage" data-testid="${prefix}-sealed">
+        ${coverHtml}
+        <p class="cp-sealed-sub">${escapeHtml(meta.desc)}</p>
+        ${pityHint}
       </div>
     `;
   }
@@ -84,7 +91,7 @@ export function renderCharPackHtml(
       const previewStar = (isNonNDup ? existing!.star : 1) as 1 | 2 | 3;
       const passive = getMemberPassive(def, previewStar);
       const boundCard = CARD_BY_ID.get(getMemberBoundCardId(def, previewStar));
-      const hasPortrait = Boolean(getMemberPortraitUrl(def.id));
+      const score = getMemberBaseScore(def, previewStar);
 
       let ctaText = '✨ 招募入队';
       let badgeHtml = '';
@@ -104,17 +111,27 @@ export function renderCharPackHtml(
         ctaText = '🔄 招募并替换队友';
       }
 
+      const cassetteHtml = renderMemberCassetteInnerHtml({
+        memberDefId: def.id,
+        name: def.name,
+        rarity: def.rarity,
+        star: previewStar,
+        score,
+        baseScore: score,
+      });
+
       return `
         <article class="cp-candidate-card rarity-${def.rarity}" style="--m-color:${getMemberThemeColor(def.id)}" data-testid="${prefix}-opt-${escapeHtml(def.id)}">
-          <div class="cp-portrait-box ${hasPortrait ? 'has-portrait' : ''}">
-            <span class="cp-rarity-tag rarity-${def.rarity}">${def.rarity}</span>
-            <span class="cp-band-pill">${escapeHtml(getBandDisplayName(def.bandId))}</span>
-            <span class="cp-score-pill">基础分 ${def.baseScore}</span>
-            ${renderMemberPortraitHtml(def.id, def.name, 'cp-portrait-img')}
-            <div class="cp-name-plate">${escapeHtml(def.name)}</div>
+          <div class="cp-candidate-top-meta">
+            <span class="cp-band-chip">${escapeHtml(getBandDisplayName(def.bandId))}</span>
+            ${badgeHtml}
+          </div>
+          <div class="cp-cassette-stage">
+            <div class="album-card cp-cassette-card" data-rarity="${escapeHtml(def.rarity)}" data-stars="${previewStar}" style="--m-color:${getMemberThemeColor(def.id)}">
+              ${cassetteHtml}
+            </div>
           </div>
           <div class="cp-card-info">
-            ${badgeHtml}
             <div class="cp-passive-title">【${escapeHtml(passive.title)}】</div>
             <p class="cp-passive-desc">${escapeHtml(passive.desc)}</p>
             ${
@@ -181,6 +198,12 @@ export function bindCharPackEvents(
 ): void {
   const tooltip = getSharedCardTooltip();
 
+  bindCassetteGlare(host, '.cp-cassette-card');
+  bindPackTearEvents(host, () => {
+    closeCharReplaceModal();
+    callbacks.onOpenPack?.();
+  });
+
   host.querySelectorAll<HTMLElement>('[data-cp-card-tip]').forEach((chip) => {
     const id = chip.dataset.cpCardTip;
     const inst = id ? toReadonlyCardInstance(id) : null;
@@ -190,11 +213,6 @@ export function bindCharPackEvents(
       tooltip.show(tipData, e.clientX, e.clientY, { anchorEl: chip, preferSide: 'top', padAnchorX: 8 });
     });
     chip.addEventListener('pointerleave', () => tooltip.hide());
-  });
-
-  host.querySelector('[data-cp-open]')?.addEventListener('click', () => {
-    closeCharReplaceModal();
-    callbacks.onOpenPack?.();
   });
 
   host.querySelectorAll<HTMLButtonElement>('[data-cp-pick]').forEach((btn) => {

@@ -1,6 +1,5 @@
-/* V5.0 角色卡包、五档稀有度标签、星级进点与正式立绘适配样式 */
+/* V5.0 角色卡包、五档稀有度标签、星级进点与新版磁带角色卡适配样式 */
 
-/* 兼容旧非磁带容器的立绘样式（磁带盒角色卡由 member-cassette.css 接管） */
 .ac-art:not(.mc-jcard).has-portrait {
   background: #14161e;
 }
@@ -18,26 +17,16 @@
 .ac-art:not(.mc-jcard).has-portrait::after {
   content: '';
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 46%;
+  left: 0; right: 0; bottom: 0; height: 46%;
   background: linear-gradient(to top, rgba(12, 14, 22, 0.88) 0%, rgba(12, 14, 22, 0.32) 55%, transparent 100%);
   z-index: 2;
   pointer-events: none;
 }
 .ac-star-pill {
   position: absolute;
-  top: 6px;
-  left: 6px;
-  z-index: 4;
-  padding: 2px 6px;
-  border-radius: 6px;
-  border: 1.5px solid #000;
-  font-size: 10px;
-  font-weight: 900;
-  line-height: 1.1;
-  letter-spacing: 0.02em;
+  top: 6px; left: 6px; z-index: 4;
+  padding: 2px 6px; border-radius: 6px; border: 1.5px solid #000;
+  font-size: 10px; font-weight: 900; line-height: 1.1; letter-spacing: 0.02em;
   box-shadow: 1.5px 1.5px 0 rgba(0, 0, 0, 0.45);
 }
 
@@ -58,72 +47,44 @@
 .cp-rarity-tag.rarity-UR,
 .ac-star-pill.rarity-UR { background: linear-gradient(120deg, #ff335c, #ffdf2b, #1890ff, #9254ff); color: #fff; }
 
-/* MVP 头像立绘适配 */
 .reward-mvp-portrait {
   overflow: hidden;
   padding: 0 !important;
 }
 .reward-mvp-portrait .ac-portrait-img {
   position: static;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 12%;
+  width: 100%; height: 100%;
+  object-fit: cover; object-position: center 12%;
   border-radius: inherit;
 }
 
-/* ===== 角色卡包未拆封 ===== */
-.char-pack-sealed {
-  border: 2.5px solid #14161e;
-  border-radius: 14px;
-  overflow: hidden;
-  background: #fff;
-  box-shadow: 4px 4px 0 #14161e;
-}
-.char-pack-sealed.tier-starter .cp-foil-strip { background: linear-gradient(90deg, #0ea5e9, #12c978); color: #fff; }
-.char-pack-sealed.tier-normal .cp-foil-strip { background: linear-gradient(90deg, #1890ff, #6366f1); color: #fff; }
-.char-pack-sealed.tier-high .cp-foil-strip { background: linear-gradient(90deg, #ff335c, #ff9900, #ffdf2b); color: #14161e; }
-
-.cp-foil-strip {
-  padding: 4px 12px;
-  font-size: 11px;
-  font-weight: 900;
-  letter-spacing: 0.08em;
-  border-bottom: 2px solid #14161e;
-}
-.cp-sealed-body {
-  padding: 14px 16px;
+/* ===== 角色卡包未拆封（新版珠光单人包居中舞台） ===== */
+.cp-sealed-stage {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 14px;
-  flex-wrap: wrap;
+  gap: 12px;
+  padding: 6px 0 4px;
 }
-.cp-sealed-icon {
-  font-size: 32px;
-  width: 54px;
-  height: 54px;
-  border-radius: 12px;
-  background: #f1f5f9;
-  border: 2px solid #14161e;
-  display: grid;
-  place-items: center;
-  flex: 0 0 auto;
+.cp-sealed-sub {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #cbd5e1;
+  text-align: center;
 }
-.cp-sealed-copy { flex: 1; min-width: 200px; }
-.cp-sealed-copy h4 { margin: 0 0 4px; font-size: 16px; font-weight: 900; color: #14161e; }
-.cp-sealed-copy p { margin: 0 0 6px; font-size: 12.5px; color: #475569; }
 .cp-pity-pill {
   display: inline-block;
   font-size: 11px;
   font-weight: 800;
-  padding: 2px 8px;
+  padding: 2px 10px;
   border-radius: 999px;
   background: #f1f5f9;
   border: 1.5px solid #cbd5e1;
   color: #334155;
 }
 
-/* ===== 角色卡包已拆开 3 选 1 ===== */
+/* ===== 角色卡包已拆开 3 选 1（新版磁带角色卡） ===== */
 .char-pack-opened {
   border: 2.5px solid #14161e;
   border-radius: 14px;
@@ -145,9 +106,9 @@
 .cp-candidates-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  gap: 14px;
 }
-@media (max-width: 820px) {
+@media (max-width: 860px) {
   .cp-candidates-grid { grid-template-columns: 1fr; }
 }
 
@@ -155,83 +116,77 @@
   display: flex;
   flex-direction: column;
   border: 2.5px solid #14161e;
-  border-radius: 12px;
+  border-radius: 14px;
   overflow: hidden;
-  background: #fff;
-  box-shadow: 3px 3px 0 rgba(20, 22, 30, 0.22);
+  background: #f8fafc;
+  box-shadow: 4px 4px 0 #14161e;
   transition: transform 0.14s ease, box-shadow 0.14s ease;
 }
 .cp-candidate-card:hover {
   transform: translateY(-3px);
-  box-shadow: 4px 6px 0 rgba(20, 22, 30, 0.28);
-}
-.cp-candidate-card.is-selecting-replace {
-  box-shadow: 0 0 0 3px #d9f926, 4px 6px 0 #14161e;
+  box-shadow: 6px 8px 0 #14161e;
 }
 
-.cp-portrait-box {
-  position: relative;
-  height: 172px;
-  background: linear-gradient(155deg, var(--m-color, #64748b), #14161e);
+.cp-candidate-top-meta {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 8px 10px 4px;
+  flex-wrap: wrap;
+}
+.cp-band-chip {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #14161e;
+  color: #f8fafc;
+  font-size: 10.5px;
+  font-weight: 900;
+}
+
+.cp-cassette-stage {
+  display: flex;
   justify-content: center;
-  overflow: hidden;
-  border-bottom: 2px solid #14161e;
+  padding: 4px 10px 6px;
 }
-.cp-portrait-img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 4%;
-  z-index: 1;
-}
-.cp-portrait-box.has-portrait::after {
-  content: '';
-  position: absolute;
-  left: 0; right: 0; bottom: 0; height: 48%;
-  background: linear-gradient(to top, rgba(12, 14, 22, 0.88), transparent);
-  z-index: 2;
-}
-.cp-rarity-tag {
-  position: absolute; top: 8px; left: 8px; z-index: 4;
-  padding: 2px 8px; border-radius: 6px; border: 1.5px solid #000;
-  font-size: 11px; font-weight: 900;
-}
-.cp-score-pill {
-  position: absolute; top: 8px; right: 8px; z-index: 4;
-  padding: 2px 7px; border-radius: 6px; border: 1.5px solid rgba(255, 255, 255, 0.5);
-  background: rgba(15, 23, 42, 0.72); color: #fff; font-size: 10.5px; font-weight: 800;
-}
-.cp-name-plate {
-  position: absolute; left: 10px; bottom: 8px; z-index: 4;
-  font-size: 15px; font-weight: 900; color: #fff;
-  text-shadow: 2px 2px 0 #000, -1px -1px 0 #000;
+.album-card.cp-cassette-card {
+  width: 158px;
+  height: 222px;
+  flex: 0 0 auto;
+  cursor: default;
 }
 
 .cp-card-info {
-  padding: 10px 11px;
+  padding: 8px 11px;
   flex: 1;
   display: flex;
   flex-direction: column;
   gap: 5px;
+  background: #ffffff;
+  border-top: 2px solid #14161e;
 }
 .cp-dup-badge {
-  display: inline-block; align-self: flex-start;
-  padding: 2px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 900;
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 900;
   border: 1.5px solid #14161e;
 }
 .cp-dup-badge.is-star { background: #d9f926; color: #14161e; }
 .cp-dup-badge.is-gold { background: #ffdf2b; color: #14161e; }
 .cp-passive-title { font-size: 12.5px; font-weight: 900; color: #14161e; }
-.cp-passive-desc { margin: 0; font-size: 11.8px; line-height: 1.4; color: #334155; }
+.cp-passive-desc { margin: 0; font-size: 11.5px; line-height: 1.4; color: #334155; }
 .cp-sig-chip {
   margin-top: auto;
-  font-size: 11px; font-weight: 800; color: #0f172a;
-  background: #f1f5f9; border: 1.5px solid #cbd5e1; border-radius: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #0f172a;
+  background: #f1f5f9;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 6px;
   padding: 3px 7px;
+  cursor: help;
 }
 .cp-pick-btn {
   margin: 0 10px 10px;
@@ -256,39 +211,6 @@
   color: #065f46;
 }
 
-/* 出发页与排练室头像缩略图 */
-.depart-member-thumb,
-.rehearsal-member-thumb {
-  position: relative;
-  height: 112px;
-  border-radius: 8px;
-  overflow: hidden;
-  border: 2px solid #14161e;
-  background: linear-gradient(155deg, var(--m-color, #64748b), #14161e);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 8px;
-}
-.depart-member-thumb .ac-portrait-img,
-.rehearsal-member-thumb .ac-portrait-img {
-  position: static;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 4%;
-}
-.depart-member-card.is-empty-c-slot {
-  border-style: dashed;
-  background: #f8fafc;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  text-align: center;
-  gap: 8px;
-  cursor: default;
-}
 .star-pips {
   display: inline-flex;
   gap: 4px;
@@ -302,22 +224,8 @@
   border: 1.5px solid #14161e;
   background: #e2e8f0;
 }
-.star-pip.is-filled {
-  background: #ffdf2b;
-}
-.cp-band-pill {
-  position: absolute;
-  top: 34px;
-  left: 8px;
-  z-index: 3;
-  padding: 1px 6px;
-  border-radius: 5px;
-  background: rgba(20, 22, 30, 0.84);
-  color: #f8fafc;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  font-size: 10px;
-  font-weight: 800;
-}
+.star-pip.is-filled { background: #ffdf2b; }
+
 .cp-reroll-used {
   display: inline-block;
   font-size: 12px;

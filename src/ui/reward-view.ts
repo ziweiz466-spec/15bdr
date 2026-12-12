@@ -154,8 +154,9 @@ export function renderRewardView(
         )}</div>`
       : '';
 
+  mount.closest('.run-reward-container')?.classList.toggle('has-pack-modal', Boolean(modalHtml));
   mount.innerHTML = `
-    <div class="reward-overlay-layer ${stagePeeking ? 'is-peeking' : ''}" data-testid="reward-overlay-layer">
+    <div class="reward-overlay-layer ${stagePeeking ? 'is-peeking' : ''} ${modalHtml ? 'has-pack-modal' : ''}" data-testid="reward-overlay-layer">
       <section class="reward-view" data-testid="reward-view">
         ${renderMvpPosterHtml(reward, currentMembers)}
         <div class="reward-right-pane">

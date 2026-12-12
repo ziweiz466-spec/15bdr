@@ -1,0 +1,231 @@
+/* UI-3 开包 3D 翻牌、专属卡倾斜滑出与回收动效（对齐 开包动画参考.html） */
+
+.mp-reveal-slot {
+  width: 174px;
+  min-height: 360px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+  opacity: 0;
+  transform: translateY(32px) scale(0.88);
+  animation: mp-deal-in 0.44s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.mp-reveal-slot.is-settled {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  animation: none;
+}
+
+@keyframes mp-deal-in {
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.bundle-wrap {
+  width: 174px;
+  height: 246px;
+  position: relative;
+  transition: filter 0.35s ease, opacity 0.35s ease;
+}
+
+.mp-reveal-slot.is-recycled .bundle-wrap {
+  filter: grayscale(0.95) brightness(0.5);
+  opacity: 0.72;
+}
+
+.mp-reveal-slot.is-recycled .recycled-stamp {
+  opacity: 1;
+  transform: translate(-50%, -50%) rotate(-14deg) scale(1);
+}
+
+.recycled-stamp {
+  position: absolute;
+  top: 44%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-14deg) scale(1.3);
+  z-index: 45;
+  background: #14151a;
+  color: #ffd84d;
+  border: 2.5px solid #ffd84d;
+  padding: 4px 12px;
+  font-family: "Consolas", monospace;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  box-shadow: 4px 4px 0 #000;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* 3D 翻牌器 */
+.flipper-box {
+  width: 100%;
+  height: 100%;
+  perspective: 1100px;
+  position: relative;
+  z-index: 10;
+  cursor: pointer;
+}
+
+.flipper-inner {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: rotateY(180deg);
+}
+
+.mp-reveal-slot.is-flipped .flipper-inner {
+  transform: rotateY(0deg);
+}
+
+.mp-reveal-slot:not(.is-flipped) .flipper-box:hover .flipper-inner {
+  transform: rotateY(180deg) translateY(-10px) scale(1.03);
+}
+
+.card-side {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.card-back-side {
+  transform: rotateY(180deg);
+}
+
+.flip-prompt {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(16, 18, 24, 0.88);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 9px;
+  border-radius: 99px;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.2s;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.mp-reveal-slot:not(.is-flipped) .flipper-box:hover .flip-prompt {
+  opacity: 1;
+}
+
+.album-card.mp-member-cassette {
+  width: 170px;
+  height: 242px;
+  cursor: pointer;
+}
+
+/* 附属绑定招牌卡（在角色卡翻开后从下方倾斜滑出展开） */
+.exclusive-attachment {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  width: 156px;
+  height: 222px;
+  z-index: 5;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(0, 0) rotate(0deg) scale(0.88);
+  transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s ease, z-index 0s;
+}
+.mp-reveal-slot.is-exclusive-out .exclusive-attachment {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(18px, 50px) rotate(5deg) scale(0.88);
+}
+.mp-reveal-slot.is-exclusive-out .exclusive-attachment:hover {
+  z-index: 40;
+  transform: translate(18px, 38px) rotate(1deg) scale(1.02);
+}
+.mp-bound-card-face {
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.tether-connector {
+  position: absolute;
+  left: 8px;
+  bottom: -14px;
+  z-index: 22;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: #14151a;
+  color: #d4ff00;
+  border: 1.5px solid #d4ff00;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-family: "Consolas", monospace;
+  font-size: 9px;
+  font-weight: 900;
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.6);
+  opacity: 0;
+  transform: scale(0.7);
+  transition: all 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+  pointer-events: none;
+}
+.mp-reveal-slot.is-exclusive-out .tether-connector {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* 底部对齐的回收操作栏（位于专属卡滑出区域下方，绝不遮挡） */
+.slot-action-bar {
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  z-index: 35;
+  width: 100%;
+  margin-top: 58px;
+}
+
+.mp-reveal-slot .mp-recycle-btn {
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+  transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.mp-reveal-slot.is-flipped:not(.is-recycled) .mp-recycle-btn {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+.mp-reveal-slot.is-recycled .mp-recycle-btn {
+  opacity: 0;
+  transform: scale(0.8);
+  pointer-events: none;
+}
+
+.float-gold {
+  position: absolute;
+  bottom: 24px;
+  font-family: "Consolas", monospace;
+  font-size: 16px;
+  font-weight: 900;
+  color: #f59e0b;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  animation: mp-float-up 0.85s ease-out forwards;
+  z-index: 60;
+}
+@keyframes mp-float-up {
+  0% { opacity: 1; transform: translateY(0) scale(0.9); }
+  100% { opacity: 0; transform: translateY(-48px) scale(1.2); }
+}

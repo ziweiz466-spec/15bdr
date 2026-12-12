@@ -118,6 +118,12 @@
   transform: translateY(-3px);
   box-shadow: 6px 7px 0 var(--u0-ink);
 }
+.shop-pack-cover-mini {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 2px 0;
+}
 
 .shop-stand-pack.tier-common {
   background: linear-gradient(170deg, #f1f5f9 0%, #ffffff 55%, #e2e8f0 100%);

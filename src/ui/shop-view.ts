@@ -25,12 +25,9 @@ import {
 } from '../game/shop';
 import { escapeHtml, openRemoveCardModal } from './card-meta';
 import { getSharedCardTooltip, hideSharedCardTooltip } from './card-renderer';
-import {
-  bindMixedPackStageEvents,
-  markMixedPackPendingReveal,
-  renderMixedPackStageHtml,
-} from './mixed-pack-view';
+import { bindMixedPackStageEvents, markMixedPackPendingReveal, renderMixedPackStageHtml } from './mixed-pack-view';
 import { playPackTearSfx } from './pack-audio';
+import { type PackCoverTier, renderPackCoverHtml } from './pack-cover-renderer';
 
 export interface ShopViewCallbacks {
   onBuyRelic: (offerId: string) => void;
@@ -71,7 +68,8 @@ function renderMixedPackOffer(
 ): string {
   const meta = MIXED_PACK_TIER_META[offer.tier];
   const affordable = gold >= offer.price;
-  const icon = offer.tier === 'select' ? '⚡' : offer.tier === 'character' ? '🎤' : '🎸';
+  const coverTier: PackCoverTier =
+    offer.tier === 'select' ? 'gold' : offer.tier === 'character' ? 'character' : 'silver';
   const step = Math.round(SHOP_PACK_PRICE_STEP[offer.tier] * priceMult);
   const tag =
     offer.tier === 'character'
@@ -90,7 +88,7 @@ function renderMixedPackOffer(
         <span class="shop-pack-tag">${tag}</span>
       </div>
       <div class="shop-pack-center">
-        <span class="shop-stand-icon">${icon}</span>
+        <div class="shop-pack-cover-mini">${renderPackCoverHtml({ tier: coverTier, compact: true })}</div>
         <strong class="shop-stand-name">${escapeHtml(meta.name)}</strong>
         ${boughtChip}
       </div>
