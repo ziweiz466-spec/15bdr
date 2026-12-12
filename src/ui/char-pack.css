@@ -29,6 +29,8 @@
 .reward-mvp-portrait .ac-portrait-img {
   position: static; width: 100%; height: 100%;
   object-fit: cover; object-position: center 12%; border-radius: inherit;
+  transform: scale(1.34);
+  transform-origin: center 5%;
 }
 
 /* ===== 未拆封居中舞台 ===== */

@@ -140,6 +140,9 @@
   height: 100%;
   object-fit: cover;
   object-position: center 4%;
+  /* 放大并锚定顶部，裁掉腿部与底部黑边，聚焦上半身至腰部/大腿上段 */
+  transform: scale(1.35);
+  transform-origin: center 5%;
   filter:
     drop-shadow(2px 0 0 rgba(255, 255, 255, 0.92))
     drop-shadow(-1.5px 0 0 rgba(255, 255, 255, 0.92))
