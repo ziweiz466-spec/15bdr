@@ -3,7 +3,7 @@
  * 数值锚点对齐三幕静态基准（实际战斗以 enemies.json 静态 targetScore 为准，无额外层数乘算）：
  * - 第一幕（地下 LiveHouse，F1–F10）：240~360 / 420~460 / 520
  * - 第二幕（巡演音乐节，F11–F20）：350~500 / 640~750 / 920
- * - 第三幕（武道馆终局，F21–F30）：700~980 / 1250~1500 / 2100
+ * - 第三幕（武道馆终局，F21–F30）：700~980 / 1650~2050 / 2800
  */
 import { ENEMY_BY_ID, getEnemiesByAct } from '../content/catalog';
 import type { EnemyDef } from '../content/types';
@@ -65,11 +65,11 @@ export const ACT3_TARGET_SCORE_BASELINE: ActTargetBaseline = {
   hardEarly: 865,
   hardMid: 905,
   hardLate: 980,
-  eliteEarly: 1250,
-  eliteLate: 1500,
-  eliteHeadlinerEarly: 1380,
-  eliteHeadlinerLate: 1580,
-  boss: 2100,
+  eliteEarly: 1650,
+  eliteLate: 2050,
+  eliteHeadlinerEarly: 1850,
+  eliteHeadlinerLate: 2050,
+  boss: 2800,
 };
 
 export const ACT_STAGE_THEMES: Readonly<Record<1 | 2 | 3, string>> = {

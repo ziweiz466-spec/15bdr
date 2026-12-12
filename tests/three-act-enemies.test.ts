@@ -50,7 +50,7 @@ describe('三幕 45 敌人池（Act 1/2/3）、难度曲线与二三幕沿用第
     expect(getActTargetScore(2, 'battle_easy', 1)).toBe(350);
     expect(getActTargetScore(2, 'boss', 10)).toBe(920);
     expect(getActTargetScore(3, 'battle_easy', 1)).toBe(700);
-    expect(getActTargetScore(3, 'boss', 10)).toBe(2100);
+    expect(getActTargetScore(3, 'boss', 10)).toBe(2800);
 
     for (const act of [1, 2, 3] as const) {
       const rng = new MultiStreamRng(`MAP-ACT-${act}`);
@@ -234,7 +234,7 @@ describe('三幕 45 敌人池（Act 1/2/3）、难度曲线与二三幕沿用第
     expect(totalCurses).toBe(2);
     flandre.state.members[0]!.tempBonus = 20000;
     const fPerf = flandre.perform();
-    expect(fPerf.turnScore).toBe(Math.ceil(2100 / 4));
+    expect(fPerf.turnScore).toBe(Math.ceil(2800 / 4));
     expect(fPerf.victory).toBe(false);
   });
 
