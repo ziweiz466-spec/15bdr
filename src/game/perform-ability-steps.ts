@@ -96,20 +96,21 @@ export function applyGbcAndAvePerformSnapshot(
     });
   }
 
-  // 2. RUPA：后台每有 1 层/张绿/紫牌，全队演奏分 +3 / +5；3★ 且后台满 6 格时独立倍率 ×1.3
-  const rupa = ordered.find((m) => m.defId === 'member_rupa' && !m.absent && m.level >= 1);
-  if (rupa) {
+  // 2. RUPA：后台每有 1 层/张绿/紫牌，自身与左右邻位演奏分 +3 / +4 / +5；3★ 且后台满 6 格时独立倍率 ×1.3
+  const rupaIdx = ordered.findIndex((m) => m.defId === 'member_rupa' && !m.absent && m.level >= 1);
+  if (rupaIdx >= 0) {
+    const rupa = ordered[rupaIdx]!;
     const gpCount = countBackstageColorStacks(state.backstage, ['green', 'purple']);
     if (gpCount > 0) {
       const before = [...scores];
-      const per = rupa.level >= 2 ? 5 : 3;
+      const per = rupa.level >= 3 ? 5 : rupa.level === 2 ? 4 : 3;
       const gain = per * gpCount;
-      ordered.forEach((m, i) => {
-        if (!m.absent) {
-          scores[i] = scores[i]! + gain;
-          notes[i] = `${notes[i]} [微醺律动 +${gain}]`;
-        }
-      });
+      for (const targetIdx of [rupaIdx - 1, rupaIdx, rupaIdx + 1]) {
+        const target = ordered[targetIdx];
+        if (!target || target.absent) continue;
+        scores[targetIdx] = scores[targetIdx]! + gain;
+        notes[targetIdx] = `${notes[targetIdx]} [微醺律动 +${gain}]`;
+      }
       recordMemberScoreDiff(abilitySteps, ordered, before, scores, {
         sourceKind: 'member',
         sourceId: rupa.defId,

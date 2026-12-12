@@ -6,6 +6,7 @@ import { countBackstageColorStacks, countBackstageDistinctColors, pushToBackstag
 import { BattleSession, createCardInstance } from '../src/game/battle';
 import { getInitialBlankPrepForFloor } from '../src/game/battle-scaling';
 import { getProjectedPerformSummary } from '../src/game/card-preview';
+import { computeMemberPerformSnapshot } from '../src/game/perform-members';
 import { HARMONY_STATUS_ID } from '../src/game/card-keywords';
 import { countBackstagePrimaryColors, flipMemberToMask } from '../src/game/member-passives-flip';
 import { getMemberCurrentScore } from '../src/game/scoring';
@@ -251,9 +252,15 @@ describe('P3-12a 战斗逻辑 Bug 止血回归', () => {
     expect(getMemberCurrentScore(s.state.members[0]!)).toBe(bocchiBefore + 12);
 
     // 预览与实际演奏均按层数计算：
-    // 波奇(1★, 1号位)：基础 9 + 越吵越嗨 12 + 社恐结界(3×6=18) + RUPA(5×3=15) + 防啸叫(3×4=12) = 66
+    // 波奇(1★, 1号位)：基础 9 + 越吵越嗨 12 + 社恐结界(3×6=18) + 防啸叫(3×4=12) = 51（RUPA 在 3 号位仅覆盖 2/3/4 号位）
+    // 菊里(1★, 2号位)：基础 9 + 越吵越嗨 12 + RUPA(5×3=15) + 防啸叫(3×4=12) = 48
+    // RUPA(1★, 3号位)：基础 8 + 越吵越嗨 12 + RUPA(5×3=15) + 防啸叫(3×4=12) = 47
     // 菊里(1★)：3 层紫牌 -> 基础倍率 +0.75 (1.75)
     // 初华 里·Doloris(1★)：3 层紫牌 -> 独立倍率 1.08^3
+    const snap = computeMemberPerformSnapshot(s.state);
+    expect(snap.entries[0]?.score).toBe(51);
+    expect(snap.entries[1]?.score).toBe(48);
+    expect(snap.entries[2]?.score).toBe(47);
     const proj = getProjectedPerformSummary(s.state);
     expect(proj.baseMult).toBeCloseTo(1.75, 2);
     expect(proj.indepMult).toBeCloseTo(Number(Math.pow(1.08, 3).toFixed(2)), 2);

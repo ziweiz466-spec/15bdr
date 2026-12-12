@@ -4,6 +4,7 @@
 import { ALL_MEMBERS, STARTER_DECK_IDS } from '../content/catalog';
 import type { MemberRarity } from '../content/types';
 import type { BattleSession } from './battle';
+import type { ModeBPuritySliceStats } from './monte-carlo-mode-b-purity';
 import type { RunState } from './run-types';
 
 export type ModeBMemberHealth = 'healthy' | 'missing_ammo' | 'below' | 'above' | 'low_sample';
@@ -20,6 +21,9 @@ export interface ModeBMemberStatRow {
   runsThreeStar: number;
   winsThreeStar: number;
   threeStarWinRate: number;
+  pureRunsThreeStar: number;
+  pureWinsThreeStar: number;
+  pureThreeStarWinRate: number;
   healthStatus: ModeBMemberHealth;
 }
 
@@ -62,6 +66,7 @@ export interface ModeBActDefeatTurn6Stats {
 export interface ModeBReport {
   totalRuns: number;
   maxAct: 1 | 2 | 3;
+  profile: string;
   act1ClearRate: number;
   act2ClearRate: number;
   act3ClearRate: number;
@@ -75,6 +80,8 @@ export interface ModeBReport {
   act3ReachedRuns: number;
   act2DefeatTurn6: ModeBActDefeatTurn6Stats;
   act3DefeatTurn6: ModeBActDefeatTurn6Stats;
+  puritySlicesFinal: ModeBPuritySliceStats[];
+  puritySlicesAct2Entry: ModeBPuritySliceStats[];
   memberThreeStarStats: ModeBMemberStatRow[];
   lowAmmoMembers: ModeBMemberStatRow[];
   starterCategoryRetention: ModeBStarterCategoryRow[];
@@ -129,11 +136,14 @@ export function classifyPurpleBand(runs: number, winRate: number): ModeBPurpleBa
 export function buildMemberStatRows(
   ownedMap: ReadonlyMap<string, { runs: number; wins: number }>,
   threeStarMap: ReadonlyMap<string, { runs: number; wins: number }>,
+  pureThreeStarMap?: ReadonlyMap<string, { runs: number; wins: number }>,
 ): ModeBMemberStatRow[] {
   return ALL_MEMBERS.filter((m) => m.rarity !== 'N').map((m) => {
     const owned = ownedMap.get(m.id) ?? { runs: 0, wins: 0 };
     const star3 = threeStarMap.get(m.id) ?? { runs: 0, wins: 0 };
+    const pure3 = pureThreeStarMap?.get(m.id) ?? { runs: 0, wins: 0 };
     const threeStarWinRate = star3.runs > 0 ? star3.wins / star3.runs : 0;
+    const pureThreeStarWinRate = pure3.runs > 0 ? pure3.wins / pure3.runs : 0;
     return {
       memberId: m.id,
       name: m.name,
@@ -145,6 +155,9 @@ export function buildMemberStatRows(
       runsThreeStar: star3.runs,
       winsThreeStar: star3.wins,
       threeStarWinRate: Number(threeStarWinRate.toFixed(4)),
+      pureRunsThreeStar: pure3.runs,
+      pureWinsThreeStar: pure3.wins,
+      pureThreeStarWinRate: Number(pureThreeStarWinRate.toFixed(4)),
       healthStatus: classifyMemberThreeStarHealth(star3.runs, threeStarWinRate),
     };
   });

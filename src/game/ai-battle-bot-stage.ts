@@ -91,9 +91,10 @@ export function optimizeStagePositions(session: BattleSession, skill: BattleBotS
   moveMemberIntoSet(session, 'member_azusa', [1, 3], new Set(['member_anon']));
   moveMemberIntoSet(session, 'member_bocchi', [0, 4], new Set(['member_anon', 'member_azusa']));
 
-  // 2. 喜多 / 翻面若麦抢 2/3/4 中段夹心位；立希避开 1 号位；萌新路人甩边路
+  // 2. 喜多 / RUPA / 翻面若麦抢 2/3/4 中段夹心位；立希避开 1 号位；萌新路人甩边路
   const midSlots = hasAnon ? [1, 3] : [1, 2, 3];
   moveMemberIntoSet(session, 'member_kita', midSlots, new Set(['member_anon', 'member_azusa']));
+  moveMemberIntoSet(session, 'member_rupa', midSlots, protectedMiddle);
   const nyamu = members.find((m) => m.defId === 'member_nyamu' && m.flipped);
   if (nyamu) moveMemberIntoSet(session, 'member_nyamu', midSlots, protectedMiddle);
 

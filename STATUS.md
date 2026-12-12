@@ -1,7 +1,7 @@
 # 项目进度与路线图 — STATUS
 
 > 更新时间：2026-12-12
-> 当前阶段：**Phase 3.2（`UI-2` 卡包封面换装 & `UI-3` 开包全流程动画已落盘验收；工作区尚有 `D-049` 数值调参未提交改动，下一步：收口 Act 2/3 数值并进入 `P3-10f` 三幕千局校准）**
+> 当前阶段：**Phase 3.2（`D-050` 构筑纯度切片、RUPA 邻位降噪、小怪梯度分化与天花板审计已落盘提交；下一步：网页端策划拍板 `P1-2` 后期乘区升级包或推进 `P3-10f` 三幕千局校准）**
 
 ## 当前冲刺（Current Sprint）
 
@@ -110,6 +110,7 @@
 - [x] **UI-2（P2 · 后续视觉微任务）**：**卡包封面与单人/开局包换装**（依据 `卡包设计.html` / `单人卡包设计.html`）— 新建 `pack-cover-art.ts` / `pack-cover-renderer.ts` / `pack-cover.css` / `pack-cover-solo.css` 落地白银/黄金/黑金铝箔袋与单人/新手珠光盲袋封面（含鼠标随动 3D 反光与顶部虚线滑动/点击撕开），接入开包舞台与商店 3 栏货架；开局新手包保留原 3 选 1 + 免费换批位置与逻辑，候选角色卡更新为新版磁带塑料盒角色卡（`char-pack-view.ts` / `char-pack.css`）。
 - [x] **UI-3（P2 · 后续视觉微任务）**：**开包全流程动画升级**（依据 `开包动画参考.html`）— 新建 `pack-reveal-cards.ts` / `pack-reveal.css` / `pack-reveal-back.css` 并重构 `mixed-pack-view.ts` / `mixed-pack.css` / `reward-view.ts` / `reward.css`，落地卡背入场（角色磁带背/普通黑胶背）→ 逐张 3D 翻卡 & 一键全部翻开 → 角色绑定招牌卡倾斜滑出展开 → 单向回收灰化与 `RECYCLED` 印章，并通过 `1280×720` Playwright 实机 0 报错零遮挡验收。
 - [x] **UI-4（立绘半身裁切微调）**：**角色卡与战后 MVP 结算界面立绘改为半身至腰部/大腿上段裁切** — 调整 `member-cassette-obi.css`（`.mc-fg-layer .ac-portrait-img` `scale(1.35)` + `center 5%`）、`reward.css`（`.reward-mvp-art img` `scale(1.34)` + `center 5%`）及 `char-pack.css`（`.reward-mvp-portrait .ac-portrait-img`），裁去底部空白与腿部以突出角色上半身与面部表情；通过 `npm run check`（241/241，210 文件 ≤350 行）与 `1280×720` 浏览器实机截图验证。
+- [x] **P3-12c-8（`D-050` · 构筑纯度切片 + RUPA 邻位降噪 + 普通小怪分化 + 后期天花板诊断）**：**Mode B 构筑纯度分层与 P85 看板 + RUPA 邻位收窄 + Act 2/3 普通怪降分 + 天花板审计报告** — ① 新建 `monte-carlo-mode-b-purity.ts` 并扩展 `monte-carlo-mode-b*.ts`/`sim-member-policy.ts`/`tools/sim-eval.ts`，落地三层构筑纯度切片（成型/半成品/杂烩）及 Act 2/3 `scoreAtTurn6` `P50/P85/P90`（含峰值与等效 6T）统计与成型切片 3★ 胜率追踪；② 将 `RUPA` 被动收窄为自身与左右邻位 `+3/+4/+5`（同步 `members.json`、`perform-ability-steps.ts`、`ai-battle-bot-stage.ts` 与 `p3-12a` 单测），Mode A `1★ Fit=23.51 [healthy]`、`3★ Fit=36.40`，Mode B (`N=2000`) 3★ 降至 `78.6%`（成型 `71.4%`）；③ 保持 Act 2/3 精英与 Boss 不动，将 Act 2 普通小怪下调至 `350~500`、Act 3 普通小怪下调至 `700~980`，`Mode B` 漏斗 `62.2% → 40.2% → 20.6%`、`casual` 杂烩仅 `8.2%`、全 25 核心 `0` 个 `[missing_ammo]`；④ 完成 44 遗物/稀有卡/25 角色 3★ 后期乘区天花板专项审计（成型峰值 `P85 = 2417`、等效 6T `3711`，锁定 6 项独立乘区升级候选），通过 `npm run check`。*下一步推荐：网页端高推理模型拍板 `P1-2` 乘区升级方案，或主力推理模型（高强度）推进 `P3-10f`*。
 - [ ] **P3-10f（P3 · 三幕千局校准与实机验收）**：**全 25 池三幕千局模拟器升级、三幕目标分曲线与 1280×720 Playwright 全流程验收** — 在 `P3-12a~c` 规则与价值模型稳固后，扩展模拟器跑通全 3 幕（F1–F30），校准目标分并完成 1280×720 浏览器全链路验收。*推荐：主力推理模型（高强度）*。
 - [ ] **D-4.5（P3 · 后续网页端策划派单）**：**遗物/热梗敌人与隐藏第 4 幕（Ave Mujica 假面试炼）内容扩充**。*推荐：网页端高推理模型*。
 

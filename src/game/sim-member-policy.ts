@@ -3,11 +3,34 @@
  */
 import { CARD_BY_ID, MEMBER_BY_ID } from '../content/catalog';
 import type { StorageAdapter } from '../core/save';
-import { allocateRehearsalPointInRun } from './member-roster';
+import { resolveSimCharPack, decideSimPackCards, type SimPlayerProfile } from './act1-sim-policy';
+import { resolveSimMixedPack } from './act1-sim-scoring';
+import { runAutoBattle } from './ai-battle-bot';
+import { BattleSession } from './battle';
+import { getInitialBlankPrepForFloor, resolveRunBattleEnemy } from './battle-scaling';
+import { allocateRehearsalPointInRun, getMemberRunPermScoreBonus } from './member-roster';
+import type { BattleScoreSample } from './monte-carlo-mode-b-purity';
 import { getCardMechanismTags, MEMBER_MECHANISM_TAGS } from './pack-affinity';
 import { chooseRehearsalGainPoint, chooseRehearsalRestStamina, ensureRehearsalRoom, leaveRehearsalRoom } from './rehearsal';
+import {
+  abandonRewardCharPack,
+  claimRewardBonusCraftedCard,
+  claimRewardGold,
+  claimRewardRelic,
+  confirmRewardMixedPack,
+  confirmRewardPack,
+  decideRewardPackCard,
+  enterBattleReward,
+  leaveRewardRoom,
+  openRewardCharPack,
+  openRewardMixedPack,
+  openRewardPack,
+  pickRewardCharPackMember,
+  recycleRewardMixedPackSlot,
+} from './reward';
 import type { RunController } from './run-state';
 import type { RunState } from './run-types';
+import { enterDefeatSummary } from './summary';
 
 const PURPLE_MEMBERS = new Set(['member_bocchi', 'member_kikuri', 'member_nina', 'member_rupa', 'member_uika']);
 const PURPLE_CARDS = new Set([
@@ -109,4 +132,94 @@ export function handleModeBRehearsal(run: RunController): void {
     }
   }
   leaveRehearsalRoom(run);
+}
+
+export interface ModeBBattleResult {
+  outcome: 'victory' | 'defeat' | 'retreat';
+  act: 1 | 2 | 3;
+  scoreAtTurn6: number;
+  isBoss: boolean;
+  sample: BattleScoreSample;
+  session: BattleSession;
+  staminaConsumed: number;
+}
+
+/** 执行模式 B 单场战斗并结算战利品（纯逻辑，从 monte-carlo-mode-b.ts 拆分保 350 行红线） */
+export function executeModeBBattle(run: RunController, profile: SimPlayerProfile): ModeBBattleResult {
+  const s = run.state;
+  const act = s.act;
+  const enemy = resolveRunBattleEnemy(s);
+  const sortedMembers = [...s.members].sort((a, b) => a.slotIndex - b.slotIndex);
+  const initialNervousStacks = Number(s.eventFlags?.nextBattleNervous ?? 0);
+  if (initialNervousStacks > 0 && s.eventFlags) s.eventFlags.nextBattleNervous = 0;
+  let staminaConsumed = 0;
+  const session = new BattleSession({
+    enemy,
+    runFloor: (s.act - 1) * 10 + s.floor,
+    specialAffix: s.currentRoom?.specialAffix,
+    initialGold: s.gold,
+    members: sortedMembers.map((m) => MEMBER_BY_ID.get(m.defId)!),
+    memberLevels: sortedMembers.map((m) => m.level),
+    memberStars: sortedMembers.map((m) => m.star ?? 1),
+    memberPermBonuses: sortedMembers.map((m) => getMemberRunPermScoreBonus(m)),
+    memberCrafts: sortedMembers.map((m) => m.craft),
+    relicIds: s.relicIds,
+    relicCounters: s.relicCounters,
+    initialNervousStacks,
+    initialBlankPrepCount: getInitialBlankPrepForFloor(s.floor, s.act),
+    initialStamina: s.stamina,
+    onConsumeStamina: () => {
+      const ok = run.consumeStamina(1);
+      if (ok) staminaConsumed += 1;
+      return ok;
+    },
+    runDeck: s.deck,
+    rng: run.rng,
+  });
+  const res = runAutoBattle(session, 'smart');
+  if (res.outcome === 'victory') {
+    const reward = enterBattleReward(run, {
+      turnsUsed: res.turnsUsed,
+      maxTurns: session.state.maxTurns,
+      scoreEarned: res.totalScore,
+    });
+    claimRewardGold(run);
+    if (reward.relicId) claimRewardRelic(run);
+    if (reward.bonusCraftedCard) claimRewardBonusCraftedCard(run);
+    if (reward.mixedPack) {
+      openRewardMixedPack(run);
+      resolveSimMixedPack(
+        run,
+        reward.mixedPack,
+        profile,
+        (slotIndex) => { recycleRewardMixedPackSlot(run, slotIndex); },
+        (replaceSlot) => {
+          confirmRewardMixedPack(run, typeof replaceSlot === 'number' ? { replaceSlotIndex: replaceSlot } : undefined);
+        },
+      );
+    }
+    if (reward.charPack) {
+      openRewardCharPack(run);
+      resolveSimCharPack(run, reward.charPack, profile, (id, slot) => { pickRewardCharPackMember(run, id, slot); }, () => { abandonRewardCharPack(run); });
+    }
+    if (reward.pack) {
+      openRewardPack(run);
+      decideSimPackCards(reward.pack, s.deck.length, profile, (slot, dec) => decideRewardPackCard(run, slot, dec));
+      confirmRewardPack(run);
+    }
+    leaveRewardRoom(run);
+  } else if (res.outcome === 'retreat') {
+    run.transitionTo('map', { room: null });
+  } else {
+    enterDefeatSummary(run, { turnsUsed: res.turnsUsed, scoreEarned: res.totalScore });
+  }
+  return {
+    outcome: res.outcome,
+    act,
+    scoreAtTurn6: res.scoreAtTurn6,
+    isBoss: enemy.tier === 'boss',
+    sample: { score6: res.scoreAtTurn6, turnsUsed: res.turnsUsed, isBoss: enemy.tier === 'boss' },
+    session,
+    staminaConsumed,
+  };
 }

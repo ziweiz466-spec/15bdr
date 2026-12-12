@@ -8,7 +8,9 @@
  *   npm run sim:eval -- --mode=b --runs=2000
  */
 import { evaluateCardIsolation, evaluateMemberIsolation, runModeASweep } from '../src/game/monte-carlo-mode-a';
+import type { SimPlayerProfile } from '../src/game/act1-sim-policy';
 import { runModeBEcosystemMonitor } from '../src/game/monte-carlo-mode-b';
+import type { ModeBPuritySliceStats } from '../src/game/monte-carlo-mode-b-purity';
 import { evaluateAllCommonCardsStatic } from '../src/game/value-baseline';
 
 function getArg(prefix: string): string | undefined {
@@ -84,9 +86,21 @@ function printModeAReport(runs: number, cardId?: string, memberId?: string, star
   }
 }
 
-function printModeBReport(runs: number): void {
-  const b = runModeBEcosystemMonitor({ runs, maxAct: 3 });
-  console.log(`\n==================== [模式 B · 整局生态监控看板 (N=${b.totalRuns} · Act 1–3)] ====================`);
+function printPuritySliceTable(title: string, slices: readonly ModeBPuritySliceStats[]): void {
+  console.log(title);
+  for (const s of slices) {
+    console.log(
+      `  ${s.label} | 局数:${String(s.runs).padStart(4)} (进A2:${s.reachedAct2Runs}/进A3:${s.reachedAct3Runs}) | Act2通关(入A2口径):${pct(s.act2ClearRateEntered).padStart(6)} [全样本:${pct(s.act2ClearRateAll)}] | Act3通关(入A2口径):${pct(s.act3ClearRateEnteredAct2).padStart(6)} [全样本:${pct(s.act3ClearRateAll)}]`,
+    );
+    console.log(
+      `    Act2得分 全战P50/P85/P90:${s.act2BattleScores.p50}/${s.act2BattleScores.p85}/${s.act2BattleScores.p90}(N=${s.act2BattleScores.count}) 峰值:${s.act2PeakBattleScores.p50}/${s.act2PeakBattleScores.p85}/${s.act2PeakBattleScores.p90} | Act3得分 全战:${s.act3BattleScores.p50}/${s.act3BattleScores.p85}/${s.act3BattleScores.p90}(N=${s.act3BattleScores.count}) 峰值:${s.act3PeakBattleScores.p50}/${s.act3PeakBattleScores.p85}/${s.act3PeakBattleScores.p90} 等效6T:${s.act3Extrapolated6TScores.p50}/${s.act3Extrapolated6TScores.p85}/${s.act3Extrapolated6TScores.p90}`,
+    );
+  }
+}
+
+function printModeBReport(runs: number, profile: SimPlayerProfile): void {
+  const b = runModeBEcosystemMonitor({ runs, maxAct: 3, profile });
+  console.log(`\n==================== [模式 B · 整局生态监控看板 (N=${b.totalRuns} · profile=${b.profile} · Act 1–3)] ====================`);
   console.log(
     `通关漏斗: Act1=${pct(b.act1ClearRate)} | Act2=${pct(b.act2ClearRate)} | Act3=${pct(b.act3ClearRate)} | 均抵达: Act${b.avgActReached.toFixed(2)} (F${b.avgTotalFloorReached.toFixed(1)}) | 均耗体:${b.avgStaminaUsedAll.toFixed(2)}`,
   );
@@ -96,6 +110,9 @@ function printModeBReport(runs: number): void {
   console.log(
     `Act2/3 败北 6 回合总分中位数: Act2=${b.act2DefeatTurn6.medianTurn6Score} (N=${b.act2DefeatTurn6.defeatCount}, Boss=${b.act2DefeatTurn6.bossMedianTurn6Score}/N=${b.act2DefeatTurn6.bossDefeatCount}) | Act3=${b.act3DefeatTurn6.medianTurn6Score} (N=${b.act3DefeatTurn6.defeatCount}, Boss=${b.act3DefeatTurn6.bossMedianTurn6Score}/N=${b.act3DefeatTurn6.bossDefeatCount})`,
   );
+
+  printPuritySliceTable('--- 构筑纯度分层切片（按终局卡组划分） ---', b.puritySlicesFinal);
+  printPuritySliceTable('--- 构筑纯度分层切片（按进 Act 2 时卡组划分） ---', b.puritySlicesAct2Entry);
 
   console.log('--- 初始 4 类卡第 2 / 第 3 幕留存率 ---');
   for (const cat of b.starterCategoryRetention) {
@@ -110,10 +127,10 @@ function printModeBReport(runs: number): void {
     `  败北含紫牌占比: ${pct(p.purplePresentOnDefeatRate)} (${p.purplePresentOnDefeatCount}/${p.totalDefeats}) | 紫牌致死占比: ${pct(p.purpleCausedDefeatRate)} (全样本 ${pct(p.purpleLethalityOverallRate)}) | 紫牌流胜率: ${pct(p.purpleArchetypeWinRate)} (${p.purpleArchetypeWins}/${p.purpleArchetypeRuns}) [${p.purpleWinBandStatus}]`,
   );
 
-  console.log('--- 25 核心角色 3★ 通关率（健康 45%~65%，<30% 缺弹药告警） ---');
+  console.log('--- 25 核心角色 3★ 通关率（健康 45%~65%，<30% 缺弹药告警；附成型切片3★胜率） ---');
   for (const m of b.memberThreeStarStats) {
     console.log(
-      `  ${m.name.padEnd(8)} (${m.bandId.padEnd(9)}/${m.rarity.padEnd(3)}) 持有:${String(m.runsOwned).padStart(4)}(${pct(m.ownedWinRate).padStart(5)}) | 3★:${String(m.runsThreeStar).padStart(3)} 胜:${String(m.winsThreeStar).padStart(3)} (${pct(m.threeStarWinRate).padStart(6)}) [${m.healthStatus}]`,
+      `  ${m.name.padEnd(8)} (${m.bandId.padEnd(9)}/${m.rarity.padEnd(3)}) 持有:${String(m.runsOwned).padStart(4)}(${pct(m.ownedWinRate).padStart(5)}) | 3★:${String(m.runsThreeStar).padStart(3)} 胜:${String(m.winsThreeStar).padStart(3)} (${pct(m.threeStarWinRate).padStart(6)}) | 成型3★:${String(m.pureWinsThreeStar).padStart(2)}/${String(m.pureRunsThreeStar).padStart(2)}(${pct(m.pureThreeStarWinRate).padStart(5)}) [${m.healthStatus}]`,
     );
   }
   if (b.lowAmmoMembers.length > 0) {
@@ -123,6 +140,7 @@ function printModeBReport(runs: number): void {
 
 const mode = getArg('--mode=') ?? 'all';
 const runsArg = Number(getArg('--runs=') ?? '');
+const profileArg = (getArg('--profile=') ?? 'balanced') as SimPlayerProfile;
 const cardId = getArg('--card=');
 const memberId = getArg('--member=');
 const starArg = Number(getArg('--star=') ?? '1');
@@ -130,6 +148,6 @@ const startMs = Date.now();
 
 if (mode === 'static' || mode === 'all') printStaticReport();
 if (mode === 'a' || mode === 'all') printModeAReport(Number.isFinite(runsArg) && runsArg >= 10 ? runsArg : 1000, cardId, memberId, starArg);
-if (mode === 'b' || mode === 'all') printModeBReport(Number.isFinite(runsArg) && runsArg >= 10 ? runsArg : 2000);
+if (mode === 'b' || mode === 'all') printModeBReport(Number.isFinite(runsArg) && runsArg >= 10 ? runsArg : 2000, profileArg);
 
 console.log(`\n⏱️ 评估完成，总耗时：${((Date.now() - startMs) / 1000).toFixed(2)} 秒`);

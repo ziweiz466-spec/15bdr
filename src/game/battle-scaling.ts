@@ -2,8 +2,8 @@
  * 三幕 30 层战斗敌人目标分缩放纯逻辑
  * 数值锚点对齐三幕静态基准（实际战斗以 enemies.json 静态 targetScore 为准，无额外层数乘算）：
  * - 第一幕（地下 LiveHouse，F1–F10）：240~360 / 420~460 / 520
- * - 第二幕（巡演音乐节，F11–F20）：400~580 / 640~750 / 920
- * - 第三幕（武道馆终局，F21–F30）：800~1150 / 1250~1500 / 1950
+ * - 第二幕（巡演音乐节，F11–F20）：350~500 / 640~750 / 920
+ * - 第三幕（武道馆终局，F21–F30）：700~980 / 1250~1500 / 1950
  */
 import { ENEMY_BY_ID, getEnemiesByAct } from '../content/catalog';
 import type { EnemyDef } from '../content/types';
@@ -42,13 +42,13 @@ export const ACT1_TARGET_SCORE_BASELINE: ActTargetBaseline = {
 
 /** 第二幕分节点目标分基线（巡演音乐节 · F11–F20） */
 export const ACT2_TARGET_SCORE_BASELINE: ActTargetBaseline = {
-  easyF1: 400,
-  easyF2: 420,
-  easyF3Plus: 460,
-  hardF4: 500,
-  hardEarly: 520,
-  hardMid: 550,
-  hardLate: 580,
+  easyF1: 350,
+  easyF2: 365,
+  easyF3Plus: 400,
+  hardF4: 430,
+  hardEarly: 450,
+  hardMid: 465,
+  hardLate: 500,
   eliteEarly: 640,
   eliteLate: 750,
   eliteHeadlinerEarly: 700,
@@ -58,13 +58,13 @@ export const ACT2_TARGET_SCORE_BASELINE: ActTargetBaseline = {
 
 /** 第三幕分节点目标分基线（武道馆终局 · F21–F30） */
 export const ACT3_TARGET_SCORE_BASELINE: ActTargetBaseline = {
-  easyF1: 800,
-  easyF2: 825,
-  easyF3Plus: 880,
-  hardF4: 960,
-  hardEarly: 1000,
-  hardMid: 1075,
-  hardLate: 1150,
+  easyF1: 700,
+  easyF2: 720,
+  easyF3Plus: 770,
+  hardF4: 830,
+  hardEarly: 865,
+  hardMid: 905,
+  hardLate: 980,
   eliteEarly: 1250,
   eliteLate: 1500,
   eliteHeadlinerEarly: 1380,

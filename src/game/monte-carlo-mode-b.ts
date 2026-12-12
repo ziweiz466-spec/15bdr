@@ -1,25 +1,26 @@
 /**
- * D-044 模式 B：整局生态监控看板模拟器（默认 N = 2000 整局，覆盖第 1–3 幕 F1–F30）
- * 监控指标：角色 3★ 通关率(45%~65%)、初始 4 类卡第 2/3 幕留存率、紫牌致死率与紫牌流胜率(15%~30%)。
+ * D-044 / D-050 模式 B：整局生态监控看板模拟器（默认 N = 2000 整局，覆盖第 1–3 幕 F1–F30）
+ * 监控指标：三层构筑纯度切片、Act 2/3 得分 P50/P85/P90、角色 3★ 通关率、初始卡留存率与紫牌流胜率。
  * 纯逻辑模块，严禁依赖 DOM 或 Math.random。
  */
 import { MEMBER_BY_ID } from '../content/catalog';
 import {
   chooseNextMapNode,
-  decideSimPackCards,
   handleSimEvent,
   handleSimShop,
-  resolveSimCharPack,
   type SimPlayerProfile,
 } from './act1-sim-policy';
-import { resolveSimMixedPack } from './act1-sim-scoring';
-import { runAutoBattle } from './ai-battle-bot';
-import { BattleSession } from './battle';
-import { getInitialBlankPrepForFloor, resolveRunBattleEnemy } from './battle-scaling';
 import { RARITY_RANK } from './char-pack';
 import { claimSponsorChest, ensureChestRoom, leaveChestRoom, openSponsorChest } from './chest';
 import { getSelectableNodeIds } from './map-gen';
-import { getMemberRunPermScoreBonus } from './member-roster';
+import {
+  createPurityAccumulators,
+  evaluateDeckPurity,
+  finalizePuritySliceStats,
+  recordPurityRun,
+  type BattleScoreSample,
+  type DeckPurityTier,
+} from './monte-carlo-mode-b-purity';
 import {
   buildActDefeatTurn6Stats,
   buildMemberStatRows,
@@ -30,26 +31,9 @@ import {
   STARTER_INITIAL_COUNTS,
   type ModeBReport,
 } from './monte-carlo-mode-b-report';
-import {
-  abandonRewardCharPack,
-  claimRewardBonusCraftedCard,
-  claimRewardGold,
-  claimRewardRelic,
-  confirmRewardMixedPack,
-  confirmRewardPack,
-  decideRewardPackCard,
-  enterBattleReward,
-  leaveRewardRoom,
-  openRewardCharPack,
-  openRewardMixedPack,
-  openRewardPack,
-  pickRewardCharPackMember,
-  recycleRewardMixedPackSlot,
-} from './reward';
 import { RunController } from './run-state';
 import type { RunPhase } from './run-types';
-import { createNoopStorage, handleModeBRehearsal, isPurpleArchetypeRun } from './sim-member-policy';
-import { enterDefeatSummary } from './summary';
+import { createNoopStorage, executeModeBBattle, handleModeBRehearsal, isPurpleArchetypeRun } from './sim-member-policy';
 
 export type { ModeBReport } from './monte-carlo-mode-b-report';
 
@@ -98,6 +82,9 @@ export function runModeBEcosystemMonitor(options: ModeBOptions = {}): ModeBRepor
 
   const ownedMap = new Map<string, { runs: number; wins: number }>();
   const threeStarMap = new Map<string, { runs: number; wins: number }>();
+  const pureThreeStarMap = new Map<string, { runs: number; wins: number }>();
+  const finalPurityAcc = createPurityAccumulators();
+  const act2EntryPurityAcc = createPurityAccumulators();
 
   for (let i = 0; i < totalRuns; i += 1) {
     const run = RunController.startNew(createNoopStorage(), { seed: `${seedPrefix}-${i + 1}`, devMode: false });
@@ -112,8 +99,11 @@ export function runModeBEcosystemMonitor(options: ModeBOptions = {}): ModeBRepor
 
     let reachedAct2 = false;
     let reachedAct3 = false;
+    let act2EntryTier: DeckPurityTier | null = null;
     let act2Snap: Record<string, number> | null = null;
     let act3Snap: Record<string, number> | null = null;
+    const act2Battles: BattleScoreSample[] = [];
+    const act3Battles: BattleScoreSample[] = [];
     const peakOwned = new Set<string>();
     const peakThreeStar = new Set<string>();
     let defeatPurple = { purplePresent: false, purpleCaused: false };
@@ -128,6 +118,7 @@ export function runModeBEcosystemMonitor(options: ModeBOptions = {}): ModeBRepor
         if (m.star >= 3) peakThreeStar.add(m.defId);
       }
       if (run.state.act >= 2) {
+        if (!reachedAct2) act2EntryTier = evaluateDeckPurity(run.state).tier;
         reachedAct2 = true;
         if (run.state.act === 2) act2Snap = snapshotStarterCounts(run.state);
       }
@@ -145,78 +136,19 @@ export function runModeBEcosystemMonitor(options: ModeBOptions = {}): ModeBRepor
 
       const phase = run.state.phase as RunPhase;
       if (phase === 'battle') {
-        const s = run.state;
-        const enemy = resolveRunBattleEnemy(s);
-        const sortedMembers = [...s.members].sort((a, b) => a.slotIndex - b.slotIndex);
-        const initialNervousStacks = Number(s.eventFlags?.nextBattleNervous ?? 0);
-        if (initialNervousStacks > 0 && s.eventFlags) s.eventFlags.nextBattleNervous = 0;
-        const session = new BattleSession({
-          enemy,
-          runFloor: (s.act - 1) * 10 + s.floor,
-          specialAffix: s.currentRoom?.specialAffix,
-          initialGold: s.gold,
-          members: sortedMembers.map((m) => MEMBER_BY_ID.get(m.defId)!),
-          memberLevels: sortedMembers.map((m) => m.level),
-          memberStars: sortedMembers.map((m) => m.star ?? 1),
-          memberPermBonuses: sortedMembers.map((m) => getMemberRunPermScoreBonus(m)),
-          memberCrafts: sortedMembers.map((m) => m.craft),
-          relicIds: s.relicIds,
-          relicCounters: s.relicCounters,
-          initialNervousStacks,
-          initialBlankPrepCount: getInitialBlankPrepForFloor(s.floor, s.act),
-          initialStamina: s.stamina,
-          onConsumeStamina: () => {
-            const ok = run.consumeStamina(1);
-            if (ok) staminaConsumed += 1;
-            return ok;
-          },
-          runDeck: s.deck,
-          rng: run.rng,
-        });
-        const res = runAutoBattle(session, 'smart');
-        if (res.outcome === 'victory') {
-          const reward = enterBattleReward(run, {
-            turnsUsed: res.turnsUsed,
-            maxTurns: session.state.maxTurns,
-            scoreEarned: res.totalScore,
-          });
-          claimRewardGold(run);
-          if (reward.relicId) claimRewardRelic(run);
-          if (reward.bonusCraftedCard) claimRewardBonusCraftedCard(run);
-          if (reward.mixedPack) {
-            openRewardMixedPack(run);
-            resolveSimMixedPack(
-              run,
-              reward.mixedPack,
-              profile,
-              (slotIndex) => { recycleRewardMixedPackSlot(run, slotIndex); },
-              (replaceSlot) => {
-                confirmRewardMixedPack(run, typeof replaceSlot === 'number' ? { replaceSlotIndex: replaceSlot } : undefined);
-              },
-            );
+        const bRes = executeModeBBattle(run, profile);
+        staminaConsumed += bRes.staminaConsumed;
+        if (bRes.act === 2) act2Battles.push(bRes.sample);
+        else if (bRes.act === 3) act3Battles.push(bRes.sample);
+        if (bRes.outcome === 'defeat') {
+          defeatPurple = inspectDefeatPurpleImpact(bRes.session);
+          if (bRes.act === 2) {
+            act2DefeatScores.push(bRes.scoreAtTurn6);
+            if (bRes.isBoss) act2BossDefeatScores.push(bRes.scoreAtTurn6);
+          } else if (bRes.act === 3) {
+            act3DefeatScores.push(bRes.scoreAtTurn6);
+            if (bRes.isBoss) act3BossDefeatScores.push(bRes.scoreAtTurn6);
           }
-          if (reward.charPack) {
-            openRewardCharPack(run);
-            resolveSimCharPack(run, reward.charPack, profile, (id, slot) => { pickRewardCharPackMember(run, id, slot); }, () => { abandonRewardCharPack(run); });
-          }
-          if (reward.pack) {
-            openRewardPack(run);
-            decideSimPackCards(reward.pack, s.deck.length, profile, (slot, dec) => decideRewardPackCard(run, slot, dec));
-            confirmRewardPack(run);
-          }
-          leaveRewardRoom(run);
-        } else if (res.outcome === 'retreat') {
-          run.transitionTo('map', { room: null });
-        } else {
-          defeatPurple = inspectDefeatPurpleImpact(session);
-          if (s.act === 2) {
-            act2DefeatScores.push(res.scoreAtTurn6);
-            if (enemy.tier === 'boss') act2BossDefeatScores.push(res.scoreAtTurn6);
-          } else if (s.act === 3) {
-            act3DefeatScores.push(res.scoreAtTurn6);
-            if (enemy.tier === 'boss') act3BossDefeatScores.push(res.scoreAtTurn6);
-          }
-          enterDefeatSummary(run, { turnsUsed: res.turnsUsed, scoreEarned: res.totalScore });
         }
       } else if (phase === 'chest') {
         ensureChestRoom(run);
@@ -250,6 +182,26 @@ export function runModeBEcosystemMonitor(options: ModeBOptions = {}): ModeBRepor
     if (clearedAct1) act1Clears += 1;
     if (clearedAct2) act2Clears += 1;
     if (clearedAct3) act3Clears += 1;
+
+    const finalPurity = evaluateDeckPurity(s).tier;
+    recordPurityRun(finalPurityAcc, finalPurity, {
+      reachedAct2,
+      reachedAct3,
+      clearedAct2,
+      clearedAct3,
+      act2Battles,
+      act3Battles,
+    });
+    if (act2EntryTier) {
+      recordPurityRun(act2EntryPurityAcc, act2EntryTier, {
+        reachedAct2,
+        reachedAct3,
+        clearedAct2,
+        clearedAct3,
+        act2Battles,
+        act3Battles,
+      });
+    }
 
     const finalAct = Math.min(maxAct, s.act);
     const totalFloor = s.act > maxAct ? maxAct * 10 : (finalAct - 1) * 10 + s.floor;
@@ -292,10 +244,16 @@ export function runModeBEcosystemMonitor(options: ModeBOptions = {}): ModeBRepor
       rec.runs += 1;
       if (isFullWin) rec.wins += 1;
       threeStarMap.set(id, rec);
+      if (finalPurity === 'pure') {
+        const pRec = pureThreeStarMap.get(id) ?? { runs: 0, wins: 0 };
+        pRec.runs += 1;
+        if (isFullWin) pRec.wins += 1;
+        pureThreeStarMap.set(id, pRec);
+      }
     }
   }
 
-  const memberThreeStarStats = buildMemberStatRows(ownedMap, threeStarMap);
+  const memberThreeStarStats = buildMemberStatRows(ownedMap, threeStarMap, pureThreeStarMap);
   const lowAmmoMembers = memberThreeStarStats.filter((m) => m.healthStatus === 'missing_ammo');
   const { starterCategoryRetention, starterCardRetention } = buildStarterRetentionRows(
     act2StarterSums,
@@ -308,6 +266,7 @@ export function runModeBEcosystemMonitor(options: ModeBOptions = {}): ModeBRepor
   return {
     totalRuns,
     maxAct,
+    profile,
     act1ClearRate: Number((act1Clears / totalRuns).toFixed(4)),
     act2ClearRate: Number((act2Clears / totalRuns).toFixed(4)),
     act3ClearRate: Number((act3Clears / totalRuns).toFixed(4)),
@@ -321,6 +280,8 @@ export function runModeBEcosystemMonitor(options: ModeBOptions = {}): ModeBRepor
     act3ReachedRuns,
     act2DefeatTurn6: buildActDefeatTurn6Stats(act2DefeatScores, act2BossDefeatScores),
     act3DefeatTurn6: buildActDefeatTurn6Stats(act3DefeatScores, act3BossDefeatScores),
+    puritySlicesFinal: finalizePuritySliceStats(finalPurityAcc),
+    puritySlicesAct2Entry: finalizePuritySliceStats(act2EntryPurityAcc),
     memberThreeStarStats,
     lowAmmoMembers,
     starterCategoryRetention,

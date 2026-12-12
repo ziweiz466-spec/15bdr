@@ -7,6 +7,7 @@ import { createCardInstance } from '../src/game/battle-interactive';
 import { evaluateCardIsolation, evaluateMemberIsolation, runModeASweep } from '../src/game/monte-carlo-mode-a';
 import { classifyModeAAlerts, computeModeAFitness } from '../src/game/monte-carlo-mode-a-report';
 import { runModeBEcosystemMonitor } from '../src/game/monte-carlo-mode-b';
+import { computePercentile, evaluateDeckPurity } from '../src/game/monte-carlo-mode-b-purity';
 import { classifyMemberThreeStarHealth, classifyPurpleBand, computeMedianScore } from '../src/game/monte-carlo-mode-b-report';
 import { createInitialRunState } from '../src/game/run-migration';
 import { isPurpleArchetypeRun } from '../src/game/sim-member-policy';
@@ -175,5 +176,22 @@ describe('P3-12c-4 蒙特卡洛数值评估模型（静态基线 + 模式 A + �
     expect(computeMedianScore([100, 200, 300, 400])).toBe(250);
     expect(b1.act2DefeatTurn6.defeatCount).toBeGreaterThanOrEqual(0);
     expect(b1.act3DefeatTurn6.defeatCount).toBeGreaterThanOrEqual(0);
+    expect(b1.puritySlicesFinal).toHaveLength(3);
+    expect(b1.puritySlicesAct2Entry).toHaveLength(3);
+    expect(b1.puritySlicesFinal.reduce((s, r) => s + r.runs, 0)).toBe(30);
+    expect(computePercentile([100, 200, 300, 400, 500], 0.85)).toBe(440);
+
+    // 构筑纯度切片分类校验（全卡组 12 张中删掉 4 张白板，加入 6 张集中于 discard/backstage 主轴卡 -> pure）
+    const pureDeck = createInitialRunState({ seed: 'PURITY-PURE' });
+    pureDeck.deck = [
+      ...pureDeck.deck.filter((c) => c.defId !== 'starter_full_play').slice(0, 6),
+      { uid: 'p1', defId: 'red_headbang', origin: 'reward' },
+      { uid: 'p2', defId: 'red_brute_force', origin: 'reward' },
+      { uid: 'p3', defId: 'blue_slacking', origin: 'reward' },
+      { uid: 'p4', defId: 'red_nonsense_lit', origin: 'reward' },
+      { uid: 'p5', defId: 'blue_unplug', origin: 'reward' },
+      { uid: 'p6', defId: 'blue_quick_eject', origin: 'reward' },
+    ];
+    expect(evaluateDeckPurity(pureDeck).tier).toBe('pure');
   });
 });
