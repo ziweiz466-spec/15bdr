@@ -7,6 +7,7 @@ import type { BattleState, CardInstance } from '../game/battle-types';
 import { type EvictionPreview, getBackstageTriggerPreview } from '../game/card-preview';
 import { getBackstageCostDelta } from '../game/enemy-traits';
 import { getQuestProgressSnapshot } from '../game/quest-engine';
+import { hasBlindfoldConsoleRelic } from '../game/relic-hooks-v6';
 import type { BackstageChoiceMode } from './in-place-choice';
 import { buildCardTooltipData } from './glossary';
 import { escapeHtml, type TooltipController } from './tooltip';
@@ -82,21 +83,21 @@ function computePreviewTargets(
   return { libIndices, showEnterHint };
 }
 
-export function renderBackstagePanel(
-  container: HTMLElement,
+export function buildBackstagePanelHtml(
   state: BattleState,
   opts: BackstageRenderOptions,
-  tooltip: TooltipController,
-): void {
+): { html: string; isBlindfolded: boolean } {
   const cap = state.backstageCapacity;
   const bs = state.backstage;
   const emptyCount = Math.max(0, cap - bs.length);
-  const evictedUid = opts.evictionPreview?.evicted.uid;
-  const { libIndices, showEnterHint } = computePreviewTargets(state, opts.previewCard);
+  const isBlindfolded = hasBlindfoldConsoleRelic(state.relicIds);
+  const evictedUid = isBlindfolded ? undefined : opts.evictionPreview?.evicted.uid;
+  const { libIndices, showEnterHint } = isBlindfolded
+    ? { libIndices: new Set<number>(), showEnterHint: false }
+    : computePreviewTargets(state, opts.previewCard);
   const insertHint = opts.choiceMode?.insertHint;
   const candidateUids = opts.choiceMode?.candidateUids;
   const pickedUids = opts.choiceMode?.pickedUids;
-  container.classList.toggle('is-choice-focus', Boolean(opts.choiceMode));
 
   const slots: string[] = [];
   for (let row = 0; row < cap; row += 1) {
@@ -120,6 +121,32 @@ export function renderBackstagePanel(
     const isPop = opts.activeStepCardUid === card.uid;
     const isCandidate = Boolean(candidateUids?.has(card.uid));
     const isPicked = Boolean(pickedUids?.has(card.uid));
+    if (isBlindfolded) {
+      const blindClasses = [
+        'pocket-slot',
+        'is-filled',
+        'is-blind-slot',
+        isTop ? 'is-top' : '',
+        isCandidate ? 'is-choice-candidate' : '',
+        isPicked ? 'is-choice-picked' : '',
+      ]
+        .filter(Boolean)
+        .join(' ');
+      const posLabel = isTop ? ' (顶)' : isBottom ? ' (底)' : '';
+      const earText = isPicked ? `✓ 已选 #${idx + 1}` : isCandidate ? `盲点 #${idx + 1}` : '???';
+      slots.push(`
+        <div class="${blindClasses}" data-bs-index="${idx}" data-bs-uid="${escapeHtml(card.uid)}">
+          <div class="pocket-card">
+            <span class="pocket-stripe"></span>
+            <span class="pocket-name">盲槽 #${idx + 1}${posLabel}</span>
+            <span class="pocket-ear">${earText}</span>
+          </div>
+          <div class="pocket-lip"></div>
+        </div>
+      `);
+      continue;
+    }
+
     const isBuryTarget = insertHint === 'bottom' && isBottom;
     const isTopTarget = insertHint === 'top' && isTop && emptyCount === 0;
 
@@ -167,8 +194,7 @@ export function renderBackstagePanel(
   }
 
   const rackHint = insertHint ? `<span class="rack-hint-pill">${insertHint === 'bottom' ? '▼ 埋入底部' : '▲ 投入顶部'}</span>` : '';
-
-  container.innerHTML = `
+  const html = `
     <div class="rack-head">
       <span class="rack-title">BACKSTAGE</span>
       ${rackHint}
@@ -176,26 +202,44 @@ export function renderBackstagePanel(
     </div>
     <div class="pocket-stack">${slots.join('')}</div>
   `;
+  return { html, isBlindfolded };
+}
+
+export function renderBackstagePanel(
+  container: HTMLElement,
+  state: BattleState,
+  opts: BackstageRenderOptions,
+  tooltip: TooltipController,
+): void {
+  const bs = state.backstage;
+  const candidateUids = opts.choiceMode?.candidateUids;
+  const evictedUid = opts.evictionPreview?.evicted.uid;
+  const { html, isBlindfolded } = buildBackstagePanelHtml(state, opts);
+  container.classList.toggle('is-choice-focus', Boolean(opts.choiceMode));
+  container.classList.toggle('is-blindfolded', isBlindfolded);
+  container.innerHTML = html;
 
   container.querySelectorAll<HTMLElement>('.pocket-slot.is-filled').forEach((el) => {
     const uid = el.dataset.bsUid;
     const card = bs.find((c) => c.uid === uid);
     if (!card) return;
-    const qSnap = card.questId ? getQuestProgressSnapshot(state, card.questId, card) : null;
-    const negCur = card.negativeQuest ? getNegativeQuestProgress(state, card) : 0;
-    const baseBody = qSnap
-      ? `${card.text}\n当前任务进度：${qSnap.progress} / ${qSnap.target}（仅在后台区时记录进度；达成即消耗并可叠加）`
-      : card.negativeQuest
-        ? `${card.text}\n本回合解咒进度：${negCur} / ${card.negativeQuest.target} 张红牌（达成立即销毁，未达成回合末惩罚）`
-        : card.text;
-    const bodyText = card.originNote ? `${baseBody}\n${card.originNote}` : baseBody;
-    const payload = buildCardTooltipData(state, card, bodyText, {
-      eviction: card.uid === evictedUid ? opts.evictionPreview : null,
-    });
-    el.addEventListener('pointerenter', (e) =>
-      tooltip.show(payload, e.clientX, e.clientY, { anchorEl: el, preferSide: 'left', padAnchorX: 12 }),
-    );
-    el.addEventListener('pointerleave', () => tooltip.hide());
+    if (!isBlindfolded) {
+      const qSnap = card.questId ? getQuestProgressSnapshot(state, card.questId, card) : null;
+      const negCur = card.negativeQuest ? getNegativeQuestProgress(state, card) : 0;
+      const baseBody = qSnap
+        ? `${card.text}\n当前任务进度：${qSnap.progress} / ${qSnap.target}（仅在后台区时记录进度；达成即消耗并可叠加）`
+        : card.negativeQuest
+          ? `${card.text}\n本回合解咒进度：${negCur} / ${card.negativeQuest.target} 张红牌（达成立即销毁，未达成回合末惩罚）`
+          : card.text;
+      const bodyText = card.originNote ? `${baseBody}\n${card.originNote}` : baseBody;
+      const payload = buildCardTooltipData(state, card, bodyText, {
+        eviction: card.uid === evictedUid ? opts.evictionPreview : null,
+      });
+      el.addEventListener('pointerenter', (e) =>
+        tooltip.show(payload, e.clientX, e.clientY, { anchorEl: el, preferSide: 'left', padAnchorX: 12 }),
+      );
+      el.addEventListener('pointerleave', () => tooltip.hide());
+    }
     if (uid && candidateUids?.has(uid)) {
       el.addEventListener('click', () => opts.onPickCard?.(uid));
     }

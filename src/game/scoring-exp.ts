@@ -141,6 +141,17 @@ export function applyExpPerformEffect(
     }
     return true;
   }
+  if (eff.type === 'perform_per_backstage_crafted_indep_mult') {
+    const crafted = acc.backstageSnapshot.filter((c) => Boolean(c.craft)).length;
+    if (crafted > 0) {
+      const single = scaleIndep(eff.multPerCard);
+      const total = Number(Math.pow(single, crafted).toFixed(4));
+      if (total !== 1) {
+        mutators.addIndepMult(block, sourceId, sourceName, total, `后台 ${crafted} 张工艺牌：独立倍率 ×${total}`);
+      }
+    }
+    return true;
+  }
   if (eff.type === 'perform_per_backstage_color_indep_mult') {
     const count = countBackstageColorStacks(acc.backstageSnapshot, eff.colors);
     if (count > 0) {
@@ -163,9 +174,13 @@ export function applyExpPerformEffect(
   return false;
 }
 
-/** 演奏阶段注入已完成任务的光环加成（五彩斑斓的Live ×1.35） */
-export function applyQuestPerformModifiers(state: BattleState, mutators: PerformMutators): void {
-  const colorfulMult = getQuestColorfulIndepMult(state);
+/** 演奏阶段注入已完成任务的光环加成（五彩斑斓的Live 每色 ×1.15） */
+export function applyQuestPerformModifiers(
+  state: BattleState,
+  mutators: PerformMutators,
+  backstageCards?: readonly CardInstance[],
+): void {
+  const colorfulMult = getQuestColorfulIndepMult(state, backstageCards);
   if (colorfulMult > 1) {
     const count = getCompletedQuestCount(state, 'quest_colorful_live');
     const note = count > 1 ? `任务达成 ×${count}：独立倍率 ×${colorfulMult}` : `任务达成：独立倍率 ×${colorfulMult}`;

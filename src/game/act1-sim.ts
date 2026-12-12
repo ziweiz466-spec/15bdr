@@ -173,6 +173,8 @@ export function runAct1SimulationBatch(options: {
             if (ok) staminaConsumedInRun += 1;
             return ok;
           },
+          onRestoreStamina: (amount) => run.restoreStamina(amount),
+          onConsumeRelic: (relicId) => { run.removeRelic(relicId); },
           runDeck: s.deck,
           rng: run.rng,
         });

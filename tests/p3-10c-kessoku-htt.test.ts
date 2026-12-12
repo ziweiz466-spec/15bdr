@@ -68,15 +68,15 @@ describe('P3-10c 结束乐队（5人）与 HTT（5人）被动与进化招牌卡
     // 凉 3★ 被动花金币 +9，招牌卡 1★ 自身 +10 -> 共 +19
     expect(ryo.baseScore + ryo.tempBonus).toBe(ryoBefore + 19);
 
-    // 虹夏 3★：后台放 1 张全力弹奏(+5)在顶、1 张紧张(紫)在底；先用 sig_nijika_3 取回顶牌使其数值翻倍
+    // 虹夏 3★：后台放 1 张全力弹奏(+5)在顶、1 张紧张(紫)在底；先用 sig_nijika_3 取回顶牌赋予其【安可 1】
     const playCard = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
     pushToBackstage(session.state.backstage, createCardInstance(CARD_BY_ID.get('status_nervous')!, 1), 'top', session.state.discardPile, 6);
     pushToBackstage(session.state.backstage, playCard, 'top', session.state.discardPile, 6);
     const sigNijika3 = createCardInstance(CARD_BY_ID.get('sig_nijika_3')!);
     session.state.hand.push(sigNijika3);
     expect(session.playCard(sigNijika3.uid).ok).toBe(true);
-    expect(playCard.valueMultiplier).toBe(2);
-    // 打出被翻倍的全力弹奏(+5 -> +10)
+    expect(playCard.encoreBonus).toBe(1);
+    // 打出被赋予【安可 1】的全力弹奏(+5 触发两次 -> +10)
     const beforeScore = session.state.members[0]!.baseScore + session.state.members[0]!.tempBonus;
     expect(session.playCard(playCard.uid, { memberSlot: 0 }).ok).toBe(true);
     expect(session.state.members[0]!.baseScore + session.state.members[0]!.tempBonus).toBe(beforeScore + 10);

@@ -13,6 +13,7 @@ import { CENTER_SLOT_INDEX } from './enemy-traits';
 import type { BackstageLeaveEffectHooks, MemberPassiveHooks } from './member-passives';
 import { applyGbcAndAvePerformSnapshot, recordMemberScoreDiff } from './perform-ability-steps';
 import { getRelicBackstagePushOptions } from './relics';
+import { onRelicDerivativeTriggered } from './relic-hooks-v6';
 
 export const STRAWBERRY_CAKE_PLUS_CARD_ID = 'token_strawberry_cake_plus';
 export const YUI_SNACK_CARD_ID = 'token_yui_snack';
@@ -104,6 +105,7 @@ export function onExpPassivesWhiteTriggered(state: BattleState, count: number): 
 /** 琴吹紬 3★ 被动：打出或消耗【衍生物】时触发（全队本战永久 +1） */
 export function onExpPassivesDerivativeTriggered(state: BattleState, count = 1): void {
   if (count <= 0) return;
+  onRelicDerivativeTriggered(state, count);
   const mugi = findActive(state, 'member_mugi');
   if (!mugi || mugi.level < 3) return;
   for (const m of state.members) {

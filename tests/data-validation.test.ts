@@ -118,8 +118,8 @@ describe('V5.0 Data Validation (11 Members / 63 Cards / 21 Relics / 8 Enemies / 
     expect(v5Deck.some((c) => c.id === 'sig_anon_3')).toBe(true);
     expect(v5Deck.some((c) => c.id === 'npc_tool_borrow_pick')).toBe(true);
 
-    // 165 张全量卡组成校验：5 starter + 18 token + 54 general + 6 npc_tool + 75 signature(25人×3) + 7 status
-    expect(PHASE1_CARDS).toHaveLength(165);
+    // 167 张全量卡组成校验：5 starter + 18 token + 54 general + 6 npc_tool + 75 signature(25人×3) + 9 status
+    expect(PHASE1_CARDS).toHaveLength(167);
     expect(PHASE1_CARDS.filter((c) => c.rarity === 'signature')).toHaveLength(75);
     expect(PHASE1_CARDS.filter((c) => c.rarity === 'npc_tool')).toHaveLength(6);
     for (const c of PHASE1_CARDS) {
@@ -200,12 +200,12 @@ describe('V5.0 Data Validation (11 Members / 63 Cards / 21 Relics / 8 Enemies / 
     expect(CARD_BY_ID.get('status_nervous')?.color).toBe('purple');
   });
 
-  it('D-024/V5.0/D-7 relics have 44 items across 4 pools and align 2★/3★ wording', () => {
-    expect(ACT1_RELICS).toHaveLength(44);
-    expect(ACT1_RELICS.filter((r) => r.relicPool === 'common')).toHaveLength(16);
-    expect(ACT1_RELICS.filter((r) => r.relicPool === 'elite')).toHaveLength(12);
-    expect(ACT1_RELICS.filter((r) => r.relicPool === 'boss')).toHaveLength(8);
-    expect(ACT1_RELICS.filter((r) => r.relicPool === 'event')).toHaveLength(8);
+  it('D-024/V5.0/D-7/V6.0 relics have 51 items across 4 pools and align 2★/3★ wording', () => {
+    expect(ACT1_RELICS).toHaveLength(51);
+    expect(ACT1_RELICS.filter((r) => r.relicPool === 'common')).toHaveLength(17);
+    expect(ACT1_RELICS.filter((r) => r.relicPool === 'elite')).toHaveLength(15);
+    expect(ACT1_RELICS.filter((r) => r.relicPool === 'boss')).toHaveLength(10);
+    expect(ACT1_RELICS.filter((r) => r.relicPool === 'event')).toHaveLength(9);
     expect(validateRelics(ACT1_RELICS)).toEqual([]);
     // V5.0 遗物文案不再残留旧 LV2/LV3，统一对齐 2★/3★
     for (const r of ACT1_RELICS) {
@@ -226,7 +226,7 @@ describe('V5.0 Data Validation (11 Members / 63 Cards / 21 Relics / 8 Enemies / 
     expect(ENEMY_BY_ID.get('enemy_act1_nyanpasu')?.targetScore).toBe(240);
     expect(ENEMY_BY_ID.get('enemy_act1_phrolova')?.targetScore).toBe(520);
     expect(ENEMY_BY_ID.get('enemy_act2_furina')?.targetScore).toBe(920);
-    expect(ENEMY_BY_ID.get('enemy_act3_flandre')?.targetScore).toBe(1950);
+    expect(ENEMY_BY_ID.get('enemy_act3_flandre')?.targetScore).toBe(2100);
     for (const e of PHASE1_ENEMIES) {
       expect(e.maxTurns).toBe(e.traitId === 'act3_coffin' ? 3 : 6);
     }

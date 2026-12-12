@@ -103,10 +103,11 @@ describe('P3-12c-2 倒计时/任务边界修正 + 河原木桃香 & 祐天寺若
     expect(sStack.playCard(boost.uid, { memberSlot: 0 }).ok).toBe(true);
     expect(sStack.state.quests.find((q) => q.id === 'quest_guitar_hero')?.completedCount).toBe(2);
 
-    // 两张五彩斑斓的Live 各自在后台完成并叠加 ×1.35^2 = ×1.8225
+    // 两张五彩斑斓的Live 各自在后台集齐 5 色完成，演奏时后台 4 色叠加 ×1.15^(4*2)
     pushToBackstage(sStack.state.backstage, createCardInstance(CARD_BY_ID.get('starter_full_play')!), 'top', sStack.state.discardPile, 6);
     pushToBackstage(sStack.state.backstage, createCardInstance(CARD_BY_ID.get('starter_backstage_prep')!), 'top', sStack.state.discardPile, 6);
     pushToBackstage(sStack.state.backstage, createCardInstance(CARD_BY_ID.get('prism_chorus_cue')!), 'top', sStack.state.discardPile, 6);
+    pushToBackstage(sStack.state.backstage, createCardInstance(CARD_BY_ID.get('token_stardust')!), 'top', sStack.state.discardPile, 6);
     const cl1 = createCardInstance(CARD_BY_ID.get('quest_card_colorful_live')!);
     const cl2 = createCardInstance(CARD_BY_ID.get('quest_card_colorful_live')!);
     sStack.state.hand.push(cl1, cl2);
@@ -115,7 +116,7 @@ describe('P3-12c-2 倒计时/任务边界修正 + 河原木桃香 & 祐天寺若
     expect(sStack.state.quests.find((q) => q.id === 'quest_colorful_live')?.completedCount).toBe(2);
 
     const perf = sStack.perform();
-    expect(perf.teamIndepMultProduct).toBeCloseTo(1.8225, 2);
+    expect(perf.teamIndepMultProduct).toBeCloseTo(Math.pow(1.15, 8), 2);
     const anonStep = perf.steps.find((st) => st.block === 'members' && st.sourceId === 'member_anon');
     expect(anonStep?.deltaScore).toBe(Math.floor(40 * 2.25));
   });
@@ -176,9 +177,9 @@ describe('P3-12c-2 倒计时/任务边界修正 + 河原木桃香 & 祐天寺若
     s.perform(); // 2 -> 1
     expect(finale.countdown).toBe(1);
     expect(budokan.countdown).toBe(1);
-    s.perform(); // 1 -> 0 -> 爆发
+    s.perform(); // 1 -> 0 -> 爆发（武道馆首次爆发为 ×1.4）
     expect(s.state.teamIndepMults).toContain(1.65);
-    expect(s.state.teamIndepMults).toContain(1.5);
+    expect(s.state.teamIndepMults).toContain(1.4);
     expect(s.state.members[0]!.tempBonus).toBe(15);
 
     // 海老冢智 3★【零冗余独奏】：剥离倒计时，弃1后手牌≤2抽1，手牌=3不抽

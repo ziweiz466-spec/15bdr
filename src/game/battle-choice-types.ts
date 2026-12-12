@@ -10,12 +10,14 @@ export type PendingBattleChoice =
       target?: CardPlayTarget;
       lookedCards: CardInstance[];
       drawAfterCount: number;
+      encoreCount?: number;
     }
   | {
       kind: 'discard_hand';
       card: CardInstance;
       target?: CardPlayTarget;
       count: number;
+      encoreCount?: number;
     }
   | {
       kind: 'distracted_discard';
@@ -26,6 +28,7 @@ export type PendingBattleChoice =
       kind: 'bury_hand';
       card: CardInstance;
       target?: CardPlayTarget;
+      encoreCount?: number;
     }
   | {
       kind: 'put_hand_backstage';
@@ -35,12 +38,14 @@ export type PendingBattleChoice =
       allowOverflow?: boolean;
       drawAfterCount?: number;
       triggerPerformOnce?: boolean;
+      encoreCount?: number;
     }
   | {
       kind: 'grant_retain_hand';
       card: CardInstance;
       target?: CardPlayTarget;
       drawAfterCount: number;
+      encoreCount?: number;
     }
   | {
       kind: 'retrieve_backstage_up_to';
@@ -49,4 +54,5 @@ export type PendingBattleChoice =
       maxCount: number;
       drawAfterCount?: number;
       thenPutHandBackstage?: { position: 'top' | 'bottom'; allowOverflow?: boolean };
+      encoreCount?: number;
     };

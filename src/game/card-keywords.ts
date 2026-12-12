@@ -6,6 +6,7 @@ import type { BrewSpec, CardColor, CardEffectSpec } from '../content/types';
 import { countBackstageDistinctColors, isStatusCard, pushToBackstage, resetCardCountdown } from './backstage';
 import type { BattleState, CardInstance } from './battle-types';
 import { resolveTurnEndNegativeQuests, resolveTurnStartDistracted } from './battle-purple-mechanics';
+import { resolveTurnStartStiff } from './card-encore';
 import { isBackstageTimeStopped } from './enemy-traits';
 import { onExpPassivesCountdownBurst, onExpPassivesWhiteTriggered } from './member-passives-exp';
 import { recordPurpleGenerated, syncBattleQuests } from './quest-engine';
@@ -36,7 +37,7 @@ export const DEFAULT_RANDOM_WHITE_TOKEN_POOL = [
 ] as const;
 
 export function isPurpleStatusId(statusId: string): boolean {
-  return statusId === 'status_nervous' || statusId === 'status_off_pitch' || statusId === 'status_distracted';
+  return statusId === 'status_nervous' || statusId === 'status_off_pitch' || statusId === 'status_distracted' || statusId === 'status_stiff';
 }
 
 /** 读取卡牌经过【酝酿】成长后的最终有效值（供出牌与卡面预览共用） */
@@ -215,6 +216,7 @@ export function runKeywordsTurnStart(state: BattleState, hooks: KeywordTurnHooks
   }
 
   resolveTurnStartDistracted(state, hooks);
+  resolveTurnStartStiff(state, hooks);
   syncBattleQuests(state);
 }
 

@@ -62,9 +62,9 @@ export const QUEST_CATALOG: Readonly<Record<QuestId, QuestMeta>> = {
     id: 'quest_colorful_live',
     name: '五彩斑斓的Live',
     color: 'yellow',
-    target: 4,
-    goalText: '后台同时集齐 4 种颜色',
-    rewardText: '演奏独立倍率 ×1.35',
+    target: 5,
+    goalText: '后台同时集齐 5 种颜色',
+    rewardText: '演奏时后台每有 1 种颜色独立 ×1.15',
   },
   quest_middle_finger: {
     id: 'quest_middle_finger',
@@ -312,8 +312,10 @@ export function getQuestGuitarHeroBonusFactor(state: BattleState, memberScore: n
   return 1;
 }
 
-/** 任务【五彩斑斓的Live】每完成 1 次，演奏独立倍率 ×1.35（可叠加） */
-export function getQuestColorfulIndepMult(state: BattleState): number {
+/** 任务【五彩斑斓的Live】每完成 1 次，演奏时后台每有 1 种颜色独立倍率 ×1.15（可叠加） */
+export function getQuestColorfulIndepMult(state: BattleState, backstageCards?: readonly CardInstance[]): number {
   const count = getCompletedQuestCount(state, 'quest_colorful_live');
-  return count > 0 ? Number(Math.pow(1.35, count).toFixed(4)) : 1;
+  if (count <= 0) return 1;
+  const distinct = countBackstageDistinctColors(backstageCards ?? state.backstage);
+  return distinct > 0 ? Number(Math.pow(1.15, distinct * count).toFixed(4)) : 1;
 }

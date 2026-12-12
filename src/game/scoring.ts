@@ -277,7 +277,7 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
   for (const mod of relicMods.indepMultBonuses) {
     addIndepMult(state, steps, 'backstage', mod.relic.id, mod.relic.name, mod.amount);
   }
-  applyQuestPerformModifiers(state, statusMutators);
+  applyQuestPerformModifiers(state, statusMutators, backstageSnapshot);
 
   // 5. 敌人效果（目标分动态变动、外部干扰扣分、敌人演奏扣分、诅咒留手扣分、倍率锁定/封顶与护盾封顶）
   applyEnemyPreScoreTargetDelta(state, backstageSnapshot, steps);

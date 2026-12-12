@@ -192,20 +192,25 @@ describe('P3-10a 八色新状态/衍生与进阶关键词引擎（纯逻辑）',
   it('6. 【任务】四大终局任务后台驻场追踪、解放不重置、后台达成自动消耗与永久光环', () => {
     const session = makeBattle();
 
-    // A. 五彩斑斓的Live：2 种具体色（红/绿）+ 1 张彩牌（N+1 通配）= 3 色；黄色任务卡打出进入后台后达 4 色 -> 自动消耗并激活 ×1.6
+    // A. 五彩斑斓的Live：红/蓝/绿 + 彩牌（通配 +1=4色）+ 黄任务 = 5 色 -> 自动消耗并激活每色 ×1.15
     const red = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
+    const blue = createCardInstance(CARD_BY_ID.get('starter_backstage_prep')!);
     const prism = createCardInstance(CARD_BY_ID.get('prism_chorus_cue')!);
     const green = createCardInstance(CARD_BY_ID.get(AFTERGLOW_STATUS_ID)!, 1);
     pushToBackstage(session.state.backstage, red, 'top', session.state.discardPile, 6);
+    pushToBackstage(session.state.backstage, blue, 'top', session.state.discardPile, 6);
     pushToBackstage(session.state.backstage, prism, 'top', session.state.discardPile, 6);
     pushToBackstage(session.state.backstage, green, 'top', session.state.discardPile, 6);
-    expect(countBackstageDistinctColors(session.state.backstage)).toBe(3);
+    expect(countBackstageDistinctColors(session.state.backstage)).toBe(4);
     const colorQuestCard = createCardInstance(CARD_BY_ID.get('quest_card_colorful_live')!);
     session.state.hand.push(colorQuestCard);
     expect(session.playCard(colorQuestCard.uid).ok).toBe(true);
     expect(session.state.quests.find((q) => q.id === 'quest_colorful_live')?.completed).toBe(true);
     expect(session.state.backstage.some((c) => c.uid === colorQuestCard.uid)).toBe(false);
     expect(session.state.exhaustPile.some((c) => c.uid === colorQuestCard.uid)).toBe(true);
+    // 移出 blue 垫牌以预留后台 6 格空间容纳后续 3 张不同紫状态
+    const blueIdx = session.state.backstage.findIndex((c) => c.uid === blue.uid);
+    if (blueIdx >= 0) session.state.backstage.splice(blueIdx, 1);
 
     // B. 吉他英雄之路：打出入后台 -> 单人叠加至 35 分 -> 后台达成自动消耗，演奏时 >30 分角色额外 ×1.5
     const heroCard = createCardInstance(CARD_BY_ID.get('quest_card_guitar_hero')!);
@@ -249,11 +254,11 @@ describe('P3-10a 八色新状态/衍生与进阶关键词引擎（纯逻辑）',
     expect(session.state.handLimit).toBe(10); // 走神不再改写手牌上限
 
     const res = session.perform();
-    // 6 层紧张反转 = +48 基础分 (6×8)，1 层破音反转 = +0.15 倍率，1 层余韵 = +0.15 倍率，任务五彩 = ×1.35
+    // 6 层紧张反转 = +48 基础分 (6×8)，1 层破音反转 = +0.15 倍率，1 层余韵 = +0.15 倍率，任务五彩(当前后台4色) = ×1.15^4
     expect(res.enemyPenalty).toBe(0);
     expect(res.performFlatBonus).toBeGreaterThanOrEqual(48);
     expect(res.teamBaseMult).toBeCloseTo(1.3, 2);
-    expect(res.teamIndepMultProduct).toBeCloseTo(1.35, 2);
+    expect(res.teamIndepMultProduct).toBeCloseTo(Math.pow(1.15, 4), 2);
     // 进入第 2 回合后，极速节拍(+1) + 1 层走神反转(+1) = 共抽 7 张，且不随机弃牌
     expect(session.state.hand).toHaveLength(7);
     // 1 号位 36 分触发吉他英雄 ×1.5 -> 54 分

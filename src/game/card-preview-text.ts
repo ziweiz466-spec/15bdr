@@ -5,6 +5,7 @@
 import { countBackstageColorStacks, countBackstageDistinctColors } from './backstage';
 import type { BattleState, CardInstance } from './battle-types';
 import { countCardsInExhaustById } from './card-effects-extra';
+import { cardHasBackstagePaidCost, resolveCardPlayEncoreCount } from './card-encore';
 import type { DynamicTextToken, EnemyCardBadge, ModifierNote } from './card-preview';
 import { buildModifiedCardTextTokens, resolveCardEnemyPreviewContext } from './card-preview-enemy';
 import { getCardCraftMeta } from './crafts';
@@ -34,12 +35,15 @@ export function buildDynamicCardTokens(
   skipYellow: boolean,
   costDelta: number,
   modifierNotes: ModifierNote[],
+  overloadSkip = false,
 ): { tokens: DynamicTextToken[]; enemyBadge?: EnemyCardBadge } {
   const ctx = resolveCardEnemyPreviewContext(state, card, modifierNotes);
   let dynamicTokens = buildModifiedCardTextTokens(state, card, ctx, modifierNotes);
+  const hasPaidCost = hasBackstagePaidCost(card);
+  const skipPaidCost = skipYellow || overloadSkip;
 
-  if (hasBackstagePaidCost(card)) {
-    if (costDelta > 0 && !skipYellow) {
+  if (hasPaidCost) {
+    if (costDelta > 0 && !skipPaidCost) {
       const nextTokens: DynamicTextToken[] = [];
       for (const tok of dynamicTokens) {
         if (tok.tone) {
@@ -62,7 +66,7 @@ export function buildDynamicCardTokens(
         if (lastIdx < tok.text.length) nextTokens.push({ text: tok.text.slice(lastIdx) });
       }
       dynamicTokens = nextTokens;
-    } else if (skipYellow) {
+    } else if (skipPaidCost) {
       const skipRe = /(解放|消耗)(后台(?:顶)?)?\s*(\d+)\s*(张?(?:[红蓝黄绿紫黑白彩])?牌)[，、；,]?\s*/g;
       dynamicTokens = [
         { text: '免后台代价，', tone: 'buff' },
@@ -72,16 +76,17 @@ export function buildDynamicCardTokens(
   }
 
   return {
-    tokens: applyInlineGrantedTraits(card, dynamicTokens, modifierNotes),
+    tokens: applyInlineGrantedTraits(card, dynamicTokens, modifierNotes, overloadSkip && hasPaidCost),
     enemyBadge: ctx.enemyBadge,
   };
 }
 
-/** 将卡牌/遗物/工艺动态赋予的保留、持久加分、数值翻倍与工艺效果直接拼入卡面正文 Token */
+/** 将卡牌/遗物/工艺动态赋予的保留、持久加分、数值翻倍、安可与工艺效果直接拼入卡面正文 Token */
 export function applyInlineGrantedTraits(
   card: CardInstance,
   baseTokens: DynamicTextToken[],
   modifierNotes?: ModifierNote[],
+  forcedExhaustByRelic = false,
 ): DynamicTextToken[] {
   const prefix: DynamicTextToken[] = [];
   const suffix: DynamicTextToken[] = [];
@@ -97,8 +102,8 @@ export function applyInlineGrantedTraits(
     });
   }
 
-  if (card.exhaust && !card.text.includes('消耗')) {
-    prefix.push({ text: '消耗', tone: 'granted' }, { text: '。' });
+  if ((card.exhaust || forcedExhaustByRelic) && !card.text.includes('消耗')) {
+    prefix.push({ text: '消耗', tone: forcedExhaustByRelic ? 'nerf' : 'granted' }, { text: '。' });
   }
 
   const hasPermScore = typeof card.permBonusScore === 'number' && card.permBonusScore !== 0;
@@ -131,6 +136,14 @@ export function applyInlineGrantedTraits(
     modifierNotes?.push({
       label: '数值增幅',
       detail: `本战卡牌数值放大至 ×${card.valueMultiplier}`,
+    });
+  }
+
+  if (typeof card.encoreBonus === 'number' && card.encoreBonus > 0) {
+    suffix.push({ text: ' ' }, { text: `【安可 ${card.encoreBonus}】`, tone: 'granted' }, { text: '。' });
+    modifierNotes?.push({
+      label: '安可强化',
+      detail: `本战打出时额外重放 ${card.encoreBonus} 次效果（不重复扣费）`,
     });
   }
 
@@ -184,7 +197,7 @@ export function evaluateConditionHighlight(
   }
   if (card.defId === 'red_burnout_encore') {
     const fuels = countBackstageColorStacks(state.backstage, ['green', 'white']);
-    if (fuels > 0) return { conditionActive: true, conditionBadge: `可消耗 ${fuels} 张：+${fuels * 10}` };
+    if (fuels > 0) return { conditionActive: true, conditionBadge: `可消耗 ${fuels} 张/层：独立 ×${Number(Math.pow(1.15, fuels).toFixed(2))}` };
   }
   if (card.defId === 'yellow_rainbow_lights') {
     const colors = countBackstageDistinctColors(state.backstage);
@@ -195,8 +208,8 @@ export function evaluateConditionHighlight(
     if (groups > 0) return { conditionActive: true, conditionBadge: `已打 ${state.turnCounters.cardsPlayed} 牌：+${Number((groups * 0.4).toFixed(2))} 倍率` };
   }
   if (card.defId === 'yellow_vinyl_collector') {
-    const pairs = Math.floor(state.backstage.length / 2);
-    if (pairs > 0) return { conditionActive: true, conditionBadge: `当前 ${pairs} 对：×${Number(Math.pow(1.15, pairs).toFixed(2))}` };
+    const crafted = state.backstage.filter((c) => Boolean(c.craft)).length;
+    if (crafted > 0) return { conditionActive: true, conditionBadge: `后台 ${crafted} 张工艺牌：独立 ×${Number(Math.pow(1.15, crafted).toFixed(2))}` };
   }
   if (card.defId === 'sig_soyo_3' && state.backstage.length > 0) {
     const drawCount = state.backstage.filter((c) => ['red', 'blue', 'yellow', 'prism'].includes(c.color)).length;
@@ -229,6 +242,10 @@ export function evaluateConditionHighlight(
   if (multPlayEff?.type === 'multiply_member_score') {
     const preview = resolveRelicMemberMultiplyFactor(state, multPlayEff.factor, true);
     if (preview.overriddenBy) return { conditionActive: true, conditionBadge: `${preview.overriddenBy.name} ×${preview.factor}` };
+  }
+  const previewEncore = !card.unplayable && card.color !== 'black' ? resolveCardPlayEncoreCount(state, card, false) : 0;
+  if (previewEncore > 0) {
+    return { conditionActive: true, conditionBadge: `安可 ${previewEncore}` };
   }
   if (skipYellow && hasBackstagePaidCost(card)) {
     return { conditionActive: true, conditionBadge: '免后台代价' };

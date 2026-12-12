@@ -71,6 +71,9 @@ export function getProjectedPerformSummary(state: BattleState): ProjectedPerform
       else if (eff.type === 'perform_per_backstage_pair_indep_mult') {
         const pairs = Math.floor(state.backstage.length / 2);
         if (pairs > 0 && mf > 0) indepMults.push(Math.pow(1 + (eff.multPerPair - 1) * mf, pairs));
+      } else if (eff.type === 'perform_per_backstage_crafted_indep_mult') {
+        const crafted = state.backstage.filter((c) => Boolean(c.craft)).length;
+        if (crafted > 0 && mf > 0) indepMults.push(Math.pow(1 + (eff.multPerCard - 1) * mf, crafted));
       } else if (eff.type === 'perform_per_backstage_color_indep_mult') {
         const count = countBackstageColorStacks(state.backstage, eff.colors);
         if (count > 0 && mf > 0) indepMults.push(Math.pow(1 + (eff.multPerCard - 1) * mf, count));

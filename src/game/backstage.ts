@@ -42,9 +42,7 @@ export function isStatusBottomCard(
 export function isPurpleBottomCard(
   card: Pick<CardInstance, 'defId' | 'color'> & { rarity?: CardInstance['rarity']; unplayable?: boolean },
 ): boolean {
-  if (card.defId === 'status_nervous' || card.defId === 'status_off_pitch' || card.defId === 'status_distracted') {
-    return true;
-  }
+  if (card.defId === 'status_nervous' || card.defId === 'status_off_pitch' || card.defId === 'status_distracted' || card.defId === 'status_stiff') return true;
   return card.color === 'purple' && (card.rarity === 'status' || card.rarity === 'token' || Boolean(card.unplayable));
 }
 
@@ -206,15 +204,17 @@ export function getCardBackstageBlockedReason(
   skipBackstageCost: boolean,
   costDelta: number,
   globalAllowOverflow = false,
+  overloadSkipBackstageCost = false,
 ): string | null {
+  const skipPaidCost = skipBackstageCost || overloadSkipBackstageCost;
   const remaining = [...state.backstage];
   for (const cost of card.costs ?? []) {
-    if ((cost.type === 'liberate_backstage' || cost.type === 'consume_backstage') && !skipBackstageCost) {
+    if ((cost.type === 'liberate_backstage' || cost.type === 'consume_backstage') && !skipPaidCost) {
       remaining.splice(0, cost.count + costDelta);
-    } else if (cost.type === 'liberate_backstage_bottom' && !skipBackstageCost) {
+    } else if (cost.type === 'liberate_backstage_bottom' && !skipPaidCost) {
       const n = cost.count + costDelta;
       remaining.splice(Math.max(0, remaining.length - n), n);
-    } else if ((cost.type === 'liberate_backstage_color' || cost.type === 'consume_backstage_color') && !skipBackstageCost) {
+    } else if ((cost.type === 'liberate_backstage_color' || cost.type === 'consume_backstage_color') && !skipPaidCost) {
       for (let i = 0; i < cost.count + costDelta; i += 1) {
         const idx = remaining.findIndex((item) => item.color === cost.color);
         if (idx >= 0) remaining.splice(idx, 1);
@@ -234,7 +234,7 @@ export function getCardBackstageBlockedReason(
       if (!canPushToBackstage(remaining, card, cap, Boolean(eff.allowOverflow) || globalAllowOverflow)) return fullReason;
     } else if (eff.type === 'add_status_backstage') {
       const color: CardColor =
-        eff.statusId === 'status_nervous' || eff.statusId === 'status_off_pitch' || eff.statusId === 'status_distracted'
+        eff.statusId === 'status_nervous' || eff.statusId === 'status_off_pitch' || eff.statusId === 'status_distracted' || eff.statusId === 'status_stiff'
           ? 'purple'
           : 'green';
       if (!canPushToBackstage(remaining, { defId: eff.statusId, color }, cap, Boolean(eff.allowOverflow) || globalAllowOverflow)) {

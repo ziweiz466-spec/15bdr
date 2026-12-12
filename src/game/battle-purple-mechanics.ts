@@ -17,7 +17,7 @@ import { hasBackstageOverflowRelic, notifyBackstageLeave } from './relics';
 import { onRelicCardExhausted } from './relic-hooks-extra';
 
 export function isPurePurpleStatusId(statusId: string): boolean {
-  return statusId === 'status_nervous' || statusId === 'status_off_pitch' || statusId === DISTRACTED_STATUS_ID;
+  return statusId === 'status_nervous' || statusId === 'status_off_pitch' || statusId === DISTRACTED_STATUS_ID || statusId === 'status_stiff';
 }
 
 /** 回合初抽牌后结算「走神」：每层让玩家选择弃置 1 张手牌（至多减至 2 张）；若紫牌任务反转则改为多抽 1 张 */

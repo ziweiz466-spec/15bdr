@@ -197,6 +197,7 @@ export type CardEffectSpec =
   | { type: 'clear_backstage_by_color'; color: CardColor }
   | { type: 'perform_per_distinct_color_base_mult'; amount: number }
   | { type: 'perform_per_backstage_pair_indep_mult'; multPerPair: number }
+  | { type: 'perform_per_backstage_crafted_indep_mult'; multPerCard: number }
   | { type: 'perform_per_backstage_color_indep_mult'; colors: CardColor[]; multPerCard: number }
   | { type: 'perform_per_backstage_color_base_mult'; colors: CardColor[]; amount: number }
   | { type: 'add_member_temp_score_per_backstage_color'; colors: CardColor[]; amountPerCard: number; target?: MemberTargetMode; memberDefId?: string }
@@ -213,6 +214,9 @@ export type CardEffectSpec =
   | { type: 'put_top_deck_backstage'; count: number; allowOverflow?: boolean }
   | { type: 'relocate_and_lock_member'; memberDefId: string; targetSlot: number }
   | { type: 'retrieve_top_and_double_values' }
+  | { type: 'retrieve_top_and_grant_encore'; encoreAmount: number }
+  | { type: 'add_turn_scaling_indep_mult'; counterKey: string; baseMult: number; stepBonus: number }
+  | { type: 'copy_hand_card'; count: number; grantExhaust?: boolean }
   | { type: 'add_next_turn_draw'; count: number }
   | { type: 'add_member_temp_score_center_and_self'; amount: number; memberDefId: string }
   | { type: 'multiply_center_and_flanks'; factor: number }
@@ -269,6 +273,15 @@ export type RelicEffectSpec =
   | { type: 'perform_bonus_base_mult'; amount: number; condition: 'always' | 'backstage_nonempty' | 'no_nervous_penalty' }
   | { type: 'perform_bonus_indep_mult'; amount: number; condition: 'always' | 'backstage_full_or_center_cap'; centerThreshold?: number }
   | { type: 'perform_per_crafted_card_score'; amount: number }
+  | { type: 'perform_per_backstage_crafted_indep_mult'; multPerCard: number }
+  | { type: 'on_deck_removed_scaling_indep_mult'; minRemovals: number; multPerExtra: number }
+  | { type: 'on_derivative_triggered_battle_score'; amount: number }
+  | { type: 'battle_start_target_score_mult'; factor: number }
+  | { type: 'turn_end_per_retained_next_base_mult'; amount: number }
+  | { type: 'first_color_chain_encore_per_turn' }
+  | { type: 'miracle_stamina_ticket'; restoreStamina: number; overtimeIndepMult: number }
+  | { type: 'overload_skip_backstage_cost_and_exhaust' }
+  | { type: 'hide_backstage_ui' }
   | { type: 'perform_per_run_counter_score'; counterKey: string; amountPerStack: number }
   | { type: 'turn1_indep_mult_if_lv2_member'; mult: number }
   | { type: 'post_battle_bonus_gold'; amount: number }

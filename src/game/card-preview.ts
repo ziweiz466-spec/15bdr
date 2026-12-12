@@ -21,6 +21,7 @@ import {
 } from './enemy-traits';
 import { hasBackstageOverflowRelic, hasPurpleEnterTopRelic } from './relics';
 import { getRelicTurnPlayCap } from './relic-hooks-extra';
+import { hasBlindfoldConsoleRelic, hasOverloadProtocolRelic } from './relic-hooks-v6';
 import { NERVOUS_STATUS_ID } from './scoring';
 
 export { getProjectedPerformSummary, type ProjectedPerformSummary } from './perform-preview';
@@ -67,20 +68,23 @@ const COLOR_ZH: Partial<Record<CardColor, string>> = {
   red: '红', blue: '蓝', yellow: '黄', green: '绿', purple: '紫', black: '黑', white: '白', prism: '彩',
 };
 
-function getEffectiveBackstageCost(state: BattleState, card: CardInstance, baseCount: number): number {
+function getEffectiveBackstageCost(state: BattleState, card: CardInstance, baseCount: number, overloadSkip = false): number {
+  if (overloadSkip) return 0;
   if (cardMatchesColor(card.color, 'yellow') && state.turnCounters.nextYellowSkipBackstageCost) return 0;
   return baseCount + getBackstageCostDelta(state.enemy);
 }
 
 /** 预览打出此卡时，后台是否会被满格顶出另一端卡牌（仅在特化溢出或持有魔改堆叠机箱时生效） */
 export function previewCardBackstageEviction(state: BattleState, card: CardInstance): EvictionPreview | null {
+  if (hasBlindfoldConsoleRelic(state.relicIds)) return null;
   let paidCount = 0;
   const skipYellow = cardMatchesColor(card.color, 'yellow') && state.turnCounters.nextYellowSkipBackstageCost;
+  const overloadSkip = hasOverloadProtocolRelic(state.relicIds);
   const costDelta = getBackstageCostDelta(state.enemy);
   for (const cost of card.costs ?? []) {
-    if ((cost.type === 'liberate_backstage' || cost.type === 'liberate_backstage_bottom' || cost.type === 'consume_backstage') && !skipYellow) {
+    if ((cost.type === 'liberate_backstage' || cost.type === 'liberate_backstage_bottom' || cost.type === 'consume_backstage') && !skipYellow && !overloadSkip) {
       paidCount += cost.count + costDelta;
-    } else if ((cost.type === 'liberate_backstage_color' || cost.type === 'consume_backstage_color') && !skipYellow) {
+    } else if ((cost.type === 'liberate_backstage_color' || cost.type === 'consume_backstage_color') && !skipYellow && !overloadSkip) {
       paidCount += cost.count + costDelta;
     } else if (cost.type === 'retrieve_backstage_top') {
       paidCount += cost.count;
@@ -131,6 +135,8 @@ export function getCardDisplayInfo(state: BattleState, card: CardInstance): Card
   const discardChoiceCount = discardCost?.type === 'discard_other_hand' ? discardCost.count : 0;
   const needsDiscardChoice = discardChoiceCount > 0;
   const skipYellow = cardMatchesColor(card.color, 'yellow') && state.turnCounters.nextYellowSkipBackstageCost;
+  const overloadSkip = hasOverloadProtocolRelic(state.relicIds);
+  const skipPaidCost = skipYellow || overloadSkip;
   const costDelta = getBackstageCostDelta(state.enemy);
   const globalOverflow = hasBackstageOverflowRelic(state.relicIds);
 
@@ -161,11 +167,16 @@ export function getCardDisplayInfo(state: BattleState, card: CardInstance): Card
     } else if (cost.type === 'liberate_backstage' || cost.type === 'liberate_backstage_bottom' || cost.type === 'consume_backstage') {
       const label =
         cost.type === 'liberate_backstage_bottom' ? '底解放' : cost.type === 'liberate_backstage' ? '解放' : '消耗';
-      const need = getEffectiveBackstageCost(state, card, cost.count);
+      const need = getEffectiveBackstageCost(state, card, cost.count, overloadSkip);
       if (need === 0) {
         costBadges.push('免后台代价');
         costBadgeTone = 'buff';
-        modifierNotes.push({ label: '代价减免', detail: `原需${label} ${cost.count} 张，当前效果已免除后台代价` });
+        modifierNotes.push({
+          label: overloadSkip ? '失控过载协议' : '代价减免',
+          detail: overloadSkip
+            ? `原需${label} ${cost.count} 张，已无视后台代价且结算后自身改为消耗`
+            : `原需${label} ${cost.count} 张，当前效果已免除后台代价`,
+        });
       } else {
         costBadges.push(`${label}${need}`);
         if (costDelta > 0) {
@@ -176,17 +187,22 @@ export function getCardDisplayInfo(state: BattleState, card: CardInstance): Card
           });
         }
       }
-      if (!unplayableReason && !skipYellow && state.backstage.length < need) {
+      if (!unplayableReason && !skipPaidCost && state.backstage.length < need) {
         unplayableReason = `需要后台至少 ${need} 张牌`;
       }
     } else if (cost.type === 'liberate_backstage_color' || cost.type === 'consume_backstage_color') {
       const actionLabel = cost.type === 'consume_backstage_color' ? '消耗' : '解放';
       const colorName = COLOR_ZH[cost.color] ?? cost.color;
-      const need = getEffectiveBackstageCost(state, card, cost.count);
+      const need = getEffectiveBackstageCost(state, card, cost.count, overloadSkip);
       if (need === 0) {
         costBadges.push('免后台代价');
         costBadgeTone = 'buff';
-        modifierNotes.push({ label: '代价减免', detail: `原需${actionLabel} ${cost.count} 张${colorName}牌，当前效果已免除后台代价` });
+        modifierNotes.push({
+          label: overloadSkip ? '失控过载协议' : '代价减免',
+          detail: overloadSkip
+            ? `原需${actionLabel} ${cost.count} 张${colorName}牌，已无视后台代价且结算后自身改为消耗`
+            : `原需${actionLabel} ${cost.count} 张${colorName}牌，当前效果已免除后台代价`,
+        });
       } else {
         costBadges.push(`${actionLabel}${need}${colorName}`);
         if (costDelta > 0) {
@@ -197,7 +213,7 @@ export function getCardDisplayInfo(state: BattleState, card: CardInstance): Card
           });
         }
       }
-      if (!unplayableReason && !skipYellow) {
+      if (!unplayableReason && !skipPaidCost) {
         const matchCount = state.backstage.filter((c) => c.color === cost.color).length;
         if (matchCount < need) unplayableReason = `需要后台至少 ${need} 张${colorName}牌`;
       }
@@ -233,7 +249,7 @@ export function getCardDisplayInfo(state: BattleState, card: CardInstance): Card
     }
   }
   if (!unplayableReason) {
-    const blocked = getCardBackstageBlockedReason(state, card, skipYellow, costDelta, globalOverflow);
+    const blocked = getCardBackstageBlockedReason(state, card, skipYellow, costDelta, globalOverflow, overloadSkip);
     if (blocked) unplayableReason = blocked;
     else if (card.playEffects?.some((e) => e.type === 'consume_backstage_bottom_up_to') && state.backstage.length === 0) {
       unplayableReason = '后台为空，无法消耗';
@@ -244,9 +260,9 @@ export function getCardDisplayInfo(state: BattleState, card: CardInstance): Card
     if (!hasLegal) unplayableReason = '场上无合法角色目标';
   }
 
-  const { tokens: dynamicTokens, enemyBadge } = buildDynamicCardTokens(state, card, skipYellow, costDelta, modifierNotes);
+  const { tokens: dynamicTokens, enemyBadge } = buildDynamicCardTokens(state, card, skipYellow, costDelta, modifierNotes, overloadSkip);
   const dynamicText = dynamicTokens.map((t) => t.text).join('');
-  const { conditionActive, conditionBadge } = evaluateConditionHighlight(state, card, skipYellow);
+  const { conditionActive, conditionBadge } = evaluateConditionHighlight(state, card, skipPaidCost);
 
   return {
     playable: !unplayableReason,

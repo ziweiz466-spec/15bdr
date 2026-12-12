@@ -90,7 +90,7 @@ function isAdditiveRedCard(card: CardInstance): boolean {
         e.type === 'add_member_temp_score_center_and_self' ||
         e.type === 'add_member_score_per_missing_hand' ||
         e.type === 'consume_all_backstage_by_id' ||
-        e.type === 'consume_all_backstage_by_colors' ||
+        (e.type === 'consume_all_backstage_by_colors' && e.perCardMode === 'member_temp_score') ||
         e.type === 'equalize_center_trio' ||
         e.type === 'discard_all_hand_bonus' ||
         e.type === 'generate_card_to_hand',
@@ -258,7 +258,11 @@ export function scoreCardPriority(state: BattleState, card: CardInstance, skill:
     return 66 + staticTie + sameColorPenalty;
   }
 
-  // 4. 黄卡及优先底部解放紫牌
+  // 4. 黄卡及优先底部解放紫牌（含燃尽安可全队独立倍率终结技）
+  if (card.defId === 'red_burnout_encore') {
+    const fuels = state.backstage.filter((c) => c.color === 'green' || c.color === 'white').length;
+    return fuels > 0 ? 54 + Math.min(20, fuels * 4) + sameColorPenalty : -35;
+  }
   if (card.defId === 'yellow_deep_breath') {
     return (hasPurpleInBackstage ? 59 : -65) + sameColorPenalty;
   }

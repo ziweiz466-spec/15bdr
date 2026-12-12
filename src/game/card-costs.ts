@@ -28,6 +28,7 @@ import {
   onRelicsDiscardCostPaid,
 } from './relics';
 import { getRelicTurnPlayCap } from './relic-hooks-extra';
+import { hasOverloadProtocolRelic } from './relic-hooks-v6';
 
 const COLOR_ZH: Partial<Record<CardColor, string>> = {
   red: '红',
@@ -60,6 +61,8 @@ export function validateCardPlayable(
   }
   const skipBackstageCost =
     cardMatchesColor(card.color, 'yellow') && state.turnCounters.nextYellowSkipBackstageCost;
+  const overloadSkip = hasOverloadProtocolRelic(state.relicIds);
+  const skipPaidBackstageCost = skipBackstageCost || overloadSkip;
   const costDelta = getBackstageCostDelta(state.enemy);
 
   for (const cost of card.costs ?? []) {
@@ -81,11 +84,11 @@ export function validateCardPlayable(
         return { ok: false, reason: `其他手牌不足 ${cost.count} 张，无法支付随机弃置代价` };
       }
     } else if (cost.type === 'liberate_backstage' || cost.type === 'liberate_backstage_bottom' || cost.type === 'consume_backstage') {
-      if (!skipBackstageCost && state.backstage.length < cost.count + costDelta) {
+      if (!skipPaidBackstageCost && state.backstage.length < cost.count + costDelta) {
         return { ok: false, reason: `需要后台至少 ${cost.count + costDelta} 张牌` };
       }
     } else if (cost.type === 'liberate_backstage_color' || cost.type === 'consume_backstage_color') {
-      if (!skipBackstageCost) {
+      if (!skipPaidBackstageCost) {
         const need = cost.count + costDelta;
         const matchCount = state.backstage.filter((c) => c.color === cost.color).length;
         if (matchCount < need) {
@@ -130,7 +133,7 @@ export function validateCardPlayable(
   }
 
   const globalOverflow = hasBackstageOverflowRelic(state.relicIds);
-  const backstageBlocked = getCardBackstageBlockedReason(state, card, skipBackstageCost, costDelta, globalOverflow);
+  const backstageBlocked = getCardBackstageBlockedReason(state, card, skipBackstageCost, costDelta, globalOverflow, overloadSkip);
   if (backstageBlocked) return { ok: false, reason: backstageBlocked };
   if (card.playEffects?.some((e) => e.type === 'consume_backstage_bottom_up_to') && state.backstage.length === 0) {
     return { ok: false, reason: '后台为空，无法消耗' };
@@ -161,6 +164,7 @@ export function payCardCosts(
   const consumedCards: CardInstance[] = [];
   const skipBackstageCost =
     cardMatchesColor(card.color, 'yellow') && state.turnCounters.nextYellowSkipBackstageCost;
+  const overloadSkip = hasOverloadProtocolRelic(state.relicIds);
   let usedSkip = false;
   let paidBackstageCount = 0;
   const costDelta = getBackstageCostDelta(state.enemy);
@@ -221,6 +225,7 @@ export function payCardCosts(
         });
       }
     } else if (cost.type === 'liberate_backstage' || cost.type === 'liberate_backstage_bottom') {
+      if (overloadSkip) continue;
       if (skipBackstageCost) {
         usedSkip = true;
         continue;
@@ -239,6 +244,7 @@ export function payCardCosts(
         }
       }
     } else if (cost.type === 'liberate_backstage_color') {
+      if (overloadSkip) continue;
       if (skipBackstageCost) {
         usedSkip = true;
         continue;
@@ -253,6 +259,7 @@ export function payCardCosts(
         }
       }
     } else if (cost.type === 'consume_backstage_color') {
+      if (overloadSkip) continue;
       if (skipBackstageCost) {
         usedSkip = true;
         continue;
@@ -273,6 +280,7 @@ export function payCardCosts(
         }
       }
     } else if (cost.type === 'consume_backstage') {
+      if (overloadSkip) continue;
       if (skipBackstageCost) {
         usedSkip = true;
         continue;

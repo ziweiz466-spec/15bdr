@@ -80,6 +80,19 @@ export function evaluateRelicVisualState(state: BattleState, relicId: string): R
       return state.turnCounters.cardsPlayed >= 7 ? 'active' : 'ready';
     case 'relic_rainbow_uo':
       return countBackstageDistinctColors(state.backstage) >= 3 ? 'active' : 'ready';
+    case 'relic_twin_metronome':
+      return state.turnCounters.twinMetronomeUsedThisTurn ? 'spent' : 'ready';
+    case 'relic_freeze_frame':
+      return (state.battleCounters.nextTurnBaseMultBonus ?? 0) > 0 || state.hand.some((c) => Boolean(c.retain)) ? 'active' : 'ready';
+    case 'relic_secondhand_merch':
+      return Number(extra?.derivativeCount ?? 0) > 0 ? 'active' : 'ready';
+    case 'relic_wallbreaker_hammer':
+      return 'spent';
+    case 'relic_miracle_ticket':
+      return typeof state.staminaRemaining === 'number' && state.staminaRemaining <= 0 ? 'ready' : 'active';
+    case 'relic_overclock_protocol':
+    case 'relic_blindfold_console':
+      return 'active';
     default:
       return 'active';
   }
@@ -141,8 +154,9 @@ export function getRelicBattleCounter(state: BattleState, relicId: string): Reli
       return { badge: `${n}`, detail: `当前后台紫牌 ${n} 层 → 全队 +${n * 4}` };
     }
     case 'relic_craft_kit': {
-      const n = [...state.hand, ...state.backstage].filter((c) => Boolean(c.craft)).length;
-      return { badge: `${n}`, detail: `手牌与后台工艺牌 ${n} 张 → 基本分 +${n * 10}` };
+      const n = state.backstage.filter((c) => Boolean(c.craft)).length;
+      const mult = n > 0 ? Number(Math.pow(1.12, n).toFixed(2)) : 1;
+      return { badge: `${n}`, detail: `后台工艺牌 ${n} 张 → 独立倍率 ×${mult}` };
     }
     case 'relic_makeshift_crew': {
       const n = [...state.drawPile, ...state.hand, ...state.discardPile, ...state.backstage].filter(
@@ -210,7 +224,12 @@ export function getRelicBattleCounter(state: BattleState, relicId: string): Reli
     }
     case 'relic_philosopher_stone': {
       const p = rc.philosopherRemovals ?? 0;
-      return { badge: `${p}`, detail: `累计删牌 ${p} 张 → 全队永久 +${p * 2}` };
+      const extraStacks = p >= 4 ? p - 3 : 0;
+      const mult = extraStacks > 0 ? Number(Math.pow(1.1, extraStacks).toFixed(2)) : 1;
+      return {
+        badge: `${p}`,
+        detail: extraStacks > 0 ? `累计删牌 ${p} 张 → 全队永久 +${p * 2}，额外独立 ×${mult}` : `累计删牌 ${p} 张 → 全队永久 +${p * 2}`,
+      };
     }
     case 'relic_fan_basket': {
       const f = rc.fanBasketTriggers ?? 0;
@@ -228,6 +247,26 @@ export function getRelicBattleCounter(state: BattleState, relicId: string): Reli
       return typeof state.staminaRemaining === 'number'
         ? { badge: `${state.staminaRemaining}⚡`, detail: state.staminaRemaining <= 1 ? '已激活：独立倍率 ×1.6' : `当前体力 ${state.staminaRemaining}（≤1 激活）` }
         : {};
+    case 'relic_secondhand_merch': {
+      const n = Number(extra?.derivativeCount ?? 0);
+      return { badge: `${n}`, detail: `本场衍生物触发 ${n} 次 → 基本分 +${n * 4}` };
+    }
+    case 'relic_wallbreaker_hammer':
+      return { badge: '-15%', detail: '战斗开局已使敌方目标分降低 15%' };
+    case 'relic_freeze_frame': {
+      const curRet = state.hand.filter((c) => Boolean(c.retain)).length;
+      return { badge: `${curRet}`, detail: `当前保留手牌 ${curRet} 张（下回合基础倍率 +${Number((curRet * 0.2).toFixed(2))}）` };
+    }
+    case 'relic_twin_metronome':
+      return state.turnCounters.twinMetronomeUsedThisTurn
+        ? { badge: '1/1', detail: '本回合已触发顺色安可（下回合重置）' }
+        : { badge: '0/1', detail: '本回合待触发（首张顺色连击获得安可 1）' };
+    case 'relic_miracle_ticket':
+      return { badge: '1/1', detail: '即将耗尽体力判负时自动消耗并恢复 2 体力' };
+    case 'relic_overclock_protocol':
+      return { badge: '⚡', detail: '解放/消耗后台代价免除，结算后自身改为消耗' };
+    case 'relic_blindfold_console':
+      return { badge: `${state.backstage.length}/${state.backstageCapacity}`, detail: '后台已隐藏（每回合 +1 抽，独立 ×1.6）' };
     default:
       return {};
   }
@@ -243,7 +282,12 @@ export function getRelicRunCounter(state: RunState, relicId: string): RelicCount
     }
     case 'relic_philosopher_stone': {
       const n = rc.philosopherRemovals ?? 0;
-      return { badge: `${n}`, detail: `已删牌 ${n} 张（全队永久 +${n * 2}）` };
+      const extraStacks = n >= 4 ? n - 3 : 0;
+      const mult = extraStacks > 0 ? Number(Math.pow(1.1, extraStacks).toFixed(2)) : 1;
+      return {
+        badge: `${n}`,
+        detail: extraStacks > 0 ? `已删牌 ${n} 张（全队永久 +${n * 2}，额外独立 ×${mult}）` : `已删牌 ${n} 张（全队永久 +${n * 2}）`,
+      };
     }
     case 'relic_fan_basket': {
       const n = rc.fanBasketTriggers ?? 0;
@@ -263,7 +307,7 @@ export function getRelicRunCounter(state: RunState, relicId: string): RelicCount
     }
     case 'relic_craft_kit': {
       const n = state.deck.filter((c) => Boolean(c.craft)).length;
-      return { badge: `${n}`, detail: `当前牌组工艺牌 ${n} 张` };
+      return { badge: `${n}`, detail: `当前牌组工艺牌 ${n} 张（进入后台每张独立 ×1.12）` };
     }
     case 'relic_makeshift_crew': {
       const n = state.deck.filter((c) => c.defId.startsWith('npc_tool_') || c.defId.startsWith('token_') || c.defId === 'gray_scratched_disc').length;

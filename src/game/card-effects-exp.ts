@@ -6,9 +6,10 @@ import type { CardEffectSpec } from '../content/types';
 import { countBackstageColorStacks, getBackstageCardEffectiveCount, isDestroyedOnBackstageLeave, popBackstageTop, resetCardCountdown } from './backstage';
 import { isPurePurpleStatusId } from './battle-purple-mechanics';
 import type { BattleState, CardInstance, CardPlayTarget } from './battle-types';
-import { clearBackstageByColor, countBackstageDistinctColors, getBrewedEffectValue, isTeamLockImmuneBySupport } from './card-keywords';
+import { cloneCardInstance, triggerCardPerformEffectsImmediately } from './card-encore';
+import { clearBackstageByColor, getBrewedEffectValue, isTeamLockImmuneBySupport } from './card-keywords';
 import { addMemberScore, applyMemberMultiply, applyOnDiscardedEffects, type EffectContext, pushToStateBackstage, resolveMemberTargets } from './card-effects';
-import { getCardFlatPerformScoreFactor, getCardMultGainFactor } from './enemy-traits';
+import { getCardMultGainFactor } from './enemy-traits';
 import { relocateAndLockMember } from './member-passives';
 import { isDerivativeCard, onExpPassivesDerivativeTriggered, onExpPassivesDiscardOrSpendGold, onExpPassivesWhiteTriggered } from './member-passives-exp';
 import { flipMemberToMask, onGbcAndAveDiscard } from './member-passives-flip';
@@ -16,36 +17,7 @@ import { activateBattleQuest, isPurpleInverted, recordPurpleGenerated, syncBattl
 import { notifyBackstageLeave } from './relics';
 import { onRelicCardExhausted } from './relic-hooks-extra';
 
-/** 暗度陈仓专用：将手牌投入后台后，立刻结算一次其演出阶段加成（写入本回合 flatBonus/baseMult/indepMult） */
-export function triggerCardPerformEffectsImmediately(state: BattleState, card: CardInstance): void {
-  const mf = getCardMultGainFactor(state, card);
-  const scaleBase = (v: number) => Number((v * mf).toFixed(4));
-  const scaleIndep = (v: number) => (mf === 0 ? 1 : Number((1 + (v - 1) * mf).toFixed(4)));
-  for (const eff of card.performEffects ?? []) {
-    if (eff.type === 'perform_team_base_mult') {
-      const amt = scaleBase(getBrewedEffectValue(card, 'perform_base_mult', eff.amount));
-      if (amt !== 0) state.teamBaseMult = Number((state.teamBaseMult + amt).toFixed(4));
-    } else if (eff.type === 'perform_team_indep_mult') {
-      const m = scaleIndep(eff.amount);
-      if (m !== 1) state.teamIndepMults.push(m);
-    } else if (eff.type === 'perform_flat_score') {
-      const amt = Math.floor(eff.amount * getCardFlatPerformScoreFactor(state, card));
-      if (amt !== 0) state.turnFlatBonus += amt;
-    } else if (eff.type === 'perform_per_backstage_base_mult') {
-      const amt = scaleBase(eff.amount * state.backstage.length);
-      if (amt !== 0) state.teamBaseMult = Number((state.teamBaseMult + amt).toFixed(4));
-    } else if (eff.type === 'perform_per_distinct_color_base_mult') {
-      const amt = scaleBase(eff.amount * countBackstageDistinctColors(state.backstage));
-      if (amt !== 0) state.teamBaseMult = Number((state.teamBaseMult + amt).toFixed(4));
-    } else if (eff.type === 'perform_per_backstage_pair_indep_mult') {
-      const pairs = Math.floor(state.backstage.length / 2);
-      if (pairs > 0) {
-        const m = Number(Math.pow(scaleIndep(eff.multPerPair), pairs).toFixed(4));
-        if (m !== 1) state.teamIndepMults.push(m);
-      }
-    }
-  }
-}
+export { triggerCardPerformEffectsImmediately };
 
 /** 结算 V5.1 拓展出牌效果；若未命中返回 false */
 export function applyExpCardPlayEffect(
@@ -176,6 +148,31 @@ export function applyExpCardPlayEffect(
       if (popped) {
         popped.valueMultiplier = (popped.valueMultiplier ?? 1) * 2;
         notifyBackstageLeave(state, popped, 'retrieve', leaveHooks);
+      }
+      return true;
+    }
+    case 'retrieve_top_and_grant_encore': {
+      const popped = popBackstageTop(state.backstage, 'hand', state.discardPile, state.hand, state.exhaustPile);
+      if (popped) {
+        popped.encoreBonus = (popped.encoreBonus ?? 0) + eff.encoreAmount;
+        notifyBackstageLeave(state, popped, 'retrieve', leaveHooks);
+      }
+      return true;
+    }
+    case 'add_turn_scaling_indep_mult': {
+      const flags = (state.battleCounters.extraFlags ??= {});
+      const prevCount = Number(flags[eff.counterKey] ?? 0);
+      flags[eff.counterKey] = prevCount + 1;
+      const rawMult = Number((eff.baseMult + prevCount * eff.stepBonus).toFixed(4));
+      const mf = getCardMultGainFactor(state, card);
+      const scaled = mf === 0 ? 1 : Number((1 + (rawMult - 1) * mf).toFixed(4));
+      if (scaled !== 1) state.teamIndepMults.push(scaled);
+      return true;
+    }
+    case 'copy_hand_card': {
+      if (state.hand.length > 0 && state.hand[0]) {
+        const copy = cloneCardInstance(state.hand[0], { grantExhaust: eff.grantExhaust });
+        state.hand.push(copy);
       }
       return true;
     }

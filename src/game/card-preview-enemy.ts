@@ -99,7 +99,7 @@ export function resolveCardEnemyPreviewContext(
     )
   );
   const hasTeamIndepMult = !isQuestCard && (
-    perfEffs.some((e) => e.type === 'perform_team_indep_mult' || e.type === 'perform_encore_frenzy' || e.type === 'perform_per_backstage_pair_indep_mult' || e.type === 'perform_per_backstage_color_indep_mult') ||
+    perfEffs.some((e) => e.type === 'perform_team_indep_mult' || e.type === 'perform_encore_frenzy' || e.type === 'perform_per_backstage_pair_indep_mult' || e.type === 'perform_per_backstage_crafted_indep_mult' || e.type === 'perform_per_backstage_color_indep_mult') ||
     playEffs.some((e) => e.type === 'add_turn_indep_mult' || (e.type === 'consume_all_backstage_by_colors' && e.perCardMode === 'team_indep_mult') || (e.type === 'discard_all_hand_bonus' && Boolean(e.indepMult)))
   );
   const hasBaseMult = !isQuestCard && !isPureSupportAura && (

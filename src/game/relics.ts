@@ -22,6 +22,7 @@ import {
   collectExtraRelicPerformModifiers,
   onRelicCardExhausted,
 } from './relic-hooks-extra';
+import { applyRelicsTurnStartBaseMultBonus } from './relic-hooks-v6';
 import { getMemberCurrentScore, multiplyMemberScore } from './scoring';
 
 export * from './relic-helpers';
@@ -132,6 +133,7 @@ export function applyRelicsBattleStart(state: BattleState, hooks: RelicBattleHoo
 
 /** 每回合开始触发遗物钩子 */
 export function applyRelicsTurnStart(state: BattleState): void {
+  applyRelicsTurnStartBaseMultBonus(state);
   for (const relic of getOwnedRelicDefs(state.relicIds)) {
     for (const eff of relic.effects ?? []) {
       if (eff.type === 'turn_start_member_temp') {
@@ -314,12 +316,6 @@ export function collectRelicPerformModifiers(
       } else if (eff.type === 'perform_bonus_indep_mult') {
         if (eff.condition === 'backstage_full_or_center_cap' && (backstageCountAtPerformStart >= state.backstageCapacity || centerCap >= (eff.centerThreshold ?? 18))) {
           indepMultBonuses.push({ relic, amount: eff.amount });
-        }
-      } else if (eff.type === 'perform_per_crafted_card_score') {
-        const crafted = [...state.hand, ...backstageList].filter((c) => Boolean(c.craft)).length;
-        if (crafted > 0) {
-          const amount = crafted * eff.amount;
-          flatScoreBonuses.push({ relic, amount, note: `${crafted} 张工艺牌：基本分 +${amount}` });
         }
       } else if (eff.type === 'perform_per_run_counter_score') {
         const stacks = state.relicCounters?.[eff.counterKey] ?? 0;

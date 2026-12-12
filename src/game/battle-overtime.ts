@@ -7,9 +7,12 @@ import type { ReplayRecorder } from '../core/replay';
 import { shouldRetreatOnTimeout } from './battle-affixes';
 import type { BattleState, PerformResult } from './battle-types';
 import { onRelicStaminaOvertime } from './relic-hooks-extra';
+import { tryTriggerMiracleTicket } from './relic-hooks-v6';
 
 export interface OvertimeResolveHooks {
   onConsumeStamina?: () => boolean;
+  onRestoreStamina?: (amount: number) => number;
+  onConsumeRelic?: (relicId: string) => void;
   replay?: ReplayRecorder;
 }
 
@@ -29,10 +32,16 @@ export function resolveTimeoutOutcome(
     return 'retreat';
   }
 
-  const available = state.staminaRemaining ?? 0;
+  let available = state.staminaRemaining ?? 0;
+  let miracleNotice: string | undefined;
   if (available <= 0) {
-    state.phase = 'defeat';
-    return 'defeat';
+    const miracle = tryTriggerMiracleTicket(state, hooks);
+    if (!miracle.triggered) {
+      state.phase = 'defeat';
+      return 'defeat';
+    }
+    available = state.staminaRemaining ?? 0;
+    miracleNotice = `🎫 ${miracle.relicName ?? '奇迹安可券'}触发！恢复 ${miracle.restored} 点体力，追加回合独立倍率 ×1.5`;
   }
 
   if (hooks?.onConsumeStamina && !hooks.onConsumeStamina()) {
@@ -47,7 +56,9 @@ export function resolveTimeoutOutcome(
   state.overtimeTurnsUsed = (state.overtimeTurnsUsed ?? 0) + 1;
   onRelicStaminaOvertime(state);
 
-  const message = `⚡ 体力续命！消耗 1 点体力，追加第 ${state.maxTurns} 回合（剩余体力 ${nextStamina}）`;
+  const message =
+    miracleNotice ??
+    `⚡ 体力续命！消耗 1 点体力，追加第 ${state.maxTurns} 回合（剩余体力 ${nextStamina}）`;
   state.lastOvertimeEvent = {
     turn: state.turn,
     staminaLeft: nextStamina,

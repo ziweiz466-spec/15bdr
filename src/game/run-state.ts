@@ -311,6 +311,14 @@ export class RunController {
     }
   }
 
+  /** 消耗或移除指定遗物（如奇迹安可券） */
+  removeRelic(relicId: string): boolean {
+    const idx = this.state.relicIds.indexOf(relicId);
+    if (idx < 0) return false;
+    this.state.relicIds.splice(idx, 1);
+    return true;
+  }
+
   /** 按战斗结束时的 1–5 号位顺序同步全局阵容站位（仅当输入是当前阵容的合法全排列时生效） */
   syncMemberOrder(orderedDefIds: readonly string[]): boolean {
     if (orderedDefIds.length !== this.state.members.length) return false;

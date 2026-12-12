@@ -97,6 +97,10 @@ export interface CardInstance {
   negativeQuest?: NegativeQuestSpec;
   /** V5.1 本回合被虹夏 3★ 等效果赋予的数值翻倍系数（默认 1） */
   valueMultiplier?: number;
+  /** V6.0 本战永久赋予的【安可】次数（如虹夏 3★ 繁星之梦） */
+  encoreBonus?: number;
+  /** 是否为【复制】产生的临时卡牌 */
+  isCopiedTemp?: boolean;
   /** 是否被敌方特质归零（如五条悟无下限前 2 张牌） */
   zeroedByEnemy?: boolean;
   /** 局内持久实例标识与跨战改造字段（来自 RunCardInstance） */
@@ -235,6 +239,7 @@ export interface BattleTurnCounters {
   lastCostLiberatedColors?: CardColor[];
   soulGemTriggersThisTurn?: number;
   condenserMicUsedThisTurn?: boolean;
+  twinMetronomeUsedThisTurn?: boolean;
 }
 
 export function createEmptyTurnCounters(): BattleTurnCounters {
@@ -259,6 +264,7 @@ export interface BattleLifetimeCounters {
   purpleGeneratedOrConsumed: number;
   postBattleBonusGold: number;
   nextTurnDrawBonus: number;
+  nextTurnBaseMultBonus?: number;
   nextTurnMemberTempBonuses: Record<string, number>;
   prevTurnMemberSlots: Record<string, number>;
   backstageConsumedTotal: number;

@@ -18,7 +18,8 @@ import { type MemberPassiveHooks, onMemberPassivesBackstageEntered, onMemberPass
 import { onExpPassivesWhiteTriggered } from './member-passives-exp';
 import { recordPurpleGenerated, resetTurnQuestsProgress, syncBattleQuests } from './quest-engine';
 import { applyRelicsTurnEndRetain, getRelicBackstagePushOptions, getRelicMemberLv2PlusTeamPermBonus, hasBackstageOverflowRelic, notifyBackstageLeave, onRelicsBackstageEntered } from './relics';
-import { hasFirstCardEchoRelic, onRelicCardExhausted } from './relic-hooks-extra';
+import { onRelicCardExhausted } from './relic-hooks-extra';
+import { onRelicTurnEndRetained } from './relic-hooks-v6';
 import type { RunMemberState } from './run-types';
 import { NERVOUS_STATUS_ID } from './scoring';
 
@@ -96,6 +97,7 @@ export function runEndTurnCleanup(
     applySupportAuraExtraRetain(state, retained, toDiscard, passiveHooks.pickRandomIndex);
     for (const c of toDiscard) { c.zeroedByEnemy = false; state.discardPile.push(c); }
     state.hand = retained;
+    onRelicTurnEndRetained(state, retained.length);
   }
   for (const m of state.members) m.locked = false;
   resetTurnQuestsProgress(state);
@@ -239,28 +241,6 @@ export function applyHoloCraftBackstage(
   return false;
 }
 
-/** 超载零帧踏板：每回合打出的第 1 张牌额外触发 1 次效果（不重复扣费与重复入后台） */
-export function tryEchoFirstPlayedCard(
-  state: BattleState,
-  rng: MultiStreamRng,
-  hooks: InteractiveHooks,
-  card: CardInstance,
-  target: CardPlayTarget | undefined,
-  playTopDeckFreeFn: (nextDepth: number) => CardInstance | null,
-  onGoldDelta?: (delta: number) => void,
-): void {
-  if (state.turnCounters.firstCardEchoUsed || !hasFirstCardEchoRelic(state.relicIds)) return;
-  state.turnCounters.firstCardEchoUsed = true;
-  const playCtx = buildCardEffectContext(state, rng, hooks, card, playTopDeckFreeFn, [], 0, onGoldDelta);
-  for (const eff of card.playEffects ?? []) {
-    if (eff.type === 'put_self_backstage') continue;
-    applyCardPlayEffect(state, card, eff, playCtx, target);
-  }
-  if (card.backstagePerform && state.backstage.some((c) => c.uid === card.uid)) {
-    triggerCardPerformEffectsImmediately(state, card);
-  }
-}
-
 /** 为免费打出的牌库顶卡牌构造合法随机目标（若需指定角色但无合法目标则标记跳过） */
 export function resolveAutoTargetForFreePlay(
   state: BattleState,
@@ -343,6 +323,7 @@ export function syncBattleMemberRehearsalFromRun(
       card.questId = evolved.questId;
       card.autoPlayOnDraw = evolved.autoPlayOnDraw;
       card.negativeQuest = evolved.negativeQuest;
+      card.encoreBonus = evolved.encoreBonus;
       if (rm.star === 3 && !card.craft) card.craft = targetDef.defaultCraft ?? 'full_art';
     }
   }

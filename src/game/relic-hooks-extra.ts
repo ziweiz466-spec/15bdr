@@ -8,6 +8,7 @@ import type { BattleState, CardInstance, MemberAbilityStep, MemberSlot } from '.
 import { isBackstageTimeStopped } from './enemy-traits';
 import { recordMemberScoreDiff } from './perform-ability-steps';
 import { getOwnedRelicDefs } from './relic-helpers';
+import { collectV6RelicPerformModifiers } from './relic-hooks-v6';
 import { recordHistoryNote } from './run-history';
 import type { RunController } from './run-state';
 
@@ -247,6 +248,7 @@ export function collectExtraRelicPerformModifiers(
       }
     }
   }
+  collectV6RelicPerformModifiers(state, backstageList, out);
 }
 
 /** 获得遗物时的即时局外效果（黑卡预支券 +180 金与 7 折 / 燃魂续命契 最大体力 -1） */

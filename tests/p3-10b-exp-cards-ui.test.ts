@@ -45,22 +45,25 @@ describe('P3-10b 26 张 [Exp] 拓展通用卡池与倒计时/酝酿/任务联动
     expect(session.playCard(louder.uid).ok).toBe(true);
     expect(session.state.members[1]!.baseScore + session.state.members[1]!.tempBonus).toBe(s1 + 12);
 
-    // 即兴变调（彩）生 1 和声入后台，随后燃尽安可消耗后台绿牌（和声 ×1）使 1 人 +10
+    // 即兴变调（彩）生 1 和声入后台，随后燃尽安可消耗后台绿牌（和声 ×1）使全队独立倍率 ×1.15
     expect(session.playCard(improv.uid).ok).toBe(true);
     expect(session.state.backstage.some((c) => c.defId === 'status_harmony')).toBe(true);
-    const s2 = session.state.members[2]!.baseScore + session.state.members[2]!.tempBonus;
-    expect(session.playCard(encore.uid, { memberSlot: 2 }).ok).toBe(true);
-    expect(session.state.members[2]!.baseScore + session.state.members[2]!.tempBonus).toBe(s2 + 10);
+    expect(session.playCard(encore.uid).ok).toBe(true);
+    expect(session.state.teamIndepMults).toContain(1.15);
     expect(session.state.backstage.some((c) => c.defId === 'status_harmony')).toBe(false);
 
-    // 黑胶典藏版（消耗后台 2 入驻）+ 彩虹灯阵
-    pushToBackstage(session.state.backstage, createCardInstance(CARD_BY_ID.get('token_stardust')!), 'top', session.state.discardPile, 6);
-    pushToBackstage(session.state.backstage, createCardInstance(CARD_BY_ID.get('token_pebble')!), 'top', session.state.discardPile, 6);
+    // 黑胶典藏版（消耗后台 2 入驻）+ 彩虹灯阵（后台放 2 张带工艺卡验证 ×1.15^2）
+    const crafted1 = createCardInstance(CARD_BY_ID.get('token_stardust')!);
+    crafted1.craft = 'foil';
+    const crafted2 = createCardInstance(CARD_BY_ID.get('token_pebble')!);
+    crafted2.craft = 'full_art';
+    pushToBackstage(session.state.backstage, crafted1, 'top', session.state.discardPile, 6);
+    pushToBackstage(session.state.backstage, crafted2, 'top', session.state.discardPile, 6);
     expect(session.playCard(vinyl.uid).ok).toBe(true);
     expect(session.playCard(rainbow.uid).ok).toBe(true);
     const res = session.perform();
-    // 后台至少满 4 格，黑胶典藏版独立倍率 ×1.15^2，彩虹灯阵按色加倍率，破音失真潮 ×1.25
-    expect(res.teamIndepMultProduct).toBeGreaterThan(1.2);
+    // 燃尽安可 ×1.15、破音失真潮 ×1.25、黑胶典藏版 2 张工艺牌 ×1.15^2
+    expect(res.teamIndepMultProduct).toBeGreaterThan(1.4);
   });
 
   it('2. 地下试音带 / 压箱底Solo / 绝版母带【酝酿】动态预览、Tooltip 与出牌兑现', () => {
@@ -140,6 +143,8 @@ describe('P3-10b 26 张 [Exp] 拓展通用卡池与倒计时/酝酿/任务联动
       'quest_card_colorful_live',
       'quest_card_middle_finger',
     ];
+    // 先铺 1 张白牌垫色，再打 4 张任务卡(红/蓝/黄/紫)凑齐 5 色 -> 五彩斑斓的Live 在后台达成并自动消耗！
+    pushToBackstage(session.state.backstage, createCardInstance(CARD_BY_ID.get('token_stardust')!), 'top', session.state.discardPile, 6);
     for (const id of qIds) {
       const card = createCardInstance(CARD_BY_ID.get(id)!);
       expect(card.backstageSupport).toBeFalsy();
@@ -153,7 +158,7 @@ describe('P3-10b 26 张 [Exp] 拓展通用卡池与倒计时/酝酿/任务联动
       'quest_colorful_live',
       'quest_middle_finger',
     ]);
-    // 4 张任务卡颜色分别为 红/蓝/黄/紫，第 4 张打入后台瞬间正好集齐 4 色 -> 五彩斑斓的Live 在后台达成并自动消耗！
+    // 5 张牌颜色为 白/红/蓝/黄/紫，第 4 张任务卡打入后台瞬间正好集齐 5 色 -> 五彩斑斓的Live 在后台达成并自动消耗！
     const colorfulQuest = session.state.quests.find((q) => q.id === 'quest_colorful_live')!;
     expect(colorfulQuest.completed).toBe(true);
     expect(session.state.exhaustPile.some((c) => c.defId === 'quest_card_colorful_live')).toBe(true);

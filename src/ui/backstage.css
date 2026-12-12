@@ -260,3 +260,28 @@
   from { box-shadow: 0 0 0 1px #ffdf2b; transform: scale(1); }
   to { box-shadow: 0 0 10px rgba(255, 51, 92, 0.9), 0 0 0 2px #ffdf2b; transform: scale(1.06); }
 }
+
+/* 闭眼瞎弹控台：后台彻底盲盒隐藏 */
+.pocket-slot.is-blind-slot .pocket-card {
+  background: #1f2433;
+  color: #cbd5e1;
+  border-color: #000;
+  cursor: default;
+}
+.pocket-slot.is-blind-slot .pocket-stripe {
+  background: repeating-linear-gradient(45deg, #475569 0 3px, #1e293b 3px 6px);
+}
+.pocket-slot.is-blind-slot .pocket-ear {
+  background: #0f172a;
+  color: #94a3b8;
+  border-color: #475569;
+}
+.pocket-slot.is-blind-slot.is-choice-candidate .pocket-card {
+  cursor: pointer;
+  background: #273047;
+  color: #f8fafc;
+}
+.pocket-slot.is-blind-slot.is-choice-picked .pocket-card {
+  background: #14532d;
+  color: #dcfce7;
+}

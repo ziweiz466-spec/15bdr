@@ -6,6 +6,7 @@ import { type BattleBotSkill, estimateHandKeepValue, getMemberScore, isValuableB
 import type { BattleSession } from './battle';
 import type { BattleState, CardInstance } from './battle-types';
 import { getBackstageCostDelta } from './enemy-traits';
+import { hasOverloadProtocolRelic } from './relic-hooks-v6';
 
 export interface TraitScoreContext {
   topIsNervous: boolean;
@@ -207,6 +208,7 @@ export function getBackstageNeed(
   state: BattleState,
   card: CardInstance,
 ): { kind: 'none' | 'liberate' | 'liberate_bottom' | 'consume' | 'purple'; need: number } {
+  if (hasOverloadProtocolRelic(state.relicIds)) return { kind: 'none', need: 0 };
   const skipYellow = card.color === 'yellow' && state.turnCounters.nextYellowSkipBackstageCost;
   const delta = getBackstageCostDelta(state.enemy);
   for (const c of card.costs ?? []) {

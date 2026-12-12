@@ -231,9 +231,9 @@
     "act": 1,
     "minAct": 1,
     "icon": "💎",
-    "text": "演奏时，手牌与后台每有 1 张工艺牌，基本分 +10。",
+    "text": "演奏时，后台每有 1 张工艺牌，独立倍率 ×1.12。",
     "effects": [
-      { "type": "perform_per_crafted_card_score", "amount": 10 }
+      { "type": "perform_per_backstage_crafted_indep_mult", "multPerCard": 1.12 }
     ]
   },
   {
@@ -244,7 +244,7 @@
     "act": 1,
     "minAct": 1,
     "icon": "🎙️",
-    "text": "每回合触发的第 1 张「后台演出」黄牌额外触发 1 次效果后再弃置。",
+    "text": "每回合触发的第 1 张「后台演出」黄牌获得【安可 1】，随后弃置。",
     "effects": [
       { "type": "double_first_backstage_perform_yellow" }
     ]
@@ -335,9 +335,10 @@
     "act": 1,
     "minAct": 1,
     "icon": "♦️",
-    "text": "每从卡组永久删除 1 张卡牌，全队永久能力值 +2。",
+    "text": "每删 1 牌全队永久能力值 +2；累计删牌 ≥4 起每多删 1 张额外独立倍率 ×1.10。",
     "effects": [
-      { "type": "on_deck_card_removed_team_perm_score", "amount": 2 }
+      { "type": "on_deck_card_removed_team_perm_score", "amount": 2 },
+      { "type": "on_deck_removed_scaling_indep_mult", "minRemovals": 4, "multPerExtra": 1.1 }
     ]
   },
   {
@@ -457,7 +458,7 @@
     "act": 2,
     "minAct": 2,
     "icon": "⚡",
-    "text": "每回合打出的第 1 张牌额外触发 1 次效果；代价：手牌上限 -3。",
+    "text": "每回合打出的第 1 张牌获得【安可 1】；代价：手牌上限 -3。",
     "effects": [
       { "type": "first_card_echo_per_turn" },
       { "type": "hand_limit_bonus", "amount": -3 }
@@ -581,6 +582,99 @@
     "text": "触发「体力续打」进入追加回合时，该回合独立倍率 ×1.8。",
     "effects": [
       { "type": "overtime_turn_indep_mult", "mult": 1.8 }
+    ]
+  },
+  {
+    "id": "relic_secondhand_merch",
+    "name": "二手周边箱",
+    "rarity": "common",
+    "relicPool": "common",
+    "act": 1,
+    "minAct": 1,
+    "icon": "📦",
+    "text": "每打出或消耗 1 张【衍生物】（含绿/紫状态），本场基本分 +4。",
+    "effects": [
+      { "type": "on_derivative_triggered_battle_score", "amount": 4 }
+    ]
+  },
+  {
+    "id": "relic_wallbreaker_hammer",
+    "name": "破壁重锤",
+    "rarity": "uncommon",
+    "relicPool": "elite",
+    "act": 1,
+    "minAct": 1,
+    "icon": "🔨",
+    "text": "每场战斗开始时，使敌方目标分降低 15%。",
+    "effects": [
+      { "type": "battle_start_target_score_mult", "factor": 0.85 }
+    ]
+  },
+  {
+    "id": "relic_freeze_frame",
+    "name": "定格相框",
+    "rarity": "uncommon",
+    "relicPool": "elite",
+    "act": 1,
+    "minAct": 1,
+    "icon": "🖼️",
+    "text": "回合末每有 1 张手牌被【保留】，下回合全队基础倍率 +0.2。",
+    "effects": [
+      { "type": "turn_end_per_retained_next_base_mult", "amount": 0.2 }
+    ]
+  },
+  {
+    "id": "relic_twin_metronome",
+    "name": "双生节拍器",
+    "rarity": "rare",
+    "relicPool": "elite",
+    "act": 1,
+    "minAct": 1,
+    "icon": "🎼",
+    "text": "每回合打出的第 1 张触发「顺色连击」的牌额外获得【安可 1】。",
+    "effects": [
+      { "type": "first_color_chain_encore_per_turn" }
+    ]
+  },
+  {
+    "id": "relic_miracle_ticket",
+    "name": "奇迹安可券",
+    "rarity": "rare",
+    "relicPool": "event",
+    "act": 1,
+    "minAct": 1,
+    "icon": "🎫",
+    "text": "将因耗尽体力判负时消耗此遗物，恢复 2 点体力且追加回合独立倍率 ×1.5。",
+    "effects": [
+      { "type": "miracle_stamina_ticket", "restoreStamina": 2, "overtimeIndepMult": 1.5 }
+    ]
+  },
+  {
+    "id": "relic_overclock_protocol",
+    "name": "失控过载协议",
+    "rarity": "rare",
+    "relicPool": "boss",
+    "act": 2,
+    "minAct": 2,
+    "icon": "🔌",
+    "text": "所有需要「解放」或「消耗后台」的牌无视该后台代价直接打出；代价：打出结算后改为「消耗」。",
+    "effects": [
+      { "type": "overload_skip_backstage_cost_and_exhaust" }
+    ]
+  },
+  {
+    "id": "relic_blindfold_console",
+    "name": "闭眼瞎弹控台",
+    "rarity": "rare",
+    "relicPool": "boss",
+    "act": 2,
+    "minAct": 2,
+    "icon": "🙈",
+    "text": "隐藏后台区详情（仅显示格数并盲点第 K 格）；奖励：每回合多抽 1 牌，演奏独立倍率 ×1.6。",
+    "effects": [
+      { "type": "hide_backstage_ui" },
+      { "type": "turn_draw_bonus", "count": 1 },
+      { "type": "perform_bonus_indep_mult", "amount": 1.6, "condition": "always" }
     ]
   }
 ]

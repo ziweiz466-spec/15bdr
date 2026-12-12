@@ -604,11 +604,10 @@
     "name": "燃尽安可",
     "color": "red",
     "rarity": "rare",
-    "text": "消耗后台全部绿牌与白牌，每张使 1 名角色 +10。",
-    "keywords": ["消耗后台"],
-    "requiresTarget": true,
+    "text": "消耗后台全部绿牌与白牌，每张使全队独立倍率 ×1.15。",
+    "keywords": ["消耗后台", "独立倍率"],
     "playEffects": [
-      { "type": "consume_all_backstage_by_colors", "colors": ["green", "white"], "perCardMode": "member_temp_score", "amount": 10, "target": "selected" }
+      { "type": "consume_all_backstage_by_colors", "colors": ["green", "white"], "perCardMode": "team_indep_mult", "factor": 1.15 }
     ]
   },
   {
@@ -812,7 +811,7 @@
     "name": "黑胶典藏版",
     "color": "yellow",
     "rarity": "rare",
-    "text": "驻场：消耗后台 2 投入后台，每满 2 格独立倍率 ×1.15。",
+    "text": "驻场：消耗后台 2 投入后台，后台每有 1 张带工艺牌，独立倍率 ×1.15。",
     "keywords": ["驻场", "消耗后台", "投入", "独立倍率"],
     "backstageSupport": true,
     "costs": [
@@ -822,7 +821,7 @@
       { "type": "put_self_backstage", "position": "top" }
     ],
     "performEffects": [
-      { "type": "perform_per_backstage_pair_indep_mult", "multPerPair": 1.15 }
+      { "type": "perform_per_backstage_crafted_indep_mult", "multPerCard": 1.15 }
     ]
   },
   {
@@ -856,7 +855,7 @@
     "name": "武道馆之梦",
     "color": "prism",
     "rarity": "rare",
-    "text": "倒计时 2：消耗后台 2 投入，归 0 时全队 +15 且 ×1.5。",
+    "text": "倒计时 2：消耗后台 2 投入，全队 +15，×1.4（再触发 +0.25）。",
     "keywords": ["倒计时", "消耗后台", "投入", "独立倍率"],
     "initialCountdown": 2,
     "costs": [
@@ -867,7 +866,7 @@
     ],
     "countdownEffects": [
       { "type": "add_member_temp_score", "amount": 15, "target": "all" },
-      { "type": "add_turn_indep_mult", "amount": 1.5 }
+      { "type": "add_turn_scaling_indep_mult", "counterKey": "budokanTriggers", "baseMult": 1.4, "stepBonus": 0.25 }
     ]
   },
   {
@@ -901,7 +900,7 @@
     "name": "【任务】五彩斑斓的Live",
     "color": "yellow",
     "rarity": "rare",
-    "text": "投入后台。在后台集齐 4 色时消耗，演奏独立倍率 ×1.35。",
+    "text": "投入后台。在后台集齐 5 色时消耗，演奏时后台每有 1 种颜色独立 ×1.15。",
     "keywords": ["任务", "投入", "消耗", "独立倍率"],
     "questId": "quest_colorful_live",
     "playEffects": [
@@ -1313,6 +1312,15 @@
     "keywords": ["状态"]
   },
   {
+    "id": "status_resonance",
+    "name": "共振",
+    "color": "green",
+    "rarity": "status",
+    "text": "入底：打出下 1 张非状态牌时，消耗 1 层使其获得【安可 1】，离场时销毁。",
+    "keywords": ["状态", "安可"],
+    "unplayable": true
+  },
+  {
     "id": "token_stardust",
     "name": "星屑",
     "color": "white",
@@ -1478,10 +1486,10 @@
     "ownerMemberId": "member_nijika",
     "signatureStar": 3,
     "defaultCraft": "full_art",
-    "text": "保留。取回后台顶 1 张牌，使其本战数值翻倍。",
-    "keywords": ["保留", "取回"],
+    "text": "保留。取回后台顶 1 张牌，赋予其本战永久【安可 1】。",
+    "keywords": ["保留", "取回", "安可"],
     "retain": true,
-    "playEffects": [{ "type": "retrieve_top_and_double_values" }]
+    "playEffects": [{ "type": "retrieve_top_and_grant_encore", "encoreAmount": 1 }]
   },
   {
     "id": "sig_ryo_1",
@@ -2250,6 +2258,15 @@
     "rarity": "status",
     "text": "入底：每层回合初抽牌后选择弃 1 牌（留底 2），离场时销毁。",
     "keywords": ["状态"],
+    "unplayable": true
+  },
+  {
+    "id": "status_stiff",
+    "name": "僵直",
+    "color": "purple",
+    "rarity": "status",
+    "text": "入底：回合初每层随机「锁位」1 名角色，离场时销毁。",
+    "keywords": ["状态", "锁位"],
     "unplayable": true
   },
   {

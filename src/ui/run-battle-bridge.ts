@@ -30,6 +30,8 @@ export interface BattleRunConfig {
   onGoldDelta?: (delta: number) => void;
   initialStamina?: number;
   onConsumeStamina?: () => boolean;
+  onRestoreStamina?: (amount: number) => number;
+  onConsumeRelic?: (relicId: string) => void;
   deck: readonly CardDef[];
   runDeck: readonly RunCardInstance[];
   onRunStateUpdated: () => void;
@@ -112,6 +114,16 @@ export function mountRunBattleRoom(
         onRunStateUpdated();
       }
       return ok;
+    },
+    onRestoreStamina: (amount) => {
+      const gained = run.restoreStamina(amount);
+      onRunStateUpdated();
+      return gained;
+    },
+    onConsumeRelic: (relicId) => {
+      run.removeRelic(relicId);
+      recordHistoryNote(run.state, '【奇迹安可券】触发并消耗：恢复体力，追加回合独立倍率 ×1.5');
+      onRunStateUpdated();
     },
     deck,
     runDeck: s.deck,

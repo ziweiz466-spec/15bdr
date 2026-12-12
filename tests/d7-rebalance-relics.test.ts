@@ -35,13 +35,13 @@ function makeCleanEnemy(targetScore = 9999) {
   return { ...ENEMY_BY_ID.get('enemy_act1_nyanpasu')!, traitId: undefined, targetScore };
 }
 
-describe('D-7 过牌收束、工艺重构与 44 件三幕遗物池扩充', () => {
-  it('verifies 44 relics pool distribution, 9.1% draw/retain ratio, and minAct 1 vs 2 filtering', () => {
-    expect(ALL_RELICS).toHaveLength(44);
-    const drawIds = new Set(['relic_eco_metronome', 'relic_used_tuner', 'relic_folding_stand', 'relic_tour_pass']);
-    expect(ALL_RELICS.filter((r) => drawIds.has(r.id))).toHaveLength(4);
-    expect(ALL_RELICS.filter((r) => (r.minAct ?? 1) <= 1)).toHaveLength(39);
-    expect(ALL_RELICS.filter((r) => r.minAct === 2)).toHaveLength(5);
+describe('D-7 过牌收束、工艺重构与 51 件三幕遗物池扩充', () => {
+  it('verifies 51 relics pool distribution, draw/retain ratio, and minAct 1 vs 2 filtering', () => {
+    expect(ALL_RELICS).toHaveLength(51);
+    const drawIds = new Set(['relic_eco_metronome', 'relic_used_tuner', 'relic_folding_stand', 'relic_tour_pass', 'relic_blindfold_console']);
+    expect(ALL_RELICS.filter((r) => drawIds.has(r.id))).toHaveLength(5);
+    expect(ALL_RELICS.filter((r) => (r.minAct ?? 1) <= 1)).toHaveLength(44);
+    expect(ALL_RELICS.filter((r) => r.minAct === 2)).toHaveLength(7);
 
     const rng = new MultiStreamRng('D7-MINACT').stream('reward');
     for (let i = 0; i < 60; i += 1) {

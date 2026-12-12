@@ -159,12 +159,16 @@ function estimateSingleEffectGain(eff: CardEffectSpec, b: ActStaticBaseline): nu
     case 'perform_team_indep_mult':
     case 'add_turn_indep_mult':
       return (eff.amount - 1) * 10 * b.teamIndepMultPerTenth;
+    case 'add_turn_scaling_indep_mult':
+      return (eff.baseMult - 1) * 10 * b.teamIndepMultPerTenth;
     case 'perform_per_backstage_base_mult':
     case 'perform_per_distinct_color_base_mult':
       return eff.amount * 3 * 10 * b.teamBaseMultPerTenth;
     case 'perform_per_backstage_color_base_mult':
       return eff.amount * 2 * 10 * b.teamBaseMultPerTenth;
     case 'perform_per_backstage_color_indep_mult':
+      return (eff.multPerCard - 1) * 2 * 10 * b.teamIndepMultPerTenth;
+    case 'perform_per_backstage_crafted_indep_mult':
       return (eff.multPerCard - 1) * 2 * 10 * b.teamIndepMultPerTenth;
     case 'perform_per_backstage_pair_indep_mult':
       return (eff.multPerPair - 1) * 2 * 10 * b.teamIndepMultPerTenth;
@@ -174,7 +178,8 @@ function estimateSingleEffectGain(eff: CardEffectSpec, b: ActStaticBaseline): nu
       const isPurple =
         eff.statusId === 'status_nervous' ||
         eff.statusId === 'status_off_pitch' ||
-        eff.statusId === 'status_distracted';
+        eff.statusId === 'status_distracted' ||
+        eff.statusId === 'status_stiff';
       return isPurple ? b.purePurplePenalty * eff.stacks : 4.5 * eff.stacks;
     }
     case 'put_self_backstage':

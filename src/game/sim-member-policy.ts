@@ -172,6 +172,8 @@ export function executeModeBBattle(run: RunController, profile: SimPlayerProfile
       if (ok) staminaConsumed += 1;
       return ok;
     },
+    onRestoreStamina: (amount) => run.restoreStamina(amount),
+    onConsumeRelic: (relicId) => { run.removeRelic(relicId); },
     runDeck: s.deck,
     rng: run.rng,
   });
