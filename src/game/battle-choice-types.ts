@@ -18,6 +18,11 @@ export type PendingBattleChoice =
       count: number;
     }
   | {
+      kind: 'distracted_discard';
+      stacks: number;
+      count: number;
+    }
+  | {
       kind: 'bury_hand';
       card: CardInstance;
       target?: CardPlayTarget;

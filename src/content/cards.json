@@ -182,13 +182,10 @@
     "name": "气势拉满",
     "color": "red",
     "rarity": "uncommon",
-    "text": "解放后台 1 张牌，生成 2 层「气势」投入后台。",
-    "keywords": ["解放", "投入", "气势"],
-    "costs": [
-      { "type": "liberate_backstage", "count": 1 }
-    ],
+    "text": "生成 1 层「气势」投入后台。",
+    "keywords": ["投入", "气势"],
     "playEffects": [
-      { "type": "add_status_backstage", "statusId": "status_momentum", "statusName": "气势", "stacks": 2, "position": "bottom" }
+      { "type": "add_status_backstage", "statusId": "status_momentum", "statusName": "气势", "stacks": 1, "position": "bottom" }
     ]
   },
   {
@@ -821,13 +818,10 @@
     "name": "即兴变调",
     "color": "prism",
     "rarity": "common",
-    "text": "解放后台 1 张牌，生成 2 张「和声」投入后台底部。",
-    "keywords": ["解放", "和声", "投入"],
-    "costs": [
-      { "type": "liberate_backstage", "count": 1 }
-    ],
+    "text": "生成 1 张「和声」投入后台底部。",
+    "keywords": ["和声", "投入"],
     "playEffects": [
-      { "type": "add_status_backstage", "statusId": "status_harmony", "statusName": "和声", "stacks": 2, "position": "bottom" }
+      { "type": "add_status_backstage", "statusId": "status_harmony", "statusName": "和声", "stacks": 1, "position": "bottom" }
     ]
   },
   {
@@ -2232,7 +2226,7 @@
     "name": "走神",
     "color": "purple",
     "rarity": "status",
-    "text": "入底：每层回合初抽牌后随机弃 1 牌（留底 2），离场时销毁。",
+    "text": "入底：每层回合初抽牌后选择弃 1 牌（留底 2），离场时销毁。",
     "keywords": ["状态"],
     "unplayable": true
   },

@@ -224,8 +224,8 @@ describe('V5.0 Data Validation (11 Members / 63 Cards / 21 Relics / 8 Enemies / 
     }
     expect(ENEMY_BY_ID.get('enemy_act1_nyanpasu')?.targetScore).toBe(240);
     expect(ENEMY_BY_ID.get('enemy_act1_phrolova')?.targetScore).toBe(520);
-    expect(ENEMY_BY_ID.get('enemy_act2_furina')?.targetScore).toBe(1450);
-    expect(ENEMY_BY_ID.get('enemy_act3_flandre')?.targetScore).toBe(4200);
+    expect(ENEMY_BY_ID.get('enemy_act2_furina')?.targetScore).toBe(1100);
+    expect(ENEMY_BY_ID.get('enemy_act3_flandre')?.targetScore).toBe(2800);
     for (const e of PHASE1_ENEMIES) {
       expect(e.maxTurns).toBe(e.traitId === 'act3_coffin' ? 3 : 6);
     }

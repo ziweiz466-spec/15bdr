@@ -287,6 +287,7 @@ export class BattleSession {
       return { ok: true };
     }
     this.state.pendingChoice = undefined;
+    if (res.skipFinalizeCard || pending.kind === 'distracted_discard') return { ok: true };
     tryEchoFirstPlayedCard(this.state, this.rng, hooks, pending.card, res.fullTarget, (d) => this.playTopDeckFree(d), this.onGoldDelta);
     this.finalizePlayedCard(pending.card, false, res.fullTarget);
     return { ok: true };

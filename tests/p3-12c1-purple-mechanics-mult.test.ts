@@ -25,7 +25,7 @@ function makeCleanEnemy(targetScore = 9999): EnemyDef {
 }
 
 describe('P3-12c-1 纯净紫牌重定 + 三类新机制引擎 + 实时个人倍率飘字', () => {
-  it('① 纯净紫牌重定：紧张(-8) / 破音(-0.15, 底 0.2) / 走神(回合初抽牌后随机弃 1 留底 2) 且默认入底禁止洗入牌库', () => {
+  it('① 纯净紫牌重定：紧张(-8) / 破音(-0.15, 底 0.2) / 走神(回合初抽牌后玩家选择弃 1 留底 2) 且默认入底禁止洗入牌库', () => {
     const session = new BattleSession({
       enemy: makeCleanEnemy(),
       members: MYGO_MEMBERS,
@@ -61,9 +61,16 @@ describe('P3-12c-1 纯净紫牌重定 + 三类新机制引擎 + 实时个人倍�
     expect(res.enemyPenalty).toBe(16);
     expect(res.teamBaseMult).toBeCloseTo(0.2, 2);
 
-    // 演奏结束进入第 2 回合：默认抽 5 张，3 层走神随机弃 3 张，最终手牌保留下限 2 张
+    // 演奏结束进入第 2 回合：默认抽 5 张，3 层走神触发玩家选择弃 3 张，最终手牌保留下限 2 张
     expect(session.state.turn).toBe(2);
+    expect(session.state.pendingChoice).toMatchObject({ kind: 'distracted_discard', stacks: 3, count: 3 });
+    expect(session.state.hand).toHaveLength(5);
+    const chosen = session.state.hand.slice(0, 3).map((c) => c.uid);
+    expect(session.resolvePendingChoice({ kind: 'distracted_discard', discardHandUids: chosen }).ok).toBe(true);
+    expect(session.state.pendingChoice).toBeUndefined();
     expect(session.state.hand).toHaveLength(2);
+    expect(session.state.turnCounters.actualCardsPlayed).toBe(0);
+    expect(session.state.turnCounters.discardedCountThisTurn).toBe(3);
     expect(session.state.enemyState?.lastTraitLog).toContain('走神');
 
     // 禁止敌人洗入纯净紫牌入牌库 & 冈部伦太郎重洗也不将紫牌洗入牌库/手牌
@@ -278,5 +285,66 @@ describe('P3-12c-1 纯净紫牌重定 + 三类新机制引擎 + 实时个人倍�
     expect(tomoriPlan?.preBoostLabel).toBe('×1.25');
     expect(nyamuPlan?.preBoostLabel).toBe('×1.25');
     expect(plan.memberSteps.map((m) => m.slotIndex)).toEqual([0, 1, 2, 3, 4]);
+  });
+
+  it('⑥ 走神玩家选择弃牌：完整触发被弃置效果（废话文学/摸鱼划水）、角色弃牌计数（山田凉/桃香/若麦翻面）与星神阿哈换位', () => {
+    const members = [
+      MEMBER_BY_ID.get('member_ryo')!,
+      MEMBER_BY_ID.get('member_momoka')!,
+      MEMBER_BY_ID.get('member_nyamu')!,
+      MEMBER_BY_ID.get('npc_no_pick_bass')!,
+      MEMBER_BY_ID.get('npc_thermos_drummer')!,
+    ];
+    const aha = ENEMY_BY_ID.get('enemy_act3_aha')!;
+    const session = new BattleSession({
+      enemy: { ...aha, targetScore: 99999 },
+      members,
+      memberStars: [1, 1, 1, 1, 1],
+      deck: buildStarterDeck(),
+      rng: new MultiStreamRng('P312C1-DISTRACTED-TRIGGERS'),
+    });
+
+    // 塞入 3 层走神进入后台，确保下回合初需要玩家选择弃 3 张手牌
+    pushToBackstage(session.state.backstage, createCardInstance(CARD_BY_ID.get('status_distracted')!, 3), 'bottom', session.state.discardPile, 6);
+    const nonsense = createCardInstance(CARD_BY_ID.get('red_nonsense_lit')!); // 被弃置时随机角色 +10
+    const slacking = createCardInstance(CARD_BY_ID.get('blue_slacking')!); // 被弃置时直接投入后台
+    const f1 = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
+    const f2 = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
+    const f3 = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
+    session.state.drawPile = [nonsense, slacking, f1, f2, f3];
+
+    session.perform();
+    expect(session.state.turn).toBe(2);
+    expect(session.state.pendingChoice).toEqual({ kind: 'distracted_discard', stacks: 3, count: 3 });
+
+    const ryoBefore = getMemberCurrentScore(members.find((m) => m.id === 'member_ryo') ? session.state.members.find((m) => m.defId === 'member_ryo')! : session.state.members[0]!);
+    expect(ryoBefore).toBe(7);
+
+    // 故意选「废话文学 + 摸鱼划水 + 全力弹奏」弃置
+    const res = session.resolvePendingChoice({
+      kind: 'distracted_discard',
+      discardHandUids: [nonsense.uid, slacking.uid, f1.uid],
+    });
+    expect(res.ok).toBe(true);
+    expect(session.state.pendingChoice).toBeUndefined();
+    expect(session.state.hand.map((c) => c.uid)).toEqual([f2.uid, f3.uid]);
+
+    // 1. 废话文学被弃置触发 +10（总队伍临时分增量校验）；摸鱼划水被弃置直接投入后台顶部
+    expect(session.state.backstage[0]?.defId).toBe('blue_slacking');
+    // 2. 山田凉 1★ 每弃 1 +4 => +12；桃香 1★ 每弃 1 +6 => +18；若麦 1★ 表·素颜每弃 1 +4 => +12 且累计 3 次直接翻面
+    const ryo = session.state.members.find((m) => m.defId === 'member_ryo')!;
+    const momoka = session.state.members.find((m) => m.defId === 'member_momoka')!;
+    const nyamu = session.state.members.find((m) => m.defId === 'member_nyamu')!;
+    expect(ryo.tempBonus).toBeGreaterThanOrEqual(12);
+    expect(momoka.tempBonus).toBeGreaterThanOrEqual(18);
+    expect(nyamu.tempBonus).toBeGreaterThanOrEqual(12);
+    expect(nyamu.flipped).toBe(true);
+    expect(session.state.turnCounters.discardedCountThisTurn).toBe(3);
+    // 3. 走神不计入出牌数，也不会自身被当作打出牌进弃牌堆
+    expect(session.state.turnCounters.actualCardsPlayed).toBe(0);
+    expect(session.state.backstage.some((c) => c.defId === 'status_distracted')).toBe(true);
+    expect(session.state.discardPile.some((c) => c.defId === 'status_distracted')).toBe(false);
+    // 4. 触发星神阿哈弃置换位日志
+    expect(session.state.enemyState?.lastTraitLog).toContain('走神');
   });
 });

@@ -4,18 +4,23 @@
 import type { MultiStreamRng } from '../core/rng';
 import { getStatusStacks, resetCardCountdown } from './backstage';
 import type { BattleState, CardInstance } from './battle-types';
+import type { EffectContext } from './card-effects';
+import { applyOnDiscardedEffects } from './card-effects';
 import type { KeywordTurnHooks } from './card-keywords';
 import { getCardCraftTriggerBonus } from './crafts';
 import { appendEnemyTraitLog, DISTRACTED_STATUS_ID, type EnemyTraitHooks, RICKROLL_TAPE_CARD_ID } from './enemy-trait-types';
-import { applyEnemyActiveDrawTrait } from './enemy-traits';
-import { isPurpleInverted, syncBattleQuests } from './quest-engine';
+import { applyEnemyActiveDrawTrait, applyEnemyDiscardOrExhaustTrait } from './enemy-traits';
+import { onExpPassivesDiscardOrSpendGold } from './member-passives-exp';
+import { onGbcAndAveDiscard } from './member-passives-flip';
+import { isPurpleInverted, recordPurpleGenerated, syncBattleQuests } from './quest-engine';
+import { hasBackstageOverflowRelic, notifyBackstageLeave } from './relics';
 import { onRelicCardExhausted } from './relic-hooks-extra';
 
 export function isPurePurpleStatusId(statusId: string): boolean {
   return statusId === 'status_nervous' || statusId === 'status_off_pitch' || statusId === DISTRACTED_STATUS_ID;
 }
 
-/** 回合初抽牌后结算「走神」：每层随机弃 1 张手牌（至多减至 2 张）；若紫牌任务反转则改为多抽 1 张 */
+/** 回合初抽牌后结算「走神」：每层让玩家选择弃置 1 张手牌（至多减至 2 张）；若紫牌任务反转则改为多抽 1 张 */
 export function resolveTurnStartDistracted(state: BattleState, hooks: KeywordTurnHooks): void {
   const stacks = getStatusStacks(state.backstage, DISTRACTED_STATUS_ID);
   if (stacks <= 0) return;
@@ -23,19 +28,88 @@ export function resolveTurnStartDistracted(state: BattleState, hooks: KeywordTur
     hooks.drawCards(stacks);
     return;
   }
-  const discardedNames: string[] = [];
-  for (let i = 0; i < stacks && state.hand.length > 2; i += 1) {
-    const idx = Math.min(state.hand.length - 1, Math.max(0, hooks.pickRandomIndex(state.hand.length)));
+  const discardCount = Math.min(stacks, Math.max(0, state.hand.length - 2));
+  if (discardCount <= 0) return;
+  state.pendingChoice = {
+    kind: 'distracted_discard',
+    stacks,
+    count: discardCount,
+  };
+}
+
+/** 结算玩家在「走神」状态下选择的弃置手牌，并完整计入各类弃牌触发与计数 */
+export function resolveDistractedDiscardChoice(
+  state: BattleState,
+  pending: { kind: 'distracted_discard'; stacks: number; count: number },
+  discardHandUids: readonly string[],
+  hooks: {
+    drawCards: (count: number) => CardInstance[];
+    reshuffleDrawPileIfEmpty: () => void;
+    createStatusInstance: (id: string, name: string, stacks: number) => CardInstance;
+    createCardById: (id: string) => CardInstance | null;
+    recordEnterBackstage: () => void;
+    pickRandomIndex?: (length: number) => number;
+  },
+): { ok: true } | { ok: false; reason: string } {
+  const uniqueUids = Array.from(new Set(discardHandUids));
+  if (uniqueUids.length !== pending.count) {
+    return { ok: false, reason: `请选择 ${pending.count} 张手牌弃置` };
+  }
+  for (const uid of uniqueUids) {
+    if (!state.hand.some((c) => c.uid === uid)) {
+      return { ok: false, reason: '所选弃置手牌不在手牌中' };
+    }
+  }
+
+  const pickRandomIndex = hooks.pickRandomIndex ?? (() => 0);
+  const discardedList: CardInstance[] = [];
+  for (const uid of uniqueUids) {
+    const idx = state.hand.findIndex((c) => c.uid === uid);
     const [disc] = state.hand.splice(idx, 1);
     if (disc) {
       disc.zeroedByEnemy = false;
       state.discardPile.push(disc);
-      discardedNames.push(disc.name);
+      discardedList.push(disc);
     }
   }
-  if (discardedNames.length > 0) {
-    appendEnemyTraitLog(state.enemyState, `「走神」×${stacks}：回合初随机弃置 ${discardedNames.join('、')}`);
+
+  const ctx: EffectContext = {
+    drawCards: hooks.drawCards,
+    reshuffleDrawPileIfEmpty: hooks.reshuffleDrawPileIfEmpty,
+    createInstance: hooks.createStatusInstance,
+    createCardById: hooks.createCardById,
+    pickRandomIndex,
+    onEnterBackstage: () => hooks.recordEnterBackstage(),
+    playTopDeckFree: () => {},
+    currentPlayWeight: 1,
+    consumedCards: [],
+  };
+  const leaveHooks = { drawCards: hooks.drawCards, pickRandomIndex };
+  const enemyHooks: EnemyTraitHooks = {
+    createStatusInstance: hooks.createStatusInstance,
+    createCardById: hooks.createCardById,
+    pickRandomIndex,
+    hasOverflowRelic: () => hasBackstageOverflowRelic(state.relicIds),
+    onBackstageEvicted: (evicted) => notifyBackstageLeave(state, evicted, 'evict', leaveHooks),
+    onBackstageConsumed: (card) => notifyBackstageLeave(state, card, 'consume', leaveHooks),
+    onPurpleGenerated: (n) => recordPurpleGenerated(state, n),
+    recordEnterBackstage: hooks.recordEnterBackstage,
+  };
+
+  for (const discarded of discardedList) {
+    applyOnDiscardedEffects(state, discarded, ctx);
   }
+  if (discardedList.length > 0) {
+    onExpPassivesDiscardOrSpendGold(state, discardedList.length);
+    onGbcAndAveDiscard(state, discardedList.length);
+    applyEnemyDiscardOrExhaustTrait(state, enemyHooks);
+    syncBattleQuests(state);
+    appendEnemyTraitLog(
+      state.enemyState,
+      `「走神」×${pending.stacks}：回合初选择弃置 ${discardedList.map((c) => c.name).join('、')}`,
+    );
+  }
+  return { ok: true };
 }
 
 /** 查询负面任务卡在当前回合的实时进度（供引擎判定与后台 UI 展示） */

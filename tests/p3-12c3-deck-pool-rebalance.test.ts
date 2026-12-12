@@ -156,15 +156,14 @@ describe('P3-12c-3 初始 12 卡重构与 54 张通用卡池去重调优', () =>
       expect(getCardMechanismTags(def).includes('backstage')).toBe(true);
     }
 
-    // 即兴变调：解放 1 生成 2 张「和声」投入后台底部
+    // 即兴变调：生成 1 张「和声」投入后台底部
     const session = makeSession('P312C3-IMPROV');
-    pushToBackstage(session.state.backstage, createCardInstance(CARD_BY_ID.get('token_blank_prep')!), 'top', session.state.discardPile, 6);
     const improv = createCardInstance(CARD_BY_ID.get('prism_improv_mod')!);
     session.state.hand = [improv];
     expect(session.playCard(improv.uid).ok).toBe(true);
     expect(session.state.hand).toHaveLength(0);
     expect(session.state.backstage[0]?.defId).toBe('status_harmony');
-    expect(session.state.backstage[0]?.stacks).toBe(2);
+    expect(session.state.backstage[0]?.stacks).toBe(1);
 
     // 破音失真潮：生 2 破音入底，独立倍率 ×1.4
     const wave = createCardInstance(CARD_BY_ID.get('yellow_distortion_wave')!);

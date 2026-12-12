@@ -4,7 +4,7 @@
  */
 import type { CardDef } from '../content/types';
 import { cardMatchesColor, popBackstageTop, pushToBackstage, resetCardCountdown } from './backstage';
-import { isPurePurpleStatusId } from './battle-purple-mechanics';
+import { isPurePurpleStatusId, resolveDistractedDiscardChoice } from './battle-purple-mechanics';
 import type { BattleState, CardInstance, CardPlayTarget, PendingBattleChoice } from './battle-types';
 import { MOMENTUM_STATUS_ID } from './card-effects';
 import { triggerCardPerformEffectsImmediately } from './card-effects-exp';
@@ -155,6 +155,7 @@ export function tryBeginInteractiveEffect(
 export type ResolveChoiceInput =
   | { kind: 'scry_backstage'; scryPickIndex: number }
   | { kind: 'discard_hand'; discardHandUids: string[] }
+  | { kind: 'distracted_discard'; discardHandUids: string[] }
   | { kind: 'bury_hand'; buryHandUid: string }
   | { kind: 'put_hand_backstage'; putBackstageHandUid: string }
   | { kind: 'grant_retain_hand'; retainHandUid: string }
@@ -166,7 +167,7 @@ export function applyPendingChoice(
   pending: PendingBattleChoice,
   input: ResolveChoiceInput,
   hooks: InteractiveHooks,
-): { ok: true; fullTarget: CardPlayTarget; nextPending?: PendingBattleChoice } | { ok: false; reason: string } {
+): { ok: true; fullTarget: CardPlayTarget; nextPending?: PendingBattleChoice; skipFinalizeCard?: boolean } | { ok: false; reason: string } {
   if (pending.kind !== input.kind) {
     return { ok: false, reason: '选择类型与当前待处理卡牌不匹配' };
   }
@@ -318,6 +319,11 @@ export function applyPendingChoice(
       hooks.drawCards(pending.drawAfterCount);
     }
     return { ok: true, fullTarget };
+  }
+
+  if (pending.kind === 'distracted_discard' && input.kind === 'distracted_discard') {
+    const res = resolveDistractedDiscardChoice(state, pending, input.discardHandUids, hooks);
+    return res.ok ? { ok: true, fullTarget: {}, skipFinalizeCard: true } : res;
   }
 
   return { ok: false, reason: '无法结算当前选择' };

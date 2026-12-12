@@ -191,6 +191,20 @@ export function buildInPlaceChoiceView(
     };
   }
 
+  if (pending.kind === 'distracted_discard') {
+    const pickedUids = new Set(pendingPickedUids.filter((uid) => allHandUids.has(uid)));
+    return {
+      showBackdrop: true,
+      handChoice: { candidateUids: allHandUids, pickedUids, multiSelect: true },
+      banner: {
+        prompt: `【走神 ×${pending.stacks}】· 请在手牌中点选 ${pending.count} 张牌弃置 (${pickedUids.size}/${pending.count})`,
+        confirmLabel: `确认弃置 (${pickedUids.size}/${pending.count})`,
+        canConfirm: pickedUids.size === pending.count,
+        cancellable: false,
+      },
+    };
+  }
+
   if (pending.kind !== 'discard_hand') return {};
 
   const pickedUids = new Set(pendingPickedUids.filter((uid) => allHandUids.has(uid)));
@@ -263,7 +277,7 @@ export function stepPickInPlaceCard(
   if (pending.kind === 'grant_retain_hand') {
     return { action: 'resolve_pending', input: { kind: 'grant_retain_hand', retainHandUid: uid } };
   }
-  if (pending.kind === 'discard_hand') {
+  if (pending.kind === 'discard_hand' || pending.kind === 'distracted_discard') {
     const idx = pendingPickedUids.indexOf(uid);
     if (idx >= 0) pendingPickedUids.splice(idx, 1);
     else if (pendingPickedUids.length < pending.count) pendingPickedUids.push(uid);
@@ -296,6 +310,12 @@ export function stepConfirmInPlace(
     return {
       action: 'resolve_pending',
       input: { kind: 'discard_hand', discardHandUids: [...pendingPickedUids] },
+    };
+  }
+  if (pending?.kind === 'distracted_discard' && pendingPickedUids.length === pending.count) {
+    return {
+      action: 'resolve_pending',
+      input: { kind: 'distracted_discard', discardHandUids: [...pendingPickedUids] },
     };
   }
   if (pending?.kind === 'retrieve_backstage_up_to' && pendingPickedUids.length <= pending.maxCount) {

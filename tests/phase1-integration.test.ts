@@ -230,8 +230,7 @@ describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
     });
     session.state.drawPile = Array.from({ length: 12 }, () => createCardInstance(card('starter_full_play')));
 
-    // 1. 气势拉满：解放 1 生成 2 层气势投入后台
-    pushToBackstage(session.state.backstage, createCardInstance(card('token_blank_prep')), 'top', session.state.discardPile, 6);
+    // 1. 气势拉满：生成 1 层气势投入后台
     const fullMomentum = createCardInstance(card('red_full_momentum'));
     const bruteForce = createCardInstance(card('red_brute_force'));
     const sideSneak = createCardInstance(card('red_side_sneak'));
@@ -243,16 +242,16 @@ describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
 
     expect(session.playCard(fullMomentum.uid).ok).toBe(true);
     expect(session.state.backstage[0]?.defId).toBe('status_momentum');
-    expect(session.state.backstage[0]?.stacks).toBe(2);
+    expect(session.state.backstage[0]?.stacks).toBe(1);
 
-    // 2. 大力出奇迹：V5.3 弃 2 牌，目标角色 +22（气势 2 层额外 +4 = +26 -> slot 1: 9+26=35）
+    // 2. 大力出奇迹：V5.3 弃 2 牌，目标角色 +22（气势 1 层额外 +2 = +24 -> slot 1: 9+24=33）
     expect(session.playCard(bruteForce.uid, { memberSlot: 1, preCostDiscardUids: [f1.uid, f2.uid] }).ok).toBe(true);
-    expect(getMemberCurrentScore(session.state.members[1]!)).toBe(35);
+    expect(getMemberCurrentScore(session.state.members[1]!)).toBe(33);
 
-    // 3. 边路偷家：V5.1 弃 1 牌，1/5 号位各 +9（气势 2 层各额外 +4 = +13 -> slot 0: 5+13=18, slot 4: 9+13=22）
+    // 3. 边路偷家：V5.1 弃 1 牌，1/5 号位各 +9（气势 1 层各额外 +2 = +11 -> slot 0: 5+11=16, slot 4: 9+11=20）
     expect(session.playCard(sideSneak.uid, { discardHandUid: f3.uid }).ok).toBe(true);
-    expect(getMemberCurrentScore(session.state.members[0]!)).toBe(18);
-    expect(getMemberCurrentScore(session.state.members[4]!)).toBe(22);
+    expect(getMemberCurrentScore(session.state.members[0]!)).toBe(16);
+    expect(getMemberCurrentScore(session.state.members[4]!)).toBe(20);
 
     // 4. 底轨抽带：从底部解放 1 张牌（紫牌再抽 1），先投入筹备与紧张测试底轨抽 2
     const prepTop = createCardInstance(card('starter_backstage_prep'));

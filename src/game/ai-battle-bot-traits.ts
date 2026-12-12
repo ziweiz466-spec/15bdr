@@ -2,7 +2,7 @@
  * 战斗 AI 三幕 45 敌人特质应对覆写模块（从 ai-battle-bot.ts 拆分，严守 ≤350 行红线）
  */
 import { cardMatchesColor } from './backstage';
-import { getMemberScore, isValuableBackstageCard, pickRetrievableBackstageUids } from './ai-battle-bot-stage';
+import { type BattleBotSkill, estimateHandKeepValue, getMemberScore, isValuableBackstageCard, pickRetrievableBackstageUids } from './ai-battle-bot-stage';
 import type { BattleSession } from './battle';
 import type { BattleState, CardInstance } from './battle-types';
 import { getBackstageCostDelta } from './enemy-traits';
@@ -241,13 +241,21 @@ export function wouldSacrificeValuable(state: BattleState, card: CardInstance): 
   return false;
 }
 
-export function resolveUnexpectedPendingChoice(session: BattleSession): void {
+export function resolveUnexpectedPendingChoice(session: BattleSession, skill: BattleBotSkill = 'smart'): void {
   const pending = session.state.pendingChoice;
   if (!pending) return;
   if (pending.kind === 'retrieve_backstage_up_to') {
     session.resolvePendingChoice({
       kind: 'retrieve_backstage_up_to',
       retrieveUids: pickRetrievableBackstageUids(session.state, pending.maxCount),
+    });
+  } else if (pending.kind === 'distracted_discard' && session.state.hand.length > 0) {
+    const sorted = [...session.state.hand].sort(
+      (a, b) => estimateHandKeepValue(session.state, a, skill) - estimateHandKeepValue(session.state, b, skill),
+    );
+    session.resolvePendingChoice({
+      kind: 'distracted_discard',
+      discardHandUids: sorted.slice(0, pending.count).map((c) => c.uid),
     });
   } else if (pending.kind === 'discard_hand' && session.state.hand.length > 0) {
     session.resolvePendingChoice({

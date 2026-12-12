@@ -203,6 +203,24 @@ describe('Interactive Choices & Dynamic Card Preview (V4.5)', () => {
       action: 'resolve_pending',
       input: { kind: 'put_hand_backstage', putBackstageHandUid: c1.uid },
     });
+
+    // 走神 (distracted_discard) 原地多选点选与确认
+    session.state.pendingChoice = { kind: 'distracted_discard', stacks: 2, count: 1 };
+    session.state.hand = [c1, c2];
+    const pickedDistracted: string[] = [];
+    expect(isInPlacePendingChoice(session.state.pendingChoice)).toBe(true);
+    const dView0 = buildInPlaceChoiceView(session.state, null, pickedDistracted);
+    expect(dView0.showBackdrop).toBe(true);
+    expect(dView0.banner?.canConfirm).toBe(false);
+    expect(dView0.banner?.cancellable).toBe(false);
+    expect(stepPickInPlaceCard(c1.uid, null, session.state.pendingChoice, pickedDistracted)).toEqual({ action: 'toggle' });
+    expect(pickedDistracted).toEqual([c1.uid]);
+    const dView1 = buildInPlaceChoiceView(session.state, null, pickedDistracted);
+    expect(dView1.banner?.canConfirm).toBe(true);
+    expect(stepConfirmInPlace(null, session.state.pendingChoice, pickedDistracted)).toEqual({
+      action: 'resolve_pending',
+      input: { kind: 'distracted_discard', discardHandUids: [c1.uid] },
+    });
   });
 
   it('evaluates four-dimensional ready states and detects triggered activation events', () => {

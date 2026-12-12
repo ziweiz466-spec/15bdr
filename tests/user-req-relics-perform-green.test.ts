@@ -169,19 +169,21 @@ describe('遗物计数器/失效变灰 + 演奏前角色能力结算 + 绿色状
     const blank = createCardInstance(CARD_BY_ID.get('token_blank_prep')!);
     session.state.backstage = [blank, prep];
 
-    // 1) 打出《气势拉满》（解放顶部 blank，生成 2 层「气势」）应进入后台底部（index 1）
+    // 1) 打出《气势拉满》（生成 1 层「气势」）应进入后台底部，不顶出顶部普通牌
     const momentumCard = createCardInstance(CARD_BY_ID.get('red_full_momentum')!);
     session.state.hand = [momentumCard];
     expect(session.playCard(momentumCard.uid).ok).toBe(true);
-    expect(session.state.backstage[0]?.defId).toBe('starter_backstage_prep');
+    expect(session.state.backstage[0]?.defId).toBe('token_blank_prep');
+    expect(session.state.backstage[1]?.defId).toBe('starter_backstage_prep');
     expect(session.state.backstage[session.state.backstage.length - 1]?.defId).toBe('status_momentum');
+    expect(session.state.backstage[session.state.backstage.length - 1]?.stacks).toBe(1);
 
     // 2) 直接调用 pushToBackstage(..., 'top') 置入 余韵/和声/灵感 也应强制落在栈底
     for (const greenId of ['status_afterglow', 'status_harmony', 'status_inspiration']) {
       const green = createCardInstance(CARD_BY_ID.get(greenId)!);
       const res = pushToBackstage(session.state.backstage, green, 'top', session.state.discardPile, 6);
       expect(res.pushed).toBe(true);
-      expect(session.state.backstage[0]?.defId).toBe('starter_backstage_prep');
+      expect(session.state.backstage[0]?.defId).toBe('token_blank_prep');
       expect(session.state.backstage[session.state.backstage.length - 1]?.defId).toBe(greenId);
     }
   });

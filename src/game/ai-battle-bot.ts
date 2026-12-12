@@ -282,6 +282,7 @@ export function runAutoBattle(
   observer?: BattleBotObserver,
 ): { outcome: 'victory' | 'defeat' | 'retreat'; turnsUsed: number; totalScore: number } {
   while (session.state.phase === 'setup') {
+    if (session.state.pendingChoice) resolveUnexpectedPendingChoice(session, skill);
     optimizeStagePositions(session, skill);
     let actions = 0;
     const playedUidsThisTurn = new Set<string>();
@@ -301,7 +302,7 @@ export function runAutoBattle(
       }
       if (!bestCard) break;
       if (!session.playCard(bestCard.uid, bestTarget, false).ok) break;
-      if (session.state.pendingChoice) resolveUnexpectedPendingChoice(session);
+      if (session.state.pendingChoice) resolveUnexpectedPendingChoice(session, skill);
       observer?.onCardPlayed?.(session.state, bestCard);
       playedUidsThisTurn.add(bestCard.uid);
       actions += 1;

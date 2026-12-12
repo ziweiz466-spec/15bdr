@@ -42,34 +42,34 @@ export const ACT1_TARGET_SCORE_BASELINE: ActTargetBaseline = {
 
 /** 第二幕分节点目标分基线（巡演音乐节 · F11–F20） */
 export const ACT2_TARGET_SCORE_BASELINE: ActTargetBaseline = {
-  easyF1: 600,
-  easyF2: 640,
-  easyF3Plus: 680,
-  hardF4: 780,
-  hardEarly: 820,
-  hardMid: 860,
-  hardLate: 900,
-  eliteEarly: 980,
-  eliteLate: 1150,
-  eliteHeadlinerEarly: 1080,
-  eliteHeadlinerLate: 1200,
-  boss: 1450,
+  easyF1: 480,
+  easyF2: 500,
+  easyF3Plus: 540,
+  hardF4: 600,
+  hardEarly: 620,
+  hardMid: 650,
+  hardLate: 680,
+  eliteEarly: 750,
+  eliteLate: 880,
+  eliteHeadlinerEarly: 820,
+  eliteHeadlinerLate: 920,
+  boss: 1100,
 };
 
 /** 第三幕分节点目标分基线（武道馆终局 · F21–F30） */
 export const ACT3_TARGET_SCORE_BASELINE: ActTargetBaseline = {
-  easyF1: 1600,
-  easyF2: 1700,
-  easyF3Plus: 1800,
-  hardF4: 2050,
-  hardEarly: 2150,
-  hardMid: 2300,
-  hardLate: 2400,
-  eliteEarly: 2600,
-  eliteLate: 3100,
-  eliteHeadlinerEarly: 2850,
-  eliteHeadlinerLate: 3250,
-  boss: 4200,
+  easyF1: 1150,
+  easyF2: 1180,
+  easyF3Plus: 1260,
+  hardF4: 1400,
+  hardEarly: 1460,
+  hardMid: 1550,
+  hardLate: 1650,
+  eliteEarly: 1800,
+  eliteLate: 2150,
+  eliteHeadlinerEarly: 1980,
+  eliteHeadlinerLate: 2250,
+  boss: 2800,
 };
 
 export const ACT_STAGE_THEMES: Readonly<Record<1 | 2 | 3, string>> = {
