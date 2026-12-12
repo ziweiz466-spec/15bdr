@@ -97,6 +97,9 @@ function printPuritySliceTable(title: string, slices: readonly ModeBPuritySliceS
     console.log(
       `    Act2得分 全战P50/P85/P90:${s.act2BattleScores.p50}/${s.act2BattleScores.p85}/${s.act2BattleScores.p90}(N=${s.act2BattleScores.count}) 峰值:${s.act2PeakBattleScores.p50}/${s.act2PeakBattleScores.p85}/${s.act2PeakBattleScores.p90} | Act3得分 全战:${s.act3BattleScores.p50}/${s.act3BattleScores.p85}/${s.act3BattleScores.p90}(N=${s.act3BattleScores.count}) 峰值:${s.act3PeakBattleScores.p50}/${s.act3PeakBattleScores.p85}/${s.act3PeakBattleScores.p90} 等效6T:${s.act3Extrapolated6TScores.p50}/${s.act3Extrapolated6TScores.p85}/${s.act3Extrapolated6TScores.p90}`,
     );
+    console.log(
+      `    辅助均值: 终局牌库 ${s.avgDeckSize.toFixed(1)} 张 | 持有遗物 ${s.avgRelics.toFixed(2)} 件 (独立乘区 ${s.avgIndepMultRelics.toFixed(2)} 件) | 删卡花费 ${s.avgRemoveGoldSpent.toFixed(1)} 金 vs 买遗物花费 ${s.avgRelicGoldSpent.toFixed(1)} 金`,
+    );
   }
 }
 
@@ -108,6 +111,9 @@ function printModeBReport(runs: number, profile: SimPlayerProfile): void {
   );
   console.log(
     `通关卡组/经济均值: 卡组 ${b.avgDeckSizeOnWin.toFixed(1)} 张 | 累计金币 ${b.avgGoldEarnedOnWin} | 遗物 ${b.avgRelicsOnWin.toFixed(1)} 件`,
+  );
+  console.log(
+    `全样本辅助均值: 终局牌库 ${b.avgDeckSizeAll.toFixed(1)} 张 | 持有遗物 ${b.avgRelicsAll.toFixed(2)} 件 (独立乘区 ${b.avgIndepMultRelicsAll.toFixed(2)} 件) | 删卡花费 ${b.avgRemoveGoldAll.toFixed(1)} 金 vs 买遗物花费 ${b.avgRelicGoldAll.toFixed(1)} 金`,
   );
   console.log(
     `Act2/3 败北 6 回合总分中位数: Act2=${b.act2DefeatTurn6.medianTurn6Score} (N=${b.act2DefeatTurn6.defeatCount}, Boss=${b.act2DefeatTurn6.bossMedianTurn6Score}/N=${b.act2DefeatTurn6.bossDefeatCount}) | Act3=${b.act3DefeatTurn6.medianTurn6Score} (N=${b.act3DefeatTurn6.defeatCount}, Boss=${b.act3DefeatTurn6.bossMedianTurn6Score}/N=${b.act3DefeatTurn6.bossDefeatCount})`,

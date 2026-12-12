@@ -119,7 +119,9 @@ export function runAct1SimulationBatch(options: {
       recycleGoldTotal: 0,
       shopPacksBought: 0,
       shopRelicsBought: 0,
+      shopRelicGoldSpent: 0,
       shopRemovesUsed: 0,
+      shopRemoveGoldSpent: 0,
     };
     let staminaConsumedInRun = 0;
 

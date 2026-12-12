@@ -2,7 +2,7 @@
  * D-050 模式 B 扩展：构筑纯度分层切片（单轴强双轴成型 / 半成品双轴 / 三四轴杂烩）
  * 与 Act 2 / Act 3 实战 6 回合得分 P50 / P85 / P90 分位统计（纯逻辑，严禁 DOM / Math.random）。
  */
-import { CARD_BY_ID, STARTER_DECK_IDS } from '../content/catalog';
+import { CARD_BY_ID, RELIC_BY_ID, STARTER_DECK_IDS } from '../content/catalog';
 import { getCardMechanismTags, type MechanismTag } from './pack-affinity';
 import type { RunState } from './run-types';
 
@@ -46,6 +46,11 @@ export interface ModeBPuritySliceStats {
   act3BattleScores: QuantileBand;
   act3PeakBattleScores: QuantileBand;
   act3Extrapolated6TScores: QuantileBand;
+  avgDeckSize: number;
+  avgRelics: number;
+  avgIndepMultRelics: number;
+  avgRemoveGoldSpent: number;
+  avgRelicGoldSpent: number;
 }
 
 export interface PurityAccumulator {
@@ -54,6 +59,11 @@ export interface PurityAccumulator {
   reachedAct3Runs: number;
   act2Clears: number;
   act3Clears: number;
+  deckSizeSum: number;
+  relicCountSum: number;
+  indepMultRelicSum: number;
+  removeGoldSum: number;
+  relicGoldSum: number;
   act2AllScores: number[];
   act2PeakScores: number[];
   act3AllScores: number[];
@@ -125,6 +135,11 @@ export function createPurityAccumulators(): Record<DeckPurityTier, PurityAccumul
     reachedAct3Runs: 0,
     act2Clears: 0,
     act3Clears: 0,
+    deckSizeSum: 0,
+    relicCountSum: 0,
+    indepMultRelicSum: 0,
+    removeGoldSum: 0,
+    relicGoldSum: 0,
     act2AllScores: [],
     act2PeakScores: [],
     act3AllScores: [],
@@ -132,6 +147,20 @@ export function createPurityAccumulators(): Record<DeckPurityTier, PurityAccumul
     act3Extrap6TScores: [],
   });
   return { pure: make(), semi: make(), hybrid: make() };
+}
+
+/** 统计持有遗物中带全队独立乘区（indep_mult）效果的数量 */
+export function countIndepMultRelics(relicIds: readonly string[]): number {
+  let count = 0;
+  for (const id of relicIds) {
+    const def = RELIC_BY_ID.get(id);
+    if (!def) continue;
+    const hasIndep = (def.effects ?? []).some(
+      (e) => e.type.includes('indep_mult') || 'indepMult' in e || 'overtimeIndepMult' in e,
+    );
+    if (hasIndep) count += 1;
+  }
+  return count;
 }
 
 export function computePercentile(values: readonly number[], p: number): number {
@@ -164,6 +193,11 @@ export function recordPurityRun(
     clearedAct3: boolean;
     act2Battles: readonly BattleScoreSample[];
     act3Battles: readonly BattleScoreSample[];
+    deckSize: number;
+    relicCount: number;
+    indepMultRelicCount: number;
+    removeGoldSpent: number;
+    relicGoldSpent: number;
   },
 ): void {
   const acc = accMap[tier];
@@ -172,6 +206,11 @@ export function recordPurityRun(
   if (data.reachedAct3) acc.reachedAct3Runs += 1;
   if (data.clearedAct2) acc.act2Clears += 1;
   if (data.clearedAct3) acc.act3Clears += 1;
+  acc.deckSizeSum += data.deckSize;
+  acc.relicCountSum += data.relicCount;
+  acc.indepMultRelicSum += data.indepMultRelicCount;
+  acc.removeGoldSum += data.removeGoldSpent;
+  acc.relicGoldSum += data.relicGoldSpent;
 
   if (data.act2Battles.length > 0) {
     let peak2 = 0;
@@ -219,6 +258,11 @@ export function finalizePuritySliceStats(
       act3BattleScores: buildQuantileBand(a.act3AllScores),
       act3PeakBattleScores: buildQuantileBand(a.act3PeakScores),
       act3Extrapolated6TScores: buildQuantileBand(a.act3Extrap6TScores),
+      avgDeckSize: a.runs > 0 ? Number((a.deckSizeSum / a.runs).toFixed(1)) : 0,
+      avgRelics: a.runs > 0 ? Number((a.relicCountSum / a.runs).toFixed(2)) : 0,
+      avgIndepMultRelics: a.runs > 0 ? Number((a.indepMultRelicSum / a.runs).toFixed(2)) : 0,
+      avgRemoveGoldSpent: a.runs > 0 ? Number((a.removeGoldSum / a.runs).toFixed(1)) : 0,
+      avgRelicGoldSpent: a.runs > 0 ? Number((a.relicGoldSum / a.runs).toFixed(1)) : 0,
     };
   });
 }

@@ -9,11 +9,13 @@ import {
   handleSimEvent,
   handleSimShop,
   type SimPlayerProfile,
+  type SimRunTracker,
 } from './act1-sim-policy';
 import { RARITY_RANK } from './char-pack';
 import { claimSponsorChest, ensureChestRoom, leaveChestRoom, openSponsorChest } from './chest';
 import { getSelectableNodeIds } from './map-gen';
 import {
+  countIndepMultRelics,
   createPurityAccumulators,
   evaluateDeckPurity,
   finalizePuritySliceStats,
@@ -60,6 +62,11 @@ export function runModeBEcosystemMonitor(options: ModeBOptions = {}): ModeBRepor
   let winDeckSum = 0;
   let winGoldSum = 0;
   let winRelicSum = 0;
+  let allDeckSum = 0;
+  let allRelicSum = 0;
+  let allIndepRelicSum = 0;
+  let allRemoveGoldSum = 0;
+  let allRelicGoldSum = 0;
 
   let totalDefeats = 0;
   let purplePresentOnDefeatCount = 0;
@@ -88,6 +95,17 @@ export function runModeBEcosystemMonitor(options: ModeBOptions = {}): ModeBRepor
 
   for (let i = 0; i < totalRuns; i += 1) {
     const run = RunController.startNew(createNoopStorage(), { seed: `${seedPrefix}-${i + 1}`, devMode: false });
+    const tracker: SimRunTracker = {
+      rehearsalRestCount: 0,
+      rehearsalPointCount: 0,
+      rehearsalPointsAllocated: 0,
+      recycleGoldTotal: 0,
+      shopPacksBought: 0,
+      shopRelicsBought: 0,
+      shopRelicGoldSpent: 0,
+      shopRemovesUsed: 0,
+      shopRemoveGoldSpent: 0,
+    };
     let staminaConsumed = 0;
     if (run.state.starterCharPack) {
       run.openStarterCharPack();
@@ -158,9 +176,9 @@ export function runModeBEcosystemMonitor(options: ModeBOptions = {}): ModeBRepor
       } else if (phase === 'rehearsal') {
         handleModeBRehearsal(run);
       } else if (phase === 'shop') {
-        handleSimShop(run, profile);
+        handleSimShop(run, profile, tracker);
       } else if (phase === 'event') {
-        handleSimEvent(run, profile);
+        handleSimEvent(run, profile, tracker);
       } else {
         break;
       }
@@ -184,23 +202,29 @@ export function runModeBEcosystemMonitor(options: ModeBOptions = {}): ModeBRepor
     if (clearedAct3) act3Clears += 1;
 
     const finalPurity = evaluateDeckPurity(s).tier;
-    recordPurityRun(finalPurityAcc, finalPurity, {
+    const indepRelicCount = countIndepMultRelics(s.relicIds);
+    allDeckSum += s.deck.length;
+    allRelicSum += s.relicIds.length;
+    allIndepRelicSum += indepRelicCount;
+    allRemoveGoldSum += tracker.shopRemoveGoldSpent;
+    allRelicGoldSum += tracker.shopRelicGoldSpent;
+
+    const purityRunPayload = {
       reachedAct2,
       reachedAct3,
       clearedAct2,
       clearedAct3,
       act2Battles,
       act3Battles,
-    });
+      deckSize: s.deck.length,
+      relicCount: s.relicIds.length,
+      indepMultRelicCount: indepRelicCount,
+      removeGoldSpent: tracker.shopRemoveGoldSpent,
+      relicGoldSpent: tracker.shopRelicGoldSpent,
+    };
+    recordPurityRun(finalPurityAcc, finalPurity, purityRunPayload);
     if (act2EntryTier) {
-      recordPurityRun(act2EntryPurityAcc, act2EntryTier, {
-        reachedAct2,
-        reachedAct3,
-        clearedAct2,
-        clearedAct3,
-        act2Battles,
-        act3Battles,
-      });
+      recordPurityRun(act2EntryPurityAcc, act2EntryTier, purityRunPayload);
     }
 
     const finalAct = Math.min(maxAct, s.act);
@@ -275,6 +299,11 @@ export function runModeBEcosystemMonitor(options: ModeBOptions = {}): ModeBRepor
     avgDeckSizeOnWin: act3Clears > 0 ? Number((winDeckSum / act3Clears).toFixed(1)) : 0,
     avgGoldEarnedOnWin: act3Clears > 0 ? Number((winGoldSum / act3Clears).toFixed(0)) : 0,
     avgRelicsOnWin: act3Clears > 0 ? Number((winRelicSum / act3Clears).toFixed(1)) : 0,
+    avgDeckSizeAll: Number((allDeckSum / totalRuns).toFixed(1)),
+    avgRelicsAll: Number((allRelicSum / totalRuns).toFixed(2)),
+    avgIndepMultRelicsAll: Number((allIndepRelicSum / totalRuns).toFixed(2)),
+    avgRemoveGoldAll: Number((allRemoveGoldSum / totalRuns).toFixed(1)),
+    avgRelicGoldAll: Number((allRelicGoldSum / totalRuns).toFixed(1)),
     avgStaminaUsedAll: Number((staminaUsedAllSum / totalRuns).toFixed(2)),
     act2ReachedRuns,
     act3ReachedRuns,

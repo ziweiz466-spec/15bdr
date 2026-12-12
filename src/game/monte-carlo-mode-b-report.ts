@@ -75,6 +75,11 @@ export interface ModeBReport {
   avgDeckSizeOnWin: number;
   avgGoldEarnedOnWin: number;
   avgRelicsOnWin: number;
+  avgDeckSizeAll: number;
+  avgRelicsAll: number;
+  avgIndepMultRelicsAll: number;
+  avgRemoveGoldAll: number;
+  avgRelicGoldAll: number;
   avgStaminaUsedAll: number;
   act2ReachedRuns: number;
   act3ReachedRuns: number;

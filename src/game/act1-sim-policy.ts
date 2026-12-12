@@ -47,7 +47,9 @@ export interface SimRunTracker {
   recycleGoldTotal: number;
   shopPacksBought: number;
   shopRelicsBought: number;
+  shopRelicGoldSpent: number;
   shopRemovesUsed: number;
+  shopRemoveGoldSpent: number;
 }
 
 export {
@@ -153,8 +155,12 @@ export function handleSimShop(
     .filter((r) => !r.sold)
     .sort((a, b) => (RELIC_BUY_PRIORITY[b.relicId] ?? 70) - (RELIC_BUY_PRIORITY[a.relicId] ?? 70));
   for (const rel of sortedRelics) {
-    if (rel.price <= s.gold && buyShopRelic(run, rel.offerId).ok && tracker) {
-      tracker.shopRelicsBought += 1;
+    if (rel.price <= s.gold) {
+      const res = buyShopRelic(run, rel.offerId);
+      if (res.ok && tracker) {
+        tracker.shopRelicsBought += 1;
+        tracker.shopRelicGoldSpent += res.price ?? rel.price;
+      }
     }
   }
 
@@ -166,7 +172,11 @@ export function handleSimShop(
   const hasTrash = s.deck.some((c) => c.defId.startsWith('curse_') || c.defId === 'gray_scratched_disc');
   const hasStarterRed = s.deck.some((c) => c.defId === 'starter_full_play');
   if (!shop.removeUsed && canRemoveTarget && s.gold >= rmPrice && (hasTrash || (hasStarterRed && s.deck.length >= 15))) {
-    if (removeCardAtShop(run, removableIdx).ok && tracker) tracker.shopRemovesUsed += 1;
+    const res = removeCardAtShop(run, removableIdx);
+    if (res.ok && tracker) {
+      tracker.shopRemovesUsed += 1;
+      tracker.shopRemoveGoldSpent += res.price ?? rmPrice;
+    }
   }
 
   // 3. 第 1 栏卡包区（白银/黄金/角色卡包，买后补货涨价；至多买 2 包控涨价成本）
