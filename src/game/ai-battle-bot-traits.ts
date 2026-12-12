@@ -7,7 +7,7 @@ import { isBrewOrCountdownCard, hasCardBrewedOrAdvanced, pickBestCountdownUid } 
 import { type BattleBotSkill, estimateHandKeepValue, getMemberScore, isValuableBackstageCard, pickRetrievableBackstageUids } from './ai-battle-bot-stage';
 import type { BattleSession } from './battle';
 import type { BattleState, CardInstance } from './battle-types';
-import { getBackstageCostDelta } from './enemy-traits';
+import { getBackstageCostDelta, isDazhangweiColorLockViolation } from './enemy-traits';
 import { hasOverloadProtocolRelic } from './relic-hooks-v6';
 
 export interface TraitScoreContext {
@@ -84,7 +84,12 @@ export function scoreTraitOverride(
     if (hasNonZero) return -115;
   }
 
-  // Act 3 五条悟：前 2 张数值归 0，优先拿最弱垫脚牌骗掉归零
+  // Act 2 大张伟：禁止连续打出 2 张同色牌（彩/白除外）
+  if (isDazhangweiColorLockViolation(state, card)) {
+    return -150;
+  }
+
+  // Act 3 五条悟：前 2 张数值与效果归 0 且禁安可/连击，优先拿最弱垫脚牌骗掉归零
   if (trait === 'act3_gojo' && state.turnCounters.actualCardsPlayed < 2) {
     const cheapPool = state.hand.filter((c) => !wouldSacrificeValuable && isCheapFodderCard(c));
     if (cheapPool.length > 0) {
@@ -139,13 +144,13 @@ export function scoreTraitOverride(
     }
   }
 
-  // Act 1 丁真：每回合首次打黄生「走神」入底；无清底手段时非终局慎打普通黄牌
+  // Act 1 丁真：每回合首次打黄生「僵直」入底；无清底或解锁手段时非终局略谨慎打普通黄牌
   if (trait === 'act1_dingzhen' && cardMatchesColor(card.color, 'yellow') && !state.turnCounters.enemyYellowFeedbackTriggered) {
     const hasBottomClear = state.hand.some(
-      (c) => c.uid !== card.uid && (c.defId === 'blue_bottom_draw' || c.defId === 'blue_deep_tidy' || c.defId === 'yellow_deep_breath'),
+      (c) => c.uid !== card.uid && (c.defId === 'blue_bottom_draw' || c.defId === 'blue_deep_tidy' || c.defId === 'yellow_deep_breath' || c.defId === 'blue_stage_sprint'),
     );
     if (!hasBottomClear && !card.backstageSupport && !card.questId && state.turn < state.maxTurns && state.totalScore + 80 < state.targetScore) {
-      return -55;
+      return -35;
     }
   }
 
@@ -171,10 +176,7 @@ export function scoreTraitOverride(
     return state.handLimit <= 6 ? -80 : 18;
   }
 
-  // Act 2 金坷垃三人组：少产纯绿状态给敌方加目标分
-  if (trait === 'act2_jinkela' && (card.defId === 'red_full_momentum' || card.defId === 'prism_improv_mod')) {
-    return 15;
-  }
+  // Act 2 金坷垃三人组：双向资源战（衍生物既加目标分也加 +0.1 基础倍率），无需刻意回避绿状态
 
   // Act 2 知更鸟：后台空 1 格 +80 目标分，空位多时积极往后台塞牌
   if (trait === 'act2_robin' && state.backstage.length < state.backstageCapacity) {

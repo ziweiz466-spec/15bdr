@@ -5,7 +5,7 @@
 import { cardMatchesColor } from './backstage';
 import type { BattleState, CardInstance } from './battle-types';
 import { evaluateAct2EnemyBuffs, evaluateAct3EnemyBuffs } from './enemy-buff-status-acts';
-import { colorToZh } from './enemy-trait-types';
+import { colorToZh, STAGE_FRIGHT_CARD_ID } from './enemy-traits';
 import { getMemberCurrentScore } from './scoring';
 
 export type EnemyBuffTone = 'danger' | 'warn' | 'buff' | 'info' | 'safe';
@@ -46,7 +46,7 @@ function evaluateAct1EnemyBuffs(state: BattleState, activeCard?: CardInstance | 
       const triggered = state.turnCounters.enemyYellowFeedbackTriggered;
       const hoverYellow = Boolean(activeCard && cardMatchesColor(activeCard.color, 'yellow') && !triggered);
       return summarize(!triggered, [
-        { id: 'dz_yellow', icon: triggered ? '✓' : '⚠', label: '首黄走神', value: triggered ? '已触发' : '待触发', tone: triggered ? 'safe' : hoverYellow ? 'danger' : 'warn' },
+        { id: 'dz_yellow', icon: triggered ? '✓' : '⚠', label: '首黄僵直', value: triggered ? '已触发' : '待触发', tone: triggered ? 'safe' : hoverYellow ? 'danger' : 'warn' },
         { id: 'dz_hand', icon: '✋', label: '手牌上限', value: `${state.handLimit}张`, tone: 'info' },
       ]);
     }
@@ -67,10 +67,13 @@ function evaluateAct1EnemyBuffs(state: BattleState, activeCard?: CardInstance | 
     }
 
     case 'act1_bolange': {
-      const even = state.turn % 2 === 0;
-      return summarize(even, [{
-        id: 'blg_turn', icon: even ? '🔊' : '⏳', label: even ? '偶数回合' : '下回波澜',
-        value: even ? '已塞破音' : '将塞破音', tone: even ? 'danger' : 'warn',
+      const hitTurn = state.turn === 2 || state.turn === 4;
+      const pending = state.turn < 4;
+      return summarize(hitTurn, [{
+        id: 'blg_turn', icon: hitTurn ? '🔊' : pending ? '⏳' : '✓',
+        label: hitTurn ? `第${state.turn}回合栈顶` : pending ? '波澜啸叫' : '波澜已过',
+        value: hitTurn ? '已投音频啸叫' : pending ? '第2/4回栈顶' : '安全',
+        tone: hitTurn ? 'danger' : pending ? 'warn' : 'safe',
       }]);
     }
 
@@ -131,18 +134,29 @@ function evaluateAct1EnemyBuffs(state: BattleState, activeCard?: CardInstance | 
 
     case 'act1_sadaharu': {
       const tight = state.backstage.length >= Math.max(1, state.backstageCapacity - 1);
-      return summarize(tight, [
+      const pen = Math.max(0, 18 - state.turnCounters.redCardsPlayedThisTurn * 6);
+      return summarize(tight || pen > 0, [
         { id: 'sd_cap', icon: '📦', label: '后台上限', value: `${state.backstage.length}/${state.backstageCapacity}`, tone: tight ? 'danger' : 'info', progress: { current: state.backstage.length, max: state.backstageCapacity } },
-        { id: 'sd_gold', icon: '💰', label: '家族施压', value: '-4金/回', tone: 'warn' },
+        { id: 'sd_noise', icon: pen > 0 ? '🔇' : '✓', label: '噪音壁垒', value: pen > 0 ? `基本分-${pen}` : '已破除', tone: pen > 0 ? 'warn' : 'safe', detail: '演奏基本分固定 -18（每打 1 张红牌减免 6）' },
       ]);
     }
 
     case 'act1_viola': {
+      const hasFright = state.backstage.some((c) => c.defId === STAGE_FRIGHT_CARD_ID);
       const retCnt = state.hand.filter((c) => c.retain).length;
-      return summarize(retCnt > 0, [{
+      const items: EnemyLiveBuffItem[] = [];
+      if (hasFright) {
+        const redCnt = state.turnCounters.redCardsPlayedThisTurn;
+        items.push({
+          id: 'vi_fright', icon: '😰', label: '怯场诅咒', value: `红牌 ${Math.min(2, redCnt)}/2`,
+          tone: 'danger', progress: { current: Math.min(2, redCnt), max: 2 },
+        });
+      }
+      items.push({
         id: 'vi_ret', icon: retCnt > 0 ? '⚠' : '✓', label: '保留牌风险',
         value: retCnt > 0 ? `${retCnt}张可被弃` : '无保留牌', tone: retCnt > 0 ? 'danger' : 'safe',
-      }]);
+      });
+      return summarize(hasFright || retCnt > 0, items);
     }
 
     case 'act1_phrolova': {
@@ -194,7 +208,7 @@ export function evaluateEnemyLiveStatus(
 ): EnemyLiveStatusSummary {
   return (
     evaluateAct1EnemyBuffs(state, activeCard) ??
-    evaluateAct2EnemyBuffs(state) ??
+    evaluateAct2EnemyBuffs(state, activeCard) ??
     evaluateAct3EnemyBuffs(state) ??
     { traitActive: false, items: [] }
   );

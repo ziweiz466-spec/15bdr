@@ -3,7 +3,7 @@
  * 涵盖容量/手牌/出牌上限、出牌禁令、红牌/倍率修正、成员结算修正、护盾封顶与时停判定。
  */
 import type { CardColor, EnemyDef } from '../content/types';
-import { BACKSTAGE_CAPACITY, cardMatchesColor } from './backstage';
+import { BACKSTAGE_CAPACITY, cardMatchesColor, isStatusCard } from './backstage';
 import type { BattleState, CardInstance, MemberSlot } from './battle-types';
 import type { PrimaryColor } from './enemy-trait-types';
 
@@ -71,6 +71,25 @@ export function getPerformMultCap(state: BattleState): number | null {
   return null;
 }
 
+/** Happy/尖叫猫：奇数回合全队基础倍率上限为 ×2.0 */
+export function getPerformBaseMultCap(state: BattleState): number | null {
+  if (state.enemy.traitId === 'act2_happycat' && state.turn % 2 === 1) {
+    return 2.0;
+  }
+  return null;
+}
+
+/** 判定当前卡牌是否触发大张伟连续同色出牌色锁（彩/白除外） */
+export function isDazhangweiColorLockViolation(
+  state: BattleState,
+  card: Pick<CardInstance, 'color'>,
+): boolean {
+  if (state.enemy.traitId !== 'act2_dazhangwei') return false;
+  if (card.color === 'prism' || card.color === 'white') return false;
+  const prev = state.turnCounters.lastCardColor;
+  return Boolean(prev && prev === card.color);
+}
+
 /** JOJO·迪奥：第 2、4 回合后台驻场/绿牌/倒计时效果时停失效 */
 export function isBackstageTimeStopped(state: BattleState): boolean {
   return state.enemy.traitId === 'act3_dio' && (state.turn === 2 || state.turn === 4);
@@ -81,20 +100,17 @@ export function isMikuExhaustingUnplayedHand(state: BattleState): boolean {
   return state.enemy.traitId === 'act3_miku';
 }
 
-/** 获取单张卡牌对角色加分/乘算的敌方修正（弗洛洛奇红减半 / 王境泽红+3 / 五条悟归0 / 阿哈翻倍归零） */
+/** 获取单张卡牌对角色加分/乘算的敌方修正（弗洛洛奇红减半 / 五条悟归0 / 阿哈翻倍归零） */
 export function getCardRedScoreModifier(
   state: BattleState,
   card: Pick<CardInstance, 'color' | 'zeroedByEnemy'>,
 ): { mult: number; flatAdd: number } {
   if (card.zeroedByEnemy) return { mult: 0, flatAdd: 0 };
   let mult = 1;
-  let flatAdd = 0;
+  const flatAdd = 0;
   const trait = state.enemy.traitId;
   if (trait === 'act1_phrolova' && state.turn % 2 === 1 && cardMatchesColor(card.color, 'red')) {
     mult *= 0.5;
-  }
-  if (trait === 'act2_wangjingze' && cardMatchesColor(card.color, 'red')) {
-    flatAdd += state.enemyState?.currentTurnRedBonus ?? 0;
   }
   if (trait === 'act3_aha') {
     const dbl = state.enemyState?.ahaDoubleColor;
@@ -143,7 +159,7 @@ export function getCardFlatPerformScoreFactor(
   return 1;
 }
 
-/** 获取角色区演奏分敌方修正（圆头耄耋 / 庞麦郎 / Happy猫 / 芙宁娜荒芒双生） */
+/** 获取角色区演奏分敌方修正（圆头耄耋 / 庞麦郎 / 芙宁娜荒芒双生） */
 export function adjustMemberPerformScoresByEnemy(
   state: BattleState,
   ordered: readonly MemberSlot[],
@@ -168,18 +184,6 @@ export function adjustMemberPerformScoresByEnemy(
         outNotes[idx] = `未换位-3→${outScores[idx]}`;
       }
     });
-  } else if (trait === 'act2_happycat') {
-    const even = state.turn % 2 === 0;
-    ordered.forEach((m, idx) => {
-      if (m.absent) return;
-      if (even) {
-        outScores[idx] = outScores[idx]! + 3;
-        outNotes[idx] = `Happy猫偶+3→${outScores[idx]}`;
-      } else {
-        outScores[idx] = Math.floor(outScores[idx]! * 0.7);
-        outNotes[idx] = `尖叫猫奇×0.7→${outScores[idx]}`;
-      }
-    });
   } else if (trait === 'act2_furina') {
     const odd = state.turn % 2 === 1;
     ordered.forEach((m, idx) => {
@@ -195,12 +199,61 @@ export function adjustMemberPerformScoresByEnemy(
   return { scores: outScores, notes: outNotes };
 }
 
-/** 蓝蓝路：每回合第 4 张牌起每打 1 牌演奏总分 -20 */
+/** 蓝蓝路（第4张起扣20） / 丰川定治（基本分 -18，每红牌减6） */
 export function getEnemyPerformFlatPenalty(state: BattleState): number {
   if (state.enemy.traitId === 'act1_lanlanlu') {
     return Math.max(0, state.enemyState?.lanlanluPenaltyThisTurn ?? 0);
   }
+  if (state.enemy.traitId === 'act1_sadaharu') {
+    return Math.max(0, 18 - state.turnCounters.redCardsPlayedThisTurn * 6);
+  }
   return 0;
+}
+
+/** Happy/尖叫猫：偶数回合全队基础分额外 +20 */
+export function getEnemyPerformFlatBonus(state: BattleState): number {
+  if (state.enemy.traitId === 'act2_happycat' && state.turn % 2 === 0) {
+    return 20;
+  }
+  return 0;
+}
+
+/** 敌方固定扣分步骤说明文案 */
+export function getEnemyPerformFlatPenaltyNote(state: BattleState, penalty: number): string {
+  if (state.enemy.traitId === 'act1_sadaharu') {
+    return `家族施压（本回合红牌 ${state.turnCounters.redCardsPlayedThisTurn} 张）：基本分 -${penalty}`;
+  }
+  return `${state.enemy.name} 连打扣分 -${penalty}`;
+}
+
+/** 统计金坷垃【衍生物】（含绿/白/紫：状态牌按层数计，token 按张计） */
+export function countJinkelaBackstageDerivatives(backstage: readonly CardInstance[]): number {
+  let count = 0;
+  for (const c of backstage) {
+    if (c.color !== 'green' && c.color !== 'white' && c.color !== 'purple') continue;
+    const isDeriv =
+      c.rarity === 'status' ||
+      c.rarity === 'token' ||
+      c.defId.startsWith('token_') ||
+      c.defId.startsWith('status_');
+    if (!isDeriv) continue;
+    count += isStatusCard(c) ? Math.max(1, c.stacks) : 1;
+  }
+  return count;
+}
+
+/** 获取敌方特质在演奏阶段提供的全队基础倍率加成（王境泽蓄力 / 金坷垃衍生物） */
+export function getEnemyPerformBonusBaseMult(
+  state: BattleState,
+  backstageSnapshot: readonly CardInstance[],
+): number {
+  let bonus = 0;
+  if (state.enemy.traitId === 'act2_wangjingze') {
+    bonus += state.enemyState?.currentTurnBaseMultBonus ?? 0;
+  } else if (state.enemy.traitId === 'act2_jinkela') {
+    bonus += countJinkelaBackstageDerivatives(backstageSnapshot) * 0.1;
+  }
+  return Number(bonus.toFixed(4));
 }
 
 /** 芙兰朵露四重存在：单回合最多击破 1 段护盾（上限 ceil(targetScore / 4)） */

@@ -12,6 +12,8 @@ export interface PushBackstageOptions {
   allowOverflow?: boolean;
   /** 魔改堆叠机箱代价：紫牌改为从后台顶部进入（不再插入栈底） */
   purpleEnterTop?: boolean;
+  /** 强制使用调用方指定位置（如波澜哥/大树守卫将「音频啸叫」强行投入栈顶） */
+  forcePosition?: boolean;
 }
 
 export interface PushBackstageResult {
@@ -168,11 +170,13 @@ export function pushToBackstage(
 
   const isPurple = isPurpleBottomCard(card) || card.color === 'purple';
   const effectivePos: 'top' | 'bottom' =
-    options?.purpleEnterTop && isPurple
-      ? 'top'
-      : isStatusBottomCard(card)
-        ? 'bottom'
-        : position;
+    options?.forcePosition
+      ? position
+      : options?.purpleEnterTop && isPurple
+        ? 'top'
+        : isStatusBottomCard(card)
+          ? 'bottom'
+          : position;
   let evicted: CardInstance | null = null;
   if (backstage.length >= capacity) {
     if (!options?.allowOverflow) {

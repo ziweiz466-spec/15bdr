@@ -12,12 +12,7 @@ import { evaluateCardStaticValue } from './value-baseline';
 
 export type BattleBotSkill = 'casual' | 'smart' | 'expert';
 
-const PURPLE_SYNERGY_MEMBERS = new Set([
-  'member_bocchi',
-  'member_kikuri',
-  'member_nina',
-  'member_rupa',
-]);
+const PURPLE_SYNERGY_MEMBERS = new Set(['member_bocchi', 'member_kikuri', 'member_nina', 'member_rupa']);
 
 export function getMemberScore(m: MemberSlot): number {
   return Math.max(0, m.baseScore + m.permBonus + m.tempBonus);
@@ -214,7 +209,8 @@ export function pickBestRedTargetSlot(state: BattleState, card: CardInstance, sk
     if (!isMult && hasAzusaFlank && item.idx === 2) val += 16;
     if (hasMultInHand && !isMult) val += cur * 0.6;
     if (hasScouter && !isMult && cur >= 16 && cur < 30) val += 14;
-    if (state.enemy.traitId === 'act3_bainan' && !isMult && cur < 20) val += 18;
+    if (state.enemy.traitId === 'act3_bainan' && !isMult && cur < 30) val += cur < 12 ? 24 : 14;
+    if (state.enemy.traitId === 'act3_madara' && cur >= 90) val -= 120;
     if (anonCenterStar >= 1 && (item.idx === 1 || item.idx === 3)) {
       if (anonCenterStar === 1) {
         const other = state.members[item.idx === 1 ? 3 : 1];

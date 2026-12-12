@@ -3,27 +3,36 @@
  * 类型定义见 ./enemy-trait-types.ts，只读查询见 ./enemy-traits-query.ts，回合周期见 ./enemy-traits-turns.ts。
  */
 import { cardMatchesColor, pushToBackstage } from './backstage';
-import type { BackstageLeaveReason, BattleState, CardInstance } from './battle-types';
+import type { BackstageLeaveReason, BattleState, CardInstance, ScoreStep } from './battle-types';
 import { getRelicBackstagePushOptions } from './relic-helpers';
 import {
   appendEnemyTraitLog,
-  DISTRACTED_STATUS_ID,
+  AUDIO_FEEDBACK_CARD_ID,
   type EnemyTraitHooks,
   OFF_PITCH_STATUS_ID,
+  STIFF_STATUS_ID,
 } from './enemy-trait-types';
+import { countJinkelaBackstageDerivatives, isDazhangweiColorLockViolation } from './enemy-traits-query';
 import {
+  applyEnemyGoldDelta,
   pushEnemyStatusToBackstage,
   shuffleMembersPositions,
 } from './enemy-traits-turns';
+import { getMemberRawScore } from './perform-members';
 
 export {
+  AUDIO_FEEDBACK_CARD_ID,
   colorToZh,
   createEmptyEnemyRuntimeState,
   DISTRACTED_STATUS_ID,
+  MADARA_MEMBER_SCORE_CAP,
   MIMIC_CHEST_CARD_ID,
   OFF_PITCH_MULT_PENALTY,
   OFF_PITCH_STATUS_ID,
   RICKROLL_TAPE_CARD_ID,
+  SIGNAL_CROSSTALK_CARD_ID,
+  STAGE_FRIGHT_CARD_ID,
+  STIFF_STATUS_ID,
   type EnemyBattleRuntimeState,
   type EnemyTraitHooks,
   type PrimaryColor,
@@ -34,6 +43,7 @@ export {
   canTargetMemberSlot,
   capTurnScoreByEnemyTrait,
   CENTER_SLOT_INDEX,
+  countJinkelaBackstageDerivatives,
   getBackstageCapacity,
   getBackstageCostDelta,
   getCardFlatPerformScoreFactor,
@@ -41,21 +51,77 @@ export {
   getCardRedScoreModifier,
   getEnemyBaseHandLimit,
   getEnemyMaxPlaysPerTurn,
+  getEnemyPerformBonusBaseMult,
+  getEnemyPerformFlatBonus,
   getEnemyPerformFlatPenalty,
+  getEnemyPerformFlatPenaltyNote,
   getEnemyPerformMemberFactor,
+  getPerformBaseMultCap,
   getPerformMultCap,
   isBackstageTimeStopped,
+  isDazhangweiColorLockViolation,
   isMikuExhaustingUnplayedHand,
   isPerformMultLocked,
 } from './enemy-traits-query';
 export {
   applyEnemyBattleStartTrait,
   applyEnemyGoldDelta,
-  applyEnemyPostPerformTrait,
-  applyEnemyPreScoreTargetDelta,
   applyEnemyTurnEndTrait,
   applyEnemyTurnStartTrait,
 } from './enemy-traits-turns';
+
+export function applyEnemyPreScoreTargetDelta(state: BattleState, backstageSnapshot: readonly CardInstance[], steps: ScoreStep[]): void {
+  const trait = state.enemy.traitId;
+  if (trait === 'act2_jinkela') {
+    const derivs = countJinkelaBackstageDerivatives(backstageSnapshot);
+    if (derivs > 0) {
+      state.targetScore += derivs * 25;
+      steps.push({ block: 'enemy', sourceId: state.enemy.id, sourceName: state.enemy.name, note: `金坷垃吸收 ${derivs} 张衍生物：目标分 +${derivs * 25}` });
+    }
+  } else if (trait === 'act2_robin') {
+    const emptySlots = Math.max(0, state.backstageCapacity - backstageSnapshot.length);
+    if (emptySlots > 0) {
+      state.targetScore += emptySlots * 80;
+      steps.push({ block: 'enemy', sourceId: state.enemy.id, sourceName: state.enemy.name, note: `天籁余音（空 ${emptySlots} 格）：目标分 +${emptySlots * 80}` });
+    }
+  }
+}
+
+export function applyEnemyPostPerformTrait(state: BattleState, turnScore: number, hooks: EnemyTraitHooks): void {
+  const trait = state.enemy.traitId;
+  const es = state.enemyState;
+  if (!trait || !es) return;
+  if (trait === 'act2_huaqiang' && turnScore < 180) {
+    const highest = state.members.filter((m) => !m.absent).sort((a, b) => getMemberRawScore(b) - getMemberRawScore(a))[0];
+    if (highest && !es.huaqiangPermLockedIds.includes(highest.defId)) es.huaqiangPermLockedIds.push(highest.defId);
+    applyEnemyGoldDelta(state, -8, hooks);
+    appendEnemyTraitLog(es, `保熟吗：<180 分，${highest?.name ?? '主力'}永久锁位并扣 8 金`);
+  } else if (trait === 'act2_aventurine') {
+    if (turnScore >= 350) {
+      applyEnemyGoldDelta(state, 15, hooks);
+      appendEnemyTraitLog(es, '底注全押达标：掠夺砂金 +15 金！');
+    } else {
+      const loss = es.availableGold !== undefined ? Math.min(10, Math.max(0, es.availableGold)) : 10;
+      if (loss > 0) applyEnemyGoldDelta(state, -loss, hooks);
+      appendEnemyTraitLog(es, '底注全押失利：被砂金扣除 10 金！');
+    }
+  } else if (trait === 'act3_treesentinel' && state.turn === 1 && turnScore < state.targetScore * 0.15) {
+    state.targetScore += 450;
+    pushEnemyStatusToBackstage(state, hooks, AUDIO_FEEDBACK_CARD_ID, '音频啸叫', 1, 'top');
+    appendEnemyTraitLog(es, '新手劝退官：首回不足 15%，目标分 +450 并向栈顶投入 1「音频啸叫」');
+  } else if (trait === 'act3_bainan') {
+    const scores = state.members.filter((m) => !m.absent).map((m) => getMemberRawScore(m));
+    const hasLow = scores.some((s) => s < 12);
+    const highCount = scores.filter((s) => s >= 30).length;
+    if (hasLow || highCount < 2) {
+      pushEnemyStatusToBackstage(state, hooks, OFF_PITCH_STATUS_ID, '破音', 1);
+      appendEnemyTraitLog(es, '百万匹磁场：未满足最低≥12且双核≥30，投入 1 层「破音」');
+    }
+  } else if (trait === 'act3_flandre' && turnScore > 0) {
+    const cap = es.flandreShieldCap ?? Math.max(1, Math.ceil(state.targetScore / 4));
+    if (turnScore >= cap) es.flandreShieldsBroken = Math.min(4, es.flandreShieldsBroken + 1);
+  }
+}
 
 /** 出牌前拦截（虎先锋首红弹反 / 五条悟前 2 张数值归 0 / 卡芙卡言灵） */
 export function applyEnemyPrePlayIntercept(
@@ -84,10 +150,16 @@ export function applyEnemyPrePlayIntercept(
     es.kafkaForcedUid = undefined;
   }
 
+  if (trait === 'act2_dazhangwei' && isDazhangweiColorLockViolation(state, card)) {
+    pushEnemyStatusToBackstage(state, hooks, OFF_PITCH_STATUS_ID, '破音', 1);
+    es.lastTraitLog = '阳光彩虹小白马：连续打出同色牌，第 2 张失效并生 1 层「破音」！';
+    return { cancelEffects: true, zeroed: false };
+  }
+
   if (trait === 'act3_gojo' && state.turnCounters.actualCardsPlayed < 2) {
     card.zeroedByEnemy = true;
-    es.lastTraitLog = `无下限：第 ${state.turnCounters.actualCardsPlayed + 1} 张牌数值归 0`;
-    return { cancelEffects: false, zeroed: true };
+    es.lastTraitLog = `无下限：第 ${state.turnCounters.actualCardsPlayed + 1} 张牌数值与效果归 0（禁安可/连击）`;
+    return { cancelEffects: true, zeroed: true };
   }
 
   return { cancelEffects: false, zeroed: false };
@@ -108,8 +180,8 @@ export function applyEnemyCardPlayedTrait(
     case 'act1_dingzhen':
       if (cardMatchesColor(card.color, 'yellow') && !state.turnCounters.enemyYellowFeedbackTriggered) {
         state.turnCounters.enemyYellowFeedbackTriggered = true;
-        pushEnemyStatusToBackstage(state, hooks, DISTRACTED_STATUS_ID, '走神', 1);
-        appendEnemyTraitLog(es, '纯真烟雾：首张黄牌触发，投入 1 层「走神」');
+        pushEnemyStatusToBackstage(state, hooks, STIFF_STATUS_ID, '僵直', 1);
+        appendEnemyTraitLog(es, '纯真烟雾：首张黄牌触发，投入 1 层「僵直」');
       }
       break;
     case 'act1_lanlanlu':
@@ -169,7 +241,9 @@ export function applyEnemyCardPlayedTrait(
       if (state.turnCounters.actualCardsPlayed === 1) es.firstPlayedCardUid = card.uid;
       break;
     case 'act2_wangjingze':
-      if (cardMatchesColor(card.color, 'blue') || cardMatchesColor(card.color, 'yellow')) es.nextTurnRedBonus += 3;
+      if (cardMatchesColor(card.color, 'blue') || cardMatchesColor(card.color, 'yellow')) {
+        es.nextTurnBaseMultBonus = Number(((es.nextTurnBaseMultBonus ?? 0) + 0.15).toFixed(4));
+      }
       break;
     case 'act2_zhiyin':
       if (state.turnCounters.actualCardsPlayed % 2 === 0 && state.members.length >= 4) {

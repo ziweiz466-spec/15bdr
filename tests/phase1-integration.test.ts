@@ -203,7 +203,7 @@ describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
     expect(eliteSession.state.members[4]?.locked).toBe(true);
     expect(eliteSession.swapMembers(0, 1).ok).toBe(false);
 
-    // 丰川定治：后台上限 4 格，无金则回合初塞 1 张紧张
+    // 丰川定治：后台上限 4 格，演奏基本分固定 -18（红牌可减免）
     const sadaharu = ENEMY_BY_ID.get('enemy_act1_sadaharu')!;
     const bossSession = new BattleSession({
       enemy: sadaharu,
@@ -213,7 +213,7 @@ describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
       rng: new MultiStreamRng('BOSS-V45'),
     });
     expect(bossSession.state.backstageCapacity).toBe(4);
-    expect(bossSession.state.backstage.some((c) => c.defId === NERVOUS_STATUS_ID)).toBe(true);
+    expect(bossSession.perform().enemyPenalty).toBe(18);
 
     // 10 张手牌上限校验
     bossSession.drawCards(20);

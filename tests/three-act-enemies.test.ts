@@ -111,11 +111,13 @@ describe('三幕 45 敌人池（Act 1/2/3）、难度曲线与二三幕沿用第
     leijun2.playCard(borrow.uid);
     expect(leijun2.state.hand).toHaveLength(1);
 
-    // 丰川定治：扣 4 金，无金塞紧张
-    let goldLog = 0;
-    const sadaharu = makeBattle('enemy_act1_sadaharu', { initialGold: 10, onGoldDelta: (d) => { goldLog += d; } });
-    expect(goldLog).toBe(-4);
-    expect(sadaharu.state.backstage.some((c) => c.defId === 'status_nervous')).toBe(false);
+    // 丰川定治：后台上限 4 格，演奏基本分固定 -18（每打 1 张红牌减免 6）
+    const sadaharu = makeBattle('enemy_act1_sadaharu', { initialGold: 10 });
+    expect(sadaharu.state.backstageCapacity).toBe(4);
+    const sRed = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
+    sadaharu.state.hand = [sRed];
+    sadaharu.playCard(sRed.uid, { memberSlot: 0 });
+    expect(sadaharu.perform().enemyPenalty).toBe(12);
 
     // 弗洛洛：奇数回合红牌减半；解放后台目标分 +20
     const phrolova = makeBattle('enemy_act1_phrolova');
@@ -195,7 +197,7 @@ describe('三幕 45 敌人池（Act 1/2/3）、难度曲线与二三幕沿用第
     coffin.perform();
     expect(coffin.state.phase).toBe('defeat');
 
-    // 五条悟：前 2 张牌数值归 0
+    // 五条悟：前 2 张牌数值与效果归 0 且禁安可/连击
     const gojo = makeBattle('enemy_act3_gojo');
     const g1 = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
     const g2 = createCardInstance(CARD_BY_ID.get('starter_full_play')!);

@@ -308,7 +308,7 @@ describe('P3-12a 战斗逻辑 Bug 止血回归', () => {
       deck: buildStarterDeck(),
       rng: new MultiStreamRng('P312A-VIOLA-BS'),
     });
-    expect(viola.state.drawPile.some((c) => c.defId === 'status_nervous')).toBe(false);
-    expect(viola.state.backstage.find((c) => c.defId === 'status_nervous')?.stacks).toBe(1);
+    expect(viola.state.drawPile.some((c) => c.defId === 'token_stage_fright')).toBe(false);
+    expect(viola.state.backstage.some((c) => c.defId === 'token_stage_fright')).toBe(true);
   });
 });

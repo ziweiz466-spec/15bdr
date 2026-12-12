@@ -30,8 +30,8 @@ function makeBandBattle(
 
 describe('P3-10c 结束乐队（5人）与 HTT（5人）被动与进化招牌卡', () => {
   it('1. 结束乐队：后藤一里（1/5号位紫牌+移至3号位锁位×）、喜多（按色加邻位）、广井菊里（紫牌倍率）', () => {
-    const session = makeBandBattle(KESSOKU_MEMBERS, [2, 2, 2, 2, 2], 50);
-    // 0:波奇 1:喜多 2:虹夏 3:凉 4:菊里；给后台放 2 张紫牌（紧张+破音）和 1 张蓝牌（共 2 色）
+    const session = makeBandBattle(KESSOKU_MEMBERS, [2, 2, 1, 2, 2], 50);
+    // 0:波奇 1:喜多 2:虹夏(1★不主动清紫) 3:凉 4:菊里；给后台放 2 张紫牌（紧张+破音）和 1 张蓝牌（共 2 色）
     pushToBackstage(session.state.backstage, createCardInstance(CARD_BY_ID.get('status_nervous')!, 1), 'top', session.state.discardPile, 6);
     pushToBackstage(session.state.backstage, createCardInstance(CARD_BY_ID.get('status_off_pitch')!, 1), 'top', session.state.discardPile, 6);
     pushToBackstage(session.state.backstage, createCardInstance(CARD_BY_ID.get('starter_backstage_prep')!), 'top', session.state.discardPile, 6);

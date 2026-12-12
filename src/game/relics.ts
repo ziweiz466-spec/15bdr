@@ -176,6 +176,7 @@ export function onRelicsCardPlayed(
   state: BattleState,
   card: CardInstance,
   hooks?: Pick<RelicBattleHooks, 'createStatusInstance' | 'recordEnterBackstage' | 'drawCards'>,
+  wasZeroedByEnemy = false,
 ): void {
   const isFirstYellow = cardMatchesColor(card.color, 'yellow') && !state.turnCounters.yellowPlayedThisTurn;
   if (isFirstYellow) state.turnCounters.yellowPlayedThisTurn = true;
@@ -184,16 +185,21 @@ export function onRelicsCardPlayed(
   const isFirstBlue = cardMatchesColor(card.color, 'blue') && !state.turnCounters.bluePlayedThisTurn;
   if (isFirstBlue) state.turnCounters.bluePlayedThisTurn = true;
 
-  // 同色连打计数（用于「无线返听耳机」3 连同色触发）
-  const prevColor = state.turnCounters.colorStreakColor;
-  const sameColor =
-    prevColor !== undefined &&
-    (card.color === prevColor || card.color === 'prism' || prevColor === 'prism');
-  if (sameColor) {
-    state.turnCounters.colorStreakCount += 1;
+  // 同色连打计数（用于「无线返听耳机」3 连同色触发；五条悟归 0 牌不可触发连击）
+  if (wasZeroedByEnemy) {
+    state.turnCounters.colorStreakColor = undefined;
+    state.turnCounters.colorStreakCount = 0;
   } else {
-    state.turnCounters.colorStreakColor = card.color;
-    state.turnCounters.colorStreakCount = 1;
+    const prevColor = state.turnCounters.colorStreakColor;
+    const sameColor =
+      prevColor !== undefined &&
+      (card.color === prevColor || card.color === 'prism' || prevColor === 'prism');
+    if (sameColor) {
+      state.turnCounters.colorStreakCount += 1;
+    } else {
+      state.turnCounters.colorStreakColor = card.color;
+      state.turnCounters.colorStreakCount = 1;
+    }
   }
 
   for (const relic of getOwnedRelicDefs(state.relicIds)) {
@@ -209,6 +215,7 @@ export function onRelicsCardPlayed(
           (eff.color === 'yellow' && isFirstYellow);
         if (hit) state.teamBaseMult = Number((state.teamBaseMult + eff.amount).toFixed(4));
       } else if (
+        !wasZeroedByEnemy &&
         eff.type === 'on_first_same_color_streak' &&
         !state.battleCounters.iemMonitorTriggered &&
         state.turnCounters.colorStreakCount >= eff.streak

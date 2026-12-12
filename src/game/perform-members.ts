@@ -8,7 +8,7 @@
  * 5. 长崎素世 LV1/LV3（本回合后台每离场 1 牌，基础倍率 +0.3 / 独立倍率 ×1.3）
  */
 import type { BattleState, MemberAbilityStep, MemberSlot } from './battle-types';
-import { adjustMemberPerformScoresByEnemy, CENTER_SLOT_INDEX } from './enemy-traits';
+import { adjustMemberPerformScoresByEnemy, CENTER_SLOT_INDEX, MADARA_MEMBER_SCORE_CAP } from './enemy-traits';
 import { applyExpPassivesToPerformSnapshot } from './member-passives-exp';
 import { collectPerformExtraTriggers, recordMemberScoreDiff } from './perform-ability-steps';
 import { getQuestGuitarHeroBonusFactor } from './quest-engine';
@@ -45,6 +45,7 @@ export interface MemberPerformSnapshot {
   soyoIndepMult?: { member: MemberSlot; mult: number; leftCount: number };
   extraBaseMults?: { member: MemberSlot; amount: number; note: string }[];
   extraIndepMults?: { member: MemberSlot; mult: number; note: string }[];
+  madaraTruncatedCount?: number;
 }
 
 /** 查询角色当前即时能力值（含 N 卡萌新 1/5 号位 +2 站位被动，最低为 0） */
@@ -223,6 +224,24 @@ export function computeMemberPerformSnapshot(state: BattleState): MemberPerformS
     scouterFactors,
   );
 
+  let madaraTruncatedCount = 0;
+  if (state.enemy.traitId === 'act3_madara') {
+    const beforeMadara = entries.map((e) => e.score);
+    const afterMadara = entries.map((e) => {
+      if (!e.member.absent && e.score > MADARA_MEMBER_SCORE_CAP) {
+        madaraTruncatedCount += 1;
+        e.score = MADARA_MEMBER_SCORE_CAP;
+        e.note = `${e.note} [宇智波斑单核限伤→${MADARA_MEMBER_SCORE_CAP}]`;
+      }
+      return e.score;
+    });
+    if (madaraTruncatedCount > 0) {
+      recordMemberScoreDiff(abilitySteps, ordered, beforeMadara, afterMadara, {
+        sourceKind: 'enemy', sourceId: state.enemy.id, sourceName: state.enemy.name, label: '单核限伤',
+      });
+    }
+  }
+
   // 3. 椎名立希 V5.1 3★ + 后台【返场重奏】站位安可额外结算
   const extraTriggers = collectPerformExtraTriggers(state, ordered, entries);
   const extraTrigger = extraTriggers[0];
@@ -261,6 +280,7 @@ export function computeMemberPerformSnapshot(state: BattleState): MemberPerformS
     soyoIndepMult,
     extraBaseMults: expExtras.extraBaseMults,
     extraIndepMults: expExtras.extraIndepMults,
+    madaraTruncatedCount,
   };
 }
 

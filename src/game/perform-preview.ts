@@ -17,7 +17,10 @@ import {
   capTurnScoreByEnemyTrait,
   getCardFlatPerformScoreFactor,
   getCardMultGainFactor,
+  getEnemyPerformBonusBaseMult,
+  getEnemyPerformFlatBonus,
   getEnemyPerformFlatPenalty,
+  getPerformBaseMultCap,
   getPerformMultCap,
   isBackstageTimeStopped,
   isPerformMultLocked,
@@ -52,9 +55,9 @@ export function getProjectedPerformSummary(state: BattleState): ProjectedPerform
   for (const trig of snapshot.extraTriggers ?? (snapshot.extraTrigger ? [snapshot.extraTrigger] : [])) {
     sumMembers += trig.score;
   }
-  let performFlatBonus = state.turnFlatBonus ?? 0;
+  let performFlatBonus = (state.turnFlatBonus ?? 0) + getEnemyPerformFlatBonus(state);
 
-  let baseMult = state.teamBaseMult;
+  let baseMult = state.teamBaseMult + getEnemyPerformBonusBaseMult(state, state.backstage);
   const indepMults = [...state.teamIndepMults];
 
   if (snapshot.soyoBaseMult) baseMult += snapshot.soyoBaseMult.amount;
@@ -162,6 +165,8 @@ export function getProjectedPerformSummary(state: BattleState): ProjectedPerform
   const multLocked = isPerformMultLocked(state.enemy, state.turn);
   let finalBase = multLocked ? 1.0 : Math.max(0.2, Number(baseMult.toFixed(2)));
   let finalIndep = multLocked ? 1.0 : Number(calcTeamIndepMultProduct(indepMults).toFixed(2));
+  const baseMultCap = !multLocked ? getPerformBaseMultCap(state) : null;
+  if (baseMultCap !== null && finalBase > baseMultCap) finalBase = baseMultCap;
   const multCap = getPerformMultCap(state);
   if (multCap !== null && finalBase * finalIndep > multCap) {
     finalBase = multCap;

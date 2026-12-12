@@ -114,21 +114,20 @@ describe('P3-12b: enemy dynamic card modifiers, HUD affix pills & silent feedbac
     expect(s2.perform().performFlatBonus).toBe(0);
   });
 
-  it('updates Wangjingze/Robin/Gojo dynamic card numbers without numeric badges, while keeping behavioral warning badges', () => {
+  it('updates Wangjingze/Robin/Gojo dynamic card numbers and behavioral warning badges', () => {
     const wjz = makeSession('enemy_act2_wangjingze');
-    wjz.state.enemyState!.currentTurnRedBonus = 3;
+    const bluePrep = createCardInstance(CARD_BY_ID.get('starter_backstage_prep')!);
+    wjz.state.hand = [bluePrep];
+    wjz.playCard(bluePrep.uid, { memberSlot: 0 });
+    wjz.perform(); // 进入偶数回合：禁打红牌，且上回合蓝牌赋予本回合全队基础倍率 +0.15
     const redPlay = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
-    wjz.state.hand = [redPlay];
-    const wjzInfo = getCardDisplayInfo(wjz.state, redPlay);
-    expect(wjzInfo.dynamicTokens.some((t) => t.text === '+8' && t.tone === 'buff')).toBe(true);
-    expect(wjzInfo.enemyBadge).toBeUndefined();
-    wjz.perform();
     expect(getCardDisplayInfo(wjz.state, redPlay).enemyBadge?.text).toBe('偶回合 禁红');
+    expect(wjz.state.enemyState?.currentTurnBaseMultBonus).toBeCloseTo(0.15, 4);
 
     const dingzhen = makeSession('enemy_act1_dingzhen');
     const yLightDz = createCardInstance(CARD_BY_ID.get('starter_backstage_light')!);
     dingzhen.state.hand = [yLightDz];
-    expect(getCardDisplayInfo(dingzhen.state, yLightDz).enemyBadge).toEqual({ text: '首黄生走神', tone: 'warn', colorTag: 'yellow' });
+    expect(getCardDisplayInfo(dingzhen.state, yLightDz).enemyBadge).toEqual({ text: '首黄生僵直', tone: 'warn', colorTag: 'yellow' });
 
     const robin = makeSession('enemy_act2_robin');
     const yLight = createCardInstance(CARD_BY_ID.get('starter_backstage_light')!);

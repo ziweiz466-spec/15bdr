@@ -9,8 +9,13 @@ export type PrimaryColor = 'red' | 'yellow' | 'blue';
 export const OFF_PITCH_STATUS_ID = 'status_off_pitch';
 export const OFF_PITCH_MULT_PENALTY = 0.15;
 export const DISTRACTED_STATUS_ID = 'status_distracted';
+export const STIFF_STATUS_ID = 'status_stiff';
 export const MIMIC_CHEST_CARD_ID = 'token_mimic_chest';
 export const RICKROLL_TAPE_CARD_ID = 'token_rickroll_tape';
+export const AUDIO_FEEDBACK_CARD_ID = 'token_audio_feedback';
+export const STAGE_FRIGHT_CARD_ID = 'token_stage_fright';
+export const SIGNAL_CROSSTALK_CARD_ID = 'token_signal_crosstalk';
+export const MADARA_MEMBER_SCORE_CAP = 90;
 
 export interface EnemyBattleRuntimeState {
   /** 赛马娘·神曼波：全局累计出牌数（每 6 张强制结束回合） */
@@ -28,9 +33,9 @@ export interface EnemyBattleRuntimeState {
   /** 战中金币余额快照（若提供）与累计金币变动 */
   availableGold?: number;
   battleGoldDelta: number;
-  /** 王境泽：下回合/本回合红牌额外加分 */
-  nextTurnRedBonus: number;
-  currentTurnRedBonus: number;
+  /** 王境泽：下回合/本回合全队基础倍率额外加成 */
+  nextTurnBaseMultBonus: number;
+  currentTurnBaseMultBonus: number;
   /** 大司马：本回合打出的第 1 张牌 uid */
   firstPlayedCardUid?: string;
   /** 庞麦郎：本回合发生过换位的角色 defId */
@@ -70,8 +75,8 @@ export function createEmptyEnemyRuntimeState(initialGold?: number): EnemyBattleR
     handLimitDelta: 0,
     availableGold: initialGold,
     battleGoldDelta: 0,
-    nextTurnRedBonus: 0,
-    currentTurnRedBonus: 0,
+    nextTurnBaseMultBonus: 0,
+    currentTurnBaseMultBonus: 0,
     movedMemberIdsThisTurn: [],
     tigerParriedThisTurn: false,
     huaqiangPermLockedIds: [],

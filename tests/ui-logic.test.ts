@@ -124,12 +124,13 @@ describe('Interactive Choices & Dynamic Card Preview (V4.5)', () => {
     expect(evict?.evicted.defId).toBe(MOMENTUM_STATUS_ID);
     expect(evict?.destroysStatus).toBe(true);
 
-    // 预期演奏得分应包含全场打Call 的 +24 演奏固定分与两张大功率音响 +1.4：(37 + 24) * 2.4 = 146
+    // 预期演奏得分应包含全场打Call 的 +24、丰川定治 -18 基本分惩罚与两张大功率音响 +1.4：(37 + 24 - 18) * 2.4 = 103
     const proj = getProjectedPerformSummary(session.state);
     expect(proj.sumMembers).toBe(37);
     expect(proj.performFlatBonus).toBe(24);
+    expect(proj.enemyPenalty).toBe(18);
     expect(proj.baseMult).toBe(2.4);
-    expect(proj.projectedTurnScore).toBe(146);
+    expect(proj.projectedTurnScore).toBe(103);
   });
 
   it('formats compact numbers and scientific notation per D-018 thresholds', () => {

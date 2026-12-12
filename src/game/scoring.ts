@@ -6,7 +6,12 @@ import type { CardEffectSpec } from '../content/types';
 import { cardMatchesColor } from './backstage';
 import type { BattleState, CardInstance, MemberSlot, PerformResult, ScoreStep } from './battle-types';
 import { getCardCraftTriggerBonus } from './crafts';
-import { applyEnemyPreScoreTargetDelta, capTurnScoreByEnemyTrait, getCardFlatPerformScoreFactor, getCardMultGainFactor, getEnemyPerformFlatPenalty, getPerformMultCap, isBackstageTimeStopped, isPerformMultLocked } from './enemy-traits';
+import {
+  applyEnemyPreScoreTargetDelta, capTurnScoreByEnemyTrait, getCardFlatPerformScoreFactor,
+  getCardMultGainFactor, getEnemyPerformBonusBaseMult, getEnemyPerformFlatBonus,
+  getEnemyPerformFlatPenalty, getEnemyPerformFlatPenaltyNote, getPerformBaseMultCap,
+  getPerformMultCap, isBackstageTimeStopped, isPerformMultLocked,
+} from './enemy-traits';
 import { getBrewedEffectValue } from './card-keywords';
 import { getWhiteTokenAmpBonuses, isWhiteOrDerivativeCard } from './card-auras-v61';
 import { computeBattleMvp, computeMemberPerformSnapshot, getMemberRawScore, isMemberInCenter, recordMemberContribution } from './perform-members';
@@ -64,7 +69,7 @@ export interface PerformHooks {
 }
 
 function addBaseMult(
-  state: BattleState, steps: ScoreStep[], block: 'members' | 'hand' | 'backstage',
+  state: BattleState, steps: ScoreStep[], block: 'members' | 'hand' | 'backstage' | 'enemy',
   sourceId: string, sourceName: string, amount: number, noteOverride?: string,
 ): void {
   state.teamBaseMult = Number((state.teamBaseMult + amount).toFixed(4));
@@ -72,7 +77,7 @@ function addBaseMult(
 }
 
 function addIndepMult(
-  state: BattleState, steps: ScoreStep[], block: 'members' | 'hand' | 'backstage',
+  state: BattleState, steps: ScoreStep[], block: 'members' | 'hand' | 'backstage' | 'enemy',
   sourceId: string, sourceName: string, amount: number, noteOverride?: string,
 ): void {
   state.teamIndepMults.push(amount);
@@ -165,15 +170,14 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
     });
   }
 
+  if (snapshot.madaraTruncatedCount && snapshot.madaraTruncatedCount > 0) {
+    const addTarget = snapshot.madaraTruncatedCount * 150;
+    state.targetScore += addTarget;
+    steps.push({ block: 'enemy', sourceId: state.enemy.id, sourceName: state.enemy.name, note: `宇智波斑【单核限伤】：截断 ${snapshot.madaraTruncatedCount} 名角色至 90，目标分 +${addTarget}` });
+  }
   for (const trig of snapshot.extraTriggers ?? (snapshot.extraTrigger ? [snapshot.extraTrigger] : [])) {
     sumMemberSegments += trig.score;
-    steps.push({
-      block: 'members',
-      sourceId: trig.sourceMember.defId,
-      sourceName: trig.sourceMember.name,
-      deltaScore: trig.score,
-      note: trig.note,
-    });
+    steps.push({ block: 'members', sourceId: trig.sourceMember.defId, sourceName: trig.sourceMember.name, deltaScore: trig.score, note: trig.note });
   }
 
   if (snapshot.soyoBaseMult) {
@@ -194,13 +198,7 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
   // 2. 手牌区（手牌演出/保留生效 + 折叠谱架/永久基本分；后台支援/后台演出牌未入后台时不触发）
   if (state.turnFlatBonus > 0) {
     acc.flatBonus += state.turnFlatBonus;
-    steps.push({
-      block: 'hand',
-      sourceId: 'turn_flat_bonus',
-      sourceName: '卡牌附加分',
-      deltaScore: state.turnFlatBonus,
-      note: `本回合出牌附加基本分 +${state.turnFlatBonus}`,
-    });
+    steps.push({ block: 'hand', sourceId: 'turn_flat_bonus', sourceName: '卡牌附加分', deltaScore: state.turnFlatBonus, note: `本回合出牌附加基本分 +${state.turnFlatBonus}` });
   }
   for (const card of state.hand) {
     if (!card.backstageSupport && !card.backstagePerform) {
@@ -208,13 +206,7 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
     }
     if (card.permBonusScore && card.permBonusScore > 0) {
       acc.flatBonus += card.permBonusScore;
-      steps.push({
-        block: 'hand',
-        sourceId: card.uid,
-        sourceName: card.name,
-        deltaScore: card.permBonusScore,
-        note: `手牌附魔基本分 +${card.permBonusScore}`,
-      });
+      steps.push({ block: 'hand', sourceId: card.uid, sourceName: card.name, deltaScore: card.permBonusScore, note: `手牌附魔基本分 +${card.permBonusScore}` });
     }
   }
 
@@ -286,8 +278,17 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
   }
   applyQuestPerformModifiers(state, statusMutators, backstageSnapshot);
 
-  // 5. 敌人效果（目标分动态变动、外部干扰扣分、敌人演奏扣分、诅咒留手扣分、倍率锁定/封顶与护盾封顶）
+  // 5. 敌人效果（目标分动态变动、敌方双向增益、干扰扣分、倍率锁定/封顶与护盾封顶）
   applyEnemyPreScoreTargetDelta(state, backstageSnapshot, steps);
+  const traitFlatBonus = getEnemyPerformFlatBonus(state);
+  if (traitFlatBonus > 0) {
+    acc.flatBonus += traitFlatBonus;
+    steps.push({ block: 'enemy', sourceId: state.enemy.id, sourceName: state.enemy.name, deltaScore: traitFlatBonus, note: `${state.enemy.name}：偶数回合全队基础分 +${traitFlatBonus}` });
+  }
+  const traitBaseMultBonus = getEnemyPerformBonusBaseMult(state, backstageSnapshot);
+  if (traitBaseMultBonus > 0) {
+    addBaseMult(state, steps, 'enemy', state.enemy.id, state.enemy.name, traitBaseMultBonus, `${state.enemy.name}：全队基础倍率 +${traitBaseMultBonus}`);
+  }
   const hookPenalty = Math.max(0, hooks?.enemyPenalty ?? 0);
   const traitFlatPenalty = getEnemyPerformFlatPenalty(state);
   const cursePenalty = Math.max(0, state.turnCursePenalty ?? 0);
@@ -295,7 +296,7 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
   const debtFlyerCount = state.hand.filter((c) => c.defId === DEBT_FLYER_CARD_ID).length;
   const debtFlyerPenalty = debtFlyerCount * DEBT_FLYER_PENALTY;
   if (hookPenalty > 0) steps.push({ block: 'enemy', sourceId: state.enemy.id, sourceName: state.enemy.name, deltaScore: -hookPenalty, note: `${state.enemy.name} 干扰扣分 -${hookPenalty}` });
-  if (traitFlatPenalty > 0) steps.push({ block: 'enemy', sourceId: state.enemy.id, sourceName: state.enemy.name, deltaScore: -traitFlatPenalty, note: `${state.enemy.name} 连打扣分 -${traitFlatPenalty}` });
+  if (traitFlatPenalty > 0) steps.push({ block: 'enemy', sourceId: state.enemy.id, sourceName: state.enemy.name, deltaScore: -traitFlatPenalty, note: getEnemyPerformFlatPenaltyNote(state, traitFlatPenalty) });
   if (cursePenalty > 0) steps.push({ block: 'enemy', sourceId: 'curse_high_pitch', sourceName: '高音啸叫', deltaScore: -cursePenalty, note: `诅咒留手惩罚 -${cursePenalty}` });
   if (jointDefaultPenalty > 0) steps.push({ block: 'enemy', sourceId: 'curse_joint_default', sourceName: '连带违约', deltaScore: -jointDefaultPenalty, note: `连带违约留手出牌惩罚 -${jointDefaultPenalty}` });
   if (debtFlyerPenalty > 0) steps.push({ block: 'enemy', sourceId: DEBT_FLYER_CARD_ID, sourceName: '催债传单', deltaScore: -debtFlyerPenalty, note: `催债传单×${debtFlyerCount} 留手：本回合基本分 -${debtFlyerPenalty}` });
@@ -304,8 +305,11 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
   const locked = isPerformMultLocked(state.enemy, state.turn);
   let finalBaseMult = locked ? 1.0 : Math.max(0.2, Number(state.teamBaseMult.toFixed(4)));
   let finalIndepProduct = locked ? 1.0 : calcTeamIndepMultProduct(state.teamIndepMults);
-  if (locked) {
-    steps.push({ block: 'enemy', sourceId: state.enemy.id, sourceName: state.enemy.name, note: `${state.enemy.name}【${state.enemy.traitTitle || '锁倍'}】：演奏倍率锁定 ×1.0` });
+  if (locked) steps.push({ block: 'enemy', sourceId: state.enemy.id, sourceName: state.enemy.name, note: `${state.enemy.name}【${state.enemy.traitTitle || '锁倍'}】：演奏倍率锁定 ×1.0` });
+  const baseMultCap = !locked ? getPerformBaseMultCap(state) : null;
+  if (baseMultCap !== null && finalBaseMult > baseMultCap) {
+    finalBaseMult = baseMultCap;
+    steps.push({ block: 'enemy', sourceId: state.enemy.id, sourceName: state.enemy.name, note: `${state.enemy.name}【双相情绪】：奇数回合基础倍率封顶 ×${baseMultCap}` });
   }
   const multCap = getPerformMultCap(state);
   if (multCap !== null && finalBaseMult * finalIndepProduct > multCap) {
@@ -319,19 +323,10 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
   const rawTurnScore = Math.max(0, Math.floor(baseAfterPenalty * finalBaseMult * finalIndepProduct));
   const cappedRes = capTurnScoreByEnemyTrait(state, rawTurnScore);
   const turnScore = cappedRes.turnScore;
-  if (cappedRes.capped) {
-    steps.push({ block: 'enemy', sourceId: state.enemy.id, sourceName: state.enemy.name, note: `${state.enemy.name}【四重存在】：单回合护盾封顶 ${cappedRes.cap} 分` });
-  }
+  if (cappedRes.capped) steps.push({ block: 'enemy', sourceId: state.enemy.id, sourceName: state.enemy.name, note: `${state.enemy.name}【四重存在】：单回合护盾封顶 ${cappedRes.cap} 分` });
   const newTotalScore = state.totalScore + turnScore;
   const victory = newTotalScore >= state.targetScore;
-
-  steps.push({
-    block: 'total',
-    sourceId: 'total',
-    sourceName: '总分区',
-    deltaScore: turnScore,
-    note: `(${baseAfterPenalty}) × ${finalBaseMult} × ${finalIndepProduct} = ${turnScore}`,
-  });
+  steps.push({ block: 'total', sourceId: 'total', sourceName: '总分区', deltaScore: turnScore, note: `(${baseAfterPenalty}) × ${finalBaseMult} × ${finalIndepProduct} = ${turnScore}` });
 
   return {
     turn: state.turn,

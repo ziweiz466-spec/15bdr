@@ -7,7 +7,7 @@ import { cardMatchesColor, getStatusStacks } from './backstage';
 import { getAffixFirstRedBonus } from './battle-affixes';
 import type { BattleState, CardInstance } from './battle-types';
 import { MOMENTUM_BONUS_PER_STACK, MOMENTUM_STATUS_ID } from './card-effects';
-import { scaleGreenStatusIntYield } from './card-auras-v61';
+import { hasPlayableBlackCardAura, scaleGreenStatusIntYield } from './card-auras-v61';
 import { consumeSupportFirstRedBonus, getBrewedEffectValue } from './card-keywords';
 import type { DynamicTextToken, EnemyCardBadge, ModifierNote } from './card-preview';
 import {
@@ -15,6 +15,7 @@ import {
   getCardFlatPerformScoreFactor,
   getCardMultGainFactor,
   getCardRedScoreModifier,
+  isDazhangweiColorLockViolation,
 } from './enemy-traits';
 import { resolveRelicMemberMultiplyFactor } from './relics';
 
@@ -111,7 +112,8 @@ export function resolveCardEnemyPreviewContext(
   const hasMultGain = hasTeamIndepMult || hasBaseMult;
   const hasFlatPerform = perfEffs.some((e) => e.type === 'perform_flat_score');
 
-  const gojoZero = state.enemy.traitId === 'act3_gojo' && state.turnCounters.actualCardsPlayed < 2 && !card.unplayable && card.color !== 'black';
+  const playableBlack = card.color === 'black' && hasPlayableBlackCardAura(state);
+  const gojoZero = state.enemy.traitId === 'act3_gojo' && state.turnCounters.actualCardsPlayed < 2 && (!card.unplayable || playableBlack);
   const previewCard = { color: card.color, zeroedByEnemy: Boolean(card.zeroedByEnemy) || gojoZero };
   const redMod = getCardRedScoreModifier(state, previewCard);
   const multFactor = getCardMultGainFactor(state, previewCard);
@@ -184,14 +186,13 @@ function buildEnemyCardBadge(
     }
   }
 
-  if (trait === 'act2_wangjingze' && cardMatchesColor(card.color, 'red')) {
-    if (state.turn % 2 === 0) {
-      return { text: '偶回合 禁红', tone: 'ban', colorTag: 'red' };
-    }
-    if (opts.flatAdd > 0) {
-      modifierNotes.push({ label: '王境泽 · 真香红牌', detail: `上回合蓝/黄蓄力，本回合红牌能力值额外 +${opts.flatAdd}` });
-      return undefined;
-    }
+  if (trait === 'act2_wangjingze' && cardMatchesColor(card.color, 'red') && state.turn % 2 === 0) {
+    return { text: '偶回合 禁红', tone: 'ban', colorTag: 'red' };
+  }
+
+  if (trait === 'act2_dazhangwei' && isDazhangweiColorLockViolation(state, card)) {
+    modifierNotes.push({ label: '大张伟 · 出牌色锁', detail: '与上张打出牌同色，继续打出将失效并生 1 层「破音」入底' });
+    return { text: '同色失效!', tone: 'warn', colorTag: card.color };
   }
 
   if (trait === 'act2_robin' && card.color !== 'prism' && card.color !== 'green' && opts.hasMultGain) {
@@ -201,7 +202,7 @@ function buildEnemyCardBadge(
 
   if (opts.gojoZero) {
     const seq = state.turnCounters.actualCardsPlayed + 1;
-    modifierNotes.push({ label: '五条悟 · 无下限', detail: `本回合前 2 张打出牌所有数值归 0（当前第 ${seq}/2 张）` });
+    modifierNotes.push({ label: '五条悟 · 无下限', detail: `本回合前 2 张打出牌所有数值与效果归 0，且不可触发【安可】或【连击】（当前第 ${seq}/2 张）` });
     return undefined;
   }
 
@@ -217,7 +218,7 @@ function buildEnemyCardBadge(
   }
 
   if (trait === 'act1_dingzhen' && !state.turnCounters.enemyYellowFeedbackTriggered && cardMatchesColor(card.color, 'yellow')) {
-    return { text: '首黄生走神', tone: 'warn', colorTag: 'yellow' };
+    return { text: '首黄生僵直', tone: 'warn', colorTag: 'yellow' };
   }
 
   if (trait === 'act1_tiancan' && state.turnCounters.actualCardsPlayed === 0 && !cardMatchesColor(card.color, 'red') && !cardMatchesColor(card.color, 'blue')) {

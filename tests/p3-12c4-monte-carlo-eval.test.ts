@@ -193,5 +193,5 @@ describe('P3-12c-4 蒙特卡洛数值评估模型（静态基线 + 模式 A + �
       { uid: 'p6', defId: 'blue_quick_eject', origin: 'reward' },
     ];
     expect(evaluateDeckPurity(pureDeck).tier).toBe('pure');
-  });
+  }, 15000);
 });

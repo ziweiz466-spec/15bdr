@@ -65,6 +65,9 @@ export function resolveCardPlayEncoreCount(
   consumeEffects = true,
   leaveHooks?: { drawCards?: (n: number) => void; pickRandomIndex?: (len: number) => number },
 ): number {
+  if (card.zeroedByEnemy || (state.enemy.traitId === 'act3_gojo' && state.turnCounters.actualCardsPlayed < 2)) {
+    return 0;
+  }
   let count = Math.max(0, Math.floor(card.encoreBonus ?? 0));
 
   // 共振：打出非状态牌时消耗 1 层获得【安可 1】（时停期间绿状态停摆）
@@ -264,7 +267,8 @@ export function finalizePlayedCardState(
   enemyHooks: EnemyTraitHooks,
   passiveHooks: MemberPassiveHooks,
 ): void {
-  movedToBackstage = applyHoloCraftBackstage(state, card, movedToBackstage, hooks);
+  const wasZeroed = Boolean(card.zeroedByEnemy);
+  if (!wasZeroed) movedToBackstage = applyHoloCraftBackstage(state, card, movedToBackstage, hooks);
   if (!movedToBackstage) {
     card.zeroedByEnemy = false;
     if (card.exhaust) {
@@ -283,10 +287,10 @@ export function finalizePlayedCardState(
       if (m) state.turnCounters.redTargetMemberIds.push(m.defId);
     }
   }
-  if (card.permBonusScore && card.permBonusScore !== 0 && !card.zeroedByEnemy) {
+  if (!wasZeroed && card.permBonusScore && card.permBonusScore !== 0) {
     state.turnFlatBonus += card.permBonusScore;
   }
-  if (!movedToBackstage && !card.zeroedByEnemy) {
+  if (!wasZeroed && !movedToBackstage) {
     const craftBonus = getCardCraftTriggerBonus(card);
     if (craftBonus) {
       if (craftBonus.flatScore > 0) state.turnFlatBonus += craftBonus.flatScore;
@@ -294,7 +298,7 @@ export function finalizePlayedCardState(
     }
   }
   const prevLastColor = state.turnCounters.lastCardColor;
-  if (isColorChainMatch(prevLastColor, card.color)) {
+  if (!wasZeroed && isColorChainMatch(prevLastColor, card.color)) {
     const comboMult = getQuestPerfectComboBaseMult(state);
     if (comboMult > 0) {
       state.teamBaseMult = Number((state.teamBaseMult + comboMult).toFixed(4));
@@ -307,8 +311,8 @@ export function finalizePlayedCardState(
   recordCardPlayedAgainstCurses(state);
   applyEnemyCardPlayedTrait(state, card, prevLastColor, enemyHooks);
   onMemberPassivesCardPlayed(state, card, playWeight, passiveHooks);
-  onRelicsCardPlayed(state, card, hooks);
-  recordCardPlayedForQuests(state, playWeight, card.color);
+  onRelicsCardPlayed(state, card, hooks, wasZeroed);
+  recordCardPlayedForQuests(state, playWeight, wasZeroed ? undefined : card.color);
   syncBattleQuests(state);
   syncNegativeBackstageQuests(state, (c, reason) =>
     notifyBackstageLeave(state, c, reason, { drawCards: hooks.drawCards, pickRandomIndex: hooks.pickRandomIndex }),

@@ -2,25 +2,37 @@
  * 三幕 45 敌人战初 / 回合初 / 演奏期 / 回合末生命周期处理器（纯逻辑，零 DOM 依赖）
  * 从 enemy-traits.ts 拆分，严守 350 行红线。
  */
-import { countBackstageColorStacks, pushToBackstage, resetCardCountdown } from './backstage';
-import type { BattleState, CardInstance, ScoreStep } from './battle-types';
+import { pushToBackstage, resetCardCountdown } from './backstage';
+import type { BattleState, CardInstance } from './battle-types';
 import { getRelicBackstagePushOptions } from './relic-helpers';
 import { onRelicCardExhausted, onRelicPurpleGenerated } from './relic-hooks-extra';
 import {
-  appendEnemyTraitLog, colorToZh, DISTRACTED_STATUS_ID, type EnemyTraitHooks,
+  appendEnemyTraitLog, AUDIO_FEEDBACK_CARD_ID, colorToZh, type EnemyTraitHooks,
   MIMIC_CHEST_CARD_ID, OFF_PITCH_STATUS_ID, type PrimaryColor, RICKROLL_TAPE_CARD_ID,
+  SIGNAL_CROSSTALK_CARD_ID, STAGE_FRIGHT_CARD_ID,
 } from './enemy-trait-types';
 
 const PRIMARY_COLORS: readonly PrimaryColor[] = ['red', 'yellow', 'blue'];
 
+function consumeEnemyBackstageCard(state: BattleState, card: CardInstance, hooks: EnemyTraitHooks): void {
+  resetCardCountdown(card);
+  if (card.color !== 'green' && card.color !== 'purple' && !card.destroyOnLeaveBackstage) {
+    state.exhaustPile.push(card);
+  }
+  if (hooks.onBackstageConsumed) hooks.onBackstageConsumed(card);
+  else onRelicCardExhausted(state, 1);
+}
+
 export function pushEnemyStatusToBackstage(
   state: BattleState, hooks: EnemyTraitHooks, statusId: string, statusName: string, stacks = 1,
+  positionOverride?: 'top' | 'bottom',
 ): void {
   const inst = hooks.createStatusInstance(statusId, statusName, stacks);
-  const pos = inst.color === 'purple' ? 'bottom' : 'top';
+  const pos = positionOverride ?? (inst.color === 'purple' ? 'bottom' : 'top');
+  const baseOpts = getRelicBackstagePushOptions(state.relicIds, hooks.hasOverflowRelic());
   const res = pushToBackstage(
     state.backstage, inst, pos, state.discardPile, state.backstageCapacity,
-    getRelicBackstagePushOptions(state.relicIds, hooks.hasOverflowRelic()),
+    positionOverride === 'top' ? { ...baseOpts, forcePosition: true } : baseOpts,
   );
   if (res.evicted) hooks.onBackstageEvicted(res.evicted);
   if (res.pushed) {
@@ -108,12 +120,15 @@ export function applyEnemyTurnStartTrait(state: BattleState, hooks: EnemyTraitHo
   es.kafkaForcedUid = undefined;
   es.kafkaResolvedThisTurn = false;
   es.noExtraDrawThisTurn = false;
-  es.currentTurnRedBonus = es.nextTurnRedBonus;
-  es.nextTurnRedBonus = 0;
+  es.currentTurnBaseMultBonus = es.nextTurnBaseMultBonus;
+  es.nextTurnBaseMultBonus = 0;
 
   switch (trait) {
     case 'act1_bolange':
-      if (state.turn % 2 === 0) pushEnemyStatusToBackstage(state, hooks, OFF_PITCH_STATUS_ID, '破音', 1);
+      if (state.turn === 2 || state.turn === 4) {
+        pushEnemyStatusToBackstage(state, hooks, AUDIO_FEEDBACK_CARD_ID, '音频啸叫', 1, 'top');
+        appendEnemyTraitLog(es, '掀翻波澜：向后台栈顶投入 1 张「音频啸叫」');
+      }
       break;
     case 'act1_maodie':
       lockRandomMembers(state, 2, hooks);
@@ -122,15 +137,14 @@ export function applyEnemyTurnStartTrait(state: BattleState, hooks: EnemyTraitHo
       if (state.members[0] && !state.members[0].absent) state.members[0].locked = true;
       if (state.members[4] && !state.members[4].absent) state.members[4].locked = true;
       break;
-    case 'act1_sadaharu': {
-      const paid = applyEnemyGoldDelta(state, -4, hooks);
-      if (!paid) pushEnemyStatusToBackstage(state, hooks, 'status_nervous', '紧张', 1);
-      appendEnemyTraitLog(es, paid ? '家族施压：扣除 4 金币' : '家族施压：金币不足，投入 1 层「紧张」');
+    case 'act1_sadaharu':
+      if (state.turn === 1) appendEnemyTraitLog(es, '家族施压：后台上限 4 格，演奏基本分 -18（红牌可减免）');
       break;
-    }
     case 'act1_viola':
-      pushEnemyStatusToBackstage(state, hooks, 'status_nervous', '紧张', 1);
-      appendEnemyTraitLog(es, '焦躁独奏：投入 1 层「紧张」');
+      if (state.turn === 1) {
+        pushEnemyStatusToBackstage(state, hooks, STAGE_FRIGHT_CARD_ID, '怯场诅咒', 1, 'bottom');
+        appendEnemyTraitLog(es, '焦躁独奏：向后台投入 1 张「怯场诅咒」');
+      }
       break;
     case 'act1_venti':
       shuffleMembersPositions(state, hooks);
@@ -145,10 +159,13 @@ export function applyEnemyTurnStartTrait(state: BattleState, hooks: EnemyTraitHo
       }
       break;
     case 'act2_laoba': {
-      const purples = [{ id: 'status_nervous', name: '紧张' }, { id: OFF_PITCH_STATUS_ID, name: '破音' }, { id: DISTRACTED_STATUS_ID, name: '走神' }];
-      const picked = purples[Math.min(2, Math.max(0, hooks.pickRandomIndex(3)))]!;
-      pushEnemyStatusToBackstage(state, hooks, picked.id, picked.name, 1);
-      appendEnemyTraitLog(es, `秘制小汉堡：投入 1 层「${picked.name}」`);
+      if (state.turn % 2 === 1) {
+        const crosstalk = hooks.createCardById(SIGNAL_CROSSTALK_CARD_ID);
+        if (crosstalk) {
+          shuffleCardIntoDrawPile(state, crosstalk, hooks);
+          appendEnemyTraitLog(es, '秘制小汉堡：向牌库洗入 1 张「信号串扰」');
+        }
+      }
       break;
     }
     case 'act2_huaqiang':
@@ -165,7 +182,7 @@ export function applyEnemyTurnStartTrait(state: BattleState, hooks: EnemyTraitHo
     case 'act2_aventurine': {
       const base = es.aventurineBaseTarget ?? state.targetScore;
       es.aventurineBaseTarget = base;
-      const swings = [0.85, 0.95, 1.05, 1.15, 1.25];
+      const swings = [0.8, 0.9, 1.0, 1.1, 1.2];
       const factor = swings[Math.min(swings.length - 1, Math.max(0, hooks.pickRandomIndex(swings.length)))]!;
       state.targetScore = Math.max(state.totalScore + 100, Math.round(base * factor));
       break;
@@ -224,52 +241,7 @@ export function applyEnemyTurnStartTrait(state: BattleState, hooks: EnemyTraitHo
   }
 }
 
-export function applyEnemyPreScoreTargetDelta(state: BattleState, backstageSnapshot: readonly CardInstance[], steps: ScoreStep[]): void {
-  const trait = state.enemy.traitId;
-  if (trait === 'act2_jinkela') {
-    const greens = countBackstageColorStacks(backstageSnapshot, ['green']);
-    if (greens > 0) {
-      state.targetScore += greens * 35;
-      steps.push({ block: 'enemy', sourceId: state.enemy.id, sourceName: state.enemy.name, note: `金坷垃吸收 ${greens} 层绿牌：目标分 +${greens * 35}` });
-    }
-  } else if (trait === 'act2_robin') {
-    const emptySlots = Math.max(0, state.backstageCapacity - backstageSnapshot.length);
-    if (emptySlots > 0) {
-      state.targetScore += emptySlots * 80;
-      steps.push({ block: 'enemy', sourceId: state.enemy.id, sourceName: state.enemy.name, note: `天籁余音（空 ${emptySlots} 格）：目标分 +${emptySlots * 80}` });
-    }
-  }
-}
-
-export function applyEnemyPostPerformTrait(state: BattleState, turnScore: number, hooks: EnemyTraitHooks): void {
-  const trait = state.enemy.traitId;
-  const es = state.enemyState;
-  if (!trait || !es) return;
-  if (trait === 'act2_huaqiang' && turnScore < 450) {
-    const highest = state.members.filter((m) => !m.absent).sort((a, b) => (b.baseScore + b.permBonus + b.tempBonus) - (a.baseScore + a.permBonus + a.tempBonus))[0];
-    if (highest && !es.huaqiangPermLockedIds.includes(highest.defId)) es.huaqiangPermLockedIds.push(highest.defId);
-    applyEnemyGoldDelta(state, -8, hooks);
-    appendEnemyTraitLog(es, `保熟吗：<450 分，${highest?.name ?? '主力'}永久锁位并扣 8 金`);
-  } else if (trait === 'act2_aventurine' && turnScore >= 800) {
-    applyEnemyGoldDelta(state, 25, hooks);
-    appendEnemyTraitLog(es, '底注全押达标：额外掠夺 25 金！');
-  } else if (trait === 'act3_madara' && turnScore < state.targetScore / 3) {
-    state.targetScore += 600;
-    appendEnemyTraitLog(es, '你也想起舞吗：单回不足 1/3，目标分 +600');
-  } else if (trait === 'act3_treesentinel' && state.turn === 1 && turnScore < state.targetScore * 0.15) {
-    state.targetScore += 1500;
-    pushEnemyStatusToBackstage(state, hooks, 'status_nervous', '紧张', 1);
-    appendEnemyTraitLog(es, '新手劝退官：首回不足 15%，目标分 +1500 并生 1「紧张」');
-  } else if (trait === 'act3_bainan' && state.members.some((m) => !m.absent && Math.max(0, m.baseScore + m.permBonus + m.tempBonus) < 20)) {
-    pushEnemyStatusToBackstage(state, hooks, OFF_PITCH_STATUS_ID, '破音', 1);
-    appendEnemyTraitLog(es, '百万匹磁场：角色 <20 分，投入 1 层「破音」');
-  } else if (trait === 'act3_flandre' && turnScore > 0) {
-    const cap = es.flandreShieldCap ?? Math.max(1, Math.ceil(state.targetScore / 4));
-    if (turnScore >= cap) es.flandreShieldsBroken = Math.min(4, es.flandreShieldsBroken + 1);
-  }
-}
-
-/** 回合末清场前触发的敌人特质（东海帝王 / 面筋哥 / 薇欧拉 / 神曼波 / 大司马 / 大张伟 / 诸葛亮 / 康娜） */
+/** 回合末清场前触发的敌人特质（东海帝王 / 面筋哥 / 薇欧拉 / 神曼波 / 大司马 / 诸葛亮 / 康娜） */
 export function applyEnemyTurnEndTrait(state: BattleState, hooks: EnemyTraitHooks): void {
   const trait = state.enemy.traitId;
   const es = state.enemyState;
@@ -282,11 +254,7 @@ export function applyEnemyTurnEndTrait(state: BattleState, hooks: EnemyTraitHook
     case 'act1_mianjin':
       if (state.backstage.length > 0) {
         const bottom = state.backstage.pop();
-        if (bottom) {
-          resetCardCountdown(bottom);
-          if (bottom.color !== 'green' && bottom.color !== 'purple' && !bottom.destroyOnLeaveBackstage) state.exhaustPile.push(bottom);
-          if (hooks.onBackstageConsumed) hooks.onBackstageConsumed(bottom); else onRelicCardExhausted(state, 1);
-        }
+        if (bottom) consumeEnemyBackstageCard(state, bottom, hooks);
         state.targetScore += 40;
         appendEnemyTraitLog(es, '烤面筋吞带：消耗底牌，目标分 +40');
       }
@@ -315,11 +283,6 @@ export function applyEnemyTurnEndTrait(state: BattleState, hooks: EnemyTraitHook
       }
       break;
     case 'act2_dazhangwei':
-      if (state.hand.length >= 2) {
-        let dupes = 0;
-        for (let i = 1; i < state.hand.length; i += 1) if (state.hand[i]!.color === state.hand[i - 1]!.color) dupes += 1;
-        if (dupes > 0) { state.targetScore += dupes * 40; appendEnemyTraitLog(es, `同色相邻：目标分 +${dupes * 40}`); }
-      }
       break;
     case 'act2_zhuge': {
       const isOdd = state.turn % 2 === 1;
@@ -331,14 +294,18 @@ export function applyEnemyTurnEndTrait(state: BattleState, hooks: EnemyTraitHook
     }
     case 'act3_kanna': {
       let eaten = 0;
-      for (let i = state.backstage.length - 1; i >= 0 && eaten < 2; i -= 1) {
-        if (state.backstage[i]!.color === 'green') {
+      const tryEat = (pred: (c: CardInstance) => boolean) => {
+        for (let i = state.backstage.length - 1; i >= 0 && eaten < 2; i -= 1) {
+          if (!pred(state.backstage[i]!)) continue;
           const [card] = state.backstage.splice(i, 1);
           eaten += 1;
-          if (card) hooks.onBackstageConsumed?.(card);
+          if (card) consumeEnemyBackstageCard(state, card, hooks);
         }
-      }
-      if (eaten > 0) { state.targetScore += eaten * 180; appendEnemyTraitLog(es, `大胃王龙娘：吞噬 ${eaten} 绿牌，目标分 +${eaten * 180}`); }
+      };
+      tryEat((c) => c.color === 'white' && c.rarity !== 'status');
+      tryEat((c) => c.color === 'white');
+      tryEat((c) => c.color === 'green');
+      if (eaten > 0) { state.targetScore += eaten * 150; appendEnemyTraitLog(es, `大胃王龙娘：吞噬 ${eaten} 牌，目标分 +${eaten * 150}`); }
       break;
     }
     default: break;
