@@ -2,6 +2,7 @@
  * 战斗内原地选牌状态推导与选择处理（手牌区高亮 + 全页变暗遮罩，仅手牌区与引导横幅正常显示）
  */
 import { canPushToBackstage, cardMatchesColor } from '../game/backstage';
+import { isBrewOrCountdownCard } from '../game/card-effects-v61';
 import type { ScryAction } from '../game/battle-scry';
 import type { BattleState, CardInstance, PendingBattleChoice } from '../game/battle-types';
 import { MOMENTUM_STATUS_ID } from '../game/card-effects';
@@ -14,7 +15,7 @@ import {
 } from './in-place-scry';
 
 export { type InPlacePickOutcome, type ScryChoiceMode, stepConfirmInPlace, stepPickInPlaceCard };
-export type PreCommitPickerMode = 'discard' | 'put_backstage' | 'grant_retain' | 'copy_hand';
+export type PreCommitPickerMode = 'discard' | 'discard_retain' | 'put_backstage' | 'grant_retain' | 'copy_hand';
 
 export interface PreCostPickerState {
   mode: PreCommitPickerMode;
@@ -47,12 +48,12 @@ export interface InPlaceBannerModel {
 }
 
 export function resolvePreCostDiscardCount(picker: PreCostPickerState): number {
-  if (picker.mode !== 'discard') return 1;
+  if (picker.mode !== 'discard' && picker.mode !== 'discard_retain') return 1;
   if (typeof picker.discardCount === 'number' && Number.isFinite(picker.discardCount) && picker.discardCount > 0) {
     return Math.floor(picker.discardCount);
   }
   const fromCosts = (picker.card.costs ?? []).reduce(
-    (sum, c) => (c.type === 'discard_other_hand' ? sum + c.count : sum),
+    (sum, c) => (c.type === 'discard_other_hand' || c.type === 'discard_other_hand_retain' ? sum + c.count : sum),
     0,
   );
   return Math.max(1, Math.floor(fromCosts || 1));
@@ -64,9 +65,15 @@ export function detectPreCommitPicker(
   card: CardInstance,
   memberSlot?: number,
 ): PreCostPickerState | null {
-  const discardCost = card.costs?.find((c) => c.type === 'discard_other_hand');
-  if (discardCost?.type === 'discard_other_hand') {
-    return { mode: 'discard', card, memberSlot, discardCount: discardCost.count, pickedUids: [] };
+  const discardCost = card.costs?.find((c) => c.type === 'discard_other_hand' || c.type === 'discard_other_hand_retain');
+  if (discardCost && (discardCost.type === 'discard_other_hand' || discardCost.type === 'discard_other_hand_retain')) {
+    return {
+      mode: discardCost.type === 'discard_other_hand_retain' ? 'discard_retain' : 'discard',
+      card,
+      memberSlot,
+      discardCount: discardCost.count,
+      pickedUids: [],
+    };
   }
   const retrievesBeforePut =
     Boolean(card.costs?.some((c) => c.type === 'retrieve_backstage_top')) ||
@@ -112,7 +119,9 @@ export function buildInPlaceChoiceView(
   if (preCostPicker) {
     const count = resolvePreCostDiscardCount(preCostPicker);
     const candidateUids = new Set(
-      state.hand.filter((c) => c.uid !== preCostPicker.card.uid).map((c) => c.uid),
+      state.hand
+        .filter((c) => c.uid !== preCostPicker.card.uid && (preCostPicker.mode !== 'discard_retain' || Boolean(c.retain)))
+        .map((c) => c.uid),
     );
     const pickedUids = new Set(preCostPicker.pickedUids.filter((uid) => candidateUids.has(uid)));
 
@@ -124,6 +133,8 @@ export function buildInPlaceChoiceView(
       prompt = `【${preCostPicker.card.name}】· 请在手牌中点击 1 张牌赋予本场「保留」（右键取消）`;
     } else if (preCostPicker.mode === 'copy_hand') {
       prompt = `【${preCostPicker.card.name}】· 请在手牌中点击 1 张牌生成【消耗】复制体（右键取消）`;
+    } else if (preCostPicker.mode === 'discard_retain') {
+      prompt = `前置代价：请在手牌中点击 ${count} 张「保留」牌弃置（打出【${preCostPicker.card.name}】 · 右键取消）`;
     } else {
       prompt =
         count === 1
@@ -190,17 +201,33 @@ export function buildInPlaceChoiceView(
   }
 
   if (pending.kind === 'retrieve_backstage_up_to') {
-    const allBsUids = new Set(state.backstage.map((c) => c.uid));
-    const pickedUids = new Set(pendingPickedUids.filter((uid) => allBsUids.has(uid)));
-    const maxCan = Math.min(pending.maxCount, state.backstage.length);
+    const eligible =
+      pending.filterKind === 'brew_or_countdown' ? state.backstage.filter(isBrewOrCountdownCard) : state.backstage;
+    const candidateUids = new Set(eligible.map((c) => c.uid));
+    const pickedUids = new Set(pendingPickedUids.filter((uid) => candidateUids.has(uid)));
+    const minCan = pending.minCount ?? 0;
+    const maxCan = Math.min(pending.maxCount, eligible.length);
     const tail = pending.thenPutHandBackstage ? '，确认后再选 1 张手牌投入后台' : '';
+    const promptPrefix = pending.filterKind === 'brew_or_countdown' ? '【酝酿】或【倒计时】牌' : '牌';
     return {
       showBackdrop: true,
-      backstageChoice: { candidateUids: allBsUids, pickedUids },
+      backstageChoice: { candidateUids, pickedUids },
       banner: {
-        prompt: `【${pending.card.name}】· 请在右侧后台点选 0–${maxCan} 张牌取回 (${pickedUids.size}/${maxCan})${tail}`,
+        prompt: `【${pending.card.name}】· 请在右侧后台点选 ${minCan}–${maxCan} 张${promptPrefix}取回 (${pickedUids.size}/${maxCan})${tail}`,
         confirmLabel: pickedUids.size === 0 ? '不取回并继续' : `确认取回 (${pickedUids.size}/${maxCan})`,
-        canConfirm: true,
+        canConfirm: pickedUids.size >= minCan && pickedUids.size <= maxCan,
+        cancellable: false,
+      },
+    };
+  }
+
+  if (pending.kind === 'pick_backstage_countdown') {
+    const cdUids = new Set(state.backstage.filter((c) => typeof c.countdown === 'number' && c.countdown > 0).map((c) => c.uid));
+    return {
+      showBackdrop: true,
+      backstageChoice: { candidateUids: cdUids, pickedUids: new Set() },
+      banner: {
+        prompt: `【${pending.card.name}】· 请在右侧后台点击 1 张【倒计时】牌推进 ${pending.amount} 回合`,
         cancellable: false,
       },
     };

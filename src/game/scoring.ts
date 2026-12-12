@@ -8,11 +8,12 @@ import type { BattleState, CardInstance, MemberSlot, PerformResult, ScoreStep } 
 import { getCardCraftTriggerBonus } from './crafts';
 import { applyEnemyPreScoreTargetDelta, capTurnScoreByEnemyTrait, getCardFlatPerformScoreFactor, getCardMultGainFactor, getEnemyPerformFlatPenalty, getPerformMultCap, isBackstageTimeStopped, isPerformMultLocked } from './enemy-traits';
 import { getBrewedEffectValue } from './card-keywords';
+import { getWhiteTokenAmpBonuses, isWhiteOrDerivativeCard } from './card-auras-v61';
 import { computeBattleMvp, computeMemberPerformSnapshot, getMemberRawScore, isMemberInCenter, recordMemberContribution } from './perform-members';
 import { onExpPassivesWhiteTriggered } from './member-passives-exp';
 import { collectRelicPerformModifiers, hasDoubleFirstYellowBackstageRelic } from './relics';
 import { onRelicCardExhausted } from './relic-hooks-extra';
-import { applyExpPerformEffect, applyQuestPerformModifiers, resolveBackstageStatusPerform } from './scoring-exp';
+import { applyBlackCardSupportPerform, applyExpPerformEffect, applyQuestPerformModifiers, resolveBackstageStatusPerform } from './scoring-exp';
 
 export { computeBattleMvp };
 
@@ -80,7 +81,7 @@ function addIndepMult(
 
 function applyPerformEffects(
   effects: readonly CardEffectSpec[] | undefined,
-  sourceCard: Pick<CardInstance, 'uid' | 'name' | 'color' | 'zeroedByEnemy' | 'brewSpec' | 'brewBonus'>,
+  sourceCard: Pick<CardInstance, 'uid' | 'defId' | 'name' | 'color' | 'rarity' | 'zeroedByEnemy' | 'brewSpec' | 'brewBonus'>,
   block: 'hand' | 'backstage',
   state: BattleState,
   steps: ScoreStep[],
@@ -105,7 +106,8 @@ function applyPerformEffects(
       const m = scaleIndep(eff.amount);
       if (m !== 1) addIndepMult(state, steps, block, sourceId, sourceName, m);
     } else if (eff.type === 'perform_flat_score') {
-      const amt = Math.floor(eff.amount * getCardFlatPerformScoreFactor(state, sourceCard));
+      const whiteAmp = isWhiteOrDerivativeCard(sourceCard) ? getWhiteTokenAmpBonuses(state).bonusScore : 0;
+      const amt = Math.floor((eff.amount + whiteAmp) * getCardFlatPerformScoreFactor(state, sourceCard));
       if (amt !== 0) {
         acc.flatBonus += amt;
         steps.push({ block, sourceId, sourceName, deltaScore: amt, note: `演出固定分 +${amt}` });
@@ -234,6 +236,10 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
     const skipTimeStop = timeStopped && (Boolean(card.backstageSupport) || card.color === 'green');
     if (!skipTimeStop && (card.backstageSupport || card.backstagePerform)) {
       applyPerformEffects(card.performEffects, card, 'backstage', state, steps, acc);
+      applyBlackCardSupportPerform(card, state, (v) => {
+        const mf = getCardMultGainFactor(state, card);
+        return mf === 0 ? 1 : Number((1 + (v - 1) * mf).toFixed(4));
+      }, statusMutators);
       if (hasCondenserMic && !condenserMicTriggered && card.backstagePerform && cardMatchesColor(card.color, 'yellow')) {
         condenserMicTriggered = true;
         state.turnCounters.condenserMicUsedThisTurn = true;
@@ -285,15 +291,15 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
   const hookPenalty = Math.max(0, hooks?.enemyPenalty ?? 0);
   const traitFlatPenalty = getEnemyPerformFlatPenalty(state);
   const cursePenalty = Math.max(0, state.turnCursePenalty ?? 0);
+  const jointDefaultPenalty = Math.max(0, state.turnCounters.jointDefaultPenalty ?? 0);
   const debtFlyerCount = state.hand.filter((c) => c.defId === DEBT_FLYER_CARD_ID).length;
   const debtFlyerPenalty = debtFlyerCount * DEBT_FLYER_PENALTY;
   if (hookPenalty > 0) steps.push({ block: 'enemy', sourceId: state.enemy.id, sourceName: state.enemy.name, deltaScore: -hookPenalty, note: `${state.enemy.name} 干扰扣分 -${hookPenalty}` });
   if (traitFlatPenalty > 0) steps.push({ block: 'enemy', sourceId: state.enemy.id, sourceName: state.enemy.name, deltaScore: -traitFlatPenalty, note: `${state.enemy.name} 连打扣分 -${traitFlatPenalty}` });
   if (cursePenalty > 0) steps.push({ block: 'enemy', sourceId: 'curse_high_pitch', sourceName: '高音啸叫', deltaScore: -cursePenalty, note: `诅咒留手惩罚 -${cursePenalty}` });
-  if (debtFlyerPenalty > 0) {
-    steps.push({ block: 'enemy', sourceId: DEBT_FLYER_CARD_ID, sourceName: '催债传单', deltaScore: -debtFlyerPenalty, note: `催债传单×${debtFlyerCount} 留手：本回合基本分 -${debtFlyerPenalty}` });
-  }
-  const enemyPenalty = hookPenalty + traitFlatPenalty + cursePenalty + debtFlyerPenalty + acc.nervousPenalty;
+  if (jointDefaultPenalty > 0) steps.push({ block: 'enemy', sourceId: 'curse_joint_default', sourceName: '连带违约', deltaScore: -jointDefaultPenalty, note: `连带违约留手出牌惩罚 -${jointDefaultPenalty}` });
+  if (debtFlyerPenalty > 0) steps.push({ block: 'enemy', sourceId: DEBT_FLYER_CARD_ID, sourceName: '催债传单', deltaScore: -debtFlyerPenalty, note: `催债传单×${debtFlyerCount} 留手：本回合基本分 -${debtFlyerPenalty}` });
+  const enemyPenalty = hookPenalty + traitFlatPenalty + cursePenalty + jointDefaultPenalty + debtFlyerPenalty + acc.nervousPenalty;
 
   const locked = isPerformMultLocked(state.enemy, state.turn);
   let finalBaseMult = locked ? 1.0 : Math.max(0.2, Number(state.teamBaseMult.toFixed(4)));

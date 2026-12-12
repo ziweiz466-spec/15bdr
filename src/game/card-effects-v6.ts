@@ -5,6 +5,7 @@
 import type { CardEffectSpec } from '../content/types';
 import { applyScryDeckDecisions, exhaustHandCardsByUids, prepareScryCards } from './battle-scry';
 import type { BattleState, CardInstance, CardPlayTarget } from './battle-types';
+import { getWhiteTokenAmpBonuses, isGeneratableWhiteOrTokenDef } from './card-auras-v61';
 import { addMemberScore, applyOnDiscardedEffects, type EffectContext, resolveMemberTargets } from './card-effects';
 import { cloneCardInstance } from './card-encore';
 import { getCardMultGainFactor } from './enemy-traits';
@@ -22,11 +23,13 @@ export function applyV6CardPlayEffect(
       const looked = prepareScryCards(state, eff.count, ctx.reshuffleDrawPileIfEmpty);
       applyScryDeckDecisions(state, looked, target?.scryActions, (disc) => {
         applyOnDiscardedEffects(state, disc, ctx);
-      });
+      }, eff.allowDestroyColors);
       return true;
     }
     case 'shuffle_card_to_draw_pile': {
-      for (let i = 0; i < eff.count; i += 1) {
+      const extra = isGeneratableWhiteOrTokenDef(eff.cardDefId) ? getWhiteTokenAmpBonuses(state).extraGenerate : 0;
+      const totalCount = eff.count + extra;
+      for (let i = 0; i < totalCount; i += 1) {
         const created = ctx.createCardById(eff.cardDefId);
         if (!created) break;
         if (ctx.shuffleCardIntoDrawPile) {

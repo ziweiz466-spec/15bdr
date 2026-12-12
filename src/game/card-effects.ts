@@ -9,6 +9,9 @@ import type { BattleState, CardInstance, CardPlayTarget, MemberSlot } from './ba
 import { applyExpCardPlayEffect, triggerCardPerformEffectsImmediately } from './card-effects-exp';
 import { applyExtraCardPlayEffect } from './card-effects-extra';
 import { applyV6CardPlayEffect } from './card-effects-v6';
+import { applyV61CardPlayEffect } from './card-effects-v61';
+import { getGreenStatusAmpBonuses, getWhiteTokenAmpBonuses, isWhiteOrDerivativeCard, scaleGreenStatusIntYield } from './card-auras-v61';
+import { syncBattleHandLimit } from './battle-setup';
 import { consumeSupportFirstRedBonus, getBrewedEffectValue, isTeamLockImmuneBySupport } from './card-keywords';
 import { applyEnemyGoldDelta, CENTER_SLOT_INDEX, getCardRedScoreModifier, isBackstageTimeStopped } from './enemy-traits';
 import { onExpPassivesRedBuffApplied } from './member-passives-exp';
@@ -96,7 +99,7 @@ export function addMemberScore(
   if (mod.mult === 0) return;
   const isRed = cardMatchesColor(cardColor, 'red');
   const momentumStacks = isBackstageTimeStopped(state) ? 0 : getStatusStacks(state.backstage, MOMENTUM_STATUS_ID);
-  const momentumBonus = isRed ? momentumStacks * MOMENTUM_BONUS_PER_STACK : 0;
+  const momentumBonus = isRed ? scaleGreenStatusIntYield(state, momentumStacks * MOMENTUM_BONUS_PER_STACK) : 0;
   const affixBonus =
     isRed && !fromDiscard ? getAffixFirstRedBonus(state.specialAffix, state.turnCounters.redPlayedThisTurn) : 0;
   const rawTotal = baseAmount + momentumBonus + affixBonus + (fromDiscard ? 0 : mod.flatAdd);
@@ -163,6 +166,7 @@ export function applyCardPlayEffect(
   if (applyExpCardPlayEffect(state, card, eff, ctx, target)) return;
   if (applyExtraCardPlayEffect(state, card, eff, ctx, target)) return;
   if (applyV6CardPlayEffect(state, card, eff, ctx, target)) return;
+  if (applyV61CardPlayEffect(state, card, eff, ctx, target, (c, e) => applyCardPlayEffect(state, c, e, ctx, undefined), () => syncBattleHandLimit(state))) return;
 
   const globalOverflow = hasBackstageOverflowRelic(state.relicIds);
   const leaveHooks = { drawCards: ctx.drawCards, pickRandomIndex: ctx.pickRandomIndex };
@@ -171,7 +175,8 @@ export function applyCardPlayEffect(
     case 'add_member_temp_score':
     case 'add_member_perm_score': {
       const vm = card.valueMultiplier ?? 1;
-      const brewed = eff.type === 'add_member_temp_score' ? getBrewedEffectValue(card, 'temp_score', eff.amount) : eff.amount;
+      const whiteAmp = isWhiteOrDerivativeCard(card) ? getWhiteTokenAmpBonuses(state).bonusScore : 0;
+      const brewed = (eff.type === 'add_member_temp_score' ? getBrewedEffectValue(card, 'temp_score', eff.amount) : eff.amount) + whiteAmp;
       const supportBonus = cardMatchesColor(card.color, 'red') && !fromDiscard ? consumeSupportFirstRedBonus(state) : 0;
       const targets = resolveMemberTargets(state, eff.target ?? 'selected', target, ctx.pickRandomIndex, eff.memberDefId);
       targets.forEach((m, idx) => {
@@ -205,9 +210,11 @@ export function applyCardPlayEffect(
       break;
     }
     case 'add_status_backstage': {
-      const stacks = eff.comboColorStacks && ctx.isColorChainMatch ? eff.comboColorStacks : eff.stacks;
+      const rawStacks = eff.comboColorStacks && ctx.isColorChainMatch ? eff.comboColorStacks : eff.stacks;
+      const isPurple = isPurePurpleStatusId(eff.statusId);
+      const stacks = isPurple ? rawStacks : rawStacks + getGreenStatusAmpBonuses(state).extraStacks;
       const statusCard = ctx.createInstance(eff.statusId, eff.statusName, stacks);
-      const pos = statusCard.color === 'green' || isPurePurpleStatusId(eff.statusId) ? 'bottom' : (eff.position ?? 'top');
+      const pos = statusCard.color === 'green' || isPurple ? 'bottom' : (eff.position ?? 'top');
       const res = pushToStateBackstage(state, statusCard, pos, eff.allowOverflow, leaveHooks);
       if (res.pushed) {
         if (statusCard.color === 'purple') recordPurpleGenerated(state, stacks);

@@ -5,6 +5,16 @@
 import type { BrewSpec, CardColor, CardEffectSpec } from '../content/types';
 import { countBackstageDistinctColors, isStatusCard, pushToBackstage, resetCardCountdown } from './backstage';
 import type { BattleState, CardInstance } from './battle-types';
+import {
+  applyTurnStartFixedCameraAura,
+  getBrewExtraTicks,
+  getBrewRetrieveDrawCount,
+  getCountdownBurstEncoreBonus,
+  getGreenStatusAmpBonuses,
+  getWhiteTokenAmpBonuses,
+  isGeneratableWhiteOrTokenDef,
+  scaleGreenStatusIntYield,
+} from './card-auras-v61';
 import { resolveTurnEndNegativeQuests, resolveTurnStartDistracted } from './battle-purple-mechanics';
 import { resolveTurnStartStiff } from './card-encore';
 import { isBackstageTimeStopped } from './enemy-traits';
@@ -82,17 +92,28 @@ export function consumeSupportFirstRedBonus(state: BattleState, previewOnly = fa
 }
 
 /** 驻场光环：每回合首次【取回】后台牌时触发抽牌（如【双卡录音座】） */
-export function onSupportBackstageRetrieved(state: BattleState, drawCards?: (count: number) => void): void {
-  if (state.turnCounters.firstRetrieveDrawUsed || isBackstageTimeStopped(state)) return;
-  let totalDraw = 0;
-  for (const c of state.backstage) {
-    if (c.backstageSupport && c.supportAura?.type === 'first_retrieve_draw') {
-      totalDraw += c.supportAura.count;
+export function onSupportBackstageRetrieved(
+  state: BattleState,
+  drawCards?: (count: number) => void,
+  retrievedCard?: Pick<CardInstance, 'brewSpec'>,
+): void {
+  const timeStopped = isBackstageTimeStopped(state);
+  if (timeStopped) return;
+  if (!state.turnCounters.firstRetrieveDrawUsed) {
+    let totalDraw = 0;
+    for (const c of state.backstage) {
+      if (c.backstageSupport && c.supportAura?.type === 'first_retrieve_draw') {
+        totalDraw += c.supportAura.count;
+      }
+    }
+    if (totalDraw > 0) {
+      state.turnCounters.firstRetrieveDrawUsed = true;
+      drawCards?.(totalDraw);
     }
   }
-  if (totalDraw > 0) {
-    state.turnCounters.firstRetrieveDrawUsed = true;
-    drawCards?.(totalDraw);
+  if (retrievedCard) {
+    const brewDraw = getBrewRetrieveDrawCount(state, retrievedCard);
+    if (brewDraw > 0) drawCards?.(brewDraw);
   }
 }
 
@@ -132,8 +153,11 @@ export function triggerCountdownCardBurst(
   const idx = state.backstage.indexOf(card);
   if (idx >= 0) state.backstage.splice(idx, 1);
   card.countdownReady = false;
-  for (const eff of card.countdownEffects ?? []) {
-    hooks.applyEffect(card, eff);
+  const repeatCount = 1 + getCountdownBurstEncoreBonus(state, card);
+  for (let r = 0; r < repeatCount; r += 1) {
+    for (const eff of card.countdownEffects ?? []) {
+      hooks.applyEffect(card, eff);
+    }
   }
   hooks.syncHandLimit();
   resetCardCountdown(card);
@@ -181,7 +205,7 @@ export function runKeywordsTurnStart(state: BattleState, hooks: KeywordTurnHooks
       const [insp] = state.backstage.splice(inspIdx, 1);
       if (insp) {
         const stacks = Math.min(INSPIRATION_MAX_STACKS, insp.stacks);
-        hooks.drawCards(stacks);
+        hooks.drawCards(scaleGreenStatusIntYield(state, stacks));
         hooks.onBackstageLeave(insp, 'perform_end');
       }
     }
@@ -195,9 +219,13 @@ export function runKeywordsTurnStart(state: BattleState, hooks: KeywordTurnHooks
       if (aura.type === 'turn_start_random_token') {
         const pool = aura.pool.length > 0 ? aura.pool : [...DEFAULT_RANDOM_WHITE_TOKEN_POOL];
         const pickedId = pool[Math.min(pool.length - 1, Math.max(0, hooks.pickRandomIndex(pool.length)))];
-        if (pickedId && state.hand.length < state.handLimit) {
-          const token = hooks.createCardById(pickedId);
-          if (token) state.hand.push(token);
+        if (pickedId) {
+          const genCount = 1 + (isGeneratableWhiteOrTokenDef(pickedId) ? getWhiteTokenAmpBonuses(state).extraGenerate : 0);
+          for (let g = 0; g < genCount; g += 1) {
+            if (state.hand.length >= state.handLimit) break;
+            const token = hooks.createCardById(pickedId);
+            if (token) state.hand.push(token);
+          }
         }
       } else if (aura.type === 'turn_start_draw') {
         hooks.drawCards(aura.count);
@@ -221,6 +249,7 @@ export function runKeywordsTurnStart(state: BattleState, hooks: KeywordTurnHooks
 
   resolveTurnStartDistracted(state, hooks);
   resolveTurnStartStiff(state, hooks);
+  applyTurnStartFixedCameraAura(state);
   syncBattleQuests(state);
 }
 
@@ -239,7 +268,9 @@ export function runKeywordsTurnEnd(state: BattleState, hooks: KeywordTurnHooks):
         toPush.push({ id: aura.extraStatusId, name: aura.extraStatusName, stacks: aura.extraStacks });
       }
       for (const spec of toPush) {
-        const statusCard = hooks.createStatusInstance(spec.id, spec.name, spec.stacks);
+        const isPurple = isPurpleStatusId(spec.id);
+        const effStacks = isPurple ? spec.stacks : spec.stacks + getGreenStatusAmpBonuses(state).extraStacks;
+        const statusCard = hooks.createStatusInstance(spec.id, spec.name, effStacks);
         const pos = isStatusCard(statusCard) ? 'bottom' : 'top';
         const res = pushToBackstage(
           state.backstage,
@@ -251,7 +282,7 @@ export function runKeywordsTurnEnd(state: BattleState, hooks: KeywordTurnHooks):
         );
         if (res.evicted) hooks.onBackstageLeave(res.evicted, 'evict');
         if (res.pushed) {
-          if (statusCard.color === 'purple') recordPurpleGenerated(state, spec.stacks);
+          if (statusCard.color === 'purple') recordPurpleGenerated(state, effStacks);
           hooks.recordEnterBackstage(statusCard);
         }
       }
@@ -262,10 +293,11 @@ export function runKeywordsTurnEnd(state: BattleState, hooks: KeywordTurnHooks):
   resolveTurnEndNegativeQuests(state, hooks);
 
   // 3. 后台【酝酿】成长与【倒计时】递减
+  const brewTicks = 1 + getBrewExtraTicks(state);
   for (const card of state.backstage) {
     if (card.brewSpec) {
-      card.brewTurns = (card.brewTurns ?? 0) + 1;
-      card.brewBonus = Number(((card.brewBonus ?? 0) + card.brewSpec.perTurn).toFixed(4));
+      card.brewTurns = (card.brewTurns ?? 0) + brewTicks;
+      card.brewBonus = Number(((card.brewBonus ?? 0) + card.brewSpec.perTurn * brewTicks).toFixed(4));
     }
     if (typeof card.countdown === 'number' && card.countdown > 0) {
       card.countdown -= 1;

@@ -221,6 +221,15 @@ export function getCardBackstageBlockedReason(
       }
     } else if (cost.type === 'retrieve_backstage_top') {
       remaining.splice(0, cost.count);
+    } else if (cost.type === 'consume_backstage_color_stack' && !skipPaidCost) {
+      let need = cost.count + costDelta;
+      for (let i = 0; i < remaining.length && need > 0; i += 1) {
+        const item = remaining[i]!;
+        if (item.color !== cost.color) continue;
+        const avail = isStatusCard(item) ? Math.max(1, item.stacks) : 1;
+        if (avail <= need) { remaining.splice(i, 1); i -= 1; }
+        need -= Math.min(avail, need);
+      }
     }
   }
 
@@ -270,24 +279,12 @@ function popBackstageEnd(
 }
 
 /** 从后台顶部解放、取回或消耗单张卡牌 */
-export function popBackstageTop(
-  backstage: CardInstance[],
-  destination: 'discard' | 'hand' | 'exhaust',
-  discardPile: CardInstance[],
-  hand: CardInstance[],
-  exhaustPile: CardInstance[],
-): CardInstance | null {
+export function popBackstageTop(backstage: CardInstance[], destination: 'discard' | 'hand' | 'exhaust', discardPile: CardInstance[], hand: CardInstance[], exhaustPile: CardInstance[]): CardInstance | null {
   return popBackstageEnd(backstage, 'top', destination, discardPile, hand, exhaustPile);
 }
 
 /** 从后台底部解放、取回或消耗单张卡牌 */
-export function popBackstageBottom(
-  backstage: CardInstance[],
-  destination: 'discard' | 'hand' | 'exhaust',
-  discardPile: CardInstance[],
-  hand: CardInstance[],
-  exhaustPile: CardInstance[],
-): CardInstance | null {
+export function popBackstageBottom(backstage: CardInstance[], destination: 'discard' | 'hand' | 'exhaust', discardPile: CardInstance[], hand: CardInstance[], exhaustPile: CardInstance[]): CardInstance | null {
   return popBackstageEnd(backstage, 'bottom', destination, discardPile, hand, exhaustPile);
 }
 

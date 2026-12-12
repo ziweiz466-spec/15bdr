@@ -1,6 +1,7 @@
 /**
  * 战斗交互选牌状态类型（从 battle-types.ts 拆分，严守单文件 350 行红线）
  */
+import type { CardColor } from '../content/types';
 import type { CardInstance, CardPlayTarget } from './battle-types';
 
 export type PendingBattleChoice =
@@ -52,6 +53,9 @@ export type PendingBattleChoice =
       card: CardInstance;
       target?: CardPlayTarget;
       maxCount: number;
+      minCount?: number;
+      filterKind?: 'brew_or_countdown';
+      drawIfAdvanced?: number;
       drawAfterCount?: number;
       thenPutHandBackstage?: { position: 'top' | 'bottom'; allowOverflow?: boolean };
       encoreCount?: number;
@@ -61,8 +65,16 @@ export type PendingBattleChoice =
       card: CardInstance;
       target?: CardPlayTarget;
       lookedCards: CardInstance[];
+      allowDestroyColors?: CardColor[];
       drawAfterCount?: number;
       thenPlayTopDeckFree?: boolean;
+      encoreCount?: number;
+    }
+  | {
+      kind: 'pick_backstage_countdown';
+      card: CardInstance;
+      target?: CardPlayTarget;
+      amount: number;
       encoreCount?: number;
     }
   | {

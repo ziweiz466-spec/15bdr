@@ -8,6 +8,7 @@ import { isPurePurpleStatusId } from './battle-purple-mechanics';
 import type { BattleState, CardInstance, CardPlayTarget } from './battle-types';
 import { cloneCardInstance, triggerCardPerformEffectsImmediately } from './card-encore';
 import { clearBackstageByColor, getBrewedEffectValue, isTeamLockImmuneBySupport } from './card-keywords';
+import { getGreenStatusAmpBonuses } from './card-auras-v61';
 import { addMemberScore, applyMemberMultiply, applyOnDiscardedEffects, type EffectContext, pushToStateBackstage, resolveMemberTargets } from './card-effects';
 import { getCardMultGainFactor } from './enemy-traits';
 import { relocateAndLockMember } from './member-passives';
@@ -314,11 +315,13 @@ export function applyExpCardPlayEffect(
           }
         }
       } else {
-        const statusCard = ctx.createInstance(eff.statusId, eff.statusName, eff.stacks);
-        const pos = statusCard.color === 'green' || isPurePurpleStatusId(eff.statusId) ? 'bottom' : (eff.position ?? 'top');
+        const isPurple = isPurePurpleStatusId(eff.statusId);
+        const stacks = isPurple ? eff.stacks : eff.stacks + getGreenStatusAmpBonuses(state).extraStacks;
+        const statusCard = ctx.createInstance(eff.statusId, eff.statusName, stacks);
+        const pos = statusCard.color === 'green' || isPurple ? 'bottom' : (eff.position ?? 'top');
         const res = pushToStateBackstage(state, statusCard, pos, false, leaveHooks);
         if (res.pushed) {
-          if (statusCard.color === 'purple') recordPurpleGenerated(state, eff.stacks);
+          if (statusCard.color === 'purple') recordPurpleGenerated(state, stacks);
           ctx.onEnterBackstage(statusCard, pos);
         }
       }

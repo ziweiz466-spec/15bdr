@@ -54,6 +54,8 @@ export interface CardDef {
   requiresTarget?: boolean;
   /** 是否带有「保留」（回合结束不弃置） */
   retain?: boolean;
+  /** V6.1 【固有】：第 1 回合必定抓入手牌 */
+  innate?: boolean;
   /** 是否带有「消耗」（打出后本场移除出循环） */
   exhaust?: boolean;
   /** 是否带有「后台支援」（在后台时于演奏阶段或事件中生效，常驻后台） */

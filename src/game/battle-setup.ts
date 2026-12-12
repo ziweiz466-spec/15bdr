@@ -7,6 +7,7 @@ import type { CardDef, EnemyDef, MemberDef, MemberStar } from '../content/types'
 import type { MultiStreamRng } from '../core/rng';
 import { pushToBackstage } from './backstage';
 import { getAffixHandLimitDelta, resolveAffixBattleSetup, type SpecialBattleAffixId } from './battle-affixes';
+import { applyInnateCardsToTop } from './card-auras-v61';
 import { createCardInstance, createCardInstanceFromRun, type InteractiveHooks } from './battle-interactive';
 import {
   createEmptyBattleCounters,
@@ -93,6 +94,8 @@ export function createInitialBattleState(params: BattleInitParams): BattleState 
         })
         .filter((c): c is CardInstance => Boolean(c))
     : (params.deck ?? []).map((def) => createCardInstance(def));
+  const drawPile = params.rng.stream('draw').shuffle(instances);
+  applyInnateCardsToTop(drawPile);
 
   const setup = resolveAffixBattleSetup(params.enemy, params.specialAffix);
   const handLimit = Math.max(
@@ -124,7 +127,7 @@ export function createInitialBattleState(params: BattleInitParams): BattleState 
     overtimeTurnsUsed: 0,
     lastOvertimeEvent: null,
     members,
-    drawPile: params.rng.stream('draw').shuffle(instances),
+    drawPile,
     hand: [],
     discardPile: [],
     exhaustPile: [],

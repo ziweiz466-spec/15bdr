@@ -4,6 +4,7 @@
  */
 import { cardMatchesColor, pushToBackstage } from './backstage';
 import type { BackstageLeaveReason, BattleState, CardInstance, MemberSlot } from './battle-types';
+import { getWhiteTokenAmpBonuses } from './card-auras-v61';
 import { isTeamLockImmuneBySupport } from './card-keywords';
 import {
   onExpPassivesBackstageLeft,
@@ -57,7 +58,8 @@ export function relocateAndLockMember(state: BattleState, memberDefId: string, t
 
 function addTokenToHand(state: BattleState, cardDefId: string, count: number, createCardById: (id: string) => CardInstance | null): void {
   const limit = state.handLimit || MAX_HAND_LIMIT;
-  for (let i = 0; i < count; i += 1) {
+  const totalCount = count + getWhiteTokenAmpBonuses(state).extraGenerate;
+  for (let i = 0; i < totalCount; i += 1) {
     if (state.hand.length >= limit) break;
     const token = createCardById(cardDefId);
     if (!token) break;
@@ -176,8 +178,9 @@ export function onMemberPassivesTurnEnd(state: BattleState, hooks: MemberPassive
   const retainCount = state.hand.filter((c) => Boolean(c.retain)).length;
   if (retainCount <= 0) return;
 
-  const totalPebbles =
+  const basePebbles =
     tomori.level >= 3 ? Math.min(3, retainCount) : Math.min(2, retainCount);
+  const totalPebbles = basePebbles + getWhiteTokenAmpBonuses(state).extraGenerate;
   const allowOverflow = hooks.hasOverflowRelic();
 
   for (let i = 0; i < totalPebbles; i += 1) {

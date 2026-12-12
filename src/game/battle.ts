@@ -19,6 +19,7 @@ import {
   syncBattleHandLimit,
 } from './battle-play';
 import { cardHasBackstagePaidCost, executeCardEncoreReplays, finalizePlayedCardState, resolveCardPlayEncoreCount } from './card-encore';
+import { hasPlayableBlackCardAura } from './card-auras-v61';
 import { isTeamLockImmuneBySupport } from './card-keywords';
 import { getCompletedQuestDrawBonus } from './quest-engine';
 import type { BattleState, CardInstance, CardPlayTarget, PerformResult } from './battle-types';
@@ -246,7 +247,7 @@ export class BattleSession {
     }
     const movedToBackstage = executeCardPlayEffects(this.state, this.rng, hooks, card, target, consumedCards, (d) => this.playTopDeckFree(d), 0, this.onGoldDelta);
     executeCardEncoreReplays(this.state, this.rng, hooks, card, target, encoreCount, (d) => this.playTopDeckFree(d), this.onGoldDelta);
-    if (hasOverloadProtocolRelic(this.state.relicIds) && cardHasBackstagePaidCost(card)) {
+    if ((hasOverloadProtocolRelic(this.state.relicIds) && cardHasBackstagePaidCost(card)) || (card.color === 'black' && hasPlayableBlackCardAura(this.state))) {
       card.exhaust = true;
     }
     this.finalizePlayedCard(card, movedToBackstage, target);
@@ -291,7 +292,7 @@ export class BattleSession {
     }
     const encoreCount = 'encoreCount' in pending ? (pending.encoreCount ?? 0) : 0;
     executeCardEncoreReplays(this.state, this.rng, hooks, pending.card, res.fullTarget, encoreCount, (d) => this.playTopDeckFree(d), this.onGoldDelta);
-    if (hasOverloadProtocolRelic(this.state.relicIds) && cardHasBackstagePaidCost(pending.card)) {
+    if ((hasOverloadProtocolRelic(this.state.relicIds) && cardHasBackstagePaidCost(pending.card)) || (pending.card.color === 'black' && hasPlayableBlackCardAura(this.state))) {
       pending.card.exhaust = true;
     }
     this.finalizePlayedCard(pending.card, false, res.fullTarget);

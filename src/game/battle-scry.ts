@@ -2,6 +2,7 @@
  * V6.0 【预知 N】（Scry）与手牌指定消耗（精简歌单）纯逻辑模块
  * 严禁依赖 DOM 或浏览器 API。
  */
+import type { CardColor } from '../content/types';
 import type { BattleState, CardInstance, CardPlayTarget, PendingBattleChoice } from './battle-types';
 import { applyEnemyDiscardOrExhaustTrait } from './enemy-traits';
 import { isDerivativeCard, onExpPassivesDerivativeTriggered, onExpPassivesWhiteTriggered } from './member-passives-exp';
@@ -9,7 +10,7 @@ import { syncBattleQuests } from './quest-engine';
 import { hasBackstageOverflowRelic } from './relics';
 import { onRelicCardExhausted } from './relic-hooks-extra';
 
-export type ScryAction = 'top' | 'bottom' | 'discard';
+export type ScryAction = 'top' | 'bottom' | 'discard' | 'destroy';
 
 export interface ScryInteractiveHooks {
   drawCards: (count: number) => CardInstance[];
@@ -44,6 +45,7 @@ export function applyScryDeckDecisions(
   lookedCards: readonly CardInstance[],
   actions: Readonly<Record<string, ScryAction>> | undefined,
   onCardDiscarded: (card: CardInstance) => void,
+  allowDestroyColors?: readonly CardColor[],
 ): void {
   if (lookedCards.length === 0) return;
   const lookedUids = new Set(lookedCards.map((c) => c.uid));
@@ -64,7 +66,9 @@ export function applyScryDeckDecisions(
 
   for (const c of lookedCards) {
     const act = actions?.[c.uid] ?? 'top';
-    if (act === 'bottom') bottomList.push(c);
+    if (act === 'destroy' && allowDestroyColors?.includes(c.color)) {
+      continue;
+    } else if (act === 'bottom') bottomList.push(c);
     else if (act === 'discard') discardList.push(c);
     else topList.push(c);
   }
@@ -138,7 +142,7 @@ export function tryBeginV6InteractiveEffect(
     const drawAfterCount = nextEff?.type === 'draw_cards' ? nextEff.count : 0;
     const lookedCards = prepareScryCards(state, eff.count, hooks.reshuffleDrawPileIfEmpty);
     if (lookedCards.length === 0) return null;
-    return { kind: 'scry_deck', card, target, lookedCards, drawAfterCount };
+    return { kind: 'scry_deck', card, target, lookedCards, allowDestroyColors: eff.allowDestroyColors, drawAfterCount };
   }
 
   if (eff.type === 'blindbox_draw' && !target?.scryActions) {
@@ -183,7 +187,7 @@ export function applyV6PendingChoice(
   if (pending.kind === 'scry_deck' && input.kind === 'scry_deck') {
     applyScryDeckDecisions(state, pending.lookedCards, input.actions, (disc) => {
       hooks.onScryDiscard?.(disc);
-    });
+    }, pending.allowDestroyColors);
     if (pending.drawAfterCount && pending.drawAfterCount > 0) {
       hooks.drawCards(pending.drawAfterCount);
     }

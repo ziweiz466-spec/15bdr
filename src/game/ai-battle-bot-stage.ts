@@ -5,7 +5,7 @@
 import { CARD_BY_ID } from '../content/catalog';
 import type { BattleSession } from './battle';
 import type { BattleState, CardInstance, CardPlayTarget, MemberSlot } from './battle-types';
-import { chooseSmartScryActions, pickCopyHandUid, pickExhaustHandUids } from './ai-battle-bot-v6';
+import { chooseSmartScryActions, fillV61CardTarget, pickCopyHandUid, pickExhaustHandUids } from './ai-battle-bot-v6';
 import { prepareScryCards } from './battle-scry';
 import { isQuestCompleted } from './quest-engine';
 import { evaluateCardStaticValue } from './value-baseline';
@@ -300,8 +300,7 @@ export function buildTargetForCard(state: BattleState, card: CardInstance, skill
     const scorePut = (c: CardInstance): number => {
       if (isSmuggle) {
         if (c.backstagePerform || c.backstageSupport) return -400 - (c.costs?.length ?? 0) * 30;
-        if (c.brewSpec) return -250;
-        return estimateHandKeepValue(state, c, skill);
+        return c.brewSpec ? -250 : estimateHandKeepValue(state, c, skill);
       }
       if (c.brewSpec && (c.brewTurns ?? 0) === 0) return -360;
       const hasCost = Boolean(c.costs && c.costs.length > 0);
@@ -314,7 +313,6 @@ export function buildTargetForCard(state: BattleState, card: CardInstance, skill
     target.putBackstageHandUid = others[0]!.uid;
     hasAny = true;
   }
-
   const retainEff = card.playEffects?.find((e) => e.type === 'grant_retain_hand');
   if (retainEff) {
     const others = state.hand
@@ -322,10 +320,12 @@ export function buildTargetForCard(state: BattleState, card: CardInstance, skill
       .sort((a, b) => estimateHandKeepValue(state, b, skill) - estimateHandKeepValue(state, a, skill));
     if (others.length > 0) { target.retainHandUid = others[0]!.uid; hasAny = true; }
   }
+  const v61Res = fillV61CardTarget(state, card, skill, target, estimateHandKeepValue);
+  if (v61Res.invalid) return undefined;
+  if (v61Res.hasAny) hasAny = true;
   const scryEff = card.playEffects?.find((e) => e.type === 'scry_deck');
   if (scryEff?.type === 'scry_deck') {
-    const looked = prepareScryCards(state, scryEff.count, () => {});
-    target.scryActions = chooseSmartScryActions(state, looked, skill, estimateHandKeepValue, false);
+    target.scryActions = chooseSmartScryActions(state, prepareScryCards(state, scryEff.count, () => {}), skill, estimateHandKeepValue, false, scryEff.allowDestroyColors);
     hasAny = true;
   }
   const blindEff = card.playEffects?.find((e) => e.type === 'blindbox_draw');

@@ -76,11 +76,19 @@ const EXTRA_BACKSTAGE_CARD_IDS = new Set([
   'yellow_old_dreams',
   'yellow_human_wave',
   'prism_total_chaos',
+  'yellow_dual_deck_dub',
+  'blue_master_remaster',
+  'blue_sustain_pedal',
+  'red_pickup_cutin',
 ]);
 
 const EXTRA_PURPLE_CARD_IDS = new Set([
   'yellow_deep_breath',
   'quest_card_middle_finger',
+  'blue_soundfield_filter',
+  'prism_breath_rest',
+  'yellow_scandal_traffic',
+  'blue_pr_delete_post',
 ]);
 
 /** 根据卡牌定义推导其流派机制标签 */

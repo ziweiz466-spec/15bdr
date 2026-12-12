@@ -5,6 +5,7 @@
 import { cardMatchesColor, pushToBackstage } from './backstage';
 import type { BackstageLeaveReason, BattleState, CardInstance, MemberSlot } from './battle-types';
 import { isTeamLockImmuneBySupport, STARDUST_CARD_ID } from './card-keywords';
+import { getWhiteTokenAmpBonuses } from './card-auras-v61';
 import type { BackstageLeaveEffectHooks, MemberPassiveHooks } from './member-passives';
 import { applyGbcAndAvePerformSnapshot } from './perform-ability-steps';
 import { getRelicBackstagePushOptions } from './relics';
@@ -252,7 +253,7 @@ export function onGbcAndAveTurnEnd(state: BattleState, hooks: MemberPassiveHooks
   if (uika && uika.level >= 1 && !uika.flipped) {
     const retainCount = state.hand.filter((c) => Boolean(c.retain)).length;
     const limit = uika.level >= 3 ? 3 : 2;
-    const count = Math.min(limit, retainCount);
+    const count = Math.min(limit, retainCount) + (retainCount > 0 ? getWhiteTokenAmpBonuses(state).extraGenerate : 0);
     const allowOverflow = hooks.hasOverflowRelic();
     for (let i = 0; i < count; i += 1) {
       const stardust = hooks.createCardById(STARDUST_CARD_ID);

@@ -5,13 +5,8 @@
 import type { CardEffectSpec } from '../content/types';
 import { countBackstageColorStacks } from './backstage';
 import type { BattleState, CardInstance, ScoreStep } from './battle-types';
-import {
-  AFTERGLOW_MULT_PER_STACK,
-  AFTERGLOW_STATUS_ID,
-  countBackstageDistinctColors,
-  HARMONY_SCORE_PER_MEMBER,
-  HARMONY_STATUS_ID,
-} from './card-keywords';
+import { AFTERGLOW_MULT_PER_STACK, AFTERGLOW_STATUS_ID, countBackstageDistinctColors, HARMONY_SCORE_PER_MEMBER, HARMONY_STATUS_ID } from './card-keywords';
+import { scaleGreenStatusIntYield, scaleGreenStatusMultYield } from './card-auras-v61';
 import { OFF_PITCH_MULT_PENALTY, OFF_PITCH_STATUS_ID } from './enemy-traits';
 import { getCompletedQuestCount, getQuestColorfulIndepMult, isPurpleInverted } from './quest-engine';
 import { getRelicPostPerformStatusClear } from './relics';
@@ -83,7 +78,7 @@ export function resolveBackstageStatusPerform(
 
   if (card.defId === AFTERGLOW_STATUS_ID && card.stacks > 0) {
     if (!timeStopped) {
-      const gain = Number((card.stacks * AFTERGLOW_MULT_PER_STACK).toFixed(4));
+      const gain = scaleGreenStatusMultYield(state, card.stacks * AFTERGLOW_MULT_PER_STACK);
       mutators.addBaseMult('backstage', card.uid, card.name, gain, `「余韵」×${card.stacks} 层：演奏倍率 +${gain}（演后 -1 层）`);
       card.stacks -= 1;
     }
@@ -94,7 +89,8 @@ export function resolveBackstageStatusPerform(
   if (card.defId === HARMONY_STATUS_ID && card.stacks > 0) {
     if (!timeStopped) {
       const activeCount = state.members.filter((m) => !m.absent).length;
-      const gain = activeCount * HARMONY_SCORE_PER_MEMBER * card.stacks;
+      const perMember = scaleGreenStatusIntYield(state, HARMONY_SCORE_PER_MEMBER * card.stacks);
+      const gain = activeCount * perMember;
       if (gain > 0) {
         acc.flatBonus += gain;
         steps.push({
@@ -102,7 +98,7 @@ export function resolveBackstageStatusPerform(
           sourceId: card.uid,
           sourceName: card.name,
           deltaScore: gain,
-          note: `「和声」×${card.stacks} 层：全队基础分 +${HARMONY_SCORE_PER_MEMBER * card.stacks}/人（+${gain}）`,
+          note: `「和声」×${card.stacks} 层：全队基础分 +${perMember}/人（+${gain}）`,
         });
       }
     }
@@ -197,5 +193,24 @@ export function applyQuestPerformModifiers(
     const count = getCompletedQuestCount(state, 'quest_colorful_live');
     const note = count > 1 ? `任务达成 ×${count}：独立倍率 ×${colorfulMult}` : `任务达成：独立倍率 ×${colorfulMult}`;
     mutators.addIndepMult('backstage', 'quest_colorful_live', '【任务】五彩斑斓的Live', colorfulMult, note);
+  }
+}
+
+/** 结算《黑料变流量》后台黑牌独立倍率 */
+export function applyBlackCardSupportPerform(
+  card: CardInstance,
+  state: BattleState,
+  scaleIndep: (v: number) => number,
+  mutators: PerformMutators,
+): void {
+  if (!card.backstageSupport || card.supportAura?.type !== 'black_card_indep_mult_and_playable') return;
+  const blackCount =
+    state.hand.filter((c) => c.color === 'black').length +
+    state.drawPile.filter((c) => c.color === 'black').length;
+  if (blackCount <= 0) return;
+  const rawMult = Number(Math.pow(card.supportAura.indepMultPerBlack, blackCount).toFixed(4));
+  const scaled = scaleIndep(rawMult);
+  if (scaled !== 1) {
+    mutators.addIndepMult('backstage', card.uid, card.name, scaled, `黑牌 ${blackCount} 张：独立倍率 ×${scaled}`);
   }
 }

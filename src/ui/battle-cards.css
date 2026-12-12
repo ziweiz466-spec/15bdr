@@ -179,13 +179,16 @@
 .scry-action-badge.is-scry-top { background: #38bdf8; color: #0f172a; }
 .scry-action-badge.is-scry-bottom { background: #fbbf24; color: #0f172a; }
 .scry-action-badge.is-scry-discard { background: #ff335c; color: #fff; }
+.scry-action-badge.is-scry-destroy { background: #14151a; color: #d9f926; }
 .scry-footer-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; width: 100%; padding-top: 3px; }
+.scry-footer-btns.has-4 { grid-template-columns: repeat(4, 1fr); }
 .scry-btn {
   padding: 3px 2px; border: 1.5px solid #000; border-radius: 5px; background: #f1f5f9; color: #0f172a;
   font-size: 10px; font-weight: 900; cursor: pointer; line-height: 1.1;
 }
 .scry-btn.is-on { background: #38bdf8; color: #0f172a; }
 .scry-btn.is-discard.is-on { background: #ff335c; color: #fff; }
+.scry-btn.is-destroy.is-on { background: #14151a; color: #d9f926; }
 
 .dyn-num { font-weight: 900; }
 .dyn-num.is-buff { color: #059669; }

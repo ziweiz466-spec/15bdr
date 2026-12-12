@@ -5,6 +5,8 @@
 import { countBackstageColorStacks, countBackstageDistinctColors } from './backstage';
 import type { BattleState, CardInstance } from './battle-types';
 import { countCardsInExhaustById } from './card-effects-extra';
+import { hasCardBrewedOrAdvanced, isBrewOrCountdownCard } from './card-effects-v61';
+import { hasPlayableBlackCardAura } from './card-auras-v61';
 import { cardHasBackstagePaidCost, isColorChainMatch, resolveCardPlayEncoreCount } from './card-encore';
 import type { DynamicTextToken, EnemyCardBadge, ModifierNote } from './card-preview';
 import { buildModifiedCardTextTokens, resolveCardEnemyPreviewContext } from './card-preview-enemy';
@@ -23,7 +25,8 @@ export function hasBackstagePaidCost(card: CardInstance): boolean {
         c.type === 'liberate_backstage_bottom' ||
         c.type === 'consume_backstage' ||
         c.type === 'liberate_backstage_color' ||
-        c.type === 'consume_backstage_color',
+        c.type === 'consume_backstage_color' ||
+        c.type === 'consume_backstage_color_stack',
     ),
   );
 }
@@ -236,6 +239,39 @@ export function evaluateConditionHighlight(
     if (state.turnCounters.cardsPlayed + weight >= 4) {
       return { conditionActive: true, conditionBadge: '连击 4：打出前先预知 3' };
     }
+  }
+  if (card.defId === 'yellow_lightstick_sea') {
+    const derivs = state.turnCounters.derivativesTriggeredThisTurn ?? 0;
+    const units = Math.floor(derivs / 2);
+    if (units > 0) {
+      return { conditionActive: true, conditionBadge: `本回合已触发 ${derivs} 张衍生物：独立 ×${Number(Math.pow(1.12, units).toFixed(2))}` };
+    }
+  }
+  if (card.defId === 'blue_master_remaster') {
+    const eligible = state.backstage.filter(isBrewOrCountdownCard);
+    if (eligible.some(hasCardBrewedOrAdvanced)) {
+      return { conditionActive: true, conditionBadge: '已成长/推进：取回并抽 2 牌' };
+    }
+  }
+  if (card.defId === 'red_pickup_cutin') {
+    if (state.backstage.some((c) => typeof c.countdown === 'number' && c.countdown > 0)) {
+      return { conditionActive: true, conditionBadge: '推进后台 1 张倒计时 1 回合' };
+    }
+  }
+  if (card.defId === 'blue_stage_sprint') {
+    const lockedCount = state.members.filter((m) => !m.absent && m.locked).length;
+    if (lockedCount > 0) {
+      return { conditionActive: true, conditionBadge: `解除 ${lockedCount} 人锁位并抽 ${lockedCount} 牌` };
+    }
+  }
+  if (card.defId === 'yellow_scandal_traffic') {
+    const blackCnt = state.hand.filter((c) => c.color === 'black').length + state.drawPile.filter((c) => c.color === 'black').length;
+    if (blackCnt > 0) {
+      return { conditionActive: true, conditionBadge: `${blackCnt} 张黑牌：独立 ×${Number(Math.pow(1.15, blackCnt).toFixed(2))}` };
+    }
+  }
+  if (card.color === 'black' && hasPlayableBlackCardAura(state)) {
+    return { conditionActive: true, conditionBadge: '黑料变流量：可打出并消耗' };
   }
   if (card.defId === 'sig_soyo_3' && state.backstage.length > 0) {
     const drawCount = state.backstage.filter((c) => ['red', 'blue', 'yellow', 'prism'].includes(c.color)).length;

@@ -143,13 +143,13 @@ describe('P3-12c-2 倒计时/任务边界修正 + 河原木桃香 & 祐天寺若
     s.perform(); // T1->T2：两张在后台各酝酿 1 回合（demo +5，solo +0.25）
     expect(demo.brewBonus).toBe(5);
     expect(solo.brewBonus).toBe(0.25);
-    // 取回地下试音带并打出，应兑现 +10 后重置 brewBonus 防止重复套利
+    // V6.1 §1.1：取回地下试音带并打出，兑现 +10 后 brewBonus 本场战斗永久保留、不重置
     s.state.backstage = s.state.backstage.filter((c) => c.uid !== demo.uid);
     s.state.hand.push(demo);
     const beforeDemo = getMemberCurrentScore(s.state.members[0]!);
     expect(s.playCard(demo.uid, { memberSlot: 0 }).ok).toBe(true);
     expect(getMemberCurrentScore(s.state.members[0]!)).toBe(beforeDemo + 10);
-    expect(demo.brewBonus).toBe(0);
+    expect(demo.brewBonus).toBe(5);
 
     // 后台满 6 格时，地下试音带不能打出
     while (s.state.backstage.length < 6) {

@@ -2,74 +2,18 @@
  * V4.5 交互式选牌辅助（检视/弃牌/埋入/投入后台/创可贴保留）
  * 纯逻辑模块，严禁依赖 DOM 或浏览器 API。
  */
-import type { CardDef } from '../content/types';
+import { createCardInstance, createCardInstanceFromRun } from './card-instance';
 import { cardMatchesColor, popBackstageTop, pushToBackstage, resetCardCountdown } from './backstage';
 import { isPurePurpleStatusId, resolveDistractedDiscardChoice } from './battle-purple-mechanics';
 import { applyV6PendingChoice, type ScryAction, tryBeginV6InteractiveEffect } from './battle-scry';
+import { applyV61PendingChoice, tryBeginV61InteractiveEffect } from './card-effects-v61';
+import { syncBattleHandLimit } from './battle-setup';
 import type { BattleState, CardInstance, CardPlayTarget, PendingBattleChoice } from './battle-types';
-import { MOMENTUM_STATUS_ID } from './card-effects';
+import { applyCardPlayEffect, MOMENTUM_STATUS_ID } from './card-effects';
 import { triggerCardPerformEffectsImmediately } from './card-effects-exp';
 import { getRelicBackstagePushOptions, hasBackstageOverflowRelic, notifyBackstageLeave } from './relics';
-import type { RunCardInstance } from './run-types';
 
-let nextUidCounter = 1;
-
-export function createCardInstance(def: CardDef, stacks = 1): CardInstance {
-  const uid = `${def.id}#${nextUidCounter}`;
-  nextUidCounter += 1;
-  return {
-    uid,
-    defId: def.id,
-    name: def.name,
-    color: def.color,
-    rarity: def.rarity,
-    text: def.text,
-    tooltip: def.tooltip,
-    keywords: [...(def.keywords ?? [])],
-    requiresTarget: def.requiresTarget,
-    retain: def.retain,
-    nativeRetain: Boolean(def.retain),
-    exhaust: def.exhaust,
-    backstageSupport: def.backstageSupport,
-    backstagePerform: def.backstagePerform,
-    destroyOnLeaveBackstage: def.destroyOnLeaveBackstage,
-    unplayable: def.unplayable,
-    autoPlayOnDraw: def.autoPlayOnDraw,
-    playCountValue: def.playCountValue,
-    backstageTrigger: def.backstageTrigger,
-    costs: def.costs,
-    playEffects: def.playEffects,
-    onDiscarded: def.onDiscarded,
-    performEffects: def.performEffects,
-    stacks,
-    counter: def.initialCounter,
-    initialCountdown: def.initialCountdown,
-    countdown: def.initialCountdown,
-    countdownEffects: def.countdownEffects,
-    brewSpec: def.brewSpec,
-    supportAura: def.supportAura,
-    questId: def.questId,
-    negativeQuest: def.negativeQuest,
-  };
-}
-
-/** 从局内持久卡牌实例创建战斗卡牌实例（继承跨战保留/加成/工艺状态） */
-export function createCardInstanceFromRun(runCard: RunCardInstance, def: CardDef): CardInstance {
-  const inst = createCardInstance(def, 1);
-  inst.runCardUid = runCard.uid;
-  if (runCard.permRetain) inst.retain = true;
-  if (typeof runCard.permBonusScore === 'number' && runCard.permBonusScore !== 0) {
-    inst.permBonusScore = runCard.permBonusScore;
-  }
-  if (runCard.craft) {
-    inst.craft = runCard.craft;
-    if (runCard.craft === 'emboss' && !def.retain) {
-      inst.retain = true;
-      if (!inst.keywords.includes('保留')) inst.keywords.unshift('保留');
-    }
-  }
-  return inst;
-}
+export { createCardInstance, createCardInstanceFromRun };
 
 export interface InteractiveHooks {
   drawCards: (count: number) => CardInstance[];
@@ -90,6 +34,8 @@ export function tryBeginInteractiveEffect(
 ): PendingBattleChoice | null {
   const v6Pending = tryBeginV6InteractiveEffect(state, card, target, hooks);
   if (v6Pending) return v6Pending;
+  const v61Pending = tryBeginV61InteractiveEffect(state, card, target);
+  if (v61Pending) return v61Pending;
 
   const eff = card.playEffects?.[0];
   if (!eff) return null;
@@ -172,7 +118,8 @@ export type ResolveChoiceInput =
   | { kind: 'retrieve_backstage_up_to'; retrieveUids: string[] }
   | { kind: 'scry_deck'; actions: Record<string, ScryAction> }
   | { kind: 'exhaust_hand_up_to'; exhaustHandUids: string[] }
-  | { kind: 'copy_hand_card'; copyHandUid: string };
+  | { kind: 'copy_hand_card'; copyHandUid: string }
+  | { kind: 'pick_backstage_countdown'; countdownUid: string };
 
 /** 结算待处理交互选择，返回补全后的 CardPlayTarget（支持多步连锁 nextPending） */
 export function applyPendingChoice(
@@ -195,6 +142,23 @@ export function applyPendingChoice(
     const v6Res = applyV6PendingChoice(state, pending, input, hooks);
     if (v6Res) return v6Res;
   }
+  const v61Res = applyV61PendingChoice(
+    state, pending, input, hooks,
+    (c) => ({
+      drawCards: hooks.drawCards, reshuffleDrawPileIfEmpty: hooks.reshuffleDrawPileIfEmpty,
+      createInstance: hooks.createStatusInstance, createCardById: hooks.createCardById,
+      pickRandomIndex: hooks.pickRandomIndex ?? (() => 0), onEnterBackstage: hooks.recordEnterBackstage,
+      playTopDeckFree: () => {}, currentPlayWeight: 1, consumedCards: [],
+    }),
+    (c, e) => applyCardPlayEffect(state, c, e, {
+      drawCards: hooks.drawCards, reshuffleDrawPileIfEmpty: hooks.reshuffleDrawPileIfEmpty,
+      createInstance: hooks.createStatusInstance, createCardById: hooks.createCardById,
+      pickRandomIndex: hooks.pickRandomIndex ?? (() => 0), onEnterBackstage: hooks.recordEnterBackstage,
+      playTopDeckFree: () => {}, currentPlayWeight: 1, consumedCards: [],
+    }, undefined),
+    () => syncBattleHandLimit(state),
+  );
+  if (v61Res) return v61Res;
   const pushOpts = getRelicBackstagePushOptions(state.relicIds);
   const leaveHooks = { drawCards: hooks.drawCards, pickRandomIndex: hooks.pickRandomIndex };
 

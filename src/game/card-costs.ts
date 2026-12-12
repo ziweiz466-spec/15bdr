@@ -29,6 +29,7 @@ import {
 } from './relics';
 import { getRelicTurnPlayCap } from './relic-hooks-extra';
 import { hasOverloadProtocolRelic } from './relic-hooks-v6';
+import { checkV61PlayablePreconditions, payV61CardCost } from './card-costs-v61';
 
 const COLOR_ZH: Partial<Record<CardColor, string>> = {
   red: '红',
@@ -47,9 +48,13 @@ export function validateCardPlayable(
   card: CardInstance,
   target?: CardPlayTarget,
 ): { ok: true } | { ok: false; reason: string } {
-  if (card.unplayable || card.color === 'black') {
-    return { ok: false, reason: '诅咒牌无法打出' };
-  }
+  const skipBackstageCost =
+    cardMatchesColor(card.color, 'yellow') && state.turnCounters.nextYellowSkipBackstageCost;
+  const overloadSkip = hasOverloadProtocolRelic(state.relicIds);
+  const skipPaidBackstageCost = skipBackstageCost || overloadSkip;
+  const costDelta = getBackstageCostDelta(state.enemy);
+  const v61Check = checkV61PlayablePreconditions(state, card, target, costDelta, skipPaidBackstageCost);
+  if (v61Check && !v61Check.ok) return v61Check;
   const enemyCheck = canPlayCardByEnemyTrait(state, card);
   if (!enemyCheck.ok) return enemyCheck;
   const enemyCap = getEnemyMaxPlaysPerTurn(state.enemy);
@@ -59,11 +64,6 @@ export function validateCardPlayable(
     const sourceLabel = relicCap < enemyCap ? '遗物限制' : state.enemy.name;
     return { ok: false, reason: `${sourceLabel}：本回合已达出牌上限（${maxPlays} 张）` };
   }
-  const skipBackstageCost =
-    cardMatchesColor(card.color, 'yellow') && state.turnCounters.nextYellowSkipBackstageCost;
-  const overloadSkip = hasOverloadProtocolRelic(state.relicIds);
-  const skipPaidBackstageCost = skipBackstageCost || overloadSkip;
-  const costDelta = getBackstageCostDelta(state.enemy);
 
   for (const cost of card.costs ?? []) {
     if (cost.type === 'discard_other_hand') {
@@ -179,6 +179,11 @@ export function payCardCosts(
   state.turnCounters.lastCostLiberatedColors = [];
 
   for (const cost of card.costs ?? []) {
+    const v61Paid = payV61CardCost(state, cost, target, ctx, costDelta, skipBackstageCost || overloadSkip, consumedCards);
+    if (v61Paid.handled) {
+      paidBackstageCount += v61Paid.paidBackstageDelta;
+      continue;
+    }
     if (cost.type === 'discard_other_hand') {
       const explicitQueue = target?.preCostDiscardUids
         ? [...target.preCostDiscardUids]

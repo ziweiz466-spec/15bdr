@@ -4,11 +4,8 @@
  */
 import { cardMatchesColor, clearBottomPurpleLayer, countBackstageColorStacks, pushToBackstage } from './backstage';
 import type { BackstageLeaveReason, BattleState, CardInstance, MemberAbilityStep, MemberSlot } from './battle-types';
-import {
-  AFTERGLOW_STATUS_ID,
-  countBackstageDistinctColors,
-  STRAWBERRY_CAKE_CARD_ID,
-} from './card-keywords';
+import { AFTERGLOW_STATUS_ID, countBackstageDistinctColors, STRAWBERRY_CAKE_CARD_ID } from './card-keywords';
+import { getGreenStatusAmpBonuses, getWhiteTokenAmpBonuses } from './card-auras-v61';
 import { CENTER_SLOT_INDEX } from './enemy-traits';
 import type { BackstageLeaveEffectHooks, MemberPassiveHooks } from './member-passives';
 import { applyGbcAndAvePerformSnapshot, recordMemberScoreDiff } from './perform-ability-steps';
@@ -43,7 +40,7 @@ export function onExpPassivesTurnStart(state: BattleState, hooks: MemberPassiveH
   const mugi = findActive(state, 'member_mugi');
   if (mugi && mugi.level >= 1) {
     const cakeId = mugi.level >= 2 ? STRAWBERRY_CAKE_PLUS_CARD_ID : STRAWBERRY_CAKE_CARD_ID;
-    const count = mugi.level >= 3 ? 2 : 1;
+    const count = (mugi.level >= 3 ? 2 : 1) + getWhiteTokenAmpBonuses(state).extraGenerate;
     for (let i = 0; i < count; i += 1) {
       if (state.hand.length >= state.handLimit) break;
       const cake = hooks.createCardById(cakeId);
@@ -54,7 +51,7 @@ export function onExpPassivesTurnStart(state: BattleState, hooks: MemberPassiveH
   // 平泽唯 1★/2★/3★：回合初生成 1/1/2 张「小点心」
   const yui = findActive(state, 'member_yui');
   if (yui && yui.level >= 1) {
-    const snackCount = yui.level >= 3 ? 2 : 1;
+    const snackCount = (yui.level >= 3 ? 2 : 1) + getWhiteTokenAmpBonuses(state).extraGenerate;
     for (let i = 0; i < snackCount; i += 1) {
       if (state.hand.length >= state.handLimit) break;
       const snack = hooks.createCardById(YUI_SNACK_CARD_ID);
@@ -105,6 +102,7 @@ export function onExpPassivesWhiteTriggered(state: BattleState, count: number): 
 /** 琴吹紬 3★ 被动：打出或消耗【衍生物】时触发（全队本战永久 +1） */
 export function onExpPassivesDerivativeTriggered(state: BattleState, count = 1): void {
   if (count <= 0) return;
+  state.turnCounters.derivativesTriggeredThisTurn = (state.turnCounters.derivativesTriggeredThisTurn ?? 0) + count;
   onRelicDerivativeTriggered(state, count);
   const mugi = findActive(state, 'member_mugi');
   if (!mugi || mugi.level < 3) return;
@@ -157,7 +155,7 @@ export function onExpPassivesTurnEnd(state: BattleState, hooks: MemberPassiveHoo
   const limit = mio.level >= 3 ? 3 : 2;
   const capped = Math.min(limit, retainCount);
   const perCardStacks = mio.level >= 3 ? 2 : 1;
-  const totalAfterglow = capped * perCardStacks;
+  const totalAfterglow = capped * perCardStacks + getGreenStatusAmpBonuses(state).extraStacks;
   const allowOverflow = hooks.hasOverflowRelic();
 
   if (totalAfterglow > 0) {

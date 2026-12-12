@@ -7,6 +7,7 @@ import { cardMatchesColor, getStatusStacks } from './backstage';
 import { getAffixFirstRedBonus } from './battle-affixes';
 import type { BattleState, CardInstance } from './battle-types';
 import { MOMENTUM_BONUS_PER_STACK, MOMENTUM_STATUS_ID } from './card-effects';
+import { scaleGreenStatusIntYield } from './card-auras-v61';
 import { consumeSupportFirstRedBonus, getBrewedEffectValue } from './card-keywords';
 import type { DynamicTextToken, EnemyCardBadge, ModifierNote } from './card-preview';
 import {
@@ -69,7 +70,7 @@ export function resolveCardEnemyPreviewContext(
 ): CardPreviewModifierCtx {
   const isRed = cardMatchesColor(card.color, 'red');
   const momentumStacks = isRed ? getStatusStacks(state.backstage, MOMENTUM_STATUS_ID) : 0;
-  const momentum = momentumStacks * MOMENTUM_BONUS_PER_STACK;
+  const momentum = scaleGreenStatusIntYield(state, momentumStacks * MOMENTUM_BONUS_PER_STACK);
   const affixRedBonus = isRed ? getAffixFirstRedBonus(state.specialAffix, state.turnCounters.redPlayedThisTurn) : 0;
   const supportRedBonus = isRed ? consumeSupportFirstRedBonus(state, true) : 0;
   const brewTempBonus = card.brewSpec?.kind === 'temp_score' ? (card.brewBonus ?? 0) : 0;

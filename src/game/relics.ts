@@ -278,7 +278,7 @@ export function notifyBackstageLeave(
     onRelicCardExhausted(state, 1);
     if (leftCard.color === 'purple') recordPurpleConsumed(state, Math.max(1, leftCard.stacks));
   }
-  if (reason === 'retrieve') onSupportBackstageRetrieved(state, hooks?.drawCards);
+  if (reason === 'retrieve') onSupportBackstageRetrieved(state, hooks?.drawCards, leftCard);
   onBackstageCardLeftEffects(state, leftCard, reason, {
     ...hooks,
     onAutoLeave: (card, autoReason) => notifyBackstageLeave(state, card, autoReason, hooks),

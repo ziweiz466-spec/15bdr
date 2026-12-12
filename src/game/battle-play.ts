@@ -13,6 +13,7 @@ import { type BattleState, type CardInstance, type CardPlayTarget, createEmptyTu
 import { applyCardPlayEffect, type EffectContext } from './card-effects';
 import { isColorChainMatch } from './card-encore';
 import { triggerCardPerformEffectsImmediately } from './card-effects-exp';
+import { applyTurnEndScoreBookmarkAura, resolveTurnEndAntiFanCurses } from './card-auras-v61';
 import { applySupportAuraExtraRetain, type KeywordTurnHooks, runKeywordsTurnEnd, runKeywordsTurnStart } from './card-keywords';
 import { applyEnemyTurnEndTrait, canTargetMemberSlot, DISTRACTED_STATUS_ID, type EnemyTraitHooks, isMikuExhaustingUnplayedHand, OFF_PITCH_STATUS_ID } from './enemy-traits';
 import { type MemberPassiveHooks, onMemberPassivesBackstageEntered, onMemberPassivesTurnEnd } from './member-passives';
@@ -52,10 +53,7 @@ function buildKeywordTurnHooks(
   };
 }
 
-export function runTurnStartKeywords(
-  state: BattleState, rng: MultiStreamRng, hooks: InteractiveHooks,
-  playTopDeckFreeFn: (nextDepth: number) => CardInstance | null, onGoldDelta?: (delta: number) => void,
-): void {
+export function runTurnStartKeywords(state: BattleState, rng: MultiStreamRng, hooks: InteractiveHooks, playTopDeckFreeFn: (nextDepth: number) => CardInstance | null, onGoldDelta?: (delta: number) => void): void {
   runKeywordsTurnStart(state, buildKeywordTurnHooks(state, rng, hooks, playTopDeckFreeFn, onGoldDelta));
 }
 
@@ -82,9 +80,8 @@ export function runEndTurnCleanup(
     });
   }
   onMemberPassivesTurnEnd(state, passiveHooks);
-  if (hooks && rng) {
-    runKeywordsTurnEnd(state, buildKeywordTurnHooks(state, rng, hooks, undefined, onGoldDelta));
-  }
+  if (hooks && rng) runKeywordsTurnEnd(state, buildKeywordTurnHooks(state, rng, hooks, undefined, onGoldDelta));
+  if (hooks) resolveTurnEndAntiFanCurses(state, { createStatusInstance: hooks.createStatusInstance, recordEnterBackstage: hooks.recordEnterBackstage, onBackstageEvicted: passiveHooks.onBackstageEvicted });
   const curseInHand = state.hand.filter((c) => c.defId === 'curse_high_pitch').length;
   const retained: CardInstance[] = [];
   const toDiscard: CardInstance[] = [];
@@ -105,6 +102,7 @@ export function runEndTurnCleanup(
     for (const c of toDiscard) { c.zeroedByEnemy = false; state.discardPile.push(c); }
     state.hand = retained;
     onRelicTurnEndRetained(state, retained.length);
+    applyTurnEndScoreBookmarkAura(state, retained.length);
     const quietMult = getQuestQuietWatchIndepMult(state, retained.length);
     if (quietMult > 1) {
       state.battleCounters.nextTurnIndepMults ??= [];

@@ -54,7 +54,7 @@ describe('P3-12c-4 蒙特卡洛数值评估模型（静态基线 + 模式 A + �
     expect(fullMic.netValue).toBe(5); // +9 (0.3*10*3) + 3 (put_self_backstage) - 7
 
     const allGeneral = evaluateAllCommonCardsStatic(1);
-    expect(allGeneral.length).toBe(71);
+    expect(allGeneral.length).toBe(85);
     expect(allGeneral[0]!.netValue).toBeGreaterThan(allGeneral[allGeneral.length - 1]!.netValue);
   });
 
@@ -150,7 +150,7 @@ describe('P3-12c-4 蒙特卡洛数值评估模型（静态基线 + 模式 A + �
     expect(memA.deltaWinRate).toBeGreaterThan(0);
 
     const miniSweep = runModeASweep({ runs: 20, seedPrefix: 'TEST-MA-SWEEP' });
-    expect(miniSweep.cards).toHaveLength(71);
+    expect(miniSweep.cards).toHaveLength(85);
   }, 15000);
 
   it('4. 模式 B 整局生态监控看板完整产出 25 角色 3★ 统计、初始 4 类卡留存与紫牌指标', () => {

@@ -1,6 +1,7 @@
 /**
  * V6.0 【预知 N】原地交互手牌区渲染器（复用 in-place-choice 遮罩与横幅）
  */
+import type { CardColor } from '../content/types';
 import type { ResolveChoiceInput } from '../game/battle-interactive';
 import type { ScryAction } from '../game/battle-scry';
 import type { BattleState, CardInstance, CardPlayTarget, PendingBattleChoice } from '../game/battle-types';
@@ -12,17 +13,20 @@ export interface ScryChoiceMode {
   sourceName: string;
   cards: CardInstance[];
   actions: Record<string, ScryAction>;
+  allowDestroyColors?: CardColor[];
 }
 
 const ACTION_META: Record<ScryAction, { badge: string; cls: string }> = {
   top: { badge: '⬆ 留顶', cls: 'is-scry-top' },
   bottom: { badge: '⬇ 置底', cls: 'is-scry-bottom' },
   discard: { badge: '🗑 弃置', cls: 'is-scry-discard' },
+  destroy: { badge: '💥 销毁', cls: 'is-scry-destroy' },
 };
 
-export function cycleScryAction(cur: ScryAction | undefined): ScryAction {
+export function cycleScryAction(cur: ScryAction | undefined, canDestroy = false): ScryAction {
   if (!cur || cur === 'top') return 'bottom';
   if (cur === 'bottom') return 'discard';
+  if (cur === 'discard' && canDestroy) return 'destroy';
   return 'top';
 }
 
@@ -43,11 +47,12 @@ export function buildScryInPlaceView(
     : pending.drawAfterCount && pending.drawAfterCount > 0
       ? `，确认后抽 ${pending.drawAfterCount} 张牌`
       : '';
+  const destroyHint = pending.allowDestroyColors?.length ? ' / 销毁(黑/紫)' : '';
   return {
     showBackdrop: true,
-    scryChoice: { sourceName: pending.card.name, cards: pending.lookedCards, actions },
+    scryChoice: { sourceName: pending.card.name, cards: pending.lookedCards, actions, allowDestroyColors: pending.allowDestroyColors },
     banner: {
-      prompt: `【${pending.card.name}】· 预知牌库顶 ${pending.lookedCards.length} 张：点击切换 留顶 / 置底 / 弃置${tail}`,
+      prompt: `【${pending.card.name}】· 预知牌库顶 ${pending.lookedCards.length} 张：点击切换 留顶 / 置底 / 弃置${destroyHint}${tail}`,
       confirmLabel: '确认预知',
       canConfirm: true,
       cancellable: false,
@@ -66,11 +71,16 @@ export function renderScryInPlacePanel(
     .map((card, i) => {
       const act = scry.actions[card.uid] ?? 'top';
       const meta = ACTION_META[act];
+      const canDestroy = Boolean(scry.allowDestroyColors?.includes(card.color));
+      const destroyBtn = canDestroy
+        ? `<button type="button" class="scry-btn is-destroy ${act === 'destroy' ? 'is-on' : ''}" data-scry-uid="${escapeHtml(card.uid)}" data-scry-act="destroy">销毁</button>`
+        : '';
       const footerHtml = `
-        <div class="scry-footer-btns" role="group" aria-label="${escapeHtml(card.name)} 预知操作">
+        <div class="scry-footer-btns ${canDestroy ? 'has-4' : ''}" role="group" aria-label="${escapeHtml(card.name)} 预知操作">
           <button type="button" class="scry-btn ${act === 'top' ? 'is-on' : ''}" data-scry-uid="${escapeHtml(card.uid)}" data-scry-act="top">留顶</button>
           <button type="button" class="scry-btn ${act === 'bottom' ? 'is-on' : ''}" data-scry-uid="${escapeHtml(card.uid)}" data-scry-act="bottom">置底</button>
           <button type="button" class="scry-btn is-discard ${act === 'discard' ? 'is-on' : ''}" data-scry-uid="${escapeHtml(card.uid)}" data-scry-act="discard">弃置</button>
+          ${destroyBtn}
         </div>
       `;
       return renderUnifiedCardHtml(card, {
@@ -102,7 +112,8 @@ export function renderScryInPlacePanel(
         onSetScryAction(uid, btn.dataset.scryAct as ScryAction);
         return;
       }
-      onSetScryAction(uid, cycleScryAction(scry.actions[uid]));
+      const cardObj = scry.cards.find((c) => c.uid === uid);
+      onSetScryAction(uid, cycleScryAction(scry.actions[uid], Boolean(cardObj && scry.allowDestroyColors?.includes(cardObj.color))));
     });
   });
 }
@@ -114,12 +125,12 @@ export type InPlacePickOutcome =
   | { action: 'resolve_pending'; input: ResolveChoiceInput };
 
 function resolvePreDiscardCount(picker: PreCostPickerState): number {
-  if (picker.mode !== 'discard') return 1;
+  if (picker.mode !== 'discard' && picker.mode !== 'discard_retain') return 1;
   if (typeof picker.discardCount === 'number' && Number.isFinite(picker.discardCount) && picker.discardCount > 0) {
     return Math.floor(picker.discardCount);
   }
   const fromCosts = (picker.card.costs ?? []).reduce(
-    (sum, c) => (c.type === 'discard_other_hand' ? sum + c.count : sum),
+    (sum, c) => (c.type === 'discard_other_hand' || c.type === 'discard_other_hand_retain' ? sum + c.count : sum),
     0,
   );
   return Math.max(1, Math.floor(fromCosts || 1));
@@ -160,6 +171,7 @@ export function stepPickInPlaceCard(
   if (pending.kind === 'put_hand_backstage') return { action: 'resolve_pending', input: { kind: 'put_hand_backstage', putBackstageHandUid: uid } };
   if (pending.kind === 'grant_retain_hand') return { action: 'resolve_pending', input: { kind: 'grant_retain_hand', retainHandUid: uid } };
   if (pending.kind === 'copy_hand_card') return { action: 'resolve_pending', input: { kind: 'copy_hand_card', copyHandUid: uid } };
+  if (pending.kind === 'pick_backstage_countdown') return { action: 'resolve_pending', input: { kind: 'pick_backstage_countdown', countdownUid: uid } };
   if (pending.kind === 'discard_hand' || pending.kind === 'distracted_discard') return togglePicked(pendingPickedUids, uid, pending.count);
   if (pending.kind === 'exhaust_hand_up_to' || pending.kind === 'retrieve_backstage_up_to') return togglePicked(pendingPickedUids, uid, pending.maxCount);
   return { action: 'none' };
@@ -190,7 +202,11 @@ export function stepConfirmInPlace(
   if (pending?.kind === 'distracted_discard' && pendingPickedUids.length === pending.count) {
     return { action: 'resolve_pending', input: { kind: 'distracted_discard', discardHandUids: [...pendingPickedUids] } };
   }
-  if (pending?.kind === 'retrieve_backstage_up_to' && pendingPickedUids.length <= pending.maxCount) {
+  if (
+    pending?.kind === 'retrieve_backstage_up_to' &&
+    pendingPickedUids.length >= (pending.minCount ?? 0) &&
+    pendingPickedUids.length <= pending.maxCount
+  ) {
     return { action: 'resolve_pending', input: { kind: 'retrieve_backstage_up_to', retrieveUids: [...pendingPickedUids] } };
   }
   return { action: 'none' };

@@ -12,6 +12,7 @@ import { syncNegativeBackstageQuests } from './battle-purple-mechanics';
 import type { BattleState, CardInstance, CardPlayTarget } from './battle-types';
 import { applyCardPlayEffect } from './card-effects';
 import { countBackstageDistinctColors, getBrewedEffectValue, isTeamLockImmuneBySupport } from './card-keywords';
+import { recordCardPlayedAgainstCurses, scaleGreenStatusIntYield } from './card-auras-v61';
 import { getCardCraftTriggerBonus } from './crafts';
 import {
   applyEnemyCardPlayedTrait,
@@ -70,7 +71,7 @@ export function resolveCardPlayEncoreCount(
   if (!isStatusCard(card) && !isBackstageTimeStopped(state)) {
     const resIdx = state.backstage.findIndex((c) => c.defId === RESONANCE_STATUS_ID && c.stacks > 0);
     if (resIdx >= 0) {
-      count += 1;
+      count += scaleGreenStatusIntYield(state, 1);
       if (consumeEffects) {
         const resCard = state.backstage[resIdx]!;
         resCard.stacks -= 1;
@@ -150,6 +151,7 @@ export function cloneCardInstance(
           keywords: [...source.keywords],
           requiresTarget: source.requiresTarget,
           retain: source.retain,
+          innate: source.innate,
           exhaust: source.exhaust,
           backstageSupport: source.backstageSupport,
           backstagePerform: source.backstagePerform,
@@ -291,10 +293,6 @@ export function finalizePlayedCardState(
       if (craftBonus.baseMult > 0) state.teamBaseMult = Number((state.teamBaseMult + craftBonus.baseMult).toFixed(4));
     }
   }
-  if (card.brewSpec) {
-    card.brewBonus = 0;
-    card.brewTurns = 0;
-  }
   const prevLastColor = state.turnCounters.lastCardColor;
   if (isColorChainMatch(prevLastColor, card.color)) {
     const comboMult = getQuestPerfectComboBaseMult(state);
@@ -306,6 +304,7 @@ export function finalizePlayedCardState(
   state.turnCounters.cardsPlayed += playWeight;
   state.turnCounters.actualCardsPlayed += 1;
   state.turnCounters.lastCardColor = card.color;
+  recordCardPlayedAgainstCurses(state);
   applyEnemyCardPlayedTrait(state, card, prevLastColor, enemyHooks);
   onMemberPassivesCardPlayed(state, card, playWeight, passiveHooks);
   onRelicsCardPlayed(state, card, hooks);

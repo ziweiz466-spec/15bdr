@@ -97,6 +97,7 @@ function estimateCostDelta(costs: readonly CardCostSpec[] | undefined, b: ActSta
   for (const c of costs) {
     switch (c.type) {
       case 'discard_other_hand':
+      case 'discard_other_hand_retain':
       case 'discard_random_other_hand':
         total += b.discardCost * c.count;
         break;
@@ -107,6 +108,7 @@ function estimateCostDelta(costs: readonly CardCostSpec[] | undefined, b: ActSta
         break;
       case 'consume_backstage':
       case 'consume_backstage_color':
+      case 'consume_backstage_color_stack':
         total += b.consumeBackstageCost * c.count;
         break;
       case 'retrieve_backstage_top':
@@ -236,6 +238,16 @@ function estimateSingleEffectGain(eff: CardEffectSpec, b: ActStaticBaseline): nu
       return 16;
     case 'copy_hand_card':
       return 18 * eff.count;
+    case 'retrieve_brew_or_countdown_and_draw':
+      return 6 + b.drawOne * eff.drawCount * 0.7;
+    case 'add_turn_indep_mult_per_turn_derivative':
+      return (eff.mult - 1) * 2 * 10 * b.teamIndepMultPerTenth;
+    case 'clear_bottom_purple_layer':
+      return Math.abs(b.purePurplePenalty) * eff.count * 0.8;
+    case 'advance_one_countdown':
+      return 6 * eff.amount;
+    case 'unlock_and_move_members':
+      return 8 + b.drawOne * eff.drawPerUnlocked;
     default:
       return 0;
   }
@@ -259,6 +271,20 @@ function estimateSupportGain(def: CardDef, b: ActStaticBaseline): number {
       return aura.amount * 5 * 2.5;
     case 'turn_start_draw':
       return b.drawOne * aura.count * 3;
+    case 'brew_extra_tick_and_retrieve_draw':
+      return 14;
+    case 'white_token_amp':
+      return 15;
+    case 'green_status_amp':
+      return 16;
+    case 'countdown_burst_encore':
+      return 16;
+    case 'turn_start_per_locked_team_score':
+      return aura.amount * 5 * 2;
+    case 'turn_end_per_retained_extra_draw':
+      return b.drawOne * aura.maxExtra * 1.5;
+    case 'black_card_indep_mult_and_playable':
+      return 18;
   }
 }
 

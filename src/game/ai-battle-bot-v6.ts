@@ -2,8 +2,11 @@
  * V6.0 战斗 AI 启发式拓展模块（预知/连击/手牌消耗/镜像复制/14 通用卡/3 新任务）
  * 严禁依赖 DOM 或 Math.random。
  */
-import type { BattleState, CardInstance } from './battle-types';
+import type { CardColor } from '../content/types';
+import type { BattleState, CardInstance, CardPlayTarget } from './battle-types';
 import type { ScryAction } from './battle-scry';
+import { hasPlayableBlackCardAura } from './card-auras-v61';
+import { isBrewOrCountdownCard, hasCardBrewedOrAdvanced, pickBestCountdownUid } from './card-effects-v61';
 import { isColorChainMatch } from './card-encore';
 
 export type KeepValueFn = (state: BattleState, card: CardInstance, skill: 'casual' | 'smart' | 'expert') => number;
@@ -15,11 +18,16 @@ export function chooseSmartScryActions(
   skill: 'casual' | 'smart' | 'expert',
   estimateKeep: KeepValueFn,
   isForBlindbox = false,
+  allowDestroyColors?: readonly CardColor[],
 ): Record<string, ScryAction> {
   const actions: Record<string, ScryAction> = {};
   const keepList: { uid: string; score: number }[] = [];
 
   for (const c of lookedCards) {
+    if (allowDestroyColors?.includes(c.color)) {
+      actions[c.uid] = 'destroy';
+      continue;
+    }
     if (c.onDiscarded && c.onDiscarded.length > 0) {
       actions[c.uid] = 'discard';
       continue;
@@ -185,7 +193,79 @@ export function scoreV6CardPriority(
     case 'yellow_encore_reprise':
       if (bsNeed.need > 0 && topFodder < bsNeed.need) return -60;
       return 58 + sameColorPenalty;
+    case 'yellow_dual_deck_dub':
+    case 'yellow_merch_reprint':
+    case 'yellow_reverb_amp':
+    case 'blue_sustain_pedal':
+    case 'yellow_fixed_camera':
+    case 'blue_score_bookmark':
+    case 'yellow_scandal_traffic':
+      return (bsFull ? -50 : 124) + sameColorPenalty;
+    case 'blue_master_remaster': {
+      const adv = state.backstage.some((c) => isBrewOrCountdownCard(c) && hasCardBrewedOrAdvanced(c));
+      return (adv ? 156 : 112) + sameColorPenalty;
+    }
+    case 'yellow_lightstick_sea': {
+      const units = Math.floor((state.turnCounters.derivativesTriggeredThisTurn ?? 0) / 2);
+      return (units > 0 ? 78 + units * 12 : -20) + sameColorPenalty;
+    }
+    case 'blue_soundfield_filter':
+      return (state.backstage.some((c) => c.color === 'purple') ? 148 : 118) + sameColorPenalty;
+    case 'red_pickup_cutin':
+      return (state.backstage.some((c) => typeof c.countdown === 'number' && c.countdown > 0) ? 126 : 86) + sameColorPenalty;
+    case 'blue_stage_sprint': {
+      const locked = state.members.filter((m) => !m.absent && m.locked).length;
+      return (locked > 0 ? 150 : -15) + sameColorPenalty;
+    }
+    case 'prism_breath_rest':
+      return (state.backstage.some((c) => c.color === 'purple') ? 150 : 128) + sameColorPenalty;
+    case 'blue_pr_delete_post':
+      return 146 + sameColorPenalty;
     default:
+      if (card.color === 'black' && hasPlayableBlackCardAura(state)) {
+        return 145;
+      }
       return undefined;
   }
+}
+
+/** V6.1 卡牌专属选牌目标补全（保留弃牌 / 母带重制 / 抢拍切入） */
+export function fillV61CardTarget(
+  state: BattleState,
+  card: CardInstance,
+  skill: 'casual' | 'smart' | 'expert',
+  target: CardPlayTarget,
+  estimateKeep: KeepValueFn,
+): { matched: boolean; invalid?: boolean; hasAny: boolean } {
+  let hasAny = false;
+  let matched = false;
+  const retainCost = card.costs?.find((c) => c.type === 'discard_other_hand_retain');
+  if (retainCost && retainCost.count > 0) {
+    matched = true;
+    const retainOthers = state.hand
+      .filter((c) => c.uid !== card.uid && Boolean(c.retain))
+      .sort((a, b) => estimateKeep(state, a, skill) - estimateKeep(state, b, skill));
+    if (retainOthers.length < retainCost.count) return { matched: true, invalid: true, hasAny: false };
+    if (retainCost.count === 1) target.discardHandUid = retainOthers[0]!.uid;
+    else target.preCostDiscardUids = retainOthers.slice(0, retainCost.count).map((c) => c.uid);
+    hasAny = true;
+  }
+  if (card.playEffects?.some((e) => e.type === 'retrieve_brew_or_countdown_and_draw')) {
+    matched = true;
+    const eligible = state.backstage.filter(isBrewOrCountdownCard);
+    const pick = eligible.find(hasCardBrewedOrAdvanced) ?? eligible[0];
+    if (pick) {
+      target.retrieveBackstageUids = [pick.uid];
+      hasAny = true;
+    }
+  }
+  if (card.playEffects?.some((e) => e.type === 'advance_one_countdown')) {
+    matched = true;
+    const cdUid = pickBestCountdownUid(state);
+    if (cdUid) {
+      target.advanceCountdownUid = cdUid;
+      hasAny = true;
+    }
+  }
+  return { matched, hasAny };
 }

@@ -3,6 +3,7 @@
  */
 import { cardMatchesColor } from './backstage';
 import { chooseSmartScryActions, pickCopyHandUid, pickExhaustHandUids } from './ai-battle-bot-v6';
+import { isBrewOrCountdownCard, hasCardBrewedOrAdvanced, pickBestCountdownUid } from './card-effects-v61';
 import { type BattleBotSkill, estimateHandKeepValue, getMemberScore, isValuableBackstageCard, pickRetrievableBackstageUids } from './ai-battle-bot-stage';
 import type { BattleSession } from './battle';
 import type { BattleState, CardInstance } from './battle-types';
@@ -248,10 +249,21 @@ export function resolveUnexpectedPendingChoice(session: BattleSession, skill: Ba
   const pending = session.state.pendingChoice;
   if (!pending) return;
   if (pending.kind === 'retrieve_backstage_up_to') {
+    const uids =
+      pending.filterKind === 'brew_or_countdown'
+        ? [
+            (session.state.backstage.find((c) => isBrewOrCountdownCard(c) && hasCardBrewedOrAdvanced(c)) ??
+              session.state.backstage.find(isBrewOrCountdownCard) ??
+              session.state.backstage[0])?.uid,
+          ].filter((u): u is string => Boolean(u))
+        : pickRetrievableBackstageUids(session.state, pending.maxCount);
     session.resolvePendingChoice({
       kind: 'retrieve_backstage_up_to',
-      retrieveUids: pickRetrievableBackstageUids(session.state, pending.maxCount),
+      retrieveUids: uids,
     });
+  } else if (pending.kind === 'pick_backstage_countdown') {
+    const uid = pickBestCountdownUid(session.state) ?? session.state.backstage[0]?.uid;
+    if (uid) session.resolvePendingChoice({ kind: 'pick_backstage_countdown', countdownUid: uid });
   } else if (pending.kind === 'distracted_discard' && session.state.hand.length > 0) {
     const sorted = [...session.state.hand].sort(
       (a, b) => estimateHandKeepValue(session.state, a, skill) - estimateHandKeepValue(session.state, b, skill),
@@ -282,6 +294,7 @@ export function resolveUnexpectedPendingChoice(session: BattleSession, skill: Ba
         skill,
         estimateHandKeepValue,
         Boolean(pending.thenPlayTopDeckFree),
+        pending.allowDestroyColors,
       ),
     });
   } else if (pending.kind === 'exhaust_hand_up_to') {

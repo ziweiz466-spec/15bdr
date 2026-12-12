@@ -15,6 +15,7 @@ import {
   resolveMemberTargets,
 } from './card-effects';
 import { advanceAllBackstageCountdowns } from './card-keywords';
+import { getWhiteTokenAmpBonuses, isGeneratableWhiteOrTokenDef } from './card-auras-v61';
 import { applyEnemyDiscardOrExhaustTrait, getCardMultGainFactor } from './enemy-traits';
 import { MAX_HAND_LIMIT } from './member-passives';
 import { hasBackstageOverflowRelic, getRelicBackstagePushOptions, notifyBackstageLeave } from './relics';
@@ -42,7 +43,8 @@ export function applyExtraCardPlayEffect(
 
   switch (eff.type) {
     case 'generate_card_to_hand': {
-      for (let i = 0; i < eff.count; i += 1) {
+      const extra = isGeneratableWhiteOrTokenDef(eff.cardDefId) ? getWhiteTokenAmpBonuses(state).extraGenerate : 0;
+      for (let i = 0; i < eff.count + extra; i += 1) {
         if (state.hand.length >= (state.handLimit || MAX_HAND_LIMIT)) break;
         const created = ctx.createCardById(eff.cardDefId);
         if (!created) break;
@@ -52,7 +54,8 @@ export function applyExtraCardPlayEffect(
     }
     case 'generate_token_backstage': {
       const pos = eff.position ?? 'top';
-      for (let i = 0; i < eff.count; i += 1) {
+      const extra = isGeneratableWhiteOrTokenDef(eff.cardDefId) ? getWhiteTokenAmpBonuses(state).extraGenerate : 0;
+      for (let i = 0; i < eff.count + extra; i += 1) {
         const token = ctx.createCardById(eff.cardDefId);
         if (!token) break;
         const res = pushToStateBackstage(state, token, pos, eff.allowOverflow, leaveHooks);
@@ -269,7 +272,8 @@ export function applyExtraCardPlayEffect(
     case 'draw_and_if_color_generate': {
       const drawn = ctx.drawCards(eff.drawCount);
       if (drawn.some((c) => cardMatchesColor(c.color, eff.matchColor))) {
-        for (let i = 0; i < eff.generateCount; i += 1) {
+        const extra = isGeneratableWhiteOrTokenDef(eff.cardDefId) ? getWhiteTokenAmpBonuses(state).extraGenerate : 0;
+        for (let i = 0; i < eff.generateCount + extra; i += 1) {
           if (state.hand.length >= (state.handLimit || MAX_HAND_LIMIT)) break;
           const created = ctx.createCardById(eff.cardDefId);
           if (!created) break;

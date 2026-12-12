@@ -1142,6 +1142,184 @@
     ]
   },
   {
+    "id": "yellow_dual_deck_dub",
+    "name": "双卡转录",
+    "color": "yellow",
+    "rarity": "uncommon",
+    "text": "投入后台：所有【酝酿】牌每回合额外成长 1 次；取回【酝酿】牌时抽 1 牌。",
+    "keywords": ["投入", "驻场", "酝酿", "取回"],
+    "backstageSupport": true,
+    "supportAura": { "type": "brew_extra_tick_and_retrieve_draw", "extraBrewTicks": 1, "drawOnBrewRetrieve": 1 },
+    "playEffects": [
+      { "type": "put_self_backstage", "position": "top" }
+    ]
+  },
+  {
+    "id": "blue_master_remaster",
+    "name": "母带重制",
+    "color": "blue",
+    "rarity": "common",
+    "text": "取回后台 1 张【酝酿】或【倒计时】牌；若其已成长或推进过，抽 2 张牌。",
+    "keywords": ["取回", "酝酿", "倒计时"],
+    "playEffects": [
+      { "type": "retrieve_brew_or_countdown_and_draw", "drawCount": 2 }
+    ]
+  },
+  {
+    "id": "yellow_merch_reprint",
+    "name": "周边加印线",
+    "color": "yellow",
+    "rarity": "uncommon",
+    "text": "投入后台：白牌与【衍生物】能力值或固定分 +4，且每次生成数量 +1。",
+    "keywords": ["投入", "驻场", "衍生物"],
+    "backstageSupport": true,
+    "supportAura": { "type": "white_token_amp", "bonusScore": 4, "extraGenerate": 1 },
+    "playEffects": [
+      { "type": "put_self_backstage", "position": "top" }
+    ]
+  },
+  {
+    "id": "yellow_lightstick_sea",
+    "name": "全员荧光海",
+    "color": "yellow",
+    "rarity": "rare",
+    "text": "本回合每打出或消耗 2 张【衍生物】，全队独立倍率 ×1.12。",
+    "keywords": ["衍生物", "独立倍率"],
+    "playEffects": [
+      { "type": "add_turn_indep_mult_per_turn_derivative", "divisor": 2, "mult": 1.12 }
+    ]
+  },
+  {
+    "id": "yellow_reverb_amp",
+    "name": "混响放大器",
+    "color": "yellow",
+    "rarity": "rare",
+    "text": "投入后台：绿色状态层数收益 +50%（向上取整），生成绿状态额外 +1 层。",
+    "keywords": ["投入", "驻场"],
+    "backstageSupport": true,
+    "supportAura": { "type": "green_status_amp", "pctBonus": 50, "extraStacks": 1 },
+    "playEffects": [
+      { "type": "put_self_backstage", "position": "top" }
+    ]
+  },
+  {
+    "id": "blue_soundfield_filter",
+    "name": "声场滤波",
+    "color": "blue",
+    "rarity": "common",
+    "text": "消耗后台 1 层绿状态，抽 1 张牌并清除后台底部 1 层紫牌。",
+    "keywords": ["消耗后台"],
+    "costs": [
+      { "type": "consume_backstage_color_stack", "color": "green", "count": 1 }
+    ],
+    "playEffects": [
+      { "type": "draw_cards", "count": 1 },
+      { "type": "clear_bottom_purple_layer", "count": 1 }
+    ]
+  },
+  {
+    "id": "blue_sustain_pedal",
+    "name": "延音踏板",
+    "color": "blue",
+    "rarity": "uncommon",
+    "text": "投入后台：己方【倒计时】卡归 0 爆发时额外获得【安可 1】。",
+    "keywords": ["投入", "驻场", "倒计时", "安可"],
+    "backstageSupport": true,
+    "supportAura": { "type": "countdown_burst_encore", "encoreCount": 1 },
+    "playEffects": [
+      { "type": "put_self_backstage", "position": "top" }
+    ]
+  },
+  {
+    "id": "red_pickup_cutin",
+    "name": "抢拍切入",
+    "color": "red",
+    "rarity": "common",
+    "text": "使后台 1 张【倒计时】推进 1 回合，使 1 名角色 +10。",
+    "keywords": ["倒计时"],
+    "requiresTarget": true,
+    "playEffects": [
+      { "type": "advance_one_countdown", "amount": 1 },
+      { "type": "add_member_temp_score", "amount": 10, "target": "selected" }
+    ]
+  },
+  {
+    "id": "yellow_fixed_camera",
+    "name": "固定机位",
+    "color": "yellow",
+    "rarity": "uncommon",
+    "text": "投入后台：回合初每有 1 名「锁位」角色，全队能力值 +3。",
+    "keywords": ["投入", "驻场", "锁位"],
+    "backstageSupport": true,
+    "supportAura": { "type": "turn_start_per_locked_team_score", "amount": 3 },
+    "playEffects": [
+      { "type": "put_self_backstage", "position": "top" }
+    ]
+  },
+  {
+    "id": "blue_stage_sprint",
+    "name": "台上跑位",
+    "color": "blue",
+    "rarity": "common",
+    "text": "解除全队或指定角色「锁位」，每解除 1 人抽 1 牌并随机换位 1 次。",
+    "keywords": ["锁位"],
+    "playEffects": [
+      { "type": "unlock_and_move_members", "targetMode": "all_or_selected", "drawPerUnlocked": 1, "randomMove": true }
+    ]
+  },
+  {
+    "id": "blue_score_bookmark",
+    "name": "曲谱折页",
+    "color": "blue",
+    "rarity": "uncommon",
+    "text": "投入后台：回合末每有 1 张手牌被保留，下回合初多抽 1 牌（至多 +2）。",
+    "keywords": ["投入", "驻场", "保留"],
+    "backstageSupport": true,
+    "supportAura": { "type": "turn_end_per_retained_extra_draw", "maxExtra": 2 },
+    "playEffects": [
+      { "type": "put_self_backstage", "position": "top" }
+    ]
+  },
+  {
+    "id": "prism_breath_rest",
+    "name": "呼吸留白",
+    "color": "prism",
+    "rarity": "common",
+    "text": "弃置 1 张「保留」牌，抽 2 张牌并清除后台底部 1 层紫牌。",
+    "keywords": ["保留", "弃置"],
+    "costs": [
+      { "type": "discard_other_hand_retain", "count": 1 }
+    ],
+    "playEffects": [
+      { "type": "draw_cards", "count": 2 },
+      { "type": "clear_bottom_purple_layer", "count": 1 }
+    ]
+  },
+  {
+    "id": "yellow_scandal_traffic",
+    "name": "黑料变流量",
+    "color": "yellow",
+    "rarity": "rare",
+    "text": "投入后台：手牌/牌库每有 1 黑牌独立 ×1.15；手牌黑牌可打出并消耗。",
+    "keywords": ["投入", "驻场", "独立倍率", "消耗"],
+    "backstageSupport": true,
+    "supportAura": { "type": "black_card_indep_mult_and_playable", "indepMultPerBlack": 1.15 },
+    "playEffects": [
+      { "type": "put_self_backstage", "position": "top" }
+    ]
+  },
+  {
+    "id": "blue_pr_delete_post",
+    "name": "公关删帖",
+    "color": "blue",
+    "rarity": "common",
+    "text": "【预知 3】，可将检视到的黑牌或紫牌直接销毁。",
+    "keywords": ["预知"],
+    "playEffects": [
+      { "type": "scry_deck", "count": 3, "allowDestroyColors": ["black", "purple"] }
+    ]
+  }
+  ,{
     "id": "npc_tool_borrow_pick",
     "name": "借个拨片",
     "color": "blue",
@@ -2626,6 +2804,45 @@
     "text": "无法打出；回合结束时若在手牌，本回合基本分 -15。",
     "keywords": ["诅咒"],
     "unplayable": true
+  },
+  {
+    "id": "curse_lyric_freeze",
+    "name": "忘词卡壳",
+    "color": "black",
+    "rarity": "token",
+    "text": "无法打出；【保留】（回合末不弃置，持续占据手牌位）。",
+    "keywords": ["诅咒", "保留"],
+    "unplayable": true,
+    "retain": true
+  },
+  {
+    "id": "curse_contract_limit",
+    "name": "合同限制",
+    "color": "black",
+    "rarity": "token",
+    "text": "无法打出；在手牌中时，本回合至多再打出 4 张牌。",
+    "keywords": ["诅咒"],
+    "unplayable": true
+  },
+  {
+    "id": "curse_joint_default",
+    "name": "连带违约",
+    "color": "black",
+    "rarity": "token",
+    "text": "无法打出；在手牌中时，每打出 1 张牌演奏基本分 -4。",
+    "keywords": ["诅咒"],
+    "unplayable": true
+  },
+  {
+    "id": "curse_anti_fan",
+    "name": "黑粉应援",
+    "color": "black",
+    "rarity": "token",
+    "text": "【固有】；回合末仍在手牌时生成 1 层「紧张」入底，【消耗】。",
+    "keywords": ["诅咒", "固有", "消耗", "紧张"],
+    "unplayable": true,
+    "innate": true,
+    "exhaust": true
   },
   {
     "id": "gray_scratched_disc",

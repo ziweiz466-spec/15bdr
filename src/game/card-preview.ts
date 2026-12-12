@@ -5,11 +5,14 @@
 import type { CardColor } from '../content/types';
 import {
   cardMatchesColor,
+  countBackstageColorStacks,
   getCardBackstageBlockedReason,
   isDestroyedOnBackstageLeave,
   isStatusBottomCard,
   previewBackstageEviction,
 } from './backstage';
+import { hasPlayableBlackCardAura, isContractLimitBlocked } from './card-auras-v61';
+import { isBrewOrCountdownCard } from './card-effects-v61';
 import { isPurePurpleStatusId } from './battle-purple-mechanics';
 import type { BattleState, CardInstance } from './battle-types';
 import { buildDynamicCardTokens, evaluateConditionHighlight } from './card-preview-text';
@@ -131,8 +134,11 @@ export function getCardDisplayInfo(state: BattleState, card: CardInstance): Card
   const needsMemberTarget =
     Boolean(card.requiresTarget) ||
     Boolean(card.playEffects?.some((e) => 'target' in e && e.target === 'selected'));
-  const discardCost = card.costs?.find((c) => c.type === 'discard_other_hand');
-  const discardChoiceCount = discardCost?.type === 'discard_other_hand' ? discardCost.count : 0;
+  const discardCost = card.costs?.find((c) => c.type === 'discard_other_hand' || c.type === 'discard_other_hand_retain');
+  const discardChoiceCount =
+    discardCost && (discardCost.type === 'discard_other_hand' || discardCost.type === 'discard_other_hand_retain')
+      ? discardCost.count
+      : 0;
   const needsDiscardChoice = discardChoiceCount > 0;
   const skipYellow = cardMatchesColor(card.color, 'yellow') && state.turnCounters.nextYellowSkipBackstageCost;
   const overloadSkip = hasOverloadProtocolRelic(state.relicIds);
@@ -143,9 +149,11 @@ export function getCardDisplayInfo(state: BattleState, card: CardInstance): Card
   let unplayableReason: string | undefined;
   const enemyPlayCheck = canPlayCardByEnemyTrait(state, card);
   const maxPlays = Math.min(getEnemyMaxPlaysPerTurn(state.enemy), getRelicTurnPlayCap(state.relicIds));
+  const blackPlayable = card.color === 'black' && hasPlayableBlackCardAura(state);
   if (state.phase !== 'setup') unplayableReason = '当前不在操作阶段';
   else if (state.pendingChoice) unplayableReason = '请先完成当前选牌';
-  else if (card.unplayable || card.color === 'black') unplayableReason = '诅咒牌无法打出';
+  else if ((card.unplayable || card.color === 'black') && !blackPlayable) unplayableReason = '诅咒牌无法打出';
+  else if (isContractLimitBlocked(state)) unplayableReason = '合同限制：手牌存在「合同限制」，本回合至多再打出 4 张牌';
   else if (!enemyPlayCheck.ok) unplayableReason = enemyPlayCheck.reason;
   else if (state.turnCounters.actualCardsPlayed >= maxPlays) unplayableReason = `已达本回合出牌上限（${maxPlays} 张）`;
 
@@ -158,6 +166,23 @@ export function getCardDisplayInfo(state: BattleState, card: CardInstance): Card
       costBadges.push(`需弃${cost.count}牌`);
       if (!unplayableReason && state.hand.length - 1 < cost.count) {
         unplayableReason = `需至少 ${cost.count} 张其他手牌`;
+      }
+    } else if (cost.type === 'discard_other_hand_retain') {
+      costBadges.push(`需弃${cost.count}保留`);
+      if (!unplayableReason && state.hand.filter((c) => c.uid !== card.uid && Boolean(c.retain)).length < cost.count) {
+        unplayableReason = `需至少 ${cost.count} 张其他「保留」手牌`;
+      }
+    } else if (cost.type === 'consume_backstage_color_stack') {
+      const colorName = COLOR_ZH[cost.color] ?? cost.color;
+      const need = getEffectiveBackstageCost(state, card, cost.count, overloadSkip);
+      if (need === 0) {
+        costBadges.push('免后台代价');
+        costBadgeTone = 'buff';
+      } else {
+        costBadges.push(`消耗${need}${colorName}层`);
+      }
+      if (!unplayableReason && !skipPaidCost && countBackstageColorStacks(state.backstage, [cost.color]) < need) {
+        unplayableReason = `需要后台至少 ${need} 层${colorName}状态`;
       }
     } else if (cost.type === 'discard_random_other_hand') {
       costBadges.push(`随机弃${cost.count}牌`);
@@ -253,6 +278,8 @@ export function getCardDisplayInfo(state: BattleState, card: CardInstance): Card
     if (blocked) unplayableReason = blocked;
     else if (card.playEffects?.some((e) => e.type === 'consume_backstage_bottom_up_to') && state.backstage.length === 0) {
       unplayableReason = '后台为空，无法消耗';
+    } else if (card.playEffects?.some((e) => e.type === 'retrieve_brew_or_countdown_and_draw') && !state.backstage.some(isBrewOrCountdownCard)) {
+      unplayableReason = '后台区没有【酝酿】或【倒计时】牌可取回';
     } else if (card.playEffects?.some((e) => e.type === 'copy_hand_card') && state.hand.filter((c) => c.uid !== card.uid).length === 0) {
       unplayableReason = '需要至少 1 张其他手牌才能复制';
     }

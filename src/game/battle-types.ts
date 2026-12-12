@@ -65,11 +65,7 @@ export interface CardInstance {
   text: string;
   tooltip?: string;
   keywords: string[];
-  requiresTarget?: boolean;
-  retain?: boolean;
-  /** 卡牌原型是否天生自带「保留」（用于浮雕工艺区分赋予保留 vs +15 基本分） */
-  nativeRetain?: boolean;
-  exhaust?: boolean;
+  requiresTarget?: boolean; retain?: boolean; nativeRetain?: boolean; innate?: boolean; exhaust?: boolean;
   backstageSupport?: boolean;
   backstagePerform?: boolean;
   destroyOnLeaveBackstage?: boolean;
@@ -130,12 +126,13 @@ export interface CardPlayTarget {
   discardHandUids?: string[];
   /** 《温柔的微笑》等：检视牌堆顶时选择投入后台的索引（默认 0） */
   scryPickIndex?: number;
-  /** V6.0 【预知 N】：每张检视牌的去向（留顶/置底/弃置） */
-  scryActions?: Record<string, 'top' | 'bottom' | 'discard'>;
+  /** V6.0 【预知 N】：每张检视牌的去向（留顶/置底/弃置/销毁） */
+  scryActions?: Record<string, 'top' | 'bottom' | 'discard' | 'destroy'>;
   /** 《精简歌单》：手牌中至多选择 N 张牌消耗 */
   exhaustHandUids?: string[];
   /** 《镜像音轨》：手牌中选择 1 张牌复制 */
   copyHandUid?: string;
+  advanceCountdownUid?: string;
 }
 
 export interface ScoreStep {
@@ -248,6 +245,9 @@ export interface BattleTurnCounters {
   soulGemTriggersThisTurn?: number;
   condenserMicUsedThisTurn?: boolean;
   twinMetronomeUsedThisTurn?: boolean;
+  contractLimitPlays?: number;
+  jointDefaultPenalty?: number;
+  derivativesTriggeredThisTurn?: number;
 }
 
 export function createEmptyTurnCounters(): BattleTurnCounters {
@@ -271,15 +271,10 @@ export interface BattleLifetimeCounters {
   npcLightingTriggered: boolean;
   purpleGeneratedOrConsumed: number;
   postBattleBonusGold: number;
-  nextTurnDrawBonus: number;
-  nextTurnBaseMultBonus?: number;
-  nextTurnIndepMults?: number[];
-  nextTurnMemberTempBonuses: Record<string, number>;
-  prevTurnMemberSlots: Record<string, number>;
-  backstageConsumedTotal: number;
-  mutsumiLockedTurns: number;
-  memberContribution: Record<string, number>;
-  memberPeakTurn: Record<string, number>;
+  nextTurnDrawBonus: number; nextTurnBaseMultBonus?: number; nextTurnIndepMults?: number[];
+  nextTurnMemberTempBonuses: Record<string, number>; prevTurnMemberSlots: Record<string, number>;
+  backstageConsumedTotal: number; mutsumiLockedTurns: number;
+  memberContribution: Record<string, number>; memberPeakTurn: Record<string, number>;
   extraFlags?: Record<string, number | boolean>;
 }
 
