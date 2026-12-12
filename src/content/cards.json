@@ -1720,9 +1720,9 @@
     "ownerMemberId": "member_ritsu",
     "signatureStar": 3,
     "defaultCraft": "full_art",
-    "text": "倒计时 2：投入后台，归 0 时全队 +12 并抽 3 张牌。",
+    "text": "倒计时 1：投入后台，归 0 时全队 +12 并抽 3 张牌。",
     "keywords": ["倒计时", "投入"],
-    "initialCountdown": 2,
+    "initialCountdown": 1,
     "playEffects": [{ "type": "put_self_backstage", "position": "top" }],
     "countdownEffects": [
       { "type": "add_member_temp_score", "amount": 12, "target": "all" },
@@ -1957,7 +1957,7 @@
     "rarity": "signature",
     "ownerMemberId": "member_rupa",
     "signatureStar": 2,
-    "text": "倒计时 2：解放 1 投入，归 0 清紫牌全队 +15 倍率 +1.2。",
+    "text": "倒计时 2：解放 1 投入，归 0 清紫牌全队 +15 倍率 +0.8。",
     "keywords": ["倒计时", "解放", "投入"],
     "initialCountdown": 2,
     "costs": [{ "type": "liberate_backstage", "count": 1 }],
@@ -1965,7 +1965,7 @@
     "countdownEffects": [
       { "type": "clear_backstage_by_color", "color": "purple" },
       { "type": "add_member_temp_score", "amount": 15, "target": "all" },
-      { "type": "add_turn_base_mult", "amount": 1.2 }
+      { "type": "add_turn_base_mult", "amount": 0.8 }
     ]
   },
   {
@@ -1976,15 +1976,15 @@
     "ownerMemberId": "member_rupa",
     "signatureStar": 3,
     "defaultCraft": "full_art",
-    "text": "倒计时 2：解放 1 投入，归 0 清紫牌全队 +15 且 ×1.6。",
-    "keywords": ["倒计时", "解放", "投入", "独立倍率"],
+    "text": "倒计时 2：解放 1 投入，归 0 清紫牌全队 +15 倍率 +1.2。",
+    "keywords": ["倒计时", "解放", "投入"],
     "initialCountdown": 2,
     "costs": [{ "type": "liberate_backstage", "count": 1 }],
     "playEffects": [{ "type": "put_self_backstage", "position": "top" }],
     "countdownEffects": [
       { "type": "clear_backstage_by_color", "color": "purple" },
       { "type": "add_member_temp_score", "amount": 15, "target": "all" },
-      { "type": "add_turn_indep_mult", "amount": 1.6 }
+      { "type": "add_turn_base_mult", "amount": 1.2 }
     ]
   },
   {

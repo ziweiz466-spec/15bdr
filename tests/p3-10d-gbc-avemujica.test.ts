@@ -74,10 +74,10 @@ describe('P3-10d 哭泣少女 GBC（5人）与 Ave Mujica（5人 + 翻面状态�
     const subaruSlot = session.state.members.find((m) => m.defId === 'member_subaru')!.slotIndex;
     const targetSlot = subaruSlot === 0 ? 1 : 0;
     expect(session.swapMembers(subaruSlot, targetSlot).ok).toBe(true);
-    session.perform(); // T2 -> T3，倒计时 1->0 触发 RUPA 3★（清紫牌 + 全队+15 + ×1.6）+ 安和昴位移对比（抽2 + 全队+6）
+    session.perform(); // T2 -> T3，倒计时 1->0 触发 RUPA 3★（清紫牌 + 全队+15 + 倍率+1.2）+ 安和昴位移对比（抽2 + 全队+6）
 
     expect(session.state.backstage.some((c) => c.color === 'purple')).toBe(false);
-    expect(session.state.teamIndepMults).toContain(1.6);
+    expect(session.state.teamBaseMult).toBeCloseTo(2.2, 4);
     expect(session.state.hand.length).toBe(7); // 基础 5 + 安和昴 3★ 位移抽 2
     expect(session.state.members[0]!.tempBonus).toBe(21); // 15 + 6
   });

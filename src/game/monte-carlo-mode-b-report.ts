@@ -52,6 +52,13 @@ export interface ModeBPurpleStats {
   purpleWinBandStatus: ModeBPurpleBandStatus;
 }
 
+export interface ModeBActDefeatTurn6Stats {
+  defeatCount: number;
+  medianTurn6Score: number;
+  bossDefeatCount: number;
+  bossMedianTurn6Score: number;
+}
+
 export interface ModeBReport {
   totalRuns: number;
   maxAct: 1 | 2 | 3;
@@ -66,6 +73,8 @@ export interface ModeBReport {
   avgStaminaUsedAll: number;
   act2ReachedRuns: number;
   act3ReachedRuns: number;
+  act2DefeatTurn6: ModeBActDefeatTurn6Stats;
+  act3DefeatTurn6: ModeBActDefeatTurn6Stats;
   memberThreeStarStats: ModeBMemberStatRow[];
   lowAmmoMembers: ModeBMemberStatRow[];
   starterCategoryRetention: ModeBStarterCategoryRow[];
@@ -206,4 +215,24 @@ export function buildStarterRetentionRows(
     };
   });
   return { starterCategoryRetention, starterCardRetention };
+}
+
+export function computeMedianScore(values: readonly number[]): number {
+  if (values.length === 0) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  if (sorted.length % 2 === 1) return Math.round(sorted[mid]!);
+  return Math.round((sorted[mid - 1]! + sorted[mid]!) / 2);
+}
+
+export function buildActDefeatTurn6Stats(
+  allScores: readonly number[],
+  bossScores: readonly number[],
+): ModeBActDefeatTurn6Stats {
+  return {
+    defeatCount: allScores.length,
+    medianTurn6Score: computeMedianScore(allScores),
+    bossDefeatCount: bossScores.length,
+    bossMedianTurn6Score: computeMedianScore(bossScores),
+  };
 }

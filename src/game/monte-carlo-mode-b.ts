@@ -21,6 +21,7 @@ import { claimSponsorChest, ensureChestRoom, leaveChestRoom, openSponsorChest } 
 import { getSelectableNodeIds } from './map-gen';
 import { getMemberRunPermScoreBonus } from './member-roster';
 import {
+  buildActDefeatTurn6Stats,
   buildMemberStatRows,
   buildStarterRetentionRows,
   classifyPurpleBand,
@@ -84,6 +85,10 @@ export function runModeBEcosystemMonitor(options: ModeBOptions = {}): ModeBRepor
 
   let act2ReachedRuns = 0;
   let act3ReachedRuns = 0;
+  const act2DefeatScores: number[] = [];
+  const act2BossDefeatScores: number[] = [];
+  const act3DefeatScores: number[] = [];
+  const act3BossDefeatScores: number[] = [];
   const act2StarterSums: Record<string, number> = {};
   const act3StarterSums: Record<string, number> = {};
   for (const id of Object.keys(STARTER_INITIAL_COUNTS)) {
@@ -204,6 +209,13 @@ export function runModeBEcosystemMonitor(options: ModeBOptions = {}): ModeBRepor
           run.transitionTo('map', { room: null });
         } else {
           defeatPurple = inspectDefeatPurpleImpact(session);
+          if (s.act === 2) {
+            act2DefeatScores.push(res.scoreAtTurn6);
+            if (enemy.tier === 'boss') act2BossDefeatScores.push(res.scoreAtTurn6);
+          } else if (s.act === 3) {
+            act3DefeatScores.push(res.scoreAtTurn6);
+            if (enemy.tier === 'boss') act3BossDefeatScores.push(res.scoreAtTurn6);
+          }
           enterDefeatSummary(run, { turnsUsed: res.turnsUsed, scoreEarned: res.totalScore });
         }
       } else if (phase === 'chest') {
@@ -307,6 +319,8 @@ export function runModeBEcosystemMonitor(options: ModeBOptions = {}): ModeBRepor
     avgStaminaUsedAll: Number((staminaUsedAllSum / totalRuns).toFixed(2)),
     act2ReachedRuns,
     act3ReachedRuns,
+    act2DefeatTurn6: buildActDefeatTurn6Stats(act2DefeatScores, act2BossDefeatScores),
+    act3DefeatTurn6: buildActDefeatTurn6Stats(act3DefeatScores, act3BossDefeatScores),
     memberThreeStarStats,
     lowAmmoMembers,
     starterCategoryRetention,

@@ -93,6 +93,9 @@ function printModeBReport(runs: number): void {
   console.log(
     `通关卡组/经济均值: 卡组 ${b.avgDeckSizeOnWin.toFixed(1)} 张 | 累计金币 ${b.avgGoldEarnedOnWin} | 遗物 ${b.avgRelicsOnWin.toFixed(1)} 件`,
   );
+  console.log(
+    `Act2/3 败北 6 回合总分中位数: Act2=${b.act2DefeatTurn6.medianTurn6Score} (N=${b.act2DefeatTurn6.defeatCount}, Boss=${b.act2DefeatTurn6.bossMedianTurn6Score}/N=${b.act2DefeatTurn6.bossDefeatCount}) | Act3=${b.act3DefeatTurn6.medianTurn6Score} (N=${b.act3DefeatTurn6.defeatCount}, Boss=${b.act3DefeatTurn6.bossMedianTurn6Score}/N=${b.act3DefeatTurn6.bossDefeatCount})`,
+  );
 
   console.log('--- 初始 4 类卡第 2 / 第 3 幕留存率 ---');
   for (const cat of b.starterCategoryRetention) {

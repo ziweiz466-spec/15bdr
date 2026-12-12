@@ -280,7 +280,8 @@ export function runAutoBattle(
   session: BattleSession,
   skill: BattleBotSkill = 'smart',
   observer?: BattleBotObserver,
-): { outcome: 'victory' | 'defeat' | 'retreat'; turnsUsed: number; totalScore: number } {
+): { outcome: 'victory' | 'defeat' | 'retreat'; turnsUsed: number; totalScore: number; scoreAtTurn6: number } {
+  let scoreAtTurn6 = 0;
   while (session.state.phase === 'setup') {
     if (session.state.pendingChoice) resolveUnexpectedPendingChoice(session, skill);
     optimizeStagePositions(session, skill);
@@ -309,11 +310,14 @@ export function runAutoBattle(
       if (session.state.enemyState?.forceEndTurnPending) break;
     }
     observer?.onBeforePerform?.(session.state);
-    session.perform();
+    const turnBefore = session.state.turn;
+    const perf = session.perform();
+    if (turnBefore <= 6) scoreAtTurn6 = perf.newTotalScore;
   }
   return {
     outcome: session.state.phase === 'victory' ? 'victory' : session.state.phase === 'retreat' ? 'retreat' : 'defeat',
     turnsUsed: session.state.turn,
     totalScore: session.state.totalScore,
+    scoreAtTurn6,
   };
 }

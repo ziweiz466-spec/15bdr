@@ -1,9 +1,9 @@
 /**
  * 三幕 30 层战斗敌人目标分缩放纯逻辑
- * 数值锚点严格对齐三幕总难度曲线规划：
- * - 第一幕（地下 LiveHouse，F1–F10，V5.2 千局模拟校准 D-039）：280 → 380/500 → 510/640 → 620
- * - 第二幕（巡演音乐节，F11–F20）：1500 → 2400/3400 → 2600/3200 → 4800
- * - 第三幕（武道馆终局，F21–F30）：5500 → 8500/12000 → 9500/11500 → 18000
+ * 数值锚点对齐三幕静态基准（实际战斗以 enemies.json 静态 targetScore 为准，无额外层数乘算）：
+ * - 第一幕（地下 LiveHouse，F1–F10）：240~360 / 420~460 / 520
+ * - 第二幕（巡演音乐节，F11–F20）：400~580 / 640~750 / 920
+ * - 第三幕（武道馆终局，F21–F30）：800~1150 / 1250~1500 / 1950
  */
 import { ENEMY_BY_ID, getEnemiesByAct } from '../content/catalog';
 import type { EnemyDef } from '../content/types';
@@ -42,34 +42,34 @@ export const ACT1_TARGET_SCORE_BASELINE: ActTargetBaseline = {
 
 /** 第二幕分节点目标分基线（巡演音乐节 · F11–F20） */
 export const ACT2_TARGET_SCORE_BASELINE: ActTargetBaseline = {
-  easyF1: 480,
-  easyF2: 500,
-  easyF3Plus: 540,
-  hardF4: 600,
-  hardEarly: 620,
-  hardMid: 650,
-  hardLate: 680,
-  eliteEarly: 750,
-  eliteLate: 880,
-  eliteHeadlinerEarly: 820,
-  eliteHeadlinerLate: 920,
-  boss: 1100,
+  easyF1: 400,
+  easyF2: 420,
+  easyF3Plus: 460,
+  hardF4: 500,
+  hardEarly: 520,
+  hardMid: 550,
+  hardLate: 580,
+  eliteEarly: 640,
+  eliteLate: 750,
+  eliteHeadlinerEarly: 700,
+  eliteHeadlinerLate: 780,
+  boss: 920,
 };
 
 /** 第三幕分节点目标分基线（武道馆终局 · F21–F30） */
 export const ACT3_TARGET_SCORE_BASELINE: ActTargetBaseline = {
-  easyF1: 1150,
-  easyF2: 1180,
-  easyF3Plus: 1260,
-  hardF4: 1400,
-  hardEarly: 1460,
-  hardMid: 1550,
-  hardLate: 1650,
-  eliteEarly: 1800,
-  eliteLate: 2150,
-  eliteHeadlinerEarly: 1980,
-  eliteHeadlinerLate: 2250,
-  boss: 2800,
+  easyF1: 800,
+  easyF2: 825,
+  easyF3Plus: 880,
+  hardF4: 960,
+  hardEarly: 1000,
+  hardMid: 1075,
+  hardLate: 1150,
+  eliteEarly: 1250,
+  eliteLate: 1500,
+  eliteHeadlinerEarly: 1380,
+  eliteHeadlinerLate: 1580,
+  boss: 1950,
 };
 
 export const ACT_STAGE_THEMES: Readonly<Record<1 | 2 | 3, string>> = {

@@ -7,7 +7,7 @@ import { createCardInstance } from '../src/game/battle-interactive';
 import { evaluateCardIsolation, evaluateMemberIsolation, runModeASweep } from '../src/game/monte-carlo-mode-a';
 import { classifyModeAAlerts, computeModeAFitness } from '../src/game/monte-carlo-mode-a-report';
 import { runModeBEcosystemMonitor } from '../src/game/monte-carlo-mode-b';
-import { classifyMemberThreeStarHealth, classifyPurpleBand } from '../src/game/monte-carlo-mode-b-report';
+import { classifyMemberThreeStarHealth, classifyPurpleBand, computeMedianScore } from '../src/game/monte-carlo-mode-b-report';
 import { createInitialRunState } from '../src/game/run-migration';
 import { isPurpleArchetypeRun } from '../src/game/sim-member-policy';
 import { ACT_STATIC_BASELINES, evaluateAllCommonCardsStatic, evaluateCardStaticValue } from '../src/game/value-baseline';
@@ -171,5 +171,9 @@ describe('P3-12c-4 蒙特卡洛数值评估模型（静态基线 + 模式 A + �
     expect(b1.starterCardRetention).toHaveLength(5);
     expect(b1.act1ClearRate).toBeGreaterThan(0);
     expect(b1.purpleStats.totalDefeats).toBeGreaterThan(0);
+    expect(computeMedianScore([100, 300, 200])).toBe(200);
+    expect(computeMedianScore([100, 200, 300, 400])).toBe(250);
+    expect(b1.act2DefeatTurn6.defeatCount).toBeGreaterThanOrEqual(0);
+    expect(b1.act3DefeatTurn6.defeatCount).toBeGreaterThanOrEqual(0);
   });
 });

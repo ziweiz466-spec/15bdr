@@ -45,7 +45,7 @@ export const MEMBER_MECHANISM_TAGS: Readonly<Record<string, readonly MechanismTa
   member_yui: ['exhaust'],
   member_mugi: ['exhaust', 'backstage'],
   member_mio: ['retain', 'backstage'],
-  member_ritsu: ['discard'],
+  member_ritsu: ['backstage'],
   member_azusa: ['position'],
   // 哭泣少女 / GBC
   member_nina: ['purple', 'exhaust'],
