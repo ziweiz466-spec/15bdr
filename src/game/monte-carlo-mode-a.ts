@@ -45,8 +45,9 @@ const MODE_A_ENEMY_POOL_IDS = [
 const MODE_A_DEFAULT_TARGET_SCORE = 315;
 const MODE_A_MEMBER_TARGET_SCORE = 290;
 
-function resolveModeAEnemy(index: number, targetScoreOverride?: number): EnemyDef {
-  const id = MODE_A_ENEMY_POOL_IDS[index % MODE_A_ENEMY_POOL_IDS.length]!;
+function resolveModeAEnemy(index: number, targetScoreOverride?: number, enemyPoolIds?: readonly string[]): EnemyDef {
+  const pool = enemyPoolIds && enemyPoolIds.length > 0 ? enemyPoolIds : MODE_A_ENEMY_POOL_IDS;
+  const id = pool[index % pool.length]!;
   const base = ENEMY_BY_ID.get(id)!;
   return {
     ...base,
@@ -55,7 +56,7 @@ function resolveModeAEnemy(index: number, targetScoreOverride?: number): EnemyDe
   };
 }
 
-function buildBaselineCardTeam(): { members: MemberDef[]; boundCardIds: string[] } {
+export function buildBaselineCardTeam(): { members: MemberDef[]; boundCardIds: string[] } {
   const memberIds = [
     'npc_no_pick_bass',
     'npc_thermos_drummer',
@@ -87,7 +88,7 @@ function buildMemberIsolationTeam(member?: MemberDef, star: MemberStar = 1): { m
   return { members, stars, boundCardIds };
 }
 
-function runIsolatedBatch(params: {
+export function runIsolatedBatch(params: {
   runs: number;
   seedPrefix: string;
   members: readonly MemberDef[];
@@ -96,6 +97,8 @@ function runIsolatedBatch(params: {
   trackedCardIds: ReadonlySet<string>;
   skill: BattleBotSkill;
   targetScoreOverride?: number;
+  enemyPoolIds?: readonly string[];
+  initialNervousStacks?: number;
 }): ModeABatchMetrics {
   let wins = 0;
   let effectiveTurnsSum = 0;
@@ -105,7 +108,7 @@ function runIsolatedBatch(params: {
   let unplayedTracked = 0;
 
   for (let i = 0; i < params.runs; i += 1) {
-    const enemy = resolveModeAEnemy(i, params.targetScoreOverride);
+    const enemy = resolveModeAEnemy(i, params.targetScoreOverride, params.enemyPoolIds);
     const rng = new MultiStreamRng(`${params.seedPrefix}-${i}`);
     const deck: CardDef[] = [
       ...buildStarterDeck(),
@@ -118,6 +121,7 @@ function runIsolatedBatch(params: {
       members: [...params.members],
       memberStars: [...params.stars],
       deck,
+      initialNervousStacks: params.initialNervousStacks ?? 0,
       initialStamina: 0,
       rng,
     });

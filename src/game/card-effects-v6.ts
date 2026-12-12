@@ -21,9 +21,12 @@ export function applyV6CardPlayEffect(
   switch (eff.type) {
     case 'scry_deck': {
       const looked = prepareScryCards(state, eff.count, ctx.reshuffleDrawPileIfEmpty);
-      applyScryDeckDecisions(state, looked, target?.scryActions, (disc) => {
+      const destroyedCount = applyScryDeckDecisions(state, looked, target?.scryActions, (disc) => {
         applyOnDiscardedEffects(state, disc, ctx);
       }, eff.allowDestroyColors);
+      if (destroyedCount > 0 && eff.drawIfDestroyedCount && eff.drawIfDestroyedCount > 0) {
+        ctx.drawCards(eff.drawIfDestroyedCount);
+      }
       return true;
     }
     case 'shuffle_card_to_draw_pile': {

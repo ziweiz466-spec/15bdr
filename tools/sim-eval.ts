@@ -3,11 +3,13 @@
  * 用法：
  *   npm run sim:eval -- --mode=static
  *   npm run sim:eval -- --mode=a --runs=1000
+ *   npm run sim:eval -- --mode=seeded --runs=500
  *   npm run sim:eval -- --mode=a --card=yellow_big_amp --runs=1000
  *   npm run sim:eval -- --mode=a --member=member_anon --star=1 --runs=1000
  *   npm run sim:eval -- --mode=b --runs=2000
  */
 import { evaluateCardIsolation, evaluateMemberIsolation, runModeASweep } from '../src/game/monte-carlo-mode-a';
+import { runSeededModeASweep, SEEDED_MODE_A_PRESETS, evaluateSeededCardIsolation } from '../src/game/monte-carlo-seeded-a';
 import type { SimPlayerProfile } from '../src/game/act1-sim-policy';
 import { runModeBEcosystemMonitor } from '../src/game/monte-carlo-mode-b';
 import type { ModeBPuritySliceStats } from '../src/game/monte-carlo-mode-b-purity';
@@ -138,6 +140,31 @@ function printModeBReport(runs: number, profile: SimPlayerProfile): void {
   }
 }
 
+function printSeededModeAReport(runs: number, cardId?: string): void {
+  if (cardId) {
+    const preset = SEEDED_MODE_A_PRESETS.find((p) => p.cardId === cardId);
+    if (!preset) {
+      console.log(`⚠️ 未找到 ${cardId} 的 Seeded Mode A 预设`);
+      return;
+    }
+    const r = evaluateSeededCardIsolation(preset, { runs });
+    console.log('\n==================== [Seeded Mode A · 单卡种子卡组回归] ====================');
+    console.log(
+      `${r.name} [${r.archetype}/${r.role === 'amp_loop' ? '增幅回路' : '桥接'}] (目标:${r.targetScore}) | N=${r.runs} | 基线:${pct(r.baselineWinRate)} -> 实验:${pct(r.treatmentWinRate)} (ΔWin:${pct(r.deltaWinRate)}) | ΔTurnsSaved:${r.deltaTurnsSaved.toFixed(2)} | DeadHand:${pct(r.deadHandRate)} | Fitness:${r.fitness.toFixed(2)} | 状态:${r.status} [${r.alerts.join(',') || 'OK'}]`,
+    );
+    return;
+  }
+  const report = runSeededModeASweep({ runs });
+  console.log(`\n==================== [Seeded Mode A · V6.1 12+2 协同卡种子卡组回归 (N=${report.runsPerSubject})] ====================`);
+  console.log(`超模告警: ${report.overpoweredCards.length} 张 | 废卡告警: ${report.underpoweredCards.length} 张`);
+  for (const r of report.results) {
+    const roleLabel = r.role === 'amp_loop' ? '增幅' : '桥接';
+    console.log(
+      `  ${r.name.padEnd(10)} [${r.archetype.padEnd(5)}/${roleLabel}|T${r.targetScore}] 基线:${pct(r.baselineWinRate).padStart(5)} -> 实验:${pct(r.treatmentWinRate).padStart(5)} (ΔWin:${pct(r.deltaWinRate).padStart(6)}) | Fit:${String(r.fitness).padStart(6)} | Dead:${pct(r.deadHandRate).padStart(5)} | ${r.status} ${r.alerts.length ? `[${r.alerts.join(',')}]` : ''}`,
+    );
+  }
+}
+
 const mode = getArg('--mode=') ?? 'all';
 const runsArg = Number(getArg('--runs=') ?? '');
 const profileArg = (getArg('--profile=') ?? 'balanced') as SimPlayerProfile;
@@ -148,6 +175,7 @@ const startMs = Date.now();
 
 if (mode === 'static' || mode === 'all') printStaticReport();
 if (mode === 'a' || mode === 'all') printModeAReport(Number.isFinite(runsArg) && runsArg >= 10 ? runsArg : 1000, cardId, memberId, starArg);
+if (mode === 'seeded' || mode === 'all') printSeededModeAReport(Number.isFinite(runsArg) && runsArg >= 10 ? runsArg : 500, cardId);
 if (mode === 'b' || mode === 'all') printModeBReport(Number.isFinite(runsArg) && runsArg >= 10 ? runsArg : 2000, profileArg);
 
 console.log(`\n⏱️ 评估完成，总耗时：${((Date.now() - startMs) / 1000).toFixed(2)} 秒`);

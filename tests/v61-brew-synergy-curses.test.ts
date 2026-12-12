@@ -280,7 +280,8 @@ describe('V6.1 酝酿纠偏、12 张流派协作卡、4 新诅咒与 2 黑牌交
         },
       }).ok,
     ).toBe(true);
-    expect(s.state.drawPile.map((c) => c.uid)).toEqual([topKeep.uid]);
+    expect(s.state.hand.some((c) => c.uid === topKeep.uid)).toBe(true);
+    expect(s.state.drawPile).toHaveLength(0);
     expect(s.state.discardPile.some((c) => c.uid === topBlack.uid || c.uid === topPurple.uid)).toBe(false);
     expect(s.state.exhaustPile.some((c) => c.uid === topBlack.uid || c.uid === topPurple.uid)).toBe(false);
     void antiFan;

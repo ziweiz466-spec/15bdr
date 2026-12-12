@@ -1,7 +1,7 @@
 # 项目进度与路线图 — STATUS
 
 > 更新时间：2026-12-12
-> 当前阶段：**V6.1 流派协作链补完与四维敌池重构（`V6.1-2` 已完成；下一步：`V6.1-3` Seeded Mode A + Mode B 全量回归与实机验收）**
+> 当前阶段：**V6.1 全量回归与实机验收收官（`V6.1-3` 已完成；下一步：`D-4.5` 遗物/热梗敌人与隐藏第 4 幕策划派单）**
 
 ## 当前冲刺（Current Sprint）
 
@@ -117,7 +117,7 @@
 - [x] **V6-2a（Batch 2A · 预知/连击/地雷/14 通用新卡/3 新任务）**：实装 `【预知 N】`（`battle-scry.ts` + `in-place-scry.ts` 复用原地选牌面板，留顶/置底/弃置有序且仅触发弃牌卡自身 `onDiscarded`）、`【顺色连击】` 与 `【连击 N】`（含连击后先预知再免费打牌库顶含直接入后台牌）、`节拍地雷`（`token_beat_mine` 抽到自动 `+12` 并消耗）、14 张通用新卡与 3 张新【任务】卡（`极简主义`/`完美连奏`/`静谧守望`，严格仅后台推进与同名叠加），同步扩展 `card-preview*`、`pack-affinity`、`value-baseline`、`glossary` 与 `ai-battle-bot-v6`（顺带加固 `<5` 人阵型 `optimizeStagePositions` 越界防护），全卡池扩至 `185` 张（通用池 `54→71` 张），补齐 `tests/v6-2a-scry-combo-cards-quests.test.ts` 并通过 `npm run check`（**255/255**，**217 文件均 ≤350 行**）与 `1280×720` Playwright 原地预知/精简歌单/镜像音轨实机 0 报错验证。*下一步推荐：主力推理模型（高强度）推进 `V6-2b`*。
 - [x] **V6.1-1（酿造纠偏 + 12 协作卡 + 4 新诅咒 + 2 黑牌交互卡）**：同步 `GAME_SPEC.md`/`DECISION_LOG.md`（`D-053`）；修正【酝酿】本场战斗永久保留不重置（`card-encore.ts`）；实装 12 张流派协作链补完卡（双卡转录/母带重制/周边加印线/全员荧光海/混响放大器/声场滤波/延音踏板/抢拍切入/固定机位/台上跑位/曲谱折页/呼吸留白）、4 张新黑牌诅咒（忘词卡壳/合同限制/连带违约/黑粉应援【固有】）与 2 张黑牌交互卡（黑料变流量/公关删帖预知销毁黑紫牌），全卡池扩至 `203` 张（通用池 `71→85` 张），同步更新 `card-preview*`/`pack-affinity`/`value-baseline`/`ai-battle-bot*`/`in-place-*`/`glossary` 及 `tests/v61-brew-synergy-curses.test.ts`，通过 `npm run check`（**261/261**，**222 文件均 ≤350 行**）。*下一步推荐：主力推理模型（高强度）推进 `V6.1-2`*。
 - [x] **V6.1-2（三幕 45 敌池四维考题重构）**：补全 `GAME_SPEC.md` §9.3 与 `enemies.json` 17 席改造敌人并重构 `backstage.ts`（`forcePosition` 栈顶投毒）、`enemy-traits*.ts`、`perform-members.ts`（宇智波斑单核限伤 90）、`scoring.ts`/`perform-preview.ts`（Happy猫奇数基础倍率封顶 ×2.0/偶数+20、王境泽+0.15倍率、金坷垃双向衍生物+25目标/+0.1倍率、丰川定治红牌减免噪音壁垒）、`card-encore.ts`/`relics.ts`（五条悟前2牌归0且禁用安可与连击）、`enemy-buff-status*.ts`、`card-preview*.ts`（大张伟同色预警/丁真首黄僵直）与 `ai-battle-bot*.ts`；更新 6 份旧单测并新增 `tests/v61-2-four-dim-enemies.test.ts` 覆盖全 17 席改造，通过 `npm run check`（**264/264**，**222 文件均 ≤350 行**）。*下一步推荐：主力推理模型（高强度）推进 `V6.1-3`*。
-- [ ] **V6.1-3（Seeded Mode A + Mode B 全量回归 + `P3-10f` 实机验收）**：实装 Seeded Mode A 种子卡组回归并跑完 12+2 卡 `N=500`、Mode B `N=2000` 四维敌池与全 25 角色 3★ 回归校准，完成 `1280×720` Playwright 全链路验收（合并原 `V6-2b` / `P3-10f`）。*推荐：主力推理模型（高强度）*。
+- [x] **V6.1-3（Seeded Mode A + Mode B 全量回归 + `P3-10f` 实机验收）**：新建 `monte-carlo-seeded-a.ts` 并接入 `tools/sim-eval.ts --mode=seeded` 落地 12+2 张流派协作/黑牌交互卡 Seeded Mode A 种子回归（`N=500`）；修复 AI 末格填充与 `台上跑位` 重排及 `母带重制` 过早取回逻辑，完成 `公关删帖`（销毁黑/紫牌抽 1 牌）、`双卡转录`（打出抽 1 牌）与 `安和昴 1★`/`若叶睦 1★`/`平泽唯 1★-2★` 校准（Seeded Mode A `14/14` 全 `healthy` 0 告警；Mode B `N=2000` 漏斗 `Act1 65.5% / Act2 47.6% / Act3 36.5%`，成型切片 Act3 胜率 `52.0%` vs 杂烩 `31.6%`，25 核心 0 缺弹药告警、紫牌致死 `19.8%`）；新增 `tests/v61-3-seeded-mode-a.test.ts`，通过 `npm run check`（**267/267**，**223 文件均 ≤350 行**）与 `1280×720` Playwright 全链路（开幕 SR 3选1/重随/地图/战斗三栏无遮挡/结算混搭包/SL/沙盒 Act3 五条悟四维 Buff）0 报错验收。*下一步推荐：网页端高推理模型开展 `D-4.5` 策划*。
 - [ ] **D-4.5（P3 · 后续网页端策划派单）**：**遗物/热梗敌人与隐藏第 4 幕（Ave Mujica 假面试炼）内容扩充**。*推荐：网页端高推理模型*。
 
 > **双端协作约定**：IDE 主程负责向用户派发网页端策划单；每轮 IDE 会话只做 1 个微任务（预计工具请求 ≤ 20 次），改完必跑 `npm run check` 并 `git commit`，结束时汇报工具请求消耗与推荐的下一会话模型及强度。

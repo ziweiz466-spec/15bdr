@@ -54,22 +54,30 @@ function getStaticTieBreak(card: CardInstance): number {
   return Math.max(-3, Math.min(4, Number((val * 0.12).toFixed(2))));
 }
 
+const PURE_BLUE_FILLER_IDS = new Set([
+  'starter_backstage_prep',
+  'blue_slacking',
+  'npc_tool_prop_box',
+  'npc_tool_freeze_shot',
+]);
+
+const ADDITIVE_RED_EFFECT_TYPES = new Set([
+  'add_member_temp_score', 'add_member_perm_score', 'add_member_temp_score_if_locked',
+  'add_member_temp_score_if_red_buffed', 'conditional_add_member_temp_score',
+  'add_member_temp_score_per_backstage_left', 'add_member_temp_score_per_backstage_color',
+  'add_member_temp_score_per_exhaust_id', 'add_member_temp_score_center_and_self',
+  'add_member_score_per_missing_hand', 'consume_all_backstage_by_id',
+  'equalize_center_trio', 'discard_all_hand_bonus', 'generate_card_to_hand',
+]);
+
 function isPureBlueFiller(card: CardInstance): boolean {
-  return (
-    card.defId === 'starter_backstage_prep' ||
-    card.defId === 'blue_slacking' ||
-    card.defId === 'npc_tool_prop_box' ||
-    card.defId === 'npc_tool_freeze_shot'
-  );
+  return PURE_BLUE_FILLER_IDS.has(card.defId);
 }
 
 function hasAnyMultiplyEffect(card: CardInstance): boolean {
   return Boolean(
     card.playEffects?.some(
-      (e) =>
-        e.type === 'multiply_member_score' ||
-        e.type === 'conditional_multiply_member_score' ||
-        e.type === 'multiply_center_and_flanks',
+      (e) => e.type === 'multiply_member_score' || e.type === 'conditional_multiply_member_score' || e.type === 'multiply_center_and_flanks',
     ),
   );
 }
@@ -79,22 +87,7 @@ function isAdditiveRedCard(card: CardInstance): boolean {
   if (card.defId === 'token_matcha_parfait' || card.defId === 'token_strawberry_cake') return true;
   return Boolean(
     card.playEffects?.some(
-      (e) =>
-        e.type === 'add_member_temp_score' ||
-        e.type === 'add_member_perm_score' ||
-        e.type === 'add_member_temp_score_if_locked' ||
-        e.type === 'add_member_temp_score_if_red_buffed' ||
-        e.type === 'conditional_add_member_temp_score' ||
-        e.type === 'add_member_temp_score_per_backstage_left' ||
-        e.type === 'add_member_temp_score_per_backstage_color' ||
-        e.type === 'add_member_temp_score_per_exhaust_id' ||
-        e.type === 'add_member_temp_score_center_and_self' ||
-        e.type === 'add_member_score_per_missing_hand' ||
-        e.type === 'consume_all_backstage_by_id' ||
-        (e.type === 'consume_all_backstage_by_colors' && e.perCardMode === 'member_temp_score') ||
-        e.type === 'equalize_center_trio' ||
-        e.type === 'discard_all_hand_bonus' ||
-        e.type === 'generate_card_to_hand',
+      (e) => ADDITIVE_RED_EFFECT_TYPES.has(e.type) || (e.type === 'consume_all_backstage_by_colors' && e.perCardMode === 'member_temp_score'),
     ),
   );
 }
@@ -175,6 +168,15 @@ export function scoreCardPriority(state: BattleState, card: CardInstance, skill:
   }
   if (isPureBlueFiller(card)) {
     if (state.backstage.length >= state.backstageCapacity) return -30;
+    const hasEngineToPlace = state.hand.some(
+      (c) =>
+        c.uid !== card.uid &&
+        (c.backstageSupport || c.questId || (typeof c.countdown === 'number' && c.countdown > 0)) &&
+        getBackstageNeed(state, c).need === 0,
+    );
+    if (smart && hasEngineToPlace && state.backstage.length >= state.backstageCapacity - 1) {
+      return 35 + sameColorPenalty;
+    }
     const hasStarvedCostCard = state.hand.some(
       (c) => c.uid !== card.uid && getBackstageNeed(state, c).need > topFodder,
     );
@@ -317,6 +319,9 @@ export function runAutoBattle(
       if (!bestCard) break;
       if (!session.playCard(bestCard.uid, bestTarget, false).ok) break;
       if (session.state.pendingChoice) resolveUnexpectedPendingChoice(session, skill);
+      if (bestCard.defId === 'blue_stage_sprint' || bestCard.playEffects?.some((e) => e.type === 'unlock_and_move_members')) {
+        optimizeStagePositions(session, skill);
+      }
       observer?.onCardPlayed?.(session.state, bestCard);
       playedUidsThisTurn.add(bestCard.uid);
       actions += 1;

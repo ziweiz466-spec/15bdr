@@ -141,15 +141,15 @@ export function onGbcAndAveDiscard(state: BattleState, discardedCount: number): 
   }
 }
 
-/** 回合初：安和昴站位位移对比（与上回合初不同则抽 1/2 且全队 +3/+5/+6）& 若叶睦 Mortis 锁位光环 */
+/** 回合初：安和昴站位位移对比（1★全队+4；2★抽1全队+5；3★抽2全队+6）& 若叶睦 Mortis 锁位光环 */
 export function onGbcAndAveTurnStart(state: BattleState, hooks: MemberPassiveHooks): void {
   const subaru = findActive(state, 'member_subaru');
   if (subaru && subaru.level >= 1 && state.turn >= 2) {
     const prevSlot = state.battleCounters.prevTurnMemberSlots[subaru.defId];
     if (prevSlot !== undefined && prevSlot !== subaru.slotIndex) {
-      const drawCount = subaru.level >= 3 ? 2 : 1;
-      const teamGain = subaru.level >= 3 ? 6 : subaru.level === 2 ? 5 : 3;
-      hooks.drawCards(drawCount);
+      const drawCount = subaru.level >= 3 ? 2 : subaru.level === 2 ? 1 : 0;
+      const teamGain = subaru.level >= 3 ? 6 : subaru.level === 2 ? 5 : 4;
+      if (drawCount > 0) hooks.drawCards(drawCount);
       for (const m of state.members) {
         if (!m.absent) m.tempBonus += teamGain;
       }

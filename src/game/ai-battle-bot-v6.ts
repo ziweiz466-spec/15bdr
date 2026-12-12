@@ -199,11 +199,23 @@ export function scoreV6CardPriority(
     case 'blue_sustain_pedal':
     case 'yellow_fixed_camera':
     case 'blue_score_bookmark':
-    case 'yellow_scandal_traffic':
-      return (bsFull ? -50 : 124) + sameColorPenalty;
+    case 'yellow_scandal_traffic': {
+      if (bsFull) return -50;
+      const needsFodderTop =
+        bsNeed.need === 0 &&
+        topFodder > 0 &&
+        state.hand.some((c) => {
+          if (c.uid === card.uid) return false;
+          const libCost = c.costs?.find((k) => k.type === 'liberate_backstage' || k.type === 'consume_backstage');
+          return Boolean(libCost && libCost.count <= topFodder);
+        });
+      return (needsFodderTop ? 46 : 124) + sameColorPenalty;
+    }
     case 'blue_master_remaster': {
-      const adv = state.backstage.some((c) => isBrewOrCountdownCard(c) && hasCardBrewedOrAdvanced(c));
-      return (adv ? 156 : 112) + sameColorPenalty;
+      const eligible = state.backstage.filter(isBrewOrCountdownCard);
+      if (eligible.length === 0) return -65;
+      const adv = eligible.some(hasCardBrewedOrAdvanced);
+      return (adv ? 156 : -35) + sameColorPenalty;
     }
     case 'yellow_lightstick_sea': {
       const units = Math.floor((state.turnCounters.derivativesTriggeredThisTurn ?? 0) / 2);
@@ -215,7 +227,11 @@ export function scoreV6CardPriority(
       return (state.backstage.some((c) => typeof c.countdown === 'number' && c.countdown > 0) ? 126 : 86) + sameColorPenalty;
     case 'blue_stage_sprint': {
       const locked = state.members.filter((m) => !m.absent && m.locked).length;
-      return (locked > 0 ? 150 : -15) + sameColorPenalty;
+      if (locked === 0) return -15 + sameColorPenalty;
+      const hasPendingLock =
+        locked < 2 &&
+        state.hand.some((c) => c.uid !== card.uid && (c.defId === 'red_mic_grab' || c.defId.startsWith('sig_bocchi_')));
+      return (hasPendingLock ? 42 : 150) + sameColorPenalty;
     }
     case 'prism_breath_rest':
       return (state.backstage.some((c) => c.color === 'purple') ? 150 : 128) + sameColorPenalty;

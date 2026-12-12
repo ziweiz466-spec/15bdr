@@ -67,6 +67,7 @@ export type PendingBattleChoice =
       lookedCards: CardInstance[];
       allowDestroyColors?: CardColor[];
       drawAfterCount?: number;
+      drawIfDestroyedCount?: number;
       thenPlayTopDeckFree?: boolean;
       encoreCount?: number;
     }

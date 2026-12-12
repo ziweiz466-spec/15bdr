@@ -250,7 +250,7 @@ export type CardEffectSpec =
   | { type: 'liberate_backstage_effect'; count: number }
   | { type: 'grant_retain_all_hand' }
   | { type: 'liberate_or_add_status_backstage'; count: number; statusId: string; statusName: string; stacks: number; position?: 'top' | 'bottom' }
-  | { type: 'scry_deck'; count: number; allowDestroyColors?: CardColor[] }
+  | { type: 'scry_deck'; count: number; allowDestroyColors?: CardColor[]; drawIfDestroyedCount?: number }
   | { type: 'shuffle_card_to_draw_pile'; cardDefId: string; count: number }
   | { type: 'copy_self_to_draw_pile'; count: number; grantExhaust?: boolean }
   | { type: 'exhaust_hand_up_to'; maxCount: number }

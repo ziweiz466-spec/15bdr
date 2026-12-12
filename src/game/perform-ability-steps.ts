@@ -125,13 +125,13 @@ export function applyGbcAndAvePerformSnapshot(
     }
   }
 
-  // 3. 若叶睦：表(锁位自身+12/+18/+26)；里 Mortis(每 1 锁位角色基础倍率 +0.35/+0.5/+0.7)
+  // 3. 若叶睦：表(锁位自身+7/+14/+24)；里 Mortis(每 1 锁位角色基础倍率 +0.35/+0.5/+0.7)
   const mutsumiIdx = ordered.findIndex((m) => m.defId === 'member_mutsumi' && !m.absent && m.level >= 1);
   if (mutsumiIdx >= 0) {
     const mutsumi = ordered[mutsumiIdx]!;
     if (!mutsumi.flipped && mutsumi.locked) {
       const before = [...scores];
-      const gain = mutsumi.level >= 3 ? 26 : mutsumi.level === 2 ? 18 : 12;
+      const gain = mutsumi.level >= 3 ? 24 : mutsumi.level === 2 ? 14 : 7;
       scores[mutsumiIdx] = scores[mutsumiIdx]! + gain;
       notes[mutsumiIdx] = `${notes[mutsumiIdx]} [沉默人偶 +${gain}]`;
       recordMemberScoreDiff(abilitySteps, ordered, before, scores, {

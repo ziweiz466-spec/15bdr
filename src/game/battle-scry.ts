@@ -46,12 +46,13 @@ export function applyScryDeckDecisions(
   actions: Readonly<Record<string, ScryAction>> | undefined,
   onCardDiscarded: (card: CardInstance) => void,
   allowDestroyColors?: readonly CardColor[],
-): void {
-  if (lookedCards.length === 0) return;
+): number {
+  if (lookedCards.length === 0) return 0;
   const lookedUids = new Set(lookedCards.map((c) => c.uid));
   const topList: CardInstance[] = [];
   const bottomList: CardInstance[] = [];
   const discardList: CardInstance[] = [];
+  let destroyedCount = 0;
 
   // 先按 uid 从 drawPile 中摘除这批已检视卡牌
   const remainingDraw: CardInstance[] = [];
@@ -67,6 +68,7 @@ export function applyScryDeckDecisions(
   for (const c of lookedCards) {
     const act = actions?.[c.uid] ?? 'top';
     if (act === 'destroy' && allowDestroyColors?.includes(c.color)) {
+      destroyedCount += 1;
       continue;
     } else if (act === 'bottom') bottomList.push(c);
     else if (act === 'discard') discardList.push(c);
@@ -80,6 +82,7 @@ export function applyScryDeckDecisions(
     state.discardPile.push(disc);
     onCardDiscarded(disc);
   }
+  return destroyedCount;
 }
 
 /** 按指定 uid 列表消耗手牌中至多 maxCount 张牌（不触发弃牌被动，完整计入消耗次数/任务/遗物） */
@@ -142,7 +145,15 @@ export function tryBeginV6InteractiveEffect(
     const drawAfterCount = nextEff?.type === 'draw_cards' ? nextEff.count : 0;
     const lookedCards = prepareScryCards(state, eff.count, hooks.reshuffleDrawPileIfEmpty);
     if (lookedCards.length === 0) return null;
-    return { kind: 'scry_deck', card, target, lookedCards, allowDestroyColors: eff.allowDestroyColors, drawAfterCount };
+    return {
+      kind: 'scry_deck',
+      card,
+      target,
+      lookedCards,
+      allowDestroyColors: eff.allowDestroyColors,
+      drawAfterCount,
+      drawIfDestroyedCount: eff.drawIfDestroyedCount,
+    };
   }
 
   if (eff.type === 'blindbox_draw' && !target?.scryActions) {
@@ -185,11 +196,14 @@ export function applyV6PendingChoice(
   | { ok: false; reason: string }
   | null {
   if (pending.kind === 'scry_deck' && input.kind === 'scry_deck') {
-    applyScryDeckDecisions(state, pending.lookedCards, input.actions, (disc) => {
+    const destroyedCount = applyScryDeckDecisions(state, pending.lookedCards, input.actions, (disc) => {
       hooks.onScryDiscard?.(disc);
     }, pending.allowDestroyColors);
     if (pending.drawAfterCount && pending.drawAfterCount > 0) {
       hooks.drawCards(pending.drawAfterCount);
+    }
+    if (destroyedCount > 0 && pending.drawIfDestroyedCount && pending.drawIfDestroyedCount > 0) {
+      hooks.drawCards(pending.drawIfDestroyedCount);
     }
     return {
       ok: true,

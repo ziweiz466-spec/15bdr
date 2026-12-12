@@ -87,12 +87,12 @@ export function onExpPassivesCardPlayed(
   }
 }
 
-/** 平泽唯被动：消耗白牌时触发（1★/2★/3★ 自身 +6/+10/+14；3★ 全队独立倍率 ×1.08） */
+/** 平泽唯被动：消耗白牌时触发（1★/2★/3★ 自身 +4/+9/+14；3★ 全队独立倍率 ×1.08） */
 export function onExpPassivesWhiteTriggered(state: BattleState, count: number): void {
   if (count <= 0) return;
   const yui = findActive(state, 'member_yui');
   if (!yui || yui.level < 1) return;
-  const per = yui.level >= 3 ? 14 : yui.level === 2 ? 10 : 6;
+  const per = yui.level >= 3 ? 14 : yui.level === 2 ? 9 : 4;
   yui.tempBonus += per * count;
   if (yui.level >= 3) {
     state.teamIndepMults.push(Number(Math.pow(1.08, count).toFixed(4)));
