@@ -12,7 +12,7 @@ import { PARFAIT_CARD_ID, PEBBLE_CARD_ID } from './member-passives';
 import { resolveRelicMemberMultiplyFactor } from './relics';
 
 /** 匹配全量与简写形式的后台解放/消耗代价文本（含“解放 1”“解放后台 1 牌”“消耗后台 2 牌”等） */
-const BACKSTAGE_COST_TEXT_RE = /(解放|消耗)(后台(?:顶)?)?\s*(\d+)\s*(张?(?:[红蓝黄绿紫黑白灰彩])?牌)?/g;
+const BACKSTAGE_COST_TEXT_RE = /(解放|消耗)(后台(?:顶)?)?\s*(\d+)\s*(张?(?:[红蓝黄绿紫黑白彩])?牌)?/g;
 
 export function hasBackstagePaidCost(card: CardInstance): boolean {
   return Boolean(
@@ -63,7 +63,7 @@ export function buildDynamicCardTokens(
       }
       dynamicTokens = nextTokens;
     } else if (skipYellow) {
-      const skipRe = /(解放|消耗)(后台(?:顶)?)?\s*(\d+)\s*(张?(?:[红蓝黄绿紫黑白灰彩])?牌)[，、；,]?\s*/g;
+      const skipRe = /(解放|消耗)(后台(?:顶)?)?\s*(\d+)\s*(张?(?:[红蓝黄绿紫黑白彩])?牌)[，、；,]?\s*/g;
       dynamicTokens = [
         { text: '免后台代价，', tone: 'buff' },
         ...dynamicTokens.map((tok) => (tok.tone ? tok : { text: tok.text.replace(skipRe, '') })),
@@ -180,10 +180,10 @@ export function evaluateConditionHighlight(
   }
   if (card.defId === 'red_louder_fight') {
     const purples = countBackstageColorStacks(state.backstage, ['purple']);
-    if (purples > 0) return { conditionActive: true, conditionBadge: `后台 ${purples} 紫牌：全队各 +${purples * 4}` };
+    if (purples > 0) return { conditionActive: true, conditionBadge: `后台 ${purples} 层紫牌：全队各 +${purples * 4}` };
   }
   if (card.defId === 'red_burnout_encore') {
-    const fuels = countBackstageColorStacks(state.backstage, ['green', 'gray']);
+    const fuels = countBackstageColorStacks(state.backstage, ['green', 'white']);
     if (fuels > 0) return { conditionActive: true, conditionBadge: `可消耗 ${fuels} 张：+${fuels * 10}` };
   }
   if (card.defId === 'yellow_rainbow_lights') {
@@ -199,15 +199,23 @@ export function evaluateConditionHighlight(
     if (pairs > 0) return { conditionActive: true, conditionBadge: `当前 ${pairs} 对：×${Number(Math.pow(1.15, pairs).toFixed(2))}` };
   }
   if (card.defId === 'sig_soyo_3' && state.backstage.length > 0) {
-    return { conditionActive: true, conditionBadge: `可解放 ${state.backstage.length} 张抽 ${state.backstage.length} 牌` };
+    const drawCount = state.backstage.filter((c) => ['red', 'blue', 'yellow', 'prism'].includes(c.color)).length;
+    return {
+      conditionActive: true,
+      conditionBadge: drawCount > 0 ? `可解放 ${state.backstage.length} 张抽 ${drawCount} 牌` : `可解放 ${state.backstage.length} 张`,
+    };
+  }
+  if (card.defId === 'sig_bocchi_1' || card.defId === 'sig_bocchi_2' || card.defId === 'sig_bocchi_3') {
+    const purples = countBackstageColorStacks(state.backstage, ['purple']);
+    if (purples > 0) return { conditionActive: true, conditionBadge: `后台 ${purples} 层紫牌联动` };
   }
   if (card.defId === 'sig_nina_1' || card.defId === 'sig_nina_2' || card.defId === 'sig_nina_3') {
     const purples = countBackstageColorStacks(state.backstage, ['purple']);
-    if (purples > 0) return { conditionActive: true, conditionBadge: `可消耗 ${purples} 紫牌` };
+    if (purples > 0) return { conditionActive: true, conditionBadge: `可消耗 ${purples} 层紫牌` };
   }
   if (card.defId === 'sig_yui_1' || card.defId === 'sig_yui_2' || card.defId === 'sig_yui_3') {
-    const grays = state.hand.filter((c) => c.color === 'gray' && c.uid !== card.uid).length + countBackstageColorStacks(state.backstage, ['gray']);
-    if (grays > 0) return { conditionActive: true, conditionBadge: `可消耗 ${grays} 灰牌` };
+    const whites = state.hand.filter((c) => c.color === 'white' && c.uid !== card.uid).length + countBackstageColorStacks(state.backstage, ['white']);
+    if (whites > 0) return { conditionActive: true, conditionBadge: `可消耗 ${whites} 白牌` };
   }
   if (card.playEffects?.some((e) => e.type === 'consume_all_backstage_by_id' && e.cardDefId === PEBBLE_CARD_ID)) {
     const pebbles = state.backstage.filter((c) => c.defId === PEBBLE_CARD_ID).length;

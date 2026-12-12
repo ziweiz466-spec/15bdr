@@ -2,7 +2,7 @@
  * 局内战斗房间桥接器（V5.0：同步星级 memberStars、特殊战词缀 specialAffix 与限时脱战 retreat）
  */
 import { CARD_BY_ID, MEMBER_BY_ID } from '../content/catalog';
-import type { CardDef, EnemyDef, MemberCraftKind, MemberDef, MemberStar } from '../content/types';
+import type { CardDef, EnemyDef, MemberDef, MemberStar } from '../content/types';
 import type { SpecialBattleAffixId } from '../game/battle-affixes';
 import { getInitialBlankPrepForFloor, resolveRunBattleEnemy } from '../game/battle-scaling';
 import { getMemberRunPermScoreBonus } from '../game/member-roster';
@@ -22,7 +22,6 @@ export interface BattleRunConfig {
   memberLevels: readonly (0 | 1 | 2 | 3)[];
   memberStars?: readonly MemberStar[];
   memberPermBonuses?: readonly number[];
-  memberCrafts?: readonly (MemberCraftKind | undefined)[];
   relicIds: readonly string[];
   relicCounters?: Readonly<Record<string, number>>;
   initialNervousStacks?: number;
@@ -70,7 +69,6 @@ export function mountRunBattleRoom(
   const memberLevels = sortedMembers.map((m) => m.level);
   const memberStars = sortedMembers.map((m) => m.star ?? 1);
   const memberPermBonuses = sortedMembers.map((m) => getMemberRunPermScoreBonus(m));
-  const memberCrafts = sortedMembers.map((m) => m.craft);
   const deck: CardDef[] = s.deck
     .map((rc) => CARD_BY_ID.get(rc.defId))
     .filter((c): c is CardDef => Boolean(c));
@@ -93,7 +91,6 @@ export function mountRunBattleRoom(
     memberLevels,
     memberStars,
     memberPermBonuses,
-    memberCrafts,
     relicIds: s.relicIds,
     relicCounters: s.relicCounters,
     initialNervousStacks,

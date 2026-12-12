@@ -21,8 +21,7 @@ export const CARD_COLOR_LABELS: Record<CardColor, string> = {
   green: '绿 · 增益状态',
   purple: '紫 · 负面状态',
   black: '黑 · 诅咒',
-  gray: '灰 · 杂音',
-  white: '白 · 中立',
+  white: '白 · 衍生',
   prism: '彩 · 全色',
 };
 

@@ -72,7 +72,6 @@ export function renderStageMembers(
         hasFlip ? 'has-flip-mechanic' : '',
         isFlipped ? 'is-flipped' : '',
         justFlipped ? 'is-just-flipped' : '',
-        m.craft ? `member-craft-${m.craft}` : '',
         m.locked ? 'is-locked' : '',
         memberFx.readyGlow ? 'has-member-ready' : '',
         targeting && canTarget ? 'is-valid-target' : '',
@@ -118,7 +117,6 @@ export function renderStageMembers(
         star,
         score: currentScore,
         baseScore: m.baseScore,
-        craft: m.craft,
         locked: m.locked,
         flipBadgeHtml,
       });

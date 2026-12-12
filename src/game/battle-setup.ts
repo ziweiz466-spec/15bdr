@@ -3,26 +3,25 @@
  * 纯逻辑模块，严禁依赖 DOM 或浏览器 API。
  */
 import { CARD_BY_ID, getMemberBaseScore } from '../content/catalog';
-import type { CardDef, EnemyDef, MemberCraftKind, MemberDef, MemberStar } from '../content/types';
+import type { CardDef, EnemyDef, MemberDef, MemberStar } from '../content/types';
 import type { MultiStreamRng } from '../core/rng';
 import { pushToBackstage } from './backstage';
 import { getAffixHandLimitDelta, resolveAffixBattleSetup, type SpecialBattleAffixId } from './battle-affixes';
 import { createCardInstance, createCardInstanceFromRun, type InteractiveHooks } from './battle-interactive';
 import {
-  type BattleState,
-  type CardInstance,
   createEmptyBattleCounters,
   createEmptyTurnCounters,
+  type BattleState,
+  type CardInstance,
   type MemberSlot,
 } from './battle-types';
-import { getMemberCraftBaseBonus } from './crafts';
 import {
   createEmptyEnemyRuntimeState,
   getBackstageCapacity,
   getEnemyBaseHandLimit,
 } from './enemy-traits';
 import { recordPurpleGenerated } from './quest-engine';
-import { getRelicBackstageCapacityBonus, getRelicHandLimitBonus } from './relics';
+import { getRelicBackstageCapacityBonus, getRelicHandLimitBonus, hasPurpleEnterTopRelic } from './relics';
 import type { RunCardInstance } from './run-types';
 
 export interface BattleInitParams {
@@ -33,7 +32,6 @@ export interface BattleInitParams {
   memberLevels?: readonly (0 | 1 | 2 | 3)[];
   memberStars?: readonly MemberStar[];
   memberPermBonuses?: readonly number[];
-  memberCrafts?: readonly (MemberCraftKind | undefined)[];
   relicIds?: readonly string[];
   relicCounters?: Readonly<Record<string, number>>;
   deck?: readonly CardDef[];
@@ -53,7 +51,6 @@ export function syncBattleHandLimit(state: BattleState): void {
 export function createInitialBattleState(params: BattleInitParams): BattleState {
   const relicIds = [...(params.relicIds ?? [])];
   const members: MemberSlot[] = params.members.map((m, idx) => {
-    const craft = params.memberCrafts?.[idx];
     const hasExplicitStar = params.memberStars !== undefined;
     const star: MemberStar | undefined = hasExplicitStar
       ? m.rarity === 'N'
@@ -75,13 +72,12 @@ export function createInitialBattleState(params: BattleInitParams): BattleState 
       defId: m.id,
       name: m.name,
       rarity: m.rarity,
-      baseScore: rawBase + (params.memberPermBonuses?.[idx] ?? 0) + getMemberCraftBaseBonus(craft),
+      baseScore: rawBase + (params.memberPermBonuses?.[idx] ?? 0),
       permBonus: 0,
       tempBonus: 0,
       level,
       star,
       locked: false,
-      craft,
     };
   });
 
@@ -150,7 +146,10 @@ export function applyInitialBattleBackstage(
   if (opts.initialNervousStacks && opts.initialNervousStacks > 0) {
     const nervous = hooks.createStatusInstance('status_nervous', '紧张', opts.initialNervousStacks);
     nervous.originNote = `来源：事件惩罚（本场战斗开场带入 ${opts.initialNervousStacks} 层「紧张」）`;
-    const res = pushToBackstage(state.backstage, nervous, 'bottom', state.discardPile, state.backstageCapacity, { allowOverflow: false });
+    const res = pushToBackstage(state.backstage, nervous, 'bottom', state.discardPile, state.backstageCapacity, {
+      allowOverflow: false,
+      purpleEnterTop: hasPurpleEnterTopRelic(state.relicIds),
+    });
     if (res.pushed) recordPurpleGenerated(state, opts.initialNervousStacks);
   }
   const blankCount = Math.max(0, Math.floor(opts.initialBlankPrepCount ?? 0));

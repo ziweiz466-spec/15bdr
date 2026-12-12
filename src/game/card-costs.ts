@@ -36,7 +36,6 @@ const COLOR_ZH: Partial<Record<CardColor, string>> = {
   green: '绿',
   purple: '紫',
   black: '黑',
-  gray: '灰',
   white: '白',
   prism: '彩',
 };

@@ -39,7 +39,6 @@ export function ensureChestRoom(
   const chest: ChestPayload = {
     nodeKind: run.state.currentRoom?.nodeKind ?? 'chest',
     relicId: rolled?.id ?? null,
-    memberCraftReward: null,
     bonusGold: 0,
     opened: false,
     claimed: false,

@@ -9,7 +9,6 @@ import type {
   CardEffectSpec,
   CardRarity,
   EnemyDef,
-  MemberCraftKind,
   MemberRarity,
   MemberStar,
   NegativeQuestSpec,
@@ -51,8 +50,6 @@ export interface MemberSlot {
   /** 本回合是否处于「锁位」状态（锁定后不可拖动或换位，回合结束解除） */
   locked?: boolean;
   absent?: boolean;
-  /** 角色轻工艺（流麻立牌 / 出框海报） */
-  craft?: MemberCraftKind;
   /** V5.1 Ave Mujica 【翻面】状态：表·素颜(false) ↔ 里·假面(true) */
   flipped?: boolean;
   flipProgress?: number;

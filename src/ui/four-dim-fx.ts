@@ -80,14 +80,14 @@ export function evaluateMemberVisualState(state: BattleState, member: MemberSlot
     case 'member_kikuri':
       return countBackstageColorStacks(state.backstage, ['purple']) > 0 ? { readyGlow: true, hint: '紫牌倍率' } : { readyGlow: false };
     case 'member_yui':
-      return state.hand.some((c) => c.color === 'gray') || state.backstage.some((c) => c.color === 'gray')
-        ? { readyGlow: true, hint: '灰牌吃货' } : { readyGlow: false };
+      return state.hand.some((c) => c.color === 'white' && c.exhaust) || state.backstage.some((c) => c.color === 'white')
+        ? { readyGlow: true, hint: '白牌共鸣' } : { readyGlow: false };
     case 'member_mio': {
       const ret = state.hand.filter((c) => Boolean(c.retain)).length;
       return ret > 0 ? { readyGlow: true, hint: `保留余韵×${ret}` } : { readyGlow: false };
     }
     case 'member_ritsu':
-      return state.turnCounters.ritsuRedBlueCount % 3 === 2 ? { readyGlow: true, hint: '下张红/蓝抽1' } : { readyGlow: false };
+      return state.turnCounters.ritsuRedBlueCount === 2 ? { readyGlow: true, hint: '下张红/蓝抽1' } : { readyGlow: false };
     case 'member_azusa':
       return member.slotIndex === 1 || member.slotIndex === 3 ? { readyGlow: true, hint: '同步C位红牌' } : { readyGlow: false };
     case 'member_nina':

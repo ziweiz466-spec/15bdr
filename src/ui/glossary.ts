@@ -5,7 +5,7 @@ import { CARD_BY_ID, getMemberBoundCardId, getMemberPassive } from '../content/c
 import type { MemberDef, MemberStar } from '../content/types';
 import type { BattleState, CardInstance, MemberSlot } from '../game/battle-types';
 import type { EvictionPreview, ModifierNote } from '../game/card-preview';
-import { getCardCraftMeta, MEMBER_CRAFT_META } from '../game/crafts';
+import { getCardCraftMeta } from '../game/crafts';
 import { getMemberCurrentScore } from '../game/scoring';
 
 export interface GlossaryEntry {
@@ -41,16 +41,18 @@ export const KEYWORD_GLOSSARY: Record<string, string> = {
   走神: '后台负面状态，默认入栈底且同名自动叠层。每层回合初抽牌后选择弃 1 张手牌（至多减至 2 张）。',
   抽到自动打出: '抓入手牌瞬间自动触发效果并离场，不占出牌动作与手牌位。',
   状态: '同名状态在后台自动叠层不占新格，计数效果按层数统计，离场时直接销毁。',
-  衍生: '战斗中生成的临时灰色卡牌，消耗或离开后台时直接销毁。',
+  衍生: '战斗中生成的临时白色卡牌或后台状态牌，消耗或离开后台时直接销毁。',
   诅咒: '无法打出的黑色负面牌，留手触发惩罚，可通过删牌移除。',
-  杂音: '无额外效果的灰色废牌，可当后台燃料或通过删牌移除。',
+  杂音: '无额外效果的白色废牌，可当后台燃料或通过删牌移除。',
   小石头: '后台衍生牌，可被高松灯招牌卡集中消耗，离场销毁。',
   星屑: '后台衍生牌，可作消耗或后台燃料，离场销毁。',
   抹茶芭菲: '消耗型衍生红牌，使要乐奈本回合能力值 +4。',
-  草莓蛋糕: '消耗型衍生灰牌，使 1 名角色本回合能力值 +5，战后 +3 金。',
+  小点心: '消耗型衍生白牌，使平泽唯本回合能力值 +4。',
+  草莓蛋糕: '消耗型衍生白牌，使 1 名角色本回合能力值 +5，战后 +3 金。',
   空白筹备: '后台衍生牌，可作解放或消耗燃料，离场销毁。',
   倒计时: '进入后台后每回合末倒数 -1，归 0 后在下回合初触发爆发并离场；非消耗倒计时牌再次打出时会重新开始倒计时。',
-  酝酿: '停留在后台每经过 1 回合自动成长数值，取回手牌打出后兑现。',
+  酝酿: '停留在后台每回合末自动成长数值，取回手牌打出时兑现。',
+  顺色连击: '上一张打出的牌与本牌同色（彩牌视作任意色）。',
   任务: '打出进入后台后占 1 格，仅在后台区时记录任务进度；达成瞬间自动消耗并永久生效，同类任务可多次完成叠加。',
   翻面: 'Ave Mujica 专属机制，满足条件后切换至里·假面形态并改变被动效果。',
   C位: '队伍中间的 3 号位，享受多种位置联动。',
@@ -72,8 +74,10 @@ const INLINE_HIGHLIGHT_TERMS: readonly string[] = [
   '抹茶芭菲',
   '草莓蛋糕',
   '空白筹备',
+  '顺色连击',
   '倒计时',
   '小石头',
+  '小点心',
   '被弃置时',
   '1/5 号位',
   '3 号位',
@@ -153,7 +157,9 @@ const TEXT_SCAN_RULES: ReadonlyArray<{ pattern: RegExp; term: string }> = [
   { pattern: /星屑/, term: '星屑' },
   { pattern: /草莓蛋糕/, term: '草莓蛋糕' },
   { pattern: /衍生/, term: '衍生' },
+  { pattern: /顺色连击/, term: '顺色连击' },
   { pattern: /小石头/, term: '小石头' },
+  { pattern: /小点心/, term: '小点心' },
   { pattern: /抹茶芭菲|芭菲/, term: '抹茶芭菲' },
   { pattern: /空白筹备/, term: '空白筹备' },
   { pattern: /3\s*号位|C\s*位/, term: 'C位' },
@@ -179,8 +185,7 @@ export function buildCardTooltipData(
     green: `正面状态 · 当前 ${card.stacks} 层`,
     purple: `负面状态 · 当前 ${card.stacks} 层`,
     black: '黑牌 · 诅咒',
-    gray: '灰牌 · 杂音',
-    white: '白牌 · 无色',
+    white: '白牌 · 衍生/中立',
     prism: '彩牌 · 同时视作红/蓝/黄',
   };
 
@@ -255,13 +260,6 @@ export function buildMemberTooltipData(
   const entries: GlossaryEntry[] = [];
   if (slot.locked) {
     entries.push({ term: '🔒 锁位', desc: KEYWORD_GLOSSARY['锁位']! });
-  }
-  if (slot.craft) {
-    const craftMeta = MEMBER_CRAFT_META[slot.craft];
-    entries.push({
-      term: `角色工艺 · ${craftMeta.badge}（${craftMeta.name}）`,
-      desc: craftMeta.desc,
-    });
   }
   const star: MemberStar = (slot.star ?? (slot.level >= 1 ? slot.level : 1)) as MemberStar;
   const rarity = slot.rarity ?? def?.rarity ?? 'R';

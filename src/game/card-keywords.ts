@@ -7,7 +7,9 @@ import { countBackstageDistinctColors, isStatusCard, pushToBackstage, resetCardC
 import type { BattleState, CardInstance } from './battle-types';
 import { resolveTurnEndNegativeQuests, resolveTurnStartDistracted } from './battle-purple-mechanics';
 import { isBackstageTimeStopped } from './enemy-traits';
+import { onExpPassivesCountdownBurst, onExpPassivesWhiteTriggered } from './member-passives-exp';
 import { recordPurpleGenerated, syncBattleQuests } from './quest-engine';
+import { getRelicBackstagePushOptions } from './relics';
 import { applyRelicTurnStartCountdownAndBrew, onRelicCardExhausted } from './relic-hooks-extra';
 
 export { countBackstageDistinctColors };
@@ -24,12 +26,13 @@ export const INSPIRATION_MAX_STACKS = 2;
 export const STARDUST_CARD_ID = 'token_stardust';
 export const STRAWBERRY_CAKE_CARD_ID = 'token_strawberry_cake';
 
-export const DEFAULT_RANDOM_GRAY_TOKEN_POOL = [
+export const DEFAULT_RANDOM_WHITE_TOKEN_POOL = [
   'token_pebble',
   STARDUST_CARD_ID,
   'token_blank_prep',
   'token_matcha_parfait',
   STRAWBERRY_CAKE_CARD_ID,
+  'token_yui_snack',
 ] as const;
 
 export function isPurpleStatusId(statusId: string): boolean {
@@ -107,7 +110,7 @@ export function applySupportAuraExtraRetain(
     }
   }
   for (let i = 0; i < extraCount; i += 1) {
-    const candidates = toDiscard.filter((c) => !isStatusCard(c) && c.color !== 'black' && c.color !== 'gray');
+    const candidates = toDiscard.filter((c) => !isStatusCard(c) && c.color !== 'black' && c.defId !== 'gray_scratched_disc');
     if (candidates.length === 0) break;
     const idx = Math.min(candidates.length - 1, Math.max(0, pickRandomIndex(candidates.length)));
     const picked = candidates[idx]!;
@@ -136,7 +139,9 @@ export function triggerCountdownCardBurst(
   if (card.exhaust) {
     state.exhaustPile.push(card);
     onRelicCardExhausted(state, 1);
+    if (card.color === 'white') onExpPassivesWhiteTriggered(state, 1);
   } else if (!isStatusCard(card) && !card.destroyOnLeaveBackstage) state.discardPile.push(card);
+  onExpPassivesCountdownBurst(state, card);
   hooks.onBackstageLeave(card, 'perform_end');
 }
 
@@ -183,7 +188,7 @@ export function runKeywordsTurnStart(state: BattleState, hooks: KeywordTurnHooks
       if (!card.backstageSupport || !card.supportAura) continue;
       const aura = card.supportAura;
       if (aura.type === 'turn_start_random_token') {
-        const pool = aura.pool.length > 0 ? aura.pool : [...DEFAULT_RANDOM_GRAY_TOKEN_POOL];
+        const pool = aura.pool.length > 0 ? aura.pool : [...DEFAULT_RANDOM_WHITE_TOKEN_POOL];
         const pickedId = pool[Math.min(pool.length - 1, Math.max(0, hooks.pickRandomIndex(pool.length)))];
         if (pickedId && state.hand.length < state.handLimit) {
           const token = hooks.createCardById(pickedId);
@@ -236,7 +241,7 @@ export function runKeywordsTurnEnd(state: BattleState, hooks: KeywordTurnHooks):
           pos,
           state.discardPile,
           state.backstageCapacity,
-          { allowOverflow },
+          getRelicBackstagePushOptions(state.relicIds, allowOverflow),
         );
         if (res.evicted) hooks.onBackstageLeave(res.evicted, 'evict');
         if (res.pushed) {

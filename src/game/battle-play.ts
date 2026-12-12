@@ -15,8 +15,9 @@ import { triggerCardPerformEffectsImmediately } from './card-effects-exp';
 import { applySupportAuraExtraRetain, type KeywordTurnHooks, runKeywordsTurnEnd, runKeywordsTurnStart } from './card-keywords';
 import { applyEnemyTurnEndTrait, canTargetMemberSlot, DISTRACTED_STATUS_ID, type EnemyTraitHooks, isMikuExhaustingUnplayedHand, OFF_PITCH_STATUS_ID } from './enemy-traits';
 import { type MemberPassiveHooks, onMemberPassivesBackstageEntered, onMemberPassivesTurnEnd } from './member-passives';
+import { onExpPassivesWhiteTriggered } from './member-passives-exp';
 import { recordPurpleGenerated, resetTurnQuestsProgress, syncBattleQuests } from './quest-engine';
-import { applyRelicsTurnEndRetain, getRelicMemberLv2PlusTeamPermBonus, hasBackstageOverflowRelic, notifyBackstageLeave, onRelicsBackstageEntered } from './relics';
+import { applyRelicsTurnEndRetain, getRelicBackstagePushOptions, getRelicMemberLv2PlusTeamPermBonus, hasBackstageOverflowRelic, notifyBackstageLeave, onRelicsBackstageEntered } from './relics';
 import { hasFirstCardEchoRelic, onRelicCardExhausted } from './relic-hooks-extra';
 import type { RunMemberState } from './run-types';
 import { NERVOUS_STATUS_ID } from './scoring';
@@ -82,8 +83,10 @@ export function runEndTurnCleanup(
   if (isMikuExhaustingUnplayedHand(state)) {
     const count = state.hand.length;
     for (const c of state.hand) { c.zeroedByEnemy = false; state.exhaustPile.push(c); }
+    const whiteCnt = state.hand.filter((c) => c.color === 'white').length;
     state.hand = [];
     if (count > 0) onRelicCardExhausted(state, count);
+    if (whiteCnt > 0) onExpPassivesWhiteTriggered(state, whiteCnt);
   } else {
     for (const c of state.hand) {
       if (c.retain) retained.push(c);
@@ -199,7 +202,6 @@ export function executeCardPlayEffects(
   playTopDeckFreeFn: (nextDepth: number) => CardInstance | null, freePlayDepth = 0,
   onGoldDelta?: (delta: number) => void,
 ): boolean {
-  const globalOverflow = hasBackstageOverflowRelic(state.relicIds);
   const leaveHooks = { drawCards: hooks.drawCards, pickRandomIndex: hooks.pickRandomIndex };
   const playCtx = buildCardEffectContext(state, rng, hooks, card, playTopDeckFreeFn, consumedCards, freePlayDepth, onGoldDelta);
   let movedToBackstage = false;
@@ -209,7 +211,7 @@ export function executeCardPlayEffects(
       resetCardCountdown(card);
       const res = pushToBackstage(
         state.backstage, card, eff.position, state.discardPile, state.backstageCapacity,
-        { allowOverflow: Boolean(eff.allowOverflow) || globalOverflow },
+        getRelicBackstagePushOptions(state.relicIds, Boolean(eff.allowOverflow)),
       );
       if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict', leaveHooks);
       if (res.pushed) { hooks.recordEnterBackstage(); movedToBackstage = true; }
@@ -228,8 +230,7 @@ export function applyHoloCraftBackstage(
   hooks: Pick<InteractiveHooks, 'drawCards' | 'pickRandomIndex' | 'recordEnterBackstage'>,
 ): boolean {
   if (alreadyMoved || card.exhaust || card.craft !== 'holo') return alreadyMoved;
-  const allowOverflow = hasBackstageOverflowRelic(state.relicIds);
-  const res = pushToBackstage(state.backstage, card, 'top', state.discardPile, state.backstageCapacity, { allowOverflow });
+  const res = pushToBackstage(state.backstage, card, 'top', state.discardPile, state.backstageCapacity, getRelicBackstagePushOptions(state.relicIds));
   if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict', { drawCards: hooks.drawCards, pickRandomIndex: hooks.pickRandomIndex });
   if (res.pushed) {
     hooks.recordEnterBackstage();

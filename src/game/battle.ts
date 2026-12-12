@@ -1,7 +1,7 @@
 /**
  * V4.5 战斗核心状态机（纯逻辑，严禁依赖 DOM / 浏览器 API / Math.random）
  */
-import type { CardDef, EnemyDef, MemberCraftKind, MemberDef, MemberStar } from '../content/types';
+import type { CardDef, EnemyDef, MemberDef, MemberStar } from '../content/types';
 import type { ReplayRecorder } from '../core/replay';
 import type { MultiStreamRng } from '../core/rng';
 import { cardMatchesColor } from './backstage';
@@ -27,6 +27,7 @@ import type { BattleState, CardInstance, CardPlayTarget, PerformResult } from '.
 import { payCardCosts, validateCardPlayable } from './card-costs';
 import { MOMENTUM_STATUS_ID } from './card-effects';
 import { type MemberPassiveHooks, onMemberPassivesBattleStart, onMemberPassivesCardPlayed, onMemberPassivesTurnStart } from './member-passives';
+import { onExpPassivesWhiteTriggered } from './member-passives-exp';
 import { applyRelicsBattleStart, applyRelicsTurnStart, getRelicRemainingTurnGoldBonus, getRelicTurnDrawBonus, notifyBackstageLeave, onRelicsCardPlayed, onRelicsMembersSwapped } from './relics';
 import { hasDisablePostBattleGoldRelic, onRelicCardExhausted } from './relic-hooks-extra';
 import type { RunCardInstance } from './run-types';
@@ -44,7 +45,6 @@ export interface CreateBattleParams {
   memberLevels?: readonly (0 | 1 | 2 | 3)[];
   memberStars?: readonly MemberStar[];
   memberPermBonuses?: readonly number[];
-  memberCrafts?: readonly (MemberCraftKind | undefined)[];
   relicIds?: readonly string[];
   relicCounters?: Readonly<Record<string, number>>;
   /** 来自事件等惩罚的开场后台「紧张」层数 */
@@ -204,6 +204,7 @@ export class BattleSession {
       if (card.exhaust) {
         this.state.exhaustPile.push(card);
         onRelicCardExhausted(this.state, 1);
+        if (card.color === 'white') onExpPassivesWhiteTriggered(this.state, 1);
         applyEnemyDiscardOrExhaustTrait(this.state, enemyHooks);
       } else {
         this.state.discardPile.push(card);

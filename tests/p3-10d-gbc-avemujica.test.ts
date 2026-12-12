@@ -36,10 +36,10 @@ describe('P3-10d 哭泣少女 GBC（5人）与 Ave Mujica（5人 + 翻面状态�
     expect(session.playCard(outburst.uid, { memberSlot: 0 }).ok).toBe(true);
     expect(momoka.baseScore + momoka.tempBonus).toBe(beforeM + 5);
 
-    // 再塞 1 张破音，打出仁菜 2★ 消耗全部 2 张紫牌 -> 独立倍率 ×1.3^2 = ×1.69
+    // 再塞 1 张破音，打出仁菜 2★ 消耗全部 2 层紫牌 -> 独立倍率 ×1.16^2 = ×1.3456
     pushToBackstage(session.state.backstage, createCardInstance(CARD_BY_ID.get('status_off_pitch')!, 1), 'top', session.state.discardPile, 6);
     expect(session.playCard(sigNina2.uid).ok).toBe(true);
-    expect(session.state.teamIndepMults).toContain(1.69);
+    expect(session.state.teamIndepMults).toContain(1.3456);
 
     // 桃香 2★ 弃全部其他手牌（纯自身：被动 +10 + 招牌 +6 = +16/张，不再给队友加分）
     const nina = session.state.members.find((m) => m.defId === 'member_nina')!;

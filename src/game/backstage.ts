@@ -10,6 +10,8 @@ export const BACKSTAGE_CAPACITY = 6;
 export interface PushBackstageOptions {
   /** 是否允许满格时顶出另一端（仅特化「顶出/溢出」动词开启，默认 false 严格执行硬上限） */
   allowOverflow?: boolean;
+  /** 魔改堆叠机箱代价：紫牌改为从后台顶部进入（不再插入栈底） */
+  purpleEnterTop?: boolean;
 }
 
 export interface PushBackstageResult {
@@ -125,6 +127,7 @@ export function previewBackstageEviction(
   position: 'top' | 'bottom',
   capacity = BACKSTAGE_CAPACITY,
   allowOverflow = false,
+  purpleEnterTop = false,
 ): CardInstance | null {
   if (!allowOverflow) return null;
   if (isStatusCard(incoming) && backstage.some((item) => item.defId === incoming.defId)) {
@@ -133,7 +136,8 @@ export function previewBackstageEviction(
   if (backstage.length < capacity) {
     return null;
   }
-  const effectivePos = isStatusBottomCard(incoming) ? 'bottom' : position;
+  const isPurple = isPurpleBottomCard(incoming) || incoming.color === 'purple';
+  const effectivePos = purpleEnterTop && isPurple ? 'top' : isStatusBottomCard(incoming) ? 'bottom' : position;
   return effectivePos === 'top'
     ? (backstage[backstage.length - 1] ?? null)
     : (backstage[0] ?? null);
@@ -164,7 +168,13 @@ export function pushToBackstage(
     card.stacks = Math.min(capStacks, Math.max(1, card.stacks));
   }
 
-  const effectivePos: 'top' | 'bottom' = isStatusBottomCard(card) ? 'bottom' : position;
+  const isPurple = isPurpleBottomCard(card) || card.color === 'purple';
+  const effectivePos: 'top' | 'bottom' =
+    options?.purpleEnterTop && isPurple
+      ? 'top'
+      : isStatusBottomCard(card)
+        ? 'bottom'
+        : position;
   let evicted: CardInstance | null = null;
   if (backstage.length >= capacity) {
     if (!options?.allowOverflow) {
@@ -239,9 +249,27 @@ export function getCardBackstageBlockedReason(
   return null;
 }
 
-/**
- * 从后台顶部解放（移出至弃牌堆，状态牌/离场销毁牌则直接销毁）、取回（移出至手牌）或消耗（本场移除）。
- */
+function popBackstageEnd(
+  backstage: CardInstance[],
+  end: 'top' | 'bottom',
+  destination: 'discard' | 'hand' | 'exhaust',
+  discardPile: CardInstance[],
+  hand: CardInstance[],
+  exhaustPile: CardInstance[],
+): CardInstance | null {
+  const picked = end === 'top' ? backstage.shift() : backstage.pop();
+  if (!picked) return null;
+  resetCardCountdown(picked);
+  if (isDestroyedOnBackstageLeave(picked) || destination === 'exhaust') {
+    if (!isDestroyedOnBackstageLeave(picked) && destination === 'exhaust') exhaustPile.push(picked);
+    return picked;
+  }
+  if (destination === 'hand') hand.push(picked);
+  else discardPile.push(picked);
+  return picked;
+}
+
+/** 从后台顶部解放、取回或消耗单张卡牌 */
 export function popBackstageTop(
   backstage: CardInstance[],
   destination: 'discard' | 'hand' | 'exhaust',
@@ -249,23 +277,7 @@ export function popBackstageTop(
   hand: CardInstance[],
   exhaustPile: CardInstance[],
 ): CardInstance | null {
-  const top = backstage.shift();
-  if (!top) return null;
-  resetCardCountdown(top);
-
-  if (isDestroyedOnBackstageLeave(top) || destination === 'exhaust') {
-    if (!isDestroyedOnBackstageLeave(top) && destination === 'exhaust') {
-      exhaustPile.push(top);
-    }
-    return top;
-  }
-
-  if (destination === 'hand') {
-    hand.push(top);
-  } else {
-    discardPile.push(top);
-  }
-  return top;
+  return popBackstageEnd(backstage, 'top', destination, discardPile, hand, exhaustPile);
 }
 
 /** 从后台底部解放、取回或消耗单张卡牌 */
@@ -276,20 +288,7 @@ export function popBackstageBottom(
   hand: CardInstance[],
   exhaustPile: CardInstance[],
 ): CardInstance | null {
-  const bottom = backstage.pop();
-  if (!bottom) return null;
-  resetCardCountdown(bottom);
-
-  if (isDestroyedOnBackstageLeave(bottom) || destination === 'exhaust') {
-    if (!isDestroyedOnBackstageLeave(bottom) && destination === 'exhaust') {
-      exhaustPile.push(bottom);
-    }
-    return bottom;
-  }
-
-  if (destination === 'hand') hand.push(bottom);
-  else discardPile.push(bottom);
-  return bottom;
+  return popBackstageEnd(backstage, 'bottom', destination, discardPile, hand, exhaustPile);
 }
 
 /** 从后台优先解放/消耗最靠顶的指定颜色卡牌（如《深呼吸别慌》消耗最靠顶的 1 张紫牌） */
@@ -310,6 +309,26 @@ export function popBackstageByColor(
     else discardPile.push(picked);
   }
   return picked;
+}
+
+/** 从后台底部清除 1 层紫牌（状态牌优先 -1 层并在归 0 时离场；非状态紫牌直接移出） */
+export function clearBottomPurpleLayer(
+  backstage: CardInstance[],
+  discardPile: CardInstance[],
+): { cleared: boolean; leftCard: CardInstance | null } {
+  for (let i = backstage.length - 1; i >= 0; i -= 1) {
+    const item = backstage[i];
+    if (!item || item.color !== 'purple') continue;
+    if (isStatusCard(item) && item.stacks > 1) {
+      item.stacks -= 1;
+      return { cleared: true, leftCard: null };
+    }
+    backstage.splice(i, 1);
+    resetCardCountdown(item);
+    if (!isDestroyedOnBackstageLeave(item)) discardPile.push(item);
+    return { cleared: true, leftCard: item };
+  }
+  return { cleared: false, leftCard: null };
 }
 
 /** 获取后台中指定状态牌的总层数（如「气势」「紧张」） */

@@ -3,17 +3,17 @@
  * 从 card-effects.ts 拆分，严守单文件 350 行红线，严禁依赖 DOM 或浏览器 API。
  */
 import type { CardEffectSpec } from '../content/types';
-import { countBackstageColorStacks, getBackstageCardEffectiveCount, isDestroyedOnBackstageLeave, popBackstageTop, pushToBackstage, resetCardCountdown } from './backstage';
+import { countBackstageColorStacks, getBackstageCardEffectiveCount, isDestroyedOnBackstageLeave, popBackstageTop, resetCardCountdown } from './backstage';
 import { isPurePurpleStatusId } from './battle-purple-mechanics';
 import type { BattleState, CardInstance, CardPlayTarget } from './battle-types';
 import { clearBackstageByColor, countBackstageDistinctColors, getBrewedEffectValue, isTeamLockImmuneBySupport } from './card-keywords';
-import { addMemberScore, applyMemberMultiply, applyOnDiscardedEffects, type EffectContext, resolveMemberTargets } from './card-effects';
+import { addMemberScore, applyMemberMultiply, applyOnDiscardedEffects, type EffectContext, pushToStateBackstage, resolveMemberTargets } from './card-effects';
 import { getCardFlatPerformScoreFactor, getCardMultGainFactor } from './enemy-traits';
 import { relocateAndLockMember } from './member-passives';
-import { onExpPassivesDiscardOrSpendGold, onExpPassivesGrayTriggered } from './member-passives-exp';
+import { isDerivativeCard, onExpPassivesDerivativeTriggered, onExpPassivesDiscardOrSpendGold, onExpPassivesWhiteTriggered } from './member-passives-exp';
 import { flipMemberToMask, onGbcAndAveDiscard } from './member-passives-flip';
 import { activateBattleQuest, isPurpleInverted, recordPurpleGenerated, syncBattleQuests } from './quest-engine';
-import { hasBackstageOverflowRelic, notifyBackstageLeave } from './relics';
+import { notifyBackstageLeave } from './relics';
 import { onRelicCardExhausted } from './relic-hooks-extra';
 
 /** 暗度陈仓专用：将手牌投入后台后，立刻结算一次其演出阶段加成（写入本回合 flatBonus/baseMult/indepMult） */
@@ -55,7 +55,6 @@ export function applyExpCardPlayEffect(
   ctx: EffectContext,
   target?: CardPlayTarget,
 ): boolean {
-  const globalOverflow = hasBackstageOverflowRelic(state.relicIds);
   const leaveHooks = { drawCards: ctx.drawCards, pickRandomIndex: ctx.pickRandomIndex };
 
   switch (eff.type) {
@@ -114,7 +113,8 @@ export function applyExpCardPlayEffect(
         notifyBackstageLeave(state, popped, 'consume', leaveHooks);
       }
       let removedHandCount = 0;
-      let removedHandGrayCount = 0;
+      let removedHandWhiteCount = 0;
+      let removedHandDerivCount = 0;
       if (eff.alsoIncludeHand) {
         for (let i = state.hand.length - 1; i >= 0; i -= 1) {
           const h = state.hand[i]!;
@@ -122,12 +122,14 @@ export function applyExpCardPlayEffect(
             state.hand.splice(i, 1);
             state.exhaustPile.push(h);
             removedHandCount += 1;
-            if (h.color === 'gray') removedHandGrayCount += 1;
+            if (h.color === 'white') removedHandWhiteCount += 1;
+            if (isDerivativeCard(h)) removedHandDerivCount += 1;
           }
         }
         if (removedHandCount > 0) onRelicCardExhausted(state, removedHandCount);
       }
-      if (removedHandGrayCount > 0) onExpPassivesGrayTriggered(state, removedHandGrayCount);
+      if (removedHandWhiteCount > 0) onExpPassivesWhiteTriggered(state, removedHandWhiteCount);
+      if (removedHandDerivCount > 0) onExpPassivesDerivativeTriggered(state, removedHandDerivCount);
       const removedBsCount = removedBs.reduce((sum, item) => sum + getBackstageCardEffectiveCount(item), 0);
       const totalCount = removedBsCount + removedHandCount;
       if (totalCount > 0) {
@@ -159,15 +161,7 @@ export function applyExpCardPlayEffect(
         ctx.reshuffleDrawPileIfEmpty();
         const top = state.drawPile.shift();
         if (!top) break;
-        const res = pushToBackstage(
-          state.backstage,
-          top,
-          'top',
-          state.discardPile,
-          state.backstageCapacity,
-          { allowOverflow: Boolean(eff.allowOverflow) || globalOverflow },
-        );
-        if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict', leaveHooks);
+        const res = pushToStateBackstage(state, top, 'top', eff.allowOverflow, leaveHooks);
         if (res.pushed) ctx.onEnterBackstage(top, 'top');
         else state.discardPile.push(top);
       }
@@ -322,14 +316,8 @@ export function applyExpCardPlayEffect(
         }
       } else {
         const statusCard = ctx.createInstance(eff.statusId, eff.statusName, eff.stacks);
-        const pos =
-          statusCard.color === 'green' || isPurePurpleStatusId(eff.statusId)
-            ? 'bottom'
-            : (eff.position ?? 'top');
-        const res = pushToBackstage(state.backstage, statusCard, pos, state.discardPile, state.backstageCapacity, {
-          allowOverflow: globalOverflow,
-        });
-        if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict', leaveHooks);
+        const pos = statusCard.color === 'green' || isPurePurpleStatusId(eff.statusId) ? 'bottom' : (eff.position ?? 'top');
+        const res = pushToStateBackstage(state, statusCard, pos, false, leaveHooks);
         if (res.pushed) {
           if (statusCard.color === 'purple') recordPurpleGenerated(state, eff.stacks);
           ctx.onEnterBackstage(statusCard, pos);

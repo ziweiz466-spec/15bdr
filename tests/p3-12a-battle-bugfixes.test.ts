@@ -157,7 +157,7 @@ describe('P3-12a 战斗逻辑 Bug 止血回归', () => {
         { color: 'green' },
         { color: 'purple' },
         { color: 'black' },
-        { color: 'gray' },
+        { color: 'white' },
         { color: 'prism' },
       ]),
     ).toBe(7);
@@ -175,7 +175,7 @@ describe('P3-12a 战斗逻辑 Bug 止血回归', () => {
   });
 
   it('④A 离场加分/加倍率跨阶段结算归属：虹夏清紫同步手牌上限、面筋哥回合末消耗顺延至下回合', () => {
-    // 1. 虹夏 2★ 解放时清紫牌（走神）应同步恢复手牌上限并计入 backstageLeftCount
+    // 1. 虹夏 2★ 解放时从后台底部清除 1 层紫牌（2层降为1层；再清1层后完全消失并恢复手牌上限且计入 backstageLeftCount）
     const sNijika = new BattleSession({
       enemy: makeCleanEnemy(),
       members: [MEMBER_BY_ID.get('member_nijika')!, ...MYGO_MEMBERS.slice(0, 4)],
@@ -184,15 +184,28 @@ describe('P3-12a 战斗逻辑 Bug 止血回归', () => {
       rng: new MultiStreamRng('P312A-NIJIKA-LEAVE'),
     });
     const distracted = createCardInstance(card('status_distracted'), 2);
-    const prep = createCardInstance(card('token_blank_prep'));
+    const prep1 = createCardInstance(card('token_blank_prep'));
+    const prep2 = createCardInstance(card('token_blank_prep'));
     pushToBackstage(sNijika.state.backstage, distracted, 'top', sNijika.state.discardPile, 6);
-    pushToBackstage(sNijika.state.backstage, prep, 'top', sNijika.state.discardPile, 6);
+    pushToBackstage(sNijika.state.backstage, prep1, 'top', sNijika.state.discardPile, 6);
+    pushToBackstage(sNijika.state.backstage, prep2, 'top', sNijika.state.discardPile, 6);
     const unplug = createCardInstance(card('blue_unplug'));
+    const unplug2 = createCardInstance(card('blue_unplug'));
     sNijika.state.hand = [unplug];
     expect(sNijika.playCard(unplug.uid).ok).toBe(true);
+    expect(sNijika.state.backstage.find((c) => c.defId === 'status_distracted')?.stacks).toBe(1);
+    expect(sNijika.state.turnCounters.backstageLeftCount).toBe(1);
+    // 2★ 每回合限 1 次；下一回合解决剩余 1 层走神的抽弃提示后再解放，彻底清掉最后 1 层走神并恢复手牌上限
+    sNijika.perform();
+    if (sNijika.state.pendingChoice?.kind === 'distracted_discard') {
+      const pick = sNijika.state.hand.slice(0, sNijika.state.pendingChoice.count).map((c) => c.uid);
+      expect(sNijika.resolvePendingChoice({ kind: 'distracted_discard', discardHandUids: pick }).ok).toBe(true);
+    }
+    sNijika.state.hand = [unplug2];
+    expect(sNijika.playCard(unplug2.uid)).toEqual({ ok: true });
     expect(sNijika.state.backstage.some((c) => c.defId === 'status_distracted')).toBe(false);
-    expect(sNijika.state.handLimit).toBe(10); // 走神被清后手牌上限保持 10
-    expect(sNijika.state.turnCounters.backstageLeftCount).toBe(2); // 解放 prep + 清除走神 = 2
+    expect(sNijika.state.handLimit).toBe(10); // 走神全部清掉后手牌上限保持 10
+    expect(sNijika.state.turnCounters.backstageLeftCount).toBe(2); // T2 解放 prep1 + 彻底清除走神 = 2
 
     // 2. 面筋哥回合末消耗后台底部的绿状态牌：神秘假面残片(+0.4)与里·祥子(×1.2)应顺延至下一回合，不被清零
     const sMianjin = new BattleSession({
@@ -255,21 +268,21 @@ describe('P3-12a 战斗逻辑 Bug 止血回归', () => {
     // 波奇(1★, 1号位)：基础 9 + 越吵越嗨 12 + 社恐结界(3×6=18) + 防啸叫(3×4=12) = 51（RUPA 在 3 号位仅覆盖 2/3/4 号位）
     // 菊里(1★, 2号位)：基础 9 + 越吵越嗨 12 + RUPA(5×3=15) + 防啸叫(3×4=12) = 48
     // RUPA(1★, 3号位)：基础 8 + 越吵越嗨 12 + RUPA(5×3=15) + 防啸叫(3×4=12) = 47
-    // 菊里(1★)：3 层紫牌 -> 基础倍率 +0.75 (1.75)
+    // 菊里(1★)：3 层紫牌 -> 基础倍率 +0.45 (1.45)
     // 初华 里·Doloris(1★)：3 层紫牌 -> 独立倍率 1.08^3
     const snap = computeMemberPerformSnapshot(s.state);
     expect(snap.entries[0]?.score).toBe(51);
     expect(snap.entries[1]?.score).toBe(48);
     expect(snap.entries[2]?.score).toBe(47);
     const proj = getProjectedPerformSummary(s.state);
-    expect(proj.baseMult).toBeCloseTo(1.75, 2);
+    expect(proj.baseMult).toBeCloseTo(1.45, 2);
     expect(proj.indepMult).toBeCloseTo(Number(Math.pow(1.08, 3).toFixed(2)), 2);
 
-    // 再测仁菜 1★ 招牌卡消耗全部紫牌：消耗 1 格 3 层紧张 -> 按 3 层计算 1.2^3 = 1.728
+    // 再测仁菜 1★ 招牌卡消耗全部紫牌：消耗 1 格 3 层紧张 -> 按 3 层计算 1.12^3 = 1.4049
     const sigNina1 = createCardInstance(card('sig_nina_1'));
     s.state.hand = [sigNina1];
     expect(s.playCard(sigNina1.uid).ok).toBe(true);
-    expect(s.state.teamIndepMults).toContain(Number(Math.pow(1.2, 3).toFixed(4)));
+    expect(s.state.teamIndepMults).toContain(Number(Math.pow(1.12, 3).toFixed(4)));
   });
 
   it('⑤ 神曼波（回合末）与薇欧拉（回合初）改为向后台直接投入 1 层「紧张」，不再洗入牌库卡手牌', () => {

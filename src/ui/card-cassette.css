@@ -35,15 +35,14 @@
   transform: none;
 }
 
-/* 9 色调色板 */
+/* 8 色调色板 */
 .play-card.c-red { --card-color: #ff2e63; --card-soft: #fff0f4; --header-ink: #ffffff; }
 .play-card.c-blue { --card-color: #0088ff; --card-soft: #eff7ff; --header-ink: #ffffff; }
 .play-card.c-yellow { --card-color: #ffe600; --card-soft: #fffbe0; --header-ink: #14151a; }
 .play-card.c-green { --card-color: #12c978; --card-soft: #effdf5; --header-ink: #14151a; }
 .play-card.c-purple { --card-color: #9254ff; --card-soft: #f5f0ff; --header-ink: #ffffff; }
 .play-card.c-black { --card-color: #242630; --card-soft: #ebecf0; --header-ink: #ffe600; }
-.play-card.c-gray { --card-color: #64748b; --card-soft: #f1f5f9; --header-ink: #ffffff; }
-.play-card.c-white { --card-color: #cbd5e1; --card-soft: #ffffff; --header-ink: #14151a; }
+.play-card.c-white { --card-color: #94a3b8; --card-soft: #f8fafc; --header-ink: #14151a; }
 .play-card.c-prism { --card-color: #38bdf8; --card-soft: #f7faff; --header-ink: #14151a; }
 
 /* 塑料卡盒外壳 + 左侧合页卡扣凸起 */

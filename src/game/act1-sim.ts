@@ -163,7 +163,6 @@ export function runAct1SimulationBatch(options: {
           memberLevels: sortedMembers.map((m) => m.level),
           memberStars: sortedMembers.map((m) => m.star ?? 1),
           memberPermBonuses: sortedMembers.map((m) => getMemberRunPermScoreBonus(m)),
-          memberCrafts: sortedMembers.map((m) => m.craft),
           relicIds: s.relicIds,
           relicCounters: s.relicCounters,
           initialNervousStacks,

@@ -228,7 +228,7 @@ export function pickBestRedTargetSlot(state: BattleState, card: CardInstance, sk
 
 export function estimateHandKeepValue(state: BattleState, card: CardInstance, skill: BattleBotSkill): number {
   if (skill === 'casual') return card.rarity === 'rare' ? 30 : 10;
-  if (card.unplayable || card.color === 'black' || card.color === 'gray') return -100;
+  if (card.unplayable || card.color === 'black' || card.defId === 'gray_scratched_disc') return -100;
   if (card.onDiscarded && card.onDiscarded.length > 0) return -60;
   if (card.defId === 'yellow_deep_breath' && !state.backstage.some((b) => b.color === 'purple')) return -25;
   if (card.defId === 'blue_tank_pressure') return hasPurpleSynergy(state) ? 55 : -10;

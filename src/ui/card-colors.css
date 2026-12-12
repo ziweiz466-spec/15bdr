@@ -1,4 +1,4 @@
-/* V4 9 色卡牌扩展色系样式（绿/紫/黑/灰/白/彩），与三原色互补 */
+/* V6 8 色卡牌扩展色系样式（绿/紫/黑/白/彩），与三原色互补 */
 
 .hand-card.color-green,
 .deck-card-item.color-green,
@@ -22,14 +22,6 @@
   background: linear-gradient(160deg, rgba(44, 44, 58, 0.65) 0%, rgba(16, 16, 24, 0.97) 58%, rgba(8, 8, 12, 0.99) 100%);
   border-color: rgba(148, 118, 196, 0.44);
   border-top: 3px solid #4c4364;
-}
-
-.hand-card.color-gray,
-.deck-card-item.color-gray,
-.reward-card-btn.color-gray {
-  background: linear-gradient(160deg, rgba(110, 118, 132, 0.35) 0%, rgba(34, 38, 46, 0.95) 58%, rgba(20, 22, 28, 0.98) 100%);
-  border-color: rgba(148, 163, 184, 0.45);
-  border-top: 3px solid #94a3b8;
 }
 
 .hand-card.color-white,
@@ -70,12 +62,6 @@
   background: linear-gradient(90deg, rgba(42, 40, 56, 0.65) 0%, rgba(14, 14, 20, 0.95) 100%);
   border-color: rgba(120, 108, 156, 0.45);
   border-left: 3px solid #4c4364;
-}
-
-.bs-slot.is-filled.color-gray {
-  background: linear-gradient(90deg, rgba(100, 110, 126, 0.36) 0%, rgba(26, 30, 38, 0.9) 100%);
-  border-color: rgba(148, 163, 184, 0.45);
-  border-left: 3px solid #94a3b8;
 }
 
 .bs-slot.is-filled.color-white {

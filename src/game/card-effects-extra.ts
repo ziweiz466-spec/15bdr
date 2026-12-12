@@ -3,7 +3,7 @@
  * 从 card-effects.ts 拆分，严守单文件 350 行红线，严禁依赖 DOM 或浏览器 API。
  */
 import type { CardEffectSpec } from '../content/types';
-import { cardMatchesColor, popBackstageBottom, popBackstageTop, pushToBackstage } from './backstage';
+import { cardMatchesColor, popBackstageBottom, popBackstageTop } from './backstage';
 import { syncBattleHandLimit } from './battle-setup';
 import type { BattleState, CardInstance, CardPlayTarget } from './battle-types';
 import {
@@ -11,12 +11,13 @@ import {
   applyCardPlayEffect,
   applyMemberMultiply,
   type EffectContext,
+  pushToStateBackstage,
   resolveMemberTargets,
 } from './card-effects';
 import { advanceAllBackstageCountdowns } from './card-keywords';
 import { applyEnemyDiscardOrExhaustTrait, getCardMultGainFactor } from './enemy-traits';
 import { MAX_HAND_LIMIT } from './member-passives';
-import { hasBackstageOverflowRelic, notifyBackstageLeave } from './relics';
+import { hasBackstageOverflowRelic, getRelicBackstagePushOptions, notifyBackstageLeave } from './relics';
 import { recordPurpleGenerated } from './quest-engine';
 
 /** 查询消耗堆中指定 defId 卡牌的数量（如「抹茶芭菲」） */
@@ -54,15 +55,7 @@ export function applyExtraCardPlayEffect(
       for (let i = 0; i < eff.count; i += 1) {
         const token = ctx.createCardById(eff.cardDefId);
         if (!token) break;
-        const res = pushToBackstage(
-          state.backstage,
-          token,
-          pos,
-          state.discardPile,
-          state.backstageCapacity,
-          { allowOverflow: Boolean(eff.allowOverflow) || globalOverflow },
-        );
-        if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict', leaveHooks);
+        const res = pushToStateBackstage(state, token, pos, eff.allowOverflow, leaveHooks);
         if (res.pushed) {
           if (token.color === 'purple') recordPurpleGenerated(state, Math.max(1, token.stacks));
           ctx.onEnterBackstage(token, pos);
@@ -122,6 +115,18 @@ export function applyExtraCardPlayEffect(
           const owner = state.members.find((m) => m.defId === eff.memberDefId && !m.absent);
           if (owner) {
             const totalFactor = Number((1 + (eff.step ?? 0.4) * count).toFixed(4));
+            applyMemberMultiply(state, owner, totalFactor, card);
+          }
+        } else if (eff.perCardMode === 'owner_mult_and_team_score' && eff.factor) {
+          const teamGain = (eff.amount ?? 0) * count;
+          if (teamGain !== 0) {
+            for (const m of state.members) {
+              if (!m.absent) addMemberScore(state, m, teamGain, card.color, false, false, card.zeroedByEnemy);
+            }
+          }
+          const owner = state.members.find((m) => m.defId === eff.memberDefId && !m.absent);
+          if (owner) {
+            const totalFactor = Number(Math.pow(eff.factor, count).toFixed(4));
             applyMemberMultiply(state, owner, totalFactor, card);
           }
         }
@@ -220,17 +225,19 @@ export function applyExtraCardPlayEffect(
       return true;
     }
     case 'liberate_all_backstage_draw': {
-      let liberated = 0;
+      let drawMatches = 0;
       while (state.backstage.length > 0) {
         const popped = popBackstageTop(state.backstage, 'discard', state.discardPile, state.hand, state.exhaustPile);
         if (popped) {
           state.turnCounters.liberatedCount += 1;
-          liberated += 1;
+          if (!eff.drawColors || eff.drawColors.includes(popped.color)) {
+            drawMatches += 1;
+          }
           notifyBackstageLeave(state, popped, 'liberate', leaveHooks);
         }
       }
-      if (liberated > 0 && eff.drawPerCard > 0) {
-        ctx.drawCards(liberated * eff.drawPerCard);
+      if (drawMatches > 0 && eff.drawPerCard > 0) {
+        ctx.drawCards(drawMatches * eff.drawPerCard);
       }
       return true;
     }

@@ -2,7 +2,7 @@
  * V5.0 全局局内状态（RunState）与状态机类型定义
  * 纯逻辑层：严禁引入任何 DOM / 浏览器 API，所有字段均须可 JSON 序列化以支持房间级自动存档与 SL。
  */
-import type { CardCraftKind, MemberCraftKind, MemberStar } from '../content/types';
+import type { CardCraftKind, MemberStar } from '../content/types';
 import type { RngSnapshot } from '../core/rng';
 import type { RunHistoryEntry } from './run-history';
 import type { CharPackPayload, RehearsalLv2Choice, RunNodeKind, RunRoomPayload } from './run-room-types';
@@ -37,8 +37,6 @@ export interface RunMemberState {
   rehearsalScoreBonus?: number;
   /** 本局永久基础能力值成长（遗物/事件/3★重复角色卡等） */
   permBaseScoreBonus?: number;
-  /** 角色轻工艺（prism_standee 流麻立牌 / full_art_stage 出框海报） */
-  craft?: MemberCraftKind;
 }
 
 /** 局内持久卡牌来源 */

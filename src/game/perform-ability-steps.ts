@@ -148,14 +148,14 @@ export function applyGbcAndAvePerformSnapshot(
     }
   }
 
-  // 4. 三角初华 [Doloris]：后台每有 1 层/张灰/紫牌，独立倍率 ×1.08 / ×1.12 / ×1.18
+  // 4. 三角初华 [Doloris]：后台每有 1 层/张白/紫牌，独立倍率 ×1.08 / ×1.12 / ×1.18
   const uika = ordered.find((m) => m.defId === 'member_uika' && !m.absent && m.level >= 1 && m.flipped);
   if (uika) {
-    const gpCount = countBackstageColorStacks(state.backstage, ['gray', 'purple']);
-    if (gpCount > 0) {
+    const wpCount = countBackstageColorStacks(state.backstage, ['white', 'purple']);
+    if (wpCount > 0) {
       const per = uika.level >= 3 ? 1.18 : uika.level === 2 ? 1.12 : 1.08;
-      const mult = Number(Math.pow(per, gpCount).toFixed(4));
-      out.extraIndepMults.push({ member: uika, mult, note: `【Doloris】后台 ${gpCount} 灰/紫牌：独立倍率 ×${mult}` });
+      const mult = Number(Math.pow(per, wpCount).toFixed(4));
+      out.extraIndepMults.push({ member: uika, mult, note: `【Doloris】后台 ${wpCount} 白/紫牌：独立倍率 ×${mult}` });
     }
   }
 

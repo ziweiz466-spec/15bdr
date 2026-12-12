@@ -94,7 +94,6 @@ export function renderBattleChrome(p: BattleChromeRenderParams): Omit<TweenTarge
             star: m.star ?? 1,
             starPoints: 0,
             permBaseScoreBonus: m.permBonus,
-            craft: m.craft,
           })),
           rehearsalPoints: 0,
           relicIds: p.session.state.relicIds,

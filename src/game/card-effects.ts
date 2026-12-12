@@ -13,7 +13,7 @@ import { applyEnemyGoldDelta, CENTER_SLOT_INDEX, getCardRedScoreModifier, isBack
 import { onExpPassivesRedBuffApplied } from './member-passives-exp';
 import { DUAL_CENTER_SLOT_INDEX, isDualCenterActive } from './perform-members';
 import { recordPurpleGenerated, syncBattleQuests } from './quest-engine';
-import { hasBackstageOverflowRelic, notifyBackstageLeave, resolveRelicMemberMultiplyFactor } from './relics';
+import { getRelicBackstagePushOptions, hasBackstageOverflowRelic, notifyBackstageLeave, resolveRelicMemberMultiplyFactor } from './relics';
 import { getMemberCurrentScore, multiplyMemberScore, recordMemberMultPop } from './scoring';
 
 export const MOMENTUM_STATUS_ID = 'status_momentum';
@@ -112,6 +112,20 @@ export function applyMemberMultiply(state: BattleState, member: MemberSlot, fact
   return multiplyMemberScore(member, resolveRelicMemberMultiplyFactor(state, adjusted).factor, state);
 }
 
+/** 统一向后台置入卡牌并自动处理魔改机箱紫牌入顶与满格溢出回调 */
+export function pushToStateBackstage(
+  state: BattleState,
+  card: CardInstance,
+  position: 'top' | 'bottom',
+  extraAllowOverflow: boolean | undefined,
+  leaveHooks: { drawCards?: (n: number) => void; pickRandomIndex?: (len: number) => number },
+) {
+  const pushOpts = getRelicBackstagePushOptions(state.relicIds, Boolean(extraAllowOverflow));
+  const res = pushToBackstage(state.backstage, card, position, state.discardPile, state.backstageCapacity, pushOpts);
+  if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict', leaveHooks);
+  return res;
+}
+
 /** 当卡牌因其他牌的弃置代价被弃置时，触发其 onDiscarded 效果（如《废话文学》《摸鱼划水》） */
 export function applyOnDiscardedEffects(
   state: BattleState,
@@ -119,27 +133,15 @@ export function applyOnDiscardedEffects(
   ctx: EffectContext,
 ): void {
   if (!discardedCard.onDiscarded || discardedCard.onDiscarded.length === 0) return;
-  const globalOverflow = hasBackstageOverflowRelic(state.relicIds);
   const leaveHooks = { drawCards: ctx.drawCards, pickRandomIndex: ctx.pickRandomIndex };
 
   for (const eff of discardedCard.onDiscarded) {
     if (eff.type === 'put_self_backstage') {
       const idx = state.discardPile.lastIndexOf(discardedCard);
       if (idx >= 0) state.discardPile.splice(idx, 1);
-      const res = pushToBackstage(
-        state.backstage,
-        discardedCard,
-        eff.position,
-        state.discardPile,
-        state.backstageCapacity,
-        { allowOverflow: Boolean(eff.allowOverflow) || globalOverflow },
-      );
-      if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict', leaveHooks);
-      if (res.pushed) {
-        ctx.onEnterBackstage(discardedCard, eff.position);
-      } else {
-        state.discardPile.push(discardedCard);
-      }
+      const res = pushToStateBackstage(state, discardedCard, eff.position, eff.allowOverflow, leaveHooks);
+      if (res.pushed) ctx.onEnterBackstage(discardedCard, eff.position);
+      else state.discardPile.push(discardedCard);
     } else {
       applyCardPlayEffect(state, discardedCard, eff, ctx, undefined, true);
     }
@@ -200,14 +202,8 @@ export function applyCardPlayEffect(
     }
     case 'add_status_backstage': {
       const statusCard = ctx.createInstance(eff.statusId, eff.statusName, eff.stacks);
-      const pos =
-        statusCard.color === 'green' || isPurePurpleStatusId(eff.statusId)
-          ? 'bottom'
-          : (eff.position ?? 'top');
-      const res = pushToBackstage(state.backstage, statusCard, pos, state.discardPile, state.backstageCapacity, {
-        allowOverflow: Boolean(eff.allowOverflow) || globalOverflow,
-      });
-      if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict', leaveHooks);
+      const pos = statusCard.color === 'green' || isPurePurpleStatusId(eff.statusId) ? 'bottom' : (eff.position ?? 'top');
+      const res = pushToStateBackstage(state, statusCard, pos, eff.allowOverflow, leaveHooks);
       if (res.pushed) {
         if (statusCard.color === 'purple') recordPurpleGenerated(state, eff.stacks);
         ctx.onEnterBackstage(statusCard, pos);
@@ -220,10 +216,7 @@ export function applyCardPlayEffect(
       const idx = explicitIdx >= 0 ? explicitIdx : 0;
       const [picked] = state.hand.splice(idx, 1);
       if (picked) {
-        const res = pushToBackstage(state.backstage, picked, eff.position, state.discardPile, state.backstageCapacity, {
-          allowOverflow: Boolean(eff.allowOverflow) || globalOverflow,
-        });
-        if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict', leaveHooks);
+        const res = pushToStateBackstage(state, picked, eff.position, eff.allowOverflow, leaveHooks);
         if (res.pushed) {
           ctx.onEnterBackstage(picked, eff.position);
           if (eff.triggerPerformOnce) triggerCardPerformEffectsImmediately(state, picked);
@@ -285,10 +278,7 @@ export function applyCardPlayEffect(
         const idx = target?.buryHandUid ? state.hand.findIndex((c) => c.uid === target.buryHandUid) : 0;
         const [buried] = state.hand.splice(idx >= 0 ? idx : 0, 1);
         if (buried) {
-          const res = pushToBackstage(state.backstage, buried, 'bottom', state.discardPile, state.backstageCapacity, {
-            allowOverflow: Boolean(eff.allowOverflow) || globalOverflow,
-          });
-          if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict', leaveHooks);
+          const res = pushToStateBackstage(state, buried, 'bottom', eff.allowOverflow, leaveHooks);
           if (res.pushed) ctx.onEnterBackstage(buried, 'bottom');
           else state.hand.splice(Math.max(0, idx), 0, buried);
         }
@@ -309,10 +299,7 @@ export function applyCardPlayEffect(
       }
       if (redDiscarded > 0) {
         const momentum = ctx.createInstance(MOMENTUM_STATUS_ID, '气势', redDiscarded);
-        const res = pushToBackstage(state.backstage, momentum, 'bottom', state.discardPile, state.backstageCapacity, {
-          allowOverflow: globalOverflow,
-        });
-        if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict', leaveHooks);
+        const res = pushToStateBackstage(state, momentum, 'bottom', false, leaveHooks);
         if (res.pushed) ctx.onEnterBackstage(momentum, 'bottom');
       }
       break;

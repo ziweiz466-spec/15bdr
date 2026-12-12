@@ -14,7 +14,7 @@ export interface TraitScoreContext {
 }
 
 function isCheapFodderCard(c: CardInstance): boolean {
-  if (c.unplayable || c.color === 'black' || c.color === 'gray') return false;
+  if (c.unplayable || c.color === 'black' || c.defId === 'gray_scratched_disc') return false;
   if (c.questId || c.countdown || c.brewSpec || c.backstageSupport || c.rarity === 'signature') return false;
   if (c.playEffects?.some((e) => e.type === 'multiply_member_score')) return false;
   if (c.performEffects?.some((e) => e.type === 'perform_team_indep_mult')) return false;

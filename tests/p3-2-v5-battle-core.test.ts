@@ -176,10 +176,10 @@ describe('P3-2 V5.0 Battle Core: MyGO 1★–3★ Passives, Evolution Signatures
     sTom3.state.backstage = [createCardInstance(card('token_pebble')), createCardInstance(card('token_pebble'))];
     const sigTom3 = createCardInstance(card('sig_tomori_3'));
     sTom3.state.hand = [sigTom3];
-    // V5.2 Tomori 3★ base=9 (升星不加基础分); +8 perm + 12 temp = 29; ×(1+0.3*2)=1.6 -> floor(46.4) = 46
+    // V6.0 Tomori 3★ base=9; +8 perm + 12 temp = 29; 团队不靠此加分，灯实时倍率 ×1.25^2 -> floor(29*1.5625) = 45
     expect(sTom3.playCard(sigTom3.uid).ok).toBe(true);
     expect(sTom3.state.members[0]!.permBonus).toBe(8);
-    expect(getMemberCurrentScore(sTom3.state.members[0]!)).toBe(46);
+    expect(getMemberCurrentScore(sTom3.state.members[0]!)).toBe(45);
 
     // 4) V5.2 Anon 3★ + sig_anon_3 (Anon Tokyo): 升星不加基础分，2/3/4号位拉齐至最高(9)，倍率 +0.8
     const sAnon3 = new BattleSession({

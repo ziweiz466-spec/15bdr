@@ -13,7 +13,9 @@ import { onBackstageCardLeftEffects } from './member-passives';
 import { recordPurpleConsumed, syncBattleQuests } from './quest-engine';
 import {
   getOwnedRelicDefs,
+  getRelicBackstagePushOptions,
   hasBackstageOverflowRelic,
+  hasPurpleEnterTopRelic,
 } from './relic-helpers';
 import {
   applyRelicsBattleStartExtra,
@@ -81,8 +83,8 @@ function pushRelicCardToBackstage(
   position: 'top' | 'bottom',
   hooks: Pick<RelicBattleHooks, 'drawCards' | 'recordEnterBackstage' | 'pickRandomIndex'>,
 ): void {
-  const allowOverflow = hasBackstageOverflowRelic(state.relicIds);
-  const res = pushToBackstage(state.backstage, card, position, state.discardPile, state.backstageCapacity, { allowOverflow });
+  const pushOpts = getRelicBackstagePushOptions(state.relicIds);
+  const res = pushToBackstage(state.backstage, card, position, state.discardPile, state.backstageCapacity, pushOpts);
   if (res.evicted) {
     notifyBackstageLeave(state, res.evicted, 'evict', {
       drawCards: hooks.drawCards,

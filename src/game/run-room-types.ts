@@ -6,7 +6,6 @@ import type {
   CardCraftKind,
   CardPackTier,
   CharPackTier,
-  MemberCraftKind,
   MemberRarity,
   RelicPool,
 } from '../content/types';
@@ -116,7 +115,6 @@ export interface BattleRewardPayload {
 export interface ChestPayload {
   nodeKind: RunNodeKind;
   relicId: string | null;
-  memberCraftReward?: { memberDefId: string; craft: MemberCraftKind } | null;
   bonusGold: number;
   opened: boolean;
   claimed: boolean;

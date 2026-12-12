@@ -111,8 +111,7 @@ const COLOR_META: Record<CardColor, { art: LowPolyArtKind; typeTag: string; wate
   green: { art: 'wave', typeTag: 'BUFF // SYNC', watermark: 'SYNC' },
   purple: { art: 'crack', typeTag: 'DEBUFF // ERR', watermark: 'ERR' },
   black: { art: 'glitch', typeTag: 'CURSE // ERR', watermark: 'NOISE' },
-  gray: { art: 'cassette', typeTag: 'TOKEN // FUEL', watermark: 'FUEL' },
-  white: { art: 'camera', typeTag: 'EVENT // SP', watermark: 'SPEC' },
+  white: { art: 'cassette', typeTag: 'TOKEN // WHITE', watermark: 'WHITE' },
   prism: { art: 'prism', typeTag: 'PRISM // ALL', watermark: 'PRISM' },
 };
 

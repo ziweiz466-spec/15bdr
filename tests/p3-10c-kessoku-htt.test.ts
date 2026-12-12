@@ -40,17 +40,17 @@ describe('P3-10c 结束乐队（5人）与 HTT（5人）被动与进化招牌卡
     // 波奇(2★)在 1 号位：9 + 2紫×9 = 27；喜多(2★)在 2 号位给左右(波奇+虹夏)各 +2色×3=+6 -> 波奇 33，虹夏 6+6=12
     expect(res.steps.find((s) => s.sourceId === 'member_bocchi')?.deltaScore).toBe(33);
     expect(res.steps.find((s) => s.sourceId === 'member_nijika')?.deltaScore).toBe(12);
-    // 广井菊里(2★)：2 紫牌 -> +0.7 基础倍率，破音 -0.15 -> 1.55
-    expect(res.teamBaseMult).toBeCloseTo(1.55, 2);
+    // 广井菊里(2★)：2 层紫牌 -> +0.4 基础倍率，破音 -0.15 -> 1.25
+    expect(res.teamBaseMult).toBeCloseTo(1.25, 2);
 
-    // 第 2 回合测试波奇 2★ 招牌卡：解放 1，移至 3 号位并锁位，自身 ×1.9
+    // 第 2 回合测试波奇 2★ 招牌卡：解放 1（清掉顶部筹备），移至 3 号位并锁位，剩余 2 层紫牌自身 +18 -> 27，随后 ×1.75 -> 47
     const sigBocchi = createCardInstance(CARD_BY_ID.get('sig_bocchi_2')!);
     session.state.hand.push(sigBocchi);
     expect(session.playCard(sigBocchi.uid).ok).toBe(true);
     const bocchi = session.state.members.find((m) => m.defId === 'member_bocchi')!;
     expect(bocchi.slotIndex).toBe(2);
     expect(bocchi.locked).toBe(true);
-    expect(bocchi.baseScore + bocchi.tempBonus).toBe(Math.floor(9 * 1.9));
+    expect(bocchi.baseScore + bocchi.tempBonus).toBe(Math.floor((9 + 18) * 1.75));
   });
 
   it('2. 结束乐队：山田凉战中花金币/弃牌加分，伊地知虹夏 3★ 解放抽 1 清紫牌 & 数值翻倍', () => {
@@ -95,14 +95,17 @@ describe('P3-10c 结束乐队（5人）与 HTT（5人）被动与进化招牌卡
     const cakes = session.state.hand.filter((c) => c.defId === 'token_strawberry_cake_plus');
     expect(cakes).toHaveLength(2);
 
-    // 后台再放 1 张星屑（灰牌），打出平泽唯 3★ 招牌卡：消耗手牌 2 蛋糕 + 后台 1 星屑 = 3 灰牌
+    // 唯 3★ + 紬 3★：唯回合初生 2 张小点心，紬生 2 张特制蛋糕；再向后台放入 1 张星屑
+    const snacks = session.state.hand.filter((c) => c.defId === 'token_yui_snack');
+    expect(snacks).toHaveLength(2);
     pushToBackstage(session.state.backstage, createCardInstance(CARD_BY_ID.get('token_stardust')!), 'top', session.state.discardPile, 6);
     const sigYui3 = createCardInstance(CARD_BY_ID.get('sig_yui_3')!);
     session.state.hand.push(sigYui3);
     const yui = session.state.members.find((m) => m.defId === 'member_yui')!;
     expect(session.playCard(sigYui3.uid).ok).toBe(true);
-    // 唯 3★ 消耗 3 灰牌先触发被动 +36（9+36=45），随后 ×1.5^3 (=3.375) -> floor(45*3.375) = 151
-    expect(yui.baseScore + yui.tempBonus).toBe(Math.floor(45 * Math.pow(1.5, 3)));
+    // 消耗手牌 4 白牌 + 后台 1 白牌 = 5 白牌（全为衍生物）：唯被动 +70，紬 3★ 永久 +5 -> 当前分 84，×1.5^5 = 637（其中 permBonus=5，base+temp=632）
+    expect(yui.permBonus).toBe(5);
+    expect(yui.baseScore + yui.tempBonus).toBe(Math.floor(84 * Math.pow(1.5, 5)) - 5);
 
     // 秋山澪 3★：手牌保留 1 张 sig_mio_3，回合末生 2 层余韵且下回合自身 +4
     const sigMio3 = createCardInstance(CARD_BY_ID.get('sig_mio_3')!);

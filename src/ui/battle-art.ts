@@ -196,7 +196,7 @@ export function renderCardArtSvg(color: CardColor): string {
   if (color === 'prism') return `<svg viewBox="0 0 64 44" width="44" height="32" aria-hidden="true"><polygon points="32,4 50,22 32,40 14,22" fill="url(#prismGrad)" stroke="#000" stroke-width="2.2"/><defs><linearGradient id="prismGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ff335c"/><stop offset="50%" stop-color="#ffdf2b"/><stop offset="100%" stop-color="#1890ff"/></linearGradient></defs></svg>`;
   if (color === 'green') return `<svg viewBox="0 0 64 44" width="44" height="32" aria-hidden="true"><path d="M32 6 L46 18 L39 38 L25 38 L18 18 Z" fill="#12c978" stroke="#000" stroke-width="2.2"/></svg>`;
   if (color === 'purple') return `<svg viewBox="0 0 64 44" width="44" height="32" aria-hidden="true"><circle cx="32" cy="22" r="14" fill="#9254ff" stroke="#000" stroke-width="2.2"/><path d="M25 18 L39 26 M39 18 L25 26" stroke="#fff" stroke-width="2.5"/></svg>`;
-  if (color === 'black' || color === 'gray') return `<svg viewBox="0 0 64 44" width="44" height="32" aria-hidden="true"><rect x="18" y="8" width="28" height="28" rx="6" fill="#475569" stroke="#000" stroke-width="2.2"/><circle cx="32" cy="22" r="5" fill="#14161e"/></svg>`;
+  if (color === 'black') return `<svg viewBox="0 0 64 44" width="44" height="32" aria-hidden="true"><rect x="18" y="8" width="28" height="28" rx="6" fill="#475569" stroke="#000" stroke-width="2.2"/><circle cx="32" cy="22" r="5" fill="#14161e"/></svg>`;
   return `<svg viewBox="0 0 64 44" width="44" height="32" aria-hidden="true"><circle cx="32" cy="22" r="13" fill="#e2e8f0" stroke="#000" stroke-width="2.2"/><circle cx="32" cy="22" r="5" fill="#14161e"/></svg>`;
 }
 

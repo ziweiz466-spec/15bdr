@@ -66,7 +66,7 @@ function findBestCraftTargetIdx(run: RunController): number {
   run.state.deck.forEach((c, idx) => {
     if (c.craft) return;
     const def = CARD_BY_ID.get(c.defId);
-    if (!def || def.color === 'black' || def.color === 'gray') return;
+    if (!def || def.color === 'black' || def.id === 'gray_scratched_disc') return;
     const val = evaluateCardForDeck(c.defId, run.state.deck.length, run.state, 'specialized') + (def.rarity === 'signature' ? 20 : 0);
     if (val > bestVal) { bestVal = val; bestIdx = idx; }
   });

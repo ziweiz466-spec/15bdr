@@ -101,7 +101,6 @@ function normalizeMemberState(rawMember: unknown, idx: number): RunMemberState |
     rehearsalPointsSpent,
     rehearsalScoreBonus,
     permBaseScoreBonus: typeof m.permBaseScoreBonus === 'number' ? m.permBaseScoreBonus : undefined,
-    craft: m.craft,
   };
 }
 

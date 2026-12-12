@@ -1,8 +1,8 @@
 /**
- * D-026 卡牌工艺（4 种）与角色轻工艺（2 种）纯逻辑定义与数值结算
+ * D-026 / D-051 卡牌工艺（4 种）纯逻辑定义与数值结算（V6.0 已移除角色轻工艺）
  * 严禁依赖 DOM 或浏览器 API。
  */
-import type { CardCraftKind, MemberCraftKind } from '../content/types';
+import type { CardCraftKind } from '../content/types';
 import type { CardInstance } from './battle-types';
 
 export interface CardCraftMeta {
@@ -59,31 +59,6 @@ export const CARD_CRAFT_META: Readonly<Record<CardCraftKind, CardCraftMeta>> = {
   },
 };
 
-export interface MemberCraftMeta {
-  id: MemberCraftKind;
-  name: string;
-  badge: string;
-  desc: string;
-  permBaseScore: number;
-}
-
-export const MEMBER_CRAFT_META: Readonly<Record<MemberCraftKind, MemberCraftMeta>> = {
-  prism_standee: {
-    id: 'prism_standee',
-    name: '流麻立牌',
-    badge: '✦ 流麻',
-    desc: '本局基础能力值永久 +2',
-    permBaseScore: 2,
-  },
-  full_art_stage: {
-    id: 'full_art_stage',
-    name: '出框海报',
-    badge: '★ 海报',
-    desc: '本局基础能力值永久 +3',
-    permBaseScore: 3,
-  },
-};
-
 export function isCardCraftKind(value: string | undefined): value is CardCraftKind {
   return value === 'foil' || value === 'emboss' || value === 'holo' || value === 'full_art';
 }
@@ -94,10 +69,6 @@ export function getCardCraftMeta(craft: string | undefined): CardCraftMeta | nul
 
 export function getCardCraftRecycleBonus(craft: string | undefined): number {
   return getCardCraftMeta(craft)?.recycleBonusGold ?? 0;
-}
-
-export function getMemberCraftBaseBonus(craft: MemberCraftKind | undefined): number {
-  return craft ? MEMBER_CRAFT_META[craft].permBaseScore : 0;
 }
 
 /** 计算一张工艺卡触发时提供的基本分与全队倍率加成（若与原卡效果重叠则以原卡优先，不做额外补偿） */

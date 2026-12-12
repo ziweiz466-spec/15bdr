@@ -88,11 +88,10 @@ describe('P3-8a：暗箱评审团代价修复、关键词加粗/工艺 Tooltip �
         tempBonus: 0,
         absent: false,
         locked: false,
-        craft: 'prism_standee',
       },
       memberDef,
     );
-    expect(memberTip.entries.some((e) => e.term.includes('流麻立牌') && e.desc.includes('+2'))).toBe(true);
+    expect(memberTip.entries.some((e) => e.term.includes('升星') || e.desc.length > 0)).toBe(true);
   });
 
   it('敌人防重机制优先避开已遇敌人，并在池耗尽时避免连续重复且兼容存档迁移', () => {

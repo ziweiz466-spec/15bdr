@@ -4,10 +4,10 @@
  */
 
 /**
- * V4/V5 9 色卡牌枚举：
+ * V6.0 8 色卡牌枚举（已合并灰/白为 white）：
  * - 三原色：red（红）、blue（蓝）、yellow（黄）
- * - 六扩展色：green（绿·正面后台状态）、purple（紫·负面后台状态）、black（黑·永久诅咒）、
- *   gray（灰·杂音废牌）、white（白·无色中立）、prism（彩·全色）
+ * - 五扩展色：green（绿·正面后台状态）、purple（紫·负面后台状态）、black（黑·永久诅咒）、
+ *   white（白·衍生/杂音/无色）、prism（彩·全色）
  */
 export type CardColor =
   | 'red'
@@ -16,7 +16,6 @@ export type CardColor =
   | 'green'
   | 'purple'
   | 'black'
-  | 'gray'
   | 'white'
   | 'prism';
 
@@ -114,7 +113,8 @@ export type CardEffectSpec =
         | 'member_multiply'
         | 'member_linear_multiply'
         | 'team_and_owner_temp_score'
-        | 'owner_linear_mult_and_team_score';
+        | 'owner_linear_mult_and_team_score'
+        | 'owner_mult_and_team_score';
       amount?: number;
       ownerAmount?: number;
       factor?: number;
@@ -156,7 +156,7 @@ export type CardEffectSpec =
       memberDefId?: string;
     }
   | { type: 'add_member_temp_score_per_backstage_left'; amountPerLeave: number; target?: MemberTargetMode; memberDefId?: string }
-  | { type: 'liberate_all_backstage_draw'; drawPerCard: number }
+  | { type: 'liberate_all_backstage_draw'; drawPerCard: number; drawColors?: CardColor[] }
   | { type: 'grant_retain_hand'; drawAfterCount?: number }
   | { type: 'add_member_temp_score_per_exhaust_id'; cardDefId: string; amountPerCard: number; target?: MemberTargetMode; memberDefId?: string }
   | {
@@ -258,6 +258,7 @@ export type RelicEffectSpec =
   | { type: 'on_consume_status_bonus'; teamBaseMult: number }
   | { type: 'backstage_capacity_bonus'; amount: number }
   | { type: 'backstage_allow_overflow' }
+  | { type: 'backstage_purple_enter_top' }
   | { type: 'override_first_member_mult'; fromFactor?: number; toFactor: number }
   | { type: 'bonus_first_member_mult'; addFactor: number }
   | { type: 'turn_start_member_temp'; amount: number; target: 'all' | 'center' }
@@ -298,7 +299,7 @@ export type RelicEffectSpec =
   | { type: 'first_card_echo_per_turn' }
   | { type: 'perform_low_stamina_indep_mult'; maxStamina: number; mult: number }
   | { type: 'on_acquire_max_stamina_delta'; delta: number }
-  | { type: 'perform_per_npc_tool_or_gray_score'; amount: number }
+  | { type: 'perform_per_npc_tool_or_white_score'; amount: number }
   | { type: 'perform_battle_start_low_gold_base_mult'; maxGold: number; amount: number }
   | { type: 'perform_member_threshold_mult'; minScore: number; factor: number }
   | { type: 'overtime_turn_indep_mult'; mult: number };

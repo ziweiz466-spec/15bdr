@@ -127,12 +127,11 @@ describe('P2-6e 分档TCG卡包、逐卡回收防套利、4卡工艺+2角色工�
     expect(abRes.goldGained).toBeGreaterThan(0);
   });
 
-  it('scores all 4 D-7 card crafts (foil +5 / emboss retain / holo put backstage / full_art +0.25) and 2 member crafts in battle', () => {
+  it('scores all 4 D-7 card crafts (foil +5 / emboss retain / holo put backstage / full_art +0.25) in battle', () => {
     const cleanEnemy = { ...ENEMY_BY_ID.get('enemy_cold_crowd')!, traitId: undefined, targetScore: 9999 };
     const session = new BattleSession({
       enemy: cleanEnemy,
       members: PHASE1_MEMBERS,
-      memberCrafts: ['prism_standee', 'full_art_stage', undefined, undefined, undefined],
       runDeck: [
         { uid: 'c1', defId: 'starter_full_play', craft: 'foil' },       // +5 flat when played
         { uid: 'c2', defId: 'starter_full_play', craft: 'emboss' },     // grants retain (non-native retain)
@@ -145,9 +144,9 @@ describe('P2-6e 分档TCG卡包、逐卡回收防套利、4卡工艺+2角色工�
       handSize: 5,
     });
 
-    // 角色轻工艺：slot 0 (5+2 => 7), slot 1 (9+3 => 12)
-    expect(getMemberCurrentScore(session.state.members[0]!)).toBe(7);
-    expect(getMemberCurrentScore(session.state.members[1]!)).toBe(12);
+    // 无角色轻工艺：slot 0 (5), slot 1 (9)
+    expect(getMemberCurrentScore(session.state.members[0]!)).toBe(5);
+    expect(getMemberCurrentScore(session.state.members[1]!)).toBe(9);
 
     const allCards = [...session.state.hand, ...session.state.drawPile];
     session.state.hand = allCards.filter((c) => c.runCardUid !== 'c6');

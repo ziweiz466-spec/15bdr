@@ -85,7 +85,8 @@ export function resolveCardEnemyPreviewContext(
     playEffs.some((e) =>
       (e.type === 'discard_all_hand_bonus' && Boolean(e.selfMult)) ||
       (e.type === 'consume_all_backstage_by_colors' && e.perCardMode === 'member_multiply') ||
-      (e.type === 'consume_all_backstage_by_id' && (e.perCardMode === 'member_multiply' || e.perCardMode === 'member_linear_multiply')),
+      (e.type === 'consume_all_backstage_by_id' &&
+        (e.perCardMode === 'member_multiply' || e.perCardMode === 'member_linear_multiply' || e.perCardMode === 'owner_mult_and_team_score')),
     )
   );
   const hasScoreGain = !isQuestCard && !isPureSupportAura && (
@@ -94,7 +95,7 @@ export function resolveCardEnemyPreviewContext(
       (e.type === 'discard_all_hand_bonus' && Boolean(e.teamScorePerCard || e.selfScorePerCard)) ||
       (e.type === 'consume_all_backstage_by_colors' && e.perCardMode === 'member_temp_score') ||
       (e.type === 'consume_all_backstage_by_id' &&
-        (e.perCardMode === 'member_temp_score' || e.perCardMode === 'team_and_owner_temp_score' || e.perCardMode === 'owner_linear_mult_and_team_score')),
+        (e.perCardMode === 'member_temp_score' || e.perCardMode === 'team_and_owner_temp_score' || e.perCardMode === 'owner_linear_mult_and_team_score' || e.perCardMode === 'owner_mult_and_team_score')),
     )
   );
   const hasTeamIndepMult = !isQuestCard && (

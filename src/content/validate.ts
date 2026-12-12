@@ -20,7 +20,6 @@ const VALID_COLORS = new Set<CardColor>([
   'green',
   'purple',
   'black',
-  'gray',
   'white',
   'prism',
 ]);

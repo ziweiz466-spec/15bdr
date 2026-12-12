@@ -146,9 +146,9 @@ export function getRelicBattleCounter(state: BattleState, relicId: string): Reli
     }
     case 'relic_makeshift_crew': {
       const n = [...state.drawPile, ...state.hand, ...state.discardPile, ...state.backstage].filter(
-        (c) => c.rarity === 'npc_tool' || c.color === 'gray',
+        (c) => c.rarity === 'npc_tool' || c.color === 'white',
       ).length;
-      return { badge: `${n}`, detail: `牌组与后台工具/灰牌 ${n} 张 → 基本分 +${n * 6}` };
+      return { badge: `${n}`, detail: `牌组与后台工具/白牌 ${n} 张 → 基本分 +${n * 6}` };
     }
     case 'relic_rainbow_uo': {
       const d = countBackstageDistinctColors(state.backstage);
@@ -266,8 +266,8 @@ export function getRelicRunCounter(state: RunState, relicId: string): RelicCount
       return { badge: `${n}`, detail: `当前牌组工艺牌 ${n} 张` };
     }
     case 'relic_makeshift_crew': {
-      const n = state.deck.filter((c) => c.defId.startsWith('npc_tool_') || c.defId.startsWith('token_')).length;
-      return { badge: `${n}`, detail: `当前牌组工具/灰牌 ${n} 张` };
+      const n = state.deck.filter((c) => c.defId.startsWith('npc_tool_') || c.defId.startsWith('token_') || c.defId === 'gray_scratched_disc').length;
+      return { badge: `${n}`, detail: `当前牌组工具/白牌 ${n} 张` };
     }
     case 'relic_burning_soul':
       return { badge: `${state.stamina}⚡`, detail: state.stamina <= 1 ? '战斗内已满足条件（×1.6）' : `当前体力 ${state.stamina}/${state.maxStamina}` };

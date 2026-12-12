@@ -9,6 +9,7 @@ import { getCardCraftTriggerBonus } from './crafts';
 import { applyEnemyPreScoreTargetDelta, capTurnScoreByEnemyTrait, getCardFlatPerformScoreFactor, getCardMultGainFactor, getEnemyPerformFlatPenalty, getPerformMultCap, isBackstageTimeStopped, isPerformMultLocked } from './enemy-traits';
 import { getBrewedEffectValue } from './card-keywords';
 import { computeBattleMvp, computeMemberPerformSnapshot, getMemberRawScore, isMemberInCenter, recordMemberContribution } from './perform-members';
+import { onExpPassivesWhiteTriggered } from './member-passives-exp';
 import { collectRelicPerformModifiers, hasDoubleFirstYellowBackstageRelic } from './relics';
 import { onRelicCardExhausted } from './relic-hooks-extra';
 import { applyExpPerformEffect, applyQuestPerformModifiers, resolveBackstageStatusPerform } from './scoring-exp';
@@ -253,6 +254,7 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
       if (card.exhaust) {
         state.exhaustPile.push(card);
         onRelicCardExhausted(state, 1);
+        if (card.color === 'white') onExpPassivesWhiteTriggered(state, 1);
       } else state.discardPile.push(card);
     } else {
       remainingBackstage.push(card);

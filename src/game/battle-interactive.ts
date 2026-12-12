@@ -8,7 +8,7 @@ import { isPurePurpleStatusId, resolveDistractedDiscardChoice } from './battle-p
 import type { BattleState, CardInstance, CardPlayTarget, PendingBattleChoice } from './battle-types';
 import { MOMENTUM_STATUS_ID } from './card-effects';
 import { triggerCardPerformEffectsImmediately } from './card-effects-exp';
-import { hasBackstageOverflowRelic, notifyBackstageLeave } from './relics';
+import { getRelicBackstagePushOptions, hasBackstageOverflowRelic, notifyBackstageLeave } from './relics';
 import type { RunCardInstance } from './run-types';
 
 let nextUidCounter = 1;
@@ -122,9 +122,14 @@ export function tryBeginInteractiveEffect(
     const putEff = card.playEffects[1];
     const statusCard = hooks.createStatusInstance(eff.statusId, eff.statusName, eff.stacks);
     const pos = eff.position ?? (isPurePurpleStatusId(eff.statusId) ? 'bottom' : 'top');
-    const res = pushToBackstage(state.backstage, statusCard, pos, state.discardPile, state.backstageCapacity, {
-      allowOverflow: Boolean(eff.allowOverflow) || hasBackstageOverflowRelic(state.relicIds),
-    });
+    const res = pushToBackstage(
+      state.backstage,
+      statusCard,
+      pos,
+      state.discardPile,
+      state.backstageCapacity,
+      getRelicBackstagePushOptions(state.relicIds, Boolean(eff.allowOverflow)),
+    );
     if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict', { drawCards: hooks.drawCards, pickRandomIndex: hooks.pickRandomIndex });
     if (res.pushed) hooks.recordEnterBackstage();
     if (state.hand.length === 0) return null;
@@ -171,7 +176,7 @@ export function applyPendingChoice(
   if (pending.kind !== input.kind) {
     return { ok: false, reason: '选择类型与当前待处理卡牌不匹配' };
   }
-  const globalOverflow = hasBackstageOverflowRelic(state.relicIds);
+  const pushOpts = getRelicBackstagePushOptions(state.relicIds);
   const leaveHooks = { drawCards: hooks.drawCards, pickRandomIndex: hooks.pickRandomIndex };
 
   if (pending.kind === 'scry_backstage' && input.kind === 'scry_backstage') {
@@ -180,9 +185,7 @@ export function applyPendingChoice(
     if (idx < 0 || idx >= list.length) return { ok: false, reason: '无效的检视卡牌索引' };
     const [picked] = list.splice(idx, 1);
     if (picked) {
-      const res = pushToBackstage(state.backstage, picked, 'top', state.discardPile, state.backstageCapacity, {
-        allowOverflow: globalOverflow,
-      });
+      const res = pushToBackstage(state.backstage, picked, 'top', state.discardPile, state.backstageCapacity, pushOpts);
       if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict', leaveHooks);
       if (res.pushed) hooks.recordEnterBackstage();
       else state.discardPile.push(picked);
@@ -211,9 +214,7 @@ export function applyPendingChoice(
     }
     if (redDiscarded > 0) {
       const momentum = hooks.createStatusInstance(MOMENTUM_STATUS_ID, '气势', redDiscarded);
-      const res = pushToBackstage(state.backstage, momentum, 'top', state.discardPile, state.backstageCapacity, {
-        allowOverflow: globalOverflow,
-      });
+      const res = pushToBackstage(state.backstage, momentum, 'top', state.discardPile, state.backstageCapacity, pushOpts);
       if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict', leaveHooks);
       if (res.pushed) hooks.recordEnterBackstage();
     }
@@ -226,10 +227,8 @@ export function applyPendingChoice(
     const [buried] = state.hand.splice(idx, 1);
     if (buried) {
       const buryEff = pending.card.playEffects?.find((e) => e.type === 'bury_hand_card');
-      const allowOverflow = (buryEff?.type === 'bury_hand_card' && Boolean(buryEff.allowOverflow)) || globalOverflow;
-      const res = pushToBackstage(state.backstage, buried, 'bottom', state.discardPile, state.backstageCapacity, {
-        allowOverflow,
-      });
+      const buryOpts = getRelicBackstagePushOptions(state.relicIds, buryEff?.type === 'bury_hand_card' && Boolean(buryEff.allowOverflow));
+      const res = pushToBackstage(state.backstage, buried, 'bottom', state.discardPile, state.backstageCapacity, buryOpts);
       if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict', leaveHooks);
       if (res.pushed) hooks.recordEnterBackstage();
       else state.hand.splice(idx, 0, buried);
@@ -242,10 +241,8 @@ export function applyPendingChoice(
     if (idx < 0) return { ok: false, reason: '所选手牌不在手牌中' };
     const [picked] = state.hand.splice(idx, 1);
     if (picked) {
-      const allowOverflow = Boolean(pending.allowOverflow) || globalOverflow;
-      const res = pushToBackstage(state.backstage, picked, pending.position, state.discardPile, state.backstageCapacity, {
-        allowOverflow,
-      });
+      const putOpts = getRelicBackstagePushOptions(state.relicIds, Boolean(pending.allowOverflow));
+      const res = pushToBackstage(state.backstage, picked, pending.position, state.discardPile, state.backstageCapacity, putOpts);
       if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict', leaveHooks);
       if (res.pushed) {
         hooks.recordEnterBackstage();
@@ -301,7 +298,7 @@ export function applyPendingChoice(
     if (
       nextPut &&
       state.hand.length > 0 &&
-      (state.backstage.length < state.backstageCapacity || Boolean(nextPut.allowOverflow) || globalOverflow)
+      (state.backstage.length < state.backstageCapacity || Boolean(nextPut.allowOverflow) || Boolean(pushOpts.allowOverflow))
     ) {
       return {
         ok: true,

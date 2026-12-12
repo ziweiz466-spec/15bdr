@@ -2,7 +2,7 @@
  * V5.1 拓展乐队被动引擎：孤独摇滚/结束乐队（5人）+ 轻音少女/HTT（5人）
  * 从 member-passives.ts 拆分，严守单文件 350 行红线，严禁依赖 DOM 或浏览器 API。
  */
-import { cardMatchesColor, countBackstageColorStacks, popBackstageByColor, pushToBackstage } from './backstage';
+import { cardMatchesColor, clearBottomPurpleLayer, countBackstageColorStacks, pushToBackstage } from './backstage';
 import type { BackstageLeaveReason, BattleState, CardInstance, MemberAbilityStep, MemberSlot } from './battle-types';
 import {
   AFTERGLOW_STATUS_ID,
@@ -12,8 +12,15 @@ import {
 import { CENTER_SLOT_INDEX } from './enemy-traits';
 import type { BackstageLeaveEffectHooks, MemberPassiveHooks } from './member-passives';
 import { applyGbcAndAvePerformSnapshot, recordMemberScoreDiff } from './perform-ability-steps';
+import { getRelicBackstagePushOptions } from './relics';
 
 export const STRAWBERRY_CAKE_PLUS_CARD_ID = 'token_strawberry_cake_plus';
+export const YUI_SNACK_CARD_ID = 'token_yui_snack';
+
+/** 判定卡牌是否属于 V6.0【衍生物】统称（token_* 与后台 status_*） */
+export function isDerivativeCard(card: Pick<CardInstance, 'defId' | 'rarity'>): boolean {
+  return card.defId.startsWith('token_') || card.defId.startsWith('status_') || card.rarity === 'status';
+}
 
 function findActive(state: BattleState, defId: string): MemberSlot | undefined {
   return state.members.find((m) => m.defId === defId && !m.absent);
@@ -42,26 +49,36 @@ export function onExpPassivesTurnStart(state: BattleState, hooks: MemberPassiveH
       if (cake) state.hand.push(cake);
     }
   }
+
+  // 平泽唯 1★/2★/3★：回合初生成 1/1/2 张「小点心」
+  const yui = findActive(state, 'member_yui');
+  if (yui && yui.level >= 1) {
+    const snackCount = yui.level >= 3 ? 2 : 1;
+    for (let i = 0; i < snackCount; i += 1) {
+      if (state.hand.length >= state.handLimit) break;
+      const snack = hooks.createCardById(YUI_SNACK_CARD_ID);
+      if (snack) state.hand.push(snack);
+    }
+  }
 }
 
-/** 打牌后触发拓展角色被动（平泽唯打灰牌加分 / 田井中律第 3、6 张红蓝牌抽 1） */
+/** 打牌后触发拓展角色被动（琴吹紬 3★ 打出衍生物 / 田井中律第 3 张红蓝牌抽 1） */
 export function onExpPassivesCardPlayed(
   state: BattleState,
   card: CardInstance,
   hooks: MemberPassiveHooks,
 ): void {
-  // 平泽唯 1★/2★/3★：每打出 1 张灰牌，自身 +5 / +8 / +12
-  if (card.color === 'gray') {
-    onExpPassivesGrayTriggered(state, 1);
+  // 琴吹紬 3★：每打出 1 张【衍生物】，全队本战永久 +1
+  if (isDerivativeCard(card)) {
+    onExpPassivesDerivativeTriggered(state, 1);
   }
 
-  // 田井中律 1★/2★/3★：每回合第 3 张红/蓝牌抽 1（2★全队+2；3★第 3、6 张各抽 1）
+  // 田井中律 1★/2★/3★：每回合第 3 张红/蓝牌抽 1（2★/3★ 全队+2）
   const ritsu = findActive(state, 'member_ritsu');
   if (ritsu && ritsu.level >= 1 && (cardMatchesColor(card.color, 'red') || cardMatchesColor(card.color, 'blue'))) {
     state.turnCounters.ritsuRedBlueCount += 1;
     const count = state.turnCounters.ritsuRedBlueCount;
-    const hit = count === 3 || (ritsu.level >= 3 && count === 6);
-    if (hit) {
+    if (count === 3) {
       hooks.drawCards(1);
       if (ritsu.level >= 2) {
         for (const m of state.members) {
@@ -72,13 +89,34 @@ export function onExpPassivesCardPlayed(
   }
 }
 
-/** 平泽唯被动：打出或消耗灰牌时触发（每张 +5 / +8 / +12） */
-export function onExpPassivesGrayTriggered(state: BattleState, count: number): void {
+/** 平泽唯被动：消耗白牌时触发（1★/2★/3★ 自身 +6/+10/+14；3★ 全队独立倍率 ×1.08） */
+export function onExpPassivesWhiteTriggered(state: BattleState, count: number): void {
   if (count <= 0) return;
   const yui = findActive(state, 'member_yui');
   if (!yui || yui.level < 1) return;
-  const per = yui.level >= 3 ? 12 : yui.level === 2 ? 8 : 5;
+  const per = yui.level >= 3 ? 14 : yui.level === 2 ? 10 : 6;
   yui.tempBonus += per * count;
+  if (yui.level >= 3) {
+    state.teamIndepMults.push(Number(Math.pow(1.08, count).toFixed(4)));
+  }
+}
+
+/** 琴吹紬 3★ 被动：打出或消耗【衍生物】时触发（全队本战永久 +1） */
+export function onExpPassivesDerivativeTriggered(state: BattleState, count = 1): void {
+  if (count <= 0) return;
+  const mugi = findActive(state, 'member_mugi');
+  if (!mugi || mugi.level < 3) return;
+  for (const m of state.members) {
+    if (!m.absent) m.permBonus += count;
+  }
+}
+
+/** 田井中律 3★ 被动：己方【倒计时】归 0 爆发时，本回合全队独立倍率 ×1.2 */
+export function onExpPassivesCountdownBurst(state: BattleState, card: Pick<CardInstance, 'color'>): void {
+  if (card.color === 'purple') return;
+  const ritsu = findActive(state, 'member_ritsu');
+  if (!ritsu || ritsu.level < 3) return;
+  state.teamIndepMults.push(1.2);
 }
 
 /** 山田凉被动：每次弃置手牌或战中花金币时，自身 +4 / +6 / +9 */
@@ -130,7 +168,7 @@ export function onExpPassivesTurnEnd(state: BattleState, hooks: MemberPassiveHoo
         'bottom',
         state.discardPile,
         state.backstageCapacity,
-        { allowOverflow },
+        getRelicBackstagePushOptions(state.relicIds, allowOverflow),
       );
       if (res.evicted) hooks.onBackstageEvicted(res.evicted);
       if (res.pushed) hooks.recordEnterBackstage();
@@ -142,16 +180,17 @@ export function onExpPassivesTurnEnd(state: BattleState, hooks: MemberPassiveHoo
   }
 }
 
-/** 后台离场触发拓展角色被动（伊地知虹夏解放抽 1/清紫牌，平泽唯消耗灰牌，秋山澪 3★ 招牌卡被取回） */
+/** 后台离场触发拓展角色被动（伊地知虹夏解放抽 1/清底部 1 层紫牌，平泽唯消耗白牌，琴吹紬 3★ 消耗衍生物，秋山澪 3★ 取回） */
 export function onExpPassivesBackstageLeft(
   state: BattleState,
   leftCard: CardInstance,
   reason: BackstageLeaveReason,
   hooks?: BackstageLeaveEffectHooks,
 ): void {
-  // 平泽唯：后台灰牌被消耗时触发加分
-  if (reason === 'consume' && leftCard.color === 'gray') {
-    onExpPassivesGrayTriggered(state, 1);
+  // 平泽唯：后台白牌被消耗时触发；琴吹紬 3★：后台衍生物被消耗时触发
+  if (reason === 'consume') {
+    if (leftCard.color === 'white') onExpPassivesWhiteTriggered(state, 1);
+    if (isDerivativeCard(leftCard)) onExpPassivesDerivativeTriggered(state, 1);
   }
 
   // 秋山澪 3★ 招牌卡被取回时：抽 1 且自身 ×1.5
@@ -166,7 +205,7 @@ export function onExpPassivesBackstageLeft(
     }
   }
 
-  // 伊地知虹夏 1★/2★/3★：每回合首次解放抽 1（2★且清 1 紫牌；3★限 2 次）
+  // 伊地知虹夏 1★/2★/3★：每回合首次解放抽 1（2★/3★ 从底部清除 1 层紫牌；3★限 2 次）
   if (reason === 'liberate') {
     const nijika = findActive(state, 'member_nijika');
     if (nijika && nijika.level >= 1) {
@@ -175,8 +214,8 @@ export function onExpPassivesBackstageLeft(
         state.turnCounters.nijikaLiberateTriggers += 1;
         hooks?.drawCards?.(1);
         if (nijika.level >= 2) {
-          const cleared = popBackstageByColor(state.backstage, 'purple', state.discardPile);
-          if (cleared) hooks?.onAutoLeave?.(cleared, 'evict');
+          const cleared = clearBottomPurpleLayer(state.backstage, state.discardPile);
+          if (cleared.leftCard) hooks?.onAutoLeave?.(cleared.leftCard, 'evict');
         }
       }
     }
@@ -241,10 +280,10 @@ export function applyExpPassivesToPerformSnapshot(
     });
   }
 
-  // 广井菊里：后台每有 1 张紫牌，演奏倍率 +0.25 / +0.35 / +0.5
+  // 广井菊里：后台每有 1 层紫牌，演奏倍率 +0.15 / +0.2 / +0.3
   const kikuri = ordered.find((m) => m.defId === 'member_kikuri' && !m.absent && m.level >= 1);
   if (kikuri && purpleCount > 0) {
-    const per = kikuri.level >= 3 ? 0.5 : kikuri.level === 2 ? 0.35 : 0.25;
+    const per = kikuri.level >= 3 ? 0.3 : kikuri.level === 2 ? 0.2 : 0.15;
     const amt = Number((per * purpleCount).toFixed(4));
     extraBaseMults.push({
       member: kikuri,

@@ -19,7 +19,7 @@ import {
   getBackstageCostDelta,
   getEnemyMaxPlaysPerTurn,
 } from './enemy-traits';
-import { hasBackstageOverflowRelic } from './relics';
+import { hasBackstageOverflowRelic, hasPurpleEnterTopRelic } from './relics';
 import { getRelicTurnPlayCap } from './relic-hooks-extra';
 import { NERVOUS_STATUS_ID } from './scoring';
 
@@ -64,7 +64,7 @@ export interface EvictionPreview {
 }
 
 const COLOR_ZH: Partial<Record<CardColor, string>> = {
-  red: '红', blue: '蓝', yellow: '黄', green: '绿', purple: '紫', black: '黑', gray: '灰', white: '白', prism: '彩',
+  red: '红', blue: '蓝', yellow: '黄', green: '绿', purple: '紫', black: '黑', white: '白', prism: '彩',
 };
 
 function getEffectiveBackstageCost(state: BattleState, card: CardInstance, baseCount: number): number {
@@ -89,9 +89,10 @@ export function previewCardBackstageEviction(state: BattleState, card: CardInsta
   if (paidCount > 0) return null;
 
   const globalOverflow = hasBackstageOverflowRelic(state.relicIds);
+  const purpleEnterTop = hasPurpleEnterTopRelic(state.relicIds);
   for (const eff of card.playEffects ?? []) {
     if (eff.type === 'put_self_backstage' && (eff.allowOverflow || globalOverflow)) {
-      const evicted = previewBackstageEviction(state.backstage, card, eff.position, state.backstageCapacity, true);
+      const evicted = previewBackstageEviction(state.backstage, card, eff.position, state.backstageCapacity, true, purpleEnterTop);
       if (evicted) return { evicted, position: eff.position, destroysStatus: isDestroyedOnBackstageLeave(evicted) };
     } else if (eff.type === 'add_status_backstage' && (eff.allowOverflow || globalOverflow)) {
       const statusColor = isPurePurpleStatusId(eff.statusId) ? 'purple' : 'green';
@@ -102,6 +103,7 @@ export function previewCardBackstageEviction(state: BattleState, card: CardInsta
         pos,
         state.backstageCapacity,
         true,
+        purpleEnterTop,
       );
       if (evicted) return { evicted, position: pos, destroysStatus: isDestroyedOnBackstageLeave(evicted) };
     } else if ((eff.type === 'bury_hand_card' || eff.type === 'put_hand_card_backstage') && (eff.allowOverflow || globalOverflow)) {
@@ -112,6 +114,7 @@ export function previewCardBackstageEviction(state: BattleState, card: CardInsta
         pos,
         state.backstageCapacity,
         true,
+        purpleEnterTop,
       );
       if (evicted) return { evicted, position: pos, destroysStatus: isDestroyedOnBackstageLeave(evicted) };
     }

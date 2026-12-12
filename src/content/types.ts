@@ -39,7 +39,6 @@ export interface MemberStarPassive {
 }
 
 export type CardCraftKind = 'foil' | 'emboss' | 'holo' | 'full_art';
-export type MemberCraftKind = 'prism_standee' | 'full_art_stage';
 export type CardPackTier = 'common' | 'select' | 'master';
 export type CharPackTier = 'starter' | 'normal' | 'high';
 

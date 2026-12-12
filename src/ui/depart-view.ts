@@ -8,7 +8,6 @@ import {
   MEMBER_BY_ID,
 } from '../content/catalog';
 import type { CardDef, MemberDef } from '../content/types';
-import { getMemberCraftBaseBonus } from '../game/crafts';
 import { getMemberRunPermScoreBonus } from '../game/member-roster';
 import type { RunMemberState, RunState } from '../game/run-types';
 import { getMemberThemeColor } from './battle-art';
@@ -128,7 +127,7 @@ export function renderDepartView(
         const isCenter = m.slotIndex === 2;
         const isPicked = selectedSlot === m.slotIndex;
         const baseScore = getMemberBaseScore(def, m.star);
-        const score = baseScore + getMemberRunPermScoreBonus(m) + getMemberCraftBaseBonus(m.craft);
+        const score = baseScore + getMemberRunPermScoreBonus(m);
         const cassetteHtml = renderMemberCassetteInnerHtml({
           memberDefId: def.id,
           name: def.name,
@@ -136,7 +135,6 @@ export function renderDepartView(
           star: m.star,
           score,
           baseScore,
-          craft: m.craft,
         });
 
         return `
@@ -212,11 +210,10 @@ export function renderDepartView(
           star: entry.state.star,
           rarity: entry.def.rarity,
           baseScore: getMemberBaseScore(entry.def, entry.state.star),
-          permBonus: (entry.state.permBaseScoreBonus ?? 0) + getMemberCraftBaseBonus(entry.state.craft),
+          permBonus: entry.state.permBaseScoreBonus ?? 0,
           tempBonus: 0,
           absent: false,
           locked: false,
-          craft: entry.state.craft,
         },
         entry.def,
       );

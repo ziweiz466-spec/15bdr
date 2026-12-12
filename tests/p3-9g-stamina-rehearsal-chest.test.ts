@@ -349,14 +349,13 @@ describe('P3-9g V5.2 局外 3 体力续命、排练点解耦成长、F6 纯遗�
     expect(CHEST_FALLBACK_GOLD).toBe(0);
     expect(chest.relicId).toBeTruthy();
     expect(chest.bonusGold).toBe(0);
-    expect(chest.memberCraftReward).toBeNull();
 
     expect(openSponsorChest(run).ok).toBe(true);
     const claim = claimSponsorChest(run);
     expect(claim).toEqual({ ok: true, relicId: chest.relicId, gold: 0 });
     expect(run.state.relicIds).toEqual([chest.relicId]);
     expect(run.state.gold).toBe(0);
-    expect(run.state.members.every((m) => !m.craft && !m.permBaseScoreBonus && !m.rehearsalScoreBonus)).toBe(true);
+    expect(run.state.members.every((m) => !m.permBaseScoreBonus && !m.rehearsalScoreBonus)).toBe(true);
     leaveChestRoom(run);
 
     // 遗物池空时同样 0 金币

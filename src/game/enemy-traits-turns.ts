@@ -4,6 +4,7 @@
  */
 import { countBackstageColorStacks, pushToBackstage, resetCardCountdown } from './backstage';
 import type { BattleState, CardInstance, ScoreStep } from './battle-types';
+import { getRelicBackstagePushOptions } from './relic-helpers';
 import { onRelicCardExhausted, onRelicPurpleGenerated } from './relic-hooks-extra';
 import {
   appendEnemyTraitLog, colorToZh, DISTRACTED_STATUS_ID, type EnemyTraitHooks,
@@ -17,9 +18,10 @@ export function pushEnemyStatusToBackstage(
 ): void {
   const inst = hooks.createStatusInstance(statusId, statusName, stacks);
   const pos = inst.color === 'purple' ? 'bottom' : 'top';
-  const res = pushToBackstage(state.backstage, inst, pos, state.discardPile, state.backstageCapacity, {
-    allowOverflow: hooks.hasOverflowRelic(),
-  });
+  const res = pushToBackstage(
+    state.backstage, inst, pos, state.discardPile, state.backstageCapacity,
+    getRelicBackstagePushOptions(state.relicIds, hooks.hasOverflowRelic()),
+  );
   if (res.evicted) hooks.onBackstageEvicted(res.evicted);
   if (res.pushed) {
     if (inst.color === 'purple') {

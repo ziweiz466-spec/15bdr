@@ -233,12 +233,12 @@ export function collectExtraRelicPerformModifiers(
         if (typeof state.staminaRemaining === 'number' && state.staminaRemaining <= eff.maxStamina) {
           out.indepMultBonuses.push({ relic, amount: eff.mult });
         }
-      } else if (eff.type === 'perform_per_npc_tool_or_gray_score') {
+      } else if (eff.type === 'perform_per_npc_tool_or_white_score') {
         const allCards = [...state.drawPile, ...state.hand, ...state.discardPile, ...backstageList];
-        const count = allCards.filter((c) => c.rarity === 'npc_tool' || c.color === 'gray').length;
+        const count = allCards.filter((c) => c.rarity === 'npc_tool' || c.color === 'white').length;
         if (count > 0) {
           const amt = count * eff.amount;
-          out.flatScoreBonuses.push({ relic, amount: amt, note: `工具/灰牌 ${count} 张：基本分 +${amt}` });
+          out.flatScoreBonuses.push({ relic, amount: amt, note: `工具/白牌 ${count} 张：基本分 +${amt}` });
         }
       } else if (eff.type === 'perform_battle_start_low_gold_base_mult' && flags?.crazyThursdayActive) {
         out.baseMultBonuses.push({ relic, amount: eff.amount });
@@ -294,7 +294,7 @@ export function applyRelicsTurnEndRetain(
     for (const eff of relic.effects ?? []) {
       if (eff.type !== 'turn_end_extra_retain_and_buff') continue;
       for (let i = 0; i < eff.retainCount; i += 1) {
-        const candidates = toDiscard.filter((c) => !isStatusCard(c) && c.color !== 'black' && c.color !== 'gray');
+        const candidates = toDiscard.filter((c) => !isStatusCard(c) && c.color !== 'black' && c.defId !== 'gray_scratched_disc');
         if (candidates.length === 0) break;
         const picked = candidates[Math.min(candidates.length - 1, Math.max(0, pickRandomIndex(candidates.length)))]!;
         const idx = toDiscard.indexOf(picked);

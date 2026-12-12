@@ -6,7 +6,6 @@
 import {
   CARD_BY_ID, getMemberBaseScore, getMemberBoundCardId, getMemberPassive, MEMBER_BY_ID,
 } from '../content/catalog';
-import { getMemberCraftBaseBonus, MEMBER_CRAFT_META } from '../game/crafts';
 import {
   allocateRehearsalPointInRun, getMemberRunPermScoreBonus, getRehearsalPointGain,
   getRequiredPointsForNextStar,
@@ -119,15 +118,13 @@ function renderRosterMemberCard(
   if (!def) return '';
   const isN = def.rarity === 'N';
   const base1 = getMemberBaseScore(def, 1);
-  const craftBonus = getMemberCraftBaseBonus(m.craft);
   const rehearsalBonus = m.rehearsalScoreBonus ?? 0;
-  const otherPerm = (m.permBaseScoreBonus ?? 0) + craftBonus;
-  const totalBase = base1 + getMemberRunPermScoreBonus(m) + craftBonus;
+  const otherPerm = m.permBaseScoreBonus ?? 0;
+  const totalBase = base1 + getMemberRunPermScoreBonus(m);
   const spent = m.rehearsalPointsSpent ?? 0;
   const gain = getRehearsalPointGain(m.star, relicIds);
   const passive = getMemberPassive(def, m.star);
   const boundCard = CARD_BY_ID.get(getMemberBoundCardId(def, m.star));
-  const craftMeta = m.craft ? MEMBER_CRAFT_META[m.craft] : null;
   const hasPortrait = Boolean(getMemberPortraitUrl(def.id));
   const posLabel = m.slotIndex === 2 ? 'C位' : `${m.slotIndex + 1}号`;
   const needNext = getRequiredPointsForNextStar(m.star);
@@ -172,7 +169,6 @@ function renderRosterMemberCard(
       </div>
       <div class="rm-portrait-box ${hasPortrait ? 'has-portrait' : ''}">
         ${renderMemberPortraitHtml(def.id, def.name, 'rm-portrait-img')}
-        ${craftMeta ? `<span class="rm-craft-badge">${escapeHtml(craftMeta.badge)}</span>` : ''}
         <div class="rm-name-plate">${escapeHtml(def.name)}</div>
       </div>
       ${renderMemberSkillTrackHtml(m, def, canAllocate, gain)}

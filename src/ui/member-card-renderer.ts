@@ -2,8 +2,7 @@
  * 新版磁带塑料盒角色卡通用渲染器（对齐 public/美术参考/角色卡设计.html）
  * 复用范围：战斗 5 人舞台（stage-members.ts）与开幕 Step 2（depart-view.ts），后续供角色包/开包舞台复用。
  */
-import type { MemberCraftKind, MemberRarity, MemberStar } from '../content/types';
-import { MEMBER_CRAFT_META } from '../game/crafts';
+import type { MemberRarity, MemberStar } from '../content/types';
 import { getMemberPortraitUrl, renderMemberPortraitHtml } from './battle-art';
 import { getMemberCassetteMeta } from './member-card-meta';
 import { formatCompactNumber } from './num-format';
@@ -16,7 +15,6 @@ export interface MemberCassetteRenderOptions {
   star: MemberStar;
   score: number;
   baseScore?: number;
-  craft?: MemberCraftKind;
   locked?: boolean;
   flipBadgeHtml?: string;
   topBadgesHtml?: string;
@@ -61,10 +59,6 @@ export function renderMemberCassetteInnerHtml(opts: MemberCassetteRenderOptions)
         ${renderStarBoxHtml(opts.star >= 2, isHolo)}
         ${renderStarBoxHtml(opts.star >= 3, isHolo)}
       </div>`;
-
-  const craftBadgeHtml = opts.craft
-    ? `<span class="ac-craft-badge is-${opts.craft}">${escapeHtml(MEMBER_CRAFT_META[opts.craft].badge)}</span>`
-    : '';
 
   const portraitHtml = renderMemberPortraitHtml(opts.memberDefId, opts.name);
   const bgEchoHtml = `<div class="mc-zoom-echo" aria-hidden="true">${portraitHtml}</div>`;
@@ -119,7 +113,6 @@ export function renderMemberCassetteInnerHtml(opts: MemberCassetteRenderOptions)
         ${opts.topBadgesHtml ?? ''}
         ${opts.flipBadgeHtml ?? ''}
         ${opts.locked ? '<span class="ac-lock">🔒</span>' : ''}
-        ${craftBadgeHtml}
 
         <div class="mc-obi">
           <div class="mc-obi-left">

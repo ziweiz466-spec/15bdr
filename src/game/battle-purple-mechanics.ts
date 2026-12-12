@@ -10,7 +10,7 @@ import type { KeywordTurnHooks } from './card-keywords';
 import { getCardCraftTriggerBonus } from './crafts';
 import { appendEnemyTraitLog, DISTRACTED_STATUS_ID, type EnemyTraitHooks, RICKROLL_TAPE_CARD_ID } from './enemy-trait-types';
 import { applyEnemyActiveDrawTrait, applyEnemyDiscardOrExhaustTrait } from './enemy-traits';
-import { onExpPassivesDiscardOrSpendGold } from './member-passives-exp';
+import { isDerivativeCard, onExpPassivesDerivativeTriggered, onExpPassivesDiscardOrSpendGold, onExpPassivesWhiteTriggered } from './member-passives-exp';
 import { onGbcAndAveDiscard } from './member-passives-flip';
 import { isPurpleInverted, recordPurpleGenerated, syncBattleQuests } from './quest-engine';
 import { hasBackstageOverflowRelic, notifyBackstageLeave } from './relics';
@@ -183,10 +183,12 @@ export function resolveAutoPlayDrawnCard(
     if (top.exhaust) {
       state.exhaustPile.push(top);
       onRelicCardExhausted(state, 1);
+      if (top.color === 'white') onExpPassivesWhiteTriggered(state, 1);
     } else if (!top.destroyOnLeaveBackstage) {
       state.discardPile.push(top);
     }
   }
+  if (isDerivativeCard(top)) onExpPassivesDerivativeTriggered(state, 1);
   if (top.permBonusScore && top.permBonusScore !== 0 && !top.zeroedByEnemy) {
     state.turnFlatBonus += top.permBonusScore;
   }

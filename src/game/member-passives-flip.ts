@@ -7,6 +7,7 @@ import type { BackstageLeaveReason, BattleState, CardInstance, MemberSlot } from
 import { isTeamLockImmuneBySupport, STARDUST_CARD_ID } from './card-keywords';
 import type { BackstageLeaveEffectHooks, MemberPassiveHooks } from './member-passives';
 import { applyGbcAndAvePerformSnapshot } from './perform-ability-steps';
+import { getRelicBackstagePushOptions } from './relics';
 
 export { applyGbcAndAvePerformSnapshot };
 
@@ -108,7 +109,7 @@ function applyAmorisDiscardDrainAndMult(state: BattleState, nyamu: MemberSlot): 
   state.pendingMemberMultPops.push({ memberDefId: nyamu.defId, factor: mult });
 }
 
-/** 弃牌触发：河原木桃香（每弃 1 自身 +6/+10/+15）& 祐天寺若麦（表：每弃 1 自身 +4/+6/+9 单回合弃≥3翻面；里：固定吸左并实时连乘） */
+/** 弃牌触发：河原木桃香（每弃 1 自身 +6/+10/+15；3★单回合每弃 3 牌全队 ×1.15）& 祐天寺若麦 */
 export function onGbcAndAveDiscard(state: BattleState, discardedCount: number): void {
   if (discardedCount <= 0) return;
 
@@ -121,6 +122,9 @@ export function onGbcAndAveDiscard(state: BattleState, discardedCount: number): 
   const nyamu = findActive(state, 'member_nyamu');
   for (let i = 0; i < discardedCount; i += 1) {
     state.turnCounters.discardedCountThisTurn += 1;
+    if (momoka && momoka.level >= 3 && state.turnCounters.discardedCountThisTurn % 3 === 0) {
+      state.teamIndepMults.push(1.15);
+    }
     if (!nyamu || nyamu.level < 1) continue;
     if (!nyamu.flipped) {
       const per = nyamu.level >= 3 ? 9 : nyamu.level === 2 ? 6 : 4;
@@ -192,13 +196,20 @@ export function onAveBackstageEntered(state: BattleState): void {
   }
 }
 
-/** 后台离场时检查丰川祥子表/里形态（表：首次消耗全队+3/+5/+8、累计消耗3翻面；里：每消耗1独立倍率×1.15/1.2/1.3） */
+/** 后台离场时检查井芹仁菜 3★（消耗紫牌全队 ×1.12/层）与丰川祥子表/里形态 */
 export function onAveBackstageLeft(
   state: BattleState,
-  _leftCard: CardInstance,
+  leftCard: CardInstance,
   reason: BackstageLeaveReason,
 ): void {
   if (reason !== 'consume') return;
+  if (leftCard.color === 'purple') {
+    const nina = findActive(state, 'member_nina');
+    if (nina && nina.level >= 3) {
+      const stacks = Math.max(1, leftCard.stacks);
+      state.teamIndepMults.push(Number(Math.pow(1.12, stacks).toFixed(4)));
+    }
+  }
   state.battleCounters.backstageConsumedTotal += 1;
   const sakiko = findActive(state, 'member_sakiko');
   if (!sakiko || sakiko.level < 1) return;
@@ -246,7 +257,7 @@ export function onGbcAndAveTurnEnd(state: BattleState, hooks: MemberPassiveHooks
     for (let i = 0; i < count; i += 1) {
       const stardust = hooks.createCardById(STARDUST_CARD_ID);
       if (!stardust) break;
-      const res = pushToBackstage(state.backstage, stardust, 'top', state.discardPile, state.backstageCapacity, { allowOverflow });
+      const res = pushToBackstage(state.backstage, stardust, 'top', state.discardPile, state.backstageCapacity, getRelicBackstagePushOptions(state.relicIds, allowOverflow));
       if (res.evicted) hooks.onBackstageEvicted(res.evicted);
       if (res.pushed) hooks.recordEnterBackstage();
       else break;

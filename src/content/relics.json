@@ -153,7 +153,7 @@
     "act": 1,
     "minAct": 1,
     "icon": "🔇",
-    "text": "演奏结算时，后台每有 1 张紫牌，全队能力值 +4。",
+    "text": "演奏结算时，后台每有 1 层紫牌，全队能力值 +4。",
     "effects": [
       { "type": "perform_per_purple_team_member_score", "amount": 4 }
     ]
@@ -257,7 +257,7 @@
     "act": 1,
     "minAct": 1,
     "icon": "⚡",
-    "text": "每回合首次使角色能力值乘算时，该乘算倍率额外 +0.4。",
+    "text": "每回合首次触发个人实时倍率时，该个人倍率额外 +0.4。",
     "effects": [
       { "type": "bonus_first_member_mult", "addFactor": 0.4 }
     ]
@@ -270,7 +270,7 @@
     "act": 1,
     "minAct": 1,
     "icon": "📡",
-    "text": "每场战斗首次连续打出 3 张同色牌时，本回合全队独立倍率 ×1.35。",
+    "text": "每场战斗首次连续触发 2 次「顺色连击」（3 张同色）时，本回合全队独立倍率 ×1.35。",
     "effects": [
       { "type": "on_first_same_color_streak", "streak": 3, "drawCount": 0, "indepMult": 1.35 }
     ]
@@ -387,9 +387,10 @@
     "act": 1,
     "minAct": 1,
     "icon": "🖥️",
-    "text": "后台满格时仍可继续投入，并将最底部卡牌顶出至弃牌堆。",
+    "text": "后台满格时仍可继续投入，并将最底部卡牌顶出至弃牌堆；代价：紫牌改为从后台顶部进入。",
     "effects": [
-      { "type": "backstage_allow_overflow" }
+      { "type": "backstage_allow_overflow" },
+      { "type": "backstage_purple_enter_top" }
     ]
   },
   {
@@ -538,9 +539,9 @@
     "act": 1,
     "minAct": 1,
     "icon": "🪪",
-    "text": "牌组与后台每有 1 张「N 级工具牌」或「灰牌」，基本分 +6。",
+    "text": "牌组与后台每有 1 张「N 级工具牌」或「白牌」，基本分 +6。",
     "effects": [
-      { "type": "perform_per_npc_tool_or_gray_score", "amount": 6 }
+      { "type": "perform_per_npc_tool_or_white_score", "amount": 6 }
     ]
   },
   {

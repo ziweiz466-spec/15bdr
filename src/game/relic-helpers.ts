@@ -37,6 +37,23 @@ export function hasBackstageOverflowRelic(relicIds: readonly string[]): boolean 
   );
 }
 
+/** 魔改堆叠机箱代价：紫牌改为从后台顶部进入 */
+export function hasPurpleEnterTopRelic(relicIds: readonly string[]): boolean {
+  return getOwnedRelicDefs(relicIds).some((r) =>
+    r.effects?.some((eff) => eff.type === 'backstage_purple_enter_top'),
+  );
+}
+
+export function getRelicBackstagePushOptions(
+  relicIds: readonly string[],
+  allowOverflowOverride = false,
+): { allowOverflow: boolean; purpleEnterTop: boolean } {
+  return {
+    allowOverflow: allowOverflowOverride || hasBackstageOverflowRelic(relicIds),
+    purpleEnterTop: hasPurpleEnterTopRelic(relicIds),
+  };
+}
+
 export function getRelicTurnDrawBonus(relicIds: readonly string[]): number {
   let bonus = 0;
   for (const r of getOwnedRelicDefs(relicIds)) {

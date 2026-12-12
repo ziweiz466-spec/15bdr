@@ -11,14 +11,8 @@ import {
   onExpPassivesTurnEnd,
   onExpPassivesTurnStart,
 } from './member-passives-exp';
-import {
-  initFlipProgressState,
-  onAveBackstageEntered,
-  onAveBackstageLeft,
-  onGbcAndAveCardPlayed,
-  onGbcAndAveTurnEnd,
-  onGbcAndAveTurnStart,
-} from './member-passives-flip';
+import { onAveBackstageEntered, onAveBackstageLeft, initFlipProgressState, onGbcAndAveCardPlayed, onGbcAndAveTurnEnd, onGbcAndAveTurnStart } from './member-passives-flip';
+import { getRelicBackstagePushOptions } from './relics';
 
 export const PEBBLE_CARD_ID = 'token_pebble';
 export const PARFAIT_CARD_ID = 'token_matcha_parfait';
@@ -85,7 +79,7 @@ export function onMemberPassivesBattleStart(state: BattleState, hooks: MemberPas
     'top',
     state.discardPile,
     state.backstageCapacity,
-    { allowOverflow: hooks.hasOverflowRelic() },
+    getRelicBackstagePushOptions(state.relicIds, hooks.hasOverflowRelic()),
   );
   if (res.evicted) hooks.onBackstageEvicted(res.evicted);
   if (res.pushed) hooks.recordEnterBackstage();
@@ -195,7 +189,7 @@ export function onMemberPassivesTurnEnd(state: BattleState, hooks: MemberPassive
       'top',
       state.discardPile,
       state.backstageCapacity,
-      { allowOverflow },
+      getRelicBackstagePushOptions(state.relicIds, allowOverflow),
     );
     if (res.evicted) hooks.onBackstageEvicted(res.evicted);
     if (res.pushed) hooks.recordEnterBackstage();

@@ -51,8 +51,7 @@ const COLOR_ORDER: Record<CardColor, number> = {
   white: 4,
   green: 5,
   purple: 6,
-  gray: 7,
-  black: 8,
+  black: 7,
 };
 
 function buildInstanceSignature(sample: CardInstance, def: CardDef): string {

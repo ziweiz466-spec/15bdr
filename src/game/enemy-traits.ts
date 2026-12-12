@@ -4,6 +4,7 @@
  */
 import { cardMatchesColor, pushToBackstage } from './backstage';
 import type { BackstageLeaveReason, BattleState, CardInstance } from './battle-types';
+import { getRelicBackstagePushOptions } from './relic-helpers';
 import {
   appendEnemyTraitLog,
   DISTRACTED_STATUS_ID,
@@ -142,7 +143,14 @@ export function applyEnemyCardPlayedTrait(
         const idx = Math.min(state.hand.length - 1, Math.max(0, hooks.pickRandomIndex(state.hand.length)));
         const [picked] = state.hand.splice(idx, 1);
         if (picked) {
-          const res = pushToBackstage(state.backstage, picked, 'top', state.discardPile, state.backstageCapacity, { allowOverflow: hooks.hasOverflowRelic() });
+          const res = pushToBackstage(
+            state.backstage,
+            picked,
+            'top',
+            state.discardPile,
+            state.backstageCapacity,
+            getRelicBackstagePushOptions(state.relicIds, hooks.hasOverflowRelic()),
+          );
           if (res.evicted) hooks.onBackstageEvicted(res.evicted);
           if (res.pushed) hooks.recordEnterBackstage();
           else state.discardPile.push(picked);

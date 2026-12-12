@@ -108,7 +108,7 @@ export function getCardMechanismTags(card: CardDef): MechanismTag[] {
     kw.has('消耗后台') ||
     kw.has('衍生') ||
     text.includes('消耗') ||
-    text.includes('灰牌') ||
+    text.includes('白牌') ||
     text.includes('衍生')
   ) {
     tags.add('exhaust');

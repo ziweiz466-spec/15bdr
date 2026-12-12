@@ -11,7 +11,6 @@ import {
 } from '../content/catalog';
 import type { MemberSlot } from '../game/battle-types';
 import { getMemberRecycleGold } from '../game/char-pack';
-import { getMemberCraftBaseBonus, MEMBER_CRAFT_META } from '../game/crafts';
 import { getMemberRunPermScoreBonus } from '../game/member-roster';
 import type { RunMemberState } from '../game/run-types';
 import { getMemberPortraitUrl, getMemberThemeColor, renderMemberPortraitHtml, renderMemberStarsText } from './battle-art';
@@ -45,7 +44,7 @@ export function closeCharReplaceModal(): void {
 function toPreviewMemberSlot(m: RunMemberState): MemberSlot | null {
   const def = MEMBER_BY_ID.get(m.defId);
   if (!def) return null;
-  const baseScore = getMemberBaseScore(def, m.star) + getMemberCraftBaseBonus(m.craft);
+  const baseScore = getMemberBaseScore(def, m.star);
   return {
     defId: def.id,
     name: def.name,
@@ -57,7 +56,6 @@ function toPreviewMemberSlot(m: RunMemberState): MemberSlot | null {
     permBonus: getMemberRunPermScoreBonus(m),
     tempBonus: 0,
     locked: false,
-    craft: m.craft,
   };
 }
 
@@ -80,8 +78,7 @@ export function openCharReplaceModal(options: CharReplaceModalOptions): void {
       const passive = getMemberPassive(def, m.star);
       const boundCard = CARD_BY_ID.get(getMemberBoundCardId(def, m.star));
       const recGold = getMemberRecycleGold(def.rarity);
-      const baseVal = getMemberBaseScore(def, m.star) + getMemberRunPermScoreBonus(m) + getMemberCraftBaseBonus(m.craft);
-      const craftMeta = m.craft ? MEMBER_CRAFT_META[m.craft] : null;
+      const baseVal = getMemberBaseScore(def, m.star) + getMemberRunPermScoreBonus(m);
       const hasPortrait = Boolean(getMemberPortraitUrl(def.id));
       const posLabel = m.slotIndex === 2 ? '3号 · C位' : `${m.slotIndex + 1}号位`;
 
@@ -99,7 +96,6 @@ export function openCharReplaceModal(options: CharReplaceModalOptions): void {
           <div class="cpr-portrait-box ${hasPortrait ? 'has-portrait' : ''}">
             ${renderMemberPortraitHtml(def.id, def.name, 'cpr-portrait-img')}
             <span class="cpr-score-badge">能力 ${baseVal}</span>
-            ${craftMeta ? `<span class="cpr-craft-badge">${escapeHtml(craftMeta.badge)}</span>` : ''}
             <div class="cpr-name-plate">${escapeHtml(def.name)}</div>
           </div>
           <div class="cpr-ability-box">

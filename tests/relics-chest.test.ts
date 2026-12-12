@@ -34,9 +34,9 @@ function createMemoryStorage(): StorageAdapter {
 }
 
 describe('V4.5 9色枚举、新版10件第一幕遗物钩子与赞助宝箱', () => {
-  it('supports all 9 card colors and token rarity in schema validation', () => {
-    const nineColors: CardColor[] = ['red', 'blue', 'yellow', 'green', 'purple', 'black', 'gray', 'white', 'prism'];
-    const mockCards = nineColors.map((color, idx) => ({
+  it('supports all 8 card colors and token rarity in schema validation', () => {
+    const eightColors: CardColor[] = ['red', 'blue', 'yellow', 'green', 'purple', 'black', 'white', 'prism'];
+    const mockCards = eightColors.map((color, idx) => ({
       id: `test_color_${idx}`,
       name: `测试色卡-${color}`,
       color,
@@ -221,7 +221,6 @@ describe('V4.5 9色枚举、新版10件第一幕遗物钩子与赞助宝箱', ()
     expect(chest.relicId).toBeTruthy();
     expect(CHEST_SPONSOR_BASE_GOLD).toBe(0);
     expect(chest.bonusGold).toBe(0);
-    expect(chest.memberCraftReward).toBeNull();
 
     const resumed1 = RunController.resume(storage)!;
     expect(getActiveChest(resumed1.controller.state)?.relicId).toBe(chest.relicId);
@@ -237,7 +236,7 @@ describe('V4.5 9色枚举、新版10件第一幕遗物钩子与赞助宝箱', ()
     expect(claimSponsorChest(resumed2.controller).ok).toBe(false);
     expect(resumed2.controller.state.relicIds).toContain(chest.relicId);
     expect(resumed2.controller.state.gold).toBe(0);
-    expect(resumed2.controller.state.members.every((m) => !m.craft && !m.permBaseScoreBonus)).toBe(true);
+    expect(resumed2.controller.state.members.every((m) => !m.permBaseScoreBonus)).toBe(true);
 
     leaveChestRoom(resumed2.controller);
     expect(resumed2.controller.state.phase).toBe('map');
