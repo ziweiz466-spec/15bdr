@@ -24,8 +24,17 @@ import {
   clearItabagObstacle,
   createInitialItabagState,
   placeItabagItem,
+  unplaceItabagItem,
   zipItabagAndSettle,
 } from './event-itabag';
+import {
+  cashOutScratchMinigame,
+  createInitialRouletteState,
+  createInitialScratchState,
+  pullRouletteTrigger,
+  scratchMinigameTile,
+  stopRouletteMinigame,
+} from './event-minigames-l2';
 import { buildSpecialBattleEventChoices } from './event-special';
 import { recordHistoryNote } from './run-history';
 import type { RunController } from './run-state';
@@ -35,6 +44,7 @@ export {
   abandonEventCharPack,
   addNextBattleNervous,
   applyCraftToRandomDeckCard,
+  cashOutScratchMinigame,
   clearItabagObstacle,
   confirmEventPack,
   decideEventPackCard,
@@ -44,7 +54,11 @@ export {
   isEventPayloadResolved,
   pickEventCharPackMember,
   placeItabagItem,
+  pullRouletteTrigger,
   recycleAllEventPackCards,
+  scratchMinigameTile,
+  stopRouletteMinigame,
+  unplaceItabagItem,
   zipItabagAndSettle,
 };
 
@@ -66,6 +80,10 @@ export function initSpecialEventPayload(run: RunController, def: EventDef, paylo
     payload.minigame = { kind: 'knob', stage: 0, exploded: false, stopped: false };
   } else if (def.kind === 'minigame_itabag') {
     payload.minigame = createInitialItabagState(rng);
+  } else if (def.kind === 'minigame_scratch') {
+    payload.minigame = createInitialScratchState(rng);
+  } else if (def.kind === 'minigame_roulette') {
+    payload.minigame = createInitialRouletteState(rng);
   } else if (def.kind === 'special_battle') {
     const choices = buildSpecialBattleEventChoices(def, run.state);
     if (choices) payload.dynamicChoices = choices;
@@ -149,9 +167,7 @@ export function resolveRhythmMinigame(
   payload.chosenId = leaveDirectly ? 'rhythm_leave' : `rhythm_hits_${mg.hits}`;
 
   if (leaveDirectly) {
-    run.addGold(10);
-    payload.goldDelta += 10;
-    payload.resultLines.push('婉拒试音，领走 +10 金币车马费');
+    payload.resultLines.push('婉拒快闪路演，平稳离开（+0 金）');
     payload.resolved = true;
   } else if (mg.hits >= 3) {
     payload.resultLines.push('3/3 完美校准！请选择 1 张卡贴高阶工艺（全息/出框），并获赠 1 个精选混搭包');
@@ -164,10 +180,14 @@ export function resolveRhythmMinigame(
     payload.resultLines.push('2/3 精准命中！获得 +15 金币与 1 个普通混搭包');
     grantEventPackOrFallback(run, 'common', payload);
     payload.resolved = isEventPayloadResolved(payload);
-  } else {
+  } else if (mg.hits === 1) {
     run.addGold(10);
     payload.goldDelta += 10;
-    payload.resultLines.push(`${mg.hits}/3 拍手忙脚乱，仅得 +10 金币`);
+    payload.resultLines.push('1/3 拍手忙脚乱，仅得 +10 金币');
+    addNextBattleNervous(run.state, 1, payload);
+    payload.resolved = true;
+  } else {
+    payload.resultLines.push('0/3 节奏全漏！在路人嘘声中尴尬撤退');
     addNextBattleNervous(run.state, 1, payload);
     payload.resolved = true;
   }

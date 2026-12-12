@@ -4,22 +4,22 @@
 import { CARD_BY_ID, EVENT_BY_ID, RELIC_BY_ID } from '../content/catalog';
 import {
   abandonEventCharPack, abandonEventMixedPack, applyCraftAndCopyAtEventRoom, applyCraftAtEvent,
-  canPickEventChoice, cashOutFlipMinigame, chooseEventOption, chooseRareCardAtEvent,
-  chooseRelicOptionAtEvent, clearItabagObstacle, confirmEventMixedPack, confirmEventPack,
-  copyCardAtEventRoom, decideEventPackCard, ensureEventRoom, flipMinigameTile, leaveEventRoom,
-  pickEventCharPackMember, placeItabagItem, recycleAllEventPackCards, recycleEventMixedPackSlot,
-  removeCardAtEvent, resolveRhythmMinigame, stopKnobMinigame, turnKnobMinigame, zipItabagAndSettle,
+  canPickEventChoice, chooseEventOption, chooseRareCardAtEvent, chooseRelicOptionAtEvent,
+  confirmEventMixedPack, confirmEventPack, copyCardAtEventRoom, decideEventPackCard,
+  ensureEventRoom, leaveEventRoom, pickEventCharPackMember, recycleAllEventPackCards,
+  recycleEventMixedPackSlot, removeCardAtEvent,
 } from '../game/event';
 import type { RunController } from '../game/run-state';
 import type { EventPayload, RunState } from '../game/run-types';
 import { escapeHtml } from './card-meta';
-import { bindMinigameEvents, renderMinigameHtml } from './event-minigame-view';
+import { renderMinigameLauncherHtml } from './event-minigame-view';
 import { bindEventPendingActions, renderEventPendingHtml } from './event-pending-view';
 import {
   bindMixedPackStageEvents,
   markMixedPackPendingReveal,
   renderMixedPackStageHtml,
 } from './mixed-pack-view';
+import { closeMinigameModal, openMinigameModal, syncMinigameModal } from './minigame-modal';
 import { playPackTearSfx } from './pack-audio';
 import {
   bindCardPackStageEvents,
@@ -37,14 +37,6 @@ export interface EventViewCallbacks {
   onPickRelicChoice?: (relicId: string) => void;
   onCopyCard?: (deckIndex: number) => void;
   onCraftAndCopyCard?: (deckIndex: number) => void;
-  onFlipTile: (index: number) => void;
-  onCashOutFlip: () => void;
-  onResolveRhythm: (hits: number, leaveDirectly: boolean) => void;
-  onTurnKnob: () => void;
-  onStopKnob: () => void;
-  onItabagClear?: () => void;
-  onItabagPlace?: (itemId: string, row: number, col: number, rotated: boolean, forceOverflow: boolean) => void;
-  onItabagZip?: () => void;
   onDecidePackCard?: (slotIndex: number, decision: 'keep' | 'recycle') => void;
   onRecycleAllPack?: () => void;
   onConfirmPack?: () => void;
@@ -53,13 +45,21 @@ export interface EventViewCallbacks {
   onRecycleMixedPackSlot?: (slotIndex: number) => void;
   onConfirmMixedPack?: (replaceSlotIndex?: number) => void;
   onAbandonMixedPack?: () => void;
+  onOpenMinigameModal?: () => void;
   onLeave: () => void;
 }
 
 function getEventKindBadge(kind: string | undefined): { label: string; cls: string } {
   if (kind === 'special_battle') return { label: '⚔ 特殊演出挑战', cls: 'is-risk' };
   if (kind === 'dynamic_night_gig' || kind === 'dynamic_member_crisis') return { label: '🎸 成员抉择', cls: 'is-info' };
-  if (kind === 'minigame_flip' || kind === 'minigame_rhythm' || kind === 'minigame_knob' || kind === 'minigame_itabag') {
+  if (
+    kind === 'minigame_flip' ||
+    kind === 'minigame_rhythm' ||
+    kind === 'minigame_knob' ||
+    kind === 'minigame_itabag' ||
+    kind === 'minigame_scratch' ||
+    kind === 'minigame_roulette'
+  ) {
     return { label: '🎮 互动小游戏', cls: 'is-info' };
   }
   return { label: '❓ 街头奇遇', cls: 'is-acid' };
@@ -115,7 +115,7 @@ export function renderEventView(
       </div>`
     : '';
 
-  const minigameHtml = isMinigame ? renderMinigameHtml(payload) : '';
+  const minigameHtml = isMinigame ? renderMinigameLauncherHtml(payload) : '';
   const pendingHtml = renderEventPendingHtml(state, payload);
 
   const lootChipsHtml = [
@@ -184,15 +184,8 @@ export function renderEventView(
     });
   });
 
-  bindMinigameEvents(mount, payload, {
-    onFlipTile: callbacks.onFlipTile,
-    onCashOutFlip: callbacks.onCashOutFlip,
-    onResolveRhythm: callbacks.onResolveRhythm,
-    onTurnKnob: callbacks.onTurnKnob,
-    onStopKnob: callbacks.onStopKnob,
-    onItabagClear: callbacks.onItabagClear,
-    onItabagPlace: callbacks.onItabagPlace,
-    onItabagZip: callbacks.onItabagZip,
+  mount.querySelector('#btn-open-minigame-modal')?.addEventListener('click', () => {
+    callbacks.onOpenMinigameModal?.();
   });
 
   if (hasMixedPack && payload.activeMixedPack) {
@@ -291,18 +284,6 @@ export function mountEventRoom(
       const card = res.cardId ? CARD_BY_ID.get(res.cardId) : undefined;
       onRoomChange(res.ok ? `贴膜并复制【${card?.name ?? res.cardId ?? ''}】` : (res.reason ?? '操作失败'), res.ok);
     },
-    onFlipTile: (i) => { const r = flipMinigameTile(run, i); onRoomChange(r.ok ? '' : (r.reason ?? '无法翻牌'), r.ok); },
-    onCashOutFlip: () => { const r = cashOutFlipMinigame(run); notifyPackOpened(); onRoomChange(r.ok ? '寻宝收手结算' : (r.reason ?? '收手失败'), r.ok); },
-    onResolveRhythm: (hits, leave) => { const r = resolveRhythmMinigame(run, hits, leave); notifyPackOpened(); onRoomChange(r.ok ? '' : (r.reason ?? '结算失败'), r.ok); },
-    onTurnKnob: () => { const r = turnKnobMinigame(run); notifyPackOpened(); onRoomChange(r.ok ? '' : (r.reason ?? '操作失败'), r.ok); },
-    onStopKnob: () => { const r = stopKnobMinigame(run); notifyPackOpened(); onRoomChange(r.ok ? '' : (r.reason ?? '操作失败'), r.ok); },
-    onItabagClear: () => { const r = clearItabagObstacle(run); onRoomChange(r.ok ? '清除了防震废纸盒' : (r.reason ?? '清理失败'), r.ok); },
-    onItabagPlace: (id, r, c, rot, ov) => {
-      const res = placeItabagItem(run, id, r, c, rot, ov);
-      notifyPackOpened();
-      onRoomChange(res.ok ? (res.overflowed ? '💥 爆包溢出！已结算剩余战利品' : '') : (res.reason ?? '放置失败'), res.ok);
-    },
-    onItabagZip: () => { const r = zipItabagAndSettle(run); notifyPackOpened(); onRoomChange(r.ok ? '🎒 拉链撤离结算！' : (r.reason ?? '撤离失败'), r.ok); },
     onDecidePackCard: (s, d) => { if (decideEventPackCard(run, s, d).ok) onRoomChange(''); },
     onRecycleAllPack: () => { if (recycleAllEventPackCards(run).ok) onRoomChange(''); },
     onConfirmPack: () => {
@@ -326,9 +307,21 @@ export function mountEventRoom(
       const res = abandonEventMixedPack(run);
       onRoomChange(res.ok ? (res.goldGained > 0 ? `放弃混搭包（+${res.goldGained} 金）` : '已放弃混搭包') : (res.reason ?? '操作失败'));
     },
+    onOpenMinigameModal: () => {
+      const def = EVENT_BY_ID.get(payload.eventId);
+      if (def) openMinigameModal(run, def, payload, onRoomChange, notifyPackOpened);
+    },
     onLeave: () => {
+      closeMinigameModal();
       const res = leaveEventRoom(run);
       onRoomChange(res.ok ? '' : (res.reason ?? '请先完成当前事件'), res.ok);
     },
   });
+
+  const def = EVENT_BY_ID.get(payload.eventId);
+  if (def && payload.minigame) {
+    syncMinigameModal(run, def, payload, onRoomChange, notifyPackOpened);
+  } else {
+    closeMinigameModal();
+  }
 }

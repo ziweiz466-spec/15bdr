@@ -297,6 +297,8 @@ export type EventKind =
   | 'minigame_rhythm'
   | 'minigame_knob'
   | 'minigame_itabag'
+  | 'minigame_scratch'
+  | 'minigame_roulette'
   | 'special_battle'
   | 'dynamic_ring'
   | 'dynamic_night_gig'

@@ -19,6 +19,8 @@ import type {
   FlipTileKind,
   ItabagItemPlacement,
   ItabagPendingItem,
+  RouletteChamber,
+  ScratchTileKind,
 } from './event-room-types';
 
 export type {
@@ -28,6 +30,8 @@ export type {
   FlipTileKind,
   ItabagItemPlacement,
   ItabagPendingItem,
+  RouletteChamber,
+  ScratchTileKind,
   MixedPackPayload,
   MixedPackSlot,
   MixedPackTier,

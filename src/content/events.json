@@ -227,6 +227,26 @@
     ]
   },
   {
+    "id": "evt_act1_flash_rhythm",
+    "title": "街头突击快闪路演",
+    "act": 1,
+    "tag": "minigame",
+    "kind": "minigame_rhythm",
+    "icon": "🥁",
+    "narrative": "天桥下忽然响起街头鼓点，围观路人自发让出一块空地！趁着节奏还没散，踩准 3 拍突击脉冲来一段快闪试音——全中就能拿下高阶镀膜与精选卡包！",
+    "choices": []
+  },
+  {
+    "id": "evt_act1_scratch_card",
+    "title": "便利店唱片刮刮乐",
+    "act": 1,
+    "tag": "minigame",
+    "kind": "minigame_scratch",
+    "icon": "🪙",
+    "narrative": "便利店收银台旁立着一排银光闪闪的黑胶刮刮卡，店员眨眨眼：“9 格银漆里藏着精选包和金唱片，但也混进了 3 个盗版噪点——刮出第 2 个噪点整张作废，随时可以兑奖收手！”",
+    "choices": []
+  },
+  {
     "id": "evt_act2_pedal_workshop",
     "title": "地下改装效果器作坊",
     "act": 2,
@@ -515,6 +535,16 @@
     ]
   },
   {
+    "id": "evt_act2_gear_case",
+    "title": "出发前的器材箱整理",
+    "act": 2,
+    "tag": "minigame",
+    "kind": "minigame_itabag",
+    "icon": "🧳",
+    "narrative": "巡演大巴马上就要发车，后台摊位还散落着一地乐队立牌、闪粉徽章与贴纸包！趁拉链扣上之前把它们塞进 4×4 透明器材箱——但千万别贪心硬塞导致爆箱挤飞头奖！",
+    "choices": []
+  },
+  {
     "id": "evt_act3_scalper_stall",
     "title": "武道馆外的黄牛暗摊",
     "act": 3,
@@ -689,5 +719,15 @@
         ]
       }
     ]
+  },
+  {
+    "id": "evt_act3_bar_roulette",
+    "title": "地下酒吧俄式轮盘",
+    "act": 3,
+    "tag": "minigame",
+    "kind": "minigame_roulette",
+    "icon": "🔫",
+    "narrative": "武道馆后街的地下酒吧里，神秘主办方在丝绒桌面上推来一只装有 2 枚实弹与 4 枚空弹的六发左轮弹巢：“每扣响一发空弹奖池翻倍，打穿全膛直接奉上稀有遗物——但若走火，赌注清零且自损体力！”",
+    "choices": []
   }
 ]

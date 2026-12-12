@@ -5,6 +5,8 @@
 import type { EventMinigameState, EventPayload, FlipTileKind } from '../game/run-types';
 import { escapeHtml } from './card-meta';
 import { bindItabagEvents, renderItabagHtml } from './event-itabag-view';
+import { renderRouletteModalBodyHtml } from './minigame-roulette-view';
+import { renderScratchModalBodyHtml } from './minigame-scratch-view';
 
 export interface MinigameCallbacks {
   onFlipTile: (index: number) => void;
@@ -26,6 +28,41 @@ const FLIP_META: Readonly<Record<FlipTileKind, { icon: string; label: string; ba
   noise: { icon: '📻', label: '冷场杂音', bad: true },
 };
 
+export function renderMinigameLauncherHtml(payload: EventPayload): string {
+  const mg = payload.minigame;
+  if (!mg) return '';
+  if (payload.resolved) return '';
+
+  const descMap: Record<EventMinigameState['kind'], { badge: string; desc: string; btn: string }> = {
+    rhythm: { badge: '🥁 音游快闪', desc: '3 拍突击脉冲 QTE：全中可得高阶镀膜 + 精选混搭包！', btn: '🎮 打开音游快闪弹窗' },
+    scratch: { badge: '🪙 银漆刮刮乐', desc: '3×3 黑胶刮刮卡：刮出 2 个盗版噪点即作废，见好就收！', btn: '🎮 打开刮刮乐弹窗' },
+    roulette: { badge: '🔫 俄式轮盘', desc: '2 实弹 / 4 空弹六发左轮：每扣 1 空弹奖池翻倍，走火损体力！', btn: '🎮 打开俄式轮盘弹窗' },
+    itabag: { badge: '🧰 器材箱 4×4', desc: '4×4 网格收纳装备与周边：小心别硬塞爆箱挤掉最高价值物！', btn: '🎮 打开器材箱整理弹窗' },
+    flip: { badge: '💿 翻牌寻宝', desc: '翻牌寻宝互动挑战。', btn: '🎮 打开翻牌小游戏' },
+    knob: { badge: '⚡ 禁断旋钮', desc: '多档推拉过载挑战。', btn: '🎮 打开旋钮小游戏' },
+  };
+  const meta = descMap[mg.kind];
+  const finished =
+    (mg.kind === 'rhythm' && mg.completed) ||
+    (mg.kind === 'scratch' && (mg.busted || mg.cashedOut)) ||
+    (mg.kind === 'roulette' && (mg.exploded || mg.stopped)) ||
+    (mg.kind === 'itabag' && mg.zipped);
+  if (finished) return '';
+
+  return `
+    <div class="mg-launcher-card" data-testid="mg-launcher-card">
+      <div class="mg-launcher-head">
+        <span class="d031-tag is-info">${meta.badge}</span>
+        <span class="d031-tag is-acid">独立互动弹窗</span>
+      </div>
+      <p class="mg-launcher-desc">${escapeHtml(meta.desc)}</p>
+      <button type="button" class="shell-btn shell-btn-primary mg-cta-lg" id="btn-open-minigame-modal" data-testid="btn-open-minigame-modal">
+        ${meta.btn}
+      </button>
+    </div>
+  `;
+}
+
 export function renderMinigameHtml(payload: EventPayload): string {
   const mg = payload.minigame;
   if (!mg) return '';
@@ -33,6 +70,8 @@ export function renderMinigameHtml(payload: EventPayload): string {
   if (mg.kind === 'rhythm') return renderRhythmHtml(mg, payload.resolved);
   if (mg.kind === 'knob') return renderKnobHtml(mg, payload.resolved);
   if (mg.kind === 'itabag') return renderItabagHtml(mg, payload.resolved);
+  if (mg.kind === 'scratch') return renderScratchModalBodyHtml(mg, payload.resolved);
+  if (mg.kind === 'roulette') return renderRouletteModalBodyHtml(mg, payload.resolved);
   return '';
 }
 

@@ -13,6 +13,16 @@ export type FlipTileKind =
   | 'char_pack_normal'
   | 'noise';
 
+export type ScratchTileKind =
+  | 'gold_20'
+  | 'gold_30'
+  | 'craft_foil'
+  | 'pack_common'
+  | 'pack_select'
+  | 'noise';
+
+export type RouletteChamber = 'live' | 'blank';
+
 export interface ItabagItemPlacement {
   itemId: string;
   kind: 'ticket' | 'sticker_pack' | 'glitter_badge' | 'standee' | 'cardboard_box';
@@ -65,6 +75,22 @@ export type EventMinigameState =
       overflowed: boolean;
       evictedItemName?: string;
       zipped: boolean;
+    }
+  | {
+      kind: 'scratch';
+      tiles: ScratchTileKind[];
+      scratched: boolean[];
+      noiseHits: number;
+      busted: boolean;
+      cashedOut: boolean;
+    }
+  | {
+      kind: 'roulette';
+      chambers: RouletteChamber[];
+      firedCount: number;
+      blankHits: number;
+      exploded: boolean;
+      stopped: boolean;
     };
 
 export interface DynamicEventChoiceView {

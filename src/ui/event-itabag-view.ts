@@ -1,14 +1,16 @@
 /**
- * V5.0《痛包 4×4 网格 / 搜打撤》交互式 UI 组件（P3-6）
- * 支持点选周边、按钮/R 键/右键旋转、实时绿/红落点预览、废纸盒清理、强塞爆包溢出与拉链撤离。
+ * V6.2 独立互动小游戏 4：出发前的器材箱整理（4×4 网格 / 搜打撤弹窗视图）
+ * 支持点选周边、按钮/R 键/右键旋转、实时绿/红落点预览、点击已放入物品取出重摆、废纸盒清理、爆箱溢出与扣箱撤离。
  */
 import { canPlaceItabagRect, getItemDimensions, type ItabagState } from '../game/event-itabag';
 import type { ItabagItemPlacement } from '../game/run-types';
 import { escapeHtml } from './card-meta';
+import { playMinigameSfx } from './minigame-audio';
 
 export interface ItabagViewCallbacks {
   onClearObstacle: () => void;
   onPlaceItem: (itemId: string, row: number, col: number, rotated: boolean, forceOverflow: boolean) => void;
+  onUnplaceItem?: (itemId: string) => void;
   onZipLeave: () => void;
 }
 
@@ -39,11 +41,17 @@ export function renderItabagHtml(mg: ItabagState, resolved: boolean): string {
   const placedOverlays = mg.placed
     .map((p) => {
       const st = ITEM_STYLE[p.kind];
+      const canUnplace = !locked && p.kind !== 'cardboard_box';
       return `
-        <div class="itabag-placed-piece ${st.cls}" style="grid-row:${p.row + 1} / span ${p.h}; grid-column:${p.col + 1} / span ${p.w}">
+        <button
+          type="button"
+          class="itabag-placed-piece ${st.cls} ${canUnplace ? 'is-removable' : ''}"
+          style="grid-row:${p.row + 1} / span ${p.h}; grid-column:${p.col + 1} / span ${p.w}"
+          ${canUnplace ? `data-ib-unplace="${escapeHtml(p.itemId)}" title="点击取出放回待装区"` : 'disabled'}
+        >
           <span class="itabag-piece-icon">${st.icon}</span>
           <strong>${escapeHtml(p.name)}</strong>
-        </div>
+        </button>
       `;
     })
     .join('');
@@ -71,15 +79,15 @@ export function renderItabagHtml(mg: ItabagState, resolved: boolean): string {
             `;
           })
           .join('')
-      : '<div class="itabag-queue-empty">所有摊位周边都已装进痛包！快拉上拉链撤离吧！</div>';
+      : '<div class="itabag-queue-empty">所有装备与周边都已装进器材箱！扣上箱扣撤离吧！</div>';
 
   return `
     <div class="itabag-panel ${mg.overflowed ? 'is-overflowed' : ''}" data-testid="mg-itabag-panel">
       <div class="itabag-top-bar">
         <div class="itabag-badge-row">
-          <span class="cp-pity-pill">🎒 已装入 <strong>${lootPlaced.length}</strong> 件战利品</span>
-          <span class="cp-pity-pill">🧹 废纸盒清理：<strong>${mg.clearsLeft}</strong> 次</span>
-          ${mg.overflowed ? `<span class="cp-dup-badge is-gold">💥 爆包溢出${mg.evictedItemName ? ` · 丢失【${escapeHtml(mg.evictedItemName)}】` : ''}</span>` : ''}
+          <span class="cp-pity-pill">🧰 已装入 <strong>${lootPlaced.length}</strong> 件战利品</span>
+          <span class="cp-pity-pill">🧹 泡棉隔板清理：<strong>${mg.clearsLeft}</strong> 次</span>
+          ${mg.overflowed ? `<span class="cp-dup-badge is-gold">💥 爆箱溢出${mg.evictedItemName ? ` · 丢失【${escapeHtml(mg.evictedItemName)}】` : ''}</span>` : ''}
         </div>
         ${
           !locked
@@ -100,8 +108,8 @@ export function renderItabagHtml(mg: ItabagState, resolved: boolean): string {
       <div class="itabag-workspace">
         <div class="itabag-bag-shell">
           <div class="itabag-zipper-bar">
-            <span>ITABAG // 4×4 WINDOW</span>
-            <span id="ib-orientation-hint">${locked ? (mg.overflowed ? 'ZIPPER BUSTED!' : 'ZIPPED ✓') : '点击格子放入 · 右键/R 旋转'}</span>
+            <span>GEAR CASE // 4×4 FLIGHT BOX</span>
+            <span id="ib-orientation-hint">${locked ? (mg.overflowed ? 'CASE BUSTED!' : 'LOCKED ✓') : '点击放入 · 右键/R 旋转 · 点击已放物取出'}</span>
           </div>
           <div class="itabag-grid-stage" id="itabag-grid-stage">
             <div class="itabag-grid-base">${gridCells}</div>
@@ -111,16 +119,16 @@ export function renderItabagHtml(mg: ItabagState, resolved: boolean): string {
         </div>
 
         <div class="itabag-queue-col">
-          <div class="itabag-queue-title">摊位待装谷子（点选后放进左侧 4×4 痛包）</div>
+          <div class="itabag-queue-title">待装器材与周边（点选后放入左侧 4×4 器材箱）</div>
           <div class="itabag-queue-list">${queueHtml}</div>
           ${
             !locked
               ? `
             <div class="itabag-footer-actions">
               <button type="button" class="shell-btn shell-btn-primary itabag-zip-btn" id="btn-ib-zip" data-testid="btn-ib-zip">
-                🎒 拉上拉链撤离（带走 ${lootPlaced.length} 件）
+                🧳 扣上箱扣撤离（带走 ${lootPlaced.length} 件）
               </button>
-              <div class="itabag-warn-tip">⚠ 红色冲突格若强行点击，将触发「爆包溢出」挤掉 1 件最高价值物并强制结束！</div>
+              <div class="itabag-warn-tip">⚠ 红色冲突格若强行点击，将触发「爆箱溢出」挤掉 1 件最高价值物并强制结束！</div>
             </div>
           `
               : ''
@@ -136,8 +144,8 @@ export function bindItabagEvents(
   mg: ItabagState,
   resolved: boolean,
   cb: ItabagViewCallbacks,
-): void {
-  if (resolved || mg.zipped) return;
+): () => void {
+  if (resolved || mg.zipped) return () => {};
 
   let selectedId: string | null = mg.queue[0]?.itemId ?? null;
   let rotated = false;
@@ -164,7 +172,7 @@ export function bindItabagEvents(
     previewEl.innerHTML = `
       <div class="itabag-preview-box ${fits ? 'is-valid' : 'is-conflict'}"
         style="grid-row:${hoverPos.r + 1} / span ${Math.max(1, clampH)}; grid-column:${hoverPos.c + 1} / span ${Math.max(1, clampW)}">
-        <span>${fits ? `${w}×${h} 可放` : '💥 冲突/爆包'}</span>
+        <span>${fits ? `${w}×${h} 可放` : '💥 冲突/爆箱'}</span>
       </div>
     `;
   };
@@ -187,14 +195,30 @@ export function bindItabagEvents(
   };
   window.addEventListener('keydown', onKeyDown);
 
+  const cleanup = () => window.removeEventListener('keydown', onKeyDown);
+
   mount.querySelector('#btn-ib-rotate')?.addEventListener('click', toggleRotate);
   mount.querySelector('#btn-ib-clear')?.addEventListener('click', () => {
-    window.removeEventListener('keydown', onKeyDown);
+    cleanup();
+    playMinigameSfx('case_place');
     cb.onClearObstacle();
   });
   mount.querySelector('#btn-ib-zip')?.addEventListener('click', () => {
-    window.removeEventListener('keydown', onKeyDown);
+    cleanup();
+    playMinigameSfx('case_zip');
     cb.onZipLeave();
+  });
+
+  mount.querySelectorAll<HTMLButtonElement>('[data-ib-unplace]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const id = btn.dataset.ibUnplace;
+      if (id && cb.onUnplaceItem) {
+        cleanup();
+        playMinigameSfx('case_place');
+        cb.onUnplaceItem(id);
+      }
+    });
   });
 
   mount.querySelectorAll<HTMLButtonElement>('[data-ib-item]').forEach((btn) => {
@@ -230,8 +254,11 @@ export function bindItabagEvents(
       if (!item) return;
       const { w, h } = getItemDimensions(item, rotated);
       const fits = canPlaceItabagRect(mg.placed, mg.gridSize, r, c, w, h);
-      window.removeEventListener('keydown', onKeyDown);
+      cleanup();
+      playMinigameSfx(fits ? 'case_place' : 'scratch_bust');
       cb.onPlaceItem(selectedId, r, c, rotated, !fits);
     });
   });
+
+  return cleanup;
 }

@@ -38,6 +38,12 @@ import {
   turnKnobMinigame,
   zipItabagAndSettle,
 } from './event';
+import {
+  cashOutScratchMinigame,
+  pullRouletteTrigger,
+  scratchMinigameTile,
+  stopRouletteMinigame,
+} from './event-minigames-l2';
 import type { RunController } from './run-state';
 import type { DynamicEventChoiceView, EventPayload } from './run-types';
 
@@ -309,6 +315,18 @@ export function handleSimEvent(
       }
     }
     zipItabagAndSettle(run);
+  } else if (ev.minigame?.kind === 'scratch') {
+    const maxScratches = profile === 'casual' ? 1 : 3;
+    for (let i = 0; i < maxScratches && !ev.resolved && ev.minigame.noiseHits < 1; i += 1) {
+      scratchMinigameTile(run, i);
+    }
+    if (!ev.resolved) cashOutScratchMinigame(run);
+  } else if (ev.minigame?.kind === 'roulette') {
+    const targetShots = profile === 'casual' ? 0 : run.state.stamina >= 2 ? 2 : 1;
+    for (let i = 0; i < targetShots && !ev.resolved && !ev.minigame.stopped; i += 1) {
+      pullRouletteTrigger(run);
+    }
+    if (!ev.resolved && !ev.minigame.stopped) stopRouletteMinigame(run);
   } else if (ev.dynamicChoices && ev.dynamicChoices.length > 0) {
     const picked = pickLayer1DynamicChoice(run, def, ev.dynamicChoices, profile);
     const res = chooseEventOption(run, picked.id);

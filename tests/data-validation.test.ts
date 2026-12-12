@@ -241,11 +241,11 @@ describe('V5.0 Data Validation (11 Members / 63 Cards / 21 Relics / 8 Enemies / 
     }
   });
 
-  it('Layer 1 three-act formal event pool (7+8+7 = 22 events) passes schema validation', () => {
-    expect(ACT1_EVENTS).toHaveLength(7);
-    expect(ACT2_EVENTS).toHaveLength(8);
-    expect(ACT3_EVENTS).toHaveLength(7);
-    expect(ALL_EVENTS).toHaveLength(22);
+  it('Layer 1 + Layer 2 three-act formal event pool (9+9+8 = 26 events) passes schema validation', () => {
+    expect(ACT1_EVENTS).toHaveLength(9);
+    expect(ACT2_EVENTS).toHaveLength(9);
+    expect(ACT3_EVENTS).toHaveLength(8);
+    expect(ALL_EVENTS).toHaveLength(26);
     expect(validateEvents(ALL_EVENTS)).toEqual([]);
   });
 });

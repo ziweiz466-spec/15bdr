@@ -13,6 +13,7 @@ import { liveSynth } from './live-audio';
 import { mountChestRoom } from './chest-view';
 import { renderDepartView, swapDepartSlots } from './depart-view';
 import { mountEventRoom } from './event-view';
+import { resetMinigameModalState } from './minigame-modal';
 import { NODE_KIND_META, openMapViewerModal, renderActMapView } from './map-view';
 import { mountRehearsalRoom } from './rehearsal-view';
 import {
@@ -97,6 +98,7 @@ export class AppShell {
 
   private enterSandbox(): void {
     hideAllTooltips();
+    resetMinigameModalState();
     this.screen = 'sandbox';
     const seed = this.options.seed ?? 'MYGO-PHASE1';
     this.root.innerHTML = `<div id="battle-mount"></div>`;
@@ -142,6 +144,7 @@ export class AppShell {
   }
 
   private renderTitleScreen(): void {
+    resetMinigameModalState();
     liveSynth.stopBattleBacking(260);
     renderTitleScreen(this.root, {
       summary: inspectSavedRun(this.storage),
@@ -208,6 +211,7 @@ export class AppShell {
     const isRewardStage = s.phase === 'reward' && Boolean(getActiveReward(s));
     if (!isBattle) liveSynth.stopBattleBacking(260);
     if (!isRewardStage) { clearBattleStageBackdrop(); resetRewardOverlayUiState(); }
+    if (s.phase !== 'event') resetMinigameModalState();
 
     this.root.innerHTML = isBattle
       ? `<div class="run-shell is-battle">${this.renderRunBody(s)}</div>`

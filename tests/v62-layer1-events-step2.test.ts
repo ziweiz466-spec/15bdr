@@ -20,7 +20,9 @@ import {
   copyCardAtEventRoom,
   ensureEventRoom,
   leaveEventRoom,
+  resolveRhythmMinigame,
 } from '../src/game/event';
+import { cashOutScratchMinigame } from '../src/game/event-minigames-l2';
 import { rollRelicFromPool } from '../src/game/relics';
 import { RunController } from '../src/game/run-state';
 import { SHOP_REMOVE_ACT_SURCHARGE, SHOP_REMOVE_BASE_PRICE, SHOP_REMOVE_STEP_PRICE } from '../src/game/shop';
@@ -50,8 +52,14 @@ describe('V6.2 Layer 1 正式事件池与 Step 2 调参验证', () => {
       if (prevTag) expect(def?.tag).not.toBe(prevTag);
       prevTag = def?.tag;
 
-      const lastChoice = ev.dynamicChoices?.[ev.dynamicChoices.length - 1] ?? def!.choices[def!.choices.length - 1]!;
-      chooseEventOption(run, lastChoice.id);
+      if (ev.minigame?.kind === 'rhythm') {
+        resolveRhythmMinigame(run, 0, true);
+      } else if (ev.minigame?.kind === 'scratch') {
+        cashOutScratchMinigame(run);
+      } else {
+        const lastChoice = ev.dynamicChoices?.[ev.dynamicChoices.length - 1] ?? def!.choices[def!.choices.length - 1]!;
+        chooseEventOption(run, lastChoice.id);
+      }
       if (run.state.currentRoom?.event?.resolved) leaveEventRoom(run);
     }
 

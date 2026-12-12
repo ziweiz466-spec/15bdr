@@ -231,6 +231,38 @@ export function placeItabagItem(
   return { ok: true, overflowed: true, payload };
 }
 
+/** 随时将已放入的非障碍物品取出放回待装区（扣上拉链前可自由调整） */
+export function unplaceItabagItem(run: RunController, itemId: string): { ok: boolean; reason?: string; payload?: EventPayload } {
+  const payload = run.state.currentRoom?.event;
+  if (!payload || payload.minigame?.kind !== 'itabag' || payload.resolved) {
+    return { ok: false, reason: '当前不在器材箱小游戏中' };
+  }
+  const mg = payload.minigame;
+  if (mg.zipped) return { ok: false, reason: '器材箱已扣上拉链' };
+  const idx = mg.placed.findIndex((p) => p.itemId === itemId && p.kind !== 'cardboard_box');
+  if (idx < 0) return { ok: false, reason: '未找到可取出的物品' };
+  const [removed] = mg.placed.splice(idx, 1);
+  if (!removed) return { ok: false, reason: '未找到可取出的物品' };
+  const baseW = removed.rotated ? removed.h : removed.w;
+  const baseH = removed.rotated ? removed.w : removed.h;
+  const rewardDesc =
+    removed.kind === 'standee' ? '精选混搭包 ×1'
+      : removed.kind === 'glitter_badge' ? '指定 1 牌贴「闪膜」'
+        : removed.kind === 'sticker_pack' ? (removed.itemId === 'item_sticker_2' ? '普通混搭包 / +18 金' : '普通混搭包 ×1')
+          : '+18 金币';
+  mg.queue.unshift({
+    itemId: removed.itemId,
+    kind: removed.kind as ItabagPendingItem['kind'],
+    name: removed.name,
+    w: baseW,
+    h: baseH,
+    valueRank: removed.valueRank,
+    rewardDesc,
+  });
+  run.saveCheckpoint('EVENT_ITABAG_UNPLACE');
+  return { ok: true, payload };
+}
+
 /** 随时主动【拉上拉链撤离】，带走痛包内全部战利品 */
 export function zipItabagAndSettle(run: RunController): { ok: boolean; reason?: string; payload?: EventPayload } {
   const payload = run.state.currentRoom?.event;

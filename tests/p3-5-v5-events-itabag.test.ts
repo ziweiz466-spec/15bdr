@@ -33,11 +33,11 @@ function createMemoryStorage(): StorageAdapter {
 }
 
 describe('P3-5 / Layer 1 正式三幕 22 事件与《痛包 4×4 网格》纯逻辑引擎', () => {
-  it('Layer 1 事件表严格为三幕 22 个事件（7+8+7）且全部通过数据校验', () => {
-    expect(ACT1_EVENTS).toHaveLength(7);
-    expect(ACT2_EVENTS).toHaveLength(8);
-    expect(ACT3_EVENTS).toHaveLength(7);
-    expect(ALL_EVENTS).toHaveLength(22);
+  it('Layer 1 + Layer 2 事件表严格为三幕 26 个事件（9+9+8）且全部通过数据校验', () => {
+    expect(ACT1_EVENTS).toHaveLength(9);
+    expect(ACT2_EVENTS).toHaveLength(9);
+    expect(ACT3_EVENTS).toHaveLength(8);
+    expect(ALL_EVENTS).toHaveLength(26);
     expect(validateEvents(ALL_EVENTS)).toEqual([]);
     expect(ALL_EVENTS.filter((e) => e.kind === 'special_battle')).toHaveLength(2);
     expect(ALL_EVENTS.some((e) => e.id === 'evt_act1_chain_score')).toBe(true);

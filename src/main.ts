@@ -40,6 +40,7 @@ import './ui/pack-reveal.css';
 import './ui/pack-stage-modal.css';
 import './ui/mixed-pack.css';
 import './ui/event-itabag.css';
+import './ui/minigame-modal.css';
 import './ui/hud-battery.css';
 import './ui/roster-modal.css';
 import './ui/u0-magazine-theme.css';
