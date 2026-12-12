@@ -20,6 +20,8 @@ export interface PerformAcc {
   flatBonus: number;
   nervousPenalty: number;
   backstageSnapshot: readonly CardInstance[];
+  drawCount?: number;
+  discardCount?: number;
 }
 
 export interface PerformMutators {
@@ -168,6 +170,16 @@ export function applyExpPerformEffect(
     const gain = scaleBase(count * eff.amount);
     if (count > 0 && gain !== 0) {
       mutators.addBaseMult(block, sourceId, sourceName, gain, `后台 ${count} 层/张指定色牌：演奏倍率 +${gain}`);
+    }
+    return true;
+  }
+  if (eff.type === 'perform_per_pile_base_mult') {
+    const pileLen = eff.pile === 'draw' ? (acc.drawCount ?? 0) : (acc.discardCount ?? 0);
+    const units = eff.divisor > 0 ? Math.floor(pileLen / eff.divisor) : 0;
+    const gain = scaleBase(units * eff.amountPerUnit);
+    if (units > 0 && gain !== 0) {
+      const pileName = eff.pile === 'draw' ? '牌库' : '弃牌堆';
+      mutators.addBaseMult(block, sourceId, sourceName, gain, `${pileName} ${pileLen} 张：演奏倍率 +${gain}`);
     }
     return true;
   }

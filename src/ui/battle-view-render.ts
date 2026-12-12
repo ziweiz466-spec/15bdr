@@ -1,6 +1,7 @@
 /**
  * 战斗外框与交互子面板渲染辅助（从 battle-view.ts 拆分以释放 350 行红线空间）
  */
+import type { ScryAction } from '../game/battle-scry';
 import { syncBattleMemberRehearsalFromRun } from '../game/battle-play';
 import type { BattleSession } from '../game/battle';
 import type { BattleState, CardInstance } from '../game/battle-types';
@@ -23,6 +24,7 @@ import type {
   HandChoiceMode,
   InPlaceBannerModel,
   PreCostPickerState,
+  ScryChoiceMode,
 } from './in-place-choice';
 import type { TweenTargets } from './number-tween';
 import type { BattleRunConfig } from './run-battle-bridge';
@@ -203,6 +205,7 @@ export function syncBattleHandView(
   opts: {
     selectedCardUid: string | null;
     choiceMode?: HandChoiceMode;
+    scryChoice?: ScryChoiceMode;
     tooltip: TooltipController;
     onSelectCard: (uid: string | null) => void;
     onPlayCard: (uid: string, slot?: number) => void;
@@ -211,13 +214,14 @@ export function syncBattleHandView(
     onHoverCard: (card: CardInstance | null) => void;
     onDragStateChange: (card: CardInstance | null) => void;
     onPickChoiceCard: (uid: string) => void;
+    onSetScryAction: (uid: string, action: ScryAction) => void;
     onCancelSelection: () => void;
   },
 ): void {
   renderHandPanel(
     root.querySelector('#hand-panel')!,
     state,
-    { selectedCardUid: opts.selectedCardUid, choiceMode: opts.choiceMode, membersContainerEl: root.querySelector('#stage-members') },
+    { selectedCardUid: opts.selectedCardUid, choiceMode: opts.choiceMode, scryChoice: opts.scryChoice, membersContainerEl: root.querySelector('#stage-members') },
     {
       onSelectCard: opts.onSelectCard,
       onPlayCard: opts.onPlayCard,
@@ -226,6 +230,7 @@ export function syncBattleHandView(
       onHoverCard: opts.onHoverCard,
       onDragStateChange: opts.onDragStateChange,
       onPickChoiceCard: opts.onPickChoiceCard,
+      onSetScryAction: opts.onSetScryAction,
       onCancelSelection: opts.onCancelSelection,
       tooltip: opts.tooltip,
     },

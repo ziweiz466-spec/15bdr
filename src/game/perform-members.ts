@@ -10,7 +10,7 @@
 import type { BattleState, MemberAbilityStep, MemberSlot } from './battle-types';
 import { adjustMemberPerformScoresByEnemy, CENTER_SLOT_INDEX } from './enemy-traits';
 import { applyExpPassivesToPerformSnapshot } from './member-passives-exp';
-import { recordMemberScoreDiff } from './perform-ability-steps';
+import { collectPerformExtraTriggers, recordMemberScoreDiff } from './perform-ability-steps';
 import { getQuestGuitarHeroBonusFactor } from './quest-engine';
 import { applyRelicMemberPerformBonuses, getRelicMemberPerformThresholdFactor } from './relic-hooks-extra';
 import type { BattleMvpSummary } from './run-room-types';
@@ -35,6 +35,12 @@ export interface MemberPerformSnapshot {
     score: number;
     note: string;
   };
+  extraTriggers?: {
+    sourceMember: MemberSlot;
+    targetMember: MemberSlot;
+    score: number;
+    note: string;
+  }[];
   soyoBaseMult?: { member: MemberSlot; amount: number; leftCount: number };
   soyoIndepMult?: { member: MemberSlot; mult: number; leftCount: number };
   extraBaseMults?: { member: MemberSlot; amount: number; note: string }[];
@@ -217,21 +223,9 @@ export function computeMemberPerformSnapshot(state: BattleState): MemberPerformS
     scouterFactors,
   );
 
-  // 3. 椎名立希 V5.1 3★：本回合打牌 >= 8 张，演奏时左侧角色额外结算 1 次
-  let extraTrigger: MemberPerformSnapshot['extraTrigger'];
-  const takiIdx = ordered.findIndex((m) => m.defId === 'member_taki' && !m.absent && m.level >= 3);
-  if (takiIdx > 0 && state.turnCounters.cardsPlayed >= 8) {
-    const leftMember = ordered[takiIdx - 1];
-    if (leftMember && !leftMember.absent) {
-      const extraScore = scores[takiIdx - 1]!;
-      extraTrigger = {
-        sourceMember: ordered[takiIdx]!,
-        targetMember: leftMember,
-        score: extraScore,
-        note: `【曲子是我写的】${leftMember.name} 额外结算 +${extraScore}`,
-      };
-    }
-  }
+  // 3. 椎名立希 V5.1 3★ + 后台【返场重奏】站位安可额外结算
+  const extraTriggers = collectPerformExtraTriggers(state, ordered, entries);
+  const extraTrigger = extraTriggers[0];
 
   // 4. 长崎素世 V5.1 1★/2★/3★：本回合后台每离场 2 牌，基础倍率 +0.4 / +0.5 / 独立倍率 ×1.25
   let soyoBaseMult: MemberPerformSnapshot['soyoBaseMult'];
@@ -262,6 +256,7 @@ export function computeMemberPerformSnapshot(state: BattleState): MemberPerformS
     entries,
     abilitySteps,
     extraTrigger,
+    extraTriggers,
     soyoBaseMult,
     soyoIndepMult,
     extraBaseMults: expExtras.extraBaseMults,
@@ -276,9 +271,11 @@ export function recordMemberContribution(state: BattleState, snapshot: MemberPer
     if (entry.score <= 0) continue;
     turnScores[entry.member.defId] = (turnScores[entry.member.defId] ?? 0) + entry.score;
   }
-  if (snapshot.extraTrigger && snapshot.extraTrigger.score > 0) {
-    const id = snapshot.extraTrigger.sourceMember.defId;
-    turnScores[id] = (turnScores[id] ?? 0) + snapshot.extraTrigger.score;
+  for (const trig of snapshot.extraTriggers ?? (snapshot.extraTrigger ? [snapshot.extraTrigger] : [])) {
+    if (trig.score > 0) {
+      const id = trig.sourceMember.defId;
+      turnScores[id] = (turnScores[id] ?? 0) + trig.score;
+    }
   }
   const contrib = state.battleCounters.memberContribution;
   const peak = state.battleCounters.memberPeakTurn;

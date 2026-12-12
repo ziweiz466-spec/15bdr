@@ -55,7 +55,10 @@ export type QuestId =
   | 'quest_guitar_hero'
   | 'quest_speed_beat'
   | 'quest_colorful_live'
-  | 'quest_middle_finger';
+  | 'quest_middle_finger'
+  | 'quest_minimalism'
+  | 'quest_perfect_combo'
+  | 'quest_quiet_watch';
 
 /** V5.1 【酝酿】在后台每经过 1 回合自动成长的数值定义 */
 export interface BrewSpec {
@@ -102,7 +105,7 @@ export type CardEffectSpec =
   | { type: 'put_hand_card_backstage'; position: 'top' | 'bottom'; allowOverflow?: boolean; triggerPerformOnce?: boolean }
   | { type: 'retrieve_backstage_top'; count: number }
   | { type: 'retrieve_backstage_up_to'; maxCount: number }
-  | { type: 'add_status_backstage'; statusId: string; statusName: string; stacks: number; position?: 'top' | 'bottom'; allowOverflow?: boolean }
+  | { type: 'add_status_backstage'; statusId: string; statusName: string; stacks: number; comboColorStacks?: number; position?: 'top' | 'bottom'; allowOverflow?: boolean }
   | { type: 'generate_card_to_hand'; cardDefId: string; count: number }
   | { type: 'generate_token_backstage'; cardDefId: string; count: number; position?: 'top' | 'bottom'; allowOverflow?: boolean }
   | {
@@ -237,7 +240,17 @@ export type CardEffectSpec =
   | { type: 'lock_random_members'; count: number }
   | { type: 'liberate_backstage_effect'; count: number }
   | { type: 'grant_retain_all_hand' }
-  | { type: 'liberate_or_add_status_backstage'; count: number; statusId: string; statusName: string; stacks: number; position?: 'top' | 'bottom' };
+  | { type: 'liberate_or_add_status_backstage'; count: number; statusId: string; statusName: string; stacks: number; position?: 'top' | 'bottom' }
+  | { type: 'scry_deck'; count: number }
+  | { type: 'shuffle_card_to_draw_pile'; cardDefId: string; count: number }
+  | { type: 'copy_self_to_draw_pile'; count: number; grantExhaust?: boolean }
+  | { type: 'exhaust_hand_up_to'; maxCount: number }
+  | { type: 'add_turn_indep_mult_per_exhaust'; divisor: number; mult: number; roundUp?: boolean }
+  | { type: 'add_member_temp_score_per_pile'; pile: 'draw' | 'discard'; divisor: number; amountPerUnit: number; target?: MemberTargetMode }
+  | { type: 'perform_per_pile_base_mult'; pile: 'draw' | 'discard'; divisor: number; amountPerUnit: number }
+  | { type: 'add_member_temp_score_per_hand_retain'; amountPerCard: number; target?: MemberTargetMode }
+  | { type: 'perform_slot_encore'; slotIndex: number; encoreCount: number }
+  | { type: 'blindbox_draw'; comboThreshold: number; scryCount: number };
 
 /** 数据驱动的遗物钩子效果（严禁函数或 eval） */
 export type RelicEffectSpec =

@@ -5,6 +5,8 @@
 import { CARD_BY_ID } from '../content/catalog';
 import type { BattleSession } from './battle';
 import type { BattleState, CardInstance, CardPlayTarget, MemberSlot } from './battle-types';
+import { chooseSmartScryActions, pickCopyHandUid, pickExhaustHandUids } from './ai-battle-bot-v6';
+import { prepareScryCards } from './battle-scry';
 import { isQuestCompleted } from './quest-engine';
 import { evaluateCardStaticValue } from './value-baseline';
 
@@ -109,12 +111,13 @@ export function optimizeStagePositions(session: BattleSession, skill: BattleBotS
   // 3. 爱音左右邻位（2/4）填入高分队友；无爱音时把高分核或梓喵的 3 号搭档放 3 号位
   if (members[2]?.defId === 'member_anon') {
     for (const flankIdx of [1, 3]) {
-      if (members[flankIdx]?.locked || members[flankIdx]?.defId === 'member_azusa') continue;
+      const flankMember = members[flankIdx];
+      if (!flankMember || flankMember.locked || flankMember.defId === 'member_azusa') continue;
       let bestOut = -1;
-      let bestScore = getMemberScore(members[flankIdx]!);
+      let bestScore = getMemberScore(flankMember);
       for (const idx of [0, 4]) {
-        const cand = members[idx]!;
-        if (cand.locked || cand.defId === 'member_anon' || cand.defId === 'member_bocchi' || cand.defId === 'npc_c_chord_newbie') {
+        const cand = members[idx];
+        if (!cand || cand.locked || cand.defId === 'member_anon' || cand.defId === 'member_bocchi' || cand.defId === 'npc_c_chord_newbie') {
           continue;
         }
         const val = getMemberScore(cand) + (cand.defId === 'member_rana' || cand.defId === 'member_tomori' ? 5 : 0);
@@ -318,6 +321,29 @@ export function buildTargetForCard(state: BattleState, card: CardInstance, skill
       .filter((c) => c.uid !== card.uid && !c.retain)
       .sort((a, b) => estimateHandKeepValue(state, b, skill) - estimateHandKeepValue(state, a, skill));
     if (others.length > 0) { target.retainHandUid = others[0]!.uid; hasAny = true; }
+  }
+  const scryEff = card.playEffects?.find((e) => e.type === 'scry_deck');
+  if (scryEff?.type === 'scry_deck') {
+    const looked = prepareScryCards(state, scryEff.count, () => {});
+    target.scryActions = chooseSmartScryActions(state, looked, skill, estimateHandKeepValue, false);
+    hasAny = true;
+  }
+  const blindEff = card.playEffects?.find((e) => e.type === 'blindbox_draw');
+  if (blindEff?.type === 'blindbox_draw' && state.turnCounters.cardsPlayed + (card.playCountValue ?? 1) >= blindEff.comboThreshold) {
+    const looked = prepareScryCards(state, blindEff.scryCount, () => {});
+    target.scryActions = chooseSmartScryActions(state, looked, skill, estimateHandKeepValue, true);
+    hasAny = true;
+  }
+  const exhaustEff = card.playEffects?.find((e) => e.type === 'exhaust_hand_up_to');
+  if (exhaustEff?.type === 'exhaust_hand_up_to') {
+    target.exhaustHandUids = pickExhaustHandUids(state, card.uid, exhaustEff.maxCount, skill, estimateHandKeepValue);
+    hasAny = true;
+  }
+  if (card.playEffects?.some((e) => e.type === 'copy_hand_card')) {
+    const copyUid = pickCopyHandUid(state, card.uid, skill, estimateHandKeepValue);
+    if (!copyUid) return undefined;
+    target.copyHandUid = copyUid;
+    hasAny = true;
   }
   return hasAny ? target : undefined;
 }

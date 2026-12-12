@@ -2,10 +2,12 @@
  * 演奏前「角色能力发动结算」步骤收集器与 GBC/Ave 演奏快照计算
  * 从 member-passives-flip.ts 拆分，严守单文件 350 行红线，严禁依赖 DOM。
  */
-import { countBackstageColorStacks } from './backstage';
+import { cardMatchesColor, countBackstageColorStacks } from './backstage';
 import type { BattleState, MemberAbilityStep, MemberAbilityTargetDelta, MemberSlot } from './battle-types';
 import { countBackstageDistinctColors } from './card-keywords';
+import { isBackstageTimeStopped } from './enemy-traits';
 import type { ExpMemberPerformExtra } from './member-passives-exp';
+import { hasDoubleFirstYellowBackstageRelic } from './relics';
 
 export interface AbilityStepMeta {
   sourceKind: MemberAbilityStep['sourceKind'];
@@ -169,4 +171,58 @@ export function applyGbcAndAvePerformSnapshot(
       out.extraBaseMults.push({ member: umiri, amount: amt, note: `【Timoris】后台 ${colors} 色：基础倍率 +${amt}` });
     }
   }
+}
+
+export interface PerformExtraTriggerEntry {
+  sourceMember: MemberSlot;
+  targetMember: MemberSlot;
+  score: number;
+  note: string;
+}
+
+/** 收集立希 3★ 与后台【返场重奏】等演奏期角色额外结算（安可）步骤 */
+export function collectPerformExtraTriggers(
+  state: BattleState,
+  ordered: readonly MemberSlot[],
+  entries: readonly { member: MemberSlot; score: number }[],
+): PerformExtraTriggerEntry[] {
+  const extraTriggers: PerformExtraTriggerEntry[] = [];
+  const takiIdx = ordered.findIndex((m) => m.defId === 'member_taki' && !m.absent && m.level >= 3);
+  if (takiIdx > 0 && state.turnCounters.cardsPlayed >= 8) {
+    const leftMember = ordered[takiIdx - 1];
+    if (leftMember && !leftMember.absent) {
+      const extraScore = entries[takiIdx - 1]!.score;
+      extraTriggers.push({
+        sourceMember: ordered[takiIdx]!,
+        targetMember: leftMember,
+        score: extraScore,
+        note: `【曲子是我写的】${leftMember.name} 额外结算 +${extraScore}`,
+      });
+    }
+  }
+  const timeStopped = isBackstageTimeStopped(state);
+  const hasCondenserMic = hasDoubleFirstYellowBackstageRelic(state.relicIds);
+  let condenserUsed = false;
+  for (const bsCard of state.backstage) {
+    const skipStop = timeStopped && (Boolean(bsCard.backstageSupport) || bsCard.color === 'green');
+    if (skipStop || (!bsCard.backstageSupport && !bsCard.backstagePerform)) continue;
+    const isFirstYellow =
+      hasCondenserMic && !condenserUsed && Boolean(bsCard.backstagePerform) && cardMatchesColor(bsCard.color, 'yellow');
+    if (isFirstYellow) condenserUsed = true;
+    for (const eff of bsCard.performEffects ?? []) {
+      if (eff.type !== 'perform_slot_encore') continue;
+      const targetEntry = entries[eff.slotIndex];
+      if (!targetEntry || targetEntry.member.absent) continue;
+      const repeats = eff.encoreCount * (isFirstYellow ? 2 : 1);
+      for (let i = 0; i < repeats; i += 1) {
+        extraTriggers.push({
+          sourceMember: targetEntry.member,
+          targetMember: targetEntry.member,
+          score: targetEntry.score,
+          note: `【${bsCard.name}】${eff.slotIndex + 1}号位 ${targetEntry.member.name} 安可 +${targetEntry.score}`,
+        });
+      }
+    }
+  }
+  return extraTriggers;
 }

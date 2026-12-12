@@ -7,6 +7,7 @@ import { countBackstageColorStacks, countBackstageDistinctColors, isStatusCard }
 import type { BattleState, CardInstance, MemberAbilityStep, MemberSlot } from './battle-types';
 import { isBackstageTimeStopped } from './enemy-traits';
 import { recordMemberScoreDiff } from './perform-ability-steps';
+import { recordCardExhaustedForQuests } from './quest-engine';
 import { getOwnedRelicDefs } from './relic-helpers';
 import { collectV6RelicPerformModifiers } from './relic-hooks-v6';
 import { recordHistoryNote } from './run-history';
@@ -42,6 +43,7 @@ export function onRelicCardExhausted(state: BattleState, count = 1): void {
   const flags = getExtraFlags(state);
   const prev = Number(flags.exhaustedCount ?? 0);
   flags.exhaustedCount = prev + count;
+  recordCardExhaustedForQuests(state, count);
 }
 
 /** 每当有紫牌生成进入后台时触发（如「灵魂宝石」本回合演奏倍率 +0.2） */

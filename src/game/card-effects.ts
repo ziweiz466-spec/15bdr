@@ -8,6 +8,7 @@ import { isPurePurpleStatusId } from './battle-purple-mechanics';
 import type { BattleState, CardInstance, CardPlayTarget, MemberSlot } from './battle-types';
 import { applyExpCardPlayEffect, triggerCardPerformEffectsImmediately } from './card-effects-exp';
 import { applyExtraCardPlayEffect } from './card-effects-extra';
+import { applyV6CardPlayEffect } from './card-effects-v6';
 import { consumeSupportFirstRedBonus, getBrewedEffectValue, isTeamLockImmuneBySupport } from './card-keywords';
 import { applyEnemyGoldDelta, CENTER_SLOT_INDEX, getCardRedScoreModifier, isBackstageTimeStopped } from './enemy-traits';
 import { onExpPassivesRedBuffApplied } from './member-passives-exp';
@@ -28,6 +29,8 @@ export interface EffectContext {
   onEnterBackstage: (card: CardInstance, position: 'top' | 'bottom') => void;
   playTopDeckFree: () => void;
   currentPlayWeight: number;
+  isColorChainMatch?: boolean;
+  shuffleCardIntoDrawPile?: (card: CardInstance) => void;
   consumedCards: CardInstance[];
   onGoldDelta?: (delta: number) => void;
 }
@@ -159,6 +162,7 @@ export function applyCardPlayEffect(
 ): void {
   if (applyExpCardPlayEffect(state, card, eff, ctx, target)) return;
   if (applyExtraCardPlayEffect(state, card, eff, ctx, target)) return;
+  if (applyV6CardPlayEffect(state, card, eff, ctx, target)) return;
 
   const globalOverflow = hasBackstageOverflowRelic(state.relicIds);
   const leaveHooks = { drawCards: ctx.drawCards, pickRandomIndex: ctx.pickRandomIndex };
@@ -201,11 +205,12 @@ export function applyCardPlayEffect(
       break;
     }
     case 'add_status_backstage': {
-      const statusCard = ctx.createInstance(eff.statusId, eff.statusName, eff.stacks);
+      const stacks = eff.comboColorStacks && ctx.isColorChainMatch ? eff.comboColorStacks : eff.stacks;
+      const statusCard = ctx.createInstance(eff.statusId, eff.statusName, stacks);
       const pos = statusCard.color === 'green' || isPurePurpleStatusId(eff.statusId) ? 'bottom' : (eff.position ?? 'top');
       const res = pushToStateBackstage(state, statusCard, pos, eff.allowOverflow, leaveHooks);
       if (res.pushed) {
-        if (statusCard.color === 'purple') recordPurpleGenerated(state, eff.stacks);
+        if (statusCard.color === 'purple') recordPurpleGenerated(state, stacks);
         ctx.onEnterBackstage(statusCard, pos);
       }
       break;

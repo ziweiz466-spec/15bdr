@@ -99,6 +99,8 @@ export interface CardInstance {
   valueMultiplier?: number;
   /** V6.0 本战永久赋予的【安可】次数（如虹夏 3★ 繁星之梦） */
   encoreBonus?: number;
+  /** V6.0 完美连奏等按色追踪的回合临时任务计数 */
+  questColorCounts?: Partial<Record<CardColor, number>>;
   /** 是否为【复制】产生的临时卡牌 */
   isCopiedTemp?: boolean;
   /** 是否被敌方特质归零（如五条悟无下限前 2 张牌） */
@@ -128,6 +130,12 @@ export interface CardPlayTarget {
   discardHandUids?: string[];
   /** 《温柔的微笑》等：检视牌堆顶时选择投入后台的索引（默认 0） */
   scryPickIndex?: number;
+  /** V6.0 【预知 N】：每张检视牌的去向（留顶/置底/弃置） */
+  scryActions?: Record<string, 'top' | 'bottom' | 'discard'>;
+  /** 《精简歌单》：手牌中至多选择 N 张牌消耗 */
+  exhaustHandUids?: string[];
+  /** 《镜像音轨》：手牌中选择 1 张牌复制 */
+  copyHandUid?: string;
 }
 
 export interface ScoreStep {
@@ -265,6 +273,7 @@ export interface BattleLifetimeCounters {
   postBattleBonusGold: number;
   nextTurnDrawBonus: number;
   nextTurnBaseMultBonus?: number;
+  nextTurnIndepMults?: number[];
   nextTurnMemberTempBonuses: Record<string, number>;
   prevTurnMemberSlots: Record<string, number>;
   backstageConsumedTotal: number;

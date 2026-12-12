@@ -2,11 +2,19 @@
  * 战斗内原地选牌状态推导与选择处理（手牌区高亮 + 全页变暗遮罩，仅手牌区与引导横幅正常显示）
  */
 import { canPushToBackstage, cardMatchesColor } from '../game/backstage';
-import type { ResolveChoiceInput } from '../game/battle-interactive';
-import type { BattleState, CardInstance, CardPlayTarget, PendingBattleChoice } from '../game/battle-types';
+import type { ScryAction } from '../game/battle-scry';
+import type { BattleState, CardInstance, PendingBattleChoice } from '../game/battle-types';
 import { MOMENTUM_STATUS_ID } from '../game/card-effects';
+import {
+  buildScryInPlaceView,
+  type InPlacePickOutcome,
+  type ScryChoiceMode,
+  stepConfirmInPlace,
+  stepPickInPlaceCard,
+} from './in-place-scry';
 
-export type PreCommitPickerMode = 'discard' | 'put_backstage' | 'grant_retain';
+export { type InPlacePickOutcome, type ScryChoiceMode, stepConfirmInPlace, stepPickInPlaceCard };
+export type PreCommitPickerMode = 'discard' | 'put_backstage' | 'grant_retain' | 'copy_hand';
 
 export interface PreCostPickerState {
   mode: PreCommitPickerMode;
@@ -78,6 +86,9 @@ export function detectPreCommitPicker(
   if (retainEff?.type === 'grant_retain_hand' && state.hand.length >= 2) {
     return { mode: 'grant_retain', card, memberSlot, discardCount: 1, pickedUids: [] };
   }
+  if (card.playEffects?.some((e) => e.type === 'copy_hand_card') && state.hand.length >= 2) {
+    return { mode: 'copy_hand', card, memberSlot, discardCount: 1, pickedUids: [] };
+  }
   return null;
 }
 
@@ -90,10 +101,12 @@ export function buildInPlaceChoiceView(
   state: BattleState,
   preCostPicker: PreCostPickerState | null,
   pendingPickedUids: readonly string[],
+  pendingScryActions: Readonly<Record<string, ScryAction>> = {},
 ): {
   showBackdrop?: boolean;
   handChoice?: HandChoiceMode;
   backstageChoice?: BackstageChoiceMode;
+  scryChoice?: ScryChoiceMode;
   banner?: InPlaceBannerModel;
 } {
   if (preCostPicker) {
@@ -109,6 +122,8 @@ export function buildInPlaceChoiceView(
       prompt = `【${preCostPicker.card.name}】· 请在手牌中点击 1 张手牌投入后台${posText}（右键取消）`;
     } else if (preCostPicker.mode === 'grant_retain') {
       prompt = `【${preCostPicker.card.name}】· 请在手牌中点击 1 张牌赋予本场「保留」（右键取消）`;
+    } else if (preCostPicker.mode === 'copy_hand') {
+      prompt = `【${preCostPicker.card.name}】· 请在手牌中点击 1 张牌生成【消耗】复制体（右键取消）`;
     } else {
       prompt =
         count === 1
@@ -205,6 +220,30 @@ export function buildInPlaceChoiceView(
     };
   }
 
+  if (pending.kind === 'scry_deck') {
+    return buildScryInPlaceView(pending, pendingScryActions);
+  }
+  if (pending.kind === 'exhaust_hand_up_to') {
+    const pickedUids = new Set(pendingPickedUids.filter((uid) => allHandUids.has(uid)));
+    const maxCan = Math.min(pending.maxCount, state.hand.length);
+    return {
+      showBackdrop: true,
+      handChoice: { candidateUids: allHandUids, pickedUids, multiSelect: true },
+      banner: {
+        prompt: `【${pending.card.name}】· 请在手牌中点选 0–${maxCan} 张牌消耗 (${pickedUids.size}/${maxCan})`,
+        confirmLabel: pickedUids.size === 0 ? '不消耗并抽牌' : `确认消耗 (${pickedUids.size}/${maxCan})`,
+        canConfirm: true,
+        cancellable: false,
+      },
+    };
+  }
+  if (pending.kind === 'copy_hand_card') {
+    return {
+      showBackdrop: true,
+      handChoice: { candidateUids: allHandUids, pickedUids: new Set(), multiSelect: false },
+      banner: { prompt: `【${pending.card.name}】· 请在手牌中点击 1 张牌生成复制体`, cancellable: false },
+    };
+  }
   if (pending.kind !== 'discard_hand') return {};
 
   const pickedUids = new Set(pendingPickedUids.filter((uid) => allHandUids.has(uid)));
@@ -231,98 +270,4 @@ export function buildInPlaceChoiceView(
       cancellable: false,
     },
   };
-}
-
-export type InPlacePickOutcome =
-  | { action: 'none' }
-  | { action: 'toggle' }
-  | { action: 'commit_play'; cardUid: string; target: CardPlayTarget }
-  | { action: 'resolve_pending'; input: ResolveChoiceInput };
-
-function buildPreCommitTarget(picker: PreCostPickerState, uids: string[]): CardPlayTarget {
-  const target: CardPlayTarget = {};
-  if (picker.memberSlot !== undefined) target.memberSlot = picker.memberSlot;
-  if (picker.mode === 'put_backstage') target.putBackstageHandUid = uids[0];
-  else if (picker.mode === 'grant_retain') target.retainHandUid = uids[0];
-  else target.preCostDiscardUids = uids;
-  return target;
-}
-
-export function stepPickInPlaceCard(
-  uid: string,
-  preCostPicker: PreCostPickerState | null,
-  pending: PendingBattleChoice | undefined,
-  pendingPickedUids: string[],
-): InPlacePickOutcome {
-  if (preCostPicker) {
-    const count = resolvePreCostDiscardCount(preCostPicker);
-    if (count === 1) {
-      return {
-        action: 'commit_play',
-        cardUid: preCostPicker.card.uid,
-        target: buildPreCommitTarget(preCostPicker, [uid]),
-      };
-    }
-    const idx = preCostPicker.pickedUids.indexOf(uid);
-    if (idx >= 0) preCostPicker.pickedUids.splice(idx, 1);
-    else if (preCostPicker.pickedUids.length < count) preCostPicker.pickedUids.push(uid);
-    return { action: 'toggle' };
-  }
-
-  if (!pending) return { action: 'none' };
-  if (pending.kind === 'bury_hand') return { action: 'resolve_pending', input: { kind: 'bury_hand', buryHandUid: uid } };
-  if (pending.kind === 'put_hand_backstage') {
-    return { action: 'resolve_pending', input: { kind: 'put_hand_backstage', putBackstageHandUid: uid } };
-  }
-  if (pending.kind === 'grant_retain_hand') {
-    return { action: 'resolve_pending', input: { kind: 'grant_retain_hand', retainHandUid: uid } };
-  }
-  if (pending.kind === 'discard_hand' || pending.kind === 'distracted_discard') {
-    const idx = pendingPickedUids.indexOf(uid);
-    if (idx >= 0) pendingPickedUids.splice(idx, 1);
-    else if (pendingPickedUids.length < pending.count) pendingPickedUids.push(uid);
-    return { action: 'toggle' };
-  }
-  if (pending.kind === 'retrieve_backstage_up_to') {
-    const idx = pendingPickedUids.indexOf(uid);
-    if (idx >= 0) pendingPickedUids.splice(idx, 1);
-    else if (pendingPickedUids.length < pending.maxCount) pendingPickedUids.push(uid);
-    return { action: 'toggle' };
-  }
-  return { action: 'none' };
-}
-
-export function stepConfirmInPlace(
-  preCostPicker: PreCostPickerState | null,
-  pending: PendingBattleChoice | undefined,
-  pendingPickedUids: string[],
-): InPlacePickOutcome {
-  if (preCostPicker) {
-    const count = resolvePreCostDiscardCount(preCostPicker);
-    if (preCostPicker.pickedUids.length !== count) return { action: 'none' };
-    return {
-      action: 'commit_play',
-      cardUid: preCostPicker.card.uid,
-      target: buildPreCommitTarget(preCostPicker, [...preCostPicker.pickedUids]),
-    };
-  }
-  if (pending?.kind === 'discard_hand' && pendingPickedUids.length === pending.count) {
-    return {
-      action: 'resolve_pending',
-      input: { kind: 'discard_hand', discardHandUids: [...pendingPickedUids] },
-    };
-  }
-  if (pending?.kind === 'distracted_discard' && pendingPickedUids.length === pending.count) {
-    return {
-      action: 'resolve_pending',
-      input: { kind: 'distracted_discard', discardHandUids: [...pendingPickedUids] },
-    };
-  }
-  if (pending?.kind === 'retrieve_backstage_up_to' && pendingPickedUids.length <= pending.maxCount) {
-    return {
-      action: 'resolve_pending',
-      input: { kind: 'retrieve_backstage_up_to', retrieveUids: [...pendingPickedUids] },
-    };
-  }
-  return { action: 'none' };
 }

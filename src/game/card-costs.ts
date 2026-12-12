@@ -138,6 +138,13 @@ export function validateCardPlayable(
   if (card.playEffects?.some((e) => e.type === 'consume_backstage_bottom_up_to') && state.backstage.length === 0) {
     return { ok: false, reason: '后台为空，无法消耗' };
   }
+  if (card.playEffects?.some((e) => e.type === 'copy_hand_card')) {
+    const others = state.hand.filter((c) => c.uid !== card.uid);
+    if (others.length === 0) return { ok: false, reason: '需要至少 1 张其他手牌才能复制' };
+    if (target?.copyHandUid && !others.some((c) => c.uid === target.copyHandUid)) {
+      return { ok: false, reason: '指定复制的手牌无效' };
+    }
+  }
 
   const needsMember =
     Boolean(card.requiresTarget) ||

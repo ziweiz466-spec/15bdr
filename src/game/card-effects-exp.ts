@@ -170,8 +170,10 @@ export function applyExpCardPlayEffect(
       return true;
     }
     case 'copy_hand_card': {
-      if (state.hand.length > 0 && state.hand[0]) {
-        const copy = cloneCardInstance(state.hand[0], { grantExhaust: eff.grantExhaust });
+      const source =
+        (target?.copyHandUid ? state.hand.find((c) => c.uid === target.copyHandUid) : undefined) ?? state.hand[0];
+      if (source) {
+        const copy = cloneCardInstance(source, { grantExhaust: eff.grantExhaust });
         state.hand.push(copy);
       }
       return true;

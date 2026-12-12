@@ -5,6 +5,7 @@
 import type { CardDef } from '../content/types';
 import { cardMatchesColor, popBackstageTop, pushToBackstage, resetCardCountdown } from './backstage';
 import { isPurePurpleStatusId, resolveDistractedDiscardChoice } from './battle-purple-mechanics';
+import { applyV6PendingChoice, type ScryAction, tryBeginV6InteractiveEffect } from './battle-scry';
 import type { BattleState, CardInstance, CardPlayTarget, PendingBattleChoice } from './battle-types';
 import { MOMENTUM_STATUS_ID } from './card-effects';
 import { triggerCardPerformEffectsImmediately } from './card-effects-exp';
@@ -77,6 +78,7 @@ export interface InteractiveHooks {
   createCardById: (id: string) => CardInstance | null;
   recordEnterBackstage: () => void;
   pickRandomIndex?: (length: number) => number;
+  onScryDiscard?: (card: CardInstance) => void;
 }
 
 /** 尝试进入抽牌/手牌交互选择状态；若无需交互或无可选项则直接完成 */
@@ -86,6 +88,9 @@ export function tryBeginInteractiveEffect(
   target: CardPlayTarget | undefined,
   hooks: InteractiveHooks,
 ): PendingBattleChoice | null {
+  const v6Pending = tryBeginV6InteractiveEffect(state, card, target, hooks);
+  if (v6Pending) return v6Pending;
+
   const eff = card.playEffects?.[0];
   if (!eff) return null;
 
@@ -164,7 +169,10 @@ export type ResolveChoiceInput =
   | { kind: 'bury_hand'; buryHandUid: string }
   | { kind: 'put_hand_backstage'; putBackstageHandUid: string }
   | { kind: 'grant_retain_hand'; retainHandUid: string }
-  | { kind: 'retrieve_backstage_up_to'; retrieveUids: string[] };
+  | { kind: 'retrieve_backstage_up_to'; retrieveUids: string[] }
+  | { kind: 'scry_deck'; actions: Record<string, ScryAction> }
+  | { kind: 'exhaust_hand_up_to'; exhaustHandUids: string[] }
+  | { kind: 'copy_hand_card'; copyHandUid: string };
 
 /** 结算待处理交互选择，返回补全后的 CardPlayTarget（支持多步连锁 nextPending） */
 export function applyPendingChoice(
@@ -172,9 +180,20 @@ export function applyPendingChoice(
   pending: PendingBattleChoice,
   input: ResolveChoiceInput,
   hooks: InteractiveHooks,
-): { ok: true; fullTarget: CardPlayTarget; nextPending?: PendingBattleChoice; skipFinalizeCard?: boolean } | { ok: false; reason: string } {
+): {
+  ok: true;
+  fullTarget: CardPlayTarget;
+  nextPending?: PendingBattleChoice;
+  skipFinalizeCard?: boolean;
+  playTopDeckFreeAfter?: boolean;
+  copyHandUid?: string;
+} | { ok: false; reason: string } {
   if (pending.kind !== input.kind) {
     return { ok: false, reason: '选择类型与当前待处理卡牌不匹配' };
+  }
+  if (input.kind === 'scry_deck' || input.kind === 'exhaust_hand_up_to' || input.kind === 'copy_hand_card') {
+    const v6Res = applyV6PendingChoice(state, pending, input, hooks);
+    if (v6Res) return v6Res;
   }
   const pushOpts = getRelicBackstagePushOptions(state.relicIds);
   const leaveHooks = { drawCards: hooks.drawCards, pickRandomIndex: hooks.pickRandomIndex };

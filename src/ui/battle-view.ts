@@ -3,6 +3,7 @@
  */
 import { BattleSession } from '../game/battle';
 import type { ResolveChoiceInput } from '../game/battle-interactive';
+import type { ScryAction } from '../game/battle-scry';
 import type { BattleState, CardInstance, CardPlayTarget } from '../game/battle-types';
 import { type EvictionPreview, getCardDisplayInfo, previewCardBackstageEviction } from '../game/card-preview';
 import { GameEngine } from '../game/engine';
@@ -14,7 +15,7 @@ import { buildBattleShellHtml, buildPresetDeck, type DeckPreset, type SpeedMode 
 import { bindBattleCancelShortcuts, createBattleSessionForView, openBattleSettingsModal, showBattleToast, syncBattleOverlayModal } from './battle-settings';
 import { renderBattleChrome, syncBattleBackstagePanel, syncBattleBannerView, syncBattleHandView, syncBattleStagePanel, syncEnemyTraitClass } from './battle-view-render';
 import type { PileViewKind } from './choice-overlay';
-import { type BackstageChoiceMode, buildInPlaceChoiceView, detectPreCommitPicker, type HandChoiceMode, type InPlaceBannerModel, type InPlacePickOutcome, type PreCostPickerState, stepConfirmInPlace, stepPickInPlaceCard } from './in-place-choice';
+import { type BackstageChoiceMode, buildInPlaceChoiceView, detectPreCommitPicker, type HandChoiceMode, type InPlaceBannerModel, type InPlacePickOutcome, type PreCostPickerState, type ScryChoiceMode, stepConfirmInPlace, stepPickInPlaceCard } from './in-place-choice';
 import { type BattleIntroHandle, playBattleIntroSequence } from './battle-intro-fx';
 import { playPerformAnimation } from './perform-runner';
 import type { BattleRunConfig } from './run-battle-bridge';
@@ -39,6 +40,7 @@ export class BattleApp {
   private dragCard: CardInstance | null = null;
   private preCostPicker: PreCostPickerState | null = null;
   private pendingPickedUids: string[] = [];
+  private pendingScryActions: Record<string, ScryAction> = {};
   private pileView: PileViewKind | null = null;
   private isAnimatingPerform = false;
   private isAnimatingIntro = false;
@@ -89,7 +91,7 @@ export class BattleApp {
     this.cancelIntroIfNeeded();
     this.enemyId = enemyId; this.preset = preset;
     this.resetTransientSelection();
-    this.pendingPickedUids = []; this.pileView = null; this.isAnimatingPerform = false; this.runVictoryDispatched = false;
+    this.pendingPickedUids = []; this.pendingScryActions = {}; this.pileView = null; this.isAnimatingPerform = false; this.runVictoryDispatched = false;
     this.fx.resetForNewBattle();
     this.engine = new GameEngine({ seed: `${this.engine.state.seed}`, devMode: this.engine.state.devMode });
     this.session = createBattleSessionForView({
@@ -151,11 +153,11 @@ export class BattleApp {
       onToast: (msg) => this.showToast(msg),
     });
 
-    const inPlace = this.isAnimatingPerform ? {} : buildInPlaceChoiceView(state, this.preCostPicker, this.pendingPickedUids);
+    const inPlace = this.isAnimatingPerform ? {} : buildInPlaceChoiceView(state, this.preCostPicker, this.pendingPickedUids, this.pendingScryActions);
     this.syncStageMembers(state);
     this.syncBackstage(state, inPlace.backstageChoice);
     this.syncStepBanner(state, inPlace.banner);
-    this.syncHandPanel(state, inPlace.handChoice);
+    this.syncHandPanel(state, inPlace.handChoice, inPlace.scryChoice);
     this.fx.applyLiveTweens(this.root, { ...scoreTargets, memberScores: extractMemberScoreMap(state) }, this.speed);
     this.renderOverlay();
   }
@@ -173,9 +175,9 @@ export class BattleApp {
     });
   }
 
-  private syncHandPanel(state: BattleState, choiceMode?: HandChoiceMode): void {
+  private syncHandPanel(state: BattleState, choiceMode?: HandChoiceMode, scryChoice?: ScryChoiceMode): void {
     syncBattleHandView(this.root, state, {
-      selectedCardUid: this.selectedCardUid, choiceMode, tooltip: this.tooltip,
+      selectedCardUid: this.selectedCardUid, choiceMode, scryChoice, tooltip: this.tooltip,
       onSelectCard: (uid) => { if (this.isBusyAnimating()) return; this.selectedCardUid = uid; if (uid) sound.play('select'); this.renderAll(); },
       onPlayCard: (uid, slot) => { if (this.isBusyAnimating()) return; this.selectedCardUid = null; this.hoverCard = null; this.handlePlayCardAttempt(uid, slot); },
       onInvalidPlay: (reason) => { if (this.isBusyAnimating()) return; sound.play('invalid'); this.showToast(reason, true); if (reason.includes('星探')) this.fx.pulseEnemy(this.root); },
@@ -183,6 +185,7 @@ export class BattleApp {
       onHoverCard: (card) => { if (this.isBusyAnimating()) return; this.hoverCard = card; this.syncBackstage(this.session.state); this.syncStageMembers(this.session.state); syncEnemyTraitClass(this.root, this.session.state, card); },
       onDragStateChange: (card) => { if (this.isBusyAnimating()) return; this.dragCard = card; this.syncStepBanner(this.session.state); this.syncStageMembers(this.session.state); this.syncBackstage(this.session.state); syncEnemyTraitClass(this.root, this.session.state, card); },
       onPickChoiceCard: (uid) => { if (this.isBusyAnimating()) return; this.applyInPlaceOutcome(stepPickInPlaceCard(uid, this.preCostPicker, this.session.state.pendingChoice, this.pendingPickedUids)); },
+      onSetScryAction: (uid, act) => { if (this.isBusyAnimating()) return; this.pendingScryActions[uid] = act; sound.play('select'); this.renderAll(); },
       onCancelSelection: () => this.handleRightClickCancel(),
     });
   }
@@ -229,7 +232,7 @@ export class BattleApp {
     syncBattleBannerView(this.root, state, {
       selectedCardUid: this.selectedCardUid, dragCard: this.dragCard, swapOriginSlot: this.swapOriginSlot, inPlaceBanner,
       onPlaySelectedNoTarget: (uid) => { this.selectedCardUid = null; this.handlePlayCardAttempt(uid); },
-      onConfirmInPlace: () => this.applyInPlaceOutcome(stepConfirmInPlace(this.preCostPicker, this.session.state.pendingChoice, this.pendingPickedUids)),
+      onConfirmInPlace: () => this.applyInPlaceOutcome(stepConfirmInPlace(this.preCostPicker, this.session.state.pendingChoice, this.pendingPickedUids, this.pendingScryActions)),
       onCancelSelection: () => this.handleRightClickCancel(),
     });
   }
@@ -238,7 +241,7 @@ export class BattleApp {
     if (outcome.action === 'none') return;
     if (outcome.action === 'toggle') { sound.play('select'); this.renderAll(); return; }
     if (outcome.action === 'commit_play') { this.preCostPicker = null; this.commitPlayCard(outcome.cardUid, outcome.target); return; }
-    this.pendingPickedUids = [];
+    this.pendingPickedUids = []; this.pendingScryActions = {};
     this.commitPendingChoice(outcome.input);
   }
 
@@ -284,7 +287,7 @@ export class BattleApp {
       return;
     }
     if (hadEvict) sound.play('backstage_evict');
-    this.evictionPreview = null; this.hoverCard = null; this.pendingPickedUids = [];
+    this.evictionPreview = null; this.hoverCard = null; this.pendingPickedUids = []; this.pendingScryActions = {};
     this.renderAll();
     this.fx.playPostMutationFx(this.root, this.session.state, this.speed);
     this.checkAutoForcePerform();

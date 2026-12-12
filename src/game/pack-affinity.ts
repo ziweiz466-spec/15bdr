@@ -71,7 +71,10 @@ const EXTRA_BACKSTAGE_CARD_IDS = new Set([
   'blue_bottom_draw',
   'blue_beat_fast_forward',
   'blue_deep_tidy',
+  'blue_plant_mines',
   'yellow_full_mic',
+  'yellow_old_dreams',
+  'yellow_human_wave',
   'prism_total_chaos',
 ]);
 

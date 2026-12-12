@@ -253,6 +253,8 @@ export function getCardDisplayInfo(state: BattleState, card: CardInstance): Card
     if (blocked) unplayableReason = blocked;
     else if (card.playEffects?.some((e) => e.type === 'consume_backstage_bottom_up_to') && state.backstage.length === 0) {
       unplayableReason = '后台为空，无法消耗';
+    } else if (card.playEffects?.some((e) => e.type === 'copy_hand_card') && state.hand.filter((c) => c.uid !== card.uid).length === 0) {
+      unplayableReason = '需要至少 1 张其他手牌才能复制';
     }
   }
   if (!unplayableReason && needsMemberTarget) {

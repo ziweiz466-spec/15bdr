@@ -5,7 +5,7 @@
 import { countBackstageColorStacks, countBackstageDistinctColors } from './backstage';
 import type { BattleState, CardInstance } from './battle-types';
 import { countCardsInExhaustById } from './card-effects-extra';
-import { cardHasBackstagePaidCost, resolveCardPlayEncoreCount } from './card-encore';
+import { cardHasBackstagePaidCost, isColorChainMatch, resolveCardPlayEncoreCount } from './card-encore';
 import type { DynamicTextToken, EnemyCardBadge, ModifierNote } from './card-preview';
 import { buildModifiedCardTextTokens, resolveCardEnemyPreviewContext } from './card-preview-enemy';
 import { getCardCraftMeta } from './crafts';
@@ -210,6 +210,32 @@ export function evaluateConditionHighlight(
   if (card.defId === 'yellow_vinyl_collector') {
     const crafted = state.backstage.filter((c) => Boolean(c.craft)).length;
     if (crafted > 0) return { conditionActive: true, conditionBadge: `后台 ${crafted} 张工艺牌：独立 ×${Number(Math.pow(1.15, crafted).toFixed(2))}` };
+  }
+  if (card.defId === 'red_ash_fugue') {
+    const ex = Number(state.battleCounters.extraFlags?.exhaustedCount ?? 0);
+    const units = ex > 0 ? Math.ceil(ex / 3) : 0;
+    if (units > 0) return { conditionActive: true, conditionBadge: `已消耗 ${ex} 张：独立 ×${Number(Math.pow(1.12, units).toFixed(2))}` };
+  }
+  if (card.defId === 'blue_backstage_resonance' && isColorChainMatch(state.turnCounters.lastCardColor, card.color)) {
+    return { conditionActive: true, conditionBadge: '顺色连击：生成 2 层共振' };
+  }
+  if (card.defId === 'yellow_old_dreams') {
+    const units = Math.floor(state.discardPile.length / 4);
+    if (units > 0) return { conditionActive: true, conditionBadge: `弃牌堆 ${state.discardPile.length} 张：倍率 +${Number((units * 0.25).toFixed(2))}` };
+  }
+  if (card.defId === 'yellow_human_wave') {
+    const units = Math.floor(state.drawPile.length / 4);
+    if (units > 0) return { conditionActive: true, conditionBadge: `牌库 ${state.drawPile.length} 张：全队 +${units * 4}` };
+  }
+  if (card.defId === 'yellow_freeze_note') {
+    const retained = state.hand.filter((c) => Boolean(c.retain) && c.uid !== card.uid).length;
+    if (retained > 0) return { conditionActive: true, conditionBadge: `其他保留 ${retained} 张：全队 +${retained * 5}` };
+  }
+  if (card.defId === 'prism_blindbox_draw') {
+    const weight = state.turnCounters.doubleCardPlayCount ? Math.max(2, card.playCountValue ?? 1) : (card.playCountValue ?? 1);
+    if (state.turnCounters.cardsPlayed + weight >= 4) {
+      return { conditionActive: true, conditionBadge: '连击 4：打出前先预知 3' };
+    }
   }
   if (card.defId === 'sig_soyo_3' && state.backstage.length > 0) {
     const drawCount = state.backstage.filter((c) => ['red', 'blue', 'yellow', 'prism'].includes(c.color)).length;

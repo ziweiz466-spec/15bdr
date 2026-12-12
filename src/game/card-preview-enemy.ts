@@ -47,6 +47,7 @@ const SCORE_PLAY_EFFECT_TYPES = new Set([
   'add_member_temp_score_per_backstage_left', 'add_member_temp_score_per_exhaust_id',
   'add_member_score_per_missing_hand', 'unlock_all_members', 'spotlight_center',
   'combo_red', 'edge_or_score', 'duo_harmony',
+  'add_member_temp_score_per_pile', 'add_member_temp_score_per_hand_retain',
 ]);
 
 const MEMBER_MULT_TYPES = new Set(['multiply_member_score', 'conditional_multiply_member_score']);
@@ -100,10 +101,10 @@ export function resolveCardEnemyPreviewContext(
   );
   const hasTeamIndepMult = !isQuestCard && (
     perfEffs.some((e) => e.type === 'perform_team_indep_mult' || e.type === 'perform_encore_frenzy' || e.type === 'perform_per_backstage_pair_indep_mult' || e.type === 'perform_per_backstage_crafted_indep_mult' || e.type === 'perform_per_backstage_color_indep_mult') ||
-    playEffs.some((e) => e.type === 'add_turn_indep_mult' || (e.type === 'consume_all_backstage_by_colors' && e.perCardMode === 'team_indep_mult') || (e.type === 'discard_all_hand_bonus' && Boolean(e.indepMult)))
+    playEffs.some((e) => e.type === 'add_turn_indep_mult' || e.type === 'add_turn_indep_mult_per_exhaust' || (e.type === 'consume_all_backstage_by_colors' && e.perCardMode === 'team_indep_mult') || (e.type === 'discard_all_hand_bonus' && Boolean(e.indepMult)))
   );
   const hasBaseMult = !isQuestCard && !isPureSupportAura && (
-    perfEffs.some((e) => e.type === 'perform_team_base_mult' || e.type === 'perform_per_backstage_base_mult' || e.type === 'perform_per_distinct_color_base_mult' || e.type === 'perform_if_member_center_base_mult' || e.type === 'perform_per_cards_played_base_mult' || e.type === 'perform_per_backstage_card_base_mult') ||
+    perfEffs.some((e) => e.type === 'perform_team_base_mult' || e.type === 'perform_per_backstage_base_mult' || e.type === 'perform_per_distinct_color_base_mult' || e.type === 'perform_if_member_center_base_mult' || e.type === 'perform_per_cards_played_base_mult' || e.type === 'perform_per_backstage_card_base_mult' || e.type === 'perform_per_pile_base_mult') ||
     playEffs.some((e) => e.type === 'add_turn_base_mult' || (e.type === 'consume_all_backstage_by_colors' && e.perCardMode === 'team_base_mult'))
   );
   const hasMultGain = hasTeamIndepMult || hasBaseMult;

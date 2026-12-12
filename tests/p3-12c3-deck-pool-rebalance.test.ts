@@ -142,9 +142,9 @@ describe('P3-12c-3 初始 12 卡重构与 54 张通用卡池去重调优', () =>
     expect(delay.countdown).toBe(2);
   });
 
-  it('④ 54 张通用卡池数量、4 张替换新卡与 11 项调优/紫牌入底数据完全对齐 D-044', () => {
+  it('④ 71 张通用卡池数量（D-044 54张 + V6-2a 17张）、4 张替换新卡与 11 项调优/紫牌入底数据完整对齐', () => {
     const general = getGeneralRewardPool(PHASE1_CARDS);
-    expect(general).toHaveLength(54);
+    expect(general).toHaveLength(71);
 
     // 4 张旧卡已移除，4 张新卡在池中且具备流派亲和标签
     for (const oldId of ['blue_empty_promise', 'blue_backdoor', 'blue_clear_field', 'yellow_amp_stack']) {

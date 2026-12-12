@@ -870,6 +870,187 @@
     ]
   },
   {
+    "id": "red_unplugged_reprise",
+    "name": "不插电重演",
+    "color": "red",
+    "rarity": "common",
+    "text": "全队本战永久 +2；被弃置时，随机 1 名角色本回合 +12。",
+    "keywords": ["弃置触发"],
+    "playEffects": [
+      { "type": "add_member_perm_score", "amount": 2, "target": "all" }
+    ],
+    "onDiscarded": [
+      { "type": "add_member_temp_score", "amount": 12, "target": "random" }
+    ]
+  },
+  {
+    "id": "red_distortion_fury",
+    "name": "失真狂怒",
+    "color": "red",
+    "rarity": "uncommon",
+    "text": "使 1 名角色 +8，生成 1 张本牌复制体洗入牌库。",
+    "keywords": ["复制"],
+    "requiresTarget": true,
+    "playEffects": [
+      { "type": "add_member_temp_score", "amount": 8, "target": "selected" },
+      { "type": "copy_self_to_draw_pile", "count": 1, "grantExhaust": false }
+    ]
+  },
+  {
+    "id": "red_ash_fugue",
+    "name": "灰烬赋格",
+    "color": "red",
+    "rarity": "rare",
+    "text": "本战每有 3 张牌被消耗，全队独立倍率 ×1.12（向上取整）。",
+    "keywords": ["独立倍率", "消耗"],
+    "playEffects": [
+      { "type": "add_turn_indep_mult_per_exhaust", "divisor": 3, "mult": 1.12, "roundUp": true }
+    ]
+  },
+  {
+    "id": "blue_precise_rehearsal",
+    "name": "精密排练",
+    "color": "blue",
+    "rarity": "common",
+    "text": "预知 3，抽 1 张牌。",
+    "keywords": ["预知"],
+    "playEffects": [
+      { "type": "scry_deck", "count": 3 },
+      { "type": "draw_cards", "count": 1 }
+    ]
+  },
+  {
+    "id": "blue_plant_mines",
+    "name": "潜伏埋雷",
+    "color": "blue",
+    "rarity": "uncommon",
+    "text": "投入后台：将 3 张「节拍地雷」洗入牌库。",
+    "keywords": ["投入", "衍生"],
+    "playEffects": [
+      { "type": "put_self_backstage", "position": "top" },
+      { "type": "shuffle_card_to_draw_pile", "cardDefId": "token_beat_mine", "count": 3 }
+    ]
+  },
+  {
+    "id": "blue_trim_setlist",
+    "name": "精简歌单",
+    "color": "blue",
+    "rarity": "uncommon",
+    "text": "消耗手牌中至多 2 张其他牌，抽 1 张牌。",
+    "keywords": ["消耗"],
+    "playEffects": [
+      { "type": "exhaust_hand_up_to", "maxCount": 2 },
+      { "type": "draw_cards", "count": 1 }
+    ]
+  },
+  {
+    "id": "blue_backstage_resonance",
+    "name": "后台共鸣",
+    "color": "blue",
+    "rarity": "uncommon",
+    "text": "解放 1，生成 1 层「共振」投入后台；顺色连击：改为 2 层。",
+    "keywords": ["解放", "共振", "投入", "顺色连击"],
+    "costs": [
+      { "type": "liberate_backstage", "count": 1 }
+    ],
+    "playEffects": [
+      { "type": "add_status_backstage", "statusId": "status_resonance", "statusName": "共振", "stacks": 1, "comboColorStacks": 2, "position": "bottom" }
+    ]
+  },
+  {
+    "id": "blue_mirror_track",
+    "name": "镜像音轨",
+    "color": "blue",
+    "rarity": "rare",
+    "text": "选择手牌中 1 张牌，生成 1 张带消耗的复制体加入手牌。",
+    "keywords": ["复制", "消耗"],
+    "playEffects": [
+      { "type": "copy_hand_card", "count": 1, "grantExhaust": true }
+    ]
+  },
+  {
+    "id": "yellow_old_dreams",
+    "name": "旧梦重温",
+    "color": "yellow",
+    "rarity": "uncommon",
+    "text": "投入后台。演奏时弃牌堆每有 4 张牌，全队倍率 +0.25。",
+    "keywords": ["投入", "后台演出"],
+    "backstagePerform": true,
+    "playEffects": [
+      { "type": "put_self_backstage", "position": "top" }
+    ],
+    "performEffects": [
+      { "type": "perform_per_pile_base_mult", "pile": "discard", "divisor": 4, "amountPerUnit": 0.25 }
+    ]
+  },
+  {
+    "id": "yellow_human_wave",
+    "name": "人海战术",
+    "color": "yellow",
+    "rarity": "uncommon",
+    "text": "投入后台：牌库每有 4 张牌，全队 +4。",
+    "keywords": ["投入"],
+    "playEffects": [
+      { "type": "put_self_backstage", "position": "top" },
+      { "type": "add_member_temp_score_per_pile", "pile": "draw", "divisor": 4, "amountPerUnit": 4, "target": "all" }
+    ]
+  },
+  {
+    "id": "yellow_freeze_note",
+    "name": "定格音符",
+    "color": "yellow",
+    "rarity": "uncommon",
+    "text": "保留。手牌中每有 1 张其他保留牌，全队 +5。",
+    "keywords": ["保留"],
+    "retain": true,
+    "playEffects": [
+      { "type": "add_member_temp_score_per_hand_retain", "amountPerCard": 5, "target": "all" }
+    ]
+  },
+  {
+    "id": "yellow_encore_reprise",
+    "name": "返场重奏",
+    "color": "yellow",
+    "rarity": "rare",
+    "text": "消耗后台 2 投入后台：演奏时 3 号位角色获得【安可 1】。",
+    "keywords": ["消耗后台", "投入", "后台演出", "安可"],
+    "backstagePerform": true,
+    "costs": [
+      { "type": "consume_backstage", "count": 2 }
+    ],
+    "playEffects": [
+      { "type": "put_self_backstage", "position": "top" }
+    ],
+    "performEffects": [
+      { "type": "perform_slot_encore", "slotIndex": 2, "encoreCount": 1 }
+    ]
+  },
+  {
+    "id": "prism_chord_variation",
+    "name": "和弦变奏",
+    "color": "prism",
+    "rarity": "common",
+    "text": "抽 1 张牌；被弃置时，生成 1 层「共振」投入后台。",
+    "keywords": ["弃置触发", "共振", "投入"],
+    "playEffects": [
+      { "type": "draw_cards", "count": 1 }
+    ],
+    "onDiscarded": [
+      { "type": "add_status_backstage", "statusId": "status_resonance", "statusName": "共振", "stacks": 1, "position": "bottom" }
+    ]
+  },
+  {
+    "id": "prism_blindbox_draw",
+    "name": "盲盒抽卡",
+    "color": "prism",
+    "rarity": "uncommon",
+    "text": "检视牌库顶并免费打出（后台牌直接投入）；连击 4：先预知 3。",
+    "keywords": ["免费打出", "投入", "预知", "连击"],
+    "playEffects": [
+      { "type": "blindbox_draw", "comboThreshold": 4, "scryCount": 3 }
+    ]
+  },
+  {
     "id": "quest_card_guitar_hero",
     "name": "【任务】吉他英雄之路",
     "color": "red",
@@ -919,6 +1100,45 @@
     "playEffects": [
       { "type": "put_self_backstage", "position": "top" },
       { "type": "activate_quest", "questId": "quest_middle_finger" }
+    ]
+  },
+  {
+    "id": "quest_card_minimalism",
+    "name": "【任务】极简主义",
+    "color": "blue",
+    "rarity": "rare",
+    "text": "投入后台。在后台累计消耗 8 张牌时，每回合抽牌与上限 +1。",
+    "keywords": ["任务", "投入", "消耗"],
+    "questId": "quest_minimalism",
+    "playEffects": [
+      { "type": "put_self_backstage", "position": "top" },
+      { "type": "activate_quest", "questId": "quest_minimalism" }
+    ]
+  },
+  {
+    "id": "quest_card_perfect_combo",
+    "name": "【任务】完美连奏",
+    "color": "red",
+    "rarity": "rare",
+    "text": "投入后台。在后台单回合打 4 张同色牌，顺色连击倍率 +0.2。",
+    "keywords": ["任务", "投入", "消耗", "顺色连击"],
+    "questId": "quest_perfect_combo",
+    "playEffects": [
+      { "type": "put_self_backstage", "position": "top" },
+      { "type": "activate_quest", "questId": "quest_perfect_combo" }
+    ]
+  },
+  {
+    "id": "quest_card_quiet_watch",
+    "name": "【任务】静谧守望",
+    "color": "yellow",
+    "rarity": "rare",
+    "text": "投入后台。在后台累计保留 6 牌，回合末每保留 1 牌下回合 ×1.1。",
+    "keywords": ["任务", "投入", "消耗", "保留", "独立倍率"],
+    "questId": "quest_quiet_watch",
+    "playEffects": [
+      { "type": "put_self_backstage", "position": "top" },
+      { "type": "activate_quest", "questId": "quest_quiet_watch" }
     ]
   },
   {
@@ -2345,6 +2565,19 @@
     "autoPlayOnDraw": true,
     "playEffects": [
       { "type": "add_member_temp_score", "amount": 10, "target": "random" }
+    ]
+  },
+  {
+    "id": "token_beat_mine",
+    "name": "节拍地雷",
+    "color": "red",
+    "rarity": "token",
+    "text": "抽到时自动打出：随机 1 名角色本回合能力值 +12，消耗。",
+    "keywords": ["抽到自动打出", "消耗"],
+    "exhaust": true,
+    "autoPlayOnDraw": true,
+    "playEffects": [
+      { "type": "add_member_temp_score", "amount": 12, "target": "random" }
     ]
   },
   {

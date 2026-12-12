@@ -53,9 +53,9 @@ describe('P3-12c-4 蒙特卡洛数值评估模型（静态基线 + 模式 A + �
     expect(duoSpot.netValue).toBe(3); // +10 - 7
     expect(fullMic.netValue).toBe(5); // +9 (0.3*10*3) + 3 (put_self_backstage) - 7
 
-    const all54 = evaluateAllCommonCardsStatic(1);
-    expect(all54.length).toBe(54);
-    expect(all54[0]!.netValue).toBeGreaterThan(all54[all54.length - 1]!.netValue);
+    const allGeneral = evaluateAllCommonCardsStatic(1);
+    expect(allGeneral.length).toBe(71);
+    expect(allGeneral[0]!.netValue).toBeGreaterThan(allGeneral[allGeneral.length - 1]!.netValue);
   });
 
   it('2. ai-battle-bot 严格落实 D-044 §8.3 出牌排序与紫牌优先底部解放', () => {
@@ -150,8 +150,8 @@ describe('P3-12c-4 蒙特卡洛数值评估模型（静态基线 + 模式 A + �
     expect(memA.deltaWinRate).toBeGreaterThan(0);
 
     const miniSweep = runModeASweep({ runs: 20, seedPrefix: 'TEST-MA-SWEEP' });
-    expect(miniSweep.cards).toHaveLength(54);
-  });
+    expect(miniSweep.cards).toHaveLength(71);
+  }, 15000);
 
   it('4. 模式 B 整局生态监控看板完整产出 25 角色 3★ 统计、初始 4 类卡留存与紫牌指标', () => {
     expect(classifyMemberThreeStarHealth(10, 0.52)).toBe('healthy');

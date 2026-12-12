@@ -20,7 +20,7 @@ import {
   getBackstageCapacity,
   getEnemyBaseHandLimit,
 } from './enemy-traits';
-import { recordPurpleGenerated } from './quest-engine';
+import { getQuestMinimalismHandLimitBonus, recordPurpleGenerated } from './quest-engine';
 import { getRelicBackstageCapacityBonus, getRelicHandLimitBonus, hasPurpleEnterTopRelic } from './relics';
 import type { RunCardInstance } from './run-types';
 
@@ -44,7 +44,11 @@ export interface BattleInitParams {
 /** 同步当前回合的有效手牌上限（结合敌人特质、遗物、本回合修正与特殊词缀） */
 export function syncBattleHandLimit(state: BattleState): void {
   const delta = (state.enemyState?.handLimitDelta ?? 0) + (state.turnCounters.turnHandLimitDelta ?? 0);
-  const base = getEnemyBaseHandLimit(state.enemy) + getRelicHandLimitBonus(state.relicIds) + delta;
+  const base =
+    getEnemyBaseHandLimit(state.enemy) +
+    getRelicHandLimitBonus(state.relicIds) +
+    getQuestMinimalismHandLimitBonus(state) +
+    delta;
   state.handLimit = Math.max(1, base + getAffixHandLimitDelta(state.specialAffix, state.turn));
 }
 

@@ -2,6 +2,7 @@
  * 战斗 AI 三幕 45 敌人特质应对覆写模块（从 ai-battle-bot.ts 拆分，严守 ≤350 行红线）
  */
 import { cardMatchesColor } from './backstage';
+import { chooseSmartScryActions, pickCopyHandUid, pickExhaustHandUids } from './ai-battle-bot-v6';
 import { type BattleBotSkill, estimateHandKeepValue, getMemberScore, isValuableBackstageCard, pickRetrievableBackstageUids } from './ai-battle-bot-stage';
 import type { BattleSession } from './battle';
 import type { BattleState, CardInstance } from './battle-types';
@@ -272,5 +273,24 @@ export function resolveUnexpectedPendingChoice(session: BattleSession, skill: Ba
     session.resolvePendingChoice({ kind: 'bury_hand', buryHandUid: session.state.hand[0]!.uid });
   } else if (pending.kind === 'scry_backstage') {
     session.resolvePendingChoice({ kind: 'scry_backstage', scryPickIndex: 0 });
+  } else if (pending.kind === 'scry_deck') {
+    session.resolvePendingChoice({
+      kind: 'scry_deck',
+      actions: chooseSmartScryActions(
+        session.state,
+        pending.lookedCards,
+        skill,
+        estimateHandKeepValue,
+        Boolean(pending.thenPlayTopDeckFree),
+      ),
+    });
+  } else if (pending.kind === 'exhaust_hand_up_to') {
+    session.resolvePendingChoice({
+      kind: 'exhaust_hand_up_to',
+      exhaustHandUids: pickExhaustHandUids(session.state, undefined, pending.maxCount, skill, estimateHandKeepValue),
+    });
+  } else if (pending.kind === 'copy_hand_card' && session.state.hand.length > 0) {
+    const uid = pickCopyHandUid(session.state, undefined, skill, estimateHandKeepValue) ?? session.state.hand[0]!.uid;
+    session.resolvePendingChoice({ kind: 'copy_hand_card', copyHandUid: uid });
   }
 }

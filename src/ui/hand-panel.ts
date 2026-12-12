@@ -1,6 +1,7 @@
 /**
  * 极简 5 要素扇形手牌组件（P2-3a-sts：指向牌原地/上浮仅箭头瞄准 + 右键取消拖拽 + 原地选牌）
  */
+import type { ScryAction } from '../game/battle-scry';
 import type { BattleState, CardInstance } from '../game/battle-types';
 import {
   type EvictionPreview,
@@ -11,7 +12,8 @@ import { canTargetMemberSlot } from '../game/enemy-traits';
 import { clearAimLine, showAimLine } from './battle-art';
 import { renderUnifiedCardHtml } from './card-renderer';
 import { bindCassetteGlare } from './member-card-renderer';
-import type { HandChoiceMode } from './in-place-choice';
+import type { HandChoiceMode, ScryChoiceMode } from './in-place-choice';
+import { renderScryInPlacePanel } from './in-place-scry';
 import { buildCardTooltipData } from './glossary';
 import { computeHandFanLayout } from './layout-math';
 import { escapeHtml, type TooltipController } from './tooltip';
@@ -24,6 +26,7 @@ export interface HandPanelCallbacks {
   onHoverCard: (card: CardInstance | null) => void;
   onDragStateChange: (card: CardInstance | null) => void;
   onPickChoiceCard?: (cardUid: string) => void;
+  onSetScryAction?: (cardUid: string, action: ScryAction) => void;
   onCancelSelection?: () => void;
   tooltip: TooltipController;
 }
@@ -31,6 +34,7 @@ export interface HandPanelCallbacks {
 export interface HandRenderOptions {
   selectedCardUid: string | null;
   choiceMode?: HandChoiceMode;
+  scryChoice?: ScryChoiceMode;
   activeStepCardUid?: string;
   activeStepText?: string;
   membersContainerEl: HTMLElement | null;
@@ -58,6 +62,11 @@ export function renderHandPanel(
   activeResizeObs?.disconnect();
   activeResizeObs = null;
   clearAimLine();
+
+  if (opts.scryChoice && cb.onSetScryAction) {
+    renderScryInPlacePanel(container, state, opts.scryChoice, cb.tooltip, cb.onSetScryAction);
+    return;
+  }
 
   const n = state.hand.length;
   if (n === 0) {

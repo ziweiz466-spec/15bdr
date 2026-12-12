@@ -84,7 +84,7 @@ function applyPerformEffects(
   block: 'hand' | 'backstage',
   state: BattleState,
   steps: ScoreStep[],
-  acc: { flatBonus: number; nervousPenalty: number; backstageSnapshot: readonly CardInstance[] },
+  acc: { flatBonus: number; nervousPenalty: number; backstageSnapshot: readonly CardInstance[]; drawCount?: number; discardCount?: number },
 ): void {
   if (!effects || effects.length === 0) return;
   const sourceId = sourceCard.uid;
@@ -135,6 +135,7 @@ function applyPerformEffects(
     } else if (eff.type === 'perform_rule_dual_center') steps.push({ block, sourceId, sourceName, note: '双C位宣言生效：2 号位视为 3 号位' });
     else if (eff.type === 'perform_rule_anon_tokyo') steps.push({ block, sourceId, sourceName, note: 'Anon Tokyo 生效：1/5 号位复制 3 号位' });
     else if (eff.type === 'perform_rule_anon_tokyo_half') steps.push({ block, sourceId, sourceName, note: 'Anon Tokyo 生效：1/5 号位各复制 3 号位 50%' });
+    else if (eff.type === 'perform_slot_encore') steps.push({ block, sourceId, sourceName, note: `${eff.slotIndex + 1} 号位获得【安可 ${eff.encoreCount}】` });
     else if (eff.type === 'perform_rule_note') steps.push({ block, sourceId, sourceName, note: eff.note });
   }
 }
@@ -143,7 +144,7 @@ function applyPerformEffects(
 export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): PerformResult {
   const steps: ScoreStep[] = [];
   const backstageSnapshot = [...state.backstage];
-  const acc = { flatBonus: 0, nervousPenalty: 0, backstageSnapshot };
+  const acc = { flatBonus: 0, nervousPenalty: 0, backstageSnapshot, drawCount: state.drawPile.length, discardCount: state.discardPile.length };
 
   // 1. 角色区（1→5 号位快照：双C位 → 爱音 C 位复制 → Anon Tokyo → 立希 LV3 额外结算 → 素世离场倍率）
   const snapshot = computeMemberPerformSnapshot(state);
@@ -162,14 +163,14 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
     });
   }
 
-  if (snapshot.extraTrigger) {
-    sumMemberSegments += snapshot.extraTrigger.score;
+  for (const trig of snapshot.extraTriggers ?? (snapshot.extraTrigger ? [snapshot.extraTrigger] : [])) {
+    sumMemberSegments += trig.score;
     steps.push({
       block: 'members',
-      sourceId: snapshot.extraTrigger.sourceMember.defId,
-      sourceName: snapshot.extraTrigger.sourceMember.name,
-      deltaScore: snapshot.extraTrigger.score,
-      note: snapshot.extraTrigger.note,
+      sourceId: trig.sourceMember.defId,
+      sourceName: trig.sourceMember.name,
+      deltaScore: trig.score,
+      note: trig.note,
     });
   }
 

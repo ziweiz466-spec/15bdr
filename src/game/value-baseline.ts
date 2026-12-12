@@ -214,6 +214,28 @@ function estimateSingleEffectGain(eff: CardEffectSpec, b: ActStaticBaseline): nu
         : (eff.amount ?? 8) * 2;
     case 'activate_quest':
       return 18;
+    case 'scry_deck':
+      return 4 * eff.count;
+    case 'shuffle_card_to_draw_pile':
+      return 7 * eff.count;
+    case 'copy_self_to_draw_pile':
+      return 9 * eff.count;
+    case 'exhaust_hand_up_to':
+      return 6 * eff.maxCount;
+    case 'add_turn_indep_mult_per_exhaust':
+      return (eff.mult - 1) * 2.5 * 10 * b.teamIndepMultPerTenth;
+    case 'add_member_temp_score_per_pile':
+      return eff.amountPerUnit * 3 * getTargetCount(eff.target);
+    case 'perform_per_pile_base_mult':
+      return eff.amountPerUnit * 2.5 * 10 * b.teamBaseMultPerTenth;
+    case 'add_member_temp_score_per_hand_retain':
+      return eff.amountPerCard * 1.5 * getTargetCount(eff.target);
+    case 'perform_slot_encore':
+      return Math.round(b.baseScore * 0.45 * eff.encoreCount);
+    case 'blindbox_draw':
+      return 16;
+    case 'copy_hand_card':
+      return 18 * eff.count;
     default:
       return 0;
   }

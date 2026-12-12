@@ -55,4 +55,29 @@ export type PendingBattleChoice =
       drawAfterCount?: number;
       thenPutHandBackstage?: { position: 'top' | 'bottom'; allowOverflow?: boolean };
       encoreCount?: number;
+    }
+  | {
+      kind: 'scry_deck';
+      card: CardInstance;
+      target?: CardPlayTarget;
+      lookedCards: CardInstance[];
+      drawAfterCount?: number;
+      thenPlayTopDeckFree?: boolean;
+      encoreCount?: number;
+    }
+  | {
+      kind: 'exhaust_hand_up_to';
+      card: CardInstance;
+      target?: CardPlayTarget;
+      maxCount: number;
+      drawAfterCount?: number;
+      encoreCount?: number;
+    }
+  | {
+      kind: 'copy_hand_card';
+      card: CardInstance;
+      target?: CardPlayTarget;
+      count: number;
+      grantExhaust?: boolean;
+      encoreCount?: number;
     };

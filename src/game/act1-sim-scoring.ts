@@ -39,6 +39,23 @@ const CARD_PRIORITY: Readonly<Record<string, number>> = {
   red_nonsense_lit: 66,
   yellow_deep_breath: 64,
   blue_tank_pressure: 52,
+  red_ash_fugue: 90,
+  yellow_encore_reprise: 90,
+  blue_mirror_track: 88,
+  blue_backstage_resonance: 85,
+  blue_trim_setlist: 84,
+  blue_plant_mines: 83,
+  prism_blindbox_draw: 82,
+  red_distortion_fury: 80,
+  yellow_old_dreams: 79,
+  yellow_human_wave: 78,
+  yellow_freeze_note: 77,
+  blue_precise_rehearsal: 76,
+  prism_chord_variation: 76,
+  red_unplugged_reprise: 72,
+  quest_card_minimalism: 86,
+  quest_card_perfect_combo: 82,
+  quest_card_quiet_watch: 80,
 };
 
 const NPC_KEEP_RANK: Readonly<Record<string, number>> = {
@@ -302,24 +319,13 @@ export function resolveSimMixedPack(
   // 卡牌槽精选留取 + 其余回收换金，防止 1+3 撑爆牌组
   cardCandidates.sort((a, b) => b.score - a.score);
   const deckSize = s.deck.length;
-  const maxKeep =
-    profile === 'casual'
-      ? 2
-      : deckSize < 16
-        ? 2
-        : deckSize < 21
-          ? 1
-          : 1;
+  const maxKeep = profile === 'casual' ? 2 : deckSize < 16 ? 2 : 1;
   const minThreshold =
     profile === 'casual'
       ? 48
       : profile === 'specialized'
         ? (deckSize >= 20 ? 90 : deckSize >= 17 ? 80 : 72)
-        : deckSize >= 20
-          ? 86
-          : deckSize >= 17
-            ? 77
-            : 70;
+        : (deckSize >= 20 ? 86 : deckSize >= 17 ? 77 : 70);
 
   let kept = 0;
   for (const cand of cardCandidates) {

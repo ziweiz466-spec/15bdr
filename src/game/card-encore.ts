@@ -23,7 +23,7 @@ import {
 } from './enemy-traits';
 import { type MemberPassiveHooks, onMemberPassivesCardPlayed } from './member-passives';
 import { onExpPassivesWhiteTriggered } from './member-passives-exp';
-import { isPurpleInverted, recordCardPlayedForQuests, syncBattleQuests } from './quest-engine';
+import { getQuestPerfectComboBaseMult, isPurpleInverted, recordCardPlayedForQuests, syncBattleQuests } from './quest-engine';
 import { notifyBackstageLeave, onRelicsCardPlayed } from './relics';
 import { hasFirstCardEchoRelic, onRelicCardExhausted } from './relic-hooks-extra';
 import { hasTwinMetronomeRelic } from './relic-hooks-v6';
@@ -296,6 +296,12 @@ export function finalizePlayedCardState(
     card.brewTurns = 0;
   }
   const prevLastColor = state.turnCounters.lastCardColor;
+  if (isColorChainMatch(prevLastColor, card.color)) {
+    const comboMult = getQuestPerfectComboBaseMult(state);
+    if (comboMult > 0) {
+      state.teamBaseMult = Number((state.teamBaseMult + comboMult).toFixed(4));
+    }
+  }
   const playWeight = getCardPlayCountWeight(state, card);
   state.turnCounters.cardsPlayed += playWeight;
   state.turnCounters.actualCardsPlayed += 1;
@@ -303,7 +309,7 @@ export function finalizePlayedCardState(
   applyEnemyCardPlayedTrait(state, card, prevLastColor, enemyHooks);
   onMemberPassivesCardPlayed(state, card, playWeight, passiveHooks);
   onRelicsCardPlayed(state, card, hooks);
-  recordCardPlayedForQuests(state, playWeight);
+  recordCardPlayedForQuests(state, playWeight, card.color);
   syncBattleQuests(state);
   syncNegativeBackstageQuests(state, (c, reason) =>
     notifyBackstageLeave(state, c, reason, { drawCards: hooks.drawCards, pickRandomIndex: hooks.pickRandomIndex }),

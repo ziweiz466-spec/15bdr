@@ -11,12 +11,19 @@ import { applyInitialBattleBackstage, type BattleInitParams, createInitialBattle
 import { syncNegativeBackstageQuests } from './battle-purple-mechanics';
 import { type BattleState, type CardInstance, type CardPlayTarget, createEmptyTurnCounters } from './battle-types';
 import { applyCardPlayEffect, type EffectContext } from './card-effects';
+import { isColorChainMatch } from './card-encore';
 import { triggerCardPerformEffectsImmediately } from './card-effects-exp';
 import { applySupportAuraExtraRetain, type KeywordTurnHooks, runKeywordsTurnEnd, runKeywordsTurnStart } from './card-keywords';
 import { applyEnemyTurnEndTrait, canTargetMemberSlot, DISTRACTED_STATUS_ID, type EnemyTraitHooks, isMikuExhaustingUnplayedHand, OFF_PITCH_STATUS_ID } from './enemy-traits';
 import { type MemberPassiveHooks, onMemberPassivesBackstageEntered, onMemberPassivesTurnEnd } from './member-passives';
 import { onExpPassivesWhiteTriggered } from './member-passives-exp';
-import { recordPurpleGenerated, resetTurnQuestsProgress, syncBattleQuests } from './quest-engine';
+import {
+  getQuestQuietWatchIndepMult,
+  recordPurpleGenerated,
+  recordRetainedCardsForQuests,
+  resetTurnQuestsProgress,
+  syncBattleQuests,
+} from './quest-engine';
 import { applyRelicsTurnEndRetain, getRelicBackstagePushOptions, getRelicMemberLv2PlusTeamPermBonus, hasBackstageOverflowRelic, notifyBackstageLeave, onRelicsBackstageEntered } from './relics';
 import { onRelicCardExhausted } from './relic-hooks-extra';
 import { onRelicTurnEndRetained } from './relic-hooks-v6';
@@ -98,6 +105,12 @@ export function runEndTurnCleanup(
     for (const c of toDiscard) { c.zeroedByEnemy = false; state.discardPile.push(c); }
     state.hand = retained;
     onRelicTurnEndRetained(state, retained.length);
+    const quietMult = getQuestQuietWatchIndepMult(state, retained.length);
+    if (quietMult > 1) {
+      state.battleCounters.nextTurnIndepMults ??= [];
+      state.battleCounters.nextTurnIndepMults.push(quietMult);
+    }
+    recordRetainedCardsForQuests(state, retained.length);
   }
   for (const m of state.members) m.locked = false;
   resetTurnQuestsProgress(state);
@@ -194,6 +207,11 @@ export function buildCardEffectContext(
     onEnterBackstage: hooks.recordEnterBackstage,
     playTopDeckFree: () => { playTopDeckFreeFn(freePlayDepth + 1); },
     currentPlayWeight: getCardPlayCountWeight(state, card),
+    isColorChainMatch: isColorChainMatch(state.turnCounters.lastCardColor, card.color),
+    shuffleCardIntoDrawPile: (c) => {
+      const pos = rng.stream('draw').int(0, state.drawPile.length);
+      state.drawPile.splice(pos, 0, c);
+    },
     consumedCards, onGoldDelta,
   };
 }

@@ -49,7 +49,9 @@ export interface ProjectedPerformSummary {
 export function getProjectedPerformSummary(state: BattleState): ProjectedPerformSummary {
   const snapshot = computeMemberPerformSnapshot(state);
   let sumMembers = snapshot.entries.reduce((sum, e) => sum + e.score, 0);
-  if (snapshot.extraTrigger) sumMembers += snapshot.extraTrigger.score;
+  for (const trig of snapshot.extraTriggers ?? (snapshot.extraTrigger ? [snapshot.extraTrigger] : [])) {
+    sumMembers += trig.score;
+  }
   let performFlatBonus = state.turnFlatBonus ?? 0;
 
   let baseMult = state.teamBaseMult;
@@ -92,6 +94,10 @@ export function getProjectedPerformSummary(state: BattleState): ProjectedPerform
       } else if (eff.type === 'perform_per_backstage_card_base_mult') {
         const count = state.backstage.filter((c) => c.defId === eff.cardDefId).length;
         if (count > 0) baseMult += count * eff.amount * mf;
+      } else if (eff.type === 'perform_per_pile_base_mult') {
+        const pileLen = eff.pile === 'draw' ? state.drawPile.length : state.discardPile.length;
+        const units = eff.divisor > 0 ? Math.floor(pileLen / eff.divisor) : 0;
+        if (units > 0) baseMult += units * eff.amountPerUnit * mf;
       }
     }
   };

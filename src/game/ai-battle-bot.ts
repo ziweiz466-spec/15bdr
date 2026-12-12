@@ -22,6 +22,7 @@ import {
 } from './ai-battle-bot-traits';
 import type { BattleSession } from './battle';
 import type { BattleState, CardInstance, CardPlayTarget } from './battle-types';
+import { scoreV6CardPriority } from './ai-battle-bot-v6';
 import { evaluateCardStaticValue } from './value-baseline';
 
 export type { BattleBotSkill };
@@ -127,6 +128,14 @@ export function scoreCardPriority(state: BattleState, card: CardInstance, skill:
   const sameColorPenalty =
     smart && state.enemy.traitId === 'act1_xuewang' && state.turnCounters.colorStreakColor === card.color ? -24 : 0;
   const staticTie = getStaticTieBreak(card);
+  const v6Prio = scoreV6CardPriority(
+    state,
+    card,
+    skill,
+    { topFodder, bsNeed, sameColorPenalty, staticTie },
+    estimateHandKeepValue,
+  );
+  if (v6Prio !== undefined) return v6Prio;
   const bottomIsPurple = state.backstage[state.backstage.length - 1]?.color === 'purple';
   const purpleSynergy = hasPurpleSynergy(state);
   const hasPurpleInBackstage = state.backstage.some((b) => b.color === 'purple');

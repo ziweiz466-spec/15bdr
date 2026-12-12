@@ -169,6 +169,10 @@ export function advanceAllBackstageCountdowns(
 /** 回合初执行：1. 绿状态「灵感」抽牌消去；2. 驻场回合初光环；3. 已归 0 的【倒计时】爆发并离场 */
 export function runKeywordsTurnStart(state: BattleState, hooks: KeywordTurnHooks): void {
   const timeStopped = isBackstageTimeStopped(state);
+  if (state.battleCounters.nextTurnIndepMults && state.battleCounters.nextTurnIndepMults.length > 0) {
+    state.teamIndepMults.push(...state.battleCounters.nextTurnIndepMults);
+    state.battleCounters.nextTurnIndepMults = [];
+  }
 
   // 1. 绿状态「灵感」：每层多抽 1 牌（上限 2 层），触发后消去
   if (!timeStopped) {

@@ -23,7 +23,8 @@ import { isTeamLockImmuneBySupport } from './card-keywords';
 import { getCompletedQuestDrawBonus } from './quest-engine';
 import type { BattleState, CardInstance, CardPlayTarget, PerformResult } from './battle-types';
 import { payCardCosts, validateCardPlayable } from './card-costs';
-import { MOMENTUM_STATUS_ID } from './card-effects';
+import { applyOnDiscardedEffects, MOMENTUM_STATUS_ID } from './card-effects';
+import { cloneCardInstance } from './card-encore';
 import { type MemberPassiveHooks, onMemberPassivesBattleStart, onMemberPassivesTurnStart } from './member-passives';
 import { applyRelicsBattleStart, applyRelicsTurnStart, getRelicRemainingTurnGoldBonus, getRelicTurnDrawBonus, onRelicsMembersSwapped } from './relics';
 import { hasDisablePostBattleGoldRelic } from './relic-hooks-extra';
@@ -257,6 +258,21 @@ export class BattleSession {
     const pending = this.state.pendingChoice;
     if (!pending) return { ok: false, reason: '当前没有待处理的选牌操作' };
     const hooks = this.interactiveHooks();
+    if (pending.kind === 'scry_deck') {
+      hooks.onScryDiscard = (disc) => {
+        const ctx = buildCardEffectContext(
+          this.state,
+          this.rng,
+          hooks,
+          disc,
+          (d) => this.playTopDeckFree(d),
+          [],
+          0,
+          this.onGoldDelta,
+        );
+        applyOnDiscardedEffects(this.state, disc, ctx);
+      };
+    }
     const res = applyPendingChoice(this.state, pending, input, hooks);
     if (!res.ok) return res;
     if (res.nextPending) {
@@ -268,6 +284,11 @@ export class BattleSession {
     }
     this.state.pendingChoice = undefined;
     if (res.skipFinalizeCard || pending.kind === 'distracted_discard') return { ok: true };
+    if (res.playTopDeckFreeAfter) this.playTopDeckFree(0);
+    if (res.copyHandUid && pending.kind === 'copy_hand_card') {
+      const source = this.state.hand.find((c) => c.uid === res.copyHandUid);
+      if (source) this.state.hand.push(cloneCardInstance(source, { grantExhaust: pending.grantExhaust }));
+    }
     const encoreCount = 'encoreCount' in pending ? (pending.encoreCount ?? 0) : 0;
     executeCardEncoreReplays(this.state, this.rng, hooks, pending.card, res.fullTarget, encoreCount, (d) => this.playTopDeckFree(d), this.onGoldDelta);
     if (hasOverloadProtocolRelic(this.state.relicIds) && cardHasBackstagePaidCost(pending.card)) {
