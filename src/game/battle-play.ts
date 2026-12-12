@@ -19,11 +19,8 @@ import { applyEnemyTurnEndTrait, canTargetMemberSlot, DISTRACTED_STATUS_ID, type
 import { type MemberPassiveHooks, onMemberPassivesBackstageEntered, onMemberPassivesTurnEnd } from './member-passives';
 import { onExpPassivesWhiteTriggered } from './member-passives-exp';
 import {
-  getQuestQuietWatchIndepMult,
-  recordPurpleGenerated,
-  recordRetainedCardsForQuests,
-  resetTurnQuestsProgress,
-  syncBattleQuests,
+  getQuestQuietWatchIndepMult, recordPurpleGenerated, recordRetainedCardsForQuests,
+  resetTurnQuestsProgress, syncBattleQuests,
 } from './quest-engine';
 import { applyRelicsTurnEndRetain, getRelicBackstagePushOptions, getRelicMemberLv2PlusTeamPermBonus, hasBackstageOverflowRelic, notifyBackstageLeave, onRelicsBackstageEntered } from './relics';
 import { onRelicCardExhausted } from './relic-hooks-extra';
@@ -54,6 +51,11 @@ function buildKeywordTurnHooks(
 }
 
 export function runTurnStartKeywords(state: BattleState, rng: MultiStreamRng, hooks: InteractiveHooks, playTopDeckFreeFn: (nextDepth: number) => CardInstance | null, onGoldDelta?: (delta: number) => void): void {
+  if (state.turn <= 2 && state.battleCounters.extraFlags) {
+    for (const m of state.members) {
+      if (!m.absent && state.battleCounters.extraFlags[`lockFirst2_${m.defId}`]) m.locked = true;
+    }
+  }
   runKeywordsTurnStart(state, buildKeywordTurnHooks(state, rng, hooks, playTopDeckFreeFn, onGoldDelta));
 }
 

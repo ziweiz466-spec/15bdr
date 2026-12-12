@@ -9,7 +9,12 @@
     "icon": "🎸",
     "text": "第 1 回合初生成 2 张「空白筹备」投入后台。",
     "effects": [
-      { "type": "battle_start_token_backstage", "cardId": "token_blank_prep", "position": "top", "count": 2 }
+      {
+        "type": "battle_start_token_backstage",
+        "cardId": "token_blank_prep",
+        "position": "top",
+        "count": 2
+      }
     ]
   },
   {
@@ -22,7 +27,10 @@
     "icon": "🎵",
     "text": "每场战斗第 1 回合额外抽 1 张牌。",
     "effects": [
-      { "type": "battle_start_draw", "count": 1 }
+      {
+        "type": "battle_start_draw",
+        "count": 1
+      }
     ]
   },
   {
@@ -35,7 +43,10 @@
     "icon": "🎛️",
     "text": "每场战斗首次通过弃牌代价弃置手牌时，抽 1 张牌。",
     "effects": [
-      { "type": "on_first_discard_cost_draw", "count": 1 }
+      {
+        "type": "on_first_discard_cost_draw",
+        "count": 1
+      }
     ]
   },
   {
@@ -48,7 +59,13 @@
     "icon": "✨",
     "text": "每回合首次打出黄牌时，生成 1 张「气势」（绿）投入后台。",
     "effects": [
-      { "type": "on_first_yellow_played_status", "statusId": "status_momentum", "statusName": "气势", "stacks": 1, "position": "bottom" }
+      {
+        "type": "on_first_yellow_played_status",
+        "statusId": "status_momentum",
+        "statusName": "气势",
+        "stacks": 1,
+        "position": "bottom"
+      }
     ]
   },
   {
@@ -61,8 +78,15 @@
     "icon": "🎫",
     "text": "战后 +10 金；提前胜利且剩余回合 ≥2 时额外 +6 金。",
     "effects": [
-      { "type": "post_battle_bonus_gold", "amount": 10 },
-      { "type": "remaining_turn_threshold_bonus_gold", "minRemainingTurns": 2, "amount": 6 }
+      {
+        "type": "post_battle_bonus_gold",
+        "amount": 10
+      },
+      {
+        "type": "remaining_turn_threshold_bonus_gold",
+        "minRemainingTurns": 2,
+        "amount": 6
+      }
     ]
   },
   {
@@ -75,8 +99,14 @@
     "icon": "📦",
     "text": "混搭包多展 1 张牌（1+4）；若完全回收混搭包不留任何牌，额外获得 12 金。",
     "effects": [
-      { "type": "pack_extra_card", "count": 1 },
-      { "type": "pack_abandon_bonus_gold", "amount": 12 }
+      {
+        "type": "pack_extra_card",
+        "count": 1
+      },
+      {
+        "type": "pack_abandon_bonus_gold",
+        "amount": 12
+      }
     ]
   },
   {
@@ -89,8 +119,16 @@
     "icon": "🎧",
     "text": "回合演奏结束后清除后台 1 层「紧张」；若本回合未受「紧张」扣分，全队倍率 +0.2。",
     "effects": [
-      { "type": "post_perform_clear_status", "statusId": "status_nervous", "stacks": 1 },
-      { "type": "perform_bonus_base_mult", "amount": 0.2, "condition": "no_nervous_penalty" }
+      {
+        "type": "post_perform_clear_status",
+        "statusId": "status_nervous",
+        "stacks": 1
+      },
+      {
+        "type": "perform_bonus_base_mult",
+        "amount": 0.2,
+        "condition": "no_nervous_penalty"
+      }
     ]
   },
   {
@@ -103,7 +141,11 @@
     "icon": "🎼",
     "text": "回合结束时额外随机保留 1 张非状态手牌。",
     "effects": [
-      { "type": "turn_end_extra_retain_and_buff", "retainCount": 1, "bonusScore": 0 }
+      {
+        "type": "turn_end_extra_retain_and_buff",
+        "retainCount": 1,
+        "bonusScore": 0
+      }
     ]
   },
   {
@@ -116,7 +158,11 @@
     "icon": "🍱",
     "text": "每场战斗前 2 回合，演奏基本分 +15。",
     "effects": [
-      { "type": "perform_early_turns_flat_score", "maxTurn": 2, "amount": 15 }
+      {
+        "type": "perform_early_turns_flat_score",
+        "maxTurn": 2,
+        "amount": 15
+      }
     ]
   },
   {
@@ -129,7 +175,10 @@
     "icon": "🪵",
     "text": "每当有卡牌被「消耗」时，本场战斗基本分 +6。",
     "effects": [
-      { "type": "on_card_exhausted_battle_score", "amount": 6 }
+      {
+        "type": "on_card_exhausted_battle_score",
+        "amount": 6
+      }
     ]
   },
   {
@@ -142,7 +191,10 @@
     "icon": "📋",
     "text": "每分配 1 点排练点，该角色能力值额外 +1（3★ 翻倍）。",
     "effects": [
-      { "type": "rehearsal_point_score_bonus", "amount": 1 }
+      {
+        "type": "rehearsal_point_score_bonus",
+        "amount": 1
+      }
     ]
   },
   {
@@ -155,7 +207,10 @@
     "icon": "🔇",
     "text": "演奏结算时，后台每有 1 层紫牌，全队能力值 +4。",
     "effects": [
-      { "type": "perform_per_purple_team_member_score", "amount": 4 }
+      {
+        "type": "perform_per_purple_team_member_score",
+        "amount": 4
+      }
     ]
   },
   {
@@ -168,7 +223,10 @@
     "icon": "🔋",
     "text": "离开「排练室」时若体力已满，改为获得 25 金币。",
     "effects": [
-      { "type": "on_leave_rehearsal_full_stamina_gold", "amount": 25 }
+      {
+        "type": "on_leave_rehearsal_full_stamina_gold",
+        "amount": 25
+      }
     ]
   },
   {
@@ -181,7 +239,10 @@
     "icon": "🐟",
     "text": "商店内「删除卡牌」的金币花费降低 50%。",
     "effects": [
-      { "type": "shop_remove_discount_factor", "factor": 0.5 }
+      {
+        "type": "shop_remove_discount_factor",
+        "factor": 0.5
+      }
     ]
   },
   {
@@ -194,7 +255,10 @@
     "icon": "🎙️",
     "text": "处于「锁位」状态的角色，演奏时能力值 +8。",
     "effects": [
-      { "type": "perform_locked_member_score", "amount": 8 }
+      {
+        "type": "perform_locked_member_score",
+        "amount": 8
+      }
     ]
   },
   {
@@ -207,7 +271,11 @@
     "icon": "🎫",
     "text": "前 9 层无效果；第 10 层起，全队演奏基础倍率 +0.75。",
     "effects": [
-      { "type": "perform_min_floor_base_mult", "minTotalFloor": 10, "amount": 0.75 }
+      {
+        "type": "perform_min_floor_base_mult",
+        "minTotalFloor": 10,
+        "amount": 0.75
+      }
     ]
   },
   {
@@ -220,7 +288,10 @@
     "icon": "🎭",
     "text": "消耗后台的状态牌（绿/紫）时，本回合演奏倍率 +0.4。",
     "effects": [
-      { "type": "on_consume_status_bonus", "teamBaseMult": 0.4 }
+      {
+        "type": "on_consume_status_bonus",
+        "teamBaseMult": 0.4
+      }
     ]
   },
   {
@@ -233,7 +304,10 @@
     "icon": "💎",
     "text": "演奏时，后台每有 1 张工艺牌，独立倍率 ×1.12。",
     "effects": [
-      { "type": "perform_per_backstage_crafted_indep_mult", "multPerCard": 1.12 }
+      {
+        "type": "perform_per_backstage_crafted_indep_mult",
+        "multPerCard": 1.12
+      }
     ]
   },
   {
@@ -246,7 +320,9 @@
     "icon": "🎙️",
     "text": "每回合触发的第 1 张「后台演出」黄牌获得【安可 1】，随后弃置。",
     "effects": [
-      { "type": "double_first_backstage_perform_yellow" }
+      {
+        "type": "double_first_backstage_perform_yellow"
+      }
     ]
   },
   {
@@ -259,7 +335,10 @@
     "icon": "⚡",
     "text": "每回合首次触发个人实时倍率时，该个人倍率额外 +0.4。",
     "effects": [
-      { "type": "bonus_first_member_mult", "addFactor": 0.4 }
+      {
+        "type": "bonus_first_member_mult",
+        "addFactor": 0.4
+      }
     ]
   },
   {
@@ -272,7 +351,12 @@
     "icon": "📡",
     "text": "每场战斗首次连续触发 2 次「顺色连击」（3 张同色）时，本回合全队独立倍率 ×1.35。",
     "effects": [
-      { "type": "on_first_same_color_streak", "streak": 3, "drawCount": 0, "indepMult": 1.35 }
+      {
+        "type": "on_first_same_color_streak",
+        "streak": 3,
+        "drawCount": 0,
+        "indepMult": 1.35
+      }
     ]
   },
   {
@@ -285,7 +369,10 @@
     "icon": "⏩",
     "text": "每回合初，后台所有「倒计时」牌额外推进 1 回合。",
     "effects": [
-      { "type": "turn_start_extra_countdown_tick", "amount": 1 }
+      {
+        "type": "turn_start_extra_countdown_tick",
+        "amount": 1
+      }
     ]
   },
   {
@@ -298,7 +385,10 @@
     "icon": "📼",
     "text": "每回合初，后台所有「酝酿」牌额外成长 1 次。",
     "effects": [
-      { "type": "turn_start_extra_brew_tick", "amount": 1 }
+      {
+        "type": "turn_start_extra_brew_tick",
+        "amount": 1
+      }
     ]
   },
   {
@@ -311,7 +401,10 @@
     "icon": "🔮",
     "text": "每当有「紫牌」生成进入后台时，本回合演奏倍率 +0.2。",
     "effects": [
-      { "type": "on_purple_generated_base_mult", "amount": 0.2 }
+      {
+        "type": "on_purple_generated_base_mult",
+        "amount": 0.2
+      }
     ]
   },
   {
@@ -324,7 +417,11 @@
     "icon": "🌈",
     "text": "演奏结算时，若后台存在 ≥3 种不同颜色牌，独立倍率 ×1.25。",
     "effects": [
-      { "type": "perform_distinct_colors_indep_mult", "minColors": 3, "mult": 1.25 }
+      {
+        "type": "perform_distinct_colors_indep_mult",
+        "minColors": 3,
+        "mult": 1.25
+      }
     ]
   },
   {
@@ -337,8 +434,15 @@
     "icon": "♦️",
     "text": "每删 1 牌全队永久能力值 +2；累计删牌 ≥4 起每多删 1 张额外独立倍率 ×1.10。",
     "effects": [
-      { "type": "on_deck_card_removed_team_perm_score", "amount": 2 },
-      { "type": "on_deck_removed_scaling_indep_mult", "minRemovals": 4, "multPerExtra": 1.1 }
+      {
+        "type": "on_deck_card_removed_team_perm_score",
+        "amount": 2
+      },
+      {
+        "type": "on_deck_removed_scaling_indep_mult",
+        "minRemovals": 4,
+        "multPerExtra": 1.1
+      }
     ]
   },
   {
@@ -351,7 +455,10 @@
     "icon": "🎭",
     "text": "每有 1 名角色处于「翻面（里形态）」，演奏独立倍率 ×1.15。",
     "effects": [
-      { "type": "perform_per_flipped_member_indep_mult", "multPerMember": 1.15 }
+      {
+        "type": "perform_per_flipped_member_indep_mult",
+        "multPerMember": 1.15
+      }
     ]
   },
   {
@@ -364,7 +471,11 @@
     "icon": "☄️",
     "text": "单回合累计打出 ≥7 张牌时，本回合全队独立倍率 ×1.35。",
     "effects": [
-      { "type": "perform_cards_played_threshold_indep_mult", "minCards": 7, "mult": 1.35 }
+      {
+        "type": "perform_cards_played_threshold_indep_mult",
+        "minCards": 7,
+        "mult": 1.35
+      }
     ]
   },
   {
@@ -377,7 +488,10 @@
     "icon": "🔌",
     "text": "后台区上限永久 +1（默认 7 格）。",
     "effects": [
-      { "type": "backstage_capacity_bonus", "amount": 1 }
+      {
+        "type": "backstage_capacity_bonus",
+        "amount": 1
+      }
     ]
   },
   {
@@ -390,8 +504,12 @@
     "icon": "🖥️",
     "text": "后台满格时仍可继续投入，并将最底部卡牌顶出至弃牌堆；代价：紫牌改为从后台顶部进入。",
     "effects": [
-      { "type": "backstage_allow_overflow" },
-      { "type": "backstage_purple_enter_top" }
+      {
+        "type": "backstage_allow_overflow"
+      },
+      {
+        "type": "backstage_purple_enter_top"
+      }
     ]
   },
   {
@@ -404,7 +522,11 @@
     "icon": "🎚️",
     "text": "每回合手动拖拽交换角色站位时，该两名角色本回合能力值各 +6（每回合限 2 次）。",
     "effects": [
-      { "type": "on_swap_members_buff", "amount": 6, "maxPerTurn": 2 }
+      {
+        "type": "on_swap_members_buff",
+        "amount": 6,
+        "maxPerTurn": 2
+      }
     ]
   },
   {
@@ -417,8 +539,14 @@
     "icon": "🎟️",
     "text": "每回合多抽 1 张牌；代价：后台区上限 -1。",
     "effects": [
-      { "type": "turn_draw_bonus", "count": 1 },
-      { "type": "backstage_capacity_bonus", "amount": -1 }
+      {
+        "type": "turn_draw_bonus",
+        "count": 1
+      },
+      {
+        "type": "backstage_capacity_bonus",
+        "amount": -1
+      }
     ]
   },
   {
@@ -431,8 +559,15 @@
     "icon": "🔒",
     "text": "演奏时全队独立倍率 ×1.45；代价：每回合最多打出 5 张牌。",
     "effects": [
-      { "type": "perform_bonus_indep_mult", "amount": 1.45, "condition": "always" },
-      { "type": "turn_max_plays_cap", "maxPlays": 5 }
+      {
+        "type": "perform_bonus_indep_mult",
+        "amount": 1.45,
+        "condition": "always"
+      },
+      {
+        "type": "turn_max_plays_cap",
+        "maxPlays": 5
+      }
     ]
   },
   {
@@ -445,9 +580,17 @@
     "icon": "💳",
     "text": "立即 +180 金且商店全商品 7 折；代价：不再获得战后金币。",
     "effects": [
-      { "type": "on_acquire_gold", "amount": 180 },
-      { "type": "on_acquire_shop_price_mult", "factor": 0.7 },
-      { "type": "disable_post_battle_gold" }
+      {
+        "type": "on_acquire_gold",
+        "amount": 180
+      },
+      {
+        "type": "on_acquire_shop_price_mult",
+        "factor": 0.7
+      },
+      {
+        "type": "disable_post_battle_gold"
+      }
     ]
   },
   {
@@ -460,8 +603,13 @@
     "icon": "⚡",
     "text": "每回合打出的第 1 张牌获得【安可 1】；代价：手牌上限 -3。",
     "effects": [
-      { "type": "first_card_echo_per_turn" },
-      { "type": "hand_limit_bonus", "amount": -3 }
+      {
+        "type": "first_card_echo_per_turn"
+      },
+      {
+        "type": "hand_limit_bonus",
+        "amount": -3
+      }
     ]
   },
   {
@@ -474,8 +622,15 @@
     "icon": "🔥",
     "text": "体力 ≤1 时，演奏独立倍率 ×1.6；代价：最大体力上限 -1。",
     "effects": [
-      { "type": "perform_low_stamina_indep_mult", "maxStamina": 1, "mult": 1.6 },
-      { "type": "on_acquire_max_stamina_delta", "delta": -1 }
+      {
+        "type": "perform_low_stamina_indep_mult",
+        "maxStamina": 1,
+        "mult": 1.6
+      },
+      {
+        "type": "on_acquire_max_stamina_delta",
+        "delta": -1
+      }
     ]
   },
   {
@@ -488,8 +643,16 @@
     "icon": "🦶",
     "text": "每回合打出的第 1 张红牌与第 1 张蓝牌，各使全队基础倍率 +0.2。",
     "effects": [
-      { "type": "on_first_color_played_base_mult", "color": "red", "amount": 0.2 },
-      { "type": "on_first_color_played_base_mult", "color": "blue", "amount": 0.2 }
+      {
+        "type": "on_first_color_played_base_mult",
+        "color": "red",
+        "amount": 0.2
+      },
+      {
+        "type": "on_first_color_played_base_mult",
+        "color": "blue",
+        "amount": 0.2
+      }
     ]
   },
   {
@@ -502,7 +665,11 @@
     "icon": "🏪",
     "text": "每次进入商店或 ? 事件计数 +1；每层计数在演奏时提供 +5 基本分。",
     "effects": [
-      { "type": "perform_per_run_counter_score", "counterKey": "konbiniStamps", "amountPerStack": 5 }
+      {
+        "type": "perform_per_run_counter_score",
+        "counterKey": "konbiniStamps",
+        "amountPerStack": 5
+      }
     ]
   },
   {
@@ -515,8 +682,15 @@
     "icon": "🔥",
     "text": "1 号位与 5 号位角色基础能力值额外 +4；每场战斗开始向牌库塞入 1 张「空白筹备」。",
     "effects": [
-      { "type": "battle_start_edge_perm_score", "amount": 4 },
-      { "type": "battle_start_shuffle_card", "cardId": "token_blank_prep", "count": 1 }
+      {
+        "type": "battle_start_edge_perm_score",
+        "amount": 4
+      },
+      {
+        "type": "battle_start_shuffle_card",
+        "cardId": "token_blank_prep",
+        "count": 1
+      }
     ]
   },
   {
@@ -529,7 +703,10 @@
     "icon": "💐",
     "text": "成员升至 2★/3★ 时，全队永久能力值 +3。",
     "effects": [
-      { "type": "on_member_lv2_plus_team_perm_bonus", "amount": 3 }
+      {
+        "type": "on_member_lv2_plus_team_perm_bonus",
+        "amount": 3
+      }
     ]
   },
   {
@@ -542,7 +719,10 @@
     "icon": "🪪",
     "text": "牌组与后台每有 1 张「N 级工具牌」或「白牌」，基本分 +6。",
     "effects": [
-      { "type": "perform_per_npc_tool_or_white_score", "amount": 6 }
+      {
+        "type": "perform_per_npc_tool_or_white_score",
+        "amount": 6
+      }
     ]
   },
   {
@@ -555,7 +735,11 @@
     "icon": "🍗",
     "text": "进入战斗时若持有金币 ≤50，全队演奏基础倍率 +0.6。",
     "effects": [
-      { "type": "perform_battle_start_low_gold_base_mult", "maxGold": 50, "amount": 0.6 }
+      {
+        "type": "perform_battle_start_low_gold_base_mult",
+        "maxGold": 50,
+        "amount": 0.6
+      }
     ]
   },
   {
@@ -568,7 +752,11 @@
     "icon": "🕶️",
     "text": "单名角色演奏能力值 ≥30 时，该角色自身演奏分 ×1.25。",
     "effects": [
-      { "type": "perform_member_threshold_mult", "minScore": 30, "factor": 1.25 }
+      {
+        "type": "perform_member_threshold_mult",
+        "minScore": 30,
+        "factor": 1.25
+      }
     ]
   },
   {
@@ -581,7 +769,10 @@
     "icon": "🪭",
     "text": "触发「体力续打」进入追加回合时，该回合独立倍率 ×1.8。",
     "effects": [
-      { "type": "overtime_turn_indep_mult", "mult": 1.8 }
+      {
+        "type": "overtime_turn_indep_mult",
+        "mult": 1.8
+      }
     ]
   },
   {
@@ -594,7 +785,10 @@
     "icon": "📦",
     "text": "每打出或消耗 1 张【衍生物】（含绿/紫状态），本场基本分 +4。",
     "effects": [
-      { "type": "on_derivative_triggered_battle_score", "amount": 4 }
+      {
+        "type": "on_derivative_triggered_battle_score",
+        "amount": 4
+      }
     ]
   },
   {
@@ -607,7 +801,10 @@
     "icon": "🔨",
     "text": "每场战斗开始时，使敌方目标分降低 15%。",
     "effects": [
-      { "type": "battle_start_target_score_mult", "factor": 0.85 }
+      {
+        "type": "battle_start_target_score_mult",
+        "factor": 0.85
+      }
     ]
   },
   {
@@ -620,7 +817,10 @@
     "icon": "🖼️",
     "text": "回合末每有 1 张手牌被【保留】，下回合全队基础倍率 +0.2。",
     "effects": [
-      { "type": "turn_end_per_retained_next_base_mult", "amount": 0.2 }
+      {
+        "type": "turn_end_per_retained_next_base_mult",
+        "amount": 0.2
+      }
     ]
   },
   {
@@ -633,7 +833,9 @@
     "icon": "🎼",
     "text": "每回合打出的第 1 张触发「顺色连击」的牌额外获得【安可 1】。",
     "effects": [
-      { "type": "first_color_chain_encore_per_turn" }
+      {
+        "type": "first_color_chain_encore_per_turn"
+      }
     ]
   },
   {
@@ -646,7 +848,11 @@
     "icon": "🎫",
     "text": "将因耗尽体力判负时消耗此遗物，恢复 2 点体力且追加回合独立倍率 ×1.5。",
     "effects": [
-      { "type": "miracle_stamina_ticket", "restoreStamina": 2, "overtimeIndepMult": 1.5 }
+      {
+        "type": "miracle_stamina_ticket",
+        "restoreStamina": 2,
+        "overtimeIndepMult": 1.5
+      }
     ]
   },
   {
@@ -659,7 +865,9 @@
     "icon": "🔌",
     "text": "所有需要「解放」或「消耗后台」的牌无视该后台代价直接打出；代价：打出结算后改为「消耗」。",
     "effects": [
-      { "type": "overload_skip_backstage_cost_and_exhaust" }
+      {
+        "type": "overload_skip_backstage_cost_and_exhaust"
+      }
     ]
   },
   {
@@ -672,9 +880,56 @@
     "icon": "🙈",
     "text": "隐藏后台区详情（仅显示格数并盲点第 K 格）；奖励：每回合多抽 1 牌，演奏独立倍率 ×1.6。",
     "effects": [
-      { "type": "hide_backstage_ui" },
-      { "type": "turn_draw_bonus", "count": 1 },
-      { "type": "perform_bonus_indep_mult", "amount": 1.6, "condition": "always" }
+      {
+        "type": "hide_backstage_ui"
+      },
+      {
+        "type": "turn_draw_bonus",
+        "count": 1
+      },
+      {
+        "type": "perform_bonus_indep_mult",
+        "amount": 1.6,
+        "condition": "always"
+      }
+    ]
+  },
+  {
+    "id": "relic_master_score",
+    "name": "大师手抄总谱",
+    "rarity": "rare",
+    "relicPool": "event",
+    "act": 2,
+    "minAct": 2,
+    "excludeFromRandomRoll": true,
+    "icon": "🎼",
+    "text": "每回合初额外抽 1 张牌。",
+    "effects": [
+      {
+        "type": "turn_draw_bonus",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "relic_legend_encore",
+    "name": "传奇安可乐章",
+    "rarity": "rare",
+    "relicPool": "event",
+    "act": 3,
+    "minAct": 3,
+    "excludeFromRandomRoll": true,
+    "icon": "👑",
+    "text": "演奏时全队独立倍率 ×1.5，且每回合打出的第 1 张牌获得【安可 1】。",
+    "effects": [
+      {
+        "type": "perform_bonus_indep_mult",
+        "amount": 1.5,
+        "condition": "always"
+      },
+      {
+        "type": "first_card_echo_per_turn"
+      }
     ]
   }
 ]

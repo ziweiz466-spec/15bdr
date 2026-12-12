@@ -99,8 +99,10 @@ export function generateBattleReward(
 
   const ownedRelics = state.relicIds ?? [];
   const disableGold = hasDisablePostBattleGoldRelic(ownedRelics);
-  const baseGold = disableGold ? 0 : getBaseGoldForNode(nodeKind, enemyId) + (special?.bonusGold ?? 0);
-  const turnBonusGold = disableGold ? 0 : calcRemainingTurnBonusGold(remainingTurns);
+  const goldMult = special?.goldMultiplier ?? 1;
+  const rawBaseGold = getBaseGoldForNode(nodeKind, enemyId) + (special?.bonusGold ?? 0);
+  const baseGold = disableGold ? 0 : Math.round(rawBaseGold * goldMult);
+  const turnBonusGold = disableGold ? 0 : Math.round(calcRemainingTurnBonusGold(remainingTurns) * goldMult);
   const relicBonusGold = disableGold
     ? 0
     : getRelicPostBattleGoldBonus(ownedRelics) +
@@ -113,6 +115,12 @@ export function generateBattleReward(
   if (!relicId && special?.bonusRelicPool) {
     relicId =
       rollRelicFromPool(ownedRelics, { act: state.act ?? 1, pools: [special.bonusRelicPool] }, rng)?.id ?? null;
+  }
+  let bonusRelicId: string | null = null;
+  if ((special?.bonusRelicCount ?? 0) >= 2) {
+    const exclude = relicId ? [...ownedRelics, relicId] : ownedRelics;
+    bonusRelicId =
+      rollRelicFromPool(exclude, { act: state.act ?? 1, pools: ['elite', 'common'] }, rng)?.id ?? null;
   }
 
   const mixedTier =
@@ -171,6 +179,8 @@ export function generateBattleReward(
     rehearsalClaimed: true,
     relicId,
     relicClaimed: !relicId,
+    bonusRelicId,
+    bonusRelicClaimed: !bonusRelicId,
     mixedPack,
     pack: undefined,
     charPack: null,
@@ -258,11 +268,20 @@ export function claimRewardRehearsal(run: RunController): { ok: boolean; amount:
 
 export function claimRewardRelic(run: RunController): { ok: boolean; relicId: string | null } {
   const reward = getActiveReward(run.state);
-  if (!reward || !reward.relicId || reward.relicClaimed) return { ok: false, relicId: null };
-  reward.relicClaimed = true;
-  run.addRelic(reward.relicId);
-  run.saveCheckpoint('CLAIM_REWARD_RELIC');
-  return { ok: true, relicId: reward.relicId };
+  if (!reward) return { ok: false, relicId: null };
+  if (reward.relicId && !reward.relicClaimed) {
+    reward.relicClaimed = true;
+    run.addRelic(reward.relicId);
+    run.saveCheckpoint('CLAIM_REWARD_RELIC');
+    return { ok: true, relicId: reward.relicId };
+  }
+  if (reward.bonusRelicId && !reward.bonusRelicClaimed) {
+    reward.bonusRelicClaimed = true;
+    run.addRelic(reward.bonusRelicId);
+    run.saveCheckpoint('CLAIM_REWARD_RELIC');
+    return { ok: true, relicId: reward.bonusRelicId };
+  }
+  return { ok: false, relicId: null };
 }
 
 export function claimRewardBonusCraftedCard(run: RunController): { ok: boolean; cardId: string | null } {
@@ -292,6 +311,7 @@ export function leaveRewardRoom(run: RunController): 'map' | 'summary' {
       if (reward) {
         if (!reward.goldClaimed) { reward.goldClaimed = true; run.addGold(reward.totalGold); }
         if (reward.relicId && !reward.relicClaimed) { reward.relicClaimed = true; run.addRelic(reward.relicId); }
+        if (reward.bonusRelicId && !reward.bonusRelicClaimed) { reward.bonusRelicClaimed = true; run.addRelic(reward.bonusRelicId); }
         if (reward.bonusCraftedCard && !reward.bonusCraftedCard.claimed) {
           reward.bonusCraftedCard.claimed = true;
           run.addCardToDeck(reward.bonusCraftedCard.cardId, { origin: 'reward', acquiredFloor: state.floor, craft: reward.bonusCraftedCard.craft });

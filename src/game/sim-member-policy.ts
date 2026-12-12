@@ -151,7 +151,15 @@ export function executeModeBBattle(run: RunController, profile: SimPlayerProfile
   const enemy = resolveRunBattleEnemy(s);
   const sortedMembers = [...s.members].sort((a, b) => a.slotIndex - b.slotIndex);
   const initialNervousStacks = Number(s.eventFlags?.nextBattleNervous ?? 0);
-  if (initialNervousStacks > 0 && s.eventFlags) s.eventFlags.nextBattleNervous = 0;
+  const rawLocked = typeof s.eventFlags?.nextBattleLockedMemberIds === 'string' ? s.eventFlags.nextBattleLockedMemberIds : '';
+  const initialLockedMemberIds = rawLocked ? rawLocked.split(',').filter(Boolean) : [];
+  const rawBsCards = typeof s.eventFlags?.nextBattleBackstageCardIds === 'string' ? s.eventFlags.nextBattleBackstageCardIds : '';
+  const initialBackstageCardIds = rawBsCards ? rawBsCards.split(',').filter(Boolean) : [];
+  if (s.eventFlags) {
+    if (initialNervousStacks > 0) s.eventFlags.nextBattleNervous = 0;
+    if (rawLocked) s.eventFlags.nextBattleLockedMemberIds = '';
+    if (rawBsCards) s.eventFlags.nextBattleBackstageCardIds = '';
+  }
   let staminaConsumed = 0;
   const session = new BattleSession({
     enemy,
@@ -165,6 +173,8 @@ export function executeModeBBattle(run: RunController, profile: SimPlayerProfile
     relicIds: s.relicIds,
     relicCounters: s.relicCounters,
     initialNervousStacks,
+    initialLockedMemberIds,
+    initialBackstageCardIds,
     initialBlankPrepCount: getInitialBlankPrepForFloor(s.floor, s.act),
     initialStamina: s.stamina,
     onConsumeStamina: () => {
@@ -186,6 +196,7 @@ export function executeModeBBattle(run: RunController, profile: SimPlayerProfile
     });
     claimRewardGold(run);
     if (reward.relicId) claimRewardRelic(run);
+    if (reward.bonusRelicId) claimRewardRelic(run);
     if (reward.bonusCraftedCard) claimRewardBonusCraftedCard(run);
     if (reward.mixedPack) {
       openRewardMixedPack(run);

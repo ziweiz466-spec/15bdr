@@ -94,10 +94,10 @@ describe('Interactive Choices & Dynamic Card Preview (V4.5)', () => {
     const scream = createCardInstance(CARD_BY_ID.get('red_overdrive_scream')!);
     session.state.hand = [fullPlay, prep, light, scream];
 
-    // 气势 2 层 -> 全力弹奏 +5 显示为 +9 (buff)
+    // 气势 2 层 -> 全力弹奏 +4 显示为 +8 (buff)
     const playInfo = getCardDisplayInfo(session.state, fullPlay);
-    expect(playInfo.dynamicText).toContain('+9');
-    expect(playInfo.dynamicTokens.some((t) => t.text === '+9' && t.tone === 'buff')).toBe(true);
+    expect(playInfo.dynamicText).toContain('+8');
+    expect(playInfo.dynamicTokens.some((t) => t.text === '+8' && t.tone === 'buff')).toBe(true);
     expect(playInfo.modifierNotes.some((n) => n.label === '气势加成' && n.detail.includes('+4'))).toBe(true);
 
     // 后台打光 解放 1
@@ -405,7 +405,7 @@ describe('Interactive Choices & Dynamic Card Preview (V4.5)', () => {
     expect(battleCardHtml).toContain('pc-band');
     expect(battleCardHtml).toContain('×3');
     expect(battleCardHtml).toContain('<strong class="kw-ref is-granted">保留</strong>');
-    expect(battleCardHtml).toContain('+9');
+    expect(battleCardHtml).toContain('+8');
 
     // Member cassette card rendering verification
     const ssrMemberHtml = renderMemberCassetteInnerHtml({

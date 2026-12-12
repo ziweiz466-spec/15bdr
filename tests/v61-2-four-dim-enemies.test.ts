@@ -200,8 +200,8 @@ describe('V6.1-2 三幕 45 敌池四维考题重构（17 席改造验收）', ()
     gojo.playCard(resonanceCard.uid); // 第 2 张：无效果、不顺色连击、不消耗共振
     expect(gojo.state.backstage.some((c) => c.defId === 'status_resonance')).toBe(true);
     expect(gojo.state.turnCounters.colorStreakCount).toBe(0);
-    gojo.playCard(r3.uid, { memberSlot: 0 }); // 第 3 张：正常加分且消耗 1 层共振触发安可 1 → +10
-    expect(gojo.state.members[0]!.tempBonus).toBe(10);
+    gojo.playCard(r3.uid, { memberSlot: 0 }); // 第 3 张：正常加分(+4)且消耗 1 层共振触发安可 1 → +8
+    expect(gojo.state.members[0]!.tempBonus).toBe(8);
 
     // 3. 康娜：最多吞 2 张绿/白牌，优先非状态白牌，每张目标分 +150
     const kanna = makeBattle('enemy_act3_kanna');

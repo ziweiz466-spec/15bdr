@@ -124,7 +124,7 @@ describe('P3-9c / V5.2 免费二选一排练室与 3 栏货架乐器行商店', 
     expect(getShopRemovePrice(1, 1, 1)).toBe(SHOP_REMOVE_BASE_PRICE + SHOP_REMOVE_STEP_PRICE);
     expect(getShopRemovePrice(1, 1, 2)).toBe(SHOP_REMOVE_BASE_PRICE + SHOP_REMOVE_STEP_PRICE + SHOP_REMOVE_ACT_SURCHARGE);
     expect(getShopRemovePrice(2, 1, 3)).toBe(SHOP_REMOVE_BASE_PRICE + 2 * SHOP_REMOVE_STEP_PRICE + 2 * SHOP_REMOVE_ACT_SURCHARGE);
-    expect(removeCardAtShop(resumed.controller, 0).price).toBe(40);
+    expect(removeCardAtShop(resumed.controller, 0).price).toBe(25);
     expect(removeCardAtShop(resumed.controller, 0).ok).toBe(false);
 
     // 遗物池空时优雅为空数组

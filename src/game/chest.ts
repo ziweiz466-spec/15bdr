@@ -10,9 +10,11 @@ import { recordHistoryNote, syncHistorySnapshot } from './run-history';
 import type { RunController } from './run-state';
 import type { ChestPayload, RunState } from './run-types';
 
-/** V5.2 F6 赞助宝箱纯遗物定位：不发金币、不加角色能力值 */
+/** V5.2/V6.2 F6 赞助宝箱：第 1 幕稳出普通遗物（0 金币），第 2/3 幕收紧为 35% 遗物 / 65% +45 金 */
 export const CHEST_SPONSOR_BASE_GOLD = 0;
 export const CHEST_FALLBACK_GOLD = 0;
+export const CHEST_LATE_ACT_RELIC_CHANCE = 0.35;
+export const CHEST_LATE_ACT_GOLD = 45;
 
 export function getActiveChest(state: RunState): ChestPayload | null {
   if (state.phase !== 'chest') return null;
@@ -29,20 +31,29 @@ export function ensureChestRoom(
   if (existing) return existing;
 
   const rng = run.rng.stream('chest');
-  const rolled = rollRelicFromPool(
-    run.state.relicIds,
-    { act: run.state.act, pools: ['common'], rarities: ['common', 'uncommon', 'rare'] },
-    rng,
-    relicPool,
-  );
+  const isAct1 = run.state.act <= 1;
+  const grantRelic = isAct1 || rng.next() < CHEST_LATE_ACT_RELIC_CHANCE;
+  const rolled = grantRelic
+    ? rollRelicFromPool(
+        run.state.relicIds,
+        {
+          act: run.state.act,
+          pools: ['common'],
+          rarities: isAct1 ? ['common'] : ['common', 'uncommon'],
+        },
+        rng,
+        relicPool,
+      )
+    : null;
+  const bonusGold = rolled ? 0 : grantRelic ? 0 : CHEST_LATE_ACT_GOLD;
 
   const chest: ChestPayload = {
     nodeKind: run.state.currentRoom?.nodeKind ?? 'chest',
     relicId: rolled?.id ?? null,
-    bonusGold: 0,
+    bonusGold,
     opened: false,
     claimed: false,
-    emptyPoolFallback: !rolled,
+    emptyPoolFallback: grantRelic && !rolled,
   };
 
   run.state.currentRoom = {
@@ -84,14 +95,17 @@ export function claimSponsorChest(
     run.addRelic(chest.relicId);
     const relicName = RELIC_BY_ID.get(chest.relicId)?.name ?? chest.relicId;
     recordHistoryNote(run.state, `开启赞助宝箱：获得遗物【${relicName}】`, chest.nodeKind);
+  } else if (chest.bonusGold > 0) {
+    run.addGold(chest.bonusGold);
+    recordHistoryNote(run.state, `开启赞助宝箱：获得巡演赞助经费 +${chest.bonusGold} 金`, chest.nodeKind);
   } else {
     recordHistoryNote(run.state, '开启赞助宝箱：普通遗物池已集齐，空箱离开', chest.nodeKind);
   }
   run.saveCheckpoint('CLAIM_CHEST');
-  return { ok: true, relicId: chest.relicId, gold: 0 };
+  return { ok: true, relicId: chest.relicId, gold: chest.bonusGold };
 }
 
-/** 离开赞助宝箱并返回路线图（未手动领取时自动补领遗物） */
+/** 离开赞助宝箱并返回路线图（未手动领取时自动补领遗物/金币） */
 export function leaveChestRoom(run: RunController): void {
   const chest = ensureChestRoom(run);
   run.transitionTo('map', {
@@ -104,6 +118,9 @@ export function leaveChestRoom(run: RunController): void {
           run.addRelic(chest.relicId);
           const relicName = RELIC_BY_ID.get(chest.relicId)?.name ?? chest.relicId;
           recordHistoryNote(state, `开启赞助宝箱：获得遗物【${relicName}】`, chest.nodeKind);
+        } else if (chest.bonusGold > 0) {
+          run.addGold(chest.bonusGold);
+          recordHistoryNote(state, `开启赞助宝箱：获得巡演赞助经费 +${chest.bonusGold} 金`, chest.nodeKind);
         }
       }
       syncHistorySnapshot(state);

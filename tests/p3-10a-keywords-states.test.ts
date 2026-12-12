@@ -176,17 +176,17 @@ describe('P3-10a 八色新状态/衍生与进阶关键词引擎（纯逻辑）',
     session.lockMemberSlot(0);
     expect(session.state.members[0]!.locked).toBe(false);
 
-    // 首红 +8 仅对第一张红牌生效
+    // 首红 +8 仅对第一张红牌生效 (全力弹奏 +4)
     const red1 = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
     const red2 = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
     session.state.hand.push(red1, red2);
     const s0 = session.state.members[0]!.baseScore + session.state.members[0]!.tempBonus;
     session.playCard(red1.uid, { memberSlot: 0 });
     const s1 = session.state.members[0]!.baseScore + session.state.members[0]!.tempBonus;
-    expect(s1 - s0).toBe(13); // 5 + 8
+    expect(s1 - s0).toBe(12); // 4 + 8
     session.playCard(red2.uid, { memberSlot: 0 });
     const s2 = session.state.members[0]!.baseScore + session.state.members[0]!.tempBonus;
-    expect(s2 - s1).toBe(5);
+    expect(s2 - s1).toBe(4);
   });
 
   it('6. 【任务】四大终局任务后台驻场追踪、解放不重置、后台达成自动消耗与永久光环', () => {

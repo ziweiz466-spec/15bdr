@@ -214,22 +214,53 @@ export interface RelicDef {
   relicPool?: RelicPool;
   act?: 1 | 2 | 3;
   minAct?: 1 | 2 | 3;
+  /** 仅通过联动/剧情等指定路径授予，不进入随机遗物抽池 */
+  excludeFromRandomRoll?: boolean;
   icon?: string;
   text: string;
   effects?: RelicEffectSpec[];
 }
+
+export type EventTag =
+  | 'relic'
+  | 'thin'
+  | 'curse'
+  | 'combat'
+  | 'member'
+  | 'chain'
+  | 'negative'
+  | 'minigame'
+  | 'economy'
+  | 'rehearsal';
 
 /** 数据驱动的突发事件效果原语（严禁函数或 eval） */
 export type EventEffectSpec =
   | { type: 'gain_gold'; amount: number }
   | { type: 'lose_gold'; amount: number }
   | { type: 'gain_rehearsal_points'; amount: number }
+  | { type: 'lose_stamina'; amount: number }
+  | { type: 'restore_stamina'; amount: number }
   | { type: 'add_random_card'; rarity?: 'common' | 'uncommon' | 'rare' }
-  | { type: 'add_card_by_id'; cardId: string; craft?: CardCraftKind; count?: number }
+  | { type: 'add_card_by_id'; cardId: string; altCardId?: string; craft?: CardCraftKind; count?: number }
+  | { type: 'remove_card_by_id'; cardId: string; count?: number }
+  | { type: 'pick_rare_card_choice'; count: number }
   | { type: 'add_random_relic'; rarities?: ('common' | 'uncommon' | 'rare')[] }
   | { type: 'add_random_event_relic' }
-  | { type: 'add_relic_by_id'; relicId: string }
-  | { type: 'remove_deck_card'; count: number }
+  | {
+      type: 'add_relic_by_id';
+      relicId: string;
+      fallbackRelicId?: string;
+      fallbackGold?: number;
+      fallbackRemoveCount?: number;
+    }
+  | { type: 'remove_relic_by_id'; relicId: string }
+  | { type: 'pick_relic_from_list'; relicIds: string[]; fallbackGold?: number }
+  | { type: 'remove_deck_card'; count: number; filter?: 'starter' | 'black' | 'non_locked'; upTo?: boolean }
+  | { type: 'remove_random_card_by_rarity'; rarities: ('uncommon' | 'rare')[] }
+  | { type: 'remove_random_non_starter_card' }
+  | { type: 'remove_all_black_cards' }
+  | { type: 'copy_deck_card'; count: number }
+  | { type: 'craft_and_copy_deck_card'; craft: CardCraftKind }
   | { type: 'add_next_battle_nervous'; stacks: number }
   | { type: 'apply_random_card_craft'; craft: CardCraftKind }
   | { type: 'pick_card_craft'; crafts: CardCraftKind[] }
@@ -238,12 +269,18 @@ export type EventEffectSpec =
   | { type: 'multiply_shop_prices'; factor: number }
   | { type: 'team_perm_base_score'; amount: number }
   | { type: 'demote_random_non_n_or_curses'; fallbackCardId: string; fallbackCount: number }
+  | { type: 'recruit_random_replace_n_or_points'; ssrChance: number; fallbackPoints: number }
   | { type: 'noop'; message?: string }
   | { type: 'set_flag'; key: string; value: string | number | boolean };
 
 export interface EventChoiceCondition {
   minGold?: number;
+  maxGold?: number;
+  minStamina?: number;
   minDeckSize?: number;
+  minStarterCount?: number;
+  minBlackCount?: number;
+  minRarityCount?: { rarities: ('common' | 'uncommon' | 'rare')[]; count: number };
 }
 
 export interface EventChoiceDef {
@@ -262,6 +299,8 @@ export type EventKind =
   | 'minigame_itabag'
   | 'special_battle'
   | 'dynamic_ring'
+  | 'dynamic_night_gig'
+  | 'dynamic_member_crisis'
   | 'chain_bassist_2'
   | 'chain_letter_2';
 
@@ -269,10 +308,15 @@ export interface EventDef {
   id: string;
   title: string;
   act: 1 | 2 | 3;
+  tag?: EventTag;
   kind?: EventKind;
   minFloor?: number;
   maxFloor?: number;
   requiresFlag?: string;
+  requiresCardId?: string;
+  requiresRelicId?: string;
+  requiresMinNonNMembers?: number;
+  highWeightIfHasNMember?: boolean;
   icon?: string;
   narrative: string;
   choices: EventChoiceDef[];

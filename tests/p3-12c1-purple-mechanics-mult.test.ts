@@ -242,14 +242,14 @@ describe('P3-12c-1 纯净紫牌重定 + 三类新机制引擎 + 实时个人倍�
     // 操作阶段打出【王炸破音】对 1 号位高松灯（9 -> +12=21 -> ×2 = 42）
     const prep = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
     const redBoost = createCardInstance(CARD_BY_ID.get('red_emotional_outburst')!); // +16
-    const wangzha = createCardInstance(CARD_BY_ID.get('red_overdrive_scream')!); // 弃2，1人 ×2
+    const wangzha = createCardInstance(CARD_BY_ID.get('red_overdrive_scream')!); // 弃2，1人 ×2.4
     const f1 = createCardInstance(CARD_BY_ID.get('starter_backstage_prep')!);
     const f2 = createCardInstance(CARD_BY_ID.get('starter_backstage_prep')!);
     session.state.hand = [redBoost, wangzha, f1, f2, prep];
     expect(session.playCard(redBoost.uid, { memberSlot: 0 }).ok).toBe(true);
     expect(session.playCard(wangzha.uid, { memberSlot: 0, preCostDiscardUids: [f1.uid, f2.uid] }).ok).toBe(true);
-    expect(getMemberCurrentScore(session.state.members[0]!)).toBe((9 + 16) * 2);
-    expect(session.state.pendingMemberMultPops).toEqual([{ memberDefId: 'member_tomori', factor: 2 }]);
+    expect(getMemberCurrentScore(session.state.members[0]!)).toBe(Math.floor((9 + 16) * 2.4));
+    expect(session.state.pendingMemberMultPops).toEqual([{ memberDefId: 'member_tomori', factor: 2.4 }]);
 
     // 翻面若麦 Amoris（3★：每弃1吸取左邻35%并实时 ×1.25），通过【撕毁假面】弃1触发实时连乘并叠加战力探测器
     flipMemberToMask(session.state, 'member_nyamu');

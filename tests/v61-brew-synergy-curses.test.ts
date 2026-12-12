@@ -90,9 +90,9 @@ describe('V6.1 酝酿纠偏、12 张流派协作卡、4 新诅咒与 2 黑牌交
     expect(s.playCard(parfaits[2]!.uid).ok).toBe(true);
     expect(s.state.turnCounters.derivativesTriggeredThisTurn).toBe(4);
 
-    // 打出全员荧光海：4 次衍生物 -> 独立 ×(1.12^2)
+    // 打出全员荧光海：4 次衍生物 -> 独立 ×(1.18^2)
     expect(s.playCard(sea.uid).ok).toBe(true);
-    expect(s.state.teamIndepMults).toContain(1.2544);
+    expect(s.state.teamIndepMults).toContain(1.3924);
     const lyrics = createCardInstance(CARD_BY_ID.get('event_faded_lyrics')!);
     s.state.hand.push(lyrics);
     expect(s.playCard(lyrics.uid).ok).toBe(true);
@@ -121,10 +121,10 @@ describe('V6.1 酝酿纠偏、12 张流派协作卡、4 新诅咒与 2 黑牌交
     const momStatus = s.state.backstage.find((c) => c.defId === 'status_momentum');
     expect(momStatus?.stacks).toBe(2); // 原 1 层 + 混响放大器 1 层
 
-    // 打红牌：2 层气势 = +4，经混响放大器 +50% = +6
+    // 打红牌：2 层气势 = +4，经混响放大器 +50% = +6；全力弹奏 +4
     const beforeScore = getMemberCurrentScore(s.state.members[0]!);
     expect(s.playCard(redPlay.uid, { memberSlot: 0 }).ok).toBe(true);
-    expect(getMemberCurrentScore(s.state.members[0]!)).toBe(beforeScore + 5 + 6);
+    expect(getMemberCurrentScore(s.state.members[0]!)).toBe(beforeScore + 4 + 6);
 
     // 塞入 2 层「紧张」入底，然后用声场滤波消耗 1 层绿状态：气势 2->1、抽 1 张、紧张 2->1
     pushToBackstage(s.state.backstage, createCardInstance(CARD_BY_ID.get('status_nervous')!, 2), 'bottom', s.state.discardPile, 6);

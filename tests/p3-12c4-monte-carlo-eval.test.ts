@@ -49,7 +49,7 @@ describe('P3-12c-4 蒙特卡洛数值评估模型（静态基线 + 模式 A + �
     const fullPlay = evaluateCardStaticValue(CARD_BY_ID.get('starter_full_play')!, 1);
     const duoSpot = evaluateCardStaticValue(CARD_BY_ID.get('red_duo_spotlight')!, 1);
     const fullMic = evaluateCardStaticValue(CARD_BY_ID.get('yellow_full_mic')!, 1);
-    expect(fullPlay.netValue).toBe(-2); // +5 - 7
+    expect(fullPlay.netValue).toBe(-3); // +4 - 7
     expect(duoSpot.netValue).toBe(3); // +10 - 7
     expect(fullMic.netValue).toBe(5); // +9 (0.3*10*3) + 3 (put_self_backstage) - 7
 

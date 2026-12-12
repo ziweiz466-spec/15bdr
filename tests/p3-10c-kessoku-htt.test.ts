@@ -76,10 +76,10 @@ describe('P3-10c 结束乐队（5人）与 HTT（5人）被动与进化招牌卡
     session.state.hand.push(sigNijika3);
     expect(session.playCard(sigNijika3.uid).ok).toBe(true);
     expect(playCard.encoreBonus).toBe(1);
-    // 打出被赋予【安可 1】的全力弹奏(+5 触发两次 -> +10)
+    // 打出被赋予【安可 1】的全力弹奏(+4 触发两次 -> +8)
     const beforeScore = session.state.members[0]!.baseScore + session.state.members[0]!.tempBonus;
     expect(session.playCard(playCard.uid, { memberSlot: 0 }).ok).toBe(true);
-    expect(session.state.members[0]!.baseScore + session.state.members[0]!.tempBonus).toBe(beforeScore + 10);
+    expect(session.state.members[0]!.baseScore + session.state.members[0]!.tempBonus).toBe(beforeScore + 8);
 
     // 解放 1 触发虹夏 3★ 被动：抽 1 并清除后台紫牌
     pushToBackstage(session.state.backstage, createCardInstance(CARD_BY_ID.get('token_blank_prep')!), 'top', session.state.discardPile, 6);
@@ -127,13 +127,13 @@ describe('P3-10c 结束乐队（5人）与 HTT（5人）被动与进化招牌卡
     const azusaBefore = azusa.baseScore + azusa.tempBonus;
     const centerBefore = center.baseScore + center.tempBonus;
 
-    // 对 3 号位连打 3 张红牌（每张 +5）：
-    // 每次中野梓(2★) 同步 75% -> floor(5 * 0.75) = 3；第 3 张触发田井中律(2★) 抽 1 且全队 +2
+    // 对 3 号位连打 3 张红牌（每张 +4）：
+    // 每次中野梓(2★) 同步 75% -> floor(4 * 0.75) = 3；第 3 张触发田井中律(2★) 抽 1 且全队 +2
     const reds = session.state.hand.filter((c) => c.defId === 'starter_full_play').slice(0, 3);
     for (const r of reds) {
       expect(session.playCard(r.uid, { memberSlot: 2 }).ok).toBe(true);
     }
-    expect(center.baseScore + center.tempBonus).toBe(centerBefore + 15 + 2);
+    expect(center.baseScore + center.tempBonus).toBe(centerBefore + 12 + 2);
     expect(azusa.baseScore + azusa.tempBonus).toBe(azusaBefore + 9 + 2);
   });
 });

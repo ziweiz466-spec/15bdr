@@ -6,8 +6,9 @@ import { CARD_BY_ID, getMemberBaseScore } from '../content/catalog';
 import type { CardDef, EnemyDef, MemberDef, MemberStar } from '../content/types';
 import type { MultiStreamRng } from '../core/rng';
 import { pushToBackstage } from './backstage';
-import { getAffixHandLimitDelta, resolveAffixBattleSetup, type SpecialBattleAffixId } from './battle-affixes';
+import { getAffixHandLimitDelta, getSpecialBattleAffix, resolveAffixBattleSetup, type SpecialBattleAffixId } from './battle-affixes';
 import { applyInnateCardsToTop } from './card-auras-v61';
+import { isTeamLockImmuneBySupport } from './card-keywords';
 import { createCardInstance, createCardInstanceFromRun, type InteractiveHooks } from './battle-interactive';
 import {
   createEmptyBattleCounters,
@@ -144,12 +145,30 @@ export function createInitialBattleState(params: BattleInitParams): BattleState 
   };
 }
 
-/** V5.1 战斗开场后台预设注入（负面「紧张」层数 + F6+ 初始「空白筹备」） */
+/** V5.1 / V6.2 战斗开场后台预设与事件状态注入（紧张 / F6+ 空白筹备 / 锁位 / 事件后台卡） */
 export function applyInitialBattleBackstage(
   state: BattleState,
-  opts: { initialNervousStacks?: number; initialBlankPrepCount?: number },
+  opts: {
+    initialNervousStacks?: number;
+    initialBlankPrepCount?: number;
+    initialLockedMemberIds?: readonly string[];
+    initialBackstageCardIds?: readonly string[];
+  },
   hooks: Pick<InteractiveHooks, 'createStatusInstance' | 'createCardById'>,
 ): void {
+  if (getSpecialBattleAffix(state.specialAffix)?.startAllLocked && !isTeamLockImmuneBySupport(state)) {
+    for (const m of state.members) {
+      if (!m.absent) m.locked = true;
+    }
+  }
+  if (opts.initialLockedMemberIds && opts.initialLockedMemberIds.length > 0) {
+    state.battleCounters.extraFlags ??= {};
+    for (const defId of opts.initialLockedMemberIds) {
+      state.battleCounters.extraFlags[`lockFirst2_${defId}`] = true;
+      const target = state.members.find((m) => !m.absent && m.defId === defId);
+      if (target && !isTeamLockImmuneBySupport(state)) target.locked = true;
+    }
+  }
   if (opts.initialNervousStacks && opts.initialNervousStacks > 0) {
     const nervous = hooks.createStatusInstance('status_nervous', '紧张', opts.initialNervousStacks);
     nervous.originNote = `来源：事件惩罚（本场战斗开场带入 ${opts.initialNervousStacks} 层「紧张」）`;
@@ -158,6 +177,16 @@ export function applyInitialBattleBackstage(
       purpleEnterTop: hasPurpleEnterTopRelic(state.relicIds),
     });
     if (res.pushed) recordPurpleGenerated(state, opts.initialNervousStacks);
+  }
+  for (const cardId of opts.initialBackstageCardIds ?? []) {
+    const card = hooks.createCardById(cardId);
+    if (!card) continue;
+    card.originNote = '来源：事件惩罚（开场置入后台）';
+    const pos = card.color === 'purple' ? 'bottom' : 'top';
+    pushToBackstage(state.backstage, card, pos, state.discardPile, state.backstageCapacity, {
+      allowOverflow: false,
+      purpleEnterTop: hasPurpleEnterTopRelic(state.relicIds),
+    });
   }
   const blankCount = Math.max(0, Math.floor(opts.initialBlankPrepCount ?? 0));
   if (blankCount > 0) state.initialBlankPrepRule = true;

@@ -1,20 +1,25 @@
 /**
- * V5.0 `?` 突发事件动态保底池（85/10/3/2）与第一幕 11 事件房间状态机
- * 效果执行与卡包结算拆至 event-effects.ts，小游戏拆至 event-interactive.ts / event-itabag.ts，特殊战拆至 event-special.ts。
+ * 正式版《事件系统》（Layer 1 三幕 22 事件 + 5 条防重/冷却/互斥约束）纯逻辑房间状态机
+ * 严守单文件 ≤ 350 行红线，严禁依赖 DOM 或 Math.random。
  */
-import { ACT1_EVENTS, CARD_BY_ID, EVENT_BY_ID } from '../content/catalog';
+import { ALL_EVENTS, CARD_BY_ID, EVENT_BY_ID, MEMBER_BY_ID } from '../content/catalog';
 import type { EventChoiceDef, EventDef } from '../content/types';
 import type { SeededRngStream } from '../core/rng';
 import {
   abandonEventCharPack,
   abandonEventMixedPack,
+  applyCraftAndCopyAtEvent,
   applyEventEffectList,
+  chooseRelicAtEvent,
   confirmEventMixedPack,
   confirmEventPack,
+  copyCardAtEvent,
   decideEventPackCard,
   EVENT_RELIC_EMPTY_FALLBACK_GOLD,
+  isDeckCardEligibleForFilter,
   isEventPayloadResolved,
   MIN_DECK_SIZE_FOR_EVENT_REMOVE,
+  pickCardChoiceAtEvent,
   pickEventCharPackMember,
   recycleAllEventPackCards,
   recycleEventMixedPackSlot,
@@ -39,25 +44,12 @@ import type { RunController } from './run-state';
 import type { EventPayload, EventPityState, RunMapState, RunNodeKind, RunPhase, RunState } from './run-types';
 
 export {
-  abandonEventCharPack,
-  abandonEventMixedPack,
-  applyCraftAtEvent,
-  cashOutFlipMinigame,
-  clearItabagObstacle,
-  confirmEventMixedPack,
-  confirmEventPack,
-  decideEventPackCard,
-  EVENT_RELIC_EMPTY_FALLBACK_GOLD,
-  flipMinigameTile,
-  MIN_DECK_SIZE_FOR_EVENT_REMOVE,
-  pickEventCharPackMember,
-  placeItabagItem,
-  recycleAllEventPackCards,
-  recycleEventMixedPackSlot,
-  resolveRhythmMinigame,
-  stopKnobMinigame,
-  turnKnobMinigame,
-  zipItabagAndSettle,
+  abandonEventCharPack, abandonEventMixedPack, applyCraftAtEvent, cashOutFlipMinigame,
+  clearItabagObstacle, confirmEventMixedPack, confirmEventPack, decideEventPackCard,
+  EVENT_RELIC_EMPTY_FALLBACK_GOLD, flipMinigameTile, isDeckCardEligibleForFilter,
+  MIN_DECK_SIZE_FOR_EVENT_REMOVE, pickEventCharPackMember, placeItabagItem,
+  recycleAllEventPackCards, recycleEventMixedPackSlot, resolveRhythmMinigame,
+  stopKnobMinigame, turnKnobMinigame, zipItabagAndSettle,
 };
 
 export const EVENT_PITY_BASE = { event: 85, battle: 10, shop: 3, chest: 2 } as const;
@@ -135,35 +127,53 @@ function isEventEligible(state: RunState, ev: EventDef, hasActSpecificEvents: bo
     const val = state.eventFlags?.[ev.requiresFlag];
     if (val === undefined || val === false) return false;
   }
+  if (ev.requiresCardId && !state.deck.some((c) => c.defId === ev.requiresCardId)) return false;
+  if (ev.requiresRelicId && !state.relicIds.includes(ev.requiresRelicId)) return false;
+  if (ev.requiresMinNonNMembers !== undefined) {
+    const nonNCount = state.members.filter((m) => MEMBER_BY_ID.get(m.defId)?.rarity !== 'N').length;
+    if (nonNCount < ev.requiresMinNonNMembers) return false;
+  }
   return true;
+}
+
+function pickWeightedEvent(pool: readonly EventDef[], state: RunState, rng: SeededRngStream): EventDef {
+  if (pool.length === 1) return pool[0]!;
+  const hasNMember = state.members.some((m) => MEMBER_BY_ID.get(m.defId)?.rarity === 'N');
+  const weights = pool.map((ev) => (ev.highWeightIfHasNMember && hasNMember ? 3 : 1));
+  const total = weights.reduce((a, b) => a + b, 0);
+  let roll = rng.next() * total;
+  for (let i = 0; i < pool.length; i += 1) {
+    roll -= weights[i]!;
+    if (roll <= 0) return pool[i]!;
+  }
+  return pool[pool.length - 1]!;
 }
 
 export function ensureEventRoom(
   run: RunController,
-  eventPool: readonly EventDef[] = ACT1_EVENTS,
+  eventPool: readonly EventDef[] = ALL_EVENTS,
 ): EventPayload | null {
   if (run.state.phase !== 'event') return null;
   const existing = run.state.currentRoom?.event;
   if (existing) return existing;
 
+  const cleanPool = eventPool.filter((e): e is EventDef => Boolean(e));
   const seen = new Set(run.state.seenEventIds ?? []);
-  const hasActSpecificEvents = eventPool.some((e) => e.act === run.state.act);
-  const eligible = eventPool.filter((e) => isEventEligible(run.state, e, hasActSpecificEvents));
+  const hasActSpecificEvents = cleanPool.some((e) => e.act === run.state.act);
+  const eligible = cleanPool.filter((e) => isEventEligible(run.state, e, hasActSpecificEvents));
   const unseen = eligible.filter((e) => !seen.has(e.id));
-  const chainFollowups = unseen.filter((e) => Boolean(e.requiresFlag));
-  const pool =
-    chainFollowups.length > 0
-      ? chainFollowups
-      : unseen.length > 0
-        ? unseen
-        : eligible.length > 0
-          ? eligible
-          : eventPool;
+  const baseCandidates = unseen.length > 0 ? unseen : eligible.length > 0 ? eligible : cleanPool;
+  const chainFollowups = baseCandidates.filter((e) => Boolean(e.requiresFlag || e.requiresCardId || e.requiresRelicId));
+  const lastTag = run.state.lastEventTag;
+  const tagFiltered = lastTag ? baseCandidates.filter((e) => e.tag !== lastTag) : baseCandidates;
+  const afterCooldown = tagFiltered.length > 0 ? tagFiltered : baseCandidates;
+  const pool = chainFollowups.length > 0 ? chainFollowups : afterCooldown;
   if (pool.length === 0) return null;
 
-  const picked = run.rng.stream('event').pick(pool);
+  const picked = pickWeightedEvent(pool, run.state, run.rng.stream('event'));
   run.state.seenEventIds = run.state.seenEventIds ?? [];
   if (!run.state.seenEventIds.includes(picked.id)) run.state.seenEventIds.push(picked.id);
+  if (picked.tag) run.state.lastEventTag = picked.tag;
 
   const payload: EventPayload = {
     nodeKind: run.state.currentRoom?.nodeKind ?? 'event',
@@ -192,11 +202,25 @@ export function ensureEventRoom(
 export function canPickEventChoice(state: RunState, choice: EventChoiceDef): { ok: boolean; reason?: string } {
   const req = choice.requires;
   if (!req) return { ok: true };
-  if (typeof req.minGold === 'number' && state.gold < req.minGold) {
-    return { ok: false, reason: `金币不足（需要 ${req.minGold} 金币）` };
+  if (typeof req.minGold === 'number' && state.gold < req.minGold) return { ok: false, reason: `金币不足（需要 ${req.minGold} 金币）` };
+  if (typeof req.maxGold === 'number' && state.gold > req.maxGold) return { ok: false, reason: `金币需不超过 ${req.maxGold}` };
+  if (typeof req.minStamina === 'number' && state.stamina < req.minStamina) return { ok: false, reason: `体力不足（需要 ${req.minStamina} 点）` };
+  if (typeof req.minDeckSize === 'number' && state.deck.length < req.minDeckSize) return { ok: false, reason: `主牌组至少需要 ${req.minDeckSize} 张牌` };
+  if (typeof req.minStarterCount === 'number') {
+    const cnt = state.deck.filter((c) => CARD_BY_ID.get(c.defId)?.rarity === 'starter').length;
+    if (cnt < req.minStarterCount) return { ok: false, reason: '牌组中已没有初始卡' };
   }
-  if (typeof req.minDeckSize === 'number' && state.deck.length < req.minDeckSize) {
-    return { ok: false, reason: `主牌组至少需要 ${req.minDeckSize} 张牌` };
+  if (typeof req.minBlackCount === 'number') {
+    const cnt = state.deck.filter((c) => CARD_BY_ID.get(c.defId)?.color === 'black').length;
+    if (cnt < req.minBlackCount) return { ok: false, reason: '牌组中没有黑牌诅咒' };
+  }
+  if (req.minRarityCount) {
+    const allow = new Set(req.minRarityCount.rarities);
+    const cnt = state.deck.filter((c) => {
+      const r = CARD_BY_ID.get(c.defId)?.rarity;
+      return r && allow.has(r as 'common' | 'uncommon' | 'rare');
+    }).length;
+    if (cnt < req.minRarityCount.count) return { ok: false, reason: '牌组中没有可用的进阶或稀有卡' };
   }
   return { ok: true };
 }
@@ -204,7 +228,7 @@ export function canPickEventChoice(state: RunState, choice: EventChoiceDef): { o
 export function chooseEventOption(
   run: RunController,
   choiceId: string,
-  eventPool: readonly EventDef[] = ACT1_EVENTS,
+  eventPool: readonly EventDef[] = ALL_EVENTS,
 ): { ok: boolean; reason?: string; enteredBattle?: boolean; payload?: EventPayload } {
   const payload = ensureEventRoom(run, eventPool);
   if (!payload) return { ok: false, reason: '当前不在突发事件房间' };
@@ -220,10 +244,13 @@ export function chooseEventOption(
 
   if (payload.dynamicChoices && payload.dynamicChoices.some((c) => c.id === choiceId)) {
     const dynChoice = payload.dynamicChoices.find((c) => c.id === choiceId)!;
-    resolveDynamicEventChoice(run, payload, choiceId);
+    if (dynChoice.disabled) return { ok: false, reason: dynChoice.disabledReason ?? '条件不足', payload };
+    const dynRes = resolveDynamicEventChoice(run, def, payload, choiceId);
+    if (dynRes.enteredBattle) return { ok: true, enteredBattle: true, payload };
     payload.chosenId = choiceId;
     payload.resolved = isEventPayloadResolved(payload);
     recordHistoryEventChoice(run.state, { eventId: def.id, eventTitle: def.title, choiceId, choiceLabel: dynChoice.label });
+    for (const line of payload.resultLines) recordHistoryNote(run.state, line, 'event');
     run.saveCheckpoint('EVENT_CHOOSE_DYNAMIC');
     return { ok: true, payload };
   }
@@ -246,11 +273,12 @@ export function chooseEventOption(
 
 export function removeCardAtEvent(run: RunController, deckIndex: number): { ok: boolean; reason?: string; removedCardId?: string } {
   const payload = getActiveEvent(run.state);
-  if (!payload || payload.chosenId === null || payload.pendingRemoveCount <= 0) {
-    return { ok: false, reason: '当前没有待执行的事件删牌' };
-  }
-  if (run.state.deck.length <= MIN_DECK_SIZE_FOR_EVENT_REMOVE) {
-    return { ok: false, reason: `主牌组至少需保留 ${MIN_DECK_SIZE_FOR_EVENT_REMOVE} 张牌` };
+  if (!payload || payload.chosenId === null || payload.pendingRemoveCount <= 0) return { ok: false, reason: '当前没有待执行的事件删牌' };
+  if (run.state.deck.length <= MIN_DECK_SIZE_FOR_EVENT_REMOVE) return { ok: false, reason: `主牌组至少需保留 ${MIN_DECK_SIZE_FOR_EVENT_REMOVE} 张牌` };
+  const target = run.state.deck[deckIndex];
+  if (!target) return { ok: false, reason: '无效的卡牌位置' };
+  if (!isDeckCardEligibleForFilter(target.defId, target.origin, payload.pendingRemoveFilter)) {
+    return { ok: false, reason: '该卡牌不符合当前事件移除条件' };
   }
   const removed = run.removeCardFromDeck(deckIndex);
   if (!removed) return { ok: false, reason: '无效的卡牌位置' };
@@ -262,10 +290,51 @@ export function removeCardAtEvent(run: RunController, deckIndex: number): { ok: 
   recordHistoryNote(run.state, line, 'event');
   if (payload.pendingRemoveCount <= 0) {
     payload.pendingRemoveCount = 0;
+    payload.pendingRemoveFilter = undefined;
     payload.resolved = isEventPayloadResolved(payload);
   }
   run.saveCheckpoint('EVENT_REMOVE_CARD');
   return { ok: true, removedCardId: removed.defId };
+}
+
+export function chooseRareCardAtEvent(run: RunController, cardId: string): { ok: boolean; reason?: string } {
+  const payload = getActiveEvent(run.state);
+  const res = pickCardChoiceAtEvent(run, cardId);
+  if (res.ok && payload) {
+    payload.resolved = isEventPayloadResolved(payload);
+    run.saveCheckpoint('EVENT_PICK_CARD_CHOICE');
+  }
+  return res;
+}
+
+export function chooseRelicOptionAtEvent(run: RunController, relicId: string): { ok: boolean; reason?: string } {
+  const payload = getActiveEvent(run.state);
+  const res = chooseRelicAtEvent(run, relicId);
+  if (res.ok && payload) {
+    payload.resolved = isEventPayloadResolved(payload);
+    run.saveCheckpoint('EVENT_PICK_RELIC_CHOICE');
+  }
+  return res;
+}
+
+export function copyCardAtEventRoom(run: RunController, deckIndex: number): { ok: boolean; reason?: string; cardId?: string } {
+  const payload = getActiveEvent(run.state);
+  const res = copyCardAtEvent(run, deckIndex);
+  if (res.ok && payload) {
+    payload.resolved = isEventPayloadResolved(payload);
+    run.saveCheckpoint('EVENT_COPY_CARD');
+  }
+  return res;
+}
+
+export function applyCraftAndCopyAtEventRoom(run: RunController, deckIndex: number): { ok: boolean; reason?: string; cardId?: string } {
+  const payload = getActiveEvent(run.state);
+  const res = applyCraftAndCopyAtEvent(run, deckIndex);
+  if (res.ok && payload) {
+    payload.resolved = isEventPayloadResolved(payload);
+    run.saveCheckpoint('EVENT_CRAFT_AND_COPY');
+  }
+  return res;
 }
 
 export function leaveEventRoom(run: RunController): { ok: boolean; reason?: string } {

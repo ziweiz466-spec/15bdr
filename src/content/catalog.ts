@@ -41,8 +41,17 @@ export function getEnemiesByAct(act: 1 | 2 | 3): readonly EnemyDef[] {
 }
 export const ACT1_RELICS: readonly RelicDef[] = relicsData as RelicDef[];
 export const ALL_RELICS: readonly RelicDef[] = ACT1_RELICS;
-export const ACT1_EVENTS: readonly EventDef[] = eventsData as EventDef[];
+export const ALL_EVENTS: readonly EventDef[] = eventsData as EventDef[];
+export const ACT1_EVENTS: readonly EventDef[] = ALL_EVENTS.filter((e) => e.act === 1);
+export const ACT2_EVENTS: readonly EventDef[] = ALL_EVENTS.filter((e) => e.act === 2);
+export const ACT3_EVENTS: readonly EventDef[] = ALL_EVENTS.filter((e) => e.act === 3);
 export const STARTER_DECK_IDS: readonly string[] = starterDeckIds as string[];
+
+export function getEventsByAct(act: 1 | 2 | 3): readonly EventDef[] {
+  if (act === 2) return ACT2_EVENTS;
+  if (act === 3) return ACT3_EVENTS;
+  return ACT1_EVENTS;
+}
 
 export const CARD_BY_ID: ReadonlyMap<string, CardDef> = new Map(
   PHASE1_CARDS.map((card) => [card.id, card]),
@@ -61,7 +70,7 @@ export const RELIC_BY_ID: ReadonlyMap<string, RelicDef> = new Map(
 );
 
 export const EVENT_BY_ID: ReadonlyMap<string, EventDef> = new Map(
-  ACT1_EVENTS.map((event) => [event.id, event]),
+  ALL_EVENTS.map((event) => [event.id, event]),
 );
 
 /** V5.0：按稀有度筛选可招募成员 */

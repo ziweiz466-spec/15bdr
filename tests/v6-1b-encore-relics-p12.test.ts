@@ -45,27 +45,27 @@ describe('V6-1b 安可/复制/共振/僵直 + P1-2 六项指数升级 + 7 件新
     pushToBackstage(s.state.backstage, resonance, 'bottom', s.state.discardPile, 6);
     expect(s.state.backstage.some((c) => c.defId === RESONANCE_STATUS_ID)).toBe(true);
 
-    // 第 1 张牌：消耗 1 张手牌代价的「全力一击」(×1.25)，同时触发「共振」+「超载零帧踏板」= 安可 2（共执行 3 次），仅弃 1 张手牌
+    // 第 1 张牌：消耗 1 张手牌代价的「全力一击」(×1.2)，同时触发「共振」+「超载零帧踏板」= 安可 2（共执行 3 次），仅弃 1 张手牌
     const f1 = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
     const f2 = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
-    const strike = createCardInstance(CARD_BY_ID.get('starter_full_strike')!); // 红 ×1.25, 弃 1
+    const strike = createCardInstance(CARD_BY_ID.get('starter_full_strike')!); // 红 ×1.2, 弃 1
     s.state.hand = [strike, f1, f2];
     s.state.members[0]!.tempBonus = 15; // 5 + 15 = 20
     expect(s.playCard(strike.uid, { memberSlot: 0, discardHandUid: f1.uid }).ok).toBe(true);
-    // 20 -> floor(20*1.25)=25 -> floor(25*1.25)=31 -> floor(31*1.25)=38
-    expect(s.state.members[0]!.baseScore + s.state.members[0]!.tempBonus).toBe(38);
+    // 20 -> floor(20*1.2)=24 -> floor(24*1.2)=28 -> floor(28*1.2)=33
+    expect(s.state.members[0]!.baseScore + s.state.members[0]!.tempBonus).toBe(33);
     expect(s.state.hand).toHaveLength(1); // 仅弃掉 f1，不重复弃掉 f2
     expect(s.state.backstage.some((c) => c.defId === RESONANCE_STATUS_ID)).toBe(false); // 共振已消耗
 
     // 第 2 张牌：打出同色红牌「王炸破音」（带消耗），触发双生节拍器(顺色连击 安可 1)，共执行 2 次后才进消耗堆
-    const overdrive = createCardInstance(CARD_BY_ID.get('red_overdrive_scream')!); // 红 ×2.0, 消耗, 弃2
+    const overdrive = createCardInstance(CARD_BY_ID.get('red_overdrive_scream')!); // 红 ×2.4, 消耗, 弃2
     const d1 = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
     const d2 = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
     const d3 = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
     s.state.hand = [overdrive, d1, d2, d3];
     s.state.members[1]!.tempBonus = 1; // 高松灯 9 + 1 = 10
     expect(s.playCard(overdrive.uid, { memberSlot: 1, preCostDiscardUids: [d1.uid, d2.uid] }).ok).toBe(true);
-    expect(s.state.members[1]!.baseScore + s.state.members[1]!.tempBonus).toBe(40); // 10 * 2 * 2
+    expect(s.state.members[1]!.baseScore + s.state.members[1]!.tempBonus).toBe(57); // floor(floor(10 * 2.4) * 2.4)
     expect(s.state.exhaustPile.some((c) => c.uid === overdrive.uid)).toBe(true);
     expect(s.state.hand).toHaveLength(1); // d3 未被重复弃掉
 
@@ -155,13 +155,13 @@ describe('V6-1b 安可/复制/共振/僵直 + P1-2 六项指数升级 + 7 件新
     s.state.backstage = [bsCraft1, bsCraft2];
     expect(getRelicBattleCounter(s.state, 'relic_craft_kit').badge).toBe('2');
 
-    // 武道馆之梦首次归 0 (×1.4)，第二次归 0 (×1.65)
+    // 武道馆之梦首次归 0 (×1.6)，第二次归 0 (×1.95)
     const budokan1 = createCardInstance(CARD_BY_ID.get('prism_budokan_dream')!);
     pushToBackstage(s.state.backstage, budokan1, 'top', s.state.discardPile, 6);
     const perf1 = s.perform(); // 贤者之石(1.21) * 手作贴膜(1.12^2)
     expect(perf1.teamIndepMultProduct).toBeCloseTo(1.21 * 1.12 * 1.12, 3);
-    s.perform(); // 武道馆第 1 次归 0 爆发 ×1.4
-    expect(s.state.teamIndepMults).toContain(1.4);
+    s.perform(); // 武道馆第 1 次归 0 爆发 ×1.6
+    expect(s.state.teamIndepMults).toContain(1.6);
 
     const budokan2 = createCardInstance(CARD_BY_ID.get('prism_budokan_dream')!);
     pushToBackstage(s.state.backstage, createCardInstance(CARD_BY_ID.get('token_blank_prep')!), 'top', s.state.discardPile, 6);
@@ -169,8 +169,8 @@ describe('V6-1b 安可/复制/共振/僵直 + P1-2 六项指数升级 + 7 件新
     s.state.hand.push(budokan2);
     expect(s.playCard(budokan2.uid).ok).toBe(true);
     s.perform(); // 2 -> 1
-    s.perform(); // 1 -> 0 -> 第 2 次归 0 爆发 ×1.65
-    expect(s.state.teamIndepMults).toContain(1.65);
+    s.perform(); // 1 -> 0 -> 第 2 次归 0 爆发 ×1.95
+    expect(s.state.teamIndepMults).toContain(1.95);
   });
 
   it('4. 7 件新遗物：二手周边箱 / 破壁重锤 / 定格相框 / 奇迹安可券 / 失控过载协议 / 闭眼瞎弹控台', () => {

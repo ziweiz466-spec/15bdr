@@ -75,6 +75,7 @@ export function renderRewardView(
 ): void {
   const nodeMeta = NODE_KIND_META[reward.nodeKind];
   const relicDef = reward.relicId ? RELIC_BY_ID.get(reward.relicId) : undefined;
+  const bonusRelicDef = reward.bonusRelicId ? RELIC_BY_ID.get(reward.bonusRelicId) : undefined;
   const bonusCardDef = reward.bonusCraftedCard ? CARD_BY_ID.get(reward.bonusCraftedCard.cardId) : undefined;
   const currentMembers = extra?.currentMembers ?? [];
   const ownedRelics = extra?.ownedRelics ?? [];
@@ -108,6 +109,20 @@ export function renderRewardView(
         sub: '悬停查看遗物效果',
         cta: reward.relicClaimed ? '✓ 已收' : '收下',
         done: Boolean(reward.relicClaimed),
+      }),
+    );
+  }
+  if (bonusRelicDef) {
+    tapes.push(
+      renderLootTape({
+        id: 'btn-claim-bonus-relic',
+        testId: 'btn-claim-bonus-relic',
+        icon: bonusRelicDef.icon ?? '🏅',
+        iconCls: 'is-blue',
+        title: escapeHtml(bonusRelicDef.name),
+        sub: '悬停查看额外遗物效果',
+        cta: reward.bonusRelicClaimed ? '✓ 已收' : '收下',
+        done: Boolean(reward.bonusRelicClaimed),
       }),
     );
   }
@@ -188,6 +203,7 @@ export function renderRewardView(
   const tooltip = getSharedCardTooltip();
   mount.querySelector('#btn-claim-gold')?.addEventListener('click', () => callbacks.onClaimGold());
   mount.querySelector('#btn-claim-relic')?.addEventListener('click', () => { tooltip.hide(); callbacks.onClaimRelic(); });
+  mount.querySelector('#btn-claim-bonus-relic')?.addEventListener('click', () => { tooltip.hide(); callbacks.onClaimRelic(); });
   mount.querySelector('#btn-claim-bonus-card')?.addEventListener('click', () => { tooltip.hide(); callbacks.onClaimBonusCard?.(); });
 
   if (relicDef) {
@@ -196,6 +212,13 @@ export function renderRewardView(
       tooltip.show({ title: `${relicDef.icon ?? '🏅'} ${relicDef.name}`, subtitle: `遗物 · ${relicDef.rarity}`, body: relicDef.text }, e.clientX, e.clientY, { anchorEl: relicBtn, preferSide: 'left', padAnchorX: 8 }),
     );
     relicBtn?.addEventListener('pointerleave', () => tooltip.hide());
+  }
+  if (bonusRelicDef) {
+    const relicBtn2 = mount.querySelector<HTMLElement>('#btn-claim-bonus-relic');
+    relicBtn2?.addEventListener('pointerenter', (e) =>
+      tooltip.show({ title: `${bonusRelicDef.icon ?? '🏅'} ${bonusRelicDef.name}`, subtitle: `遗物 · ${bonusRelicDef.rarity}`, body: bonusRelicDef.text }, e.clientX, e.clientY, { anchorEl: relicBtn2, preferSide: 'left', padAnchorX: 8 }),
+    );
+    relicBtn2?.addEventListener('pointerleave', () => tooltip.hide());
   }
 
   if (reward.bonusCraftedCard && bonusCardDef) {

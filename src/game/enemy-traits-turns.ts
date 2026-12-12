@@ -296,7 +296,8 @@ export function applyEnemyTurnEndTrait(state: BattleState, hooks: EnemyTraitHook
       let eaten = 0;
       const tryEat = (pred: (c: CardInstance) => boolean) => {
         for (let i = state.backstage.length - 1; i >= 0 && eaten < 2; i -= 1) {
-          if (!pred(state.backstage[i]!)) continue;
+          const cur = state.backstage[i];
+          if (!cur || !pred(cur)) continue;
           const [card] = state.backstage.splice(i, 1);
           eaten += 1;
           if (card) consumeEnemyBackstageCard(state, card, hooks);

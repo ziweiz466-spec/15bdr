@@ -5,6 +5,8 @@
 import { CARD_BY_ID, RELIC_BY_ID } from '../content/catalog';
 import type { EventDef } from '../content/types';
 import { buildDynamicEventChoices, resolveChainOrDynamicChoice } from './event-chains';
+import { buildLayer1DynamicChoices } from './event-layer1-choices';
+import { resolveLayer1DynamicChoice } from './event-layer1-resolve';
 import {
   abandonEventCharPack,
   addNextBattleNervous,
@@ -65,10 +67,10 @@ export function initSpecialEventPayload(run: RunController, def: EventDef, paylo
   } else if (def.kind === 'minigame_itabag') {
     payload.minigame = createInitialItabagState(rng);
   } else if (def.kind === 'special_battle') {
-    const choices = buildSpecialBattleEventChoices(def);
+    const choices = buildSpecialBattleEventChoices(def, run.state);
     if (choices) payload.dynamicChoices = choices;
   } else {
-    const dyn = buildDynamicEventChoices(run, def);
+    const dyn = buildLayer1DynamicChoices(run, def, payload) ?? buildDynamicEventChoices(run, def);
     if (dyn) payload.dynamicChoices = dyn;
   }
 }
@@ -230,6 +232,7 @@ export function applyCraftAtEvent(run: RunController, deckIndex: number): { ok: 
   if (!card) return { ok: false, reason: '无效的卡牌位置' };
   const craft = run.rng.stream('event').pick(payload.pendingCraftPool);
   card.craft = craft;
+  if (craft === 'emboss' && !CARD_BY_ID.get(card.defId)?.retain) card.permRetain = true;
   const name = CARD_BY_ID.get(card.defId)?.name ?? card.defId;
   const line = `为【${name}】贴上了「${getCraftLabel(craft)}」工艺`;
   payload.resultLines.push(line);
@@ -240,9 +243,17 @@ export function applyCraftAtEvent(run: RunController, deckIndex: number): { ok: 
   return { ok: true };
 }
 
-export function resolveDynamicEventChoice(run: RunController, payload: EventPayload, choiceId: string): boolean {
-  return resolveChainOrDynamicChoice(run, payload, choiceId, {
+export function resolveDynamicEventChoice(
+  run: RunController,
+  def: EventDef,
+  payload: EventPayload,
+  choiceId: string,
+): { handled: boolean; enteredBattle?: boolean } {
+  const l1 = resolveLayer1DynamicChoice(run, def, payload, choiceId);
+  if (l1.handled) return l1;
+  const legacy = resolveChainOrDynamicChoice(run, payload, choiceId, {
     grantPack: grantEventPackOrFallback,
     addNervous: (r, stacks, p) => addNextBattleNervous(r.state, stacks, p),
   });
+  return { handled: legacy };
 }

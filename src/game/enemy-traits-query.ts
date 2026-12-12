@@ -4,6 +4,7 @@
  */
 import type { CardColor, EnemyDef } from '../content/types';
 import { BACKSTAGE_CAPACITY, cardMatchesColor, isStatusCard } from './backstage';
+import { getAffixPerformFlatPenalty } from './battle-affixes';
 import type { BattleState, CardInstance, MemberSlot } from './battle-types';
 import type { PrimaryColor } from './enemy-trait-types';
 
@@ -199,15 +200,15 @@ export function adjustMemberPerformScoresByEnemy(
   return { scores: outScores, notes: outNotes };
 }
 
-/** 蓝蓝路（第4张起扣20） / 丰川定治（基本分 -18，每红牌减6） */
+/** 蓝蓝路（第4张起扣20） / 丰川定治（基本分 -18，每红牌减6） / 特殊词缀固定减免 */
 export function getEnemyPerformFlatPenalty(state: BattleState): number {
+  let pen = getAffixPerformFlatPenalty(state.specialAffix);
   if (state.enemy.traitId === 'act1_lanlanlu') {
-    return Math.max(0, state.enemyState?.lanlanluPenaltyThisTurn ?? 0);
+    pen += Math.max(0, state.enemyState?.lanlanluPenaltyThisTurn ?? 0);
+  } else if (state.enemy.traitId === 'act1_sadaharu') {
+    pen += Math.max(0, 18 - state.turnCounters.redCardsPlayedThisTurn * 6);
   }
-  if (state.enemy.traitId === 'act1_sadaharu') {
-    return Math.max(0, 18 - state.turnCounters.redCardsPlayedThisTurn * 6);
-  }
-  return 0;
+  return pen;
 }
 
 /** Happy/尖叫猫：偶数回合全队基础分额外 +20 */
@@ -222,6 +223,9 @@ export function getEnemyPerformFlatBonus(state: BattleState): number {
 export function getEnemyPerformFlatPenaltyNote(state: BattleState, penalty: number): string {
   if (state.enemy.traitId === 'act1_sadaharu') {
     return `家族施压（本回合红牌 ${state.turnCounters.redCardsPlayedThisTurn} 张）：基本分 -${penalty}`;
+  }
+  if (getAffixPerformFlatPenalty(state.specialAffix) > 0 && state.enemy.traitId !== 'act1_lanlanlu') {
+    return `地狱试音减免：基本分 -${penalty}`;
   }
   return `${state.enemy.name} 连打扣分 -${penalty}`;
 }

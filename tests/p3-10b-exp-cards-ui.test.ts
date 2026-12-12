@@ -108,7 +108,7 @@ describe('P3-10b 26 张 [Exp] 拓展通用卡池与倒计时/酝酿/任务联动
     const forceCut = createCardInstance(CARD_BY_ID.get('blue_force_cut')!);
     session.state.hand.push(delay, chaos, smuggle, light, forceCut);
 
-    // 暗度陈仓：弃 2，生 1 紧张，投入 1 手牌（后台打光 +0.3）并立刻触发一次演出效果
+    // 暗度陈仓：弃 2，生 1 紧张，投入 1 手牌（后台打光 +0.2）并立刻触发一次演出效果
     const discards = session.state.hand.filter((c) => c.defId === 'starter_full_play').slice(0, 2).map((c) => c.uid);
     expect(
       session.playCard(smuggle.uid, {
@@ -116,7 +116,7 @@ describe('P3-10b 26 张 [Exp] 拓展通用卡池与倒计时/酝酿/任务联动
         putBackstageHandUid: light.uid,
       }).ok,
     ).toBe(true);
-    expect(session.state.teamBaseMult).toBeCloseTo(1.3, 2);
+    expect(session.state.teamBaseMult).toBeCloseTo(1.2, 2);
     expect(session.state.backstage[0]?.uid).toBe(light.uid);
 
     // 延时效果器倒计时 2 预览与 Tooltip

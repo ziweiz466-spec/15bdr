@@ -3,16 +3,18 @@
  */
 import { CARD_BY_ID, EVENT_BY_ID, RELIC_BY_ID } from '../content/catalog';
 import {
-  abandonEventCharPack, abandonEventMixedPack, applyCraftAtEvent, canPickEventChoice, cashOutFlipMinigame,
-  chooseEventOption, clearItabagObstacle, confirmEventMixedPack, confirmEventPack, decideEventPackCard,
-  ensureEventRoom, flipMinigameTile, leaveEventRoom, pickEventCharPackMember,
-  placeItabagItem, recycleAllEventPackCards, recycleEventMixedPackSlot, removeCardAtEvent, resolveRhythmMinigame,
-  stopKnobMinigame, turnKnobMinigame, zipItabagAndSettle,
+  abandonEventCharPack, abandonEventMixedPack, applyCraftAndCopyAtEventRoom, applyCraftAtEvent,
+  canPickEventChoice, cashOutFlipMinigame, chooseEventOption, chooseRareCardAtEvent,
+  chooseRelicOptionAtEvent, clearItabagObstacle, confirmEventMixedPack, confirmEventPack,
+  copyCardAtEventRoom, decideEventPackCard, ensureEventRoom, flipMinigameTile, leaveEventRoom,
+  pickEventCharPackMember, placeItabagItem, recycleAllEventPackCards, recycleEventMixedPackSlot,
+  removeCardAtEvent, resolveRhythmMinigame, stopKnobMinigame, turnKnobMinigame, zipItabagAndSettle,
 } from '../game/event';
 import type { RunController } from '../game/run-state';
 import type { EventPayload, RunState } from '../game/run-types';
-import { escapeHtml, openRemoveCardModal } from './card-meta';
+import { escapeHtml } from './card-meta';
 import { bindMinigameEvents, renderMinigameHtml } from './event-minigame-view';
+import { bindEventPendingActions, renderEventPendingHtml } from './event-pending-view';
 import {
   bindMixedPackStageEvents,
   markMixedPackPendingReveal,
@@ -31,6 +33,10 @@ export interface EventViewCallbacks {
   onChooseOption: (choiceId: string) => void;
   onRemoveCard: (deckIndex: number) => void;
   onCraftCard: (deckIndex: number) => void;
+  onPickCardChoice?: (cardId: string) => void;
+  onPickRelicChoice?: (relicId: string) => void;
+  onCopyCard?: (deckIndex: number) => void;
+  onCraftAndCopyCard?: (deckIndex: number) => void;
   onFlipTile: (index: number) => void;
   onCashOutFlip: () => void;
   onResolveRhythm: (hits: number, leaveDirectly: boolean) => void;
@@ -52,6 +58,7 @@ export interface EventViewCallbacks {
 
 function getEventKindBadge(kind: string | undefined): { label: string; cls: string } {
   if (kind === 'special_battle') return { label: '⚔ 特殊演出挑战', cls: 'is-risk' };
+  if (kind === 'dynamic_night_gig' || kind === 'dynamic_member_crisis') return { label: '🎸 成员抉择', cls: 'is-info' };
   if (kind === 'minigame_flip' || kind === 'minigame_rhythm' || kind === 'minigame_knob' || kind === 'minigame_itabag') {
     return { label: '🎮 互动小游戏', cls: 'is-info' };
   }
@@ -72,8 +79,6 @@ export function renderEventView(
 
   const isMinigame = Boolean(payload.minigame);
   const isChoosing = !isMinigame && payload.chosenId === null;
-  const needsRemove = payload.pendingRemoveCount > 0;
-  const needsCraft = Boolean(payload.pendingCraftPool && payload.pendingCraftPool.length > 0);
   const hasPack = Boolean(payload.activePack && !payload.activePack.confirmed);
   const hasCharPack = Boolean(payload.activeCharPack && !payload.activeCharPack.resolved);
   const hasMixedPack = Boolean(payload.activeMixedPack && !payload.activeMixedPack.resolved);
@@ -111,26 +116,7 @@ export function renderEventView(
     : '';
 
   const minigameHtml = isMinigame ? renderMinigameHtml(payload) : '';
-  const pendingHtml = [
-    needsRemove
-      ? `<div class="loot-tape" data-testid="event-pending-remove">
-          <div class="loot-tape-left">
-            <span class="loot-tape-icon is-dark">✂️</span>
-            <div class="loot-tape-text"><span class="loot-tape-title">永久移除 ${payload.pendingRemoveCount} 张卡牌</span><span class="loot-tape-sub">点击打开选牌面板</span></div>
-          </div>
-          <button type="button" class="shell-btn shell-btn-primary" id="btn-event-open-remove" data-testid="btn-event-open-remove">选牌移除</button>
-        </div>`
-      : '',
-    needsCraft
-      ? `<div class="loot-tape" data-testid="event-pending-craft">
-          <div class="loot-tape-left">
-            <span class="loot-tape-icon">💎</span>
-            <div class="loot-tape-text"><span class="loot-tape-title">分配 1 次卡牌工艺贴膜</span><span class="loot-tape-sub">跨战永久生效</span></div>
-          </div>
-          <button type="button" class="shell-btn shell-btn-primary" id="btn-event-open-craft" data-testid="btn-event-open-craft">选牌贴膜</button>
-        </div>`
-      : '',
-  ].filter(Boolean).join('');
+  const pendingHtml = renderEventPendingHtml(state, payload);
 
   const lootChipsHtml = [
     ...payload.addedCardIds.map((id) => {
@@ -239,22 +225,7 @@ export function renderEventView(
     }
   }
 
-  mount.querySelector('#btn-event-open-remove')?.addEventListener('click', () => {
-    openRemoveCardModal(document.body, state.deck, {
-      title: `${def.title} · 移除 1 张卡牌`,
-      subtitle: '永久移出主牌组',
-      actionLabel: '永久移除',
-      onPickIndex: (idx) => callbacks.onRemoveCard(idx),
-    });
-  });
-  mount.querySelector('#btn-event-open-craft')?.addEventListener('click', () => {
-    openRemoveCardModal(document.body, state.deck, {
-      title: `${def.title} · 选择卡牌贴工艺`,
-      subtitle: '跨战永久生效',
-      actionLabel: '贴上工艺',
-      onPickIndex: (idx) => callbacks.onCraftCard(idx),
-    });
-  });
+  bindEventPendingActions(mount, def.title, state, payload, callbacks);
   mount.querySelector('#btn-event-leave')?.addEventListener('click', () => {
     if (payload.resolved) callbacks.onLeave();
   });
@@ -299,6 +270,26 @@ export function mountEventRoom(
     onCraftCard: (idx) => {
       const res = applyCraftAtEvent(run, idx);
       onRoomChange(res.ok ? '工艺贴膜完成！' : (res.reason ?? '贴膜失败'), res.ok);
+    },
+    onPickCardChoice: (cardId) => {
+      const res = chooseRareCardAtEvent(run, cardId);
+      const card = CARD_BY_ID.get(cardId);
+      onRoomChange(res.ok ? `获得稀有牌【${card?.name ?? cardId}】` : (res.reason ?? '选牌失败'), res.ok);
+    },
+    onPickRelicChoice: (relicId) => {
+      const res = chooseRelicOptionAtEvent(run, relicId);
+      const relic = RELIC_BY_ID.get(relicId);
+      onRoomChange(res.ok ? `已选择【${relic?.name ?? relicId}】` : (res.reason ?? '选择遗物失败'), res.ok);
+    },
+    onCopyCard: (idx) => {
+      const res = copyCardAtEventRoom(run, idx);
+      const card = res.cardId ? CARD_BY_ID.get(res.cardId) : undefined;
+      onRoomChange(res.ok ? `已复制【${card?.name ?? res.cardId ?? ''}】` : (res.reason ?? '复制失败'), res.ok);
+    },
+    onCraftAndCopyCard: (idx) => {
+      const res = applyCraftAndCopyAtEventRoom(run, idx);
+      const card = res.cardId ? CARD_BY_ID.get(res.cardId) : undefined;
+      onRoomChange(res.ok ? `贴膜并复制【${card?.name ?? res.cardId ?? ''}】` : (res.reason ?? '操作失败'), res.ok);
     },
     onFlipTile: (i) => { const r = flipMinigameTile(run, i); onRoomChange(r.ok ? '' : (r.reason ?? '无法翻牌'), r.ok); },
     onCashOutFlip: () => { const r = cashOutFlipMinigame(run); notifyPackOpened(); onRoomChange(r.ok ? '寻宝收手结算' : (r.reason ?? '收手失败'), r.ok); },

@@ -48,6 +48,18 @@ export function renderStageRulePillsHtml(state: BattleState): string {
       icon = '⚡';
       label = `速通悬赏 · 限${state.turn}/${state.maxTurns}回 超时脱战`;
       toneCls = state.turn >= state.maxTurns ? 'is-danger' : 'is-warn';
+    } else if (affix.id === 'livehouse_duel') {
+      icon = '⚔';
+      label = `踢馆赛 · 锁位 · 限${state.turn}/${state.maxTurns}回`;
+      toneCls = state.turn >= state.maxTurns ? 'is-danger' : 'is-warn';
+    } else if (affix.id === 'hell_audition') {
+      icon = '🔥';
+      label = '地狱试音 · 基本分-20 · 掉2遗物';
+      toneCls = 'is-danger';
+    } else if (affix.id === 'rehearsal_tryout') {
+      icon = '🥁';
+      label = `磨合试音 · 限${state.turn}/${state.maxTurns}回`;
+      toneCls = 'is-warn';
     }
     pills.push(
       `<div class="stage-rule-pill is-affix ${toneCls}" data-testid="hud-special-affix"><span>${icon} ${escapeHtml(label)}</span><div class="relic-tip"><b>特殊挑战 · ${escapeHtml(affix.title)}</b><br/>${escapeHtml(affix.desc)}</div></div>`,

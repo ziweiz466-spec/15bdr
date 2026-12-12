@@ -129,13 +129,13 @@ describe('V6-2a · 预知 / 连击 / 节拍地雷 / 14 通用新卡 / 3 新任�
 
     expect(s2.playCard(fullPlay.uid, { memberSlot: 0 }).ok).toBe(true);
     expect(s2.playCard(variation.uid, { memberSlot: 0 }).ok).toBe(true);
-    expect(s2.state.members[0]?.tempBonus).toBe(5);
+    expect(s2.state.members[0]?.tempBonus).toBe(4);
     expect(s2.state.hand.some((c) => c.uid === drawTarget.uid)).toBe(true);
 
     s2.state.pendingMemberMultPops = [];
     expect(s2.playCard(strikeDiscardCost.uid, { memberSlot: 0, discardHandUid: variationDiscard.uid }).ok).toBe(true);
-    // variationDiscard 被弃置生成 1 层「共振」，随即被《全力一击》消耗触发【安可 1】，连续触发 2 次 ×1.25
-    expect(s2.state.pendingMemberMultPops.filter((p) => p.factor === 1.25)).toHaveLength(2);
+    // variationDiscard 被弃置生成 1 层「共振」，随即被《全力一击》消耗触发【安可 1】，连续触发 2 次 ×1.2
+    expect(s2.state.pendingMemberMultPops.filter((p) => p.factor === 1.2)).toHaveLength(2);
 
     // 2c. 盲盒抽卡：连击 >= 4 时先预知 3 再免费打出新牌库顶（包括直接入后台的卡）
     const s3 = makeSession('V62A-COMBO-3');
@@ -194,7 +194,7 @@ describe('V6-2a · 预知 / 连击 / 节拍地雷 / 14 通用新卡 / 3 新任�
     expect(s.state.discardPile.some((c) => c.uid === fury.uid)).toBe(true);
     expect(s.state.drawPile.some((c) => c.defId === 'red_distortion_fury' && c.uid !== fury.uid)).toBe(true);
 
-    // 精简歌单：消耗至多 2 张手牌 + 抽 1 张；灰烬赋格按 ceil(exhausted/3) * 1.12 乘算独立乘区
+    // 精简歌单：消耗至多 2 张手牌 + 抽 1 张；灰烬赋格按 ceil(exhausted/3) * 1.18 乘算独立乘区
     const trim = createCardInstance(CARD_BY_ID.get('blue_trim_setlist')!);
     const fodder1 = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
     const fodder2 = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
@@ -211,7 +211,7 @@ describe('V6-2a · 预知 / 连击 / 节拍地雷 / 14 通用新卡 / 3 新任�
     const multProdBeforeAsh = s.state.teamIndepMults.reduce((p, x) => p * x, 1);
     expect(s.playCard(ash.uid).ok).toBe(true);
     const multProdAfterAsh = s.state.teamIndepMults.reduce((p, x) => p * x, 1);
-    expect(multProdAfterAsh).toBeCloseTo(multProdBeforeAsh * Math.pow(1.12, 2), 6);
+    expect(multProdAfterAsh).toBeCloseTo(multProdBeforeAsh * Math.pow(1.18, 2), 6);
 
     // 镜像音轨：复制 1 张带消耗的复制体加入手牌
     expect(s.playCard(mirror.uid, { copyHandUid: drawAfterTrim.uid }, false).ok).toBe(true);

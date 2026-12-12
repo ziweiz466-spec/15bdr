@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   ACT1_EVENTS,
+  ACT2_EVENTS,
+  ACT3_EVENTS,
+  ALL_EVENTS,
   ACT1_RELICS,
   ALL_MEMBERS,
   buildDeckWithMemberSignatures,
@@ -118,8 +121,8 @@ describe('V5.0 Data Validation (11 Members / 63 Cards / 21 Relics / 8 Enemies / 
     expect(v5Deck.some((c) => c.id === 'sig_anon_3')).toBe(true);
     expect(v5Deck.some((c) => c.id === 'npc_tool_borrow_pick')).toBe(true);
 
-    // 203 张全量卡组成校验：5 starter + 23 token + 85 general + 6 npc_tool + 75 signature(25人×3) + 9 status
-    expect(PHASE1_CARDS).toHaveLength(203);
+    // 204 张全量卡组成校验：5 starter + 24 token + 85 general + 6 npc_tool + 75 signature(25人×3) + 9 status
+    expect(PHASE1_CARDS).toHaveLength(204);
     expect(PHASE1_CARDS.filter((c) => c.rarity === 'signature')).toHaveLength(75);
     expect(PHASE1_CARDS.filter((c) => c.rarity === 'npc_tool')).toHaveLength(6);
     for (const c of PHASE1_CARDS) {
@@ -174,6 +177,7 @@ describe('V5.0 Data Validation (11 Members / 63 Cards / 21 Relics / 8 Enemies / 
       'curse_lyric_freeze',
       'event_faded_lyrics',
       'event_late_bento',
+      'event_tattered_score',
       'gray_scratched_disc',
       'token_audio_feedback',
       'token_beat_mine',
@@ -205,12 +209,12 @@ describe('V5.0 Data Validation (11 Members / 63 Cards / 21 Relics / 8 Enemies / 
     expect(CARD_BY_ID.get('status_nervous')?.color).toBe('purple');
   });
 
-  it('D-024/V5.0/D-7/V6.0 relics have 51 items across 4 pools and align 2★/3★ wording', () => {
-    expect(ACT1_RELICS).toHaveLength(51);
+  it('D-024/V5.0/D-7/V6.0 relics have 53 items across 4 pools and align 2★/3★ wording', () => {
+    expect(ACT1_RELICS).toHaveLength(53);
     expect(ACT1_RELICS.filter((r) => r.relicPool === 'common')).toHaveLength(17);
     expect(ACT1_RELICS.filter((r) => r.relicPool === 'elite')).toHaveLength(15);
     expect(ACT1_RELICS.filter((r) => r.relicPool === 'boss')).toHaveLength(10);
-    expect(ACT1_RELICS.filter((r) => r.relicPool === 'event')).toHaveLength(9);
+    expect(ACT1_RELICS.filter((r) => r.relicPool === 'event')).toHaveLength(11);
     expect(validateRelics(ACT1_RELICS)).toEqual([]);
     // V5.0 遗物文案不再残留旧 LV2/LV3，统一对齐 2★/3★
     for (const r of ACT1_RELICS) {
@@ -237,8 +241,11 @@ describe('V5.0 Data Validation (11 Members / 63 Cards / 21 Relics / 8 Enemies / 
     }
   });
 
-  it('D-025 Act 1 events (11 non-template events) pass schema validation', () => {
-    expect(ACT1_EVENTS).toHaveLength(11);
-    expect(validateEvents(ACT1_EVENTS)).toEqual([]);
+  it('Layer 1 three-act formal event pool (7+8+7 = 22 events) passes schema validation', () => {
+    expect(ACT1_EVENTS).toHaveLength(7);
+    expect(ACT2_EVENTS).toHaveLength(8);
+    expect(ACT3_EVENTS).toHaveLength(7);
+    expect(ALL_EVENTS).toHaveLength(22);
+    expect(validateEvents(ALL_EVENTS)).toEqual([]);
   });
 });

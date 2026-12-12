@@ -10,7 +10,10 @@ import type { EnemyDef } from '../content/types';
 export type SpecialBattleAffixId =
   | 'record_shop_duel'
   | 'black_fest_encore'
-  | 'street_speedrun';
+  | 'street_speedrun'
+  | 'livehouse_duel'
+  | 'hell_audition'
+  | 'rehearsal_tryout';
 
 export interface SpecialBattleAffixDef {
   id: SpecialBattleAffixId;
@@ -21,6 +24,8 @@ export interface SpecialBattleAffixDef {
   overrideTargetScore?: number;
   overrideMaxTurns?: number;
   retreatOnTimeout?: boolean;
+  startAllLocked?: boolean;
+  flatPenaltyPerTurn?: number;
   earlyHandLimitDelta?: { untilTurn: number; delta: number };
   firstRedMemberBonus?: number;
 }
@@ -50,7 +55,34 @@ export const SPECIAL_BATTLE_AFFIXES: Readonly<Record<SpecialBattleAffixId, Speci
     overrideMaxTurns: 3,
     retreatOnTimeout: true,
   },
+  livehouse_duel: {
+    id: 'livehouse_duel',
+    eventId: 'evt_act1_livehouse_duel',
+    title: 'Livehouse 踢馆赛',
+    desc: '全员开局「锁位」；限 4 回合内分出胜负，胜得双倍金币与随机遗物。',
+    overrideMaxTurns: 4,
+    startAllLocked: true,
+  },
+  hell_audition: {
+    id: 'hell_audition',
+    eventId: 'evt_act3_hell_audition',
+    title: '地狱级试音间',
+    desc: '加强版精英战：每回合演奏基本分固定 -20，胜利直接掉落 2 件遗物。',
+    flatPenaltyPerTurn: 20,
+  },
+  rehearsal_tryout: {
+    id: 'rehearsal_tryout',
+    eventId: 'evt_act3_quarrel_crisis',
+    title: '磨合试音战',
+    desc: '限 4 回合、目标分 480 的低门槛磨合试音，胜后全员和解。',
+    overrideTargetScore: 480,
+    overrideMaxTurns: 4,
+  },
 };
+
+export function getAffixPerformFlatPenalty(affixId?: SpecialBattleAffixId): number {
+  return getSpecialBattleAffix(affixId)?.flatPenaltyPerTurn ?? 0;
+}
 
 export function getSpecialBattleAffix(id?: SpecialBattleAffixId): SpecialBattleAffixDef | undefined {
   return id ? SPECIAL_BATTLE_AFFIXES[id] : undefined;

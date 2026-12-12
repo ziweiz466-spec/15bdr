@@ -3,59 +3,27 @@
  */
 import { CARD_BY_ID, MEMBER_BY_ID } from '../content/catalog';
 import { RARITY_RANK } from './char-pack';
+import { isDeckCardEligibleForFilter } from './event';
 import { inspectMixedPackSlot } from './mixed-pack';
+import { getCardMechanismTags, type MechanismTag } from './pack-affinity';
 import type { RunController } from './run-state';
-import type { CardPackPayload, CharPackPayload, MixedPackPayload, RunMapNode, RunNodeKind, RunState } from './run-types';
+import type { CardPackPayload, CharPackPayload, EventPayload, MixedPackPayload, RunMapNode, RunNodeKind, RunState } from './run-types';
 
 export type SimPlayerProfile = 'casual' | 'balanced' | 'specialized' | 'greedy_elite';
 
 const CARD_PRIORITY: Readonly<Record<string, number>> = {
-  yellow_encore_return: 96,
-  yellow_max_lights: 95,
-  red_overdrive_scream: 93,
-  blue_pay_to_win: 92,
-  red_twin_wings_light: 91,
-  yellow_big_amp: 90,
-  prism_chorus_cue: 90,
-  yellow_dense_arrange: 88,
-  red_headbang: 87,
-  red_eject_energy: 86,
-  red_full_momentum: 86,
-  blue_unplug: 84,
-  blue_quick_eject: 84,
-  yellow_full_mic: 82,
-  blue_deep_tidy: 84,
-  blue_beat_fast_forward: 80,
-  yellow_resonance_doubler: 82,
-  red_side_sneak: 78,
-  red_duo_spotlight: 77,
-  red_mic_grab: 76,
-  blue_bottom_draw: 78,
-  blue_lyrics_sticky: 74,
-  yellow_crowd_call: 70,
-  red_brute_force: 75,
-  blue_tape_swap: 70,
-  blue_slacking: 68,
-  red_nonsense_lit: 66,
-  yellow_deep_breath: 64,
-  blue_tank_pressure: 52,
-  red_ash_fugue: 90,
-  yellow_encore_reprise: 90,
-  blue_mirror_track: 88,
-  blue_backstage_resonance: 85,
-  blue_trim_setlist: 84,
-  blue_plant_mines: 83,
-  prism_blindbox_draw: 82,
-  red_distortion_fury: 80,
-  yellow_old_dreams: 79,
-  yellow_human_wave: 78,
-  yellow_freeze_note: 77,
-  blue_precise_rehearsal: 76,
-  prism_chord_variation: 76,
-  red_unplugged_reprise: 72,
-  quest_card_minimalism: 86,
-  quest_card_perfect_combo: 82,
-  quest_card_quiet_watch: 80,
+  yellow_encore_return: 96, yellow_max_lights: 95, red_overdrive_scream: 93, blue_pay_to_win: 92,
+  red_twin_wings_light: 91, yellow_big_amp: 90, prism_chorus_cue: 90, yellow_dense_arrange: 88,
+  red_headbang: 87, red_eject_energy: 86, red_full_momentum: 86, blue_unplug: 84,
+  blue_quick_eject: 84, yellow_full_mic: 82, blue_deep_tidy: 84, blue_beat_fast_forward: 80,
+  yellow_resonance_doubler: 82, red_side_sneak: 78, red_duo_spotlight: 77, red_mic_grab: 76,
+  blue_bottom_draw: 78, blue_lyrics_sticky: 74, yellow_crowd_call: 70, red_brute_force: 75,
+  blue_tape_swap: 70, blue_slacking: 68, red_nonsense_lit: 66, yellow_deep_breath: 64,
+  blue_tank_pressure: 52, red_ash_fugue: 90, yellow_encore_reprise: 90, blue_mirror_track: 88,
+  blue_backstage_resonance: 85, blue_trim_setlist: 84, blue_plant_mines: 83, prism_blindbox_draw: 82,
+  red_distortion_fury: 80, yellow_old_dreams: 79, yellow_human_wave: 78, yellow_freeze_note: 77,
+  blue_precise_rehearsal: 76, prism_chord_variation: 76, red_unplugged_reprise: 72,
+  quest_card_minimalism: 86, quest_card_perfect_combo: 82, quest_card_quiet_watch: 80,
 };
 
 const NPC_KEEP_RANK: Readonly<Record<string, number>> = {
@@ -114,17 +82,39 @@ function getArchetypeSynergyBonus(state: RunState, cardId: string): number {
   return bonus;
 }
 
+function getDeckTagFocusBonus(state: RunState, cardId: string, weightMult: number): number {
+  const def = CARD_BY_ID.get(cardId);
+  if (!def) return 0;
+  const cardTags = getCardMechanismTags(def);
+  if (cardTags.length === 0) return 0;
+  const tagCounts = new Map<MechanismTag, number>();
+  let tagged = 0;
+  for (const c of state.deck) {
+    const d = CARD_BY_ID.get(c.defId);
+    if (!d || d.rarity === 'starter' || d.color === 'black' || d.rarity === 'status') continue;
+    const tags = getCardMechanismTags(d);
+    if (tags.length === 0) continue;
+    tagged += 1;
+    for (const t of tags) tagCounts.set(t, (tagCounts.get(t) ?? 0) + 1);
+  }
+  if (tagged < 2) return 0;
+  const top2 = [...tagCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 2).map((x) => x[0]);
+  if (cardTags.includes(top2[0]!)) return Math.round(18 * weightMult);
+  if (top2[1] && cardTags.includes(top2[1])) return Math.round(13 * weightMult);
+  return tagged >= 3 ? -Math.round(13 * weightMult) : 0;
+}
+
 export function evaluateCardForDeck(cardId: string, deckSize: number, state?: RunState, profile?: SimPlayerProfile): number {
   const def = CARD_BY_ID.get(cardId);
   if (!def) return 0;
   let score = CARD_PRIORITY[cardId] ?? (def.rarity === 'rare' ? 84 : def.rarity === 'uncommon' ? 74 : 62);
-  if (profile === 'specialized' && state) {
-    score += getArchetypeSynergyBonus(state, cardId);
-    // 早期（F1-F3）全场打Call / 全开麦 / 气势拉满是极佳过渡
+  if ((profile === 'specialized' || profile === 'balanced') && state) {
+    const mult = profile === 'specialized' ? 1 : 0.75;
+    score += Math.round(getArchetypeSynergyBonus(state, cardId) * mult);
+    score += getDeckTagFocusBonus(state, cardId, mult);
     if (state.floor <= 3 && (cardId === 'yellow_crowd_call' || cardId === 'yellow_full_mic' || cardId === 'red_full_momentum')) {
       score += 8;
     }
-    // 已有 2 张以上同卡时降权防冗余
     const copies = state.deck.filter((c) => c.defId === cardId).length;
     if (copies >= 2) score -= 14;
   }
@@ -133,23 +123,25 @@ export function evaluateCardForDeck(cardId: string, deckSize: number, state?: Ru
   return score;
 }
 
-export function findWeakestDeckIndex(deckIds: readonly string[], state?: RunState): number {
+export function findWeakestDeckIndex(deckIds: readonly string[], state?: RunState, filter?: EventPayload['pendingRemoveFilter']): number {
+  const isAllowed = (idx: number): boolean =>
+    !filter || isDeckCardEligibleForFilter(deckIds[idx] ?? '', state?.deck[idx]?.origin, filter);
+
   const trashPriority = [
-    'curse_debt_flyer',
-    'curse_high_pitch',
-    'gray_scratched_disc',
-    'blue_tank_pressure',
-    'starter_full_play',
-    'starter_backstage_light',
-    'starter_backstage_prep',
+    'curse_debt_flyer', 'curse_high_pitch', 'curse_black_fans', 'curse_contract_limit',
+    'curse_forget_lines', 'curse_chain_breach', 'curse_stage_fright', 'event_tattered_score',
+    'gray_scratched_disc', 'blue_tank_pressure',
+    'starter_full_play', 'starter_backstage_light', 'starter_backstage_prep', 'starter_full_strike',
   ];
   for (const target of trashPriority) {
-    const idx = deckIds.indexOf(target);
-    if (idx >= 0) return idx;
+    for (let i = 0; i < deckIds.length; i += 1) {
+      if (deckIds[i] === target && isAllowed(i)) return i;
+    }
   }
-  let worstIdx = 0;
+  let worstIdx = -1;
   let worstVal = Infinity;
   deckIds.forEach((id, idx) => {
+    if (!isAllowed(idx)) return;
     const def = CARD_BY_ID.get(id);
     if (def?.rarity === 'signature' || def?.rarity === 'npc_tool') return;
     const val = evaluateCardForDeck(id, deckIds.length, state);
@@ -319,13 +311,13 @@ export function resolveSimMixedPack(
   // 卡牌槽精选留取 + 其余回收换金，防止 1+3 撑爆牌组
   cardCandidates.sort((a, b) => b.score - a.score);
   const deckSize = s.deck.length;
-  const maxKeep = profile === 'casual' ? 2 : deckSize < 16 ? 2 : 1;
+  const maxKeep = profile === 'casual' ? 2 : 1;
   const minThreshold =
     profile === 'casual'
       ? 48
       : profile === 'specialized'
-        ? (deckSize >= 20 ? 90 : deckSize >= 17 ? 80 : 72)
-        : (deckSize >= 20 ? 86 : deckSize >= 17 ? 77 : 70);
+        ? (deckSize >= 18 ? 104 : deckSize >= 15 ? 92 : 78)
+        : (deckSize >= 18 ? 100 : deckSize >= 15 ? 88 : 75);
 
   let kept = 0;
   for (const cand of cardCandidates) {

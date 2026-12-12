@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { ACT1_EVENTS, MYGO_MEMBERS } from '../src/content/catalog';
+import { ACT1_EVENTS, ACT2_EVENTS, ACT3_EVENTS, ALL_EVENTS, MYGO_MEMBERS } from '../src/content/catalog';
+import type { EventDef } from '../src/content/types';
 import { validateEvents } from '../src/content/validate';
 import type { StorageAdapter } from '../src/core/save';
-import { addMemberStarPoints } from '../src/game/char-pack';
 import {
   abandonEventCharPack,
   abandonEventMixedPack,
@@ -32,18 +32,20 @@ function createMemoryStorage(): StorageAdapter {
   };
 }
 
-describe('P3-5 V5.0 第一幕 11 事件与《痛包 4×4 网格》纯逻辑引擎', () => {
-  it('第一幕事件表严格为 11 个去模板化事件（3 特殊战 + 3 高风险 + 5 奖励/小游戏）且通过数据校验', () => {
-    expect(ACT1_EVENTS).toHaveLength(11);
-    expect(validateEvents(ACT1_EVENTS)).toEqual([]);
-    expect(ACT1_EVENTS.filter((e) => e.kind === 'special_battle')).toHaveLength(3);
-    expect(ACT1_EVENTS.some((e) => e.id === 'evt_minigame_itabag' && e.kind === 'minigame_itabag')).toBe(true);
-    expect(ACT1_EVENTS.some((e) => e.id === 'evt_risk_loan_shark')).toBe(true);
-    expect(ACT1_EVENTS.some((e) => e.id === 'evt_risk_vintage_tube')).toBe(true);
-    expect(ACT1_EVENTS.some((e) => e.id === 'evt_risk_mod_amp')).toBe(true);
+describe('P3-5 / Layer 1 正式三幕 22 事件与《痛包 4×4 网格》纯逻辑引擎', () => {
+  it('Layer 1 事件表严格为三幕 22 个事件（7+8+7）且全部通过数据校验', () => {
+    expect(ACT1_EVENTS).toHaveLength(7);
+    expect(ACT2_EVENTS).toHaveLength(8);
+    expect(ACT3_EVENTS).toHaveLength(7);
+    expect(ALL_EVENTS).toHaveLength(22);
+    expect(validateEvents(ALL_EVENTS)).toEqual([]);
+    expect(ALL_EVENTS.filter((e) => e.kind === 'special_battle')).toHaveLength(2);
+    expect(ALL_EVENTS.some((e) => e.id === 'evt_act1_chain_score')).toBe(true);
+    expect(ALL_EVENTS.some((e) => e.id === 'evt_act2_chain_tuner')).toBe(true);
+    expect(ALL_EVENTS.some((e) => e.id === 'evt_act3_chain_producer')).toBe(true);
   });
 
-  it('3 个特殊战斗事件均支持拒绝安全离开或接受直入带特殊词缀与附加战利品的战斗', () => {
+  it('特殊战斗事件支持拒绝离开或接战进入对应特殊词缀与双倍金币/遗物掉落战斗', () => {
     const storage = createMemoryStorage();
     const run = RunController.startNew(storage, {
       seed: 'P35-SP-BATTLE',
@@ -51,70 +53,62 @@ describe('P3-5 V5.0 第一幕 11 事件与《痛包 4×4 网格》纯逻辑引�
     });
     run.transitionTo('map');
 
-    // 1. 地下音像店秘密擂台：拒绝离开
+    // 1. 第一幕地下 Livehouse 踢馆赛：掉头就走（无事发生但收下黑粉应援）
     run.transitionTo('event', { floor: 4, room: { nodeKind: 'event' } });
-    const recDef = ACT1_EVENTS.find((e) => e.id === 'evt_battle_record_shop')!;
-    const p1 = ensureEventRoom(run, [recDef])!;
-    expect(p1.dynamicChoices).toHaveLength(2);
-    const dec = chooseEventOption(run, 'decline_record_shop', [recDef]);
-    expect(dec.ok).toBe(true);
-    expect(dec.enteredBattle).toBe(false);
+    const duelDef = ACT1_EVENTS.find((e) => e.id === 'evt_act1_livehouse_duel')!;
+    const p1 = ensureEventRoom(run, [duelDef])!;
+    expect(p1.dynamicChoices).toHaveLength(3);
+    const walkRes = chooseEventOption(run, 'decline_livehouse_duel', [duelDef]);
+    expect(walkRes.ok).toBe(true);
+    expect(walkRes.enteredBattle).toBe(false);
+    expect(run.state.deck.some((c) => c.defId === 'curse_anti_fan')).toBe(true);
     expect(leaveEventRoom(run).ok).toBe(true);
 
-    // 2. 街头三回合速通悬赏：接受并切入带 street_speedrun 词缀的战斗
-    run.transitionTo('event', { floor: 5, room: { nodeKind: 'event' } });
-    const spDef = ACT1_EVENTS.find((e) => e.id === 'evt_battle_speedrun')!;
-    ensureEventRoom(run, [spDef]);
-    const acc = chooseEventOption(run, 'accept_speedrun', [spDef]);
+    // 2. 第三幕地狱级试音间：接受直入地狱试音特殊战（2 件遗物掉落 + 高阶掉包）
+    run.transitionTo('event', { floor: 5, room: { nodeKind: 'event' }, mutate: (s) => { s.act = 3; } });
+    const hellDef = ACT3_EVENTS.find((e) => e.id === 'evt_act3_hell_audition')!;
+    ensureEventRoom(run, [hellDef]);
+    const acc = chooseEventOption(run, 'accept_hell_audition', [hellDef]);
     expect(acc.ok).toBe(true);
     expect(acc.enteredBattle).toBe(true);
     expect(run.state.phase).toBe('battle');
-    expect(run.state.currentRoom?.specialAffix).toBe('street_speedrun');
-    expect(run.state.currentRoom?.specialReward?.bonusGold).toBe(65);
-    expect(run.state.currentRoom?.specialReward?.bonusMixedPackTier).toBe('common');
+    expect(run.state.currentRoom?.specialAffix).toBe('hell_audition');
+    expect(run.state.currentRoom?.specialReward?.bonusRelicCount).toBe(2);
+    expect(run.state.currentRoom?.specialReward?.bonusMixedPackTier).toBe('select');
   });
 
-  it('3 个高风险负面事件：高利贷(+95金/普通混搭包/催债传单/商店+25%)、复古电子管(高阶工艺+全队+3 vs 降星/2啸叫)、魔改失真器(黑金包+事件遗物 vs 2啸叫+2紧张)', () => {
+  it('偏负止损、黑心预付款、八卦专访与宝箱事件正常结算代价与收益', () => {
     const storage = createMemoryStorage();
     const run = RunController.startNew(storage, {
       seed: 'P35-HIGH-RISK',
       memberIds: MYGO_MEMBERS.map((m) => m.id),
     });
-    addMemberStarPoints(run, 'member_anon', 2); // V5.1 2 点升至 2★ 供电子管降星验证
     run.transitionTo('map');
 
-    // 1. 高利贷乐器行
-    run.transitionTo('event', { floor: 3, room: { nodeKind: 'event' } });
-    const loanDef = ACT1_EVENTS.find((e) => e.id === 'evt_risk_loan_shark')!;
+    // 1. 黑心经纪人预付款：签对赌协议 +140 金但塞入黑牌
+    run.transitionTo('event', { floor: 3, room: { nodeKind: 'event' }, mutate: (s) => { s.act = 2; } });
+    const loanDef = ACT2_EVENTS.find((e) => e.id === 'evt_act2_broker_advance')!;
     ensureEventRoom(run, [loanDef]);
-    expect(chooseEventOption(run, 'loan_accept', [loanDef]).ok).toBe(true);
-    expect(run.state.gold).toBe(95);
-    expect(run.state.shopPriceMultiplier).toBeCloseTo(1.25, 4);
-    expect(run.state.deck.some((c) => c.defId === 'curse_debt_flyer')).toBe(true);
-    expect(run.state.currentRoom?.event?.activeMixedPack).toBeTruthy();
-    expect(abandonEventMixedPack(run).ok).toBe(true);
+    expect(chooseEventOption(run, 'broker_gamble', [loanDef]).ok).toBe(true);
+    expect(run.state.gold).toBe(140);
+    expect(run.state.deck.some((c) => c.defId === 'curse_contract_limit' || c.defId === 'curse_debt_flyer')).toBe(true);
     expect(leaveEventRoom(run).ok).toBe(true);
 
-    // 2. 走音的复古电子管（有 2★ 成员时降 1 星 + 指定高阶工艺 + 全队永久 +3）
-    run.transitionTo('event', { floor: 5, room: { nodeKind: 'event' } });
-    const tubeDef = ACT1_EVENTS.find((e) => e.id === 'evt_risk_vintage_tube')!;
-    ensureEventRoom(run, [tubeDef]);
-    expect(chooseEventOption(run, 'tube_overdrive', [tubeDef]).ok).toBe(true);
-    expect(run.state.members.find((m) => m.defId === 'member_anon')?.star).toBe(1);
-    expect(run.state.members.every((m) => (m.permBaseScoreBonus ?? 0) === 3)).toBe(true);
-    expect(applyCraftAtEvent(run, 0).ok).toBe(true);
+    // 2. 器材车半路爆胎（纯偏负事件，叫道路救援 -55 金）
+    run.transitionTo('event', { floor: 5, room: { nodeKind: 'event' }, mutate: (s) => { s.act = 2; } });
+    const tireDef = ACT2_EVENTS.find((e) => e.id === 'evt_act2_flat_tire')!;
+    ensureEventRoom(run, [tireDef]);
+    expect(chooseEventOption(run, 'tire_rescue', [tireDef]).ok).toBe(true);
+    expect(run.state.gold).toBe(85);
     expect(leaveEventRoom(run).ok).toBe(true);
 
-    // 3. 禁断的魔改失真器（黑金典藏包 + 事件池遗物 + 2 张高音啸叫 + 下战 2 层紧张）
-    run.transitionTo('event', { floor: 7, room: { nodeKind: 'event' } });
-    const ampDef = ACT1_EVENTS.find((e) => e.id === 'evt_risk_mod_amp')!;
-    ensureEventRoom(run, [ampDef]);
-    expect(chooseEventOption(run, 'amp_accept', [ampDef]).ok).toBe(true);
-    expect(run.state.deck.filter((c) => c.defId === 'curse_high_pitch')).toHaveLength(2);
-    expect(run.state.eventFlags?.nextBattleNervous).toBe(2);
-    expect(run.state.relicIds.length).toBe(1);
-    expect(run.state.currentRoom?.event?.activeMixedPack?.tier).toBe('master');
-    expect(abandonEventMixedPack(run).ok).toBe(true);
+    // 3. 八卦周刊：公关摆平 -30 金销毁全部黑牌诅咒
+    run.transitionTo('event', { floor: 7, room: { nodeKind: 'event' }, mutate: (s) => { s.act = 3; } });
+    const tabloidDef = ACT3_EVENTS.find((e) => e.id === 'evt_act3_tabloid_interview')!;
+    ensureEventRoom(run, [tabloidDef]);
+    expect(chooseEventOption(run, 'tabloid_pr', [tabloidDef]).ok).toBe(true);
+    expect(run.state.gold).toBe(55);
+    expect(run.state.deck.some((c) => c.defId === 'curse_contract_limit' || c.defId === 'curse_debt_flyer')).toBe(false);
     expect(leaveEventRoom(run).ok).toBe(true);
   });
 
@@ -127,19 +121,17 @@ describe('P3-5 V5.0 第一幕 11 事件与《痛包 4×4 网格》纯逻辑引�
     run.transitionTo('map');
     run.transitionTo('event', { floor: 4, room: { nodeKind: 'event' } });
 
-    const itaDef = ACT1_EVENTS.find((e) => e.id === 'evt_minigame_itabag')!;
+    const itaDef: EventDef = { id: 'evt_minigame_itabag', title: '痛包整理', narrative: '整理器材包', act: 1, kind: 'minigame_itabag', choices: [] };
     const ev = ensureEventRoom(run, [itaDef])!;
     expect(ev.minigame?.kind).toBe('itabag');
     if (ev.minigame?.kind !== 'itabag') throw new Error('expected itabag');
     expect(ev.minigame.clearsLeft).toBe(1);
     expect(ev.minigame.placed.some((p) => p.kind === 'cardboard_box')).toBe(true);
 
-    // 清除 2×2 防震废纸盒
     expect(clearItabagObstacle(run).ok).toBe(true);
     expect(ev.minigame.clearsLeft).toBe(0);
     expect(ev.minigame.placed).toHaveLength(0);
 
-    // 旋转摆放 1×3 角色立牌（横放为 3×1 放在 row 0, col 0）和 1×2 门票券（放在 row 1, col 0）
     const standee = ev.minigame.queue.find((q) => q.kind === 'standee')!;
     const ticket = ev.minigame.queue.find((q) => q.kind === 'ticket')!;
     expect(getItemDimensions(standee, true)).toEqual({ w: 3, h: 1 });
@@ -147,14 +139,12 @@ describe('P3-5 V5.0 第一幕 11 事件与《痛包 4×4 网格》纯逻辑引�
     expect(placeItabagItem(run, standee.itemId, 0, 0, true).ok).toBe(true);
     expect(placeItabagItem(run, ticket.itemId, 1, 0, false).ok).toBe(true);
 
-    // 主动拉上拉链撤离：V5.1 拿到 +18 金与 1 包精选混搭包
     expect(zipItabagAndSettle(run).ok).toBe(true);
     expect(run.state.gold).toBe(18);
     expect(ev.activeMixedPack?.tier).toBe('select');
     expect(abandonEventMixedPack(run).ok).toBe(true);
     expect(leaveEventRoom(run).ok).toBe(true);
 
-    // 另一局测试贪心强塞触发爆包溢出：挤掉最高价值物（角色立牌）并强制结算剩余门票
     run.transitionTo('event', { floor: 6, room: { nodeKind: 'event' } });
     const ev2 = ensureEventRoom(run, [itaDef])!;
     if (ev2.minigame?.kind !== 'itabag') throw new Error('expected itabag 2');
@@ -162,19 +152,18 @@ describe('P3-5 V5.0 第一幕 11 事件与《痛包 4×4 网格》纯逻辑引�
     const s2 = ev2.minigame.queue.find((q) => q.kind === 'standee')!;
     const t2 = ev2.minigame.queue.find((q) => q.kind === 'ticket')!;
     const b2 = ev2.minigame.queue.find((q) => q.kind === 'glitter_badge')!;
-    placeItabagItem(run, s2.itemId, 0, 0, false); // (0..2, 0)
-    placeItabagItem(run, t2.itemId, 0, 1, false); // (0..1, 1)
-    // 强塞 2×2 闪粉徽章至 (0,0) 重叠位，触发爆包溢出！
+    placeItabagItem(run, s2.itemId, 0, 0, false);
+    placeItabagItem(run, t2.itemId, 0, 1, false);
     const ov = placeItabagItem(run, b2.itemId, 0, 0, false, true);
     expect(ov.ok).toBe(true);
     expect(ov.overflowed).toBe(true);
     expect(ev2.minigame.overflowed).toBe(true);
     expect(ev2.minigame.evictedItemName).toBe('角色立牌');
-    expect(ev2.activeMixedPack).toBeUndefined(); // 立牌被挤飞，不再给精选混搭包
+    expect(ev2.activeMixedPack).toBeUndefined();
     expect(leaveEventRoom(run).ok).toBe(true);
   });
 
-  it('升级版翻牌寻宝（含 +25 金/普通混搭包/工艺）、3 拍校准与天台交换歌单完整跑通', () => {
+  it('翻牌寻宝、3 拍校准引擎与 Layer 1 废纸箱删初始卡完整跑通', () => {
     const storage = createMemoryStorage();
     const run = RunController.startNew(storage, {
       seed: 'P35-MINIGAMES',
@@ -182,42 +171,34 @@ describe('P3-5 V5.0 第一幕 11 事件与《痛包 4×4 网格》纯逻辑引�
     });
     run.transitionTo('map');
 
-    // 翻牌寻宝：翻开后立刻收手
+    const flipDef: EventDef = { id: 'event_push_luck_flip', title: '翻牌', narrative: '翻牌', act: 1, kind: 'minigame_flip', choices: [] };
     run.transitionTo('event', { floor: 2, room: { nodeKind: 'event' } });
-    const flipDef = ACT1_EVENTS.find((e) => e.id === 'event_push_luck_flip')!;
     const fEv = ensureEventRoom(run, [flipDef])!;
-    if (fEv.minigame?.kind === 'flip') {
-      expect(fEv.minigame.tiles).toContain('gold_40');
-      expect(fEv.minigame.tiles).toContain('char_pack_normal');
-    }
     expect(flipMinigameTile(run, 0).ok).toBe(true);
     if (!fEv.resolved) expect(cashOutFlipMinigame(run).ok).toBe(true);
     if (fEv.activeMixedPack) abandonEventMixedPack(run);
     if (fEv.activeCharPack) abandonEventCharPack(run);
     expect(leaveEventRoom(run).ok).toBe(true);
 
-    // 3 拍校准：2/3 命中得普通混搭包 + 15 金
+    const rDef: EventDef = { id: 'event_rhythm_timing', title: '节拍', narrative: '节拍', act: 1, kind: 'minigame_rhythm', choices: [] };
     run.transitionTo('event', { floor: 3, room: { nodeKind: 'event' } });
-    const rDef = ACT1_EVENTS.find((e) => e.id === 'event_rhythm_timing')!;
     const rEv = ensureEventRoom(run, [rDef])!;
     expect(resolveRhythmMinigame(run, 2, false).ok).toBe(true);
     expect(rEv.activeMixedPack?.tier).toBe('common');
     expect(abandonEventMixedPack(run).ok).toBe(true);
+    if (rEv.activePack) {
+      recycleAllEventPackCards(run);
+      confirmEventPack(run);
+    }
     expect(leaveEventRoom(run).ok).toBe(true);
 
-    // V5.1 天台交换歌单：删 1 牌 / 普通混搭包 / +15 金三选一
+    // Layer 1 废纸箱：仅可删除 1 张初始卡
     run.transitionTo('event', { floor: 5, room: { nodeKind: 'event' } });
-    const roofDef = ACT1_EVENTS.find((e) => e.id === 'evt_rooftop_playlist')!;
-    ensureEventRoom(run, [roofDef]);
-    expect(chooseEventOption(run, 'rooftop_exchange', [roofDef]).ok).toBe(true);
-    expect(removeCardAtEvent(run, 0).ok).toBe(true);
-    expect(leaveEventRoom(run).ok).toBe(true);
-
-    run.transitionTo('event', { floor: 6, room: { nodeKind: 'event' } });
-    const roofEv2 = ensureEventRoom(run, [roofDef])!;
-    expect(chooseEventOption(run, 'rooftop_pack', [roofDef]).ok).toBe(true);
-    expect(roofEv2.activeMixedPack?.tier).toBe('common');
-    expect(abandonEventMixedPack(run).ok).toBe(true);
+    const cornerDef = ACT1_EVENTS.find((e) => e.id === 'evt_act1_corner_score')!;
+    ensureEventRoom(run, [cornerDef]);
+    expect(chooseEventOption(run, 'corner_tidy', [cornerDef]).ok).toBe(true);
+    const starterIdx = run.state.deck.findIndex((c) => c.defId.startsWith('starter_'));
+    expect(removeCardAtEvent(run, starterIdx).ok).toBe(true);
     expect(leaveEventRoom(run).ok).toBe(true);
   });
 });

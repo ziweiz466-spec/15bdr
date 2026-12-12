@@ -1,204 +1,691 @@
 [
   {
-    "id": "evt_battle_record_shop",
-    "title": "踢馆！地下音像店的秘密擂台",
+    "id": "evt_act1_crazy_thursday",
+    "title": "疯狂星期四的收据",
     "act": 1,
-    "kind": "special_battle",
-    "icon": "💿",
-    "narrative": "地下音像店拉下铁闸，老板拍了拍台面的黑胶唱片机：“敢不敢打一场秘密擂台？前 2 回合手牌上限 -2，但每回合第一张红牌额外 +6 能力值。赢了我送你精选混搭包和一件通用池遗物！”",
-    "choices": []
-  },
-  {
-    "id": "evt_battle_black_fest",
-    "title": "黑市音乐节的加演赌约",
-    "act": 1,
-    "kind": "special_battle",
-    "icon": "🔥",
-    "narrative": "戴墨镜的地下演出商递来一份加演赌约：“接下这场目标分 +20% 的强化精英加演，赢了直接拿走精选混搭包（角色位保底 R+）、随机工艺稀有卡和 35 金币！不敢接现在转身也行。”",
-    "choices": []
-  },
-  {
-    "id": "evt_battle_speedrun",
-    "title": "街头三回合速通悬赏",
-    "act": 1,
-    "kind": "special_battle",
-    "icon": "⚡",
-    "narrative": "街头直播主举着倒计时牌拦住去路：“三回合内打够 400 分，立刻领走 65 金币和普通混搭包！超时也不用怕，安全脱战不算输！”",
-    "choices": []
-  },
-  {
-    "id": "evt_risk_loan_shark",
-    "title": "地下高利贷乐器行",
-    "act": 1,
+    "tag": "relic",
     "kind": "standard",
-    "icon": "💸",
-    "narrative": "霓虹灯管滋滋作响的地下借贷柜台后，老板笑着推来一沓现钞与混搭包：“急用钱？95 金币外加一包普通混搭包立刻拿走——只是以后每间商店都得涨价 25%，再顺手替我发张催债传单。”",
+    "icon": "🍗",
+    "narrative": "便利店门口的霓虹灯牌在雨夜里闪烁，地上躺着一张被风吹皱的星期四满减收据。摸摸口袋——手头越紧，越容易在兜里翻出意想不到的救命凭证。",
     "choices": [
       {
-        "id": "loan_accept",
-        "label": "签下借据：立刻拿走 95 金 + 普通混搭包",
-        "resultHint": "高风险：塞入永久诅咒【催债传单】（留手扣 15 基本分），本幕后续商店全商品涨价 +25%",
+        "id": "thursday_pocket",
+        "label": "翻找口袋（金币 ≤50 免费拿收据；否则 45 金购集点卡）",
+        "resultHint": "获得【疯狂星期四收据】或【便利店集点卡】",
         "effects": [
-          { "type": "gain_gold", "amount": 95 },
-          { "type": "grant_pack_reward", "tier": "common" },
-          { "type": "add_card_by_id", "cardId": "curse_debt_flyer" },
-          { "type": "multiply_shop_prices", "factor": 1.25 }
+          { "type": "add_relic_by_id", "relicId": "relic_crazy_thursday", "fallbackGold": 55 }
         ]
       },
       {
-        "id": "loan_decline",
-        "label": "果断拒绝，转身离开",
-        "resultHint": "安然离场，不承担任何债务风险",
+        "id": "thursday_bento",
+        "label": "顺手买份夜宵（-20 金）",
+        "resultHint": "失去 20 金币，获得白衍生【深夜便当】（保留消耗，抽1全队+4）",
+        "requires": { "minGold": 20 },
         "effects": [
-          { "type": "noop", "message": "婉拒了地下高利贷，安全离开。" }
+          { "type": "lose_gold", "amount": 20 },
+          { "type": "add_card_by_id", "cardId": "event_late_bento" }
+        ]
+      },
+      {
+        "id": "thursday_leave",
+        "label": "无视离开",
+        "resultHint": "无事发生（+0 金）",
+        "effects": [
+          { "type": "noop", "message": "绕过便利店门口的收据，平稳离开。" }
         ]
       }
     ]
   },
   {
-    "id": "evt_risk_vintage_tube",
-    "title": "走音的复古电子管",
+    "id": "evt_act1_corner_score",
+    "title": "街角废纸箱的乐谱",
     "act": 1,
+    "tag": "thin",
     "kind": "standard",
-    "icon": "📻",
-    "narrative": "排练室角落里嗡嗡发烫的古董电子管音箱正溢出奇异共鸣。硬接上去能给全队灌注永久手感并给一张乐谱镀上高阶工艺，但强烈震荡可能把某位核心震退一星……",
+    "icon": "📄",
+    "narrative": "Livehouse 后巷的废纸箱里堆着几页手写旧词稿，字迹虽然被雨打湿了边角，副歌部分却意外抓耳。",
     "choices": [
       {
-        "id": "tube_overdrive",
-        "label": "硬接电子管！指定 1 牌贴高阶工艺 + 全队永久基础分 +3",
-        "resultHint": "高风险：随机 1 名非 N 成员降 1 星（若全员 1★ 则改塞 2 张【高音啸叫】）",
+        "id": "corner_copy",
+        "label": "抄走残页",
+        "resultHint": "获得白衍生【老旧歌词纸】（投入后台，演奏基本分 +18）",
         "effects": [
-          { "type": "pick_card_craft", "crafts": ["holo", "full_art"] },
-          { "type": "team_perm_base_score", "amount": 3 },
-          { "type": "demote_random_non_n_or_curses", "fallbackCardId": "curse_high_pitch", "fallbackCount": 2 }
+          { "type": "add_card_by_id", "cardId": "event_faded_lyrics" }
         ]
       },
       {
-        "id": "tube_decline",
-        "label": "拔掉插头，谨慎离开",
-        "resultHint": "无事发生，保持当前阵容稳定",
+        "id": "corner_tidy",
+        "label": "整理旧包",
+        "resultHint": "免费永久删除 1 张初始卡",
+        "requires": { "minStarterCount": 1 },
         "effects": [
-          { "type": "noop", "message": "拔掉了发烫的电子管电源，安稳离去。" }
+          { "type": "remove_deck_card", "count": 1, "filter": "starter" }
+        ]
+      },
+      {
+        "id": "corner_leave",
+        "label": "无视离开",
+        "resultHint": "无事发生（+0 金）",
+        "effects": [
+          { "type": "noop", "message": "合上废纸箱盖子，继续赶路。" }
         ]
       }
     ]
   },
   {
-    "id": "evt_risk_mod_amp",
-    "title": "禁断的魔改失真器",
+    "id": "evt_act1_makeshift_stall",
+    "title": "草台班子器材摊",
     "act": 1,
+    "tag": "relic",
     "kind": "standard",
-    "icon": "🎸",
-    "narrative": "满桌飞线的魔改失真器旁放着一只黑金典藏卡盒与限定配件。“全套白送你们——代价是接住这股失控啸叫，顺便带着两层紧张上台。”",
+    "icon": "🪧",
+    "narrative": "路边摊主铺开一块蓝白帆布，上面摆满贴纸、通行证和手工镀膜工具：“想要通行证还是给谱子贴张炫彩膜？价格公道，童叟无欺！”",
     "choices": [
       {
-        "id": "amp_accept",
-        "label": "全盘收下！获得黑金典藏包 ×1 + 特殊事件遗物 ×1",
-        "resultHint": "高风险：塞入 2 张【高音啸叫】，且下场战斗开场后台 +2 层「紧张」",
+        "id": "stall_flyer",
+        "label": "收下传单与杂物",
+        "resultHint": "获得遗物【草台班子通行证】，并向牌库塞入 1 张【空白筹备】",
         "effects": [
-          { "type": "grant_pack_reward", "tier": "master" },
-          { "type": "add_random_event_relic" },
-          { "type": "add_card_by_id", "cardId": "curse_high_pitch", "count": 2 },
-          { "type": "add_next_battle_nervous", "stacks": 2 }
+          { "type": "add_relic_by_id", "relicId": "relic_makeshift_crew", "fallbackGold": 55 },
+          { "type": "add_card_by_id", "cardId": "token_blank_prep" }
         ]
       },
       {
-        "id": "amp_decline",
-        "label": "风险太高，拒绝离开",
-        "resultHint": "无事发生，保持卡组纯净",
+        "id": "stall_craft",
+        "label": "请摊主贴膜（-45 金）",
+        "resultHint": "失去 45 金币，为指定 1 张牌贴「✦闪膜」或「◆浮雕」工艺",
+        "requires": { "minGold": 45 },
         "effects": [
-          { "type": "noop", "message": "避开了危险的魔改失真器，平稳离开。" }
+          { "type": "lose_gold", "amount": 45 },
+          { "type": "pick_card_craft", "crafts": ["foil", "emboss"] }
+        ]
+      },
+      {
+        "id": "stall_leave",
+        "label": "无视离开",
+        "resultHint": "无事发生（+0 金）",
+        "effects": [
+          { "type": "noop", "message": "摆手谢绝摊主的推销，转身离开。" }
         ]
       }
     ]
   },
   {
-    "id": "event_push_luck_flip",
-    "title": "后台失物招领·翻牌寻宝",
+    "id": "evt_act1_mimic_chest",
+    "title": "会咬人的闪耀宝箱",
     "act": 1,
-    "kind": "minigame_flip",
-    "icon": "🃏",
-    "narrative": "失物招领箱里扣着 5 张泛黄黑胶封套，藏有「+25 金币」「普通混搭包」「工艺附魔」和 2 张「冷场杂音」。随时可打包带走；翻出第 2 张杂音则当场炸局并塞 1 张【划伤唱片】！",
-    "choices": []
+    "tag": "economy",
+    "kind": "standard",
+    "icon": "🧰",
+    "narrative": "仓库角落一只镶金边的设备箱正咔哒作响，缝隙里闪出稀有乐谱的光芒，箱盖边缘却露出一排尖锐的弹簧锁齿。",
+    "choices": [
+      {
+        "id": "chest_pry",
+        "label": "硬撬开箱（-1 体力）",
+        "resultHint": "扣除 1 体力 → 获得 1 张稀有卡 3 选 1 + 40 金币",
+        "requires": { "minStamina": 1 },
+        "effects": [
+          { "type": "lose_stamina", "amount": 1 },
+          { "type": "pick_rare_card_choice", "count": 3 },
+          { "type": "gain_gold", "amount": 40 }
+        ]
+      },
+      {
+        "id": "chest_grab",
+        "label": "连箱抱走",
+        "resultHint": "获得白衍生【闪耀宝箱】（消耗 +15 金但手牌上限 -2）+ 35 金币",
+        "effects": [
+          { "type": "add_card_by_id", "cardId": "token_mimic_chest" },
+          { "type": "gain_gold", "amount": 35 }
+        ]
+      },
+      {
+        "id": "chest_leave",
+        "label": "绕道离开",
+        "resultHint": "无事发生（+0 金）",
+        "effects": [
+          { "type": "noop", "message": "警惕地绕开咬人宝箱，安稳离开。" }
+        ]
+      }
+    ]
   },
   {
-    "id": "event_rhythm_timing",
-    "title": "LiveHouse 节拍校准",
+    "id": "evt_act1_late_rehearsal",
+    "title": "深夜排练室的加练",
     "act": 1,
-    "kind": "minigame_rhythm",
+    "tag": "rehearsal",
+    "kind": "standard",
     "icon": "🥁",
-    "narrative": "主舞台调音台正在跑 3 拍节拍校准脉冲。3/3 全中赢取指定卡高阶工艺与精选混搭包，2/3 得普通混搭包 + 15 金，失误则得 10 金与下战 1 层紧张。",
-    "choices": []
-  },
-  {
-    "id": "evt_minigame_itabag",
-    "title": "痛包 4×4 网格·周边搜打撤",
-    "act": 1,
-    "kind": "minigame_itabag",
-    "icon": "🎒",
-    "narrative": "巡演周边摊打烊大甩卖！一只 4×4 透明痛包里还占着个防震废纸盒，摊位上摆着 18 金门票券、普通混搭贴纸包、闪粉徽章和精选混搭立牌——旋转巧摆、随时拉上拉链撤离！",
-    "choices": []
-  },
-  {
-    "id": "event_konbini_night",
-    "title": "便利店深夜收银台",
-    "act": 1,
-    "kind": "standard",
-    "icon": "🏪",
-    "narrative": "排练结束已近午夜。便利店里刚下班的兼职生正对着账单发愁，旁边保温柜里还剩最后一份临期便当。",
+    "narrative": "深夜的排练室还亮着一盏暖黄落地灯。有人想趁夜通宵合练打磨细节，也有人已经靠在沙发边打起了盹。",
     "choices": [
       {
-        "id": "konbini_bento",
-        "label": "拿走暖胃的临期限定便当并领走找零",
-        "resultHint": "获得限定卡【深夜便当】+ 12 金币",
+        "id": "rehearsal_sprint",
+        "label": "通宵冲刺（-1 体力）",
+        "resultHint": "扣除 1 体力 → 获得 2 点排练点 + 全队永久能力值 +1",
+        "requires": { "minStamina": 1 },
         "effects": [
-          { "type": "add_card_by_id", "cardId": "event_late_bento" },
-          { "type": "gain_gold", "amount": 12 }
+          { "type": "lose_stamina", "amount": 1 },
+          { "type": "gain_rehearsal_points", "amount": 2 },
+          { "type": "team_perm_base_score", "amount": 1 }
         ]
       },
       {
-        "id": "konbini_help",
-        "label": "花 25 金币帮店员补齐差额账款",
-        "resultHint": "失去 25 金币，获得事件专属遗物【便利店集点卡】（每进商店/事件永久 +5 基本分）",
-        "requires": { "minGold": 25 },
+        "id": "rehearsal_normal",
+        "label": "正常合练",
+        "resultHint": "获得 1 点排练点",
         "effects": [
-          { "type": "lose_gold", "amount": 25 },
-          { "type": "add_relic_by_id", "relicId": "relic_konbini_stamp" }
+          { "type": "gain_rehearsal_points", "amount": 1 }
+        ]
+      },
+      {
+        "id": "rehearsal_nap",
+        "label": "借沙发补觉",
+        "resultHint": "恢复 1 点体力",
+        "effects": [
+          { "type": "restore_stamina", "amount": 1 }
         ]
       }
     ]
   },
   {
-    "id": "evt_rooftop_playlist",
-    "title": "天台上的交换歌单",
+    "id": "evt_act1_livehouse_duel",
+    "title": "地下 Livehouse 踢馆赛",
     "act": 1,
+    "tag": "combat",
+    "kind": "special_battle",
+    "icon": "⚔️",
+    "narrative": "地下 Livehouse 门前聚满起哄的人群，驻场乐队主唱朝你们扬了扬下巴：“站死位置四回合内拼过我们，今晚双倍门票加一件好货全归你们！”",
+    "choices": []
+  },
+  {
+    "id": "evt_act1_chain_score",
+    "title": "【联动·起】来历不明的泛黄总谱",
+    "act": 1,
+    "tag": "chain",
     "kind": "standard",
-    "icon": "🌆",
-    "narrative": "傍晚天台微风拂过，隔壁独立乐队的吉他手递来一叠手写歌单：“想精简一首曲子，还是拆一包我们刚进货的普通混搭包？二选一！”",
+    "icon": "📜",
+    "narrative": "旧书摊角落夹着一份墨迹微褪的总谱残卷，封面隐约印着传奇武道馆的徽记。虽然当下无法演奏，或许能在后程巡演遇到懂行的前辈。",
     "choices": [
       {
-        "id": "rooftop_exchange",
-        "label": "精简歌单：永久删除 1 张卡牌",
-        "resultHint": "从主牌组永久移除 1 张卡牌",
+        "id": "chain1_buy",
+        "label": "买下带走（-30 金，不足时扣 1 体力）",
+        "resultHint": "获得占位白牌【残破总谱】（不可打出，开启 Act 2–3 后续）",
+        "effects": [
+          { "type": "lose_gold", "amount": 30 },
+          { "type": "add_card_by_id", "cardId": "event_tattered_score" },
+          { "type": "set_flag", "key": "hasTatteredScore", "value": true }
+        ]
+      },
+      {
+        "id": "chain1_leave",
+        "label": "无视离开",
+        "resultHint": "无事发生（+0 金）",
+        "effects": [
+          { "type": "noop", "message": "将泛黄总谱放回书堆，转身离开。" }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "evt_act2_pedal_workshop",
+    "title": "地下改装效果器作坊",
+    "act": 2,
+    "tag": "relic",
+    "kind": "standard",
+    "icon": "🎛️",
+    "narrative": "霓虹灯管照亮地下焊接台，老师傅正在调试两台老式改装踏板：“买现成的改装件，还是给你们的王牌乐谱做一次高级镀膜？”",
+    "choices": [
+      {
+        "id": "workshop_pedal",
+        "label": "购置改装件（-70 金，不足时扣 1 体力）",
+        "resultHint": "二选一【旧款效果器踏板】或【过载改装失真器】",
+        "effects": [
+          { "type": "lose_gold", "amount": 70 },
+          { "type": "pick_relic_from_list", "relicIds": ["relic_vintage_pedal", "relic_modded_distortion"], "fallbackGold": 55 }
+        ]
+      },
+      {
+        "id": "workshop_craft",
+        "label": "高级镀膜（-50 金）",
+        "resultHint": "失去 50 金币，为指定 1 张牌贴「❖全息」或「★出框」工艺",
+        "requires": { "minGold": 50 },
+        "effects": [
+          { "type": "lose_gold", "amount": 50 },
+          { "type": "pick_card_craft", "crafts": ["holo", "full_art"] }
+        ]
+      },
+      {
+        "id": "workshop_leave",
+        "label": "无视离开",
+        "resultHint": "无事发生（+0 金）",
+        "effects": [
+          { "type": "noop", "message": "走出弥漫着松香焊锡味的地下作坊。" }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "evt_act2_secondhand_sale",
+    "title": "巡演二手器材甩卖",
+    "act": 2,
+    "tag": "thin",
+    "kind": "standard",
+    "icon": "🏷️",
+    "narrative": "音乐节后台贴满红白降价标签，二手器材商正大喊着清理库存：“旧谱冗余太多？花点小钱打包甩掉，或者把压箱底的稀有货折现！”",
+    "choices": [
+      {
+        "id": "sale_two",
+        "label": "大甩卖清仓（-30 金）",
+        "resultHint": "失去 30 金币 → 连续永久删除 2 张牌",
+        "requires": { "minGold": 30, "minDeckSize": 3 },
+        "effects": [
+          { "type": "lose_gold", "amount": 30 },
+          { "type": "remove_deck_card", "count": 2, "upTo": true }
+        ]
+      },
+      {
+        "id": "sale_one",
+        "label": "顺手处理废品",
+        "resultHint": "免费永久删除 1 张牌",
         "requires": { "minDeckSize": 2 },
         "effects": [
           { "type": "remove_deck_card", "count": 1 }
         ]
       },
       {
-        "id": "rooftop_pack",
-        "label": "拆一包普通混搭包（5 选 1）",
-        "resultHint": "免费开启 1 个普通混搭卡包",
+        "id": "sale_cash",
+        "label": "折价变现",
+        "resultHint": "交出 1 张随机进阶/稀有卡 → 获得 +95 金币",
+        "requires": { "minRarityCount": { "rarities": ["uncommon", "rare"], "count": 1 } },
         "effects": [
-          { "type": "grant_pack_reward", "tier": "common" }
+          { "type": "remove_random_card_by_rarity", "rarities": ["uncommon", "rare"] },
+          { "type": "gain_gold", "amount": 95 }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "evt_act2_broker_advance",
+    "title": "黑心经纪人的预付款",
+    "act": 2,
+    "tag": "curse",
+    "kind": "standard",
+    "icon": "📑",
+    "narrative": "西装革履的地下经纪人甩出两份墨迹未干的合同：“急需巡演经费？签了对赌预付款立刻拿钱；想炒流量，签下水军契约也能复制你们的王牌！”",
+    "choices": [
+      {
+        "id": "broker_gamble",
+        "label": "签对赌协议",
+        "resultHint": "高风险：收下黑牌【合同限制】或【催债传单】→ 立即 +140 金币",
+        "effects": [
+          { "type": "add_card_by_id", "cardId": "curse_contract_limit", "altCardId": "curse_debt_flyer" },
+          { "type": "gain_gold", "amount": 140 }
         ]
       },
       {
-        "id": "rooftop_chat",
-        "label": "聊完天顺路收点周边零钱",
-        "resultHint": "获得 +15 金币",
+        "id": "broker_traffic",
+        "label": "签卖身流量约",
+        "resultHint": "高风险：收下黑牌【黑粉应援】→ 选择 1 张牌复制进牌库",
         "effects": [
-          { "type": "gain_gold", "amount": 15 }
+          { "type": "add_card_by_id", "cardId": "curse_anti_fan" },
+          { "type": "copy_deck_card", "count": 1 }
+        ]
+      },
+      {
+        "id": "broker_leave",
+        "label": "撕毁离开",
+        "resultHint": "无事发生（+0 金）",
+        "effects": [
+          { "type": "noop", "message": "把黑心合约撕成两半，头也不回地离开。" }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "evt_act2_auntie_advice",
+    "title": "暴走大妈的广场忠告",
+    "act": 2,
+    "tag": "relic",
+    "kind": "standard",
+    "icon": "🪭",
+    "narrative": "广场舞领队大妈手摇大红蒲扇把音响震得直响：“小年轻火气别这么大，退一步海阔天空！实在急着救场，我这把镇场大扇卖你们一把！”",
+    "choices": [
+      {
+        "id": "auntie_fan",
+        "label": "花钱买武器（-60 金，不足时扣 1 体力）",
+        "resultHint": "获得遗物【退！退！退！大妈扇】",
+        "effects": [
+          { "type": "lose_gold", "amount": 60 },
+          { "type": "add_relic_by_id", "relicId": "relic_tui_fan", "fallbackGold": 55 }
+        ]
+      },
+      {
+        "id": "auntie_breathe",
+        "label": "听劝深呼吸",
+        "resultHint": "恢复 1 体力并免费删除 1 张初始卡",
+        "effects": [
+          { "type": "restore_stamina", "amount": 1 },
+          { "type": "remove_deck_card", "count": 1, "filter": "starter", "upTo": true }
+        ]
+      },
+      {
+        "id": "auntie_leave",
+        "label": "无视离开",
+        "resultHint": "无事发生（+0 金）",
+        "effects": [
+          { "type": "noop", "message": "礼貌避开广场舞阵地，安稳离开。" }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "evt_act2_fanclub_visit",
+    "title": "狂热应援会后台探班",
+    "act": 2,
+    "tag": "relic",
+    "kind": "standard",
+    "icon": "💐",
+    "narrative": "应援会代表捧着一只巨大花篮挤进后台走廊，人群中却夹杂着几个眼神不善的跟拍黑粉；旁边的周边盲盒机也在闪闪发光。",
+    "choices": [
+      {
+        "id": "fanclub_gift",
+        "label": "收下重礼",
+        "resultHint": "获得【未拆封的应援花篮】（已持有改探测器），代价：塞入 1 张【黑粉应援】",
+        "effects": [
+          { "type": "add_relic_by_id", "relicId": "relic_fan_basket", "fallbackRelicId": "relic_scouter", "fallbackGold": 55 },
+          { "type": "add_card_by_id", "cardId": "curse_anti_fan" }
+        ]
+      },
+      {
+        "id": "fanclub_gacha",
+        "label": "自费抽赏（-45 金）",
+        "resultHint": "失去 45 金币，开启 1 个黄金卡包（1+3 混搭包）",
+        "requires": { "minGold": 45 },
+        "effects": [
+          { "type": "lose_gold", "amount": 45 },
+          { "type": "grant_pack_reward", "tier": "select" }
+        ]
+      },
+      {
+        "id": "fanclub_leave",
+        "label": "礼貌拒绝",
+        "resultHint": "无事发生（+0 金）",
+        "effects": [
+          { "type": "noop", "message": "谢绝了后台探班，避开潜伏的黑粉。" }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "evt_act2_flat_tire",
+    "title": "器材车半路爆胎",
+    "act": 2,
+    "tag": "negative",
+    "kind": "standard",
+    "icon": "🚐",
+    "narrative": "巡演面包车在国道旁猛地一歪，右后轮彻底瘪了下去。距离下个场馆还有好几公里，今晚必须做出取舍——三害只能取其轻！",
+    "choices": [
+      {
+        "id": "tire_rescue",
+        "label": "叫道路救援（-55 金）",
+        "resultHint": "支付 55 金币平安离开",
+        "requires": { "minGold": 55 },
+        "effects": [
+          { "type": "lose_gold", "amount": 55 }
+        ]
+      },
+      {
+        "id": "tire_carry",
+        "label": "全员扛着器材走（-1 体力）",
+        "resultHint": "扣除 1 点体力，强行扛设备赶往下一站",
+        "requires": { "minStamina": 1 },
+        "effects": [
+          { "type": "lose_stamina", "amount": 1 }
+        ]
+      },
+      {
+        "id": "tire_dump",
+        "label": "丢掉多余包袱",
+        "resultHint": "永久移除 1 张随机非初始卡，且下场战斗开局底部 +1 层「紧张」",
+        "effects": [
+          { "type": "remove_random_non_starter_card" },
+          { "type": "add_next_battle_nervous", "stacks": 1 }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "evt_act2_stray_pro",
+    "title": "雨夜街头捡到野生大佬",
+    "act": 2,
+    "tag": "member",
+    "kind": "standard",
+    "highWeightIfHasNMember": true,
+    "icon": "🍜",
+    "narrative": "屋檐下蹲着一个抱着乐器盒、浑身湿透却眼神犀利的乐手。若队伍里还有凑数的路人成员，一碗热拉面或许就能拐来一位真正的高手！",
+    "choices": [
+      {
+        "id": "stray_ramen",
+        "label": "拉来吃拉面入伙（-35 金，不足时免费）",
+        "resultHint": "随机将 1 名 N 级路人替换为未拥有的 R/SR/SSR 核心（若无 N 则 +2 排练点）",
+        "effects": [
+          { "type": "recruit_random_replace_n_or_points", "ssrChance": 0.12, "fallbackPoints": 2 }
+        ]
+      },
+      {
+        "id": "stray_leave",
+        "label": "无视离开",
+        "resultHint": "无事发生（+0 金）",
+        "effects": [
+          { "type": "noop", "message": "撑伞走过拉面摊，各自前行。" }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "evt_act2_chain_tuner",
+    "title": "【联动·承】街头隐退的老调音师",
+    "act": 2,
+    "tag": "chain",
+    "kind": "standard",
+    "requiresCardId": "event_tattered_score",
+    "icon": "🎼",
+    "narrative": "修琴铺门口的白发老人一眼盯住了你们包里的【残破总谱】，眼眶微热：“这首曲子差点失传……给我点工本费让我补全它，或者卖给我当退休收藏？”",
+    "choices": [
+      {
+        "id": "chain2_restore",
+        "label": "请他修复总谱（-40 金）",
+        "resultHint": "交出【残破总谱】并付 40 金 → 获得遗物【大师手抄总谱】（每回合多抽 1 牌）",
+        "requires": { "minGold": 40 },
+        "effects": [
+          { "type": "lose_gold", "amount": 40 },
+          { "type": "remove_card_by_id", "cardId": "event_tattered_score", "count": 1 },
+          { "type": "add_relic_by_id", "relicId": "relic_master_score", "fallbackGold": 120 }
+        ]
+      },
+      {
+        "id": "chain2_sell",
+        "label": "高价倒卖结束",
+        "resultHint": "移除【残破总谱】→ 获得 +120 金币",
+        "effects": [
+          { "type": "remove_card_by_id", "cardId": "event_tattered_score", "count": 1 },
+          { "type": "gain_gold", "amount": 120 }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "evt_act3_scalper_stall",
+    "title": "武道馆外的黄牛暗摊",
+    "act": 3,
+    "tag": "relic",
+    "kind": "standard",
+    "icon": "🎫",
+    "narrative": "武道馆后门阴影里蹲着个神秘黄牛，风衣内衬挂满限定应援物与功能饮料：“终局舞台翻车了可没后悔药，这张奇迹安可券关键时刻能救全队一命！”",
+    "choices": [
+      {
+        "id": "scalper_ticket",
+        "label": "换购保命票（-90 金，不足时收【忘词卡壳】）",
+        "resultHint": "获得遗物【奇迹安可券】（耗尽体力时回 2 体 + ×1.5）",
+        "effects": [
+          { "type": "lose_gold", "amount": 90 },
+          { "type": "add_relic_by_id", "relicId": "relic_miracle_ticket", "fallbackGold": 55 }
+        ]
+      },
+      {
+        "id": "scalper_drink",
+        "label": "买功能饮料（-55 金）",
+        "resultHint": "失去 55 金币，恢复 2 点体力",
+        "requires": { "minGold": 55 },
+        "effects": [
+          { "type": "lose_gold", "amount": 55 },
+          { "type": "restore_stamina", "amount": 2 }
+        ]
+      },
+      {
+        "id": "scalper_leave",
+        "label": "无视离开",
+        "resultHint": "无事发生（+0 金）",
+        "effects": [
+          { "type": "noop", "message": "拒绝与黄牛交易，快步走进选手通道。" }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "evt_act3_tabloid_interview",
+    "title": "八卦周刊的独家专访",
+    "act": 3,
+    "tag": "curse",
+    "kind": "standard",
+    "icon": "📸",
+    "narrative": "八卦杂志狗仔堵在电梯口闪光灯直闪：“爆点黑料换个头条热搜，我免费帮你们把招牌曲目做成出框典藏双份；还是花点公关费让我闭嘴？”",
+    "choices": [
+      {
+        "id": "tabloid_scoop",
+        "label": "卖猛料造势",
+        "resultHint": "高风险：收下【忘词卡壳】或【连带违约】→ 指定 1 牌贴「★出框」并复制 1 张",
+        "effects": [
+          { "type": "add_card_by_id", "cardId": "curse_lyric_freeze", "altCardId": "curse_joint_default" },
+          { "type": "craft_and_copy_deck_card", "craft": "full_art" }
+        ]
+      },
+      {
+        "id": "tabloid_pr",
+        "label": "公关摆平（-30 金）",
+        "resultHint": "失去 30 金币，销毁卡组中全部黑牌诅咒",
+        "requires": { "minGold": 30 },
+        "effects": [
+          { "type": "lose_gold", "amount": 30 },
+          { "type": "remove_all_black_cards" }
+        ]
+      },
+      {
+        "id": "tabloid_leave",
+        "label": "无视离开",
+        "resultHint": "无事发生（+0 金）",
+        "effects": [
+          { "type": "noop", "message": "压低帽檐挤出记者包围，平安离开。" }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "evt_act3_hell_audition",
+    "title": "地狱级试音间",
+    "act": 3,
+    "tag": "combat",
+    "kind": "special_battle",
+    "icon": "🔥",
+    "narrative": "武道馆地下隔音试音室正发出沉重的低频嗡鸣，墙上挂着前辈乐队留下的双份遗物奖杯——想在终局前一次拿两件遗物，先扛住每回合的严苛扣分！",
+    "choices": []
+  },
+  {
+    "id": "evt_act3_night_dispatch",
+    "title": "夜间 Live 救场邀约",
+    "act": 3,
+    "tag": "member",
+    "kind": "dynamic_night_gig",
+    "icon": "🚕",
+    "narrative": "手机突然响起紧急来电——隔壁小型场馆的主力临阵发烧，急需从你们当前阵容中单人借调一位乐手救场！实力越强回报越丰厚，派路人去小心砸锅。",
+    "choices": []
+  },
+  {
+    "id": "evt_act3_quarrel_crisis",
+    "title": "排练室爆发激烈争吵",
+    "act": 3,
+    "tag": "member",
+    "kind": "dynamic_member_crisis",
+    "requiresMinNonNMembers": 2,
+    "icon": "⚡",
+    "narrative": "登台前的最后一次合练气氛骤然绷断！因为编曲分歧，核心成员甩下拨片转身走向门口——留住她、上台打一场磨合试音，还是彻底决裂分道扬镳？",
+    "choices": []
+  },
+  {
+    "id": "evt_act3_stage_meditation",
+    "title": "登台前的深呼吸冥想",
+    "act": 3,
+    "tag": "thin",
+    "kind": "standard",
+    "icon": "🧘",
+    "narrative": "距离武道馆开演只剩十五分钟，后台安静得能听见各自的心跳。趁最后一点空隙整理歌单、扫除杂念，或者干脆闭眼蓄力。",
+    "choices": [
+      {
+        "id": "meditation_slim",
+        "label": "破釜沉舟瘦身",
+        "resultHint": "免费永久删除至多 2 张初始白板卡",
+        "requires": { "minStarterCount": 1 },
+        "effects": [
+          { "type": "remove_deck_card", "count": 2, "filter": "starter", "upTo": true }
+        ]
+      },
+      {
+        "id": "meditation_purify",
+        "label": "净化心绪",
+        "resultHint": "免费移除 1 张黑牌诅咒并恢复 1 点体力",
+        "effects": [
+          { "type": "remove_deck_card", "count": 1, "filter": "black", "upTo": true },
+          { "type": "restore_stamina", "amount": 1 }
+        ]
+      },
+      {
+        "id": "meditation_focus",
+        "label": "沉心聚气",
+        "resultHint": "获得 1 点排练点 + 35 金币",
+        "effects": [
+          { "type": "gain_rehearsal_points", "amount": 1 },
+          { "type": "gain_gold", "amount": 35 }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "evt_act3_chain_producer",
+    "title": "【联动·合】传奇武道馆制作人",
+    "act": 3,
+    "tag": "chain",
+    "kind": "standard",
+    "requiresRelicId": "relic_master_score",
+    "icon": "👑",
+    "narrative": "武道馆总制作人看着你们随身携带的【大师手抄总谱】露出难掩的震撼：“多少年没人在正式演出前凑齐这份手稿了——由你们首演将它化为传奇乐章，还是卖断版权换取天价酬劳？”",
+    "choices": [
+      {
+        "id": "chain3_premiere",
+        "label": "完成传奇首演",
+        "resultHint": "将【大师手抄总谱】升级为终局神器【传奇安可乐章】（独立 ×1.5 且首牌【安可 1】）",
+        "effects": [
+          { "type": "remove_relic_by_id", "relicId": "relic_master_score" },
+          { "type": "add_relic_by_id", "relicId": "relic_legend_encore", "fallbackGold": 250 }
+        ]
+      },
+      {
+        "id": "chain3_buyout",
+        "label": "版权买断变现",
+        "resultHint": "交出【大师手抄总谱】→ 获得 +250 金币 + 3 点排练点",
+        "effects": [
+          { "type": "remove_relic_by_id", "relicId": "relic_master_score" },
+          { "type": "gain_gold", "amount": 250 },
+          { "type": "gain_rehearsal_points", "amount": 3 }
         ]
       }
     ]

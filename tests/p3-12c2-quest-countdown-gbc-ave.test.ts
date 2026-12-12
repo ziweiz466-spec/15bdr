@@ -98,7 +98,7 @@ describe('P3-12c-2 倒计时/任务边界修正 + 河原木桃香 & 祐天寺若
 
     // 本回合使 1 号位爱音叠加到 35，两张同名吉他英雄同时完成！
     sStack.state.members[0]!.tempBonus = 30;
-    const boost = createCardInstance(CARD_BY_ID.get('starter_full_play')!); // +5 -> 40 >= 35
+    const boost = createCardInstance(CARD_BY_ID.get('starter_full_play')!); // +4 -> 39 >= 35
     sStack.state.hand.push(boost);
     expect(sStack.playCard(boost.uid, { memberSlot: 0 }).ok).toBe(true);
     expect(sStack.state.quests.find((q) => q.id === 'quest_guitar_hero')?.completedCount).toBe(2);
@@ -118,7 +118,7 @@ describe('P3-12c-2 倒计时/任务边界修正 + 河原木桃香 & 祐天寺若
     const perf = sStack.perform();
     expect(perf.teamIndepMultProduct).toBeCloseTo(Math.pow(1.15, 8), 2);
     const anonStep = perf.steps.find((st) => st.block === 'members' && st.sourceId === 'member_anon');
-    expect(anonStep?.deltaScore).toBe(Math.floor(40 * 2.25));
+    expect(anonStep?.deltaScore).toBe(87);
   });
 
   it('② 地下试音带/压箱底Solo 补投入后台、压轴倒数/武道馆改倒计时2、海老冢智3★剥离倒计时', () => {
@@ -177,9 +177,9 @@ describe('P3-12c-2 倒计时/任务边界修正 + 河原木桃香 & 祐天寺若
     s.perform(); // 2 -> 1
     expect(finale.countdown).toBe(1);
     expect(budokan.countdown).toBe(1);
-    s.perform(); // 1 -> 0 -> 爆发（武道馆首次爆发为 ×1.4）
-    expect(s.state.teamIndepMults).toContain(1.65);
-    expect(s.state.teamIndepMults).toContain(1.4);
+    s.perform(); // 1 -> 0 -> 爆发（压轴 ×1.85，武道馆首次爆发为 ×1.6）
+    expect(s.state.teamIndepMults).toContain(1.85);
+    expect(s.state.teamIndepMults).toContain(1.6);
     expect(s.state.members[0]!.tempBonus).toBe(15);
 
     // 海老冢智 3★【零冗余独奏】：剥离倒计时，弃1后手牌≤2抽1，手牌=3不抽

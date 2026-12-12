@@ -49,20 +49,20 @@ describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
         discardHandUid: fodder.uid,
       }).ok,
     ).toBe(true);
-    // V5.3 乐奈 base 9 -> +5 = 14 -> ×1.25 = 17
-    expect(getMemberCurrentScore(session.state.members[4]!)).toBe(17);
+    // V6.2 乐奈 base 9 -> +4 = 13 -> ×1.2 = 15
+    expect(getMemberCurrentScore(session.state.members[4]!)).toBe(15);
 
-    // 喵帕斯第 1 回合锁定倍率 ×1.0；基础 37 + 3 - 9 + 17 = 48
+    // 喵帕斯第 1 回合锁定倍率 ×1.0；基础 37 + 2 - 9 + 15 = 45
     const t1 = session.perform();
     expect(t1.teamBaseMult).toBe(1.0);
-    expect(t1.turnScore).toBe(48);
+    expect(t1.turnScore).toBe(45);
     expect(session.state.backstage).toHaveLength(0);
 
     // Turn 2: 无新倍率卡，默认 ×1.0
     const t2 = session.perform();
     expect(t2.teamBaseMult).toBe(1.0);
 
-    // Turn 3: 慢热结束；后台筹备(slot 0: +3) + 后台打光(+0.3) + 全力弹奏(slot 4) + 全力一击(×1.25 -> 17) => 48 * 1.3 = 62
+    // Turn 3: 慢热结束；后台筹备(slot 0: +2) + 后台打光(+0.2) + 全力弹奏(slot 4) + 全力一击(×1.2 -> 15) => 45 * 1.2 = 54
     const fodder3 = createCardInstance(card('starter_full_play'));
     session.state.hand = [
       createCardInstance(card('starter_backstage_prep')),
@@ -81,8 +81,8 @@ describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
       }).ok,
     ).toBe(true);
     const t3 = session.perform();
-    expect(t3.teamBaseMult).toBeCloseTo(1.3, 4);
-    expect(t3.turnScore).toBe(Math.floor(48 * 1.3));
+    expect(t3.teamBaseMult).toBeCloseTo(1.2, 4);
+    expect(t3.turnScore).toBe(Math.floor(45 * 1.2));
 
     // Turn 4: 灯光拉满 (×1.25) + 全场打Call (+24) + 后台打光 (+0.3) + 2×全力弹奏 (+10) + 王炸破音 (×2.0) 收尾击破 240
     const d1 = createCardInstance(card('starter_full_play'));
@@ -279,7 +279,7 @@ describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
     expect(session.state.exhaustPile.filter((c) => c.defId === 'starter_backstage_prep')).toHaveLength(1);
     expect(session.state.backstage.some((c) => c.defId === 'status_momentum')).toBe(false);
 
-    // 7. 安可返场：V5.1 改为入场（消耗后台 2 张，独立倍率 ×1.45，演奏后进弃牌堆）
+    // 7. 安可返场：V6.2 改为入场（消耗后台 2 张，独立倍率 ×1.6，演奏后进弃牌堆）
     pushToBackstage(session.state.backstage, createCardInstance(card('token_blank_prep')), 'top', session.state.discardPile, 6);
     pushToBackstage(session.state.backstage, createCardInstance(card('token_blank_prep')), 'top', session.state.discardPile, 6);
     const encore = createCardInstance(card('yellow_encore_return'));
@@ -288,7 +288,7 @@ describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
     expect(session.state.backstage[0]?.defId).toBe('yellow_encore_return');
 
     const res = session.perform();
-    expect(res.teamIndepMultProduct).toBeCloseTo(1.45, 4);
+    expect(res.teamIndepMultProduct).toBeCloseTo(1.6, 4);
     expect(session.state.backstage.some((c) => c.defId === 'yellow_encore_return')).toBe(false);
   });
 });

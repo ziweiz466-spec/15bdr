@@ -34,9 +34,9 @@ import type {
 export const SHOP_CARD_OFFER_COUNT = 0;
 export const SHOP_PACK_OFFER_COUNT = 3;
 export const SHOP_RELIC_OFFER_COUNT = 3;
-export const SHOP_REMOVE_BASE_PRICE = 40;
-export const SHOP_REMOVE_STEP_PRICE = 25;
-export const SHOP_REMOVE_ACT_SURCHARGE = 20;
+export const SHOP_REMOVE_BASE_PRICE = 25;
+export const SHOP_REMOVE_STEP_PRICE = 10;
+export const SHOP_REMOVE_ACT_SURCHARGE = 10;
 export const MIN_DECK_SIZE_FOR_SHOP_REMOVE = 1;
 
 /** 每购买 1 个卡包后，卡包区各档位的递增涨价步长 */

@@ -10,9 +10,28 @@ import type {
   RelicPool,
 } from '../content/types';
 import type { SpecialBattleAffixId } from './battle-affixes';
-import type { MixedPackPayload, MixedPackTier } from './mixed-pack-types';
+import type { MixedPackPayload, MixedPackSlot, MixedPackTier } from './mixed-pack-types';
 
-export type { MixedPackPayload, MixedPackSlot, MixedPackTier } from './mixed-pack-types';
+import type {
+  DynamicEventChoiceView,
+  EventMinigameState,
+  EventPayload,
+  FlipTileKind,
+  ItabagItemPlacement,
+  ItabagPendingItem,
+} from './event-room-types';
+
+export type {
+  DynamicEventChoiceView,
+  EventMinigameState,
+  EventPayload,
+  FlipTileKind,
+  ItabagItemPlacement,
+  ItabagPendingItem,
+  MixedPackPayload,
+  MixedPackSlot,
+  MixedPackTier,
+};
 
 /** 地图节点类型 */
 export type RunNodeKind =
@@ -99,6 +118,9 @@ export interface BattleRewardPayload {
   relicBonusGold?: number;
   relicId?: string | null;
   relicClaimed?: boolean;
+  /** 特殊战额外掉落的第二件遗物（如地狱试音间掉落 2 件） */
+  bonusRelicId?: string | null;
+  bonusRelicClaimed?: boolean;
   /** V5.1 5 选 1 混搭卡包（统一替代分立的通用包+角色包） */
   mixedPack?: MixedPackPayload | null;
   /** 兼容保留字段（旧存档用） */
@@ -210,103 +232,12 @@ export interface ShopPayload {
   removedCardId: string | null;
 }
 
-export type FlipTileKind =
-  | 'gold_35'
-  | 'gold_40'
-  | 'craft_random'
-  | 'pack_common'
-  | 'char_pack_normal'
-  | 'noise';
-
-export interface ItabagItemPlacement {
-  itemId: string;
-  kind: 'ticket' | 'sticker_pack' | 'glitter_badge' | 'standee' | 'cardboard_box';
-  name: string;
-  w: number;
-  h: number;
-  valueRank: number;
-  row: number;
-  col: number;
-  rotated: boolean;
-}
-
-export interface ItabagPendingItem {
-  itemId: string;
-  kind: 'ticket' | 'sticker_pack' | 'glitter_badge' | 'standee';
-  name: string;
-  w: number;
-  h: number;
-  valueRank: number;
-  rewardDesc: string;
-}
-
-export type EventMinigameState =
-  | {
-      kind: 'flip';
-      tiles: FlipTileKind[];
-      revealed: boolean[];
-      noiseHits: number;
-      busted: boolean;
-      cashedOut: boolean;
-    }
-  | {
-      kind: 'rhythm';
-      started: boolean;
-      completed: boolean;
-      hits: number;
-    }
-  | {
-      kind: 'knob';
-      stage: 0 | 1 | 2 | 3;
-      exploded: boolean;
-      stopped: boolean;
-    }
-  | {
-      kind: 'itabag';
-      gridSize: 4;
-      placed: ItabagItemPlacement[];
-      queue: ItabagPendingItem[];
-      clearsLeft: number;
-      overflowed: boolean;
-      evictedItemName?: string;
-      zipped: boolean;
-    };
-
-export interface DynamicEventChoiceView {
-  id: string;
-  label: string;
-  resultHint: string;
-  memberDefId?: string;
-  disabled?: boolean;
-  disabledReason?: string;
-}
-
-export interface EventPayload {
-  nodeKind: RunNodeKind;
-  eventId: string;
-  chosenId: string | null;
-  pendingRemoveCount: number;
-  pendingCraftPool?: CardCraftKind[];
-  activePack?: CardPackPayload | null;
-  /** V5.1 事件奖励待拆 5 选 1 混搭包 */
-  activeMixedPack?: MixedPackPayload | null;
-  /** 兼容保留字段 */
-  activeCharPack?: CharPackPayload | null;
-  minigame?: EventMinigameState;
-  dynamicChoices?: DynamicEventChoiceView[];
-  resultLines: string[];
-  addedCardIds: string[];
-  addedRelicIds: string[];
-  removedCardIds: string[];
-  goldDelta: number;
-  rehearsalPointsDelta: number;
-  resolved: boolean;
-}
-
 /** 特殊战斗事件附加奖励配置 */
 export interface SpecialBattleRewardSpec {
   eventId: string;
   bonusGold?: number;
+  goldMultiplier?: number;
+  bonusRelicCount?: number;
   bonusMixedPackTier?: MixedPackTier;
   guaranteeRoleRarity?: 'R_OR_SR' | 'R_PLUS';
   bonusCardPackTier?: CardPackTier;

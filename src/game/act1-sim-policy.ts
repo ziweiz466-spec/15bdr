@@ -2,7 +2,8 @@
  * V5.1 第一幕（Act 1）AI 模拟房间决策模块（免费 3 选 1 排练室 / 2×2 乐器行 / 11 事件）
  * 评分与卡包策略拆至 ./act1-sim-scoring.ts，严守 350 行红线。
  */
-import { CARD_BY_ID, EVENT_BY_ID, MEMBER_BY_ID } from '../content/catalog';
+import { CARD_BY_ID, MEMBER_BY_ID } from '../content/catalog';
+import { handleSimEvent } from './act1-sim-event-policy';
 import {
   chooseNextMapNode,
   decideSimPackCards,
@@ -13,13 +14,6 @@ import {
   resolveSimMixedPack,
   type SimPlayerProfile,
 } from './act1-sim-scoring';
-import {
-  abandonEventCharPack, applyCraftAtEvent, canPickEventChoice, cashOutFlipMinigame,
-  chooseEventOption, clearItabagObstacle, confirmEventMixedPack, confirmEventPack, decideEventPackCard,
-  ensureEventRoom, flipMinigameTile, leaveEventRoom, pickEventCharPackMember,
-  placeItabagItem, recycleEventMixedPackSlot, removeCardAtEvent, resolveRhythmMinigame, stopKnobMinigame,
-  turnKnobMinigame, zipItabagAndSettle,
-} from './event';
 import { allocateRehearsalPointInRun } from './member-roster';
 import {
   chooseRehearsalGainPoint,
@@ -57,23 +51,11 @@ export {
   decideSimPackCards,
   evaluateCardForDeck,
   findWeakestDeckIndex,
+  handleSimEvent,
   resolveSimCharPack,
   resolveSimMixedPack,
   type SimPlayerProfile,
 };
-
-function findBestCraftTargetIdx(run: RunController): number {
-  let bestIdx = 0;
-  let bestVal = -Infinity;
-  run.state.deck.forEach((c, idx) => {
-    if (c.craft) return;
-    const def = CARD_BY_ID.get(c.defId);
-    if (!def || def.color === 'black' || def.id === 'gray_scratched_disc') return;
-    const val = evaluateCardForDeck(c.defId, run.state.deck.length, run.state, 'specialized') + (def.rarity === 'signature' ? 20 : 0);
-    if (val > bestVal) { bestVal = val; bestIdx = idx; }
-  });
-  return bestIdx;
-}
 
 const RELIC_BUY_PRIORITY: Readonly<Record<string, number>> = {
   relic_overclock_amp: 98,
@@ -150,11 +132,12 @@ export function handleSimShop(
     return;
   }
 
-  // 1. 优先按强度购买第 2 栏 3 件遗物（不补货）
+  // 1. 优先购买核心遗物（≥ 84），随后使用降价删卡槽清除黑牌与初始白板
   const sortedRelics = [...shop.relics]
     .filter((r) => !r.sold)
     .sort((a, b) => (RELIC_BUY_PRIORITY[b.relicId] ?? 70) - (RELIC_BUY_PRIORITY[a.relicId] ?? 70));
   for (const rel of sortedRelics) {
+    if ((RELIC_BUY_PRIORITY[rel.relicId] ?? 70) < 84) continue;
     if (rel.price <= s.gold) {
       const res = buyShopRelic(run, rel.offerId);
       if (res.ok && tracker) {
@@ -164,18 +147,31 @@ export function handleSimShop(
     }
   }
 
-  // 2. 第 3 栏删卡区（跨幕递增，严格避开锁定招牌/工具牌）
+  // 2. 第 3 栏删卡区（25 + 10n + 10×幕：Act 1 留余量防缺钱买核心，Act 2-3 积极精简初始白板）
   const rmPrice = getShopRemovePrice(s.shopRemoveCount, s.shopPriceMultiplier, s.act, s.relicIds);
   const removableIdx = findWeakestDeckIndex(run.getDeckCardIds(), s);
   const canRemoveTarget =
     removableIdx >= 0 && removableIdx < s.deck.length && !isCardLockedForShopRemove(s.deck[removableIdx]!);
-  const hasTrash = s.deck.some((c) => c.defId.startsWith('curse_') || c.defId === 'gray_scratched_disc');
-  const hasStarterRed = s.deck.some((c) => c.defId === 'starter_full_play');
-  if (!shop.removeUsed && canRemoveTarget && s.gold >= rmPrice && (hasTrash || (hasStarterRed && s.deck.length >= 15))) {
+  const hasTrash = s.deck.some((c) => CARD_BY_ID.get(c.defId)?.color === 'black' || c.defId === 'gray_scratched_disc');
+  const hasStarter = s.deck.some((c) => CARD_BY_ID.get(c.defId)?.rarity === 'starter');
+  const keepGoldReserve = s.act === 1 && !hasTrash ? 45 : 0;
+  if (!shop.removeUsed && canRemoveTarget && s.gold >= rmPrice + keepGoldReserve && (hasTrash || (hasStarter && s.deck.length >= 10))) {
     const res = removeCardAtShop(run, removableIdx);
     if (res.ok && tracker) {
       tracker.shopRemovesUsed += 1;
       tracker.shopRemoveGoldSpent += res.price ?? rmPrice;
+    }
+  }
+
+  // 3. 购买剩余可负担遗物
+  for (const rel of sortedRelics) {
+    if (rel.sold) continue;
+    if (rel.price <= s.gold) {
+      const res = buyShopRelic(run, rel.offerId);
+      if (res.ok && tracker) {
+        tracker.shopRelicsBought += 1;
+        tracker.shopRelicGoldSpent += res.price ?? rel.price;
+      }
     }
   }
 
@@ -208,107 +204,4 @@ export function handleSimShop(
     }
   }
   leaveShopRoom(run);
-}
-
-export function handleSimEvent(
-  run: RunController,
-  profile: SimPlayerProfile,
-  tracker?: SimRunTracker,
-): void {
-  const ev = ensureEventRoom(run);
-  if (!ev) { leaveEventRoom(run); return; }
-  const def = EVENT_BY_ID.get(ev.eventId);
-  if (!def) { leaveEventRoom(run); return; }
-
-  if (ev.minigame?.kind === 'flip') {
-    const flips = profile === 'casual' ? 1 : 2;
-    for (let i = 0; i < flips && !ev.resolved; i += 1) flipMinigameTile(run, i);
-    if (!ev.resolved) cashOutFlipMinigame(run);
-  } else if (ev.minigame?.kind === 'rhythm') {
-    if (profile === 'casual') resolveRhythmMinigame(run, 1, false);
-    else if (profile === 'specialized') resolveRhythmMinigame(run, run.rng.stream('event').next() < 0.65 ? 3 : 2, false);
-    else resolveRhythmMinigame(run, run.rng.stream('event').next() < 0.45 ? 3 : 2, false);
-  } else if (ev.minigame?.kind === 'knob') {
-    turnKnobMinigame(run);
-    if (!ev.resolved) stopKnobMinigame(run);
-  } else if (ev.minigame?.kind === 'itabag') {
-    clearItabagObstacle(run);
-    const items = [...ev.minigame.queue].sort((a, b) => b.valueRank - a.valueRank);
-    for (const it of items) {
-      let placed = false;
-      for (const rot of [false, true]) {
-        for (let r = 0; r < 4 && !placed; r += 1) {
-          for (let c = 0; c < 4 && !placed; c += 1) {
-            if (placeItabagItem(run, it.itemId, r, c, rot, false).ok) placed = true;
-          }
-        }
-      }
-    }
-    zipItabagAndSettle(run);
-  } else if (ev.dynamicChoices && ev.dynamicChoices.length > 0) {
-    const decline = ev.dynamicChoices[ev.dynamicChoices.length - 1]!;
-    const accept = ev.dynamicChoices[0]!;
-    let shouldDecline = profile === 'casual';
-    if (def.kind === 'special_battle') {
-      const hasTwoStar = run.state.members.some((m) => m.star >= 2);
-      if (def.id === 'evt_battle_black_fest' && (!hasTwoStar || run.state.floor < 6)) shouldDecline = true;
-      if (def.id === 'evt_battle_record_shop' && run.state.floor < 5) shouldDecline = true;
-    }
-    const res = chooseEventOption(run, (shouldDecline ? decline : accept).id);
-    if (res.enteredBattle) return;
-  } else {
-    const legal = def.choices.filter((c) => canPickEventChoice(run.state, c).ok);
-    const safeChoice = legal[legal.length - 1] ?? def.choices[0]!;
-    let chosen = safeChoice;
-    if (profile !== 'casual') {
-      // 高风险负面事件：specialized 避开高利贷与降星电子管，仅在安全/收益高时接
-      if (def.id === 'evt_risk_loan_shark') {
-        chosen = safeChoice;
-      } else if (def.id === 'evt_risk_vintage_tube') {
-        const hasTwoStar = run.state.members.some((m) => m.star >= 2);
-        chosen = hasTwoStar ? safeChoice : legal[0] ?? safeChoice;
-      } else if (def.id === 'evt_risk_mod_amp') {
-        chosen = profile === 'specialized' ? safeChoice : legal[0] ?? safeChoice;
-      } else {
-        chosen =
-          legal.find((c) => c.effects.some((e) => e.type === 'add_relic_by_id' || e.type === 'grant_pack_reward' || e.type === 'remove_deck_card')) ??
-          safeChoice;
-      }
-    }
-    chooseEventOption(run, chosen.id);
-  }
-
-  const curEv = run.state.currentRoom?.event;
-  if (curEv?.pendingCraftPool && run.state.deck.length > 0) applyCraftAtEvent(run, findBestCraftTargetIdx(run));
-  while ((run.state.currentRoom?.event?.pendingRemoveCount ?? 0) > 0 && run.state.deck.length > 1) {
-    removeCardAtEvent(run, findWeakestDeckIndex(run.getDeckCardIds(), run.state));
-  }
-  if (run.state.currentRoom?.event?.activeMixedPack) {
-    resolveSimMixedPack(
-      run,
-      run.state.currentRoom.event.activeMixedPack,
-      profile,
-      (slotIdx) => { recycleEventMixedPackSlot(run, slotIdx); },
-      (rep) => {
-        const res = confirmEventMixedPack(run, typeof rep === 'number' ? { replaceSlotIndex: rep } : undefined);
-        if (tracker && res.ok) tracker.recycleGoldTotal += res.totalGoldGained;
-      },
-    );
-  }
-  if (run.state.currentRoom?.event?.activePack) {
-    decideSimPackCards(run.state.currentRoom.event.activePack, run.state.deck.length, profile, (slot, dec) =>
-      decideEventPackCard(run, slot, dec),
-    );
-    confirmEventPack(run);
-  }
-  if (run.state.currentRoom?.event?.activeCharPack) {
-    resolveSimCharPack(
-      run,
-      run.state.currentRoom.event.activeCharPack,
-      profile,
-      (id, slot) => { pickEventCharPackMember(run, id, slot); },
-      () => { abandonEventCharPack(run); },
-    );
-  }
-  if (run.state.phase === 'event') leaveEventRoom(run);
 }

@@ -25,6 +25,8 @@ export interface BattleRunConfig {
   relicIds: readonly string[];
   relicCounters?: Readonly<Record<string, number>>;
   initialNervousStacks?: number;
+  initialLockedMemberIds?: readonly string[];
+  initialBackstageCardIds?: readonly string[];
   initialBlankPrepCount?: number;
   initialGold?: number;
   onGoldDelta?: (delta: number) => void;
@@ -80,8 +82,14 @@ export function mountRunBattleRoom(
   if (!target) return;
 
   const initialNervousStacks = Number(s.eventFlags?.nextBattleNervous ?? 0);
-  if (initialNervousStacks > 0 && s.eventFlags) {
-    s.eventFlags.nextBattleNervous = 0;
+  const rawLocked = typeof s.eventFlags?.nextBattleLockedMemberIds === 'string' ? s.eventFlags.nextBattleLockedMemberIds : '';
+  const initialLockedMemberIds = rawLocked ? rawLocked.split(',').filter(Boolean) : [];
+  const rawBsCards = typeof s.eventFlags?.nextBattleBackstageCardIds === 'string' ? s.eventFlags.nextBattleBackstageCardIds : '';
+  const initialBackstageCardIds = rawBsCards ? rawBsCards.split(',').filter(Boolean) : [];
+  if (s.eventFlags) {
+    if (initialNervousStacks > 0) s.eventFlags.nextBattleNervous = 0;
+    if (rawLocked) s.eventFlags.nextBattleLockedMemberIds = '';
+    if (rawBsCards) s.eventFlags.nextBattleBackstageCardIds = '';
   }
 
   const runConfig: BattleRunConfig = {
@@ -96,6 +104,8 @@ export function mountRunBattleRoom(
     relicIds: s.relicIds,
     relicCounters: s.relicCounters,
     initialNervousStacks,
+    initialLockedMemberIds,
+    initialBackstageCardIds,
     initialBlankPrepCount: getInitialBlankPrepForFloor(s.floor, s.act),
     initialGold: s.gold,
     onGoldDelta: (delta) => {

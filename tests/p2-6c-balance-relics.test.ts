@@ -30,7 +30,7 @@ describe('P2-6c 遗物 4 池分流、新遗物钩子与乘算收敛验证', () =
     const eventRelicIds = new Set(ACT1_RELICS.filter((r) => r.relicPool === 'event').map((r) => r.id));
     const allNonEventIds = ACT1_RELICS.filter((r) => r.relicPool !== 'event').map((r) => r.id);
     expect(rollRelicFromPool(allNonEventIds, { act: 1, pools: ['common', 'elite', 'boss'] }, rng)).toBeNull();
-    expect(eventRelicIds.size).toBe(9);
+    expect(eventRelicIds.size).toBe(11);
   });
 
   it('executes new elite & boss relics: 高敏电容麦 / 无线返听耳机 / 双轨混音台 / 地下巡演通票 / 折叠谱架', () => {

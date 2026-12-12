@@ -205,6 +205,8 @@ export function createBattleSessionForView(opts: {
     relicIds: opts.runConfig?.relicIds,
     relicCounters: opts.runConfig?.relicCounters,
     initialNervousStacks: opts.runConfig?.initialNervousStacks,
+    initialLockedMemberIds: opts.runConfig?.initialLockedMemberIds,
+    initialBackstageCardIds: opts.runConfig?.initialBackstageCardIds,
     initialBlankPrepCount: opts.runConfig?.initialBlankPrepCount,
     initialGold: opts.runConfig?.initialGold,
     onGoldDelta: opts.runConfig?.onGoldDelta,

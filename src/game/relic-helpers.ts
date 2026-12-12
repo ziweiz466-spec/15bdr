@@ -205,6 +205,7 @@ export function rollRelicFromPool(
   const allowedPools = new Set<RelicPool>(options.pools ?? ['common']);
   const candidates = pool.filter((r) => {
     if (owned.has(r.id)) return false;
+    if (r.excludeFromRandomRoll) return false;
     const minAct = r.minAct ?? r.act ?? 1;
     if (options.act !== undefined && minAct > options.act) return false;
     if (allowedRarities && !allowedRarities.has(r.rarity)) return false;

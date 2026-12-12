@@ -45,9 +45,9 @@ describe('P3-12c-3 初始 12 卡重构与 54 张通用卡池去重调优', () =>
     // 后台为空时，后台整理不可打出（需解放 1）
     expect(session.canPlayCard(organize.uid).ok).toBe(false);
 
-    // 后台筹备投入后台并给指定角色 +3，不抽牌
+    // 后台筹备投入后台并给指定角色 +2，不抽牌
     expect(session.playCard(prep.uid, { memberSlot: 0 }).ok).toBe(true);
-    expect(getMemberCurrentScore(session.state.members[0]!)).toBe(5 + 3);
+    expect(getMemberCurrentScore(session.state.members[0]!)).toBe(5 + 2);
     expect(session.state.hand).toHaveLength(4);
     expect(session.state.backstage[0]?.uid).toBe(prep.uid);
 
@@ -60,9 +60,9 @@ describe('P3-12c-3 初始 12 卡重构与 54 张通用卡池去重调优', () =>
     expect(session.state.hand).toHaveLength(handBeforeOrg - 1 + 2);
     expect(session.state.exhaustPile.some((c) => c.uid === organize.uid)).toBe(true);
 
-    // 全力一击：slot 0 爱音当前 8 -> ×1.25 = 10
+    // 全力一击：slot 0 爱音当前 7 -> ×1.2 = 8
     expect(session.playCard(strike.uid, { memberSlot: 0, discardHandUid: fodder.uid }).ok).toBe(true);
-    expect(getMemberCurrentScore(session.state.members[0]!)).toBe(Math.floor(8 * 1.25));
+    expect(getMemberCurrentScore(session.state.members[0]!)).toBe(Math.floor(7 * 1.2));
   });
 
   it('② 新通用卡【底轨抽带】与【深层整理】：从后台栈底解放/消耗（可作用于紫牌），并正确校验空场禁打与暗箱评审团代价', () => {
@@ -165,13 +165,13 @@ describe('P3-12c-3 初始 12 卡重构与 54 张通用卡池去重调优', () =>
     expect(session.state.backstage[0]?.defId).toBe('status_harmony');
     expect(session.state.backstage[0]?.stacks).toBe(1);
 
-    // 破音失真潮：生 2 破音入底，独立倍率 ×1.4
+    // 破音失真潮：生 2 破音入底，独立倍率 ×1.55
     const wave = createCardInstance(CARD_BY_ID.get('yellow_distortion_wave')!);
     session.state.hand = [wave];
     expect(session.playCard(wave.uid).ok).toBe(true);
     expect(session.state.backstage[session.state.backstage.length - 1]?.defId).toBe('status_off_pitch');
     const perf = session.perform();
-    expect(perf.teamIndepMultProduct).toBeCloseTo(1.4, 4);
+    expect(perf.teamIndepMultProduct).toBeCloseTo(1.55, 4);
 
     // 其余调优数值校验：大力出奇迹(+22) / 甩头燃起来(×1.5) / 情绪失控(+16) / 压箱底Solo(×1.25) / 全场打Call(+24) / 大功率音响(+0.7)
     expect(CARD_BY_ID.get('red_brute_force')?.playEffects?.[0]).toMatchObject({ type: 'add_member_temp_score', amount: 22 });

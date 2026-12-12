@@ -207,7 +207,7 @@ describe('三幕 45 敌人池（Act 1/2/3）、难度曲线与二三幕沿用第
     gojo.playCard(g2.uid, { memberSlot: 0 });
     expect(gojo.state.members[0]!.tempBonus).toBe(0);
     gojo.playCard(g3.uid, { memberSlot: 0 });
-    expect(gojo.state.members[0]!.tempBonus).toBe(5);
+    expect(gojo.state.members[0]!.tempBonus).toBe(4);
 
     // 女武神：至多打 5 张牌，第 4 张触发水鸟乱舞塞 2 紧张 + 1 啸叫
     const malenia = makeBattle('enemy_act3_malenia');

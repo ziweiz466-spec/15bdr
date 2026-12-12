@@ -203,6 +203,7 @@ export function migrateAndValidateRunState(candidate: unknown): RunState | null 
     seenEnemyIds: Array.isArray(raw.seenEnemyIds)
       ? raw.seenEnemyIds.filter((id): id is string => typeof id === 'string' && id.length > 0)
       : [],
+    lastEventTag: typeof raw.lastEventTag === 'string' ? (raw.lastEventTag as RunState['lastEventTag']) : undefined,
     shunnedMemberIds: Array.isArray(raw.shunnedMemberIds)
       ? [...new Set(raw.shunnedMemberIds.filter((id): id is string => typeof id === 'string' && id.length > 0))]
       : [],

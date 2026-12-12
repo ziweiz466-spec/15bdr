@@ -36,12 +36,13 @@ function makeCleanEnemy(targetScore = 9999) {
 }
 
 describe('D-7 过牌收束、工艺重构与 51 件三幕遗物池扩充', () => {
-  it('verifies 51 relics pool distribution, draw/retain ratio, and minAct 1 vs 2 filtering', () => {
-    expect(ALL_RELICS).toHaveLength(51);
+  it('verifies 53 relics pool distribution, draw/retain ratio, and minAct 1 vs 2 filtering', () => {
+    expect(ALL_RELICS).toHaveLength(53);
     const drawIds = new Set(['relic_eco_metronome', 'relic_used_tuner', 'relic_folding_stand', 'relic_tour_pass', 'relic_blindfold_console']);
     expect(ALL_RELICS.filter((r) => drawIds.has(r.id))).toHaveLength(5);
     expect(ALL_RELICS.filter((r) => (r.minAct ?? 1) <= 1)).toHaveLength(44);
-    expect(ALL_RELICS.filter((r) => r.minAct === 2)).toHaveLength(7);
+    expect(ALL_RELICS.filter((r) => r.minAct === 2)).toHaveLength(8);
+    expect(ALL_RELICS.filter((r) => r.minAct === 3)).toHaveLength(1);
 
     const rng = new MultiStreamRng('D7-MINACT').stream('reward');
     for (let i = 0; i < 60; i += 1) {
@@ -231,7 +232,7 @@ describe('D-7 过牌收束、工艺重构与 51 件三幕遗物池扩充', () =>
     run.transitionTo('shop', { floor: 4, room: { nodeKind: 'shop' } });
     ensureShopRoom(run);
     const rmPrice = getShopRemovePrice(0, run.state.shopPriceMultiplier, 1, run.state.relicIds);
-    expect(rmPrice).toBe(Math.round(40 * 0.7 * 0.5));
+    expect(rmPrice).toBe(Math.round(25 * 0.7 * 0.5));
     const nonLockIdx = run.state.deck.findIndex((c) => c.defId === 'starter_full_play');
     expect(removeCardAtShop(run, nonLockIdx).price).toBe(rmPrice);
 
@@ -264,15 +265,15 @@ describe('D-7 过牌收束、工艺重构与 51 件三幕遗物池扩充', () =>
     const fillers = Array.from({ length: 5 }, () => createCardInstance(CARD_BY_ID.get('starter_full_play')!));
     s.state.hand = [fp1, ...fillers];
     expect(s.playCard(fp1.uid, { memberSlot: 0 }).ok).toBe(true);
-    expect(getMemberCurrentScore(s.state.members[0]!)).toBe(35);
+    expect(getMemberCurrentScore(s.state.members[0]!)).toBe(33);
     for (let i = 0; i < 4; i += 1) expect(s.playCard(fillers[i]!.uid, { memberSlot: 1 }).ok).toBe(true);
     // 第 6 张被防沉迷手环拦截
     expect(s.canPlayCard(fillers[4]!.uid, { memberSlot: 1 }).ok).toBe(false);
 
     const p1 = s.perform();
-    // 战力探测器：35 * 1.25 = 43
+    // 战力探测器：33 * 1.25 = 41
     const slot0Step = p1.steps.find((st) => st.block === 'members' && st.sourceId === PHASE1_MEMBERS[0]!.id);
-    expect(slot0Step?.deltaScore).toBe(Math.floor(35 * 1.25));
+    expect(slot0Step?.deltaScore).toBe(Math.floor(33 * 1.25));
     // 疯狂星期四(+0.6)
     expect(p1.teamBaseMult).toBeCloseTo(1.6, 4);
     // 防沉迷手环(1.45) × 燃魂(1.6)

@@ -1,29 +1,32 @@
 /**
- * V5.0 事件效果原语执行与事件内卡包/角色包结算（从 event.ts / event-interactive.ts 拆分，严守 350 行红线）
+ * V5.0 / V6.2 事件效果原语执行与事件内卡包/角色包结算（严守 350 行红线）
  */
 import { ACT1_RELICS, CARD_BY_ID, MEMBER_BY_ID, PHASE1_CARDS, RELIC_BY_ID } from '../content/catalog';
 import type { CardCraftKind, CharPackTier, EventEffectSpec } from '../content/types';
+import { demoteMemberStar } from './char-pack';
 import {
-  confirmCardPackAllocation,
-  recycleAllPackCards,
-  setPackCardDecision,
-} from './card-pack';
+  applyCraftAndCopyAtEvent,
+  chooseRelicAtEvent,
+  copyCardAtEvent,
+  grantEventRelicWithMutex,
+  pickCardChoiceAtEvent,
+  pickRareThreeFromPool,
+  recruitRandomReplaceNOrPoints,
+} from './event-member-effects';
 import {
-  abandonCharPack,
-  demoteMemberStar,
-  recruitMemberFromCharPack,
-  type RecruitMemberResult,
-} from './char-pack';
+  abandonEventCharPack,
+  abandonEventMixedPack,
+  confirmEventMixedPack,
+  confirmEventPack,
+  decideEventPackCard,
+  pickEventCharPackMember,
+  recycleAllEventPackCards,
+  recycleEventMixedPackSlot,
+} from './event-pack-actions';
 import {
-  abandonMixedPack,
-  confirmMixedPack,
   generateMixedPack,
   MIXED_PACK_TIER_META,
   openMixedPack,
-  recycleMixedPackSlot,
-  type ConfirmMixedPackOptions,
-  type ConfirmMixedPackResult,
-  type RecycleMixedPackSlotResult,
 } from './mixed-pack';
 import { rollRelicFromPool } from './relics';
 import { getGeneralRewardPool } from './reward-pool';
@@ -31,7 +34,7 @@ import { recordHistoryNote } from './run-history';
 import type { RunController } from './run-state';
 import type { EventPayload, RunState } from './run-types';
 
-export const EVENT_RELIC_EMPTY_FALLBACK_GOLD = 60;
+export const EVENT_RELIC_EMPTY_FALLBACK_GOLD = 55;
 export const MIN_DECK_SIZE_FOR_EVENT_REMOVE = 1;
 
 const CRAFT_LABELS: Readonly<Record<CardCraftKind, string>> = {
@@ -48,18 +51,18 @@ export function getCraftLabel(craft: CardCraftKind): string {
 export function isEventPayloadResolved(payload: EventPayload): boolean {
   return (
     payload.pendingRemoveCount <= 0 &&
+    (payload.pendingCopyCount ?? 0) <= 0 &&
     !payload.pendingCraftPool &&
+    !payload.pendingCraftAndCopyPool &&
+    !payload.pendingCardChoice &&
+    !payload.pendingRelicChoice &&
     !payload.activePack &&
     !payload.activeMixedPack &&
     !payload.activeCharPack
   );
 }
 
-export function applyCraftToRandomDeckCard(
-  run: RunController,
-  craft: CardCraftKind,
-  payload: EventPayload,
-): boolean {
+export function applyCraftToRandomDeckCard(run: RunController, craft: CardCraftKind, payload: EventPayload): boolean {
   const candidates = run.state.deck.filter((c) => !c.craft);
   const pool = candidates.length > 0 ? candidates : run.state.deck;
   if (pool.length === 0) return false;
@@ -100,6 +103,18 @@ export function addNextBattleNervous(state: RunState, stacks: number, payload: E
   payload.resultLines.push(`下场战斗开场后台将多出 ${stacks} 层「紧张」`);
 }
 
+export function isDeckCardEligibleForFilter(
+  defId: string,
+  origin: string | undefined,
+  filter?: 'starter' | 'black' | 'non_locked',
+): boolean {
+  const def = CARD_BY_ID.get(defId);
+  if (!filter) return true;
+  if (filter === 'starter') return def?.rarity === 'starter';
+  if (filter === 'black') return def?.color === 'black';
+  return origin !== 'member_signature' && origin !== 'member_tool' && def?.rarity !== 'signature' && def?.rarity !== 'npc_tool';
+}
+
 export function applyEventEffectList(
   run: RunController,
   effects: readonly EventEffectSpec[],
@@ -125,6 +140,15 @@ export function applyEventEffectList(
         payload.rehearsalPointsDelta += eff.amount;
         payload.resultLines.push(`获得 +${eff.amount} 排练点`);
         break;
+      case 'lose_stamina':
+        if (!run.consumeStamina(eff.amount)) return { ok: false, reason: '体力不足' };
+        payload.resultLines.push(`扣除 ${eff.amount} 点体力`);
+        break;
+      case 'restore_stamina': {
+        const gained = run.restoreStamina(eff.amount);
+        payload.resultLines.push(gained > 0 ? `恢复 ${gained} 点体力` : '体力已满（+0 体力）');
+        break;
+      }
       case 'add_random_card': {
         const filtered = eff.rarity ? generalPool.filter((c) => c.rarity === eff.rarity) : generalPool;
         const pool = filtered.length > 0 ? filtered : generalPool;
@@ -137,7 +161,8 @@ export function applyEventEffectList(
         break;
       }
       case 'add_card_by_id': {
-        const card = CARD_BY_ID.get(eff.cardId);
+        const pickedId = eff.altCardId && eventRng.next() < 0.5 ? eff.altCardId : eff.cardId;
+        const card = CARD_BY_ID.get(pickedId);
         const times = Math.max(1, eff.count ?? 1);
         if (card) {
           for (let i = 0; i < times; i += 1) {
@@ -148,16 +173,32 @@ export function applyEventEffectList(
         }
         break;
       }
+      case 'remove_card_by_id': {
+        let rem = Math.max(1, eff.count ?? 1);
+        for (let i = run.state.deck.length - 1; i >= 0 && rem > 0; i -= 1) {
+          if (run.state.deck[i]!.defId === eff.cardId) {
+            const removed = run.removeCardFromDeck(i, { triggerRelics: false });
+            if (removed) {
+              payload.removedCardIds.push(removed.defId);
+              rem -= 1;
+            }
+          }
+        }
+        const cName = CARD_BY_ID.get(eff.cardId)?.name ?? eff.cardId;
+        payload.resultLines.push(`交出卡牌【${cName}】`);
+        break;
+      }
+      case 'pick_rare_card_choice': {
+        const picks = pickRareThreeFromPool(run, eff.count);
+        if (picks.length > 0) payload.pendingCardChoice = picks;
+        break;
+      }
       case 'add_random_relic':
       case 'add_random_event_relic': {
         const pools: ('common' | 'event')[] = eff.type === 'add_random_event_relic' ? ['event'] : ['common'];
         const relic = rollRelicFromPool(
           run.state.relicIds,
-          {
-            act: run.state.act,
-            pools,
-            rarities: eff.type === 'add_random_relic' ? (eff.rarities ?? ['common', 'uncommon', 'rare']) : undefined,
-          },
+          { act: run.state.act, pools, rarities: eff.type === 'add_random_relic' ? (eff.rarities ?? ['common', 'uncommon', 'rare']) : undefined },
           eventRng,
           ACT1_RELICS,
         );
@@ -172,22 +213,84 @@ export function applyEventEffectList(
         }
         break;
       }
-      case 'add_relic_by_id': {
-        const relic = RELIC_BY_ID.get(eff.relicId);
-        if (relic && !run.state.relicIds.includes(relic.id)) {
-          run.addRelic(relic.id);
-          payload.addedRelicIds.push(relic.id);
-          payload.resultLines.push(`获得专属遗物【${relic.name}】`);
+      case 'add_relic_by_id':
+        grantEventRelicWithMutex(run, eff.relicId, payload, {
+          fallbackRelicId: eff.fallbackRelicId,
+          fallbackGold: eff.fallbackGold,
+          fallbackRemoveCount: eff.fallbackRemoveCount,
+        });
+        break;
+      case 'remove_relic_by_id': {
+        const rName = RELIC_BY_ID.get(eff.relicId)?.name ?? eff.relicId;
+        if (run.removeRelic(eff.relicId)) payload.resultLines.push(`交出遗物【${rName}】`);
+        break;
+      }
+      case 'pick_relic_from_list':
+        payload.pendingRelicChoice = [...eff.relicIds];
+        break;
+      case 'remove_deck_card': {
+        const eligible = run.state.deck.filter((c) => isDeckCardEligibleForFilter(c.defId, c.origin, eff.filter)).length;
+        const removable = Math.min(eligible, Math.max(0, run.state.deck.length - MIN_DECK_SIZE_FOR_EVENT_REMOVE));
+        const count = Math.min(eff.count, removable);
+        payload.pendingRemoveCount += count;
+        if (eff.filter) payload.pendingRemoveFilter = eff.filter;
+        if (count === 0) payload.resultLines.push('当前没有符合条件的可移除卡牌');
+        break;
+      }
+      case 'remove_random_card_by_rarity': {
+        const allow = new Set(eff.rarities);
+        const indices = run.state.deck
+          .map((c, idx) => ({ idx, r: CARD_BY_ID.get(c.defId)?.rarity }))
+          .filter((x) => x.r && allow.has(x.r as 'uncommon' | 'rare'))
+          .map((x) => x.idx);
+        if (indices.length > 0 && run.state.deck.length > 1) {
+          const rmIdx = eventRng.pick(indices);
+          const rm = run.removeCardFromDeck(rmIdx);
+          if (rm) {
+            payload.removedCardIds.push(rm.defId);
+            payload.resultLines.push(`交出卡牌【${CARD_BY_ID.get(rm.defId)?.name ?? rm.defId}】`);
+          }
         }
         break;
       }
-      case 'remove_deck_card': {
-        const removable = Math.max(0, run.state.deck.length - MIN_DECK_SIZE_FOR_EVENT_REMOVE);
-        const count = Math.min(eff.count, removable);
-        payload.pendingRemoveCount += count;
-        if (count === 0) payload.resultLines.push('牌组已达最小规模，无法继续移除卡牌');
+      case 'remove_random_non_starter_card': {
+        const candidates = run.state.deck
+          .map((c, idx) => ({ idx, def: CARD_BY_ID.get(c.defId), orig: c.origin }))
+          .filter((x) => x.def && x.def.rarity !== 'starter' && x.def.rarity !== 'signature' && x.def.rarity !== 'npc_tool' && x.orig !== 'member_signature' && x.orig !== 'member_tool');
+        const fallback = run.state.deck
+          .map((c, idx) => ({ idx, def: CARD_BY_ID.get(c.defId), orig: c.origin }))
+          .filter((x) => isDeckCardEligibleForFilter(x.def?.id ?? '', x.orig, 'non_locked'));
+        const pool = candidates.length > 0 ? candidates : fallback;
+        if (pool.length > 0 && run.state.deck.length > 1) {
+          const picked = eventRng.pick(pool);
+          const rm = run.removeCardFromDeck(picked.idx);
+          if (rm) {
+            payload.removedCardIds.push(rm.defId);
+            payload.resultLines.push(`丢弃包袱：永久移除【${CARD_BY_ID.get(rm.defId)?.name ?? rm.defId}】`);
+          }
+        }
         break;
       }
+      case 'remove_all_black_cards': {
+        let removedCount = 0;
+        for (let i = run.state.deck.length - 1; i >= 0 && run.state.deck.length > 1; i -= 1) {
+          if (CARD_BY_ID.get(run.state.deck[i]!.defId)?.color === 'black') {
+            const rm = run.removeCardFromDeck(i);
+            if (rm) {
+              payload.removedCardIds.push(rm.defId);
+              removedCount += 1;
+            }
+          }
+        }
+        payload.resultLines.push(removedCount > 0 ? `公关摆平：销毁全部 ${removedCount} 张黑牌诅咒` : '牌组中暂无黑牌诅咒');
+        break;
+      }
+      case 'copy_deck_card':
+        payload.pendingCopyCount = (payload.pendingCopyCount ?? 0) + eff.count;
+        break;
+      case 'craft_and_copy_deck_card':
+        payload.pendingCraftAndCopyPool = [eff.craft];
+        break;
       case 'add_next_battle_nervous': addNextBattleNervous(run.state, eff.stacks, payload); break;
       case 'apply_random_card_craft': applyCraftToRandomDeckCard(run, eff.craft, payload); break;
       case 'pick_card_craft': payload.pendingCraftPool = [...eff.crafts]; break;
@@ -202,12 +305,11 @@ export function applyEventEffectList(
         payload.resultLines.push(`全队永久基础能力值 +${eff.amount}`);
         break;
       case 'demote_random_non_n_or_curses': {
-        const candidates = run.state.members.filter((m) => MEMBER_BY_ID.get(m.defId)?.rarity !== 'N' && m.star > 1);
-        if (candidates.length > 0) {
-          const pickedM = eventRng.pick(candidates);
+        const cands = run.state.members.filter((m) => MEMBER_BY_ID.get(m.defId)?.rarity !== 'N' && m.star > 1);
+        if (cands.length > 0) {
+          const pickedM = eventRng.pick(cands);
           const dem = demoteMemberStar(run, pickedM.defId);
-          const mName = MEMBER_BY_ID.get(pickedM.defId)?.name ?? pickedM.defId;
-          payload.resultLines.push(`震荡代价：【${mName}】由 ${dem.prevStar}★ 降至 ${dem.newStar}★`);
+          payload.resultLines.push(`震荡代价：【${MEMBER_BY_ID.get(pickedM.defId)?.name ?? pickedM.defId}】由 ${dem.prevStar}★ 降至 ${dem.newStar}★`);
         } else {
           const fb = CARD_BY_ID.get(eff.fallbackCardId);
           for (let i = 0; i < eff.fallbackCount; i += 1) {
@@ -218,8 +320,11 @@ export function applyEventEffectList(
         }
         break;
       }
+      case 'recruit_random_replace_n_or_points':
+        recruitRandomReplaceNOrPoints(run, payload, eff.ssrChance, eff.fallbackPoints);
+        break;
       case 'noop':
-        if (eff.message) payload.resultLines.push(eff.message);
+        payload.resultLines.push(eff.message ?? '无事发生，转身离开。');
         break;
       case 'set_flag':
         run.state.eventFlags = run.state.eventFlags ?? {};
@@ -230,108 +335,8 @@ export function applyEventEffectList(
   return { ok: true };
 }
 
-export function decideEventPackCard(run: RunController, slotIndex: number, decision: 'keep' | 'recycle'): { ok: boolean } {
-  const payload = run.state.currentRoom?.event;
-  if (!payload?.activePack || !setPackCardDecision(payload.activePack, slotIndex, decision)) return { ok: false };
-  return { ok: true };
-}
-
-export function recycleAllEventPackCards(run: RunController): { ok: boolean } {
-  const payload = run.state.currentRoom?.event;
-  if (!payload?.activePack || !recycleAllPackCards(payload.activePack)) return { ok: false };
-  return { ok: true };
-}
-
-export function confirmEventPack(run: RunController): { ok: boolean; reason?: string; keptCount: number; recycledGold: number } {
-  const payload = run.state.currentRoom?.event;
-  if (!payload?.activePack) return { ok: false, reason: '当前没有待分配事件卡包', keptCount: 0, recycledGold: 0 };
-  const res = confirmCardPackAllocation(run, payload.activePack, 'event', payload.nodeKind);
-  if (!res.ok) return res;
-  payload.addedCardIds.push(...payload.activePack.keptCardIds);
-  payload.goldDelta += res.recycledGold;
-  payload.activePack = null;
-  payload.resolved = isEventPayloadResolved(payload);
-  run.saveCheckpoint('EVENT_CONFIRM_PACK');
-  return res;
-}
-
-/** 事件卡包内单向回收指定槽位（不落盘存档，支持刷新 SL 无损恢复） */
-export function recycleEventMixedPackSlot(run: RunController, slotIndex: number): RecycleMixedPackSlotResult {
-  const payload = run.state.currentRoom?.event;
-  if (!payload?.activeMixedPack) return { ok: false, reason: '当前没有待结算事件混搭包', recycleGold: 0 };
-  return recycleMixedPackSlot(payload.activeMixedPack, slotIndex, run.state.relicIds);
-}
-
-/** 事件卡包最终确认领取并落盘存档 */
-export function confirmEventMixedPack(
-  run: RunController,
-  replaceTarget?: string | ConfirmMixedPackOptions,
-): ConfirmMixedPackResult {
-  const payload = run.state.currentRoom?.event;
-  if (!payload?.activeMixedPack) {
-    return {
-      ok: false,
-      reason: '当前没有待结算事件混搭包',
-      keptCardIds: [],
-      recycledGold: 0,
-      replaceRecycleGold: 0,
-      abandonBonusGold: 0,
-      totalGoldGained: 0,
-    };
-  }
-  const res = confirmMixedPack(run, payload.activeMixedPack, replaceTarget, {
-    origin: 'event',
-    nodeKind: payload.nodeKind,
-  });
-  if (res.ok) {
-    if (res.keptCardIds.length > 0) payload.addedCardIds.push(...res.keptCardIds);
-    payload.goldDelta += res.totalGoldGained;
-    if (res.summary) payload.resultLines.push(res.summary);
-    payload.activeMixedPack = null;
-    payload.resolved = isEventPayloadResolved(payload);
-    run.saveCheckpoint('EVENT_CONFIRM_MIXED_PACK');
-  }
-  return res;
-}
-
-export function abandonEventMixedPack(run: RunController): { ok: boolean; reason?: string; goldGained: number } {
-  const payload = run.state.currentRoom?.event;
-  if (!payload?.activeMixedPack) return { ok: false, reason: '当前没有待结算事件混搭包', goldGained: 0 };
-  const res = abandonMixedPack(run, payload.activeMixedPack, payload.nodeKind);
-  if (res.ok) {
-    payload.resultLines.push(res.goldGained > 0 ? `全回收混搭包（+${res.goldGained} 金）` : '全回收混搭包（0 金）');
-    payload.goldDelta += res.goldGained;
-    payload.activeMixedPack = null;
-    payload.resolved = isEventPayloadResolved(payload);
-    run.saveCheckpoint('EVENT_CONFIRM_MIXED_PACK');
-  }
-  return res;
-}
-
-export function pickEventCharPackMember(run: RunController, memberDefId: string, replaceSlotIndex?: number): RecruitMemberResult {
-  const payload = run.state.currentRoom?.event;
-  if (!payload?.activeCharPack) return { ok: false, reason: '当前没有待选事件角色包', goldGained: 0 };
-  const res = recruitMemberFromCharPack(run, payload.activeCharPack, memberDefId, replaceSlotIndex);
-  if (res.ok) {
-    if (res.summary) payload.resultLines.push(res.summary);
-    payload.goldDelta += res.goldGained;
-    payload.activeCharPack = null;
-    payload.resolved = isEventPayloadResolved(payload);
-    run.saveCheckpoint('EVENT_PICK_CHAR_PACK');
-  }
-  return res;
-}
-
-export function abandonEventCharPack(run: RunController): { ok: boolean; reason?: string; goldGained: number } {
-  const payload = run.state.currentRoom?.event;
-  if (!payload?.activeCharPack) return { ok: false, reason: '当前没有待选事件角色包', goldGained: 0 };
-  const res = abandonCharPack(run, payload.activeCharPack);
-  if (res.ok) {
-    payload.resultLines.push(`放弃角色包候选，回收 +${res.goldGained} 金币`);
-    payload.goldDelta += res.goldGained;
-    payload.activeCharPack = null;
-    payload.resolved = isEventPayloadResolved(payload);
-    run.saveCheckpoint('EVENT_ABANDON_CHAR_PACK');
-  }
-  return res;
-}
+export {
+  abandonEventCharPack, abandonEventMixedPack, applyCraftAndCopyAtEvent, chooseRelicAtEvent,
+  confirmEventMixedPack, confirmEventPack, copyCardAtEvent, decideEventPackCard,
+  pickCardChoiceAtEvent, pickEventCharPackMember, recycleAllEventPackCards, recycleEventMixedPackSlot,
+};

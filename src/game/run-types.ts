@@ -2,7 +2,7 @@
  * V5.0 全局局内状态（RunState）与状态机类型定义
  * 纯逻辑层：严禁引入任何 DOM / 浏览器 API，所有字段均须可 JSON 序列化以支持房间级自动存档与 SL。
  */
-import type { CardCraftKind, MemberStar } from '../content/types';
+import type { CardCraftKind, EventTag, MemberStar } from '../content/types';
 import type { RngSnapshot } from '../core/rng';
 import type { RunHistoryEntry } from './run-history';
 import type { CharPackPayload, RehearsalLv2Choice, RunNodeKind, RunRoomPayload } from './run-room-types';
@@ -147,8 +147,10 @@ export interface RunState {
   relicCounters?: Record<string, number>;
   /** 跨层剧情伏笔与已触发事件标记 */
   eventFlags?: Record<string, string | number | boolean>;
-  /** 本局已遇到过的事件 ID（避免同幕重复） */
+  /** 本局已遇到过的事件 ID（全三幕防重复） */
   seenEventIds?: string[];
+  /** 相邻 `?` 节点类型冷却标签（禁止连续刷出同标签事件） */
+  lastEventTag?: EventTag;
   /** 本幕已遇到过的敌人 ID（避免同幕重复遇敌，按遭遇先后排序） */
   seenEnemyIds?: string[];
   /** V5.2 冷落潜规则：被玩家在卡包回收或满编替换离队的非 N 角色 ID（后续卡包大幅降权） */

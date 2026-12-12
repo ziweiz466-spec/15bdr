@@ -406,13 +406,13 @@ describe('P3-2 V5.0 Battle Core: MyGO 1★–3★ Passives, Evolution Signatures
     const red2 = createCardInstance(card('starter_full_play'));
     sRecord.state.hand = [red1, red2];
     const previewRed1 = getCardDisplayInfo(sRecord.state, red1);
-    expect(previewRed1.dynamicText).toContain('+11'); // 5 + 6
+    expect(previewRed1.dynamicText).toContain('+10'); // 4 + 6
     const m0Before = getMemberCurrentScore(sRecord.state.members[0]!);
     expect(sRecord.playCard(red1.uid, { memberSlot: 0 }).ok).toBe(true);
-    expect(getMemberCurrentScore(sRecord.state.members[0]!)).toBe(m0Before + 11);
-    // Second red card only adds +5
+    expect(getMemberCurrentScore(sRecord.state.members[0]!)).toBe(m0Before + 10);
+    // Second red card only adds +4
     expect(sRecord.playCard(red2.uid, { memberSlot: 0 }).ok).toBe(true);
-    expect(getMemberCurrentScore(sRecord.state.members[0]!)).toBe(m0Before + 16);
+    expect(getMemberCurrentScore(sRecord.state.members[0]!)).toBe(m0Before + 14);
     sRecord.perform(); // T1 -> T2
     expect(sRecord.state.handLimit).toBe(8);
     sRecord.perform(); // T2 -> T3

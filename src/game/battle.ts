@@ -47,9 +47,10 @@ export interface CreateBattleParams {
   memberPermBonuses?: readonly number[];
   relicIds?: readonly string[];
   relicCounters?: Readonly<Record<string, number>>;
-  /** 来自事件等惩罚的开场后台「紧张」层数 */
+  /** 来自事件等惩罚的开场后台状态/锁位注入 */
   initialNervousStacks?: number;
-  /** V5.1 F6+ 战斗开场自动投入后台的「空白筹备」张数 */
+  initialLockedMemberIds?: readonly string[];
+  initialBackstageCardIds?: readonly string[];
   initialBlankPrepCount?: number;
   deck?: readonly CardDef[];
   runDeck?: readonly RunCardInstance[];
@@ -327,10 +328,8 @@ export class BattleSession {
     runEndTurnCleanup(this.state, this.memberPassiveHooks(), this.interactiveHooks(), this.onGoldDelta, this.rng);
     if (this.state.turn >= this.state.maxTurns) {
       const outcome = resolveTimeoutOutcome(this.state, result, {
-        onConsumeStamina: this.onConsumeStamina,
-        onRestoreStamina: this.onRestoreStamina,
-        onConsumeRelic: this.onConsumeRelic,
-        replay: this.replay,
+        onConsumeStamina: this.onConsumeStamina, onRestoreStamina: this.onRestoreStamina,
+        onConsumeRelic: this.onConsumeRelic, replay: this.replay,
       });
       if (outcome !== 'overtime') return result;
     }
