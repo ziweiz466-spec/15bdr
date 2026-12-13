@@ -30,7 +30,7 @@ function getPocketEarTag(card: CardInstance, state: BattleState): string {
     const q = getQuestProgressSnapshot(state, card.questId, card);
     return q.completed ? '✓ 达成' : `⚑ ${q.progress}/${q.target}`;
   }
-  if (typeof card.countdown === 'number') return `⏳ ${card.countdown}T`;
+  if (typeof card.countdown === 'number') return card.countdown === 0 ? '⏳ 0T激活' : `⏳ ${card.countdown}T`;
   if (card.brewSpec) return (card.brewBonus ?? 0) > 0 ? `✨ +${card.brewBonus}` : '✨ 酝酿';
   if (isStatusCard(card)) return `×${card.stacks}`;
   if (card.counter !== undefined) return `计数 ${card.counter}`;

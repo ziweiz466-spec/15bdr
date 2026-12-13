@@ -9,6 +9,7 @@ import { hasCardBrewedOrAdvanced, isBrewOrCountdownCard } from './card-effects-v
 import { hasPlayableBlackCardAura } from './card-auras-v61';
 import { cardHasBackstagePaidCost, isColorChainMatch, resolveCardPlayEncoreCount } from './card-encore';
 import type { DynamicTextToken, EnemyCardBadge, ModifierNote } from './card-preview';
+import { buildCardDynamicPreviewSuffix } from './card-dynamic-preview';
 import { buildModifiedCardTextTokens, resolveCardEnemyPreviewContext } from './card-preview-enemy';
 import { getCardCraftMeta } from './crafts';
 import { PARFAIT_CARD_ID, PEBBLE_CARD_ID } from './member-passives';
@@ -76,6 +77,11 @@ export function buildDynamicCardTokens(
         ...dynamicTokens.map((tok) => (tok.tone ? tok : { text: tok.text.replace(skipRe, '') })),
       ];
     }
+  }
+
+  const dynSuffix = buildCardDynamicPreviewSuffix(state, card);
+  if (dynSuffix) {
+    dynamicTokens = [...dynamicTokens, { text: dynSuffix, tone: 'buff' }];
   }
 
   return {
@@ -200,7 +206,7 @@ export function evaluateConditionHighlight(
   }
   if (card.defId === 'red_burnout_encore') {
     const fuels = countBackstageColorStacks(state.backstage, ['green', 'white']);
-    if (fuels > 0) return { conditionActive: true, conditionBadge: `可消耗 ${fuels} 张/层：独立 ×${Number(Math.pow(1.15, fuels).toFixed(2))}` };
+    if (fuels > 0) return { conditionActive: true, conditionBadge: `可消耗 ${fuels} 张/层：全队实时 ×${Number(Math.pow(1.15, fuels).toFixed(2))}` };
   }
   if (card.defId === 'yellow_rainbow_lights') {
     const colors = countBackstageDistinctColors(state.backstage);
@@ -215,13 +221,13 @@ export function evaluateConditionHighlight(
     if (crafted > 0) return { conditionActive: true, conditionBadge: `后台 ${crafted} 张工艺牌：独立 ×${Number(Math.pow(1.15, crafted).toFixed(2))}` };
   }
   if (card.defId === 'red_ash_fugue') {
-    const ex = Number(state.battleCounters.extraFlags?.exhaustedCount ?? 0);
-    const units = ex > 0 ? Math.ceil(ex / 3) : 0;
-    if (units > 0) return { conditionActive: true, conditionBadge: `已消耗 ${ex} 张：独立 ×${Number(Math.pow(1.12, units).toFixed(2))}` };
+    const ex = state.exhaustPile.length;
+    const units = Math.floor(ex / 2);
+    if (units > 0) return { conditionActive: true, conditionBadge: `已消耗 ${ex} 张：全队实时 ×${Number(Math.pow(1.12, units).toFixed(2))}` };
   }
-  const gojoZero = state.enemy.traitId === 'act3_gojo' && state.turnCounters.actualCardsPlayed < 2;
+  const gojoZero = state.enemy.traitId === 'act3_gojo' && state.turnCounters.actualCardsPlayed < 1;
   if (!gojoZero && card.defId === 'blue_backstage_resonance' && isColorChainMatch(state.turnCounters.lastCardColor, card.color)) {
-    return { conditionActive: true, conditionBadge: '顺色连击：生成 2 层共振' };
+    return { conditionActive: true, conditionBadge: '连击：生成 2 层共振' };
   }
   if (card.defId === 'yellow_old_dreams') {
     const units = Math.floor(state.discardPile.length / 4);
@@ -236,9 +242,8 @@ export function evaluateConditionHighlight(
     if (retained > 0) return { conditionActive: true, conditionBadge: `其他保留 ${retained} 张：全队 +${retained * 5}` };
   }
   if (!gojoZero && card.defId === 'prism_blindbox_draw') {
-    const weight = state.turnCounters.doubleCardPlayCount ? Math.max(2, card.playCountValue ?? 1) : (card.playCountValue ?? 1);
-    if (state.turnCounters.cardsPlayed + weight >= 4) {
-      return { conditionActive: true, conditionBadge: '连击 4：打出前先预知 3' };
+    if (isColorChainMatch(state.turnCounters.lastCardColor, card.color)) {
+      return { conditionActive: true, conditionBadge: '连击：打出前先预知 2' };
     }
   }
   if (card.defId === 'yellow_lightstick_sea') {

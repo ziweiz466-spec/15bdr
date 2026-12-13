@@ -23,7 +23,7 @@ import {
   isBackstageTimeStopped,
 } from './enemy-traits';
 import { type MemberPassiveHooks, onMemberPassivesCardPlayed } from './member-passives';
-import { onExpPassivesWhiteTriggered } from './member-passives-exp';
+import { onExpPassivesDerivativeTriggered, onExpPassivesWhiteTriggered } from './member-passives-exp';
 import { getQuestPerfectComboBaseMult, isPurpleInverted, recordCardPlayedForQuests, syncBattleQuests } from './quest-engine';
 import { notifyBackstageLeave, onRelicsCardPlayed } from './relics';
 import { hasFirstCardEchoRelic, onRelicCardExhausted } from './relic-hooks-extra';
@@ -65,7 +65,7 @@ export function resolveCardPlayEncoreCount(
   consumeEffects = true,
   leaveHooks?: { drawCards?: (n: number) => void; pickRandomIndex?: (len: number) => number },
 ): number {
-  if (card.zeroedByEnemy || (state.enemy.traitId === 'act3_gojo' && state.turnCounters.actualCardsPlayed < 2)) {
+  if (card.zeroedByEnemy || (state.enemy.traitId === 'act3_gojo' && state.turnCounters.actualCardsPlayed < 1)) {
     return 0;
   }
   let count = Math.max(0, Math.floor(card.encoreBonus ?? 0));
@@ -78,6 +78,7 @@ export function resolveCardPlayEncoreCount(
       if (consumeEffects) {
         const resCard = state.backstage[resIdx]!;
         resCard.stacks -= 1;
+        onExpPassivesDerivativeTriggered(state, 1);
         if (resCard.stacks <= 0) {
           state.backstage.splice(resIdx, 1);
           notifyBackstageLeave(state, resCard, 'perform_end', leaveHooks);
@@ -170,6 +171,7 @@ export function cloneCardInstance(
           initialCountdown: source.initialCountdown,
           countdownEffects: source.countdownEffects,
           brewSpec: source.brewSpec,
+          handBrewPerTurn: source.handBrewPerTurn,
           supportAura: source.supportAura,
           questId: source.questId,
           negativeQuest: source.negativeQuest,
@@ -178,6 +180,7 @@ export function cloneCardInstance(
       );
   copy.craft = source.craft;
   copy.permBonusScore = source.permBonusScore;
+  copy.brewBonus = source.brewBonus;
   copy.valueMultiplier = source.valueMultiplier;
   copy.encoreBonus = source.encoreBonus;
   copy.retain = source.retain;
@@ -298,7 +301,8 @@ export function finalizePlayedCardState(
     }
   }
   const prevLastColor = state.turnCounters.lastCardColor;
-  if (!wasZeroed && isColorChainMatch(prevLastColor, card.color)) {
+  const triggeredCombo = !wasZeroed && isColorChainMatch(prevLastColor, card.color);
+  if (triggeredCombo) {
     const comboMult = getQuestPerfectComboBaseMult(state);
     if (comboMult > 0) {
       state.teamBaseMult = Number((state.teamBaseMult + comboMult).toFixed(4));
@@ -307,12 +311,12 @@ export function finalizePlayedCardState(
   const playWeight = getCardPlayCountWeight(state, card);
   state.turnCounters.cardsPlayed += playWeight;
   state.turnCounters.actualCardsPlayed += 1;
-  state.turnCounters.lastCardColor = card.color;
+  if (!wasZeroed) state.turnCounters.lastCardColor = card.color;
   recordCardPlayedAgainstCurses(state);
   applyEnemyCardPlayedTrait(state, card, prevLastColor, enemyHooks);
   onMemberPassivesCardPlayed(state, card, playWeight, passiveHooks);
   onRelicsCardPlayed(state, card, hooks, wasZeroed);
-  recordCardPlayedForQuests(state, playWeight, wasZeroed ? undefined : card.color);
+  recordCardPlayedForQuests(state, playWeight, triggeredCombo, card.uid);
   syncBattleQuests(state);
   syncNegativeBackstageQuests(state, (c, reason) =>
     notifyBackstageLeave(state, c, reason, { drawCards: hooks.drawCards, pickRandomIndex: hooks.pickRandomIndex }),

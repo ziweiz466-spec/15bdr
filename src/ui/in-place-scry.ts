@@ -24,9 +24,7 @@ const ACTION_META: Record<ScryAction, { badge: string; cls: string }> = {
 };
 
 export function cycleScryAction(cur: ScryAction | undefined, canDestroy = false): ScryAction {
-  if (!cur || cur === 'top') return 'bottom';
-  if (cur === 'bottom') return 'discard';
-  if (cur === 'discard' && canDestroy) return 'destroy';
+  if (!cur || cur === 'top') return canDestroy ? 'destroy' : 'discard';
   return 'top';
 }
 
@@ -47,12 +45,12 @@ export function buildScryInPlaceView(
     : pending.drawAfterCount && pending.drawAfterCount > 0
       ? `，确认后抽 ${pending.drawAfterCount} 张牌`
       : '';
-  const destroyHint = pending.allowDestroyColors?.length ? ' / 销毁(黑/紫)' : '';
+  const destroyHint = pending.allowDestroyColors?.length ? '（弃置黑/紫改为销毁并抽1）' : '';
   return {
     showBackdrop: true,
     scryChoice: { sourceName: pending.card.name, cards: pending.lookedCards, actions, allowDestroyColors: pending.allowDestroyColors },
     banner: {
-      prompt: `【${pending.card.name}】· 预知牌库顶 ${pending.lookedCards.length} 张：点击切换 留顶 / 置底 / 弃置${destroyHint}${tail}`,
+      prompt: `【${pending.card.name}】· 预知牌库顶 ${pending.lookedCards.length} 张：点击切换 留顶 / 弃置${destroyHint}${tail}`,
       confirmLabel: '确认预知',
       canConfirm: true,
       cancellable: false,
@@ -70,17 +68,15 @@ export function renderScryInPlacePanel(
   const cardsHtml = scry.cards
     .map((card, i) => {
       const act = scry.actions[card.uid] ?? 'top';
-      const meta = ACTION_META[act];
       const canDestroy = Boolean(scry.allowDestroyColors?.includes(card.color));
-      const destroyBtn = canDestroy
-        ? `<button type="button" class="scry-btn is-destroy ${act === 'destroy' ? 'is-on' : ''}" data-scry-uid="${escapeHtml(card.uid)}" data-scry-act="destroy">销毁</button>`
-        : '';
+      const isDiscardSelected = act === 'discard' || act === 'destroy';
+      const meta = isDiscardSelected && canDestroy ? ACTION_META.destroy : (act === 'bottom' ? ACTION_META.top : ACTION_META[act]);
+      const secondAct: ScryAction = canDestroy ? 'destroy' : 'discard';
+      const secondLabel = canDestroy ? '销毁+抽1' : '弃置';
       const footerHtml = `
-        <div class="scry-footer-btns ${canDestroy ? 'has-4' : ''}" role="group" aria-label="${escapeHtml(card.name)} 预知操作">
-          <button type="button" class="scry-btn ${act === 'top' ? 'is-on' : ''}" data-scry-uid="${escapeHtml(card.uid)}" data-scry-act="top">留顶</button>
-          <button type="button" class="scry-btn ${act === 'bottom' ? 'is-on' : ''}" data-scry-uid="${escapeHtml(card.uid)}" data-scry-act="bottom">置底</button>
-          <button type="button" class="scry-btn is-discard ${act === 'discard' ? 'is-on' : ''}" data-scry-uid="${escapeHtml(card.uid)}" data-scry-act="discard">弃置</button>
-          ${destroyBtn}
+        <div class="scry-footer-btns" role="group" aria-label="${escapeHtml(card.name)} 预知操作">
+          <button type="button" class="scry-btn ${!isDiscardSelected ? 'is-on' : ''}" data-scry-uid="${escapeHtml(card.uid)}" data-scry-act="top">留顶</button>
+          <button type="button" class="scry-btn ${canDestroy ? 'is-destroy' : 'is-discard'} ${isDiscardSelected ? 'is-on' : ''}" data-scry-uid="${escapeHtml(card.uid)}" data-scry-act="${secondAct}">${secondLabel}</button>
         </div>
       `;
       return renderUnifiedCardHtml(card, {

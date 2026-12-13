@@ -1013,10 +1013,9 @@
     "name": "燃尽安可",
     "color": "red",
     "rarity": "rare",
-    "text": "消耗后台全部绿牌与白牌，每张使全队独立倍率 ×1.15。",
+    "text": "消耗后台全部绿牌与白牌，每消耗 1 张使全队角色实时 ×1.15。",
     "keywords": [
-      "消耗后台",
-      "独立倍率"
+      "消耗后台"
     ],
     "playEffects": [
       {
@@ -1025,8 +1024,9 @@
           "green",
           "white"
         ],
-        "perCardMode": "team_indep_mult",
-        "factor": 1.15
+        "perCardMode": "member_multiply",
+        "factor": 1.15,
+        "target": "all"
       }
     ]
   },
@@ -1289,9 +1289,9 @@
         "position": "top"
       }
     ],
-    "countdownEffects": [
+    "performEffects": [
       {
-        "type": "add_turn_indep_mult",
+        "type": "perform_team_indep_mult",
         "amount": 1.85
       }
     ]
@@ -1335,9 +1335,7 @@
     "rarity": "uncommon",
     "text": "倒计时 1：解放 1 投入后台，归 0 时全队基础倍率 +0.7。",
     "keywords": [
-      "倒计时",
-      "解放",
-      "投入"
+      "倒计时"
     ],
     "initialCountdown": 1,
     "costs": [
@@ -1352,9 +1350,9 @@
         "position": "top"
       }
     ],
-    "countdownEffects": [
+    "performEffects": [
       {
-        "type": "add_turn_base_mult",
+        "type": "perform_team_base_mult",
         "amount": 0.7
       }
     ]
@@ -1483,8 +1481,6 @@
     "text": "倒计时 2：消耗后台 2 投入，全队 +15，×1.6（再触发 +0.35）。",
     "keywords": [
       "倒计时",
-      "消耗后台",
-      "投入",
       "独立倍率"
     ],
     "initialCountdown": 2,
@@ -1500,14 +1496,13 @@
         "position": "top"
       }
     ],
-    "countdownEffects": [
+    "performEffects": [
       {
-        "type": "add_member_temp_score",
-        "amount": 15,
-        "target": "all"
+        "type": "perform_team_flat_per_member",
+        "amount": 15
       },
       {
-        "type": "add_turn_scaling_indep_mult",
+        "type": "perform_scaling_indep_mult",
         "counterKey": "budokanTriggers",
         "baseMult": 1.6,
         "stepBonus": 0.35
@@ -1566,17 +1561,16 @@
     "name": "灰烬赋格",
     "color": "red",
     "rarity": "rare",
-    "text": "本战每有 3 张牌被消耗，全队独立倍率 ×1.18（向上取整）。",
+    "text": "使全队角色实时 ×1.12，本战每消耗 2 张牌计算 1 次。",
     "keywords": [
-      "独立倍率",
       "消耗"
     ],
     "playEffects": [
       {
-        "type": "add_turn_indep_mult_per_exhaust",
-        "divisor": 3,
-        "mult": 1.18,
-        "roundUp": true
+        "type": "multiply_member_score_per_exhaust",
+        "divisor": 2,
+        "factor": 1.12,
+        "target": "all"
       }
     ]
   },
@@ -1585,18 +1579,14 @@
     "name": "精密排练",
     "color": "blue",
     "rarity": "common",
-    "text": "预知 3，抽 1 张牌。",
+    "text": "【预知 2】。",
     "keywords": [
       "预知"
     ],
     "playEffects": [
       {
         "type": "scry_deck",
-        "count": 3
-      },
-      {
-        "type": "draw_cards",
-        "count": 1
+        "count": 2
       }
     ]
   },
@@ -1647,12 +1637,12 @@
     "name": "后台共鸣",
     "color": "blue",
     "rarity": "uncommon",
-    "text": "解放 1，生成 1 层「共振」投入后台；顺色连击：改为 2 层。",
+    "text": "解放 1，生成 1 层「共振」投入后台；【连击】：改为生成 2 层。",
     "keywords": [
       "解放",
       "共振",
       "投入",
-      "顺色连击"
+      "连击"
     ],
     "costs": [
       {
@@ -1794,7 +1784,7 @@
     "name": "和弦变奏",
     "color": "prism",
     "rarity": "common",
-    "text": "抽 1 张牌；被弃置时，生成 1 层「共振」投入后台。",
+    "text": "抽 1 张牌（视为任意色）；被弃置时，生成 1 层「共振」投入后台。",
     "keywords": [
       "弃置触发",
       "共振",
@@ -1821,18 +1811,16 @@
     "name": "盲盒抽卡",
     "color": "prism",
     "rarity": "uncommon",
-    "text": "检视牌库顶并免费打出（后台牌直接投入）；连击 4：先预知 3。",
+    "text": "检视牌库顶并免费打出该牌；【连击】：打出前先【预知 2】。",
     "keywords": [
-      "免费打出",
-      "投入",
       "预知",
       "连击"
     ],
     "playEffects": [
       {
         "type": "blindbox_draw",
-        "comboThreshold": 4,
-        "scryCount": 3
+        "scryCount": 2,
+        "useColorChain": true
       }
     ]
   },
@@ -1957,12 +1945,12 @@
     "name": "【任务】完美连奏",
     "color": "red",
     "rarity": "rare",
-    "text": "投入后台。在后台单回合打 4 张同色牌，顺色连击倍率 +0.2。",
+    "text": "投入后台。后台触发 3 次【连击】后消耗；光环：每次【连击】全队倍率 +0.2。",
     "keywords": [
       "任务",
       "投入",
       "消耗",
-      "顺色连击"
+      "连击"
     ],
     "questId": "quest_perfect_combo",
     "playEffects": [
@@ -2077,16 +2065,25 @@
     "name": "全员荧光海",
     "color": "yellow",
     "rarity": "rare",
-    "text": "本回合每打出或消耗 2 张【衍生物】，全队独立倍率 ×1.18。",
+    "text": "投入后台。演奏时，本回合每打出/消耗 2 张【衍生物】，独立倍率 ×1.12。",
     "keywords": [
+      "投入",
+      "后台演出",
       "衍生物",
       "独立倍率"
     ],
     "playEffects": [
       {
+        "type": "put_self_backstage",
+        "position": "top"
+      }
+    ],
+    "backstagePerform": true,
+    "performEffects": [
+      {
         "type": "add_turn_indep_mult_per_turn_derivative",
         "divisor": 2,
-        "mult": 1.18
+        "mult": 1.12
       }
     ]
   },
@@ -2306,14 +2303,14 @@
     "name": "公关删帖",
     "color": "blue",
     "rarity": "common",
-    "text": "【预知 3】，可销毁黑/紫牌；若销毁则抽 1 牌。",
+    "text": "【预知 2】，若从中弃置了黑牌或紫牌，改为销毁并抽 1 牌。",
     "keywords": [
       "预知"
     ],
     "playEffects": [
       {
         "type": "scry_deck",
-        "count": 3,
+        "count": 2,
         "allowDestroyColors": [
           "black",
           "purple"
@@ -3332,10 +3329,8 @@
     "ownerMemberId": "member_ryo",
     "signatureStar": 3,
     "defaultCraft": "full_art",
-    "text": "花费 15 金，抽 3 张牌，本回合独立倍率 ×1.35。",
-    "keywords": [
-      "独立倍率"
-    ],
+    "text": "花费 15 金，抽 3 张牌，使全队角色实时 ×1.35。",
+    "keywords": [],
     "costs": [
       {
         "type": "spend_gold",
@@ -3348,8 +3343,9 @@
         "count": 3
       },
       {
-        "type": "add_turn_indep_mult",
-        "amount": 1.35
+        "type": "multiply_member_score",
+        "factor": 1.35,
+        "target": "all"
       }
     ]
   },
@@ -3626,29 +3622,21 @@
     "rarity": "signature",
     "ownerMemberId": "member_mio",
     "signatureStar": 1,
-    "text": "保留。投入后台，自身 +6；酝酿：在后台每回合末数值 +6，取回打出时生效。",
+    "text": "保留。使自身 +6；手牌酝酿：回合末若仍在手牌，本战此牌加值永久 +6。",
     "keywords": [
       "保留",
-      "投入",
       "酝酿"
     ],
     "retain": true,
-    "brewSpec": {
-      "kind": "temp_score",
-      "perTurn": 6
-    },
     "playEffects": [
       {
         "type": "add_member_temp_score",
         "amount": 6,
         "target": "member_id",
         "memberDefId": "member_mio"
-      },
-      {
-        "type": "put_self_backstage",
-        "position": "top"
       }
-    ]
+    ],
+    "handBrewPerTurn": 6
   },
   {
     "id": "sig_mio_2",
@@ -3657,29 +3645,21 @@
     "rarity": "signature",
     "ownerMemberId": "member_mio",
     "signatureStar": 2,
-    "text": "保留。投入后台，自身 +6；酝酿：在后台每回合末数值 +10，取回打出时生效。",
+    "text": "保留。使自身 +6；手牌酝酿：回合末若仍在手牌，本战此牌加值永久 +10。",
     "keywords": [
       "保留",
-      "投入",
       "酝酿"
     ],
     "retain": true,
-    "brewSpec": {
-      "kind": "temp_score",
-      "perTurn": 10
-    },
     "playEffects": [
       {
         "type": "add_member_temp_score",
         "amount": 6,
         "target": "member_id",
         "memberDefId": "member_mio"
-      },
-      {
-        "type": "put_self_backstage",
-        "position": "top"
       }
-    ]
+    ],
+    "handBrewPerTurn": 10
   },
   {
     "id": "sig_mio_3",
@@ -3689,18 +3669,12 @@
     "ownerMemberId": "member_mio",
     "signatureStar": 3,
     "defaultCraft": "full_art",
-    "text": "保留。投入后台，自身+6；酝酿：后台每回合末+10；被取回抽1且×1.5。",
+    "text": "保留。使自身 +6 且 ×1.5；手牌酝酿：留手末本战加值 +12。",
     "keywords": [
       "保留",
-      "投入",
-      "酝酿",
-      "取回"
+      "酝酿"
     ],
     "retain": true,
-    "brewSpec": {
-      "kind": "temp_score",
-      "perTurn": 10
-    },
     "playEffects": [
       {
         "type": "add_member_temp_score",
@@ -3709,10 +3683,13 @@
         "memberDefId": "member_mio"
       },
       {
-        "type": "put_self_backstage",
-        "position": "top"
+        "type": "multiply_member_score",
+        "factor": 1.5,
+        "target": "member_id",
+        "memberDefId": "member_mio"
       }
-    ]
+    ],
+    "handBrewPerTurn": 12
   },
   {
     "id": "sig_ritsu_1",
@@ -4186,11 +4163,12 @@
       {
         "type": "clear_backstage_by_color",
         "color": "purple"
-      },
+      }
+    ],
+    "performEffects": [
       {
-        "type": "add_member_temp_score",
-        "amount": 15,
-        "target": "all"
+        "type": "perform_team_flat_per_member",
+        "amount": 15
       }
     ]
   },
@@ -4224,14 +4202,15 @@
       {
         "type": "clear_backstage_by_color",
         "color": "purple"
+      }
+    ],
+    "performEffects": [
+      {
+        "type": "perform_team_flat_per_member",
+        "amount": 15
       },
       {
-        "type": "add_member_temp_score",
-        "amount": 15,
-        "target": "all"
-      },
-      {
-        "type": "add_turn_base_mult",
+        "type": "perform_team_base_mult",
         "amount": 0.8
       }
     ]
@@ -4267,14 +4246,15 @@
       {
         "type": "clear_backstage_by_color",
         "color": "purple"
+      }
+    ],
+    "performEffects": [
+      {
+        "type": "perform_team_flat_per_member",
+        "amount": 15
       },
       {
-        "type": "add_member_temp_score",
-        "amount": 15,
-        "target": "all"
-      },
-      {
-        "type": "add_turn_base_mult",
+        "type": "perform_team_base_mult",
         "amount": 1.2
       }
     ]
@@ -4488,19 +4468,26 @@
     "ownerMemberId": "member_uika",
     "signatureStar": 3,
     "defaultCraft": "full_art",
-    "text": "消耗后台全部白牌与紫牌，每张使本回合倍率 +0.35。",
+    "text": "保留。投入；手牌保留及后台白/紫每 1 张，倍率 +0.2、独立 ×1.10。",
     "keywords": [
-      "消耗后台"
+      "保留",
+      "投入",
+      "后台演出",
+      "独立倍率"
     ],
     "playEffects": [
       {
-        "type": "consume_all_backstage_by_colors",
-        "colors": [
-          "white",
-          "purple"
-        ],
-        "perCardMode": "team_base_mult",
-        "amount": 0.35
+        "type": "put_self_backstage",
+        "position": "top"
+      }
+    ],
+    "retain": true,
+    "backstagePerform": true,
+    "performEffects": [
+      {
+        "type": "perform_uika_mourning_stardust",
+        "baseMultPerUnit": 0.2,
+        "indepMultPerUnit": 1.1
       }
     ]
   },
@@ -4749,9 +4736,9 @@
     "unplayable": true,
     "destroyOnLeaveBackstage": true,
     "initialCountdown": 2,
-    "countdownEffects": [
+    "performEffects": [
       {
-        "type": "add_turn_base_mult",
+        "type": "perform_team_base_mult",
         "amount": -0.6
       }
     ]

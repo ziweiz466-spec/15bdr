@@ -127,30 +127,28 @@ export function recordRetainedCardsForQuests(state: BattleState, retainedCount: 
   if (updated) syncBattleQuests(state);
 }
 
-/** 记录本回合出牌数与同色累计至后台区内的【极速节拍挑战】与【完美连奏】 */
-export function recordCardPlayedForQuests(state: BattleState, playWeight = 1, cardColor?: CardColor): void {
-  if (playWeight <= 0) return;
+/** 记录本回合出牌数至后台区内的【极速节拍挑战】，以及【连击】触发次数至后台区内的【完美连奏】 */
+export function recordCardPlayedForQuests(
+  state: BattleState,
+  playWeight = 1,
+  triggeredCombo = false,
+  excludeCardUid?: string,
+): void {
   for (const bsCard of state.backstage) {
-    if (bsCard.questId === 'quest_speed_beat') {
+    if (bsCard.questId === 'quest_speed_beat' && playWeight > 0) {
       bsCard.counter = Math.min(QUEST_CATALOG.quest_speed_beat.target, (bsCard.counter ?? 0) + playWeight);
-    } else if (bsCard.questId === 'quest_perfect_combo' && cardColor) {
-      const map = (bsCard.questColorCounts ??= {});
-      const colors: CardColor[] = cardColor === 'prism' ? ['red', 'blue', 'yellow'] : [cardColor];
-      for (const c of colors) {
-        map[c] = (map[c] ?? 0) + playWeight;
-      }
-      const peak = Math.max(0, ...Object.values(map).map((v) => v ?? 0));
-      bsCard.counter = Math.min(QUEST_CATALOG.quest_perfect_combo.target, peak);
+    } else if (bsCard.questId === 'quest_perfect_combo' && triggeredCombo && bsCard.uid !== excludeCardUid) {
+      bsCard.counter = Math.min(QUEST_CATALOG.quest_perfect_combo.target, (bsCard.counter ?? 0) + 1);
     }
   }
 }
 
-/** 回合结束清空单回合任务卡（极速节拍挑战 / 完美连奏）的临时计数 */
+/** 回合结束清空单回合任务卡（极速节拍挑战）的临时计数 */
 export function resetTurnQuestsProgress(state: BattleState): void {
   const piles = [state.backstage, state.hand, state.drawPile, state.discardPile];
   for (const pile of piles) {
     for (const card of pile) {
-      if (card.questId === 'quest_speed_beat' || card.questId === 'quest_perfect_combo') {
+      if (card.questId === 'quest_speed_beat') {
         card.counter = 0;
         card.questColorCounts = undefined;
       }
@@ -226,7 +224,7 @@ export function syncBattleQuests(state: BattleState): boolean {
     syncingQuestsDepth -= 1;
   }
 
-  const persistentCounterQuests = new Set<QuestId>(['quest_middle_finger', 'quest_minimalism', 'quest_quiet_watch']);
+  const persistentCounterQuests = new Set<QuestId>(['quest_middle_finger', 'quest_minimalism', 'quest_quiet_watch', 'quest_perfect_combo']);
   for (const quest of state.quests) {
     const inBs = state.backstage.filter((c) => c.questId === quest.id);
     if (inBs.length > 0) {

@@ -80,8 +80,8 @@ export function evaluateAct2EnemyBuffs(state: BattleState, activeCard?: CardInst
       const lockedColor = last && last !== 'prism' && last !== 'white' ? last : undefined;
       const conflict = Boolean(lockedColor && activeCard && activeCard.color === lockedColor);
       return makeSummary(Boolean(lockedColor), [{
-        id: 'dzw_lock', icon: conflict ? '🚨' : lockedColor ? '🌈' : '✓', label: '出牌色锁',
-        value: lockedColor ? `禁连打${colorToZh(lockedColor)}牌` : '彩/白豁免',
+        id: 'dzw_lock', icon: conflict ? '🚨' : lockedColor ? '🌈' : '✓', label: '同色生紧张',
+        value: lockedColor ? `连打${colorToZh(lockedColor)}生紧张` : '彩/白豁免',
         tone: conflict ? 'danger' : lockedColor ? 'warn' : 'info',
       }]);
     }
@@ -169,11 +169,11 @@ export function evaluateAct3EnemyBuffs(state: BattleState): EnemyLiveStatusSumma
     }
 
     case 'act3_gojo': {
-      const active = played < 2;
+      const active = played < 1;
       return makeSummary(active, [{
         id: 'gj_inf', icon: active ? '🌀' : '✓', label: active ? '无下限归0' : '无下限已破',
-        value: `${Math.min(2, played)}/2`, tone: active ? 'danger' : 'safe', progress: { current: Math.min(2, played), max: 2 },
-        detail: '本回合前 2 张打出牌所有数值与效果归 0，且不可触发【安可】或【连击】',
+        value: `${Math.min(1, played)}/1`, tone: active ? 'danger' : 'safe', progress: { current: Math.min(1, played), max: 1 },
+        detail: '每回合第 1 张打出的牌所有数值与效果归 0，且不可触发【安可】或【连击】',
       }]);
     }
 
@@ -242,17 +242,18 @@ export function evaluateAct3EnemyBuffs(state: BattleState): EnemyLiveStatusSumma
     }
 
     case 'act3_malenia':
-      return makeSummary(played >= 3, [{
-        id: 'ml_cnt', icon: played >= 3 ? '🗡' : '⚔', label: played >= 3 ? '水鸟预警' : '出牌上限',
-        value: `${played}/5`, tone: played >= 3 ? 'danger' : 'warn', progress: { current: Math.min(5, played), max: 5 },
+      return makeSummary(played >= 5, [{
+        id: 'ml_cnt', icon: played >= 7 ? '🚨' : played >= 5 ? '🗡' : '⚔',
+        label: played >= 7 ? '水鸟+啸叫' : played >= 5 ? '水鸟破音' : '水鸟阈值',
+        value: `${played}/5`, tone: played >= 5 ? 'danger' : 'warn', progress: { current: Math.min(5, played), max: 5 },
       }]);
 
     case 'act3_miku': {
       const cnt = state.turnCounters.cardsPlayed;
-      const locked = cnt < 6;
+      const locked = cnt < 5;
       return makeSummary(locked, [{
         id: 'mk_wall', icon: locked ? '🎤' : '✓', label: locked ? '歌姬墙(封×3)' : '倍率已解封',
-        value: `${Math.min(6, cnt)}/6`, tone: locked ? 'danger' : 'safe', progress: { current: Math.min(6, cnt), max: 6 },
+        value: `${Math.min(5, cnt)}/5`, tone: locked ? 'danger' : 'safe', progress: { current: Math.min(5, cnt), max: 5 },
       }]);
     }
 

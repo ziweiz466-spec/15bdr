@@ -77,9 +77,9 @@ export const QUEST_CATALOG: Readonly<Record<QuestId, QuestMeta>> = {
     id: 'quest_perfect_combo',
     name: '完美连奏',
     color: 'red',
-    target: 4,
-    goalText: '单回合累计打出 4 张同色牌',
-    rewardText: '每次触发顺色连击时全队基础倍率 +0.2',
+    target: 3,
+    goalText: '在后台累计触发 3 次【连击】',
+    rewardText: '每当你触发【连击】，全队基础倍率 +0.2',
   },
   quest_quiet_watch: {
     id: 'quest_quiet_watch',

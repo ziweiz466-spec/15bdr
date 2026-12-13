@@ -41,6 +41,7 @@ export function createCardInstance(def: CardDef, stacks = 1): CardInstance {
     countdown: def.initialCountdown,
     countdownEffects: def.countdownEffects,
     brewSpec: def.brewSpec,
+    handBrewPerTurn: def.handBrewPerTurn,
     supportAura: def.supportAura,
     questId: def.questId,
     negativeQuest: def.negativeQuest,

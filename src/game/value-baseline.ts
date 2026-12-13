@@ -142,6 +142,8 @@ function estimateSingleEffectGain(eff: CardEffectSpec, b: ActStaticBaseline): nu
     case 'multiply_member_score':
     case 'conditional_multiply_member_score':
       return avgSingleBase * (eff.factor - 1) * getTargetCount(eff.target);
+    case 'multiply_member_score_per_exhaust':
+      return avgSingleBase * (eff.factor - 1) * 2 * getTargetCount(eff.target);
     case 'multiply_center_and_flanks':
       return avgSingleBase * 2 * (eff.factor - 1);
     case 'draw_cards':
@@ -246,6 +248,12 @@ function estimateSingleEffectGain(eff: CardEffectSpec, b: ActStaticBaseline): nu
       return Math.abs(b.purePurplePenalty) * eff.count * 0.8;
     case 'advance_one_countdown':
       return 6 * eff.amount;
+    case 'perform_team_flat_per_member':
+      return eff.amount * 5;
+    case 'perform_scaling_indep_mult':
+      return (eff.baseMult - 1) * 10 * b.teamIndepMultPerTenth;
+    case 'perform_uika_mourning_stardust':
+      return (eff.baseMultPerUnit * 3 * 10 * b.teamBaseMultPerTenth) + ((eff.indepMultPerUnit - 1) * 3 * 10 * b.teamIndepMultPerTenth);
     case 'unlock_and_move_members':
       return 8 + b.drawOne * eff.drawPerUnlocked;
     default:

@@ -90,15 +90,17 @@ describe('V6.1 酝酿纠偏、12 张流派协作卡、4 新诅咒与 2 黑牌交
     expect(s.playCard(parfaits[2]!.uid).ok).toBe(true);
     expect(s.state.turnCounters.derivativesTriggeredThisTurn).toBe(4);
 
-    // 打出全员荧光海：4 次衍生物 -> 独立 ×(1.18^2)
+    // 打出全员荧光海进入后台；再打老旧歌词纸(共 5 次衍生物) -> 演奏时每 2 次 ×1.12 -> ×(1.12^2)
     expect(s.playCard(sea.uid).ok).toBe(true);
-    expect(s.state.teamIndepMults).toContain(1.3924);
+    expect(s.state.backstage.some((c) => c.uid === sea.uid)).toBe(true);
     const lyrics = createCardInstance(CARD_BY_ID.get('event_faded_lyrics')!);
     s.state.hand.push(lyrics);
     expect(s.playCard(lyrics.uid).ok).toBe(true);
+    expect(s.state.turnCounters.derivativesTriggeredThisTurn).toBe(5);
     const perf = s.perform();
-    // 老旧歌词纸（白牌衍生物）后台演奏固定分 +18 被周边加印线提升至 +22
+    // 老旧歌词纸（白牌衍生物）后台演奏固定分 +18 被周边加印线提升至 +22；荧光海给予 1.12^2 独立倍率
     expect(perf.performFlatBonus).toBe(22);
+    expect(perf.steps.some((st) => st.sourceId === sea.uid && st.indepMult === 1.2544)).toBe(true);
   });
 
   it('③ 《混响放大器》+50%绿状态收益/生成+1层 + 《声场滤波》耗1层绿状态抽1清底1紫', () => {

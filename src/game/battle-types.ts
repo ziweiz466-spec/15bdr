@@ -86,6 +86,7 @@ export interface CardInstance {
   countdownReady?: boolean;
   originNote?: string;
   brewSpec?: BrewSpec;
+  handBrewPerTurn?: number;
   brewBonus?: number;
   brewTurns?: number;
   supportAura?: SupportAuraSpec;

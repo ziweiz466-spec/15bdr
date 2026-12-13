@@ -319,7 +319,10 @@ export function getBackstageTriggerPreview(
     return { willTrigger: false, badge: '任务追踪' };
   }
   if (typeof card.countdown === 'number') {
-    return { willTrigger: card.countdown <= 1, badge: `倒计时 ${card.countdown} 回合` };
+    return {
+      willTrigger: card.countdown === 0,
+      badge: card.countdown === 0 ? '0T 激活 · 本回合演后离场' : `倒计时 ${card.countdown} 回合`,
+    };
   }
   if (card.brewSpec) {
     return { willTrigger: true, badge: card.brewBonus ? `酝酿 +${card.brewBonus}` : '酝酿中' };

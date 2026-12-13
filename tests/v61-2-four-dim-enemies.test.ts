@@ -112,7 +112,7 @@ describe('V6.1-2 三幕 45 敌池四维考题重构（17 席改造验收）', ()
     const hcEven = hc.perform();
     expect(hcEven.performFlatBonus).toBe(20);
 
-    // 4. 大张伟：禁止连续打出同色牌（彩/白豁免），违规第 2 张失效且生 1 破音；AI 避坑且卡面预警
+    // 4. 大张伟：连续打出同色牌不失效，改为向后台底部生成 1 层「紧张」；彩/白豁免
     const dzw = makeBattle('enemy_act2_dazhangwei');
     const dr1 = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
     const dr2 = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
@@ -121,12 +121,12 @@ describe('V6.1-2 三幕 45 敌池四维考题重构（17 席改造验收）', ()
     const dw2 = createCardInstance(CARD_BY_ID.get('token_blank_prep')!);
     dzw.state.hand = [dr1, dr2, dp, dw1, dw2];
     dzw.playCard(dr1.uid, { memberSlot: 0 });
-    expect(getCardDisplayInfo(dzw.state, dr2).enemyBadge?.text).toBe('同色失效!');
-    expect(scoreTraitOverride(dzw.state, dr2, { topIsNervous: false, bsNeed: { kind: 'none', need: 0 }, wouldSacrificeValuable: false })).toBe(-150);
-    const scoreBeforeBad = dzw.state.members[0]!.tempBonus;
+    expect(getCardDisplayInfo(dzw.state, dr2).enemyBadge?.text).toBe('同色生紧张');
+    expect(scoreTraitOverride(dzw.state, dr2, { topIsNervous: false, bsNeed: { kind: 'none', need: 0 }, wouldSacrificeValuable: false })).toBe(-35);
+    const scoreBeforeSecond = dzw.state.members[0]!.tempBonus;
     dzw.playCard(dr2.uid, { memberSlot: 0 });
-    expect(dzw.state.members[0]!.tempBonus).toBe(scoreBeforeBad); // 第 2 张红失效
-    expect(dzw.state.backstage.some((c) => c.defId === 'status_off_pitch')).toBe(true);
+    expect(dzw.state.members[0]!.tempBonus).toBe(scoreBeforeSecond + 4); // 第 2 张红正常加分
+    expect(dzw.state.backstage.some((c) => c.defId === 'status_nervous')).toBe(true);
     // 彩牌豁免，且白牌连续豁免
     expect(dzw.playCard(dp.uid).ok).toBe(true);
     dzw.playCard(dw1.uid);
@@ -181,26 +181,22 @@ describe('V6.1-2 三幕 45 敌池四维考题重构（17 席改造验收）', ()
     expect(coffin.state.maxTurns).toBe(4);
     expect(coffin.state.phase).toBe('setup');
 
-    // 2. 五条悟：前 2 张效果归 0 且不可触发【安可】或【连击】（不消耗共振，不触发借个拨片抽牌/无线返听耳机）
+    // 2. 五条悟：每回合第 1 张效果归 0 且不可触发【安可】或【连击】，第 2 张起恢复正常
     const gojo = makeBattle('enemy_act3_gojo', { relicIds: ['relic_iem_monitor'] });
     pushToBackstage(gojo.state.backstage, createCardInstance(CARD_BY_ID.get('token_blank_prep')!), 'top', gojo.state.discardPile, 6);
     pushToBackstage(gojo.state.backstage, createCardInstance(CARD_BY_ID.get('status_resonance')!, 1), 'bottom', gojo.state.discardPile, 6);
     const borrow = createCardInstance(CARD_BY_ID.get('npc_tool_borrow_pick')!);
-    const resonanceCard = createCardInstance(CARD_BY_ID.get('blue_backstage_resonance')!);
-    const r3 = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
+    const r2 = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
     gojo.state.drawPile = [
       createCardInstance(CARD_BY_ID.get('starter_full_play')!),
       createCardInstance(CARD_BY_ID.get('starter_full_play')!),
     ];
-    gojo.state.hand = [borrow, resonanceCard, r3];
+    gojo.state.hand = [borrow, r2];
     gojo.playCard(borrow.uid); // 第 1 张：效果归 0，不抽牌且不消耗共振
-    expect(gojo.state.hand).toHaveLength(2);
+    expect(gojo.state.hand).toHaveLength(1);
     expect(gojo.state.backstage.some((c) => c.defId === 'status_resonance')).toBe(true);
     expect(gojo.state.turnCounters.colorStreakCount).toBe(0);
-    gojo.playCard(resonanceCard.uid); // 第 2 张：无效果、不顺色连击、不消耗共振
-    expect(gojo.state.backstage.some((c) => c.defId === 'status_resonance')).toBe(true);
-    expect(gojo.state.turnCounters.colorStreakCount).toBe(0);
-    gojo.playCard(r3.uid, { memberSlot: 0 }); // 第 3 张：正常加分(+4)且消耗 1 层共振触发安可 1 → +8
+    gojo.playCard(r2.uid, { memberSlot: 0 }); // 第 2 张：正常加分(+4)且消耗 1 层共振触发安可 1 → +8
     expect(gojo.state.members[0]!.tempBonus).toBe(8);
 
     // 3. 康娜：最多吞 2 张绿/白牌，优先非状态白牌，每张目标分 +150

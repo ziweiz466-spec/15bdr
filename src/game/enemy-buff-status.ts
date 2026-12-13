@@ -52,17 +52,17 @@ function evaluateAct1EnemyBuffs(state: BattleState, activeCard?: CardInstance | 
     }
 
     case 'act1_lanlanlu': {
-      const pen = es?.lanlanluPenaltyThisTurn ?? 0;
-      if (played >= 4) {
+      const over = Math.max(0, played - 4);
+      if (over > 0) {
         return summarize(true, [{
-          id: 'lll_tax', icon: '🔥', label: '连打扣分', value: `-${pen}`, tone: 'danger',
-          progress: { current: 3, max: 3 }, detail: `本回合已打出 ${played} 张，演奏总分 -${pen}`,
+          id: 'lll_tax', icon: '🔥', label: '连打加分', value: `目标+${over * 12}`, tone: 'danger',
+          progress: { current: 4, max: 4 }, detail: `本回合第 5 张起已额外打出 ${over} 张，敌方目标分累计 +${over * 12}`,
         }]);
       }
-      return summarize(played >= 3, [{
-        id: 'lll_cnt', icon: played === 3 ? '⚠' : '⚡', label: played === 3 ? '下张扣20' : '免税出牌',
-        value: `${played}/3`, tone: played === 3 ? 'warn' : 'info',
-        progress: { current: played, max: 3 },
+      return summarize(played >= 4, [{
+        id: 'lll_cnt', icon: played === 4 ? '⚠' : '⚡', label: played === 4 ? '下张目标+12' : '免税出牌',
+        value: `${played}/4`, tone: played === 4 ? 'warn' : 'info',
+        progress: { current: played, max: 4 },
       }]);
     }
 
@@ -183,17 +183,17 @@ function evaluateAct1EnemyBuffs(state: BattleState, activeCard?: CardInstance | 
     }
 
     case 'act1_mambo': {
-      const forced = Boolean(es?.forceEndTurnPending);
-      const cnt = forced ? 6 : (es?.mamboPlayCount ?? 0) % 6;
+      const extra = es?.mamboPlayCount ?? 0;
       const items: EnemyLiveBuffItem[] = [{
-        id: 'mb_beat', icon: forced ? '🚨' : '🥁', label: forced ? '强制演奏' : '曼波节拍',
-        value: `${cnt}/6`, tone: forced || cnt >= 4 ? 'danger' : 'warn',
-        progress: { current: cnt, max: 6 },
+        id: 'mb_beat', icon: extra > 0 ? '😰' : '🥁', label: extra > 0 ? '超额紧张' : '节拍阈值',
+        value: extra > 0 ? `回末+${extra}紧张` : `${Math.min(4, played)}/4`,
+        tone: extra > 0 ? 'danger' : played >= 4 ? 'warn' : 'info',
+        progress: { current: Math.min(4, played), max: 4 },
       }];
       if (state.turn >= 4) {
         items.push({ id: 'mb_scale', icon: '🔥', label: '祭典加速', value: '目标×1.2', tone: 'danger' });
       }
-      return summarize(forced || cnt >= 4, items);
+      return summarize(extra > 0 || state.turn >= 4, items);
     }
 
     default:

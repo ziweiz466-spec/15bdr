@@ -52,7 +52,7 @@ const SCORE_PLAY_EFFECT_TYPES = new Set([
   'add_member_temp_score_per_pile', 'add_member_temp_score_per_hand_retain',
 ]);
 
-const MEMBER_MULT_TYPES = new Set(['multiply_member_score', 'conditional_multiply_member_score']);
+const MEMBER_MULT_TYPES = new Set(['multiply_member_score', 'conditional_multiply_member_score', 'multiply_member_score_per_exhaust']);
 
 function hasEffectType(card: CardInstance, types: ReadonlySet<string>): boolean {
   const all = [...(card.playEffects ?? []), ...(card.onDiscarded ?? [])];
@@ -74,12 +74,12 @@ export function resolveCardEnemyPreviewContext(
   const momentum = scaleGreenStatusIntYield(state, momentumStacks * MOMENTUM_BONUS_PER_STACK);
   const affixRedBonus = isRed ? getAffixFirstRedBonus(state.specialAffix, state.turnCounters.redPlayedThisTurn) : 0;
   const supportRedBonus = isRed ? consumeSupportFirstRedBonus(state, true) : 0;
-  const brewTempBonus = card.brewSpec?.kind === 'temp_score' ? (card.brewBonus ?? 0) : 0;
+  const brewTempBonus = (card.brewSpec?.kind === 'temp_score' || (typeof card.handBrewPerTurn === 'number' && card.handBrewPerTurn > 0)) ? (card.brewBonus ?? 0) : 0;
   const brewMultBonus = card.brewSpec?.kind === 'perform_base_mult' ? (card.brewBonus ?? 0) : 0;
 
   const isQuestCard = Boolean(card.questId);
   const isPureSupportAura = Boolean(card.backstageSupport && card.supportAura && !(card.performEffects?.length));
-  const isCountdownOnly = typeof card.initialCountdown === 'number' && (card.countdownEffects?.length ?? 0) > 0;
+  const isCountdownOnly = typeof card.initialCountdown === 'number' && (card.countdownEffects?.length ?? 0) > 0 && !(card.performEffects?.length);
 
   const playEffs = card.playEffects ?? [];
   const perfEffs = card.performEffects ?? [];
@@ -102,18 +102,23 @@ export function resolveCardEnemyPreviewContext(
     )
   );
   const hasTeamIndepMult = !isQuestCard && (
-    perfEffs.some((e) => e.type === 'perform_team_indep_mult' || e.type === 'perform_encore_frenzy' || e.type === 'perform_per_backstage_pair_indep_mult' || e.type === 'perform_per_backstage_crafted_indep_mult' || e.type === 'perform_per_backstage_color_indep_mult') ||
+    perfEffs.some((e) =>
+      e.type === 'perform_team_indep_mult' || e.type === 'perform_encore_frenzy' ||
+      e.type === 'perform_per_backstage_pair_indep_mult' || e.type === 'perform_per_backstage_crafted_indep_mult' ||
+      e.type === 'perform_per_backstage_color_indep_mult' || e.type === 'perform_scaling_indep_mult' ||
+      e.type === 'perform_uika_mourning_stardust' || e.type === 'add_turn_indep_mult_per_turn_derivative',
+    ) ||
     playEffs.some((e) => e.type === 'add_turn_indep_mult' || e.type === 'add_turn_indep_mult_per_exhaust' || (e.type === 'consume_all_backstage_by_colors' && e.perCardMode === 'team_indep_mult') || (e.type === 'discard_all_hand_bonus' && Boolean(e.indepMult)))
   );
   const hasBaseMult = !isQuestCard && !isPureSupportAura && (
-    perfEffs.some((e) => e.type === 'perform_team_base_mult' || e.type === 'perform_per_backstage_base_mult' || e.type === 'perform_per_distinct_color_base_mult' || e.type === 'perform_if_member_center_base_mult' || e.type === 'perform_per_cards_played_base_mult' || e.type === 'perform_per_backstage_card_base_mult' || e.type === 'perform_per_pile_base_mult') ||
+    perfEffs.some((e) => e.type === 'perform_team_base_mult' || e.type === 'perform_per_backstage_base_mult' || e.type === 'perform_per_distinct_color_base_mult' || e.type === 'perform_if_member_center_base_mult' || e.type === 'perform_per_cards_played_base_mult' || e.type === 'perform_per_backstage_card_base_mult' || e.type === 'perform_per_pile_base_mult' || e.type === 'perform_uika_mourning_stardust') ||
     playEffs.some((e) => e.type === 'add_turn_base_mult' || (e.type === 'consume_all_backstage_by_colors' && e.perCardMode === 'team_base_mult'))
   );
   const hasMultGain = hasTeamIndepMult || hasBaseMult;
-  const hasFlatPerform = perfEffs.some((e) => e.type === 'perform_flat_score');
+  const hasFlatPerform = perfEffs.some((e) => e.type === 'perform_flat_score' || e.type === 'perform_team_flat_per_member');
 
   const playableBlack = card.color === 'black' && hasPlayableBlackCardAura(state);
-  const gojoZero = state.enemy.traitId === 'act3_gojo' && state.turnCounters.actualCardsPlayed < 2 && (!card.unplayable || playableBlack);
+  const gojoZero = state.enemy.traitId === 'act3_gojo' && state.turnCounters.actualCardsPlayed < 1 && (!card.unplayable || playableBlack);
   const previewCard = { color: card.color, zeroedByEnemy: Boolean(card.zeroedByEnemy) || gojoZero };
   const redMod = getCardRedScoreModifier(state, previewCard);
   const multFactor = getCardMultGainFactor(state, previewCard);
@@ -122,7 +127,7 @@ export function resolveCardEnemyPreviewContext(
   if (momentum > 0) modifierNotes.push({ label: '气势加成', detail: `气势(${momentumStacks}层) +${momentum}` });
   if (affixRedBonus > 0) modifierNotes.push({ label: '秘密擂台', detail: `本回合首张红牌能力值额外 +${affixRedBonus}` });
   if (supportRedBonus > 0) modifierNotes.push({ label: '驻场增幅', detail: `本回合首张红牌额外 +${supportRedBonus}` });
-  if (brewTempBonus > 0) modifierNotes.push({ label: '酝酿成长', detail: `后台酝酿 ${card.brewTurns ?? 0} 回合：数值 +${brewTempBonus}` });
+  if (brewTempBonus > 0) modifierNotes.push({ label: card.handBrewPerTurn ? '手牌酝酿' : '酝酿成长', detail: `${card.handBrewPerTurn ? '手牌' : '后台'}酝酿 ${card.brewTurns ?? 0} 回合：数值 +${brewTempBonus}` });
   if (brewMultBonus > 0) modifierNotes.push({ label: '酝酿成长', detail: `后台酝酿 ${card.brewTurns ?? 0} 回合：倍率 +${brewMultBonus}` });
 
   const enemyBadge = buildEnemyCardBadge(state, card, modifierNotes, {
@@ -191,8 +196,8 @@ function buildEnemyCardBadge(
   }
 
   if (trait === 'act2_dazhangwei' && isDazhangweiColorLockViolation(state, card)) {
-    modifierNotes.push({ label: '大张伟 · 出牌色锁', detail: '与上张打出牌同色，继续打出将失效并生 1 层「破音」入底' });
-    return { text: '同色失效!', tone: 'warn', colorTag: card.color };
+    modifierNotes.push({ label: '大张伟 · 彩虹节拍', detail: '与上张打出牌同色，打出将向后台底部生成 1 层「紧张」' });
+    return { text: '同色生紧张', tone: 'warn', colorTag: card.color };
   }
 
   if (trait === 'act2_robin' && card.color !== 'prism' && card.color !== 'green' && opts.hasMultGain) {
@@ -201,8 +206,7 @@ function buildEnemyCardBadge(
   }
 
   if (opts.gojoZero) {
-    const seq = state.turnCounters.actualCardsPlayed + 1;
-    modifierNotes.push({ label: '五条悟 · 无下限', detail: `本回合前 2 张打出牌所有数值与效果归 0，且不可触发【安可】或【连击】（当前第 ${seq}/2 张）` });
+    modifierNotes.push({ label: '五条悟 · 无下限', detail: '每回合第 1 张打出的牌数值与效果归 0，且不可触发【安可】或【连击】（当前第 1/1 张）' });
     return undefined;
   }
 
@@ -252,8 +256,14 @@ export function buildModifiedCardTextTokens(
     return [{ text: card.text }];
   }
 
-  // 带「；酝酿」的卡牌仅前段为即时/打出数值，后段酝酿速率文本保持原样
-  const brewSplitIdx = card.text.indexOf('；酝酿');
+  // 带「；酝酿」或「；手牌酝酿」的卡牌仅前段为即时/打出数值，后段酝酿速率文本保持原样
+  const brewSplitIdx = (() => {
+    const a = card.text.indexOf('；酝酿');
+    const b = card.text.indexOf('；手牌酝酿');
+    if (a < 0) return b;
+    if (b < 0) return a;
+    return Math.min(a, b);
+  })();
   const headText = brewSplitIdx >= 0 ? card.text.slice(0, brewSplitIdx) : card.text;
   const tailText = brewSplitIdx >= 0 ? card.text.slice(brewSplitIdx) : '';
   const discardSplitIdx = headText.indexOf('；被弃置时');

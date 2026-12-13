@@ -31,19 +31,18 @@ function makeSession(
 }
 
 describe('V6-2a · 预知 / 连击 / 节拍地雷 / 14 通用新卡 / 3 新任务', () => {
-  it('1. 【预知 3】(精准排练) 留顶/置底/弃置有序且仅触发弃牌卡自身 onDiscarded，不触发手牌弃牌被动', () => {
-    // 场上携带 山田凉 (onHandCardDiscarded -> +1 后台共鸣等) 与 河原木桃香 (每回合首次手牌弃牌抽 1)
+  it('1. 【预知 2】(精准排练) 留顶/弃置有序且同时触发弃牌自身 onDiscarded 与弃牌角色被动', () => {
+    // 场上携带 山田凉 (每弃置手牌 1★自身+4) 与 河原木桃香 (每弃 1 自身+6)
     const session = makeSession('V62A-SCRY-1', ['member_ryo', 'member_momoka', 'member_tomori']);
+    for (const m of session.state.members) m.level = 1;
     const rehearsal = createCardInstance(CARD_BY_ID.get('blue_precise_rehearsal')!);
     const topUnplugged = createCardInstance(CARD_BY_ID.get('red_unplugged_reprise')!);
     const midKeep = createCardInstance(CARD_BY_ID.get('yellow_full_mic')!);
-    const botVariation = createCardInstance(CARD_BY_ID.get('prism_chord_variation')!);
-    const fourthCard = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
-    const afterDrawCard = createCardInstance(CARD_BY_ID.get('starter_full_strike')!);
+    const thirdCard = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
 
     session.state.hand = [rehearsal];
-    // 牌库顶从索引 0 开始：[topUnplugged, midKeep, botVariation, fourthCard, afterDrawCard]
-    session.state.drawPile = [topUnplugged, midKeep, botVariation, fourthCard, afterDrawCard];
+    // 牌库顶从索引 0 开始：[topUnplugged, midKeep, thirdCard]
+    session.state.drawPile = [topUnplugged, midKeep, thirdCard];
     session.state.discardPile = [];
     session.state.backstage = [];
 
@@ -54,18 +53,16 @@ describe('V6-2a · 预知 / 连击 / 节拍地雷 / 14 通用新卡 / 3 新任�
     expect(session.state.pendingChoice.lookedCards.map((c) => c.uid)).toEqual([
       topUnplugged.uid,
       midKeep.uid,
-      botVariation.uid,
     ]);
 
-    // 原地选牌 UI 视图与确认动作验证
+    // 原地选牌 UI 视图与确认动作验证（仅 留顶 / 弃置，已移除置底）
     const scryActions: Record<string, ScryAction> = {
       [topUnplugged.uid]: 'discard',
       [midKeep.uid]: 'top',
-      [botVariation.uid]: 'bottom',
     };
     const uiView = buildInPlaceChoiceView(session.state, null, [], scryActions);
     expect(uiView.showBackdrop).toBe(true);
-    expect(uiView.scryChoice?.cards).toHaveLength(3);
+    expect(uiView.scryChoice?.cards).toHaveLength(2);
     const confirmOutcome = stepConfirmInPlace(null, session.state.pendingChoice, [], scryActions);
     expect(confirmOutcome.action).toBe('resolve_pending');
     if (confirmOutcome.action !== 'resolve_pending') throw new Error('expected resolve_pending');
@@ -74,18 +71,14 @@ describe('V6-2a · 预知 / 连击 / 节拍地雷 / 14 通用新卡 / 3 新任�
     expect(resolveRes.ok).toBe(true);
     expect(session.state.pendingChoice).toBeUndefined();
 
-    // 不插手排面：midKeep 在顶且被精准排练的「抽 1 张牌」抽入手牌！
-    expect(session.state.hand.map((c) => c.uid)).toContain(midKeep.uid);
-    // 原第四张 fourthCard 成为新牌库顶，botVariation 位于牌库底
-    expect(session.state.drawPile[0]?.uid).toBe(fourthCard.uid);
-    expect(session.state.drawPile[session.state.drawPile.length - 1]?.uid).toBe(botVariation.uid);
-    // topUnplugged 进入弃牌堆并触发自身 onDiscarded (随机 1 人 +12 分)；没有触发手牌弃牌被动 (discardedCountThisTurn 仍为 0，没有多抽 1 张，山吹/凉也没加额外分/共鸣)
+    // 不再额外抽 1：midKeep 保持牌库顶，thirdCard 保持第 2 张
+    expect(session.state.hand).toHaveLength(0);
+    expect(session.state.drawPile.map((c) => c.uid)).toEqual([midKeep.uid, thirdCard.uid]);
+    // topUnplugged 进入弃牌堆并触发自身 onDiscarded (+12) 及弃牌角色被动 (凉 +4、桃香 +6)
     expect(session.state.discardPile.some((c) => c.uid === topUnplugged.uid)).toBe(true);
-    expect(session.state.backstage).toHaveLength(0);
-    expect(session.state.turnCounters.discardedCountThisTurn).toBe(0);
-    expect(session.state.hand).toHaveLength(1);
+    expect(session.state.turnCounters.discardedCountThisTurn).toBe(1);
     const totalBonus = session.state.members.reduce((sum, m) => sum + m.tempBonus, 0);
-    expect(totalBonus).toBe(12);
+    expect(totalBonus).toBe(12 + 4 + 6);
   });
 
   it('2. 【顺色连击】与【连击 4】(后台共鸣 / 和弦变奏 / 盲盒抽卡)', () => {
@@ -137,31 +130,27 @@ describe('V6-2a · 预知 / 连击 / 节拍地雷 / 14 通用新卡 / 3 新任�
     // variationDiscard 被弃置生成 1 层「共振」，随即被《全力一击》消耗触发【安可 1】，连续触发 2 次 ×1.2
     expect(s2.state.pendingMemberMultPops.filter((p) => p.factor === 1.2)).toHaveLength(2);
 
-    // 2c. 盲盒抽卡：连击 >= 4 时先预知 3 再免费打出新牌库顶（包括直接入后台的卡）
+    // 2c. 盲盒抽卡：触发【连击】时先预知 2（弃掉顶牌让第 2 张免费打出）
     const s3 = makeSession('V62A-COMBO-3');
-    for (let i = 0; i < 4; i++) {
-      const dummy = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
-      s3.state.hand = [dummy];
-      expect(s3.playCard(dummy.uid, { memberSlot: 0 }).ok).toBe(true);
-    }
+    const prevDummy = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
     const blindbox = createCardInstance(CARD_BY_ID.get('prism_blindbox_draw')!);
     const topMine = createCardInstance(CARD_BY_ID.get('token_beat_mine')!);
     const secondRes = createCardInstance(CARD_BY_ID.get('blue_backstage_resonance')!);
     const thirdCard = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
-    s3.state.hand = [blindbox];
+    s3.state.hand = [prevDummy, blindbox];
+    expect(s3.playCard(prevDummy.uid, { memberSlot: 0 }).ok).toBe(true);
     s3.state.drawPile = [topMine, secondRes, thirdCard];
     s3.state.backstage = [createCardInstance(CARD_BY_ID.get('status_harmony')!)];
 
     expect(s3.playCard(blindbox.uid, undefined, true).ok).toBe(true);
     expect(s3.state.pendingChoice?.kind).toBe('scry_deck');
-    // 把 topMine 置底，让 secondRes (后台共鸣) 成为牌库顶并被免费打出
+    // 把 topMine 弃置，让 secondRes (后台共鸣) 成为牌库顶并被免费打出
     expect(
       s3.resolvePendingChoice({
         kind: 'scry_deck',
         actions: {
-          [topMine.uid]: 'bottom',
+          [topMine.uid]: 'discard',
           [secondRes.uid]: 'top',
-          [thirdCard.uid]: 'top',
         },
       }).ok,
     ).toBe(true);
@@ -207,11 +196,13 @@ describe('V6-2a · 预知 / 连击 / 节拍地雷 / 14 通用新卡 / 3 新任�
     expect(s.state.pendingChoice?.kind).toBe('exhaust_hand_up_to');
     expect(s.resolvePendingChoice({ kind: 'exhaust_hand_up_to', exhaustHandUids: [fodder1.uid, fodder2.uid] }).ok).toBe(true);
     expect(s.state.hand.some((c) => c.uid === drawAfterTrim.uid)).toBe(true);
-    // 本战消耗总数 = 3 (节拍地雷) + 2 (fodder) = 5 -> ceil(5/3) = 2 层
-    const multProdBeforeAsh = s.state.teamIndepMults.reduce((p, x) => p * x, 1);
+    // 本战消耗总数 = 3 (节拍地雷) + 2 (fodder) = 5 -> floor(5/2) = 2 层 -> 全队角色实时 ×(1.12^2)
+    const scoresBeforeAsh = s.state.members.map((m) => m.baseScore + m.tempBonus);
     expect(s.playCard(ash.uid).ok).toBe(true);
-    const multProdAfterAsh = s.state.teamIndepMults.reduce((p, x) => p * x, 1);
-    expect(multProdAfterAsh).toBeCloseTo(multProdBeforeAsh * Math.pow(1.18, 2), 6);
+    const scoresAfterAsh = s.state.members.map((m) => m.baseScore + m.tempBonus);
+    scoresBeforeAsh.forEach((b, idx) => {
+      expect(scoresAfterAsh[idx]).toBe(Math.floor(b * Number(Math.pow(1.12, 2).toFixed(4))));
+    });
 
     // 镜像音轨：复制 1 张带消耗的复制体加入手牌
     expect(s.playCard(mirror.uid, { copyHandUid: drawAfterTrim.uid }, false).ok).toBe(true);
@@ -273,7 +264,7 @@ describe('V6-2a · 预知 / 连击 / 节拍地雷 / 14 通用新卡 / 3 新任�
 
   it('4. 3 张新【任务】卡：极简主义 / 完美连奏 / 静谧守望（仅后台推进、达成耗尽、光环可叠加）', () => {
     expect(QUEST_CATALOG.quest_minimalism.target).toBe(8);
-    expect(QUEST_CATALOG.quest_perfect_combo.target).toBe(4);
+    expect(QUEST_CATALOG.quest_perfect_combo.target).toBe(3);
     expect(QUEST_CATALOG.quest_quiet_watch.target).toBe(6);
 
     // 4a. 【任务】极简主义：仅在后台期间消耗 8 张牌才推进，达成瞬间手牌上限永久 +2

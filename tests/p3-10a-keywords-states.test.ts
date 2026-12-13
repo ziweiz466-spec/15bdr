@@ -139,12 +139,15 @@ describe('P3-10a 八色新状态/衍生与进阶关键词引擎（纯逻辑）',
     expect(inst.countdown).toBe(1);
     expect(session.state.backstage.includes(inst)).toBe(true);
 
-    session.perform(); // 回合 2 末 -> countdown = 0 -> 回合 3 初爆发并离场
-    expect(session.state.backstage.includes(inst)).toBe(false);
-    expect(session.state.discardPile.includes(inst)).toBe(true);
+    session.perform(); // 回合 2 末 -> countdown = 0 -> 回合 3 初进入 0T 激活态（执行抽3/上限+2/倍率准备），留场至回合 3 演奏结束离场
+    expect(inst.countdown).toBe(0);
+    expect(session.state.backstage.includes(inst)).toBe(true);
     expect(session.state.handLimit).toBe(12);
     expect(session.state.hand.length).toBe(9); // 基础 5 + 乐奈芭菲 1 + 倒计时抽 3
     expect(session.state.teamIndepMults).toContain(1.5);
+    session.perform();
+    expect(session.state.backstage.includes(inst)).toBe(false);
+    expect(session.state.discardPile.includes(inst)).toBe(true);
   });
 
   it('5. 【驻场】光环：首红加分、首次取回抽 1、免疫锁位、回合初/末周期效果', () => {

@@ -74,12 +74,16 @@ describe('P3-10d 哭泣少女 GBC（5人）与 Ave Mujica（5人 + 翻面状态�
     const subaruSlot = session.state.members.find((m) => m.defId === 'member_subaru')!.slotIndex;
     const targetSlot = subaruSlot === 0 ? 1 : 0;
     expect(session.swapMembers(subaruSlot, targetSlot).ok).toBe(true);
-    session.perform(); // T2 -> T3，倒计时 1->0 触发 RUPA 3★（清紫牌 + 全队+15 + 倍率+1.2）+ 安和昴位移对比（抽2 + 全队+6）
+    session.perform(); // T2 -> T3，进入 0T 触发 RUPA 3★（清紫牌 + 留场至 T3 演奏给全队+15/人 & 倍率+1.2）+ 安和昴位移对比（抽2 + 全队+6）
 
     expect(session.state.backstage.some((c) => c.color === 'purple')).toBe(false);
-    expect(session.state.teamBaseMult).toBeCloseTo(2.2, 4);
+    expect(sigRupa3.countdown).toBe(0);
     expect(session.state.hand.length).toBe(7); // 基础 5 + 安和昴 3★ 位移抽 2
-    expect(session.state.members[0]!.tempBonus).toBe(21); // 15 + 6
+    expect(session.state.members[0]!.tempBonus).toBe(6);
+    const rupaPerf = session.perform();
+    expect(rupaPerf.teamBaseMult).toBeCloseTo(2.2, 4);
+    expect(rupaPerf.performFlatBonus).toBe(75);
+    expect(session.state.backstage.some((c) => c.uid === sigRupa3.uid)).toBe(false);
   });
 
   it('3. Ave Mujica：丰川祥子（消耗3翻面→Oblivionis）、八幡海铃（后台3色翻面→Timoris）与 Tooltip 展示', () => {

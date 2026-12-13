@@ -168,18 +168,22 @@ export function onMemberPassivesCardPlayed(
   onGbcAndAveCardPlayed(state, card, hooks);
 }
 
-/** 回合结束（弃牌前）触发角色被动（高松灯 / 秋山澪等） */
-export function onMemberPassivesTurnEnd(state: BattleState, hooks: MemberPassiveHooks): void {
-  onExpPassivesTurnEnd(state, hooks);
-  onGbcAndAveTurnEnd(state, hooks);
+/** 回合结束（保留结算后）按最终留存实际手牌数触发角色被动（高松灯 / 秋山澪 / 三角初华等） */
+export function onMemberPassivesTurnEnd(
+  state: BattleState,
+  hooks: MemberPassiveHooks,
+  retainedCount?: number,
+): void {
+  const finalRetainCount = retainedCount ?? state.hand.filter((c) => Boolean(c.retain)).length;
+  onExpPassivesTurnEnd(state, hooks, finalRetainCount);
+  onGbcAndAveTurnEnd(state, hooks, finalRetainCount);
   const tomori = findMemberById(state, 'member_tomori');
   if (!tomori || tomori.level < 1) return;
 
-  const retainCount = state.hand.filter((c) => Boolean(c.retain)).length;
-  if (retainCount <= 0) return;
+  if (finalRetainCount <= 0) return;
 
   const basePebbles =
-    tomori.level >= 3 ? Math.min(3, retainCount) : Math.min(2, retainCount);
+    tomori.level >= 3 ? Math.min(3, finalRetainCount) : Math.min(2, finalRetainCount);
   const totalPebbles = basePebbles + getWhiteTokenAmpBonuses(state).extraGenerate;
   const allowOverflow = hooks.hasOverflowRelic();
 

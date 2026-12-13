@@ -127,17 +127,22 @@ describe('P3-12c-3 初始 12 卡重构与 54 张通用卡池去重调优', () =>
     expect(ffInfo.conditionActive).toBe(true);
     expect(ffInfo.conditionBadge).toContain('1 张立即爆发');
 
-    // 打出节拍快进：共鸣倍频器归 0 立即爆发全队基础倍率 +0.7 并重置回弃牌堆；延时效果器 2->1；再抽 1 张
+    // 打出节拍快进：共鸣倍频器推进至 0T 激活态（留场至本回合演奏给出 +0.7 基础倍率后离场）；延时效果器 2->1；再抽 1 张
     expect(session.playCard(fastForward.uid).ok).toBe(true);
-    expect(session.state.teamBaseMult).toBeCloseTo(1.7, 4);
-    expect(session.state.discardPile.some((c) => c.uid === doubler.uid)).toBe(true);
-    expect(doubler.countdown).toBe(1);
+    expect(doubler.countdown).toBe(0);
+    expect(session.state.backstage.some((c) => c.uid === doubler.uid)).toBe(true);
     expect(delay.countdown).toBe(1);
     expect(session.state.hand).toHaveLength(1);
 
-    // 自然回合末递减 -> 延时效果器归 0，次回合初爆发抽 2 牌（基础 5 + 乐奈芭菲 1 + 爆发 2 = 8 张手牌）
-    session.perform();
+    // 本回合演奏结算共鸣倍频器 +0.7 并离场回弃；同时自然回合末递减 -> 延时效果器归 0 在次回合初进入 0T 抽 2 牌（5 基础 + 1 乐奈芭菲 + 2 倒计时 = 8 张手牌）
+    const p1 = session.perform();
+    expect(p1.teamBaseMult).toBeCloseTo(1.7, 4);
+    expect(session.state.discardPile.some((c) => c.uid === doubler.uid)).toBe(true);
+    expect(doubler.countdown).toBe(1);
+    expect(delay.countdown).toBe(0);
     expect(session.state.hand).toHaveLength(8);
+    expect(session.state.backstage).toHaveLength(1);
+    session.perform();
     expect(session.state.backstage).toHaveLength(0);
     expect(delay.countdown).toBe(2);
   });

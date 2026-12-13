@@ -68,10 +68,31 @@ export function getProjectedPerformSummary(state: BattleState): ProjectedPerform
   const scanPerform = (card: Pick<CardInstance, 'color' | 'zeroedByEnemy' | 'performEffects' | 'brewSpec' | 'brewBonus'>) => {
     const mf = getCardMultGainFactor(state, card);
     for (const eff of card.performEffects ?? []) {
-      if (eff.type === 'perform_team_base_mult') baseMult += getBrewedEffectValue(card, 'perform_base_mult', eff.amount) * mf;
-      else if (eff.type === 'perform_team_indep_mult') { if (mf > 0) indepMults.push(1 + (eff.amount - 1) * mf); }
+      if (eff.type === 'perform_team_base_mult') {
+        const raw = getBrewedEffectValue(card, 'perform_base_mult', eff.amount);
+        const amt = card.color === 'purple' && raw < 0 && isPurpleInverted(state) ? Math.abs(raw) : raw;
+        baseMult += amt * mf;
+      } else if (eff.type === 'perform_team_indep_mult') { if (mf > 0) indepMults.push(1 + (eff.amount - 1) * mf); }
       else if (eff.type === 'perform_flat_score') { performFlatBonus += Math.floor(eff.amount * getCardFlatPerformScoreFactor(state, card)); }
-      else if (eff.type === 'perform_per_backstage_base_mult') baseMult += eff.amount * state.backstage.length * mf;
+      else if (eff.type === 'perform_team_flat_per_member') {
+        const activeCount = state.members.filter((m) => !m.absent).length;
+        performFlatBonus += Math.floor(eff.amount * activeCount * getCardFlatPerformScoreFactor(state, card));
+      } else if (eff.type === 'perform_scaling_indep_mult') {
+        const prev = Number(state.battleCounters.extraFlags?.[eff.counterKey] ?? 0);
+        const rawMult = Number((eff.baseMult + prev * eff.stepBonus).toFixed(4));
+        if (mf > 0) indepMults.push(1 + (rawMult - 1) * mf);
+      } else if (eff.type === 'perform_uika_mourning_stardust') {
+        const handRetain = state.hand.filter((c) => Boolean(c.retain)).length;
+        const bsWhitePurple = countBackstageColorStacks(state.backstage, ['white', 'purple']);
+        const units = handRetain + bsWhitePurple;
+        if (units > 0) {
+          baseMult += units * eff.baseMultPerUnit * mf;
+          if (mf > 0) indepMults.push(Math.pow(1 + (eff.indepMultPerUnit - 1) * mf, units));
+        }
+      } else if (eff.type === 'add_turn_indep_mult_per_turn_derivative') {
+        const groups = eff.divisor > 0 ? Math.floor((state.turnCounters.derivativesTriggeredThisTurn ?? 0) / eff.divisor) : 0;
+        if (groups > 0 && mf > 0) indepMults.push(Math.pow(1 + (eff.mult - 1) * mf, groups));
+      } else if (eff.type === 'perform_per_backstage_base_mult') baseMult += eff.amount * state.backstage.length * mf;
       else if (eff.type === 'perform_per_distinct_color_base_mult') baseMult += eff.amount * countBackstageDistinctColors(state.backstage) * mf;
       else if (eff.type === 'perform_per_backstage_pair_indep_mult') {
         const pairs = Math.floor(state.backstage.length / 2);
@@ -106,7 +127,7 @@ export function getProjectedPerformSummary(state: BattleState): ProjectedPerform
   };
 
   for (const c of state.hand) {
-    if (!c.backstageSupport && !c.backstagePerform) scanPerform(c);
+    if (!c.backstageSupport && !c.backstagePerform && typeof c.initialCountdown !== 'number') scanPerform(c);
     if (c.permBonusScore && c.permBonusScore > 0) performFlatBonus += c.permBonusScore;
   }
   const hasCondenser = hasDoubleFirstYellowBackstageRelic(state.relicIds);
@@ -127,8 +148,9 @@ export function getProjectedPerformSummary(state: BattleState): ProjectedPerform
       if (!timeStopped) performFlatBonus += activeMembers * HARMONY_SCORE_PER_MEMBER * c.stacks;
       continue;
     }
+    const isZeroCountdownActive = typeof c.initialCountdown === 'number' && c.countdown === 0;
     const skipTimeStop = timeStopped && (Boolean(c.backstageSupport) || c.color === 'green');
-    if (!skipTimeStop && (c.backstageSupport || c.backstagePerform)) {
+    if (!skipTimeStop && (c.backstageSupport || c.backstagePerform || isZeroCountdownActive)) {
       scanPerform(c);
       if (hasCondenser && !condenserUsed && c.backstagePerform && cardMatchesColor(c.color, 'yellow')) {
         condenserUsed = true;

@@ -161,7 +161,9 @@ export function detectTriggeredVisualEvents(
     playedCard?.playEffects?.some(
       (e) =>
         e.type === 'multiply_member_score' ||
+        e.type === 'multiply_member_score_per_exhaust' ||
         e.type === 'conditional_multiply_member_score' ||
+        (e.type === 'consume_all_backstage_by_colors' && e.perCardMode === 'member_multiply') ||
         (e.type === 'consume_all_backstage_by_id' && e.perCardMode === 'member_multiply'),
     ),
   );

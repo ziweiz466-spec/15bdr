@@ -7,7 +7,7 @@ import { applyScryDeckDecisions, exhaustHandCardsByUids, prepareScryCards } from
 import type { BattleState, CardInstance, CardPlayTarget } from './battle-types';
 import { getWhiteTokenAmpBonuses, isGeneratableWhiteOrTokenDef } from './card-auras-v61';
 import { addMemberScore, applyOnDiscardedEffects, type EffectContext, resolveMemberTargets } from './card-effects';
-import { cloneCardInstance } from './card-encore';
+import { cloneCardInstance, isColorChainMatch } from './card-encore';
 import { getCardMultGainFactor } from './enemy-traits';
 
 /** 结算 V6.0 扩容通用卡出牌效果；若未命中返回 false */
@@ -21,9 +21,20 @@ export function applyV6CardPlayEffect(
   switch (eff.type) {
     case 'scry_deck': {
       const looked = prepareScryCards(state, eff.count, ctx.reshuffleDrawPileIfEmpty);
-      const destroyedCount = applyScryDeckDecisions(state, looked, target?.scryActions, (disc) => {
-        applyOnDiscardedEffects(state, disc, ctx);
-      }, eff.allowDestroyColors);
+      const destroyedCount = applyScryDeckDecisions(
+        state,
+        looked,
+        target?.scryActions,
+        (disc) => {
+          applyOnDiscardedEffects(state, disc, ctx);
+        },
+        eff.allowDestroyColors,
+        {
+          pickRandomIndex: ctx.pickRandomIndex,
+          createStatusInstance: ctx.createInstance,
+          createCardById: ctx.createCardById,
+        },
+      );
       if (destroyedCount > 0 && eff.drawIfDestroyedCount && eff.drawIfDestroyedCount > 0) {
         ctx.drawCards(eff.drawIfDestroyedCount);
       }
@@ -102,12 +113,27 @@ export function applyV6CardPlayEffect(
       return true;
     }
     case 'blindbox_draw': {
+      const gojoZeroed = state.enemy.traitId === 'act3_gojo' && state.turnCounters.actualCardsPlayed < 1;
       const effectivePlayed = state.turnCounters.cardsPlayed + ctx.currentPlayWeight;
-      if (effectivePlayed >= eff.comboThreshold) {
+      const comboMet = eff.useColorChain
+        ? !gojoZeroed && !card.zeroedByEnemy && isColorChainMatch(state.turnCounters.lastCardColor, card.color)
+        : effectivePlayed >= (eff.comboThreshold ?? 999);
+      if (comboMet) {
         const looked = prepareScryCards(state, eff.scryCount, ctx.reshuffleDrawPileIfEmpty);
-        applyScryDeckDecisions(state, looked, target?.scryActions, (disc) => {
-          applyOnDiscardedEffects(state, disc, ctx);
-        });
+        applyScryDeckDecisions(
+          state,
+          looked,
+          target?.scryActions,
+          (disc) => {
+            applyOnDiscardedEffects(state, disc, ctx);
+          },
+          undefined,
+          {
+            pickRandomIndex: ctx.pickRandomIndex,
+            createStatusInstance: ctx.createInstance,
+            createCardById: ctx.createCardById,
+          },
+        );
       }
       ctx.playTopDeckFree();
       return true;

@@ -2,7 +2,7 @@
  * V5.1 拓展乐队被动引擎：孤独摇滚/结束乐队（5人）+ 轻音少女/HTT（5人）
  * 从 member-passives.ts 拆分，严守单文件 350 行红线，严禁依赖 DOM 或浏览器 API。
  */
-import { cardMatchesColor, clearBottomPurpleLayer, countBackstageColorStacks, pushToBackstage } from './backstage';
+import { cardMatchesColor, clearBottomPurpleLayer, countBackstageColorStacks, getBackstageCardEffectiveCount, pushToBackstage } from './backstage';
 import type { BackstageLeaveReason, BattleState, CardInstance, MemberAbilityStep, MemberSlot } from './battle-types';
 import { AFTERGLOW_STATUS_ID, countBackstageDistinctColors, STRAWBERRY_CAKE_CARD_ID } from './card-keywords';
 import { getGreenStatusAmpBonuses, getWhiteTokenAmpBonuses } from './card-auras-v61';
@@ -15,9 +15,14 @@ import { onRelicDerivativeTriggered } from './relic-hooks-v6';
 export const STRAWBERRY_CAKE_PLUS_CARD_ID = 'token_strawberry_cake_plus';
 export const YUI_SNACK_CARD_ID = 'token_yui_snack';
 
-/** 判定卡牌是否属于 V6.0【衍生物】统称（token_* 与后台 status_*） */
-export function isDerivativeCard(card: Pick<CardInstance, 'defId' | 'rarity'>): boolean {
-  return card.defId.startsWith('token_') || card.defId.startsWith('status_') || card.rarity === 'status';
+/** 判定卡牌是否属于 V6.0【衍生物】统称（token_*、非黑/非划伤唱片的 token 稀有度与后台 status_*） */
+export function isDerivativeCard(card: Pick<CardInstance, 'defId' | 'rarity' | 'color'>): boolean {
+  return (
+    (card.rarity === 'token' && card.color !== 'black' && card.defId !== 'gray_scratched_disc') ||
+    card.defId.startsWith('token_') ||
+    card.defId.startsWith('status_') ||
+    card.rarity === 'status'
+  );
 }
 
 function findActive(state: BattleState, defId: string): MemberSlot | undefined {
@@ -145,11 +150,15 @@ export function onExpPassivesRedBuffApplied(
   }
 }
 
-/** 回合末（弃牌前）触发拓展角色被动（秋山澪：每保留 1 牌生余韵，2★ 下回合自身 +4） */
-export function onExpPassivesTurnEnd(state: BattleState, hooks: MemberPassiveHooks): void {
+/** 回合末（保留结算后）触发拓展角色被动（秋山澪：每保留 1 牌生余韵，2★ 下回合自身 +4） */
+export function onExpPassivesTurnEnd(
+  state: BattleState,
+  hooks: MemberPassiveHooks,
+  retainedCount?: number,
+): void {
   const mio = findActive(state, 'member_mio');
   if (!mio || mio.level < 1) return;
-  const retainCount = state.hand.filter((c) => Boolean(c.retain)).length;
+  const retainCount = retainedCount ?? state.hand.filter((c) => Boolean(c.retain)).length;
   if (retainCount <= 0) return;
 
   const limit = mio.level >= 3 ? 3 : 2;
@@ -187,22 +196,11 @@ export function onExpPassivesBackstageLeft(
   reason: BackstageLeaveReason,
   hooks?: BackstageLeaveEffectHooks,
 ): void {
-  // 平泽唯：后台白牌被消耗时触发；琴吹紬 3★：后台衍生物被消耗时触发
+  // 平泽唯：后台白牌被消耗时触发；琴吹紬 3★：后台衍生物被消耗时触发（含叠加层数）
   if (reason === 'consume') {
-    if (leftCard.color === 'white') onExpPassivesWhiteTriggered(state, 1);
-    if (isDerivativeCard(leftCard)) onExpPassivesDerivativeTriggered(state, 1);
-  }
-
-  // 秋山澪 3★ 招牌卡被取回时：抽 1 且自身 ×1.5
-  if (reason === 'retrieve' && leftCard.defId === 'sig_mio_3') {
-    hooks?.drawCards?.(1);
-    const mio = findActive(state, 'member_mio');
-    if (mio) {
-      const cur = Math.max(0, mio.baseScore + mio.permBonus + mio.tempBonus);
-      mio.tempBonus += Math.floor(cur * 1.5) - cur;
-      state.pendingMemberMultPops ??= [];
-      state.pendingMemberMultPops.push({ memberDefId: mio.defId, factor: 1.5 });
-    }
+    const effCount = getBackstageCardEffectiveCount(leftCard);
+    if (leftCard.color === 'white') onExpPassivesWhiteTriggered(state, effCount);
+    if (isDerivativeCard(leftCard)) onExpPassivesDerivativeTriggered(state, effCount);
   }
 
   // 伊地知虹夏 1★/2★/3★：每回合首次解放抽 1（2★/3★ 从底部清除 1 层紫牌；3★限 2 次）

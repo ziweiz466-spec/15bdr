@@ -177,10 +177,14 @@ describe('P3-12c-2 倒计时/任务边界修正 + 河原木桃香 & 祐天寺若
     s.perform(); // 2 -> 1
     expect(finale.countdown).toBe(1);
     expect(budokan.countdown).toBe(1);
-    s.perform(); // 1 -> 0 -> 爆发（压轴 ×1.85，武道馆首次爆发为 ×1.6）
-    expect(s.state.teamIndepMults).toContain(1.85);
-    expect(s.state.teamIndepMults).toContain(1.6);
-    expect(s.state.members[0]!.tempBonus).toBe(15);
+    s.perform(); // 1 -> 0 -> 进入 0T 激活态，于本回合演奏阶段物理亮起结算（压轴 ×1.85，武道馆 ×1.6 + 全队 15/人）
+    expect(finale.countdown).toBe(0);
+    expect(budokan.countdown).toBe(0);
+    const cdPerf = s.perform();
+    expect(cdPerf.teamIndepMultProduct).toBeCloseTo(1.85 * 1.6, 4);
+    expect(cdPerf.performFlatBonus).toBe(75);
+    expect(s.state.discardPile.some((c) => c.uid === finale.uid)).toBe(true);
+    expect(s.state.discardPile.some((c) => c.uid === budokan.uid)).toBe(true);
 
     // 海老冢智 3★【零冗余独奏】：剥离倒计时，弃1后手牌≤2抽1，手牌=3不抽
     const tomo = s.state.members.find((m) => m.defId === 'member_tomo')!;

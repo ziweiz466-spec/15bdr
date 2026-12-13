@@ -74,12 +74,12 @@ export function validateCards(cards: readonly CardDef[]): string[] {
       if (!Number.isInteger(card.initialCountdown) || card.initialCountdown < 1) {
         errors.push(`Card ${card.id} initialCountdown must be integer >= 1`);
       }
-      if (!card.countdownEffects || card.countdownEffects.length === 0) {
-        errors.push(`Card ${card.id} has initialCountdown without countdownEffects`);
+      if (!card.countdownEffects?.length && !card.performEffects?.length) {
+        errors.push(`Card ${card.id} has initialCountdown without countdownEffects or performEffects`);
       }
     }
-    if (card.brewSpec && !(card.brewSpec.perTurn > 0)) {
-      errors.push(`Card ${card.id} brewSpec.perTurn must be > 0`);
+    if (card.handBrewPerTurn !== undefined && !(card.handBrewPerTurn > 0)) {
+      errors.push(`Card ${card.id} handBrewPerTurn must be > 0`);
     }
     if (card.negativeQuest) {
       if (!Number.isInteger(card.negativeQuest.target) || card.negativeQuest.target < 1) {

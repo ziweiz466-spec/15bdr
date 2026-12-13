@@ -164,14 +164,17 @@ describe('V6-1a 灰白合并、移除角色轻工艺、机箱入顶惩罚与 10 
     expect(s.state.members[2]!.locked).toBe(true);
     expect(s.state.hand.length).toBe(handBeforeM2 + 2);
 
-    // 秋山澪 1★ 招牌卡打出直接投入后台
+    // 秋山澪 1★ 招牌卡为保留+手牌酝酿：留在手牌过回合末本战加值永久 +6，次回合打出给澪 +12
     const sigMio1 = createCardInstance(CARD_BY_ID.get('sig_mio_1')!);
     s.state.hand.push(sigMio1);
-    expect(s.playCard(sigMio1.uid).ok).toBe(true);
-    expect(s.state.backstage.some((c) => c.defId === 'sig_mio_1')).toBe(true);
 
     // 演奏结束回合：喜多 3★ 光环再加 2 层余韵（此前 2 层随回合末触发/新入后台，确认后台余韵来自光环至少 2 层）
     s.perform();
+    expect(sigMio1.brewBonus).toBe(6);
+    const mio = s.state.members.find((m) => m.defId === 'member_mio')!;
+    const mioBeforePlay = mio.tempBonus;
+    expect(s.playCard(sigMio1.uid).ok).toBe(true);
+    expect(mio.tempBonus).toBe(mioBeforePlay + 12);
     const afterglowStacks = s.state.backstage
       .filter((c) => c.defId === 'status_afterglow')
       .reduce((sum, c) => sum + c.stacks, 0);

@@ -195,9 +195,11 @@ describe('D-7 过牌收束、工艺重构与 51 件三幕遗物池扩充', () =>
     const slot0Step = p1.steps.find((st) => st.block === 'members' && st.sourceId === AVEMUJICA_MEMBERS[0]!.id);
     expect(slot0Step?.deltaScore).toBe(baseBeforePerform + 8 + 4);
 
-    // 进入第 2 回合初：二倍速使倒计时 2 在 TurnEnd -1 后再 -1 直接归 0 爆发抽 2；陈酿使地下试音带额外成长 1 次（perTurn=5 × 2 = 10）
-    expect(s.state.backstage.some((c) => c.uid === delay.uid)).toBe(false);
+    // 进入第 2 回合初：二倍速使倒计时 2 在 TurnEnd -1 后再 -1 归 0 进入 0T 激活态并触发抽 2 准备效果（演后离场）；陈酿使地下试音带额外成长 1 次（perTurn=5 × 2 = 10）
+    expect(delay.countdown).toBe(0);
     expect(demo.brewBonus).toBe(10);
+    s.perform();
+    expect(s.state.backstage.some((c) => c.uid === delay.uid)).toBe(false);
   });
 
   it('verifies boss & out-of-battle relics: 防沉迷手环 / 黑卡预支券 / 超载零帧踏板 / 燃魂续命契 / 共享充电宝 / 闲鱼 / 疯狂星期四 / 草台班子 / 战力探测 / 大妈扇', () => {

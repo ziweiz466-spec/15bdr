@@ -5,7 +5,8 @@
 import type { CardColor } from '../content/types';
 import type { BattleState, CardInstance, CardPlayTarget, PendingBattleChoice } from './battle-types';
 import { applyEnemyDiscardOrExhaustTrait } from './enemy-traits';
-import { isDerivativeCard, onExpPassivesDerivativeTriggered, onExpPassivesWhiteTriggered } from './member-passives-exp';
+import { isDerivativeCard, onExpPassivesDerivativeTriggered, onExpPassivesDiscardOrSpendGold, onExpPassivesWhiteTriggered } from './member-passives-exp';
+import { onGbcAndAveDiscard } from './member-passives-flip';
 import { syncBattleQuests } from './quest-engine';
 import { hasBackstageOverflowRelic } from './relics';
 import { onRelicCardExhausted } from './relic-hooks-extra';
@@ -37,8 +38,7 @@ export function prepareScryCards(
 /**
  * 结算【预知 N】的分配结果：
  * - 'top'（默认）：按原序留于牌库顶
- * - 'bottom'：按原序置入牌库底
- * - 'discard'：进入弃牌堆并触发卡牌自身 onDiscarded，但不触发手牌弃牌被动
+ * - 'discard'：进入弃牌堆并触发卡牌自身 onDiscarded 与全量弃牌角色被动（黑/紫且允许销毁时改为销毁）
  */
 export function applyScryDeckDecisions(
   state: BattleState,
@@ -46,6 +46,11 @@ export function applyScryDeckDecisions(
   actions: Readonly<Record<string, ScryAction>> | undefined,
   onCardDiscarded: (card: CardInstance) => void,
   allowDestroyColors?: readonly CardColor[],
+  discardHooks?: {
+    pickRandomIndex?: (length: number) => number;
+    createStatusInstance?: (id: string, name: string, stacks: number) => CardInstance;
+    createCardById?: (id: string) => CardInstance | null;
+  },
 ): number {
   if (lookedCards.length === 0) return 0;
   const lookedUids = new Set(lookedCards.map((c) => c.uid));
@@ -67,7 +72,7 @@ export function applyScryDeckDecisions(
 
   for (const c of lookedCards) {
     const act = actions?.[c.uid] ?? 'top';
-    if (act === 'destroy' && allowDestroyColors?.includes(c.color)) {
+    if ((act === 'destroy' || act === 'discard') && allowDestroyColors?.includes(c.color)) {
       destroyedCount += 1;
       continue;
     } else if (act === 'bottom') bottomList.push(c);
@@ -81,6 +86,21 @@ export function applyScryDeckDecisions(
     disc.zeroedByEnemy = false;
     state.discardPile.push(disc);
     onCardDiscarded(disc);
+  }
+  if (discardList.length > 0) {
+    onExpPassivesDiscardOrSpendGold(state, discardList.length);
+    onGbcAndAveDiscard(state, discardList.length, discardHooks?.pickRandomIndex);
+    if (discardHooks?.createStatusInstance && discardHooks?.createCardById) {
+      applyEnemyDiscardOrExhaustTrait(state, {
+        createStatusInstance: discardHooks.createStatusInstance,
+        createCardById: discardHooks.createCardById,
+        pickRandomIndex: discardHooks.pickRandomIndex ?? (() => 0),
+        hasOverflowRelic: () => hasBackstageOverflowRelic(state.relicIds),
+        onBackstageEvicted: () => {},
+        recordEnterBackstage: () => {},
+      });
+    }
+    syncBattleQuests(state);
   }
   return destroyedCount;
 }
@@ -157,10 +177,15 @@ export function tryBeginV6InteractiveEffect(
   }
 
   if (eff.type === 'blindbox_draw' && !target?.scryActions) {
+    const prev = state.turnCounters.lastCardColor;
+    const gojoZeroed = state.enemy.traitId === 'act3_gojo' && state.turnCounters.actualCardsPlayed < 1;
     const weight = state.turnCounters.doubleCardPlayCount
       ? Math.max(2, card.playCountValue ?? 1)
       : (card.playCountValue ?? 1);
-    if (state.turnCounters.cardsPlayed + weight >= eff.comboThreshold) {
+    const comboMet = eff.useColorChain
+      ? !gojoZeroed && !card.zeroedByEnemy && Boolean(prev && (card.color === prev || card.color === 'prism' || prev === 'prism'))
+      : state.turnCounters.cardsPlayed + weight >= (eff.comboThreshold ?? 999);
+    if (comboMet) {
       const lookedCards = prepareScryCards(state, eff.scryCount, hooks.reshuffleDrawPileIfEmpty);
       if (lookedCards.length === 0) return null;
       return { kind: 'scry_deck', card, target, lookedCards, thenPlayTopDeckFree: true };
@@ -196,9 +221,20 @@ export function applyV6PendingChoice(
   | { ok: false; reason: string }
   | null {
   if (pending.kind === 'scry_deck' && input.kind === 'scry_deck') {
-    const destroyedCount = applyScryDeckDecisions(state, pending.lookedCards, input.actions, (disc) => {
-      hooks.onScryDiscard?.(disc);
-    }, pending.allowDestroyColors);
+    const destroyedCount = applyScryDeckDecisions(
+      state,
+      pending.lookedCards,
+      input.actions,
+      (disc) => {
+        hooks.onScryDiscard?.(disc);
+      },
+      pending.allowDestroyColors,
+      {
+        pickRandomIndex: hooks.pickRandomIndex,
+        createStatusInstance: hooks.createStatusInstance,
+        createCardById: hooks.createCardById,
+      },
+    );
     if (pending.drawAfterCount && pending.drawAfterCount > 0) {
       hooks.drawCards(pending.drawAfterCount);
     }

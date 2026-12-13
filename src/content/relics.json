@@ -349,7 +349,7 @@
     "act": 1,
     "minAct": 1,
     "icon": "📡",
-    "text": "每场战斗首次连续触发 2 次「顺色连击」（3 张同色）时，本回合全队独立倍率 ×1.35。",
+    "text": "每场战斗首次连续触发 2 次【连击】（3 张同色）时，本回合全队独立倍率 ×1.35。",
     "effects": [
       {
         "type": "on_first_same_color_streak",
@@ -831,7 +831,7 @@
     "act": 1,
     "minAct": 1,
     "icon": "🎼",
-    "text": "每回合打出的第 1 张触发「顺色连击」的牌额外获得【安可 1】。",
+    "text": "每回合你打出的第 1 张触发【连击】的牌获得【安可 1】。",
     "effects": [
       {
         "type": "first_color_chain_encore_per_turn"

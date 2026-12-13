@@ -150,13 +150,7 @@ export function applyEnemyPrePlayIntercept(
     es.kafkaForcedUid = undefined;
   }
 
-  if (trait === 'act2_dazhangwei' && isDazhangweiColorLockViolation(state, card)) {
-    pushEnemyStatusToBackstage(state, hooks, OFF_PITCH_STATUS_ID, '破音', 1);
-    es.lastTraitLog = '阳光彩虹小白马：连续打出同色牌，第 2 张失效并生 1 层「破音」！';
-    return { cancelEffects: true, zeroed: false };
-  }
-
-  if (trait === 'act3_gojo' && state.turnCounters.actualCardsPlayed < 2) {
+  if (trait === 'act3_gojo' && state.turnCounters.actualCardsPlayed < 1) {
     card.zeroedByEnemy = true;
     es.lastTraitLog = `无下限：第 ${state.turnCounters.actualCardsPlayed + 1} 张牌数值与效果归 0（禁安可/连击）`;
     return { cancelEffects: true, zeroed: true };
@@ -185,9 +179,9 @@ export function applyEnemyCardPlayedTrait(
       }
       break;
     case 'act1_lanlanlu':
-      if (state.turnCounters.actualCardsPlayed >= 4) {
-        es.lanlanluPenaltyThisTurn += 20;
-        appendEnemyTraitLog(es, `鬼畜连打税：第 ${state.turnCounters.actualCardsPlayed} 张牌使演奏总分 -20`);
+      if (state.turnCounters.actualCardsPlayed >= 5) {
+        state.targetScore += 12;
+        appendEnemyTraitLog(es, `鬼畜连打税：第 ${state.turnCounters.actualCardsPlayed} 张牌使敌方目标分 +12`);
       }
       break;
     case 'act1_xuewang': {
@@ -231,10 +225,15 @@ export function applyEnemyCardPlayedTrait(
       }
       break;
     case 'act1_mambo':
-      es.mamboPlayCount += 1;
-      if (es.mamboPlayCount > 0 && es.mamboPlayCount % 6 === 0) {
-        es.forceEndTurnPending = true;
-        es.lastTraitLog = '曼波节拍 6/6：强制结束回合进入演奏！';
+      if (state.turnCounters.actualCardsPlayed >= 5) {
+        es.mamboPlayCount += 1;
+        appendEnemyTraitLog(es, `曼波节拍：本回合超额第 ${es.mamboPlayCount} 张，回合末追加「紧张」入底`);
+      }
+      break;
+    case 'act2_dazhangwei':
+      if (card.color !== 'prism' && card.color !== 'white' && prevLastColor && prevLastColor === card.color) {
+        pushEnemyStatusToBackstage(state, hooks, 'status_nervous', '紧张', 1, 'bottom');
+        appendEnemyTraitLog(es, '阳光彩虹小白马：连续打出同色牌，底部生成 1 层「紧张」');
       }
       break;
     case 'act2_dashima':
@@ -277,14 +276,20 @@ export function applyEnemyCardPlayedTrait(
         }
       }
       break;
-    case 'act3_malenia':
-      if (state.turnCounters.actualCardsPlayed === 4 || state.turnCounters.actualCardsPlayed === 5) {
-        pushEnemyStatusToBackstage(state, hooks, 'status_nervous', '紧张', 2);
-        const curse = hooks.createCardById('curse_high_pitch');
-        if (curse) state.discardPile.push(curse);
-        appendEnemyTraitLog(es, '水鸟乱舞：强塞 2 层「紧张」与 1 张「高音啸叫」');
+    case 'act3_malenia': {
+      const played = state.turnCounters.actualCardsPlayed;
+      if (played >= 6) {
+        pushEnemyStatusToBackstage(state, hooks, OFF_PITCH_STATUS_ID, '破音', 1, 'bottom');
+        if (played >= 8) {
+          const curse = hooks.createCardById('curse_high_pitch');
+          if (curse) state.discardPile.push(curse);
+          appendEnemyTraitLog(es, '水鸟乱舞：底部生成 1 层「破音」并塞入 1 张「高音啸叫」');
+        } else {
+          appendEnemyTraitLog(es, '水鸟乱舞：底部生成 1 层「破音」');
+        }
       }
       break;
+    }
     default:
       break;
   }

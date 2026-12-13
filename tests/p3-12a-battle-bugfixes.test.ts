@@ -33,7 +33,7 @@ function makeCleanEnemy(targetScore = 9999): EnemyDef {
 describe('P3-12a 战斗逻辑 Bug 止血回归', () => {
   it('① 非消耗【倒计时】卡归 0 回弃牌堆后再打出重新计时，且中途离场同样重置倒计时', () => {
     const s = new BattleSession({
-      enemy: makeCleanEnemy(),
+      enemy: { ...makeCleanEnemy(), maxTurns: 10 },
       members: MYGO_MEMBERS,
       memberStars: [1, 1, 1, 1, 1],
       deck: buildStarterDeck(),
@@ -50,7 +50,10 @@ describe('P3-12a 战斗逻辑 Bug 止血回归', () => {
     expect(delay.countdown).toBe(1);
     expect(s.state.backstage.includes(delay)).toBe(true);
 
-    s.perform(); // T2 末 -> countdown = 0 -> T3 初爆发抽 2、回弃牌堆并重置为 initialCountdown=2
+    s.perform(); // T2 末 -> countdown = 0 -> T3 初进入 0T 激活态抽 2（演后回弃并重置为 2）
+    expect(delay.countdown).toBe(0);
+    expect(s.state.backstage.includes(delay)).toBe(true);
+    s.perform();
     expect(s.state.backstage.includes(delay)).toBe(false);
     expect(s.state.discardPile.includes(delay)).toBe(true);
     expect(delay.countdown).toBe(2);
@@ -63,14 +66,16 @@ describe('P3-12a 战斗逻辑 Bug 止血回归', () => {
     expect(s.playCard(delay.uid).ok).toBe(true);
     expect(delay.countdown).toBe(2);
 
-    s.perform(); // T3 末 -> countdown = 1
+    s.perform(); // T4 末 -> countdown = 1
     expect(delay.countdown).toBe(1);
     s.state.hand = [];
     s.state.drawPile = Array.from({ length: 12 }, () => createCardInstance(card('starter_full_play')));
-    s.perform(); // T4 末 -> countdown = 0 -> T5 初再次爆发抽 2（5 基础 + 1 乐奈芭菲 + 2 倒计时 = 8 张手牌）
+    s.perform(); // T5 末 -> countdown = 0 -> T6 初再次进入 0T 触发抽 2（5 基础 + 1 乐奈芭菲 + 2 倒计时 = 8 张手牌）
+    expect(delay.countdown).toBe(0);
+    expect(s.state.hand.length).toBe(8);
+    s.perform();
     expect(s.state.backstage.includes(delay)).toBe(false);
     expect(delay.countdown).toBe(2);
-    expect(s.state.hand.length).toBe(8);
 
     // 中途倒数到 1 被解放离场时，同样重置回 initialCountdown=2
     const idx2 = s.state.discardPile.indexOf(delay);
@@ -294,6 +299,11 @@ describe('P3-12a 战斗逻辑 Bug 止血回归', () => {
       deck: buildStarterDeck(),
       rng: new MultiStreamRng('P312A-MAMBO-BS'),
     });
+    // 打满 5 张触发神曼波第 5 张超额：回合末向后台底部投入 1 层紧张，不洗入牌库
+    mambo.state.hand = Array.from({ length: 5 }, () => createCardInstance(card('starter_full_play')));
+    for (let i = 0; i < 5; i += 1) {
+      expect(mambo.playCard(mambo.state.hand[0]!.uid, { memberSlot: 0 }).ok).toBe(true);
+    }
     mambo.perform(); // T1 末向后台投入 1 层紧张
     expect(mambo.state.drawPile.some((c) => c.defId === 'status_nervous')).toBe(false);
     expect(mambo.state.hand.some((c) => c.defId === 'status_nervous')).toBe(false);

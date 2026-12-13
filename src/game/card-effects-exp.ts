@@ -112,9 +112,8 @@ export function applyExpCardPlayEffect(
           }
         } else if (eff.perCardMode === 'member_multiply' && eff.factor) {
           const factor = Number(Math.pow(eff.factor, totalCount).toFixed(4));
-          for (const m of resolveMemberTargets(state, eff.target ?? 'selected', target, ctx.pickRandomIndex, eff.memberDefId)) {
-            applyMemberMultiply(state, m, factor, card);
-          }
+          const targets = resolveMemberTargets(state, eff.target ?? 'selected', target, ctx.pickRandomIndex, eff.memberDefId);
+          applyMemberMultiply(state, targets, factor, card);
         } else if (eff.perCardMode === 'team_indep_mult' && eff.factor) {
           const mf = getCardMultGainFactor(state, card);
           const single = mf === 0 ? 1 : Number((1 + (eff.factor - 1) * mf).toFixed(4));
@@ -127,6 +126,16 @@ export function applyExpCardPlayEffect(
         }
       }
       syncBattleQuests(state);
+      return true;
+    }
+    case 'multiply_member_score_per_exhaust': {
+      const units = eff.divisor > 0 ? Math.floor(state.exhaustPile.length / eff.divisor) : 0;
+      if (units > 0) {
+        const totalFactor = Number(Math.pow(eff.factor, units).toFixed(4));
+        const targets = resolveMemberTargets(state, eff.target ?? 'all', target, ctx.pickRandomIndex);
+        applyMemberMultiply(state, targets, totalFactor, card);
+        syncBattleQuests(state);
+      }
       return true;
     }
     case 'put_top_deck_backstage': {

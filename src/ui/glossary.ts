@@ -55,12 +55,11 @@ export const KEYWORD_GLOSSARY: Record<string, string> = {
   小点心: '消耗型衍生白牌，使平泽唯本回合能力值 +4。',
   草莓蛋糕: '消耗型衍生白牌，使 1 名角色本回合能力值 +5，战后 +3 金。',
   空白筹备: '后台衍生牌，可作解放或消耗燃料，离场销毁。',
-  倒计时: '进入后台后每回合末倒数 -1，归 0 后在下回合初触发爆发并离场；非消耗倒计时牌再次打出时会重新开始倒计时。',
-  酝酿: '在后台每度过 1 回合末成长的数值本场战斗永久保留、不重置，取回或再打出时完整继承。',
+  倒计时: '进入后台后每回合末倒数 -1，减至 0T 时留场度过下一个完整回合：抽牌/清紫等准备效果于进入 0T 时触发，全队加分与倍率保留至该回合演奏阶段逐张亮起结算完后离场。',
+  酝酿: '留在手牌或后台每度过 1 回合末成长的数值本场战斗永久保留、不重置，取回或再打出时完整继承。',
   固有: '战斗第 1 回合必定抓入手牌。',
-  顺色连击: '上一张打出的牌与本牌同色（彩牌视作任意色）。',
-  连击: '本回合累积已打出达到指定张数的条件触发（含本牌）。',
-  预知: '查看牌库顶 N 张牌，任选置底或弃置（触发自身被弃效果，不触发手牌弃牌被动），其余按原序留顶。',
+  连击: '本回合上一张打出的牌与本牌颜色相同（彩牌视作任意色，既可接在任何颜色后触发连击，也可为下一张任意颜色牌铺垫连击）。',
+  预知: '查看牌库顶 N 张牌，任选任意张直接弃置（触发卡牌自身被弃效果及弃牌角色被动），其余按原序放回牌库顶。',
   节拍地雷: '抽到时自动打出的衍生红牌：随机 1 名角色本回合 +12 并消耗。',
   任务: '打出进入后台后占 1 格，仅在后台区时记录任务进度；达成瞬间自动消耗并永久生效，同类任务可多次完成叠加。',
   翻面: 'Ave Mujica 专属机制，满足条件后切换至里·假面形态并改变被动效果。',
@@ -181,8 +180,7 @@ const TEXT_SCAN_RULES: ReadonlyArray<{ pattern: RegExp; term: string }> = [
   { pattern: /草莓蛋糕/, term: '草莓蛋糕' },
   { pattern: /衍生物/, term: '衍生物' },
   { pattern: /衍生/, term: '衍生' },
-  { pattern: /顺色连击/, term: '顺色连击' },
-  { pattern: /连击\s*\d+/, term: '连击' },
+  { pattern: /【?连击】?/, term: '连击' },
   { pattern: /预知/, term: '预知' },
   { pattern: /节拍地雷/, term: '节拍地雷' },
   { pattern: /小石头/, term: '小石头' },
@@ -228,10 +226,13 @@ export function buildCardTooltipData(
     entries.push({ term: note.label, desc: note.detail });
   }
   if (typeof card.countdown === 'number') {
-    entries.push({ term: `⏳ 倒计时 ${card.countdown}`, desc: `停留在后台每回合末 -1，还剩 ${card.countdown} 回合后触发爆发并离场。` });
+    entries.push({
+      term: card.countdown === 0 ? '⏳ 0T 激活态' : `⏳ 倒计时 ${card.countdown}`,
+      desc: card.countdown === 0 ? '已进入 0T 激活态，本回合演奏阶段结算完后离场。' : `停留在后台每回合末 -1，还剩 ${card.countdown} 回合后进入 0T 激活态。`,
+    });
   }
-  if (card.brewSpec && (card.brewBonus ?? 0) > 0) {
-    entries.push({ term: `✨ 已酝酿 +${card.brewBonus}`, desc: `已在后台酝酿 ${card.brewTurns ?? 0} 回合，打出时数值自动叠加 +${card.brewBonus}。` });
+  if ((card.brewSpec || card.handBrewPerTurn) && (card.brewBonus ?? 0) > 0) {
+    entries.push({ term: `✨ 已酝酿 +${card.brewBonus}`, desc: `已${card.handBrewPerTurn ? '在手牌' : '在后台'}酝酿 ${card.brewTurns ?? 0} 回合，打出时数值自动叠加 +${card.brewBonus}。` });
   }
   if (extra.conditionBadge) entries.push({ term: '条件已激活', desc: extra.conditionBadge });
   if (extra.unplayableReason) entries.push({ term: '暂不可打出', desc: extra.unplayableReason });

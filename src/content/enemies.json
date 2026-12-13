@@ -33,7 +33,7 @@
     "maxTurns": 6,
     "traitId": "act1_lanlanlu",
     "traitTitle": "鬼畜连打税",
-    "traitText": "每回合第 4 张牌起，每打 1 牌演奏总分 -20。"
+    "traitText": "每回合第 5 张牌起，每多打 1 张牌使敌方目标分 +12。"
   },
   {
     "id": "enemy_act1_bolange",
@@ -177,7 +177,7 @@
     "maxTurns": 6,
     "traitId": "act1_mambo",
     "traitTitle": "曼波节拍 · 祭典加速",
-    "traitText": "全局每累计打出 6 张牌立即强制结束回合进入演奏；回合末向后台投入 1 层「紧张」，第 4 回合起目标分 ×1.2。"
+    "traitText": "每回合第 5 张牌起每多打 1 张牌，回合末生成 1 层「紧张」入底；第 4 回合起目标分 ×1.2。"
   },
   {
     "id": "enemy_act2_dashima",
@@ -273,7 +273,7 @@
     "maxTurns": 6,
     "traitId": "act2_dazhangwei",
     "traitTitle": "阳光彩虹小白马",
-    "traitText": "出牌色锁：不可连续打出 2 张同色牌（彩/白除外；违规打出则第 2 张失效并生 1 层「破音」入底）。"
+    "traitText": "连续打出同色牌时，生成 1 层「紧张」入底。"
   },
   {
     "id": "enemy_act2_laoba",
@@ -393,7 +393,7 @@
     "maxTurns": 6,
     "traitId": "act3_gojo",
     "traitTitle": "无下限术式",
-    "traitText": "每回合前 2 张打出的卡牌所有数值与效果归 0，且不可触发【安可】或【连击】。"
+    "traitText": "每回合第 1 张打出的牌数值与效果无效；其余牌正常结算。"
   },
   {
     "id": "enemy_act3_kafka",
@@ -501,7 +501,7 @@
     "maxTurns": 6,
     "traitId": "act3_malenia",
     "traitTitle": "水鸟乱舞",
-    "traitText": "每回合至多打出 5 张牌，第 4、5 张牌额外触发水鸟乱舞强塞 2 张「紧张」+ 1 张「高音啸叫」。"
+    "traitText": "水鸟乱舞：每回合第 6 张牌起每次生成 1 层「破音」入底；第 8 张起额外塞 1 张「高音啸叫」进弃牌堆。"
   },
   {
     "id": "enemy_act3_miku",
@@ -513,7 +513,7 @@
     "maxTurns": 6,
     "traitId": "act3_miku",
     "traitTitle": "音速流逝 · 电子歌姬墙",
-    "traitText": "回合末未打出的手牌直接消耗（无视保留）；必须单回合打出至少 6 张牌才解除演奏倍率上限 ×3.0 封印。"
+    "traitText": "未打出弃置牌改为消耗；单回合打出 ≥ 5 张牌后解锁基础倍率上限 ×3.0。"
   },
   {
     "id": "enemy_act3_aha",

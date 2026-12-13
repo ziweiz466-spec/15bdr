@@ -13,12 +13,14 @@ import {
   getPerformMultCap, isBackstageTimeStopped, isPerformMultLocked,
 } from './enemy-traits';
 import { getBrewedEffectValue } from './card-keywords';
-import { getWhiteTokenAmpBonuses, isWhiteOrDerivativeCard } from './card-auras-v61';
+import { getCountdownBurstEncoreBonus, getWhiteTokenAmpBonuses, isWhiteOrDerivativeCard } from './card-auras-v61';
 import { computeBattleMvp, computeMemberPerformSnapshot, getMemberRawScore, isMemberInCenter, recordMemberContribution } from './perform-members';
-import { onExpPassivesWhiteTriggered } from './member-passives-exp';
+import { isPurpleInverted } from './quest-engine';
 import { collectRelicPerformModifiers, hasDoubleFirstYellowBackstageRelic } from './relics';
-import { onRelicCardExhausted } from './relic-hooks-extra';
-import { applyBlackCardSupportPerform, applyExpPerformEffect, applyQuestPerformModifiers, resolveBackstageStatusPerform } from './scoring-exp';
+import {
+  applyBlackCardSupportPerform, applyExpPerformEffect, applyQuestPerformModifiers,
+  finalizeBackstageCardAfterPerform, resolveBackstageStatusPerform,
+} from './scoring-exp';
 
 export { computeBattleMvp };
 
@@ -103,10 +105,14 @@ function applyPerformEffects(
     addIndepMult: (b: 'members' | 'hand' | 'backstage', id: string, name: string, amt: number, note?: string) => addIndepMult(state, steps, b, id, name, amt, note),
   };
   for (const eff of effects) {
-    if (applyExpPerformEffect(eff, sourceId, sourceName, block, acc, scaleBase, scaleIndep, mutators)) continue;
+    if (applyExpPerformEffect(eff, sourceCard, block, state, steps, acc, scaleBase, scaleIndep, mutators)) continue;
     if (eff.type === 'perform_team_base_mult') {
-      const amt = scaleBase(getBrewedEffectValue(sourceCard, 'perform_base_mult', eff.amount));
-      if (amt !== 0) addBaseMult(state, steps, block, sourceId, sourceName, amt);
+      const rawAmt = getBrewedEffectValue(sourceCard, 'perform_base_mult', eff.amount);
+      const inverted = sourceCard.color === 'purple' && rawAmt < 0 && isPurpleInverted(state);
+      const amt = scaleBase(inverted ? Math.abs(rawAmt) : rawAmt);
+      if (amt !== 0) {
+        addBaseMult(state, steps, block, sourceId, sourceName, amt, inverted ? `${sourceName}（紫牌反转）：全队倍率 +${amt}` : undefined);
+      }
     } else if (eff.type === 'perform_team_indep_mult') {
       const m = scaleIndep(eff.amount);
       if (m !== 1) addIndepMult(state, steps, block, sourceId, sourceName, m);
@@ -201,7 +207,7 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
     steps.push({ block: 'hand', sourceId: 'turn_flat_bonus', sourceName: '卡牌附加分', deltaScore: state.turnFlatBonus, note: `本回合出牌附加基本分 +${state.turnFlatBonus}` });
   }
   for (const card of state.hand) {
-    if (!card.backstageSupport && !card.backstagePerform) {
+    if (!card.backstageSupport && !card.backstagePerform && typeof card.initialCountdown !== 'number') {
       applyPerformEffects(card.performEffects, card, 'hand', state, steps, acc);
     }
     if (card.permBonusScore && card.permBonusScore > 0) {
@@ -225,9 +231,13 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
     if (resolveBackstageStatusPerform(card, state, steps, acc, timeStopped, remainingBackstage, statusMutators, NERVOUS_STATUS_ID, NERVOUS_PENALTY_PER_STACK)) {
       continue;
     }
+    const isZeroCountdownActive = typeof card.initialCountdown === 'number' && card.countdown === 0;
     const skipTimeStop = timeStopped && (Boolean(card.backstageSupport) || card.color === 'green');
-    if (!skipTimeStop && (card.backstageSupport || card.backstagePerform)) {
-      applyPerformEffects(card.performEffects, card, 'backstage', state, steps, acc);
+    if (!skipTimeStop && (card.backstageSupport || card.backstagePerform || isZeroCountdownActive)) {
+      const repeatCount = isZeroCountdownActive ? 1 + getCountdownBurstEncoreBonus(state, card) : 1;
+      for (let r = 0; r < repeatCount; r += 1) {
+        applyPerformEffects(card.performEffects, card, 'backstage', state, steps, acc);
+      }
       applyBlackCardSupportPerform(card, state, (v) => {
         const mf = getCardMultGainFactor(state, card);
         return mf === 0 ? 1 : Number((1 + (v - 1) * mf).toFixed(4));
@@ -248,16 +258,7 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
         addBaseMult(state, steps, 'backstage', card.uid, card.name, craftBonus.baseMult, `${craftBonus.label}工艺：全队倍率 +${craftBonus.baseMult}`);
       }
     }
-    if (card.backstagePerform) {
-      card.zeroedByEnemy = false;
-      if (card.exhaust) {
-        state.exhaustPile.push(card);
-        onRelicCardExhausted(state, 1);
-        if (card.color === 'white') onExpPassivesWhiteTriggered(state, 1);
-      } else state.discardPile.push(card);
-    } else {
-      remainingBackstage.push(card);
-    }
+    finalizeBackstageCardAfterPerform(state, card, isZeroCountdownActive, remainingBackstage);
   }
   state.backstage = remainingBackstage;
 

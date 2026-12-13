@@ -325,21 +325,22 @@ export function buildTargetForCard(state: BattleState, card: CardInstance, skill
     hasAny = true;
   }
   const blindEff = card.playEffects?.find((e) => e.type === 'blindbox_draw');
-  if (blindEff?.type === 'blindbox_draw' && state.turnCounters.cardsPlayed + (card.playCountValue ?? 1) >= blindEff.comboThreshold) {
-    const looked = prepareScryCards(state, blindEff.scryCount, () => {});
-    target.scryActions = chooseSmartScryActions(state, looked, skill, estimateHandKeepValue, true);
-    hasAny = true;
+  if (blindEff?.type === 'blindbox_draw') {
+    const prev = state.turnCounters.lastCardColor;
+    const triggerScry = blindEff.useColorChain
+      ? Boolean(prev && (card.color === prev || card.color === 'prism' || prev === 'prism'))
+      : state.turnCounters.cardsPlayed + (card.playCountValue ?? 1) >= (blindEff.comboThreshold ?? 999);
+    if (triggerScry) {
+      target.scryActions = chooseSmartScryActions(state, prepareScryCards(state, blindEff.scryCount, () => {}), skill, estimateHandKeepValue, true);
+      hasAny = true;
+    }
   }
   const exhaustEff = card.playEffects?.find((e) => e.type === 'exhaust_hand_up_to');
-  if (exhaustEff?.type === 'exhaust_hand_up_to') {
-    target.exhaustHandUids = pickExhaustHandUids(state, card.uid, exhaustEff.maxCount, skill, estimateHandKeepValue);
-    hasAny = true;
-  }
+  if (exhaustEff?.type === 'exhaust_hand_up_to') { target.exhaustHandUids = pickExhaustHandUids(state, card.uid, exhaustEff.maxCount, skill, estimateHandKeepValue); hasAny = true; }
   if (card.playEffects?.some((e) => e.type === 'copy_hand_card')) {
     const copyUid = pickCopyHandUid(state, card.uid, skill, estimateHandKeepValue);
     if (!copyUid) return undefined;
-    target.copyHandUid = copyUid;
-    hasAny = true;
+    target.copyHandUid = copyUid; hasAny = true;
   }
   return hasAny ? target : undefined;
 }

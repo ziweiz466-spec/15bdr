@@ -110,12 +110,22 @@ export function addMemberScore(
   syncBattleQuests(state);
 }
 
-/** 带遗物钩子（超频功放）与敌方修正的角色能力值即时乘算 */
-export function applyMemberMultiply(state: BattleState, member: MemberSlot, factor: number, card?: Pick<CardInstance, 'color' | 'zeroedByEnemy'>): number {
+/** 带遗物钩子（超频功放）与敌方修正的角色能力值即时乘算（支持单人或全队同批均匀乘算） */
+export function applyMemberMultiply(
+  state: BattleState,
+  targetOrTargets: MemberSlot | readonly MemberSlot[],
+  factor: number,
+  card?: Pick<CardInstance, 'color' | 'zeroedByEnemy'>,
+): number {
+  const list = Array.isArray(targetOrTargets) ? targetOrTargets : [targetOrTargets];
+  if (list.length === 0) return 0;
   const mod = card ? getCardRedScoreModifier(state, card) : { mult: 1, flatAdd: 0 };
-  if (mod.mult === 0) return getMemberCurrentScore(member);
+  if (mod.mult === 0) return getMemberCurrentScore(list[0]!);
   const adjusted = mod.mult === 1 ? factor : Number((1 + (factor - 1) * mod.mult).toFixed(4));
-  return multiplyMemberScore(member, resolveRelicMemberMultiplyFactor(state, adjusted).factor, state);
+  const resolved = resolveRelicMemberMultiplyFactor(state, adjusted).factor;
+  let last = 0;
+  for (const m of list) last = multiplyMemberScore(m, resolved, state);
+  return last;
 }
 
 /** 统一向后台置入卡牌并自动处理魔改机箱紫牌入顶与满格溢出回调 */
@@ -188,10 +198,8 @@ export function applyCardPlayEffect(
     case 'multiply_member_score': {
       const factor = getBrewedEffectValue(card, 'member_mult', eff.factor);
       const targets = resolveMemberTargets(state, eff.target ?? 'selected', target, ctx.pickRandomIndex, eff.memberDefId);
-      for (const m of targets) {
-        applyMemberMultiply(state, m, factor, card);
-        syncBattleQuests(state);
-      }
+      applyMemberMultiply(state, targets, factor, card);
+      syncBattleQuests(state);
       break;
     }
     case 'lock_member_position': {
@@ -319,10 +327,7 @@ export function applyCardPlayEffect(
     case 'full_flood': {
       while (state.backstage.length > 0) {
         const popped = popBackstageTop(state.backstage, 'discard', state.discardPile, state.hand, state.exhaustPile);
-        if (popped) {
-          state.turnCounters.liberatedCount += 1;
-          notifyBackstageLeave(state, popped, 'liberate', leaveHooks);
-        }
+        if (popped) { state.turnCounters.liberatedCount += 1; notifyBackstageLeave(state, popped, 'liberate', leaveHooks); }
       }
       state.turnCounters.nextYellowSkipBackstageCost = true;
       break;
@@ -331,14 +336,12 @@ export function applyCardPlayEffect(
       if (state.enemyState) {
         state.enemyState.handLimitDelta += eff.handLimitDelta;
         applyEnemyGoldDelta(state, eff.gold, {
-          createStatusInstance: ctx.createInstance, createCardById: ctx.createCardById,
-          pickRandomIndex: ctx.pickRandomIndex, hasOverflowRelic: () => globalOverflow,
-          onBackstageEvicted: () => {}, recordEnterBackstage: () => {}, onGoldDelta: ctx.onGoldDelta,
+          createStatusInstance: ctx.createInstance, createCardById: ctx.createCardById, pickRandomIndex: ctx.pickRandomIndex,
+          hasOverflowRelic: () => globalOverflow, onBackstageEvicted: () => {}, recordEnterBackstage: () => {}, onGoldDelta: ctx.onGoldDelta,
         });
       }
       break;
     }
-    default:
-      break;
+    default: break;
   }
 }

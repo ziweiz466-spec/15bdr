@@ -103,6 +103,7 @@ export type CardEffectSpec =
   | { type: 'add_member_temp_score'; amount: number; target?: MemberTargetMode; memberDefId?: string }
   | { type: 'add_member_perm_score'; amount: number; target?: MemberTargetMode; memberDefId?: string }
   | { type: 'multiply_member_score'; factor: number; target?: MemberTargetMode; memberDefId?: string }
+  | { type: 'multiply_member_score_per_exhaust'; divisor: number; factor: number; roundUp?: boolean; target?: MemberTargetMode }
   | { type: 'lock_member_position'; target?: MemberTargetMode; memberDefId?: string }
   | { type: 'draw_cards'; count: number }
   | { type: 'draw_if_liberated_color'; color: CardColor; count: number }
@@ -184,6 +185,9 @@ export type CardEffectSpec =
   | { type: 'perform_team_base_mult'; amount: number }
   | { type: 'perform_team_indep_mult'; amount: number }
   | { type: 'perform_flat_score'; amount: number }
+  | { type: 'perform_team_flat_per_member'; amount: number }
+  | { type: 'perform_scaling_indep_mult'; counterKey: string; baseMult: number; stepBonus: number }
+  | { type: 'perform_uika_mourning_stardust'; baseMultPerUnit: number; indepMultPerUnit: number }
   | { type: 'perform_per_backstage_base_mult'; amount: number }
   | { type: 'perform_encore_frenzy'; indepMult: number; soloBaseMultBonus: number }
   | { type: 'perform_if_member_center_base_mult'; memberDefId: string; amount: number }
@@ -259,7 +263,7 @@ export type CardEffectSpec =
   | { type: 'perform_per_pile_base_mult'; pile: 'draw' | 'discard'; divisor: number; amountPerUnit: number }
   | { type: 'add_member_temp_score_per_hand_retain'; amountPerCard: number; target?: MemberTargetMode }
   | { type: 'perform_slot_encore'; slotIndex: number; encoreCount: number }
-  | { type: 'blindbox_draw'; comboThreshold: number; scryCount: number }
+  | { type: 'blindbox_draw'; comboThreshold?: number; scryCount: number; useColorChain?: boolean }
   | { type: 'retrieve_brew_or_countdown_and_draw'; drawCount: number }
   | { type: 'add_turn_indep_mult_per_turn_derivative'; divisor: number; mult: number }
   | { type: 'clear_bottom_purple_layer'; count: number }

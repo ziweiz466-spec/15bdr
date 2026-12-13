@@ -31,9 +31,9 @@ export function getEnemyBaseHandLimit(enemy: EnemyDef): number {
   return enemy.traitId === 'act1_dingzhen' ? 9 : 10;
 }
 
-/** 获取每回合最大出牌次数（艾尔登法环·女武神限 5 张，其余不限） */
-export function getEnemyMaxPlaysPerTurn(enemy: EnemyDef): number {
-  return enemy.traitId === 'act3_malenia' ? 5 : Number.POSITIVE_INFINITY;
+/** 获取每回合最大出牌次数（无硬上限） */
+export function getEnemyMaxPlaysPerTurn(_enemy: EnemyDef): number {
+  return Number.POSITIVE_INFINITY;
 }
 
 /** 校验敌人特质是否阻止当前卡牌打出（王境泽偶数回合禁红 / 神曼波 6 牌强制演奏） */
@@ -64,9 +64,9 @@ export function isPerformMultLocked(enemy: EnemyDef, turn: number): boolean {
   return enemy.traitId === 'act1_nyanpasu' && turn === 1;
 }
 
-/** 初音未来：单回合未打满 6 张牌时，总演奏倍率上限锁定 ×3.0 */
+/** 初音未来：单回合未打满 5 张牌时，总演奏倍率上限锁定 ×3.0 */
 export function getPerformMultCap(state: BattleState): number | null {
-  if (state.enemy.traitId === 'act3_miku' && state.turnCounters.cardsPlayed < 6) {
+  if (state.enemy.traitId === 'act3_miku' && state.turnCounters.cardsPlayed < 5) {
     return 3.0;
   }
   return null;
@@ -200,12 +200,10 @@ export function adjustMemberPerformScoresByEnemy(
   return { scores: outScores, notes: outNotes };
 }
 
-/** 蓝蓝路（第4张起扣20） / 丰川定治（基本分 -18，每红牌减6） / 特殊词缀固定减免 */
+/** 丰川定治（基本分 -18，每红牌减6） / 特殊词缀固定减免 */
 export function getEnemyPerformFlatPenalty(state: BattleState): number {
   let pen = getAffixPerformFlatPenalty(state.specialAffix);
-  if (state.enemy.traitId === 'act1_lanlanlu') {
-    pen += Math.max(0, state.enemyState?.lanlanluPenaltyThisTurn ?? 0);
-  } else if (state.enemy.traitId === 'act1_sadaharu') {
+  if (state.enemy.traitId === 'act1_sadaharu') {
     pen += Math.max(0, 18 - state.turnCounters.redCardsPlayedThisTurn * 6);
   }
   return pen;

@@ -155,19 +155,19 @@ describe('P3-11b: inline dynamic card keywords, skill-track roster & live enemy 
     expect(ventiHot.items[0]!.tone).toBe('danger');
     expect(ventiHot.items[0]!.label).toContain('风眼生效');
 
-    // 神曼波：0/6 warn → 4/6 danger
+    // 神曼波：0/4 info → 超额紧张 danger
     const mambo = new BattleSession({
       enemy: ENEMY_BY_ID.get('enemy_act1_mambo')!,
       members: PHASE1_MEMBERS,
       deck: buildStarterDeck(),
       rng: new MultiStreamRng('MAMBO-BUFF'),
     });
-    expect(evaluateEnemyLiveStatus(mambo.state).items[0]!.progress).toEqual({ current: 0, max: 6 });
-    mambo.state.enemyState!.mamboPlayCount = 4;
+    expect(evaluateEnemyLiveStatus(mambo.state).items[0]!.progress).toEqual({ current: 0, max: 4 });
+    mambo.state.enemyState!.mamboPlayCount = 2;
     const mamboHot = evaluateEnemyLiveStatus(mambo.state);
     expect(mamboHot.traitActive).toBe(true);
     expect(mamboHot.items[0]!.tone).toBe('danger');
-    expect(mamboHot.items[0]!.value).toBe('4/6');
+    expect(mamboHot.items[0]!.value).toBe('回末+2紧张');
 
     // 芙兰朵露：4 段护盾与单回封顶双条展示
     const flandre = new BattleSession({

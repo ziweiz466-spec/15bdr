@@ -3,13 +3,15 @@
  * 从 scoring.ts 拆分，严守单文件 350 行红线，严禁依赖 DOM 或浏览器 API。
  */
 import type { CardEffectSpec } from '../content/types';
-import { countBackstageColorStacks } from './backstage';
+import { cardMatchesColor, countBackstageColorStacks, isStatusCard, resetCardCountdown } from './backstage';
 import type { BattleState, CardInstance, ScoreStep } from './battle-types';
 import { AFTERGLOW_MULT_PER_STACK, AFTERGLOW_STATUS_ID, countBackstageDistinctColors, HARMONY_SCORE_PER_MEMBER, HARMONY_STATUS_ID } from './card-keywords';
 import { scaleGreenStatusIntYield, scaleGreenStatusMultYield } from './card-auras-v61';
-import { OFF_PITCH_MULT_PENALTY, OFF_PITCH_STATUS_ID } from './enemy-traits';
+import { getCardFlatPerformScoreFactor, OFF_PITCH_MULT_PENALTY, OFF_PITCH_STATUS_ID } from './enemy-traits';
+import { isDerivativeCard, onExpPassivesDerivativeTriggered, onExpPassivesWhiteTriggered } from './member-passives-exp';
 import { getCompletedQuestCount, getQuestColorfulIndepMult, isPurpleInverted } from './quest-engine';
-import { getRelicPostPerformStatusClear } from './relics';
+import { getRelicPostPerformStatusClear, notifyBackstageLeave } from './relics';
+import { onRelicCardExhausted } from './relic-hooks-extra';
 import { onBlessingPurpleLeft } from './starter-blessings';
 
 export interface PerformAcc {
@@ -114,14 +116,58 @@ export function resolveBackstageStatusPerform(
 /** 结算 V5.1 拓展演出效果原语（彩虹颜色数/满2格独立倍率/指定色独立倍率等）；命中返回 true */
 export function applyExpPerformEffect(
   eff: CardEffectSpec,
-  sourceId: string,
-  sourceName: string,
+  sourceCard: Pick<CardInstance, 'uid' | 'name' | 'color' | 'zeroedByEnemy'>,
   block: 'hand' | 'backstage',
+  state: BattleState,
+  steps: ScoreStep[],
   acc: PerformAcc,
   scaleBase: (v: number) => number,
   scaleIndep: (v: number) => number,
   mutators: PerformMutators,
 ): boolean {
+  const sourceId = sourceCard.uid;
+  const sourceName = sourceCard.name;
+  if (eff.type === 'perform_team_flat_per_member') {
+    const activeMembers = state.members.filter((m) => !m.absent).length;
+    const gain = Math.floor(eff.amount * activeMembers * getCardFlatPerformScoreFactor(state, sourceCard));
+    if (gain !== 0) {
+      acc.flatBonus += gain;
+      steps.push({ block, sourceId, sourceName, deltaScore: gain, note: `全队 ${activeMembers} 名成员各 +${eff.amount}：基本分 +${gain}` });
+    }
+    return true;
+  }
+  if (eff.type === 'perform_scaling_indep_mult') {
+    state.battleCounters.extraFlags ??= {};
+    const prev = Number(state.battleCounters.extraFlags[eff.counterKey] ?? 0);
+    const rawMult = Number((eff.baseMult + prev * eff.stepBonus).toFixed(4));
+    state.battleCounters.extraFlags[eff.counterKey] = prev + 1;
+    const m = scaleIndep(rawMult);
+    if (m !== 1) mutators.addIndepMult(block, sourceId, sourceName, m, `第 ${prev + 1} 次触发：独立倍率 ×${m}`);
+    return true;
+  }
+  if (eff.type === 'perform_uika_mourning_stardust') {
+    const handRetain = state.hand.filter((c) => Boolean(c.retain)).length;
+    const bsWhitePurple = countBackstageColorStacks(acc.backstageSnapshot, ['white', 'purple']);
+    const units = handRetain + bsWhitePurple;
+    if (units > 0) {
+      const baseGain = scaleBase(units * eff.baseMultPerUnit);
+      if (baseGain !== 0) mutators.addBaseMult(block, sourceId, sourceName, baseGain, `保留 ${handRetain}+白紫 ${bsWhitePurple}：基础倍率 +${baseGain}`);
+      const singleIndep = scaleIndep(eff.indepMultPerUnit);
+      const totalIndep = Number(Math.pow(singleIndep, units).toFixed(4));
+      if (totalIndep !== 1) mutators.addIndepMult(block, sourceId, sourceName, totalIndep, `保留 ${handRetain}+白紫 ${bsWhitePurple}：独立倍率 ×${totalIndep}`);
+    }
+    return true;
+  }
+  if (eff.type === 'add_turn_indep_mult_per_turn_derivative') {
+    const count = state.turnCounters.derivativesTriggeredThisTurn ?? 0;
+    const groups = eff.divisor > 0 ? Math.floor(count / eff.divisor) : 0;
+    if (groups > 0) {
+      const single = scaleIndep(eff.mult);
+      const total = Number(Math.pow(single, groups).toFixed(4));
+      if (total !== 1) mutators.addIndepMult(block, sourceId, sourceName, total, `本回合衍生物 ${count} 次（每 ${eff.divisor}）：独立倍率 ×${total}`);
+    }
+    return true;
+  }
   if (eff.type === 'perform_per_distinct_color_base_mult') {
     const distinct = countBackstageDistinctColors(acc.backstageSnapshot);
     const gain = scaleBase(distinct * eff.amount);
@@ -215,4 +261,28 @@ export function applyBlackCardSupportPerform(
   if (scaled !== 1) {
     mutators.addIndepMult('backstage', card.uid, card.name, scaled, `黑牌 ${blackCount} 张：独立倍率 ×${scaled}`);
   }
+}
+
+/** 演出结束后处理「后台演出」与「0T倒计时激活态」卡牌的离场、入堆与通知 */
+export function finalizeBackstageCardAfterPerform(
+  state: BattleState,
+  card: CardInstance,
+  isZeroCountdownActive: boolean,
+  remainingBackstage: CardInstance[],
+): void {
+  if (!card.backstagePerform && !isZeroCountdownActive) {
+    remainingBackstage.push(card);
+    return;
+  }
+  card.zeroedByEnemy = false;
+  if (isZeroCountdownActive) resetCardCountdown(card);
+  if (card.exhaust) {
+    state.exhaustPile.push(card);
+    onRelicCardExhausted(state, 1);
+    if (card.color === 'white') onExpPassivesWhiteTriggered(state, 1);
+    if (isDerivativeCard(card)) onExpPassivesDerivativeTriggered(state, 1);
+  } else if (!isStatusCard(card) && !card.destroyOnLeaveBackstage) {
+    state.discardPile.push(card);
+  }
+  if (isZeroCountdownActive) notifyBackstageLeave(state, card, 'perform_end');
 }

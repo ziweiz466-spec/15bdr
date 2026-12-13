@@ -84,13 +84,13 @@ export function scoreTraitOverride(
     if (hasNonZero) return -115;
   }
 
-  // Act 2 大张伟：禁止连续打出 2 张同色牌（彩/白除外）
+  // Act 2 大张伟：连续同色会向后台底部生 1 层「紧张」
   if (isDazhangweiColorLockViolation(state, card)) {
-    return -150;
+    return -35;
   }
 
-  // Act 3 五条悟：前 2 张数值与效果归 0 且禁安可/连击，优先拿最弱垫脚牌骗掉归零
-  if (trait === 'act3_gojo' && state.turnCounters.actualCardsPlayed < 2) {
+  // Act 3 五条悟：第 1 张牌数值与效果归 0 且禁安可/连击，优先拿最弱垫脚牌骗掉归零
+  if (trait === 'act3_gojo' && state.turnCounters.actualCardsPlayed < 1) {
     const cheapPool = state.hand.filter((c) => !wouldSacrificeValuable && isCheapFodderCard(c));
     if (cheapPool.length > 0) {
       if (isCheapFodderCard(card) && !card.exhaust) return 152;
@@ -115,33 +115,14 @@ export function scoreTraitOverride(
     }
   }
 
-  // Act 1 蓝蓝路（第4张起扣20）/ Act 3 女武神（第4、5张塞诅咒状态）
-  if (trait === 'act1_lanlanlu' || trait === 'act3_malenia') {
-    if (state.turnCounters.actualCardsPlayed >= 3) {
-      const highImpact =
-        card.defId === 'yellow_deep_breath' ||
-        card.defId === 'yellow_big_amp' ||
-        card.defId.startsWith('sig_tomori_') ||
-        isHighImpactCard(card);
-      if (!highImpact) return -130;
-    } else if (trait === 'act1_lanlanlu') {
-      const isPureFiller =
-        card.defId === 'starter_backstage_prep' ||
-        card.defId === 'npc_tool_prop_box' ||
-        card.defId === 'blue_slacking';
-      if (isPureFiller) {
-        const needsFodderForPayoff =
-          state.backstage.length === 0 &&
-          state.hand.some((c) => c.uid !== card.uid && (c.backstagePerform || c.backstageSupport));
-        if (!needsFodderForPayoff) return -40;
-        return 75;
-      }
-      if (card.defId === 'starter_full_play' || card.defId === 'npc_tool_strum_c') {
-        return 42;
-      }
-    } else if (card.defId === 'starter_full_play' || card.defId === 'npc_tool_strum_c') {
-      return 42;
-    }
+  // Act 1 蓝蓝路（第5张起目标+12）/ Act 3 女武神（第6张起生破音、第8张起塞高音啸叫）
+  if ((trait === 'act1_lanlanlu' && state.turnCounters.actualCardsPlayed >= 4) || (trait === 'act3_malenia' && state.turnCounters.actualCardsPlayed >= 5)) {
+    const highImpact =
+      card.defId === 'yellow_deep_breath' ||
+      card.defId === 'yellow_big_amp' ||
+      card.defId.startsWith('sig_tomori_') ||
+      isHighImpactCard(card);
+    if (!highImpact) return -45;
   }
 
   // Act 1 丁真：每回合首次打黄生「僵直」入底；无清底或解锁手段时非终局略谨慎打普通黄牌
@@ -161,9 +142,9 @@ export function scoreTraitOverride(
     if (!isOdd && card.color === 'yellow' && card.retain && state.turn < state.maxTurns) return -75;
   }
 
-  // Act 1 神曼波：第 6 牌强制进演奏，尽量把最后 1 槽留给高收益或筹备牌
-  if (trait === 'act1_mambo' && es && es.mamboPlayCount % 6 === 5) {
-    if (card.defId === 'starter_backstage_prep' || card.defId === 'npc_tool_prop_box' || card.defId === 'blue_slacking') return 12;
+  // Act 1 神曼波：第 5 牌起额外生「紧张」入底，超过 4 牌时低价值牌略微降权
+  if (trait === 'act1_mambo' && state.turnCounters.actualCardsPlayed >= 4) {
+    if (card.defId === 'starter_backstage_prep' || card.defId === 'npc_tool_prop_box' || card.defId === 'blue_slacking') return -20;
   }
 
   // Act 2 砂金：第 3 牌起随机弃 1，前两张务必先把顶级牌/非保留牌打出

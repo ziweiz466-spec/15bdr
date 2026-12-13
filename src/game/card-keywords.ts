@@ -51,8 +51,14 @@ export function isPurpleStatusId(statusId: string): boolean {
 }
 
 /** 读取卡牌经过【酝酿】成长后的最终有效值（供出牌与卡面预览共用） */
-export function getBrewedEffectValue(card: Pick<CardInstance, 'brewSpec' | 'brewBonus'>, kind: BrewSpec['kind'], base: number): number {
-  if (!card.brewSpec || card.brewSpec.kind !== kind || !card.brewBonus) return base;
+export function getBrewedEffectValue(
+  card: Pick<CardInstance, 'brewSpec' | 'brewBonus' | 'handBrewPerTurn'>,
+  kind: BrewSpec['kind'],
+  base: number,
+): number {
+  const matchesHandBrew = kind === 'temp_score' && typeof card.handBrewPerTurn === 'number' && card.handBrewPerTurn > 0;
+  if ((!card.brewSpec || card.brewSpec.kind !== kind) && !matchesHandBrew) return base;
+  if (!card.brewBonus) return base;
   return Number((base + card.brewBonus).toFixed(4));
 }
 
@@ -144,14 +150,13 @@ export function applySupportAuraExtraRetain(
   }
 }
 
-/** 触发单张已归 0 的【倒计时】卡牌爆发并离场 */
-export function triggerCountdownCardBurst(
+/** 激活单张已归 0 的【倒计时】卡牌进入 0T 留场激活态：触发准备类倒计时效果，留场至本回合演奏结束 */
+export function activateCountdownZeroTurn(
   state: BattleState,
   card: CardInstance,
-  hooks: Pick<KeywordTurnHooks, 'applyEffect' | 'syncHandLimit' | 'onBackstageLeave'>,
+  hooks: Pick<KeywordTurnHooks, 'applyEffect' | 'syncHandLimit'>,
 ): void {
-  const idx = state.backstage.indexOf(card);
-  if (idx >= 0) state.backstage.splice(idx, 1);
+  card.countdown = 0;
   card.countdownReady = false;
   const repeatCount = 1 + getCountdownBurstEncoreBonus(state, card);
   for (let r = 0; r < repeatCount; r += 1) {
@@ -160,17 +165,10 @@ export function triggerCountdownCardBurst(
     }
   }
   hooks.syncHandLimit();
-  resetCardCountdown(card);
-  if (card.exhaust) {
-    state.exhaustPile.push(card);
-    onRelicCardExhausted(state, 1);
-    if (card.color === 'white') onExpPassivesWhiteTriggered(state, 1);
-  } else if (!isStatusCard(card) && !card.destroyOnLeaveBackstage) state.discardPile.push(card);
   onExpPassivesCountdownBurst(state, card);
-  hooks.onBackstageLeave(card, 'perform_end');
 }
 
-/** 推进后台所有【倒计时】卡牌 N 回合，归 0 时立即触发爆发并离场 */
+/** 推进后台所有【倒计时】卡牌 N 回合；归 0 时触发准备类效果并进入 0T 留场激活态 */
 export function advanceAllBackstageCountdowns(
   state: BattleState,
   amount: number,
@@ -182,7 +180,7 @@ export function advanceAllBackstageCountdowns(
     if (typeof card.countdown !== 'number' || card.countdown <= 0) continue;
     card.countdown = Math.max(0, card.countdown - amount);
     if (card.countdown === 0) {
-      triggerCountdownCardBurst(state, card, hooks);
+      activateCountdownZeroTurn(state, card, hooks);
       triggered += 1;
     }
   }
@@ -240,11 +238,11 @@ export function runKeywordsTurnStart(state: BattleState, hooks: KeywordTurnHooks
     }
   }
 
-  // 3. 【倒计时】与【酝酿】遗物加速（二倍速播放键 / 陈酿母带盒），随后归 0 爆发结算并离场
+  // 3. 【倒计时】与【酝酿】遗物加速（二倍速播放键 / 陈酿母带盒），随后归 0 触发准备类效果并进入 0T 留场态
   applyRelicTurnStartCountdownAndBrew(state);
   const readyCards = state.backstage.filter((c) => c.countdown === 0 && c.countdownReady);
   for (const card of readyCards) {
-    triggerCountdownCardBurst(state, card, hooks);
+    activateCountdownZeroTurn(state, card, hooks);
   }
 
   resolveTurnStartDistracted(state, hooks);
@@ -304,6 +302,17 @@ export function runKeywordsTurnEnd(state: BattleState, hooks: KeywordTurnHooks):
       if (card.countdown === 0) {
         card.countdownReady = true;
       }
+    }
+  }
+}
+
+/** 回合末手牌【酝酿】（如秋山澪招牌卡每留在手牌 1 回合末永久成长） */
+export function applyTurnEndHandBrew(state: BattleState): void {
+  const brewTicks = 1 + getBrewExtraTicks(state);
+  for (const card of state.hand) {
+    if (typeof card.handBrewPerTurn === 'number' && card.handBrewPerTurn > 0) {
+      card.brewTurns = (card.brewTurns ?? 0) + brewTicks;
+      card.brewBonus = Number(((card.brewBonus ?? 0) + card.handBrewPerTurn * brewTicks).toFixed(4));
     }
   }
 }

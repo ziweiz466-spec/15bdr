@@ -158,8 +158,7 @@ export function scoreV6CardPriority(
     case 'prism_chord_variation':
       return 146 + sameColorPenalty;
     case 'prism_blindbox_draw': {
-      const weight = state.turnCounters.doubleCardPlayCount ? Math.max(2, card.playCountValue ?? 1) : (card.playCountValue ?? 1);
-      if (state.turnCounters.cardsPlayed + weight >= 4) return 154 + sameColorPenalty;
+      if (isColorChainMatch(state.turnCounters.lastCardColor, card.color)) return 154 + sameColorPenalty;
       if (smart && state.hand.length >= 4) return 40 + sameColorPenalty;
       return 116 + sameColorPenalty;
     }
@@ -169,11 +168,11 @@ export function scoreV6CardPriority(
     case 'red_distortion_fury':
       return 94 + staticTie + sameColorPenalty;
     case 'red_ash_fugue': {
-      const ex = Number(state.battleCounters.extraFlags?.exhaustedCount ?? 0);
-      if (ex === 0 && smart && state.hand.some((c) => c.uid !== card.uid && (c.exhaust || c.defId === 'blue_trim_setlist'))) {
+      const ex = state.exhaustPile.length;
+      if (ex < 2 && smart && state.hand.some((c) => c.uid !== card.uid && (c.exhaust || c.defId === 'blue_trim_setlist'))) {
         return 42 + sameColorPenalty;
       }
-      return (ex > 0 ? 68 + Math.min(24, Math.ceil(ex / 3) * 6) : -15) + sameColorPenalty;
+      return (ex >= 2 ? 68 + Math.min(24, Math.floor(ex / 2) * 8) : -15) + sameColorPenalty;
     }
     case 'yellow_human_wave': {
       if (bsFull) return -40;

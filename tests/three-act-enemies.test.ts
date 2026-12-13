@@ -133,16 +133,16 @@ describe('三幕 45 敌人池（Act 1/2/3）、难度曲线与二三幕沿用第
     phrolova.playCard(pLight.uid);
     expect(phrolova.state.targetScore).toBe(phTarget + 20);
 
-    // 神曼波：累计 6 牌强制结束回合进入演奏（置标志并阻断继续出牌）
+    // 神曼波：取消 6 牌断回合，第 5 张牌起每多打 1 张回合末生 1 层「紧张」入底
     const mambo = makeBattle('enemy_act1_mambo');
     mambo.state.hand = Array.from({ length: 7 }, () => createCardInstance(CARD_BY_ID.get('starter_full_play')!));
     for (let i = 0; i < 6; i += 1) {
       expect(mambo.playCard(mambo.state.hand[0]!.uid, { memberSlot: 0 }).ok).toBe(true);
     }
-    expect(mambo.state.enemyState?.forceEndTurnPending).toBe(true);
-    expect(mambo.canPlayCard(mambo.state.hand[0]!.uid, { memberSlot: 0 }).ok).toBe(false);
-    mambo.perform();
     expect(mambo.state.enemyState?.forceEndTurnPending).toBe(false);
+    expect(mambo.canPlayCard(mambo.state.hand[0]!.uid, { memberSlot: 0 }).ok).toBe(true);
+    mambo.perform();
+    expect(mambo.state.backstage.find((c) => c.defId === 'status_nervous')?.stacks).toBe(2);
   });
 
   it('第二幕核心敌人机制：王境泽/芙莉莲/庞麦郎/虎先锋/芙宁娜/砂金/知更鸟', () => {
@@ -197,27 +197,32 @@ describe('三幕 45 敌人池（Act 1/2/3）、难度曲线与二三幕沿用第
     coffin.perform();
     expect(coffin.state.phase).toBe('defeat');
 
-    // 五条悟：前 2 张牌数值与效果归 0 且禁安可/连击
+    // 五条悟：每回合第 1 张牌数值与效果归 0 且禁安可/连击，第 2 张恢复正常
     const gojo = makeBattle('enemy_act3_gojo');
     const g1 = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
     const g2 = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
     const g3 = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
     gojo.state.hand = [g1, g2, g3];
     gojo.playCard(g1.uid, { memberSlot: 0 });
-    gojo.playCard(g2.uid, { memberSlot: 0 });
     expect(gojo.state.members[0]!.tempBonus).toBe(0);
-    gojo.playCard(g3.uid, { memberSlot: 0 });
+    gojo.playCard(g2.uid, { memberSlot: 0 });
     expect(gojo.state.members[0]!.tempBonus).toBe(4);
+    gojo.playCard(g3.uid, { memberSlot: 0 });
+    expect(gojo.state.members[0]!.tempBonus).toBe(8);
 
-    // 女武神：至多打 5 张牌，第 4 张触发水鸟乱舞塞 2 紧张 + 1 啸叫
+    // 女武神：取消 5 牌硬锁；第 6 张起底部生成 1 层「破音」，第 8 张起额外塞 1 张「高音啸叫」
     const malenia = makeBattle('enemy_act3_malenia');
-    malenia.state.hand = Array.from({ length: 6 }, () => createCardInstance(CARD_BY_ID.get('starter_full_play')!));
+    malenia.state.hand = Array.from({ length: 8 }, () => createCardInstance(CARD_BY_ID.get('starter_full_play')!));
     for (let i = 0; i < 5; i += 1) {
       expect(malenia.playCard(malenia.state.hand[0]!.uid, { memberSlot: 0 }).ok).toBe(true);
     }
-    expect(malenia.canPlayCard(malenia.state.hand[0]!.uid, { memberSlot: 0 }).ok).toBe(false);
-    expect(malenia.state.backstage.find((c) => c.defId === 'status_nervous')?.stacks).toBeGreaterThanOrEqual(4);
-    expect(malenia.state.discardPile.filter((c) => c.defId === 'curse_high_pitch').length).toBe(2);
+    expect(malenia.state.backstage.filter((c) => c.defId === 'status_off_pitch')).toHaveLength(0);
+    expect(malenia.canPlayCard(malenia.state.hand[0]!.uid, { memberSlot: 0 }).ok).toBe(true);
+    expect(malenia.playCard(malenia.state.hand[0]!.uid, { memberSlot: 0 }).ok).toBe(true); // #6
+    expect(malenia.playCard(malenia.state.hand[0]!.uid, { memberSlot: 0 }).ok).toBe(true); // #7
+    expect(malenia.playCard(malenia.state.hand[0]!.uid, { memberSlot: 0 }).ok).toBe(true); // #8
+    expect(malenia.state.backstage.find((c) => c.defId === 'status_off_pitch')?.stacks).toBe(3);
+    expect(malenia.state.discardPile.filter((c) => c.defId === 'curse_high_pitch').length).toBe(1);
 
     // 初音未来：回合末无视保留直接消耗手牌 + <6 牌倍率上限 ×3.0
     const miku = makeBattle('enemy_act3_miku');

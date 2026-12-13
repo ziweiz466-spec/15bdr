@@ -14,10 +14,10 @@ import { applyCardPlayEffect, type EffectContext } from './card-effects';
 import { isColorChainMatch } from './card-encore';
 import { triggerCardPerformEffectsImmediately } from './card-effects-exp';
 import { applyTurnEndScoreBookmarkAura, resolveTurnEndAntiFanCurses } from './card-auras-v61';
-import { applySupportAuraExtraRetain, type KeywordTurnHooks, runKeywordsTurnEnd, runKeywordsTurnStart } from './card-keywords';
+import { applySupportAuraExtraRetain, applyTurnEndHandBrew, type KeywordTurnHooks, runKeywordsTurnEnd, runKeywordsTurnStart } from './card-keywords';
 import { applyEnemyTurnEndTrait, canTargetMemberSlot, DISTRACTED_STATUS_ID, type EnemyTraitHooks, isMikuExhaustingUnplayedHand, OFF_PITCH_STATUS_ID } from './enemy-traits';
 import { type MemberPassiveHooks, onMemberPassivesBackstageEntered, onMemberPassivesTurnEnd } from './member-passives';
-import { onExpPassivesWhiteTriggered } from './member-passives-exp';
+import { isDerivativeCard, onExpPassivesDerivativeTriggered, onExpPassivesWhiteTriggered } from './member-passives-exp';
 import {
   getQuestQuietWatchIndepMult, recordPurpleGenerated, recordRetainedCardsForQuests,
   resetTurnQuestsProgress, syncBattleQuests,
@@ -81,37 +81,37 @@ export function runEndTurnCleanup(
       onGoldDelta,
     });
   }
-  onMemberPassivesTurnEnd(state, passiveHooks);
-  if (hooks && rng) runKeywordsTurnEnd(state, buildKeywordTurnHooks(state, rng, hooks, undefined, onGoldDelta));
   if (hooks) resolveTurnEndAntiFanCurses(state, { createStatusInstance: hooks.createStatusInstance, recordEnterBackstage: hooks.recordEnterBackstage, onBackstageEvicted: passiveHooks.onBackstageEvicted });
   const curseInHand = state.hand.filter((c) => c.defId === 'curse_high_pitch').length;
   const retained: CardInstance[] = [];
   const toDiscard: CardInstance[] = [];
   if (isMikuExhaustingUnplayedHand(state)) {
     const count = state.hand.length;
-    for (const c of state.hand) { c.zeroedByEnemy = false; state.exhaustPile.push(c); }
     const whiteCnt = state.hand.filter((c) => c.color === 'white').length;
+    const derivCnt = state.hand.filter(isDerivativeCard).length;
+    for (const c of state.hand) { c.zeroedByEnemy = false; state.exhaustPile.push(c); }
     state.hand = [];
     if (count > 0) onRelicCardExhausted(state, count);
     if (whiteCnt > 0) onExpPassivesWhiteTriggered(state, whiteCnt);
+    if (derivCnt > 0) onExpPassivesDerivativeTriggered(state, derivCnt);
   } else {
-    for (const c of state.hand) {
-      if (c.retain) retained.push(c);
-      else toDiscard.push(c);
-    }
+    for (const c of state.hand) (c.retain ? retained : toDiscard).push(c);
     applyRelicsTurnEndRetain(state, retained, toDiscard, passiveHooks.pickRandomIndex);
     applySupportAuraExtraRetain(state, retained, toDiscard, passiveHooks.pickRandomIndex);
     for (const c of toDiscard) { c.zeroedByEnemy = false; state.discardPile.push(c); }
     state.hand = retained;
-    onRelicTurnEndRetained(state, retained.length);
-    applyTurnEndScoreBookmarkAura(state, retained.length);
-    const quietMult = getQuestQuietWatchIndepMult(state, retained.length);
-    if (quietMult > 1) {
-      state.battleCounters.nextTurnIndepMults ??= [];
-      state.battleCounters.nextTurnIndepMults.push(quietMult);
-    }
-    recordRetainedCardsForQuests(state, retained.length);
   }
+  const retainedCount = state.hand.length;
+  if (retainedCount > 0) {
+    applyTurnEndHandBrew(state);
+    onRelicTurnEndRetained(state, retainedCount);
+    applyTurnEndScoreBookmarkAura(state, retainedCount);
+    const quietMult = getQuestQuietWatchIndepMult(state, retainedCount);
+    if (quietMult > 1) (state.battleCounters.nextTurnIndepMults ??= []).push(quietMult);
+    recordRetainedCardsForQuests(state, retainedCount);
+  }
+  onMemberPassivesTurnEnd(state, passiveHooks, retainedCount);
+  if (hooks && rng) runKeywordsTurnEnd(state, buildKeywordTurnHooks(state, rng, hooks, undefined, onGoldDelta));
   for (const m of state.members) m.locked = false;
   resetTurnQuestsProgress(state);
   state.turnCursePenalty = state.nextTurnCursePenalty + curseInHand * 12;
@@ -337,6 +337,7 @@ export function syncBattleMemberRehearsalFromRun(
       card.countdown = evolved.countdown;
       card.countdownEffects = evolved.countdownEffects;
       card.brewSpec = evolved.brewSpec;
+      card.handBrewPerTurn = evolved.handBrewPerTurn;
       card.supportAura = evolved.supportAura;
       card.questId = evolved.questId;
       card.autoPlayOnDraw = evolved.autoPlayOnDraw;

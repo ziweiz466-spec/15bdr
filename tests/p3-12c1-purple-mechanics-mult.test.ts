@@ -127,23 +127,25 @@ describe('P3-12c-1 纯净紫牌重定 + 三类新机制引擎 + 实时个人倍�
     expect(fb1.countdown).toBe(1);
     expect(session.state.teamBaseMult).toBe(1);
 
-    session.perform(); // T2 -> T3（T2 末归 0，T3 初引爆 2 × -0.6 = -1.2 -> 1 - 1.2 = -0.2 -> perform 保底 0.2）
+    session.perform(); // T2 -> T3（T2 末归 0，T3 进入 0T 激活态留场，并于 T3 演奏阶段结算 2 × -0.6 后销毁）
+    expect(fb1.countdown).toBe(0);
+    expect(session.state.backstage.some((c) => c.defId === 'token_audio_feedback')).toBe(true);
+
+    const res = session.perform(); // T3 演奏：1 + 2*(-0.6) = -0.2 -> 保底 0.2，且演后销毁不进弃/耗
+    expect(res.teamBaseMult).toBeCloseTo(0.2, 2);
     expect(session.state.backstage.some((c) => c.defId === 'token_audio_feedback')).toBe(false);
     expect(session.state.discardPile.some((c) => c.defId === 'token_audio_feedback')).toBe(false);
     expect(session.state.exhaustPile.some((c) => c.defId === 'token_audio_feedback')).toBe(false);
-    expect(session.state.teamBaseMult).toBeCloseTo(-0.2, 2);
 
-    const res = session.perform();
-    expect(res.teamBaseMult).toBeCloseTo(0.2, 2);
-
-    // 验证任务反转后倒计时紫牌变为 +0.6
+    // 验证任务反转后倒计时紫牌在 0T 演奏变为 +0.6
     const q = activateBattleQuest(session.state, 'quest_middle_finger');
     q.completed = true;
     const fbInv = createCardInstance(CARD_BY_ID.get('token_audio_feedback')!);
     pushToBackstage(session.state.backstage, fbInv, 'bottom', session.state.discardPile, 6);
     session.perform(); // 2 -> 1
-    session.perform(); // 1 -> 0 -> 爆发 +0.6
-    expect(session.state.teamBaseMult).toBeCloseTo(1.6, 2);
+    session.perform(); // 1 -> 0 (T+1 0T激活态留场)
+    const resInv = session.perform(); // 0T 演奏反转 +0.6
+    expect(resInv.teamBaseMult).toBeCloseTo(1.6, 2);
   });
 
   it('③ 负面任务卡【怯场诅咒】：未打 ≥2 红牌回合末生 1「紧张」；打出 2 红牌立即销毁解咒', () => {

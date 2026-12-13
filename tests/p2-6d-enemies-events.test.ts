@@ -62,24 +62,26 @@ describe('P2-6d 第一幕 8 敌特质与 11 个交互/连续事件生态验证',
     expect(tc.playCard(ym.uid).ok).toBe(true);
     expect(tc.state.backstage.some((c) => c.defId === 'status_off_pitch')).toBe(true);
 
-    // 3. 蓝蓝路：每回合第 4 张牌起每打 1 牌演奏总分 -20；同时测诅咒牌不可打出且下回合 -12
+    // 3. 蓝蓝路：每回合第 5 张牌起每打 1 牌目标分 +12；同时测诅咒牌不可打出且下回合 -12
     const lll = new BattleSession({
       enemy: ENEMY_BY_ID.get('enemy_act1_lanlanlu')!,
       members: PHASE1_MEMBERS,
       deck: buildStarterDeck(),
       rng: new MultiStreamRng('ENEMY-LLL'),
     });
+    const targetBefore = lll.state.targetScore;
     const curse = createCardInstance(CARD_BY_ID.get('curse_high_pitch')!);
     lll.state.hand = [
-      ...Array.from({ length: 4 }, () => createCardInstance(CARD_BY_ID.get('starter_full_play')!)),
+      ...Array.from({ length: 5 }, () => createCardInstance(CARD_BY_ID.get('starter_full_play')!)),
       curse,
     ];
     expect(lll.canPlayCard(curse.uid).ok).toBe(false);
-    for (let i = 0; i < 4; i += 1) {
+    for (let i = 0; i < 5; i += 1) {
       expect(lll.playCard(lll.state.hand[0]!.uid, { memberSlot: 0 }).ok).toBe(true);
     }
     const p1 = lll.perform();
-    expect(p1.enemyPenalty).toBe(20);
+    expect(p1.enemyPenalty).toBe(0);
+    expect(lll.state.targetScore).toBe(targetBefore + 12);
     expect(lll.state.turnCursePenalty).toBe(12);
   });
 

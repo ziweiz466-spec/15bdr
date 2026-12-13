@@ -70,8 +70,12 @@ export function calcSpotlightDurations(speed: SpeedMode, accelFactor = 1): Spotl
 
 /** 判定后台牌在聚光特写演完后的退场分流模式（纯函数） */
 export function resolveBackstageExitMode(
-  card: Pick<CardInstance, 'backstagePerform' | 'exhaust' | 'destroyOnLeaveBackstage' | 'color' | 'stacks'>,
+  card: Pick<CardInstance, 'backstagePerform' | 'exhaust' | 'destroyOnLeaveBackstage' | 'color' | 'stacks' | 'initialCountdown' | 'countdown'>,
 ): SpotlightExitMode {
+  if (typeof card.initialCountdown === 'number' && card.countdown === 0) {
+    if (card.destroyOnLeaveBackstage) return 'destroy';
+    return card.exhaust ? 'exhaust' : 'discard';
+  }
   if (card.color === 'purple' && card.stacks <= 1) return 'destroy';
   if (card.color === 'green' || card.color === 'purple') return 'return_slot';
   if (card.backstagePerform) {
@@ -92,7 +96,7 @@ export function resolveSpotlightBubbleSpec(step: ScoreStep, blockedBySlowStart =
   }
   if (step.indepMult !== undefined && step.indepMult !== 1) return { text: `×${step.indepMult}`, tone: 'mult_mul' };
   if (step.deltaBaseMult !== undefined && step.deltaBaseMult !== 0) {
-    return { text: `${step.deltaBaseMult > 0 ? '+' : ''}${step.deltaBaseMult} 倍`, tone: 'mult_add' };
+    return { text: `${step.deltaBaseMult > 0 ? '+' : ''}${step.deltaBaseMult} 倍`, tone: step.deltaBaseMult < 0 ? 'enemy_lock' : 'mult_add' };
   }
   if (step.deltaScore !== undefined) {
     return { text: `${step.deltaScore >= 0 ? '+' : ''}${step.deltaScore}`, tone: step.deltaScore < 0 ? 'enemy_lock' : 'chips_add' };

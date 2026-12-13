@@ -78,6 +78,8 @@ export interface CardDef {
   countdownEffects?: CardEffectSpec[];
   /** V5.1 【酝酿】在后台每经过 1 回合自动成长的规格 */
   brewSpec?: BrewSpec;
+  /** V6.3 【手牌酝酿】：回合末仍在手牌时本战永久增加的数值 */
+  handBrewPerTurn?: number;
   /** V5.1 【驻场】非演奏期光环效果（每回合初/末或事件触发） */
   supportAura?: SupportAuraSpec;
   /** V5.1 【任务】本卡对应的跨回合任务 ID */

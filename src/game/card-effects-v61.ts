@@ -6,7 +6,7 @@ import { clearBottomPurpleLayer, popBackstageTop, resetCardCountdown } from './b
 import type { BattleState, CardInstance, CardPlayTarget, PendingBattleChoice } from './battle-types';
 import type { InteractiveHooks, ResolveChoiceInput } from './battle-interactive';
 import { addMemberScore, type EffectContext, resolveMemberTargets } from './card-effects';
-import { advanceAllBackstageCountdowns, triggerCountdownCardBurst } from './card-keywords';
+import { advanceAllBackstageCountdowns, activateCountdownZeroTurn } from './card-keywords';
 import { getCardMultGainFactor } from './enemy-traits';
 import { notifyBackstageLeave } from './relics';
 
@@ -56,11 +56,9 @@ export function advanceSingleCountdownCard(
   if (!cdCard || typeof cdCard.countdown !== 'number' || cdCard.countdown <= 0) return false;
   cdCard.countdown = Math.max(0, cdCard.countdown - amount);
   if (cdCard.countdown === 0) {
-    const leaveHooks = { drawCards: ctx.drawCards, pickRandomIndex: ctx.pickRandomIndex };
-    triggerCountdownCardBurst(state, cdCard, {
+    activateCountdownZeroTurn(state, cdCard, {
       applyEffect: applyPlayEffectFn,
       syncHandLimit: syncHandLimitFn,
-      onBackstageLeave: (c, reason) => notifyBackstageLeave(state, c, reason, leaveHooks),
     });
   }
   return true;

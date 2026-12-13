@@ -155,13 +155,15 @@ describe('V6-1b 安可/复制/共振/僵直 + P1-2 六项指数升级 + 7 件新
     s.state.backstage = [bsCraft1, bsCraft2];
     expect(getRelicBattleCounter(s.state, 'relic_craft_kit').badge).toBe('2');
 
-    // 武道馆之梦首次归 0 (×1.6)，第二次归 0 (×1.95)
+    // 武道馆之梦首次归 0 (于 0T 演奏给 ×1.6)，第二次归 0 (于 0T 演奏给 ×1.95)
     const budokan1 = createCardInstance(CARD_BY_ID.get('prism_budokan_dream')!);
     pushToBackstage(s.state.backstage, budokan1, 'top', s.state.discardPile, 6);
     const perf1 = s.perform(); // 贤者之石(1.21) * 手作贴膜(1.12^2)
     expect(perf1.teamIndepMultProduct).toBeCloseTo(1.21 * 1.12 * 1.12, 3);
-    s.perform(); // 武道馆第 1 次归 0 爆发 ×1.6
-    expect(s.state.teamIndepMults).toContain(1.6);
+    s.perform(); // 武道馆进入 0T
+    expect(budokan1.countdown).toBe(0);
+    const perfBud1 = s.perform(); // 第 1 次 0T 演奏 ×1.6 并离场
+    expect(perfBud1.teamIndepMultProduct / (1.21 * 1.12 * 1.12)).toBeCloseTo(1.6, 2);
 
     const budokan2 = createCardInstance(CARD_BY_ID.get('prism_budokan_dream')!);
     pushToBackstage(s.state.backstage, createCardInstance(CARD_BY_ID.get('token_blank_prep')!), 'top', s.state.discardPile, 6);
@@ -169,8 +171,10 @@ describe('V6-1b 安可/复制/共振/僵直 + P1-2 六项指数升级 + 7 件新
     s.state.hand.push(budokan2);
     expect(s.playCard(budokan2.uid).ok).toBe(true);
     s.perform(); // 2 -> 1
-    s.perform(); // 1 -> 0 -> 第 2 次归 0 爆发 ×1.95
-    expect(s.state.teamIndepMults).toContain(1.95);
+    s.perform(); // 1 -> 0 (0T)
+    expect(budokan2.countdown).toBe(0);
+    const perfBud2 = s.perform(); // 第 2 次 0T 演奏 ×1.95
+    expect(perfBud2.steps.some((st) => st.sourceId === budokan2.uid && st.indepMult === 1.95)).toBe(true);
   });
 
   it('4. 7 件新遗物：二手周边箱 / 破壁重锤 / 定格相框 / 奇迹安可券 / 失控过载协议 / 闭眼瞎弹控台', () => {

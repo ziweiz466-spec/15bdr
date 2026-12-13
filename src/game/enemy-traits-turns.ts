@@ -152,6 +152,7 @@ export function applyEnemyTurnStartTrait(state: BattleState, hooks: EnemyTraitHo
       appendEnemyTraitLog(es, '高天狂风：随机打乱站位并锁位 1 人');
       break;
     case 'act1_mambo':
+      es.mamboPlayCount = 0;
       if (state.turn >= 4 && !es.mamboScaled) {
         es.mamboScaled = true;
         state.targetScore = Math.round(state.targetScore * 1.2);
@@ -269,7 +270,11 @@ export function applyEnemyTurnEndTrait(state: BattleState, hooks: EnemyTraitHook
       break;
     }
     case 'act1_mambo':
-      pushEnemyStatusToBackstage(state, hooks, 'status_nervous', '紧张', 1);
+      if (es.mamboPlayCount > 0) {
+        pushEnemyStatusToBackstage(state, hooks, 'status_nervous', '紧张', es.mamboPlayCount, 'bottom');
+        appendEnemyTraitLog(es, `曼波节拍：超额打出 ${es.mamboPlayCount} 牌，底部生成 ${es.mamboPlayCount} 层「紧张」`);
+        es.mamboPlayCount = 0;
+      }
       break;
     case 'act2_dashima':
       if (es.firstPlayedCardUid) {

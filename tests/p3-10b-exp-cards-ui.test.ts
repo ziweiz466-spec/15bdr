@@ -45,11 +45,12 @@ describe('P3-10b 26 张 [Exp] 拓展通用卡池与倒计时/酝酿/任务联动
     expect(session.playCard(louder.uid).ok).toBe(true);
     expect(session.state.members[1]!.baseScore + session.state.members[1]!.tempBonus).toBe(s1 + 12);
 
-    // 即兴变调（彩）生 1 和声入后台，随后燃尽安可消耗后台绿牌（和声 ×1）使全队独立倍率 ×1.15
+    // 即兴变调（彩）生 1 和声入后台，随后燃尽安可消耗后台绿牌（和声 ×1）使全队角色实时 ×1.15
     expect(session.playCard(improv.uid).ok).toBe(true);
     expect(session.state.backstage.some((c) => c.defId === 'status_harmony')).toBe(true);
+    const m0BeforeEncore = session.state.members[0]!.baseScore + session.state.members[0]!.tempBonus;
     expect(session.playCard(encore.uid).ok).toBe(true);
-    expect(session.state.teamIndepMults).toContain(1.15);
+    expect(session.state.members[0]!.baseScore + session.state.members[0]!.tempBonus).toBe(Math.floor(m0BeforeEncore * 1.15));
     expect(session.state.backstage.some((c) => c.defId === 'status_harmony')).toBe(false);
 
     // 黑胶典藏版（消耗后台 2 入驻）+ 彩虹灯阵（后台放 2 张带工艺卡验证 ×1.15^2）
@@ -62,7 +63,7 @@ describe('P3-10b 26 张 [Exp] 拓展通用卡池与倒计时/酝酿/任务联动
     expect(session.playCard(vinyl.uid).ok).toBe(true);
     expect(session.playCard(rainbow.uid).ok).toBe(true);
     const res = session.perform();
-    // 燃尽安可 ×1.15、破音失真潮 ×1.25、黑胶典藏版 2 张工艺牌 ×1.15^2
+    // 破音失真潮 ×1.25、黑胶典藏版 2 张工艺牌 ×1.2^2
     expect(res.teamIndepMultProduct).toBeGreaterThan(1.4);
   });
 

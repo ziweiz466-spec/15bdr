@@ -16,7 +16,7 @@ export { applyGbcAndAvePerformSnapshot };
 export const FLIP_TARGETS: Readonly<Record<string, number>> = {
   member_sakiko: 3, // 累计消耗 3 后台牌
   member_mutsumi: 2, // 累计锁位 2 回合
-  member_uika: 3, // 单回合末保留 >= 3 牌
+  member_uika: 2, // 单回合末保留 >= 2 牌
   member_umiri: 3, // 后台集齐红/黄/蓝 3 色
   member_nyamu: 3, // 单回合弃置 >= 3 牌
 };
@@ -241,8 +241,12 @@ export function onAveBackstageLeft(
   }
 }
 
-/** 回合末：三角初华保留生星屑与翻面、若叶睦累计锁位回合与翻面 */
-export function onGbcAndAveTurnEnd(state: BattleState, hooks: MemberPassiveHooks): void {
+/** 回合末：三角初华保留生星屑与翻面（表/里态均生星屑）、若叶睦累计锁位回合与翻面 */
+export function onGbcAndAveTurnEnd(
+  state: BattleState,
+  hooks: MemberPassiveHooks,
+  retainedCount?: number,
+): void {
   // 若叶睦表形态：本回合处于锁位则累计锁位回合 +1，达 2 回合翻面
   const mutsumi = findActive(state, 'member_mutsumi');
   if (mutsumi && mutsumi.level >= 1 && !mutsumi.flipped && mutsumi.locked) {
@@ -254,10 +258,10 @@ export function onGbcAndAveTurnEnd(state: BattleState, hooks: MemberPassiveHooks
     }
   }
 
-  // 三角初华表形态：每保留 1 牌生 1「星屑」入后台（限 2/2/3），单回合保留 >= 3 翻面
+  // 三角初华表/里形态：每保留 1 牌生 1「星屑」入后台（限 2/2/3），单回合保留 >= 2 翻面
   const uika = findActive(state, 'member_uika');
-  if (uika && uika.level >= 1 && !uika.flipped) {
-    const retainCount = state.hand.filter((c) => Boolean(c.retain)).length;
+  if (uika && uika.level >= 1) {
+    const retainCount = retainedCount ?? state.hand.filter((c) => Boolean(c.retain)).length;
     const limit = uika.level >= 3 ? 3 : 2;
     const count = Math.min(limit, retainCount) + (retainCount > 0 ? getWhiteTokenAmpBonuses(state).extraGenerate : 0);
     const allowOverflow = hooks.hasOverflowRelic();
@@ -269,10 +273,12 @@ export function onGbcAndAveTurnEnd(state: BattleState, hooks: MemberPassiveHooks
       if (res.pushed) hooks.recordEnterBackstage();
       else break;
     }
-    uika.flipTarget = FLIP_TARGETS.member_uika;
-    uika.flipProgress = Math.max(uika.flipProgress ?? 0, Math.min(3, retainCount));
-    if (retainCount >= 3) {
-      flipMemberToMask(state, 'member_uika');
+    if (!uika.flipped) {
+      uika.flipTarget = FLIP_TARGETS.member_uika;
+      uika.flipProgress = Math.max(uika.flipProgress ?? 0, Math.min(2, retainCount));
+      if (retainCount >= 2) {
+        flipMemberToMask(state, 'member_uika');
+      }
     }
   }
 
