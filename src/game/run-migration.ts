@@ -2,12 +2,7 @@
  * V5.0 局内卡牌实例生成与 RunState v1 / v2 → v3 无损存档迁移
  * 纯逻辑层：严禁依赖 DOM / 浏览器 API。
  */
-import {
-  getMemberBoundCardId,
-  MEMBER_BY_ID,
-  NPC_MEMBERS,
-  STARTER_DECK_IDS,
-} from '../content/catalog';
+import { getMemberBoundCardId, MEMBER_BY_ID, NPC_MEMBERS, STARTER_DECK_IDS } from '../content/catalog';
 import type { MemberStar } from '../content/types';
 import { MultiStreamRng } from '../core/rng';
 import { loadRoomSnapshot, type StorageAdapter } from '../core/save';
@@ -15,15 +10,8 @@ import { createDefaultCardPity } from './card-pack';
 import { createDefaultCharPity, generateCharPack } from './char-pack';
 import { normalizeHistoryList } from './run-history';
 import {
-  DEFAULT_MAX_STAMINA,
-  type CreateRunOptions,
-  type EventPityState,
-  type RunCardInstance,
-  type RunCardOrigin,
-  type RunMemberState,
-  type RunSaveSummary,
-  type RunState,
-  VALID_RUN_PHASES,
+  DEFAULT_MAX_STAMINA, type CreateRunOptions, type EventPityState, type RunCardInstance,
+  type RunCardOrigin, type RunMemberState, type RunSaveSummary, type RunState, VALID_RUN_PHASES,
 } from './run-types';
 
 export interface CreateRunCardOptions {
@@ -44,16 +32,11 @@ export function allocateRunCardInstance(
     ? Math.floor(state.nextCardUidSeq)
     : 1;
   state.nextCardUidSeq = seq + 1;
-  const inst: RunCardInstance = {
-    uid: `rc_${seq}`,
-    defId,
-  };
+  const inst: RunCardInstance = { uid: `rc_${seq}`, defId };
   if (typeof opts?.acquiredFloor === 'number') inst.acquiredFloor = opts.acquiredFloor;
   if (opts?.origin) inst.origin = opts.origin;
   if (opts?.permRetain) inst.permRetain = true;
-  if (typeof opts?.permBonusScore === 'number' && opts.permBonusScore !== 0) {
-    inst.permBonusScore = opts.permBonusScore;
-  }
+  if (typeof opts?.permBonusScore === 'number' && opts.permBonusScore !== 0) inst.permBonusScore = opts.permBonusScore;
   if (opts?.craft) inst.craft = opts.craft;
   return inst;
 }
@@ -200,6 +183,12 @@ export function migrateAndValidateRunState(candidate: unknown): RunState | null 
     charPity,
     cardPity,
     rarePityBonus: cardPity.packsSinceRare * 4,
+    relicIds: Array.isArray(raw.relicIds) ? raw.relicIds.filter((id): id is string => typeof id === 'string') : [],
+    blessingId: typeof raw.blessingId === 'string' ? raw.blessingId : null,
+    starterBlessingOffer:
+      raw.starterBlessingOffer && typeof raw.starterBlessingOffer === 'object'
+        ? (raw.starterBlessingOffer as RunState['starterBlessingOffer'])
+        : null,
     seenEnemyIds: Array.isArray(raw.seenEnemyIds)
       ? raw.seenEnemyIds.filter((id): id is string => typeof id === 'string' && id.length > 0)
       : [],
@@ -295,6 +284,8 @@ export function createInitialRunState(options: CreateRunOptions): RunState {
     deck,
     nextCardUidSeq: uidState.nextCardUidSeq,
     relicIds: [],
+    blessingId: null,
+    starterBlessingOffer: null,
     seenEnemyIds: [],
     shunnedMemberIds: [],
     lastMixedPackGeneralCardIds: [],

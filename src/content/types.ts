@@ -221,6 +221,12 @@ export interface RelicDef {
   effects?: RelicEffectSpec[];
 }
 
+export type StarterBlessingSlot = 'A' | 'B' | 'C';
+
+export interface StarterBlessingDef extends RelicDef {
+  slot: StarterBlessingSlot;
+}
+
 export type EventTag =
   | 'relic'
   | 'thin'

@@ -205,7 +205,7 @@ export function payCardCosts(
       }
       if (discardedList.length > 0) {
         onExpPassivesDiscardOrSpendGold(state, discardedList.length);
-        onGbcAndAveDiscard(state, discardedList.length);
+        onGbcAndAveDiscard(state, discardedList.length, ctx.pickRandomIndex);
         onRelicsDiscardCostPaid(state, ctx.drawCards);
         applyEnemyDiscardOrExhaustTrait(state, {
           createStatusInstance: ctx.createInstance, createCardById: ctx.createCardById,
@@ -228,7 +228,7 @@ export function payCardCosts(
       }
       if (discardedList.length > 0) {
         onExpPassivesDiscardOrSpendGold(state, discardedList.length);
-        onGbcAndAveDiscard(state, discardedList.length);
+        onGbcAndAveDiscard(state, discardedList.length, ctx.pickRandomIndex);
         onRelicsDiscardCostPaid(state, ctx.drawCards);
         applyEnemyDiscardOrExhaustTrait(state, {
           createStatusInstance: ctx.createInstance, createCardById: ctx.createCardById,

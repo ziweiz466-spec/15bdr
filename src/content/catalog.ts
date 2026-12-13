@@ -3,6 +3,7 @@ import enemiesData from './enemies.json';
 import eventsData from './events.json';
 import membersData from './members.json';
 import relicsData from './relics.json';
+import starterBlessingsData from './starter-blessings.json';
 import starterDeckIds from './starter-deck.json';
 import type {
   CardDef,
@@ -13,6 +14,7 @@ import type {
   MemberStar,
   MemberStarPassive,
   RelicDef,
+  StarterBlessingDef,
 } from './types';
 
 export const PHASE1_CARDS: readonly CardDef[] = cardsData as CardDef[];
@@ -41,6 +43,7 @@ export function getEnemiesByAct(act: 1 | 2 | 3): readonly EnemyDef[] {
 }
 export const ACT1_RELICS: readonly RelicDef[] = relicsData as RelicDef[];
 export const ALL_RELICS: readonly RelicDef[] = ACT1_RELICS;
+export const STARTER_BLESSINGS: readonly StarterBlessingDef[] = starterBlessingsData as StarterBlessingDef[];
 export const ALL_EVENTS: readonly EventDef[] = eventsData as EventDef[];
 export const ACT1_EVENTS: readonly EventDef[] = ALL_EVENTS.filter((e) => e.act === 1);
 export const ACT2_EVENTS: readonly EventDef[] = ALL_EVENTS.filter((e) => e.act === 2);
@@ -67,6 +70,10 @@ export const ENEMY_BY_ID: ReadonlyMap<string, EnemyDef> = new Map(
 
 export const RELIC_BY_ID: ReadonlyMap<string, RelicDef> = new Map(
   ACT1_RELICS.map((relic) => [relic.id, relic]),
+);
+
+export const BLESSING_BY_ID: ReadonlyMap<string, StarterBlessingDef> = new Map(
+  STARTER_BLESSINGS.map((b) => [b.id, b]),
 );
 
 export const EVENT_BY_ID: ReadonlyMap<string, EventDef> = new Map(

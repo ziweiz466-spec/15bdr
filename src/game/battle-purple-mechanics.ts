@@ -101,7 +101,7 @@ export function resolveDistractedDiscardChoice(
   }
   if (discardedList.length > 0) {
     onExpPassivesDiscardOrSpendGold(state, discardedList.length);
-    onGbcAndAveDiscard(state, discardedList.length);
+    onGbcAndAveDiscard(state, discardedList.length, pickRandomIndex);
     applyEnemyDiscardOrExhaustTrait(state, enemyHooks);
     syncBattleQuests(state);
     appendEnemyTraitLog(

@@ -213,7 +213,7 @@ export function applyExpCardPlayEffect(
       const count = discarded.length;
       if (count > 0) {
         onExpPassivesDiscardOrSpendGold(state, count);
-        onGbcAndAveDiscard(state, count);
+        onGbcAndAveDiscard(state, count, ctx.pickRandomIndex);
         if (eff.drawPerCard) ctx.drawCards(eff.drawPerCard * count);
         if (eff.teamScorePerCard) {
           for (const m of state.members) {

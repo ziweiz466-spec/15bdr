@@ -219,6 +219,11 @@ export function enterBattleReward(
     },
     mutate: (state) => {
       state.stats.battlesWon += 1;
+      if (state.blessingId === 'blessing_warmup_mic') {
+        state.relicCounters = state.relicCounters ?? {};
+        state.relicCounters.warmupBattlesUsed = (state.relicCounters.warmupBattlesUsed ?? 0) + 1;
+      }
+      if (state.act === 1 && reward.isBossVictory) run.markAct1BossReached();
       if (isEliteKind(reward.nodeKind)) state.stats.elitesWon += 1;
       if (reward.nodeKind === 'boss') state.stats.bossesWon += 1;
       state.stats.turnsUsed += reward.turnsUsed;

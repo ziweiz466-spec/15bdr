@@ -11,6 +11,7 @@ import type { CardDef, MemberDef } from '../content/types';
 import { getMemberRunPermScoreBonus } from '../game/member-roster';
 import type { RunMemberState, RunState } from '../game/run-types';
 import { getMemberThemeColor } from './battle-art';
+import { bindStarterBlessingEvents, renderStarterBlessingStepHtml } from './blessing-view';
 import { getSharedCardTooltip, hideSharedCardTooltip } from './card-renderer';
 import { buildMemberTooltipData } from './glossary';
 import { bindCassetteGlare, renderMemberCassetteInnerHtml } from './member-card-renderer';
@@ -36,6 +37,7 @@ export interface DepartViewCallbacks {
   onConfirmDepart: () => void;
   onPreviewDeck: () => void;
   onSwapSlots: (indexA: number, indexB: number) => void;
+  onPickStarterBlessing?: (blessingId: string) => void;
   onOpenStarterPack?: () => void;
   onRerollStarterPack?: () => void;
   onPickStarterMember?: (memberDefId: string) => void;
@@ -87,15 +89,25 @@ export function renderDepartView(
 
   const render = () => {
     const summary = buildDepartRosterSummary(state.members);
+    const blessingOffer = state.starterBlessingOffer ?? null;
+    const hasBlessingStep = Boolean(blessingOffer);
+    const totalSteps = hasBlessingStep ? 3 : 2;
+    if (blessingOffer && !blessingOffer.resolved) {
+      mount.innerHTML = renderStarterBlessingStepHtml(blessingOffer, totalSteps, state.devMode);
+      bindStarterBlessingEvents(mount, (id) => callbacks.onPickStarterBlessing?.(id));
+      return;
+    }
+
     const starterPack = state.starterCharPack ?? null;
     const needStarterPick = Boolean(starterPack && !starterPack.resolved && state.members.length < 5);
 
-    // ===== Step 1：居中聚焦拆新手招募包 =====
+    // ===== 招募首发 SR 核心 =====
     if (needStarterPick && starterPack) {
+      const packStepNo = hasBlessingStep ? 2 : 1;
       mount.innerHTML = `
         <section class="depart-view is-step-pack" data-testid="depart-view">
           <div class="depart-step-head">
-            <span class="d031-tag is-ink">STEP 1 / 2</span>
+            <span class="d031-tag is-ink">STEP ${packStepNo} / ${totalSteps}</span>
             <h2 class="depart-title">招募首发 SR 核心</h2>
           </div>
           <div class="depart-pack-stage" data-testid="depart-starter-pack">
@@ -165,7 +177,7 @@ export function renderDepartView(
     mount.innerHTML = `
       <section class="depart-view is-step-lineup" data-testid="depart-view">
         <div class="depart-step-head">
-          <span class="d031-tag is-acid">STEP 2 / 2</span>
+          <span class="d031-tag is-acid">STEP ${totalSteps} / ${totalSteps}</span>
           <h2 class="depart-title">确认首发站位</h2>
           <span class="depart-mini-tip">悬停看技能 · 点击换位</span>
         </div>

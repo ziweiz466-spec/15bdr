@@ -23,6 +23,7 @@ export interface BattleRunConfig {
   memberStars?: readonly MemberStar[];
   memberPermBonuses?: readonly number[];
   relicIds: readonly string[];
+  blessingId?: string | null;
   relicCounters?: Readonly<Record<string, number>>;
   initialNervousStacks?: number;
   initialLockedMemberIds?: readonly string[];
@@ -102,6 +103,7 @@ export function mountRunBattleRoom(
     memberStars,
     memberPermBonuses,
     relicIds: s.relicIds,
+    blessingId: s.blessingId ?? null,
     relicCounters: s.relicCounters,
     initialNervousStacks,
     initialLockedMemberIds,

@@ -241,6 +241,7 @@ export interface BattleTurnCounters {
   sakikoFirstConsumeUsed: boolean;
   umiriTriColorTriggered: boolean;
   firstCardEchoUsed?: boolean;
+  firstHandDiscardRelicTriggered?: boolean;
   lastCostLiberatedColors?: CardColor[];
   soulGemTriggersThisTurn?: number;
   condenserMicUsedThisTurn?: boolean;
@@ -297,6 +298,7 @@ export interface BattleState {
   /** V5.0 特殊战斗事件词缀（如地下擂台 / 加演赌约 / 三回合速通） */
   specialAffix?: SpecialBattleAffixId;
   relicIds: string[];
+  blessingId?: string | null;
   relicCounters?: Record<string, number>;
   backstageCapacity: number;
   handLimit: number;

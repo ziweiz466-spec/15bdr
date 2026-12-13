@@ -6,6 +6,7 @@ import './ui/enemy-buffs.css';
 import './ui/shell.css';
 import './ui/run-hud.css';
 import './ui/depart.css';
+import './ui/blessing.css';
 import './ui/map.css';
 import './ui/reward.css';
 import './ui/chest.css';

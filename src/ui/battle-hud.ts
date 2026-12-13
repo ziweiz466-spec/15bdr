@@ -1,7 +1,7 @@
 /**
  * P2-3a 战斗信息架构渲染器（杀戮尖塔式顶栏 / 纯图标遗物栏 / 绝区零进度条+算分板 / 独立敌方框 / 右下LIVE与牌堆 / 分步横幅）
  */
-import { buildDeckWithMemberStarters, CARD_BY_ID, PHASE1_MEMBERS, RELIC_BY_ID } from '../content/catalog';
+import { BLESSING_BY_ID, buildDeckWithMemberStarters, CARD_BY_ID, PHASE1_MEMBERS, RELIC_BY_ID } from '../content/catalog';
 import type { CardDef } from '../content/types';
 import type { BattleState, CardInstance } from '../game/battle-types';
 import { renderHandLimitsHtml, renderStageRulePillsHtml } from './battle-hud-rules';
@@ -118,12 +118,14 @@ export function renderTopBar(bar: HTMLElement, p: TopBarProps): void {
 }
 
 export function renderBattleRelicBar(bar: HTMLElement, state: BattleState, activeRelicId?: string): void {
+  const displayIds = state.blessingId ? [state.blessingId, ...state.relicIds] : state.relicIds;
   const relicsHtml =
-    state.relicIds.length === 0
+    displayIds.length === 0
       ? `<span class="relic-empty-chip">暂无遗物</span>`
-      : state.relicIds
+      : displayIds
           .map((id) => {
-            const def = RELIC_BY_ID.get(id);
+            const isBlessing = id === state.blessingId;
+            const def = isBlessing ? BLESSING_BY_ID.get(id) : RELIC_BY_ID.get(id);
             const icon = def?.icon ?? '🏅';
             const name = def?.name ?? id;
             const text = def?.text ?? '';
@@ -133,7 +135,7 @@ export function renderBattleRelicBar(bar: HTMLElement, state: BattleState, activ
             const triggered = activeRelicId === id ? 'is-triggered' : '';
             const badgeHtml = counter.badge ? `<span class="relic-counter" data-testid="relic-counter">${escapeHtml(counter.badge)}</span>` : '';
             const statusHtml = counter.detail ? `<div style="margin-top:4px;color:#d9f926;font-weight:800;">${escapeHtml(counter.detail)}</div>` : '';
-            return `<div class="relic-icon-btn rarity-${rarity} is-${glow} ${triggered}" data-relic-id="${escapeHtml(id)}" data-relic-state="${glow}" aria-label="${escapeHtml(name)}"><span class="relic-dot"></span>${escapeHtml(icon)}${badgeHtml}<div class="relic-tip"><b>${escapeHtml(name)}</b><br/>${escapeHtml(text)}${statusHtml}</div></div>`;
+            return `<div class="relic-icon-btn rarity-${rarity} ${isBlessing ? 'is-blessing' : ''} is-${glow} ${triggered}" data-relic-id="${escapeHtml(id)}" data-relic-state="${glow}" aria-label="${escapeHtml(name)}"><span class="relic-dot"></span>${escapeHtml(icon)}${badgeHtml}<div class="relic-tip"><b>${isBlessing ? '启程祝福 · ' : ''}${escapeHtml(name)}</b><br/>${escapeHtml(text)}${statusHtml}</div></div>`;
           })
           .join('');
   const questsHtml = (state.quests ?? [])

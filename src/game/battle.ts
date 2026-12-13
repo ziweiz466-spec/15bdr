@@ -46,6 +46,7 @@ export interface CreateBattleParams {
   memberStars?: readonly MemberStar[];
   memberPermBonuses?: readonly number[];
   relicIds?: readonly string[];
+  blessingId?: string | null;
   relicCounters?: Readonly<Record<string, number>>;
   /** 来自事件等惩罚的开场后台状态/锁位注入 */
   initialNervousStacks?: number;

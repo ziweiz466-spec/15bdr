@@ -1,7 +1,7 @@
 /**
  * 局内持久顶部 HUD（金币 / 排练点 / 幕数层数 / 遗物栏 / 查看卡组）与统一 5 要素查看卡组弹窗
  */
-import { CARD_BY_ID, MEMBER_BY_ID, RELIC_BY_ID } from '../content/catalog';
+import { BLESSING_BY_ID, CARD_BY_ID, MEMBER_BY_ID, RELIC_BY_ID } from '../content/catalog';
 import type { CardColor, CardDef } from '../content/types';
 import type { CardInstance } from '../game/battle-types';
 import { RUN_PHASE_LABELS } from '../game/run-state';
@@ -109,7 +109,8 @@ function formatFloorLabel(state: RunState): string {
 
 function renderRelicStrip(state: RunState): string {
   const relicIds = state.relicIds;
-  if (relicIds.length === 0) {
+  const blessingDef = state.blessingId ? BLESSING_BY_ID.get(state.blessingId) : undefined;
+  if (relicIds.length === 0 && !blessingDef) {
     return `
       <div class="hud-relic-strip is-empty" data-testid="hud-relics" title="击败精英战或开启第 6 层赞助宝箱可获得遗物">
         <span class="hud-relic-label">🏅 遗物</span>
@@ -117,6 +118,14 @@ function renderRelicStrip(state: RunState): string {
       </div>
     `;
   }
+  const blessingChip = blessingDef
+    ? (() => {
+        const counter = getRelicRunCounter(state, blessingDef.id);
+        const tip = `启程祝福 · ${blessingDef.name}：${blessingDef.text}${counter.detail ? `\n${counter.detail}` : ''}`;
+        const countHtml = counter.badge ? `<span class="hud-relic-count" data-testid="hud-relic-counter">${escapeHtml(counter.badge)}</span>` : '';
+        return `<span class="hud-relic-chip is-blessing rarity-${blessingDef.rarity}" data-relic-id="${escapeHtml(blessingDef.id)}" data-testid="hud-blessing-chip" title="${escapeHtml(tip)}">${escapeHtml(`${blessingDef.icon ?? '✨'} ${blessingDef.name}`)}${countHtml}</span>`;
+      })()
+    : '';
   const chips = relicIds
     .map((id) => {
       const def = RELIC_BY_ID.get(id);
@@ -133,9 +142,9 @@ function renderRelicStrip(state: RunState): string {
     })
     .join('');
   return `
-    <div class="hud-relic-strip" data-testid="hud-relics" title="当前持有 ${relicIds.length} 件遗物">
+    <div class="hud-relic-strip" data-testid="hud-relics" title="当前持有 ${relicIds.length} 件遗物${blessingDef ? ' + 1 启程祝福' : ''}">
       <span class="hud-relic-label">🏅 遗物 ${relicIds.length}</span>
-      <div class="hud-relic-list">${chips}</div>
+      <div class="hud-relic-list">${blessingChip}${chips}</div>
     </div>
   `;
 }

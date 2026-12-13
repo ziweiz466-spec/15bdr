@@ -13,6 +13,7 @@ import { onExpPassivesDerivativeTriggered, onExpPassivesDiscardOrSpendGold } fro
 import { onGbcAndAveDiscard } from './member-passives-flip';
 import { hasBackstageOverflowRelic, notifyBackstageLeave, onRelicsDiscardCostPaid } from './relics';
 import { onRelicCardExhausted } from './relic-hooks-extra';
+import { onBlessingPurpleLeft } from './starter-blessings';
 
 export function checkV61PlayablePreconditions(
   state: BattleState,
@@ -98,7 +99,7 @@ export function payV61CardCost(
     for (const discarded of discardedList) applyOnDiscardedEffects(state, discarded, ctx);
     if (discardedList.length > 0) {
       onExpPassivesDiscardOrSpendGold(state, discardedList.length);
-      onGbcAndAveDiscard(state, discardedList.length);
+      onGbcAndAveDiscard(state, discardedList.length, ctx.pickRandomIndex);
       onRelicsDiscardCostPaid(state, ctx.drawCards);
       applyEnemyDiscardOrExhaustTrait(state, {
         createStatusInstance: ctx.createInstance, createCardById: ctx.createCardById,
@@ -123,6 +124,7 @@ export function payV61CardCost(
         paid += 1;
         onRelicCardExhausted(state, 1);
         onExpPassivesDerivativeTriggered(state, 1);
+        if (item.color === 'purple') onBlessingPurpleLeft(state, 1, ctx.pickRandomIndex);
       } else {
         state.backstage.splice(idx, 1);
         resetCardCountdown(item);

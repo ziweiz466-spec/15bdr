@@ -2,7 +2,7 @@
  * V4.5 遗物查询与 4 池分流掉落工具（纯逻辑，严禁依赖 DOM 或浏览器 API）
  * 从 relics.ts 拆分，严守单文件 350 行红线。
  */
-import { ACT1_RELICS, RELIC_BY_ID } from '../content/catalog';
+import { ACT1_RELICS, BLESSING_BY_ID, RELIC_BY_ID } from '../content/catalog';
 import type { RelicDef, RelicPool, RelicRarity } from '../content/types';
 import type { SeededRngStream } from '../core/rng';
 
@@ -12,10 +12,18 @@ const RELIC_ROLL_WEIGHTS: Readonly<Record<Exclude<RelicRarity, 'boss'>, number>>
   rare: 15,
 };
 
-export function getOwnedRelicDefs(relicIds: readonly string[]): RelicDef[] {
+export function getRelicOrBlessingDef(id: string): RelicDef | undefined {
+  return RELIC_BY_ID.get(id) ?? BLESSING_BY_ID.get(id);
+}
+
+export function getOwnedRelicDefs(relicIds: readonly string[], blessingId?: string | null): RelicDef[] {
   const defs: RelicDef[] = [];
+  if (blessingId) {
+    const b = BLESSING_BY_ID.get(blessingId);
+    if (b) defs.push(b);
+  }
   for (const id of relicIds) {
-    const def = RELIC_BY_ID.get(id);
+    const def = getRelicOrBlessingDef(id);
     if (def) defs.push(def);
   }
   return defs;

@@ -1,0 +1,142 @@
+[
+  {
+    "id": "blessing_warmup_mic",
+    "slot": "A",
+    "name": "热身调试麦克风",
+    "rarity": "common",
+    "icon": "🎙️",
+    "text": "前 3 场战斗敌方目标分降低 25%。",
+    "effects": [
+      {
+        "type": "battle_start_target_score_mult",
+        "factor": 0.75
+      }
+    ]
+  },
+  {
+    "id": "blessing_travel_stipend",
+    "slot": "A",
+    "name": "演出交通补贴",
+    "rarity": "common",
+    "icon": "🚕",
+    "text": "开局立即获得 +75 金币。",
+    "effects": [
+      {
+        "type": "on_acquire_gold",
+        "amount": 75
+      }
+    ]
+  },
+  {
+    "id": "blessing_practice_memo",
+    "slot": "A",
+    "name": "旧琴房备忘录",
+    "rarity": "common",
+    "icon": "📝",
+    "text": "从初始卡组移除 2 张「全力弹奏」，随机加入 1 张普通通用卡。",
+    "effects": []
+  },
+  {
+    "id": "blessing_thick_chart_bag",
+    "slot": "A",
+    "name": "加厚谱包",
+    "rarity": "common",
+    "icon": "📂",
+    "text": "每场战斗第 1 回合额外抽 2 张牌。",
+    "effects": [
+      {
+        "type": "battle_start_draw",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "blessing_scrap_bin",
+    "slot": "B",
+    "name": "废稿回收箱",
+    "rarity": "uncommon",
+    "icon": "🗑️",
+    "text": "每回合首次弃置手牌时，使 1 名随机角色 +4。",
+    "effects": [
+      {
+        "type": "on_first_hand_discard_random_member_score",
+        "amount": 4
+      }
+    ]
+  },
+  {
+    "id": "blessing_portable_amp",
+    "slot": "B",
+    "name": "便携小音箱",
+    "rarity": "uncommon",
+    "icon": "🔊",
+    "text": "每场战斗第 1 回合初，后台顶部放入 1 张「空白筹备」。",
+    "effects": [
+      {
+        "type": "battle_start_token_backstage",
+        "cardId": "token_blank_prep",
+        "position": "top",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "blessing_lozenge_box",
+    "slot": "B",
+    "name": "润喉糖礼盒",
+    "rarity": "uncommon",
+    "icon": "🍬",
+    "text": "每当后台有紫牌离场或被清除时，随机 1 名角色 +4。",
+    "effects": [
+      {
+        "type": "on_purple_backstage_leave_random_member_score",
+        "amount": 4
+      }
+    ]
+  },
+  {
+    "id": "blessing_sticker_box",
+    "slot": "B",
+    "name": "彩排贴纸盒",
+    "rarity": "uncommon",
+    "icon": "🏷️",
+    "text": "为初始 12 卡中的随机 2 张贴上 ✦闪膜 或 ◆浮雕 工艺。",
+    "effects": []
+  },
+  {
+    "id": "blessing_overdraft_contract",
+    "slot": "C",
+    "name": "透支的巡演契约",
+    "rarity": "rare",
+    "icon": "📜",
+    "text": "获得 1 件随机 Elite 遗物；代价：最大体力上限 -1（初始 2 体）。",
+    "effects": []
+  },
+  {
+    "id": "blessing_temp_sub",
+    "slot": "C",
+    "name": "临时替补名额",
+    "rarity": "rare",
+    "icon": "🪪",
+    "text": "将开局 1 名 N 路人替换为随机 R 角色并获其 1★ 招牌；代价：塞 1 张「催债传单」。",
+    "effects": []
+  },
+  {
+    "id": "blessing_underground_blindbox",
+    "slot": "C",
+    "name": "地下乐队盲盒",
+    "rarity": "rare",
+    "icon": "🎁",
+    "text": "将初始 5 张「全力弹奏」替换为 5 张随机普通/进阶卡；代价：扣 1 点当前体力。",
+    "effects": []
+  },
+  {
+    "id": "blessing_crash_training",
+    "slot": "C",
+    "name": "突击特训券",
+    "rarity": "rare",
+    "icon": "⚡",
+    "text": "开局获得 +2 排练点；代价：牌库塞入 1 张「黑粉应援」。",
+    "effects": []
+  }
+]

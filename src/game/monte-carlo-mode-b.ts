@@ -94,7 +94,7 @@ export function runModeBEcosystemMonitor(options: ModeBOptions = {}): ModeBRepor
   const act2EntryPurityAcc = createPurityAccumulators();
 
   for (let i = 0; i < totalRuns; i += 1) {
-    const run = RunController.startNew(createNoopStorage(), { seed: `${seedPrefix}-${i + 1}`, devMode: false });
+    const run = RunController.startNew(createNoopStorage(), { seed: `${seedPrefix}-${i + 1}`, devMode: false, skipStarterBlessing: true });
     const tracker: SimRunTracker = {
       rehearsalRestCount: 0,
       rehearsalPointCount: 0,

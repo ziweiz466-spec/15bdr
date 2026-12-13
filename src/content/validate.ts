@@ -11,6 +11,7 @@ import {
   type MemberDef,
   type MemberRarity,
   type RelicDef,
+  type StarterBlessingDef,
 } from './types';
 
 const VALID_COLORS = new Set<CardColor>([
@@ -317,5 +318,25 @@ export function validateEvents(events: readonly EventDef[]): string[] {
     }
   }
 
+  return errors;
+}
+
+/** 校验 12 件启程祝福数据表（独立于常规遗物池） */
+export function validateStarterBlessings(
+  blessings: readonly StarterBlessingDef[],
+  existingRelics: readonly RelicDef[] = [],
+): string[] {
+  const errors: string[] = [];
+  const seen = new Set<string>();
+  const relicIds = new Set(existingRelics.map((r) => r.id));
+  for (const b of blessings) {
+    if (!b.id.trim()) errors.push('Blessing has empty id');
+    else if (seen.has(b.id)) errors.push(`Duplicate blessing id: ${b.id}`);
+    if (relicIds.has(b.id)) errors.push(`Blessing id collides with regular relic pool: ${b.id}`);
+    seen.add(b.id);
+    if (b.slot !== 'A' && b.slot !== 'B' && b.slot !== 'C') errors.push(`Blessing ${b.id} invalid slot`);
+    if (!b.name.trim() || !b.text.trim()) errors.push(`Blessing ${b.id} empty name or text`);
+    if (!VALID_RELIC_RARITIES.has(b.rarity)) errors.push(`Blessing ${b.id} invalid rarity`);
+  }
   return errors;
 }

@@ -111,7 +111,7 @@ export function runAct1SimulationBatch(options: {
   const relicRuns = new Map<string, { runs: number; wins: number }>();
 
   for (let i = 0; i < count; i += 1) {
-    const run = RunController.startNew(createNoopStorage(), { seed: `${seedPrefix}-${i + 1}`, devMode: false });
+    const run = RunController.startNew(createNoopStorage(), { seed: `${seedPrefix}-${i + 1}`, devMode: false, skipStarterBlessing: true });
     const tracker: SimRunTracker = {
       rehearsalRestCount: 0,
       rehearsalPointCount: 0,

@@ -76,4 +76,6 @@ export type RelicEffectSpec =
   | { type: 'perform_per_npc_tool_or_white_score'; amount: number }
   | { type: 'perform_battle_start_low_gold_base_mult'; maxGold: number; amount: number }
   | { type: 'perform_member_threshold_mult'; minScore: number; factor: number }
-  | { type: 'overtime_turn_indep_mult'; mult: number };
+  | { type: 'overtime_turn_indep_mult'; mult: number }
+  | { type: 'on_first_hand_discard_random_member_score'; amount: number }
+  | { type: 'on_purple_backstage_leave_random_member_score'; amount: number };

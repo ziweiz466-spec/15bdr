@@ -203,6 +203,7 @@ export function createBattleSessionForView(opts: {
     memberStars: opts.runConfig?.memberStars,
     memberPermBonuses: opts.runConfig?.memberPermBonuses,
     relicIds: opts.runConfig?.relicIds,
+    blessingId: opts.runConfig?.blessingId ?? null,
     relicCounters: opts.runConfig?.relicCounters,
     initialNervousStacks: opts.runConfig?.initialNervousStacks,
     initialLockedMemberIds: opts.runConfig?.initialLockedMemberIds,

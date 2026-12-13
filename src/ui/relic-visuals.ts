@@ -6,6 +6,7 @@ import type { BattleState } from '../game/battle-types';
 import { countBackstageDistinctColors } from '../game/card-keywords';
 import type { RunState } from '../game/run-types';
 import { getMemberCurrentScore } from '../game/scoring';
+import { evaluateBlessingVisualState, getBlessingBattleCounter, getBlessingRunCounter } from './blessing-view';
 
 export type RelicGlowState = 'ready' | 'active' | 'spent' | 'idle';
 
@@ -15,6 +16,7 @@ export interface RelicCounterInfo {
 }
 
 export function evaluateRelicVisualState(state: BattleState, relicId: string): RelicGlowState {
+  if (relicId.startsWith('blessing_')) return evaluateBlessingVisualState(state, relicId);
   const extra = state.battleCounters.extraFlags;
   switch (relicId) {
     case 'relic_spare_pick':
@@ -100,6 +102,7 @@ export function evaluateRelicVisualState(state: BattleState, relicId: string): R
 
 /** 战斗中遗物角标计数与悬停状态说明 */
 export function getRelicBattleCounter(state: BattleState, relicId: string): RelicCounterInfo {
+  if (relicId.startsWith('blessing_')) return getBlessingBattleCounter(state, relicId);
   const extra = state.battleCounters.extraFlags;
   const rc = state.relicCounters ?? {};
   switch (relicId) {
@@ -274,6 +277,7 @@ export function getRelicBattleCounter(state: BattleState, relicId: string): Reli
 
 /** 局外顶栏遗物计数器（显示跨战累计计数） */
 export function getRelicRunCounter(state: RunState, relicId: string): RelicCounterInfo {
+  if (relicId.startsWith('blessing_')) return getBlessingRunCounter(state, relicId);
   const rc = state.relicCounters ?? {};
   switch (relicId) {
     case 'relic_konbini_stamp': {

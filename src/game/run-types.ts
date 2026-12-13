@@ -115,6 +115,13 @@ export interface RunStats {
   turnsUsed: number;
 }
 
+export interface StarterBlessingOffer {
+  tier: 'choice_2' | 'choice_3';
+  optionIds: string[];
+  resolved: boolean;
+  pickedId?: string | null;
+}
+
 export interface RunState {
   schemaVersion: 3;
   runId: string;
@@ -143,7 +150,11 @@ export interface RunState {
   nextCardUidSeq: number;
   /** 已获得遗物 id 列表 */
   relicIds: string[];
-  /** 遗物跨战持久计数器（如便利店集点卡 konbiniStamps） */
+  /** 开局启程祝福 ID（独立池，绝不进常规遗物池） */
+  blessingId?: string | null;
+  /** 开局待选启程祝福（2 选 1 或 3 选 1；首局自动装配热身麦时为 null） */
+  starterBlessingOffer?: StarterBlessingOffer | null;
+  /** 遗物跨战持久计数器（如便利店集点卡 konbiniStamps / 热身麦 warmupBattlesUsed） */
   relicCounters?: Record<string, number>;
   /** 跨层剧情伏笔与已触发事件标记 */
   eventFlags?: Record<string, string | number | boolean>;
@@ -182,6 +193,8 @@ export interface CreateRunOptions {
   devMode?: boolean;
   /** 若显式传入 5 名成员 ID，则跳过新手拆包直接按指定阵容开局（供单测与沙盒使用） */
   memberIds?: readonly string[];
+  /** 跳过启程祝福抽样与局外进度计数（供模拟基线使用） */
+  skipStarterBlessing?: boolean;
   createdAt?: string;
 }
 

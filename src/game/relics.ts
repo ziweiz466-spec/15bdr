@@ -24,6 +24,7 @@ import {
 } from './relic-hooks-extra';
 import { applyRelicsTurnStartBaseMultBonus } from './relic-hooks-v6';
 import { getMemberCurrentScore, multiplyMemberScore } from './scoring';
+import { onBlessingPurpleLeft } from './starter-blessings';
 
 export * from './relic-helpers';
 export { applyRelicsTurnEndRetain } from './relic-hooks-extra';
@@ -97,7 +98,7 @@ function pushRelicCardToBackstage(
 
 /** 战斗开局触发遗物钩子（抽牌 / 状态入后台 / 衍生入后台 / 边路加分 / 塞废牌入库） */
 export function applyRelicsBattleStart(state: BattleState, hooks: RelicBattleHooks): void {
-  for (const relic of getOwnedRelicDefs(state.relicIds)) {
+  for (const relic of getOwnedRelicDefs(state.relicIds, state.blessingId)) {
     for (const eff of relic.effects ?? []) {
       if (eff.type === 'battle_start_draw') {
         hooks.drawCards(eff.count);
@@ -285,6 +286,7 @@ export function notifyBackstageLeave(
     onRelicCardExhausted(state, 1);
     if (leftCard.color === 'purple') recordPurpleConsumed(state, Math.max(1, leftCard.stacks));
   }
+  if (leftCard.color === 'purple') onBlessingPurpleLeft(state, 1, hooks?.pickRandomIndex);
   if (reason === 'retrieve') onSupportBackstageRetrieved(state, hooks?.drawCards, leftCard);
   onBackstageCardLeftEffects(state, leftCard, reason, {
     ...hooks,

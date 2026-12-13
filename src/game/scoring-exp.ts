@@ -10,6 +10,7 @@ import { scaleGreenStatusIntYield, scaleGreenStatusMultYield } from './card-aura
 import { OFF_PITCH_MULT_PENALTY, OFF_PITCH_STATUS_ID } from './enemy-traits';
 import { getCompletedQuestCount, getQuestColorfulIndepMult, isPurpleInverted } from './quest-engine';
 import { getRelicPostPerformStatusClear } from './relics';
+import { onBlessingPurpleLeft } from './starter-blessings';
 
 export interface PerformAcc {
   flatBonus: number;
@@ -61,6 +62,7 @@ export function resolveBackstageStatusPerform(
       });
     }
     card.stacks -= relicClear;
+    if (relicClear > 0) onBlessingPurpleLeft(state, 1, undefined, true);
     if (card.stacks > 0) remainingBackstage.push(card);
     return true;
   }

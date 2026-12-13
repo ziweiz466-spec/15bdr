@@ -9,6 +9,7 @@ import { getWhiteTokenAmpBonuses } from './card-auras-v61';
 import type { BackstageLeaveEffectHooks, MemberPassiveHooks } from './member-passives';
 import { applyGbcAndAvePerformSnapshot } from './perform-ability-steps';
 import { getRelicBackstagePushOptions } from './relics';
+import { onBlessingHandDiscarded } from './starter-blessings';
 
 export { applyGbcAndAvePerformSnapshot };
 
@@ -110,9 +111,14 @@ function applyAmorisDiscardDrainAndMult(state: BattleState, nyamu: MemberSlot): 
   state.pendingMemberMultPops.push({ memberDefId: nyamu.defId, factor: mult });
 }
 
-/** 弃牌触发：河原木桃香（每弃 1 自身 +6/+10/+15；3★单回合每弃 3 牌全队 ×1.15）& 祐天寺若麦 */
-export function onGbcAndAveDiscard(state: BattleState, discardedCount: number): void {
+/** 弃牌触发：河原木桃香（每弃 1 自身 +6/+10/+15；3★单回合每弃 3 牌全队 ×1.15）& 祐天寺若麦 & 废稿回收箱 */
+export function onGbcAndAveDiscard(
+  state: BattleState,
+  discardedCount: number,
+  pickRandomIndex?: (length: number) => number,
+): void {
   if (discardedCount <= 0) return;
+  onBlessingHandDiscarded(state, pickRandomIndex);
 
   const momoka = findActive(state, 'member_momoka');
   if (momoka && momoka.level >= 1) {

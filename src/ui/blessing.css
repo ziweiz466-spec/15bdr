@@ -1,0 +1,165 @@
+/* 开局 3 选 1「启程祝福」选择卡与顶部遗物栏复用样式 */
+
+.blessing-choice-grid {
+  display: grid;
+  gap: 16px;
+  align-items: stretch;
+  margin-top: 4px;
+}
+
+.blessing-choice-grid.cols-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 720px;
+  margin-inline: auto;
+  width: 100%;
+}
+
+.blessing-choice-grid.cols-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 860px) {
+  .blessing-choice-grid.cols-2,
+  .blessing-choice-grid.cols-3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.blessing-choice-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 18px 16px;
+  border-radius: 16px;
+  border: 3px solid var(--u0-ink);
+  background: #ffffff;
+  color: var(--u0-ink);
+  box-shadow: 6px 6px 0 var(--u0-ink);
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+}
+
+.blessing-choice-card:hover {
+  transform: translate(-2px, -4px);
+  box-shadow: 8px 10px 0 var(--u0-ink);
+}
+
+.blessing-choice-card.slot-a {
+  background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
+}
+.blessing-choice-card.slot-b {
+  background: linear-gradient(180deg, #eff6ff 0%, #ffffff 100%);
+}
+.blessing-choice-card.slot-c {
+  background: linear-gradient(180deg, #fff1f2 0%, #ffffff 100%);
+}
+
+.blessing-card-top {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.blessing-slot-pill {
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 2px solid var(--u0-ink);
+  font-size: 11px;
+  font-weight: 900;
+  background: var(--u0-acid);
+  color: var(--u0-ink);
+}
+
+.blessing-choice-card.slot-b .blessing-slot-pill {
+  background: #bae6fd;
+}
+
+.blessing-choice-card.slot-c .blessing-slot-pill {
+  background: #fecdd3;
+  color: #9f1239;
+}
+
+.blessing-slot-sub {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--u0-muted);
+}
+
+.blessing-card-icon {
+  width: 60px;
+  height: 60px;
+  border-radius: 16px;
+  border: 2.5px solid var(--u0-ink);
+  background: #f8fafc;
+  box-shadow: 3px 3px 0 var(--u0-ink);
+  display: grid;
+  place-items: center;
+  font-size: 32px;
+  margin-top: 4px;
+}
+
+.blessing-card-name {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 900;
+  color: var(--u0-ink);
+}
+
+.blessing-card-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+}
+
+.blessing-card-text {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.blessing-card-cost {
+  margin: 0;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: #ffe4e6;
+  border: 1.5px solid #e11d48;
+  color: #9f1239;
+  font-size: 12.5px;
+  font-weight: 900;
+  line-height: 1.4;
+}
+
+.blessing-pick-cta {
+  margin-top: 4px;
+  padding: 7px 16px;
+  border-radius: 999px;
+  border: 2px solid var(--u0-ink);
+  background: var(--u0-ink);
+  color: var(--u0-acid);
+  font-size: 12.5px;
+  font-weight: 900;
+}
+
+.blessing-choice-card:hover .blessing-pick-cta {
+  background: var(--u0-acid);
+  color: var(--u0-ink);
+}
+
+/* 顶部遗物栏启程祝福复用标识 */
+.hud-relic-chip.is-blessing {
+  background: #fef9c3 !important;
+  border-style: dashed !important;
+}
+
+.relic-icon-btn.is-blessing {
+  border-style: dashed;
+  background: #fefce8;
+}

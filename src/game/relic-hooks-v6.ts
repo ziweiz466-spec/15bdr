@@ -5,6 +5,7 @@ import type { RelicDef } from '../content/types';
 import type { BattleState, CardInstance } from './battle-types';
 import { getOwnedRelicDefs } from './relic-helpers';
 import type { PerformModifierOut } from './relic-hooks-extra';
+import { WARMUP_MIC_BLESSING_ID, WARMUP_MIC_MAX_BATTLES } from './starter-blessings';
 
 const MIRACLE_TICKET_META: RelicDef = {
   id: 'relic_miracle_ticket',
@@ -41,9 +42,11 @@ export function hasTwinMetronomeRelic(relicIds: readonly string[]): boolean {
   );
 }
 
-/** 破壁重锤：每场战斗开始时按比例降低敌方目标分（在敌方特质初始化前调用） */
+/** 破壁重锤 / 热身调试麦克风：每场战斗开始时按比例降低敌方目标分（在敌方特质初始化前调用） */
 export function applyRelicsTargetScoreDiscount(state: BattleState): void {
-  for (const relic of getOwnedRelicDefs(state.relicIds)) {
+  const warmupUsed = state.relicCounters?.warmupBattlesUsed ?? 0;
+  for (const relic of getOwnedRelicDefs(state.relicIds, state.blessingId)) {
+    if (relic.id === WARMUP_MIC_BLESSING_ID && warmupUsed >= WARMUP_MIC_MAX_BATTLES) continue;
     for (const eff of relic.effects ?? []) {
       if (eff.type === 'battle_start_target_score_mult') {
         state.targetScore = Math.max(1, Math.round(state.targetScore * eff.factor));

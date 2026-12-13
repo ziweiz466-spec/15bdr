@@ -258,6 +258,7 @@ export class AppShell {
         renderDepartView(departMount, s, {
           onConfirmDepart: () => { run.transitionTo('map'); onRoomChange('', true); },
           onPreviewDeck: () => openDeckViewerModal(this.root, s.deck),
+          onPickStarterBlessing: (id) => { const res = run.pickStarterBlessing(id); onRoomChange(res.ok ? '' : (res.reason ?? '祝福选择失败')); },
           onOpenStarterPack: () => { if (run.openStarterCharPack()) onRoomChange(''); },
           onRerollStarterPack: () => {
             const res = run.rerollStarterCharPack();

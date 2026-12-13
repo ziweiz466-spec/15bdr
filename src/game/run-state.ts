@@ -9,6 +9,7 @@ import { clearRoomSnapshots, loadRoomSnapshot, saveRoomSnapshot, type StorageAda
 import { openCharPack, recruitMemberFromCharPack } from './char-pack';
 import { resolveMapNodeEntry } from './event';
 import { generateActMap, getSelectableNodeIds } from './map-gen';
+import { markMetaAct1BossReached } from './meta-progress';
 import { addMemberStarPoints } from './member-roster';
 import { onRelicAcquired, onRelicDeckCardRemoved } from './relic-hooks-extra';
 import {
@@ -24,12 +25,10 @@ import {
   type CreateRunOptions, type RunCardInstance, type RunMapNode, type RunPhase,
   type RunRoomPayload, type RunState,
 } from './run-types';
+import { applyStarterBlessingImmediate, initRunStarterBlessing } from './starter-blessings';
 import { rerollStarterSrPack } from './starter-pack';
 
-export {
-  ALLOWED_RUN_TRANSITIONS, canTransitionRunPhase, createDefaultEventPity,
-  createInitialRunState, inspectSavedRun, isValidRunState, MEMBER_UPGRADE_COSTS, RUN_PHASE_LABELS,
-};
+export { ALLOWED_RUN_TRANSITIONS, canTransitionRunPhase, createDefaultEventPity, createInitialRunState, inspectSavedRun, isValidRunState, MEMBER_UPGRADE_COSTS, RUN_PHASE_LABELS };
 
 export class RunController {
   readonly state: RunState;
@@ -48,27 +47,21 @@ export class RunController {
   static startNew(storage: StorageAdapter, options: CreateRunOptions): RunController {
     const state = createInitialRunState(options);
     const controller = new RunController(state, storage);
+    initRunStarterBlessing(controller, storage, options);
     controller.replay.record('RUN_START', { seed: state.seed, act: state.act, devMode: state.devMode });
     controller.saveCheckpoint('RUN_START');
     return controller;
   }
 
-  /** 从房间级存档（含自动防坏档回退与 v1/v2 → v3 旧存档迁移）恢复对局 */
   static resume(storage: StorageAdapter): { controller: RunController; recoveredFromBackup: boolean } | null {
     const loaded = loadRoomSnapshot<unknown>(storage);
     const migrated = loaded.data ? migrateAndValidateRunState(loaded.data) : null;
     if (!migrated || migrated.phase === 'summary') return null;
-
     const controller = new RunController(migrated, storage);
-    controller.replay.record('RUN_RESUME', {
-      phase: migrated.phase,
-      floor: migrated.floor,
-      recoveredFromBackup: loaded.recoveredFromBackup,
-    });
+    controller.replay.record('RUN_RESUME', { phase: migrated.phase, floor: migrated.floor, recoveredFromBackup: loaded.recoveredFromBackup });
     return { controller, recoveredFromBackup: loaded.recoveredFromBackup };
   }
 
-  /** 写入房间级自动存档（自动推进主/备双槽，保存当前 RNG 快照以支持精确 SL） */
   saveCheckpoint(reason = 'CHECKPOINT'): void {
     this.state.rngSnapshot = this.rng.snapshot();
     this.state.updatedAt = new Date().toISOString();
@@ -76,7 +69,16 @@ export class RunController {
     this.replay.record('SAVE_CHECKPOINT', { reason, phase: this.state.phase, floor: this.state.floor });
   }
 
-  /** 拆开开局新手招募包 */
+  pickStarterBlessing(blessingId: string): { ok: boolean; reason?: string; summary: string } {
+    const res = applyStarterBlessingImmediate(this, blessingId);
+    if (res.ok) this.saveCheckpoint('PICK_STARTER_BLESSING');
+    return res;
+  }
+
+  markAct1BossReached(): void {
+    markMetaAct1BossReached(this.storage);
+  }
+
   openStarterCharPack(): boolean {
     const pack = this.state.starterCharPack;
     if (!pack || !openCharPack(pack)) return false;
@@ -84,7 +86,6 @@ export class RunController {
     return true;
   }
 
-  /** V5.3 免费重随开局新手 SR 招募包（限 1 次，仍保证 3 支不同乐队且不与首轮完全重复） */
   rerollStarterCharPack(): { ok: boolean; reason?: string; rerollsRemaining?: number } {
     const pack = this.state.starterCharPack;
     if (!pack) return { ok: false, reason: '当前没有开局新手招募包' };
@@ -94,7 +95,6 @@ export class RunController {
     return { ok: true, rerollsRemaining: res.rerollsRemaining };
   }
 
-  /** 从开局新手招募包选择 1 名 SR 核心加入 3 号 C 位 */
   pickStarterMember(memberDefId: string): { ok: boolean; reason?: string; summary?: string } {
     const pack = this.state.starterCharPack;
     if (!pack) return { ok: false, reason: '当前没有开局新手招募包' };
@@ -131,14 +131,14 @@ export class RunController {
       throw new Error(`Illegal RunPhase transition: ${prevPhase} -> ${nextPhase}`);
     }
 
-    // 兜底：若调用方绕过 depart 界面直接进地图且新手包未选人，自动选首槽确保 5 人满编
-    if (
-      prevPhase === 'depart' &&
-      nextPhase === 'map' &&
-      this.state.members.length < 5 &&
-      this.state.starterCharPack?.options[0]
-    ) {
-      this.pickStarterMember(this.state.starterCharPack.options[0].memberDefId);
+    // 兜底：若调用方绕过 depart 界面直接进地图且新手包/祝福未选，自动选首槽确保完整开局
+    if (prevPhase === 'depart' && nextPhase === 'map') {
+      if (this.state.starterBlessingOffer && !this.state.starterBlessingOffer.resolved && this.state.starterBlessingOffer.optionIds[0]) {
+        this.pickStarterBlessing(this.state.starterBlessingOffer.optionIds[0]);
+      }
+      if (this.state.members.length < 5 && this.state.starterCharPack?.options[0]) {
+        this.pickStarterMember(this.state.starterCharPack.options[0].memberDefId);
+      }
     }
 
     options?.mutate?.(this.state);
@@ -198,6 +198,9 @@ export class RunController {
         if (entry.enemyId) {
           const prevSeen = state.seenEnemyIds ?? [];
           state.seenEnemyIds = [...prevSeen.filter((id) => id !== entry.enemyId), entry.enemyId];
+        }
+        if (state.act === 1 && (node.floor === 10 || node.kind === 'boss')) {
+          markMetaAct1BossReached(this.storage);
         }
         if (
           state.relicIds.includes('relic_konbini_stamp') &&

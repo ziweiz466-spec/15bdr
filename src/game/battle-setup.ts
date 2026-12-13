@@ -35,6 +35,7 @@ export interface BattleInitParams {
   memberStars?: readonly MemberStar[];
   memberPermBonuses?: readonly number[];
   relicIds?: readonly string[];
+  blessingId?: string | null;
   relicCounters?: Readonly<Record<string, number>>;
   deck?: readonly CardDef[];
   runDeck?: readonly RunCardInstance[];
@@ -112,6 +113,7 @@ export function createInitialBattleState(params: BattleInitParams): BattleState 
     runFloor: params.runFloor ?? 1,
     specialAffix: params.specialAffix,
     relicIds,
+    blessingId: params.blessingId ?? null,
     relicCounters: params.relicCounters ? { ...params.relicCounters } : undefined,
     backstageCapacity: Math.max(1, getBackstageCapacity(params.enemy) + getRelicBackstageCapacityBonus(relicIds)),
     handLimit,
