@@ -467,7 +467,7 @@ describe('Interactive Choices & Dynamic Card Preview (V4.5)', () => {
     for (const m of coreMembers) {
       const url = getMemberPortraitUrl(m.id);
       expect(url, `missing portrait for ${m.id}`).toBeTruthy();
-      expect(decodeURIComponent(url!)).toMatch(/^\/美术参考\/人物插图\/.+\.png$/);
+      expect(decodeURIComponent(url!)).toMatch(/^\/assets\/portraits\/.+\.webp$/);
       expect(seenUrls.has(url!)).toBe(false);
       seenUrls.add(url!);
       const html = renderMemberPortraitHtml(m.id, m.name);
