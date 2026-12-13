@@ -15,7 +15,7 @@ import {
 } from './in-place-scry';
 
 export { type InPlacePickOutcome, type ScryChoiceMode, stepConfirmInPlace, stepPickInPlaceCard };
-export type PreCommitPickerMode = 'discard' | 'discard_retain' | 'put_backstage' | 'grant_retain' | 'copy_hand';
+export type PreCommitPickerMode = 'discard' | 'discard_retain' | 'put_backstage' | 'grant_retain' | 'copy_hand' | 'exhaust_hand';
 
 export interface PreCostPickerState {
   mode: PreCommitPickerMode;
@@ -96,6 +96,10 @@ export function detectPreCommitPicker(
   if (card.playEffects?.some((e) => e.type === 'copy_hand_card') && state.hand.length >= 2) {
     return { mode: 'copy_hand', card, memberSlot, discardCount: 1, pickedUids: [] };
   }
+  const exhaustEff = !card.costs?.length && card.playEffects?.[0]?.type === 'exhaust_hand_up_to' ? card.playEffects[0] : undefined;
+  if (exhaustEff?.type === 'exhaust_hand_up_to' && state.hand.length >= 2) {
+    return { mode: 'exhaust_hand', card, memberSlot, discardCount: exhaustEff.maxCount, pickedUids: [] };
+  }
   return null;
 }
 
@@ -124,6 +128,20 @@ export function buildInPlaceChoiceView(
         .map((c) => c.uid),
     );
     const pickedUids = new Set(preCostPicker.pickedUids.filter((uid) => candidateUids.has(uid)));
+
+    if (preCostPicker.mode === 'exhaust_hand') {
+      const maxCan = Math.min(Math.max(1, preCostPicker.discardCount), candidateUids.size);
+      return {
+        showBackdrop: true,
+        handChoice: { sourceCardUid: preCostPicker.card.uid, candidateUids, pickedUids, multiSelect: true },
+        banner: {
+          prompt: `【${preCostPicker.card.name}】· 请在手牌中点选 0–${maxCan} 张牌消耗 (${pickedUids.size}/${maxCan})（右键取消）`,
+          confirmLabel: pickedUids.size === 0 ? '不消耗并继续' : `确认消耗 (${pickedUids.size}/${maxCan})`,
+          canConfirm: true,
+          cancellable: true,
+        },
+      };
+    }
 
     let prompt: string;
     if (preCostPicker.mode === 'put_backstage') {

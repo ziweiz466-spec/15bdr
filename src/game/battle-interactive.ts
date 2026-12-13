@@ -3,6 +3,7 @@
  * 纯逻辑模块，严禁依赖 DOM 或浏览器 API。
  */
 import { createCardInstance, createCardInstanceFromRun } from './card-instance';
+import { isCardBlockedAsUnplayable } from './card-auras-v61';
 import { cardMatchesColor, popBackstageTop, pushToBackstage, resetCardCountdown } from './backstage';
 import { isPurePurpleStatusId, resolveDistractedDiscardChoice } from './battle-purple-mechanics';
 import { applyV6PendingChoice, type ScryAction, tryBeginV6InteractiveEffect } from './battle-scry';
@@ -32,6 +33,7 @@ export function tryBeginInteractiveEffect(
   target: CardPlayTarget | undefined,
   hooks: InteractiveHooks,
 ): PendingBattleChoice | null {
+  if (isCardBlockedAsUnplayable(state, card)) return null;
   const v6Pending = tryBeginV6InteractiveEffect(state, card, target, hooks);
   if (v6Pending) return v6Pending;
   const v61Pending = tryBeginV61InteractiveEffect(state, card, target);
@@ -137,6 +139,9 @@ export function applyPendingChoice(
 } | { ok: false; reason: string } {
   if (pending.kind !== input.kind) {
     return { ok: false, reason: '选择类型与当前待处理卡牌不匹配' };
+  }
+  if (pending.kind !== 'distracted_discard' && 'card' in pending && isCardBlockedAsUnplayable(state, pending.card)) {
+    return { ok: false, reason: '诅咒牌无法打出' };
   }
   if (input.kind === 'scry_deck' || input.kind === 'exhaust_hand_up_to' || input.kind === 'copy_hand_card') {
     const v6Res = applyV6PendingChoice(state, pending, input, hooks);

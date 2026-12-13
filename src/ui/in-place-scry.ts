@@ -138,6 +138,7 @@ function buildPreCommitTarget(picker: PreCostPickerState, uids: string[]): CardP
   if (picker.mode === 'put_backstage') target.putBackstageHandUid = uids[0];
   else if (picker.mode === 'grant_retain') target.retainHandUid = uids[0];
   else if (picker.mode === 'copy_hand') target.copyHandUid = uids[0];
+  else if (picker.mode === 'exhaust_hand') target.exhaustHandUids = uids;
   else target.preCostDiscardUids = uids;
   return target;
 }
@@ -156,6 +157,9 @@ export function stepPickInPlaceCard(
   pendingPickedUids: string[],
 ): InPlacePickOutcome {
   if (preCostPicker) {
+    if (preCostPicker.mode === 'exhaust_hand') {
+      return togglePicked(preCostPicker.pickedUids, uid, Math.max(1, preCostPicker.discardCount));
+    }
     const count = resolvePreDiscardCount(preCostPicker);
     if (count === 1) {
       return { action: 'commit_play', cardUid: preCostPicker.card.uid, target: buildPreCommitTarget(preCostPicker, [uid]) };
@@ -180,6 +184,11 @@ export function stepConfirmInPlace(
   pendingScryActions: Readonly<Record<string, ScryAction>> = {},
 ): InPlacePickOutcome {
   if (preCostPicker) {
+    if (preCostPicker.mode === 'exhaust_hand') {
+      const maxCan = Math.max(1, preCostPicker.discardCount);
+      if (preCostPicker.pickedUids.length > maxCan) return { action: 'none' };
+      return { action: 'commit_play', cardUid: preCostPicker.card.uid, target: buildPreCommitTarget(preCostPicker, [...preCostPicker.pickedUids]) };
+    }
     const count = resolvePreDiscardCount(preCostPicker);
     if (preCostPicker.pickedUids.length !== count) return { action: 'none' };
     return { action: 'commit_play', cardUid: preCostPicker.card.uid, target: buildPreCommitTarget(preCostPicker, [...preCostPicker.pickedUids]) };

@@ -19,7 +19,7 @@ import {
   syncBattleHandLimit,
 } from './battle-play';
 import { cardHasBackstagePaidCost, executeCardEncoreReplays, finalizePlayedCardState, resolveCardPlayEncoreCount } from './card-encore';
-import { hasPlayableBlackCardAura } from './card-auras-v61';
+import { hasPlayableBlackCardAura, isCardBlockedAsUnplayable } from './card-auras-v61';
 import { isTeamLockImmuneBySupport } from './card-keywords';
 import { getCompletedQuestDrawBonus } from './quest-engine';
 import type { BattleState, CardInstance, CardPlayTarget, PerformResult } from './battle-types';
@@ -177,6 +177,7 @@ export class BattleSession {
     if (this.state.pendingChoice) return { ok: false, reason: '请先完成当前卡牌选择' };
     const card = this.state.hand.find((c) => c.uid === cardUid);
     if (!card) return { ok: false, reason: '手牌中不存在该卡牌' };
+    if (isCardBlockedAsUnplayable(this.state, card)) return { ok: false, reason: '诅咒牌无法打出' };
     return validateCardPlayable(this.state, card, target);
   }
 
@@ -205,25 +206,21 @@ export class BattleSession {
   }
 
   private finalizePlayedCard(card: CardInstance, movedToBackstage: boolean, target?: CardPlayTarget): void {
-    finalizePlayedCardState(
-      this.state,
-      card,
-      movedToBackstage,
-      target,
-      this.interactiveHooks(),
-      this.enemyTraitHooks(),
-      this.memberPassiveHooks(),
-    );
+    finalizePlayedCardState(this.state, card, movedToBackstage, target, this.interactiveHooks(), this.enemyTraitHooks(), this.memberPassiveHooks());
     this.replay?.record('PLAY_CARD', { cardId: card.defId, target }, this.state.turn);
   }
 
   /** 打出指定手牌（支持交互式分步选牌；若 target 已完整则直接一步结算） */
   playCard(cardUid: string, target?: CardPlayTarget, interactive = false): ActionResult {
-    const check = this.canPlayCard(cardUid, target);
-    if (!check.ok) return check;
+    if (this.state.phase !== 'setup') return { ok: false, reason: '当前不在操作阶段' };
+    if (this.state.pendingChoice) return { ok: false, reason: '请先完成当前卡牌选择' };
     const handIdx = this.state.hand.findIndex((c) => c.uid === cardUid);
-    const [card] = this.state.hand.splice(handIdx, 1);
-    if (!card) return { ok: false, reason: '手牌移除失败' };
+    const card = handIdx >= 0 ? this.state.hand[handIdx] : undefined;
+    if (!card) return { ok: false, reason: '手牌中不存在该卡牌' };
+    if (isCardBlockedAsUnplayable(this.state, card)) return { ok: false, reason: '诅咒牌无法打出' };
+    const check = validateCardPlayable(this.state, card, target);
+    if (!check.ok) return check;
+    this.state.hand.splice(handIdx, 1);
 
     const hooks = this.interactiveHooks();
     const enemyHooks = this.enemyTraitHooks();
@@ -235,10 +232,7 @@ export class BattleSession {
       this.finalizePlayedCard(card, false, target);
       return { ok: true };
     }
-    const encoreCount = resolveCardPlayEncoreCount(this.state, card, true, {
-      drawCards: hooks.drawCards,
-      pickRandomIndex: hooks.pickRandomIndex,
-    });
+    const encoreCount = resolveCardPlayEncoreCount(this.state, card, true, { drawCards: hooks.drawCards, pickRandomIndex: hooks.pickRandomIndex });
     if (interactive) {
       const pending = tryBeginInteractiveEffect(this.state, card, target, hooks);
       if (pending) {
@@ -260,19 +254,13 @@ export class BattleSession {
   resolvePendingChoice(input: ResolveChoiceInput): ActionResult {
     const pending = this.state.pendingChoice;
     if (!pending) return { ok: false, reason: '当前没有待处理的选牌操作' };
+    if (pending.kind !== 'distracted_discard' && 'card' in pending && isCardBlockedAsUnplayable(this.state, pending.card)) {
+      return { ok: false, reason: '诅咒牌无法打出' };
+    }
     const hooks = this.interactiveHooks();
     if (pending.kind === 'scry_deck') {
       hooks.onScryDiscard = (disc) => {
-        const ctx = buildCardEffectContext(
-          this.state,
-          this.rng,
-          hooks,
-          disc,
-          (d) => this.playTopDeckFree(d),
-          [],
-          0,
-          this.onGoldDelta,
-        );
+        const ctx = buildCardEffectContext(this.state, this.rng, hooks, disc, (d) => this.playTopDeckFree(d), [], 0, this.onGoldDelta);
         applyOnDiscardedEffects(this.state, disc, ctx);
       };
     }

@@ -60,7 +60,7 @@ export class BattleApp {
     this.root.innerHTML = buildBattleShellHtml();
     this.tooltip = getSharedTooltip();
     hideAllTooltips();
-    bindBattleCancelShortcuts(this.root, () => this.handleRightClickCancel());
+    bindBattleCancelShortcuts(this.root, () => this.handleRightClickCancel(), () => this.canCancelBlankClick());
     this.startBattle(runConfig?.enemy.id ?? this.enemyId, this.preset);
     if (runConfig?.initialToast) this.showToast(runConfig.initialToast);
   }
@@ -74,15 +74,19 @@ export class BattleApp {
     h.cancel(); this.tooltip.setSuppressed(false);
   }
 
+  private canCancelBlankClick(): boolean {
+    return !this.isBusyAnimating() && !this.session.state.pendingChoice && !this.pileView && Boolean(this.preCostPicker || this.selectedCardUid || this.dragCard || this.swapOriginSlot !== null || this.evictionPreview);
+  }
+
   private resetTransientSelection(): void {
-    this.selectedCardUid = null; this.hoverCard = null; this.swapOriginSlot = null;
+    this.selectedCardUid = null; this.hoverCard = null; this.dragCard = null; this.swapOriginSlot = null;
     this.evictionPreview = null; this.preCostPicker = null;
-    this.tooltip.hide(); clearAimLine();
+    this.tooltip.setSuppressed(false); this.tooltip.hide(); clearAimLine();
   }
 
   private handleRightClickCancel(): void {
     if (this.isBusyAnimating()) return;
-    if (this.preCostPicker || this.selectedCardUid || this.swapOriginSlot !== null || this.evictionPreview) {
+    if (this.preCostPicker || this.selectedCardUid || this.dragCard || this.swapOriginSlot !== null || this.evictionPreview) {
       this.resetTransientSelection(); sound.play('select'); this.renderAll();
     } else if (this.pileView !== null) {
       this.pileView = null; this.renderOverlay();
@@ -264,7 +268,7 @@ export class BattleApp {
     if (info.needsMemberTarget && memberSlot === undefined) { this.selectedCardUid = cardUid; this.renderAll(); return; }
     const picker = detectPreCommitPicker(this.session.state, card, memberSlot);
     if (picker) {
-      this.preCostPicker = picker; this.selectedCardUid = null; this.hoverCard = null; this.dragCard = null;
+      this.preCostPicker = picker; this.selectedCardUid = null; this.hoverCard = null; this.dragCard = null; this.evictionPreview = null;
       sound.play('select'); this.renderAll(); return;
     }
     this.commitPlayCard(cardUid, { memberSlot });

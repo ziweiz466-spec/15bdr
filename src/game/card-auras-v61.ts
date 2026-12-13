@@ -161,6 +161,15 @@ export function hasPlayableBlackCardAura(state: BattleState): boolean {
   );
 }
 
+/** 常规出牌态下是否被 unplayable / black 规则硬拦截（仅在《黑料变流量》生效时放行黑牌） */
+export function isCardBlockedAsUnplayable(
+  state: BattleState,
+  card: Pick<CardInstance, 'color' | 'unplayable'>,
+): boolean {
+  if (card.color === 'black' && hasPlayableBlackCardAura(state)) return false;
+  return Boolean(card.unplayable || card.color === 'black');
+}
+
 /** 《黑料变流量》：统计手牌或牌库中的黑牌张数并计算独立倍率 */
 export function getScandalBlackIndepMult(state: BattleState, card: Pick<CardInstance, 'supportAura'>): { blackCount: number; mult: number } {
   const per = card.supportAura?.type === 'black_card_indep_mult_and_playable' ? card.supportAura.indepMultPerBlack : 1;

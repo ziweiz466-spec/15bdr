@@ -153,4 +153,48 @@ describe('原地选牌弃置流程回归（单张/多张前置弃牌与抽牌后
       input: { kind: 'discard_hand', discardHandUids: [other.uid] },
     });
   });
+
+  it('5 类可取消卡牌（选弃牌/选保留/选投入后台/选复制/选消耗）均生成可取消 preCostPicker 且允许选高音啸叫', () => {
+    const state = createInitialBattleState({
+      enemy: PHASE1_ENEMIES[0]!,
+      members: PHASE1_MEMBERS,
+      deck: [],
+      rng: new MultiStreamRng('in-place-5-cancellable'),
+    });
+    const curse = createCardInstance(CARD_BY_ID.get('curse_high_pitch')!);
+    const discard2 = createCardInstance(CARD_BY_ID.get('red_brute_force')!);
+    const retainCard = createCardInstance(CARD_BY_ID.get('blue_lyrics_sticky')!);
+    const putBsCard = createCardInstance(CARD_BY_ID.get('npc_tool_freeze_shot')!);
+    const copyCard = createCardInstance(CARD_BY_ID.get('blue_mirror_track')!);
+    const exhaustCard = createCardInstance(CARD_BY_ID.get('blue_trim_setlist')!);
+    state.hand = [curse, discard2, retainCard, putBsCard, copyCard, exhaustCard];
+
+    for (const [card, expectedMode] of [
+      [discard2, 'discard'],
+      [retainCard, 'grant_retain'],
+      [putBsCard, 'put_backstage'],
+      [copyCard, 'copy_hand'],
+      [exhaustCard, 'exhaust_hand'],
+    ] as const) {
+      const picker = detectPreCommitPicker(state, card, 0);
+      expect(picker?.mode).toBe(expectedMode);
+      const view = buildInPlaceChoiceView(state, picker, []);
+      expect(view.showBackdrop).toBe(true);
+      expect(view.banner?.cancellable).toBe(true);
+      expect(view.handChoice?.candidateUids.has(curse.uid)).toBe(true);
+    }
+
+    // 多选弃牌 & 选消耗：点击选中 1 次高音啸叫后停留选择态并保持可取消
+    const exPicker = detectPreCommitPicker(state, exhaustCard)!;
+    expect(stepPickInPlaceCard(curse.uid, exPicker, undefined, [])).toEqual({ action: 'toggle' });
+    const exPickedView = buildInPlaceChoiceView(state, exPicker, []);
+    expect(exPickedView.handChoice?.pickedUids.has(curse.uid)).toBe(true);
+    expect(exPickedView.banner?.cancellable).toBe(true);
+    expect(exPickedView.banner?.canConfirm).toBe(true);
+    expect(stepConfirmInPlace(exPicker, undefined, [])).toEqual({
+      action: 'commit_play',
+      cardUid: exhaustCard.uid,
+      target: { exhaustHandUids: [curse.uid] },
+    });
+  });
 });

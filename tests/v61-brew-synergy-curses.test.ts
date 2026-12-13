@@ -3,6 +3,8 @@ import { buildStarterDeck, CARD_BY_ID, ENEMY_BY_ID, MEMBER_BY_ID } from '../src/
 import type { EnemyDef } from '../src/content/types';
 import { MultiStreamRng } from '../src/core/rng';
 import { BattleSession, createCardInstance } from '../src/game/battle';
+import { applyPendingChoice, tryBeginInteractiveEffect } from '../src/game/battle-interactive';
+import { createInteractiveHooks } from '../src/game/battle-play';
 import { pushToBackstage } from '../src/game/backstage';
 import { getCardDisplayInfo } from '../src/game/card-preview';
 import { getMemberCurrentScore } from '../src/game/scoring';
@@ -287,5 +289,45 @@ describe('V6.1 酝酿纠偏、12 张流派协作卡、4 新诅咒与 2 黑牌交
     expect(s.state.discardPile.some((c) => c.uid === topBlack.uid || c.uid === topPurple.uid)).toBe(false);
     expect(s.state.exhaustPile.some((c) => c.uid === topBlack.uid || c.uid === topPurple.uid)).toBe(false);
     void antiFan;
+  });
+
+  it('⑦ 常规出牌态硬拦截：unplayable/black 诅咒牌在 battle 与 battle-interactive 入口直接拒绝，绝不进弃牌堆', () => {
+    const s = new BattleSession({
+      enemy: CLEAN_ENEMY,
+      members: TEAM_NPCS,
+      memberStars: [1, 1, 1, 1, 1],
+      deck: buildStarterDeck(),
+      rng: new MultiStreamRng('BLACK-HARD-GUARD'),
+    });
+    const curseDef = CARD_BY_ID.get('curse_high_pitch')!;
+    expect(curseDef.color).toBe('black');
+    expect(curseDef.unplayable).toBe(true);
+
+    const curse = createCardInstance(curseDef);
+    const nonBlackUnplayable = createCardInstance({
+      id: 'test_unplayable_white',
+      name: '测试不可打白牌',
+      color: 'white',
+      rarity: 'token',
+      text: '无法打出',
+      unplayable: true,
+    });
+    s.state.hand = [curse, nonBlackUnplayable];
+    s.state.discardPile = [];
+
+    expect(s.canPlayCard(curse.uid).ok).toBe(false);
+    expect(s.playCard(curse.uid).ok).toBe(false);
+    expect(s.playCard(curse.uid, undefined, true).ok).toBe(false);
+    expect(s.playCard(nonBlackUnplayable.uid).ok).toBe(false);
+    expect(s.state.hand.map((c) => c.uid)).toEqual([curse.uid, nonBlackUnplayable.uid]);
+    expect(s.state.discardPile).toHaveLength(0);
+
+    // 即使在 battle-interactive 入口层遭遇伪造状态残影，也必须直接拒绝
+    const ih = createInteractiveHooks(s.state, new MultiStreamRng('IH-GUARD'), () => []);
+    expect(tryBeginInteractiveEffect(s.state, curse, undefined, ih)).toBeNull();
+    s.state.pendingChoice = { kind: 'copy_hand_card', card: curse, count: 1, grantExhaust: true };
+    expect(s.resolvePendingChoice({ kind: 'copy_hand_card', copyHandUid: nonBlackUnplayable.uid }).ok).toBe(false);
+    expect(applyPendingChoice(s.state, s.state.pendingChoice, { kind: 'copy_hand_card', copyHandUid: nonBlackUnplayable.uid }, ih).ok).toBe(false);
+    expect(s.state.discardPile).toHaveLength(0);
   });
 });

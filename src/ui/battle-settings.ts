@@ -117,18 +117,31 @@ export function getSandboxDeckCardsFromState(s: BattleState): CardInstance[] {
     .filter((c) => c.rarity !== 'status');
 }
 
-export function bindBattleCancelShortcuts(root: HTMLElement, onCancel: () => void): void {
+const BLANK_CANCEL_IGNORE = '.play-card, .album-card, .pocket-slot, .step-action-banner, button, a, input, select, .modal-overlay, .sts-topbar, .battle-relic-bar, .tape-pile, .draw-deck-btn, .enemy-heavy-card, .dev-panel, .arch-swap-bar';
+
+export function bindBattleCancelShortcuts(
+  root: HTMLElement,
+  onCancel: () => void,
+  canCancelBlank?: (target: HTMLElement) => boolean,
+): void {
   root.addEventListener('contextmenu', (e) => {
     if ((e.target as HTMLElement | null)?.closest('textarea, input, select')) return;
     e.preventDefault();
     onCancel();
+  });
+  root.addEventListener('click', (e) => {
+    const target = e.target as HTMLElement | null;
+    if (!target || !canCancelBlank?.(target)) return;
+    if (target.id === 'in-place-backdrop' || !target.closest(BLANK_CANCEL_IGNORE)) {
+      onCancel();
+    }
   });
   const onKeyDown = (e: KeyboardEvent) => {
     if (!root.isConnected) {
       window.removeEventListener('keydown', onKeyDown);
       return;
     }
-    if (e.key === 'Escape' && !root.querySelector('.battle-settings-overlay')) {
+    if (e.key === 'Escape' && !root.querySelector('.battle-settings-overlay') && !document.querySelector('.roster-modal-overlay')) {
       onCancel();
     }
   };

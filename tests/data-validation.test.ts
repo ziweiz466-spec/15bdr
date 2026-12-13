@@ -194,11 +194,15 @@ describe('V5.0 Data Validation (11 Members / 63 Cards / 21 Relics / 8 Enemies / 
       'token_strawberry_cake_plus',
       'token_yui_snack',
     ]);
-    // 校验新诅咒【催债传单】定义
+    // 校验新诅咒【催债传单】及全部黑牌（含高音啸叫）均标明不可打出标记
     const debtFlyer = CARD_BY_ID.get('curse_debt_flyer');
     expect(debtFlyer?.color).toBe('black');
     expect(debtFlyer?.unplayable).toBe(true);
     expect(debtFlyer?.text).toContain('-15');
+    for (const blackCard of PHASE1_CARDS.filter((c) => c.color === 'black')) {
+      expect(blackCard.unplayable, `${blackCard.id} must declare unplayable=true`).toBe(true);
+    }
+    expect(CARD_BY_ID.get('curse_high_pitch')?.unplayable).toBe(true);
 
     // 衍生、招牌、路人工具牌永不进入常规奖励/商店通用池
     for (const nonReward of PHASE1_CARDS.filter((c) => c.rarity === 'token' || c.rarity === 'signature' || c.rarity === 'npc_tool')) {

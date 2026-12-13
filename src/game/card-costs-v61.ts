@@ -5,7 +5,7 @@
 import type { CardColor, CardCostSpec } from '../content/types';
 import { countBackstageColorStacks, isStatusCard, resetCardCountdown } from './backstage';
 import type { BattleState, CardInstance, CardPlayTarget } from './battle-types';
-import { hasPlayableBlackCardAura, isContractLimitBlocked } from './card-auras-v61';
+import { isCardBlockedAsUnplayable, isContractLimitBlocked } from './card-auras-v61';
 import { applyOnDiscardedEffects, type EffectContext } from './card-effects';
 import { isBrewOrCountdownCard } from './card-effects-v61';
 import { applyEnemyDiscardOrExhaustTrait } from './enemy-traits';
@@ -22,13 +22,7 @@ export function checkV61PlayablePreconditions(
   costDelta: number,
   skipPaidBackstageCost: boolean,
 ): { ok: true } | { ok: false; reason: string } | null {
-  if (card.color === 'black' && hasPlayableBlackCardAura(state)) {
-    if (isContractLimitBlocked(state)) {
-      return { ok: false, reason: '合同限制：手牌中存在「合同限制」，本回合至多再打出 4 张牌' };
-    }
-    return { ok: true };
-  }
-  if (card.unplayable || card.color === 'black') {
+  if (isCardBlockedAsUnplayable(state, card)) {
     return { ok: false, reason: '诅咒牌无法打出' };
   }
   if (isContractLimitBlocked(state)) {
