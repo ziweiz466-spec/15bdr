@@ -16,6 +16,7 @@ export interface UnifiedSettingsOptions {
   inBattle?: boolean;
   seed?: string;
   runMode?: boolean;
+  devMode?: boolean;
   enemyId?: string;
   preset?: DeckPreset;
   showcaseCount?: number;
@@ -23,6 +24,7 @@ export interface UnifiedSettingsOptions {
   lv3Count?: number;
   onChangeSpeed?: (s: SpeedMode) => void;
   onToggleMute?: () => void;
+  onToggleDevMode?: () => boolean | void;
   onChangeEnemy?: (id: string) => void;
   onChangePreset?: (p: DeckPreset) => void;
   onRestart?: () => void;
@@ -38,6 +40,7 @@ export function openUnifiedSettingsModal(host: HTMLElement, opts: UnifiedSetting
 
   const tracker = getSharedTipTracker();
   let speed: SpeedMode = opts.speed ?? loadUserPrefs().speed;
+  let devMode = Boolean(opts.devMode);
 
   const close = () => {
     window.removeEventListener('keydown', onKey);
@@ -84,6 +87,12 @@ export function openUnifiedSettingsModal(host: HTMLElement, opts: UnifiedSetting
         <div class="sm-row">
           <span>沙盒重置</span>
           <button type="button" class="sm-btn" id="sm-restart-btn">重开本场</button>
+        </div>
+        <div class="sm-row">
+          <span>开发者工具</span>
+          <button type="button" class="sm-btn ${devMode ? 'on' : ''}" id="sm-dev-btn" data-testid="sm-dev-toggle">
+            ${devMode ? '🛠 已开启' : '已关闭'}
+          </button>
         </div>
       `
         : '';
@@ -159,6 +168,11 @@ export function openUnifiedSettingsModal(host: HTMLElement, opts: UnifiedSetting
     overlay.querySelector('#sm-restart-btn')?.addEventListener('click', () => {
       close();
       opts.onRestart?.();
+    });
+    overlay.querySelector('#sm-dev-btn')?.addEventListener('click', () => {
+      const next = opts.onToggleDevMode?.();
+      devMode = typeof next === 'boolean' ? next : !devMode;
+      renderInner();
     });
     overlay.querySelector('#sm-return-title')?.addEventListener('click', () => {
       close();

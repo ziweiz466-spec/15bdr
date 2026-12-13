@@ -18,10 +18,12 @@ export interface SettingsModalOptions {
   seed: string;
   speed: SpeedMode;
   runMode: boolean;
+  devMode: boolean;
   enemyId: string;
   preset: DeckPreset;
   onChangeSpeed: (s: SpeedMode) => void;
   onToggleMute: () => void;
+  onToggleDevMode: () => boolean;
   onChangeEnemy: (id: string) => void;
   onChangePreset: (p: DeckPreset) => void;
   onRestart: () => void;

@@ -173,10 +173,11 @@ export class BattleApp {
 
   private openSettings(): void {
     openBattleSettingsModal(this.root, {
-      seed: this.engine.state.seed, speed: this.speed, runMode: Boolean(this.runConfig),
+      seed: this.engine.state.seed, speed: this.speed, runMode: Boolean(this.runConfig), devMode: this.engine.state.devMode,
       enemyId: this.enemyId, preset: this.preset,
       onChangeSpeed: (s) => { this.speed = s; saveUserPrefs({ speed: s }); this.fx.setAudioSpeed(s); },
       onToggleMute: () => { sound.muted = !sound.muted; },
+      onToggleDevMode: () => { const next = !this.engine.state.devMode; this.engine.state.devMode = next; this.renderAll(); return next; },
       onChangeEnemy: (id) => this.startBattle(id, this.preset),
       onChangePreset: (p) => this.startBattle(this.enemyId, p),
       onRestart: () => this.startBattle(this.enemyId, this.preset),
