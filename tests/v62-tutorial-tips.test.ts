@@ -9,6 +9,7 @@ import {
 } from '../src/game/tutorial-tracker';
 import { RunController } from '../src/game/run-state';
 import { renderRunHudHtml } from '../src/ui/run-hud';
+import { TUTORIAL_GUIDE_PAGE_COUNT } from '../src/ui/tutorial-guide-modal';
 
 function createMemoryStorage(): StorageAdapter {
   const map = new Map<string, string>();
@@ -23,8 +24,9 @@ function createMemoryStorage(): StorageAdapter {
   };
 }
 
-describe('V6.2-B 尖塔式轻教程（TipTracker & 教程状态机）', () => {
-  it('共定义 6 条情境首次触发提示，且均具备标题、角标、正文与锚点选择器', () => {
+describe('V6.2-B 尖塔式轻教程（3 页循环图解 & 勾选不再显示气泡）', () => {
+  it('新手教程固定为 3 页直观图解，且 6 条情境提示均具备简明文案与锚点', () => {
+    expect(TUTORIAL_GUIDE_PAGE_COUNT).toBe(3);
     expect(ALL_TUTORIAL_TIP_IDS).toHaveLength(6);
     for (const id of ALL_TUTORIAL_TIP_IDS) {
       const def = TUTORIAL_TIP_DEFS[id];
@@ -32,68 +34,77 @@ describe('V6.2-B 尖塔式轻教程（TipTracker & 教程状态机）', () => {
       expect(def.badge.length).toBeGreaterThan(0);
       expect(def.title.length).toBeGreaterThan(0);
       expect(def.body.length).toBeGreaterThan(0);
+      expect(def.body.length).toBeLessThanOrEqual(40);
       expect(def.anchorSelector.length).toBeGreaterThan(0);
     }
   });
 
-  it('TipTracker 支持首次触发、localStorage 持久化去重、图解已读标记与全部重置', () => {
+  it('TipTracker 默认不自动静默，仅在玩家勾选「不再显示」调用 suppressTip 后持久化隐藏', () => {
     const storage = createMemoryStorage();
     const t1 = new TipTracker(storage);
     expect(t1.hasSeenIntroGuide()).toBe(false);
-    expect(t1.getSeenCount()).toBe(0);
+    expect(t1.getSuppressedCount()).toBe(0);
     expect(t1.getTotalTipCount()).toBe(6);
 
     t1.markIntroGuideSeen();
     expect(t1.hasSeenIntroGuide()).toBe(true);
 
-    expect(t1.tryTriggerTip('stage_swap')).toBe(true);
-    expect(t1.tryTriggerTip('stage_swap')).toBe(false);
-    expect(t1.tryTriggerTip('backstage_stack')).toBe(true);
-    expect(t1.getSeenCount()).toBe(2);
+    // 多次检查 shouldShowTip 不会自动静默提示
+    expect(t1.shouldShowTip('stage_swap')).toBe(true);
+    expect(t1.shouldShowTip('stage_swap')).toBe(true);
+    expect(t1.getSuppressedCount()).toBe(0);
+
+    // 勾选「不再显示」后调用 suppressTip，立即持久化静默
+    t1.suppressTip('stage_swap');
+    t1.suppressTip('backstage_stack');
+    expect(t1.isTipSuppressed('stage_swap')).toBe(true);
+    expect(t1.shouldShowTip('stage_swap')).toBe(false);
+    expect(t1.shouldShowTip('score_perform')).toBe(true);
+    expect(t1.getSuppressedCount()).toBe(2);
 
     // 重新实例读取同一存储，确认持久化生效
     const t2 = new TipTracker(storage);
     expect(t2.hasSeenIntroGuide()).toBe(true);
-    expect(t2.hasSeenTip('stage_swap')).toBe(true);
-    expect(t2.hasSeenTip('backstage_stack')).toBe(true);
-    expect(t2.tryTriggerTip('backstage_stack')).toBe(false);
-    expect(t2.tryTriggerTip('purple_bottom')).toBe(true);
-    expect(t2.getSeenCount()).toBe(3);
-
-    // 重置全部教程提示后，图解与 6 条气泡全部可重新触发
-    t2.resetAll();
-    expect(t2.hasSeenIntroGuide()).toBe(false);
-    expect(t2.getSeenCount()).toBe(0);
-    expect(t2.hasSeenTip('stage_swap')).toBe(false);
-    expect(t2.tryTriggerTip('stage_swap')).toBe(true);
-
-    const t3 = new TipTracker(storage);
-    expect(t3.hasSeenIntroGuide()).toBe(false);
-    expect(t3.getSeenCount()).toBe(1);
+    expect(t2.isTipSuppressed('stage_swap')).toBe(true);
+    expect(t2.isTipSuppressed('backstage_stack')).toBe(true);
+    expect(t2.shouldShowTip('purple_bottom')).toBe(true);
+    t2.suppressTip('purple_bottom');
+    expect(t2.getSuppressedCount()).toBe(3);
   });
 
-  it('存储损坏或包含未知 tip id 时安全降级而不崩溃', () => {
+  it('旧版 seenTips 数据、损坏存储或未知 tip id 均安全降级而不崩溃', () => {
     const storage = createMemoryStorage();
     storage.setItem(TUTORIAL_STORAGE_KEY, '{broken-json');
-    expect(loadTutorialTipState(storage)).toEqual({ introGuideSeen: false, seenTips: [] });
+    expect(loadTutorialTipState(storage)).toEqual({ introGuideSeen: false, suppressedTips: [] });
+
+    // 旧版仅含 seenTips 时保留 introGuideSeen，但不误把未勾选不再显示的提示静默
+    storage.setItem(
+      TUTORIAL_STORAGE_KEY,
+      JSON.stringify({
+        introGuideSeen: true,
+        seenTips: ['stage_swap', 'backstage_stack'],
+      }),
+    );
+    expect(loadTutorialTipState(storage)).toEqual({ introGuideSeen: true, suppressedTips: [] });
 
     storage.setItem(
       TUTORIAL_STORAGE_KEY,
       JSON.stringify({
         introGuideSeen: true,
-        seenTips: ['stage_swap', 'unknown_tip_xyz', 'stage_swap', 'score_perform'],
+        suppressedTips: ['stage_swap', 'unknown_tip_xyz', 'stage_swap', 'score_perform'],
       }),
     );
     const loaded = loadTutorialTipState(storage);
     expect(loaded.introGuideSeen).toBe(true);
-    expect(loaded.seenTips).toEqual(['stage_swap', 'score_perform']);
+    expect(loaded.suppressedTips).toEqual(['stage_swap', 'score_perform']);
 
     const noStorage = new TipTracker(null);
-    expect(noStorage.tryTriggerTip('rehearsal_star')).toBe(true);
-    expect(noStorage.tryTriggerTip('rehearsal_star')).toBe(false);
+    expect(noStorage.shouldShowTip('rehearsal_star')).toBe(true);
+    noStorage.suppressTip('rehearsal_star');
+    expect(noStorage.shouldShowTip('rehearsal_star')).toBe(false);
   });
 
-  it('局内 Run HUD 顶部栏包含可随时打开的设置按钮（用于重看新手教程与重置提示）', () => {
+  it('局内 Run HUD 顶部栏包含可随时打开的设置按钮（用于回顾新手教程）', () => {
     const runState = RunController.startNew(createMemoryStorage(), {
       seed: 'TUT-HUD-1',
       skipStarterBlessing: true,

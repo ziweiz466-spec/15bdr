@@ -27,7 +27,6 @@ export interface SettingsModalOptions {
   onRestart: () => void;
   onReturnTitle?: () => void;
   onRewatchTutorial?: () => void;
-  onResetTutorialTips?: () => void;
 }
 
 export function openBattleSettingsModal(host: HTMLElement, opts: SettingsModalOptions): void {

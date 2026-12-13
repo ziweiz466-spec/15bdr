@@ -93,7 +93,7 @@ export class BattleApp {
 
   private startBattle(enemyId: string, preset: DeckPreset): void {
     this.cancelIntroIfNeeded();
-    this.tutorial.dismiss();
+    this.tutorial.resetForNewBattle();
     this.enemyId = enemyId; this.preset = preset;
     this.resetTransientSelection();
     this.pendingPickedUids = []; this.pendingScryActions = {}; this.pileView = null; this.isAnimatingPerform = false; this.runVictoryDispatched = false;
@@ -181,7 +181,6 @@ export class BattleApp {
       onChangePreset: (p) => this.startBattle(this.enemyId, p),
       onRestart: () => this.startBattle(this.enemyId, this.preset),
       onRewatchTutorial: () => this.tutorial.openGuide(this.root, () => this.session.state, () => this.tutorialOpts()),
-      onResetTutorialTips: () => { this.showToast('已重置全部新手教程提示'); this.tutorial.evaluate(this.root, this.session.state, this.tutorialOpts()); },
       onReturnTitle: this.onReturnTitle ? () => { this.cancelIntroIfNeeded(); this.tutorial.dismiss(); hideAllTooltips(); this.onReturnTitle?.(); } : undefined,
     });
   }

@@ -1,8 +1,7 @@
 /**
  * 尖塔式轻教程状态追踪与持久化（纯逻辑，通过 StorageAdapter 读写，严禁依赖 DOM 或浏览器 API）
- * - 账号首次进入战斗弹出 2 页极简图解（introGuideSeen）
- * - 6 条情境首次触发气泡（seenTips，localStorage 持久化）
- * - 支持设置页一键重看图解与重置全部教程提示
+ * - 账号首次进入战斗自动弹出 3 页图解教程（introGuideSeen）
+ * - 6 条情境提示气泡采用「勾选不再显示」模式（suppressedTips），未勾选时仅本次关闭
  */
 import type { StorageAdapter } from '../core/save';
 
@@ -37,49 +36,49 @@ export const ALL_TUTORIAL_TIP_IDS: readonly TutorialTipId[] = [
 export const TUTORIAL_TIP_DEFS: Readonly<Record<TutorialTipId, TutorialTipDef>> = {
   stage_swap: {
     id: 'stage_swap',
-    badge: '站位提示',
-    title: '自由换位 & 3号 C位',
-    body: '悬停角色点击 ◀ ▶ 或直接拖动可随时免费换位；3 号位是 C 位，结算按 1→5 号位依次进行。',
+    badge: '站位',
+    title: '免费换位 & 3号 C位',
+    body: '拖动或点 ◀ ▶ 随时免费调序；3 号为 C 位，演出按 1→5 依次结算。',
     anchorSelector: '#stage-members',
-    preferredSide: 'top',
+    preferredSide: 'bottom',
   },
   backstage_stack: {
     id: 'backstage_stack',
-    badge: '后台堆栈',
-    title: '6 格透明磁带后台',
-    body: '后台最多 6 格。「投入」进栈顶，「解放/取回」从顶部出；带【驻场】的牌演完留场持续生效。',
+    badge: '后台',
+    title: '6 格磁带后台',
+    body: '常规牌从顶部投入 / 解放；带【驻场】的牌演完常留后台。',
     anchorSelector: '#backstage-panel',
     preferredSide: 'left',
   },
   score_perform: {
     id: 'score_perform',
-    badge: '演出算分',
-    title: '基本分(蓝) × 倍率(红)',
-    body: '先出牌拉高角色能力与后台倍率，最后点 ▶ LIVE! 按「蓝盒基本分 × 红盒倍率」合算冲击目标分！',
+    badge: '演出',
+    title: '点击 LIVE! 结算得分',
+    body: '按「蓝盒基本分 × 红盒倍率」计分，先加能力、再叠倍率最赚！',
     anchorSelector: '#perform-btn',
     preferredSide: 'left',
   },
   purple_bottom: {
     id: 'purple_bottom',
-    badge: '负面状态',
-    title: '紫牌默认入后台栈底',
-    body: '「紧张/破音/走神/僵直」会落到后台最底端并叠层，可用底部解放、消耗或净化牌及时清掉。',
+    badge: '负面',
+    title: '紫牌落入后台最底端',
+    body: '负面紫牌会叠在栈底，用底部解放或消耗牌及时清掉。',
     anchorSelector: '#backstage-panel',
     preferredSide: 'left',
   },
   stamina_overtime: {
     id: 'stamina_overtime',
-    badge: '体力续命',
-    title: '3 格电量超时加演',
-    body: '常规战斗限 6 回合；超时未达标时有体力会自动耗电 1 格追加 1 回合，电量耗尽再败才算结束！',
+    badge: '体力',
+    title: '超时耗电续演 1 回合',
+    body: '6 回合未达标自动耗 1 格体力加演；去排练室可恢复体力。',
     anchorSelector: '.battery-stamina',
     preferredSide: 'bottom',
   },
   rehearsal_star: {
     id: 'rehearsal_star',
-    badge: '排练成长',
-    title: '排练点双线加分与升星',
-    body: '点顶栏「★ 阵容」分配排练点：1★/2★ 每次 +2 能力并推进升星进化招牌卡（3★ 每次 +4）！',
+    badge: '成长',
+    title: '排练点加分并升星',
+    body: '点顶栏「★ 阵容」分配排练点，加分同时推进 2★ / 3★ 招牌卡进化。',
     anchorSelector: '#btn-hud-roster',
     preferredSide: 'bottom',
   },
@@ -87,12 +86,12 @@ export const TUTORIAL_TIP_DEFS: Readonly<Record<TutorialTipId, TutorialTipDef>> 
 
 export interface TutorialTipState {
   introGuideSeen: boolean;
-  seenTips: TutorialTipId[];
+  suppressedTips: TutorialTipId[];
 }
 
 const DEFAULT_STATE: TutorialTipState = {
   introGuideSeen: false,
-  seenTips: [],
+  suppressedTips: [],
 };
 
 const VALID_TIP_SET = new Set<string>(ALL_TUTORIAL_TIP_IDS);
@@ -100,20 +99,26 @@ const VALID_TIP_SET = new Set<string>(ALL_TUTORIAL_TIP_IDS);
 export function loadTutorialTipState(
   storage: Pick<StorageAdapter, 'getItem'> | null,
 ): TutorialTipState {
-  if (!storage) return { ...DEFAULT_STATE, seenTips: [] };
+  if (!storage) return { ...DEFAULT_STATE, suppressedTips: [] };
   try {
     const raw = storage.getItem(TUTORIAL_STORAGE_KEY);
-    if (!raw) return { ...DEFAULT_STATE, seenTips: [] };
+    if (!raw) return { ...DEFAULT_STATE, suppressedTips: [] };
     const parsed = JSON.parse(raw) as Partial<TutorialTipState>;
-    const seen = Array.isArray(parsed.seenTips)
-      ? Array.from(new Set(parsed.seenTips.filter((id): id is TutorialTipId => typeof id === 'string' && VALID_TIP_SET.has(id))))
+    const suppressed = Array.isArray(parsed.suppressedTips)
+      ? Array.from(
+          new Set(
+            parsed.suppressedTips.filter(
+              (id): id is TutorialTipId => typeof id === 'string' && VALID_TIP_SET.has(id),
+            ),
+          ),
+        )
       : [];
     return {
       introGuideSeen: Boolean(parsed.introGuideSeen),
-      seenTips: seen,
+      suppressedTips: suppressed,
     };
   } catch {
-    return { ...DEFAULT_STATE, seenTips: [] };
+    return { ...DEFAULT_STATE, suppressedTips: [] };
   }
 }
 
@@ -123,7 +128,7 @@ export function saveTutorialTipState(
 ): TutorialTipState {
   const normalized: TutorialTipState = {
     introGuideSeen: Boolean(state.introGuideSeen),
-    seenTips: Array.from(new Set(state.seenTips.filter((id) => VALID_TIP_SET.has(id)))),
+    suppressedTips: Array.from(new Set(state.suppressedTips.filter((id) => VALID_TIP_SET.has(id)))),
   };
   if (storage) {
     try {
@@ -151,7 +156,7 @@ export class TipTracker {
   getState(): TutorialTipState {
     return {
       introGuideSeen: this.state.introGuideSeen,
-      seenTips: [...this.state.seenTips],
+      suppressedTips: [...this.state.suppressedTips],
     };
   }
 
@@ -167,33 +172,28 @@ export class TipTracker {
     });
   }
 
-  hasSeenTip(id: TutorialTipId): boolean {
-    return this.state.seenTips.includes(id);
+  isTipSuppressed(id: TutorialTipId): boolean {
+    return this.state.suppressedTips.includes(id);
   }
 
-  /** 仅在首次触发时返回 true 并立即持久化记录 */
-  tryTriggerTip(id: TutorialTipId): boolean {
-    if (this.hasSeenTip(id)) return false;
+  shouldShowTip(id: TutorialTipId): boolean {
+    return !this.isTipSuppressed(id);
+  }
+
+  /** 仅当玩家勾选「不再显示」时持久化静默该提示 */
+  suppressTip(id: TutorialTipId): void {
+    if (this.isTipSuppressed(id)) return;
     this.state = saveTutorialTipState(this.storage, {
       ...this.state,
-      seenTips: [...this.state.seenTips, id],
+      suppressedTips: [...this.state.suppressedTips, id],
     });
-    return true;
   }
 
-  getSeenCount(): number {
-    return this.state.seenTips.length;
+  getSuppressedCount(): number {
+    return this.state.suppressedTips.length;
   }
 
   getTotalTipCount(): number {
     return ALL_TUTORIAL_TIP_IDS.length;
-  }
-
-  /** 重置新手图解与全部 6 条情境提示状态 */
-  resetAll(): void {
-    this.state = saveTutorialTipState(this.storage, {
-      introGuideSeen: false,
-      seenTips: [],
-    });
   }
 }

@@ -69,6 +69,7 @@ export class AppShell {
 
   private startNewRun(): void {
     const seed = this.generateSeed();
+    this.tipCtrl.resetSession();
     this.run = RunController.startNew(this.storage, {
       seed,
       devMode: this.options.devMode,
@@ -86,6 +87,7 @@ export class AppShell {
       this.render();
       return;
     }
+    this.tipCtrl.resetSession();
     this.run = restored.controller;
     this.recoveredNotice = restored.recoveredFromBackup;
     this.toastMsg = restored.recoveredFromBackup
@@ -230,7 +232,6 @@ export class AppShell {
         onOpenSettings: () => openUnifiedSettingsModal(this.root, {
           inBattle: false,
           seed: s.seed,
-          onResetTutorialTips: () => this.tipCtrl.evaluateRunHud(this.root, s),
         }),
       });
     };

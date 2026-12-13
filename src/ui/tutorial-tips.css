@@ -1,9 +1,9 @@
-/* 6 条情境首次触发气泡与设置页教程操作区 */
+/* 情境提示气泡（「勾选不再显示」）样式 */
 
 .tutorial-tip-bubble {
   position: fixed;
-  z-index: 8400;
-  width: 288px;
+  z-index: 8450;
+  width: 280px;
   background: #14161e;
   color: #f8fafc;
   border: 2.5px solid #d9f926;
@@ -43,6 +43,11 @@
   font-size: 13px;
   font-weight: 900;
   cursor: pointer;
+  padding: 0 2px;
+}
+
+.ttip-x:hover {
+  color: #ffffff;
 }
 
 .ttip-title {
@@ -62,17 +67,35 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-top: 2px;
+  margin-top: 4px;
+  gap: 8px;
 }
 
-.ttip-count {
-  font-size: 10.5px;
-  color: #94a3b8;
+.ttip-dont-show {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: #cbd5e1;
   font-weight: 700;
+  cursor: pointer;
+  user-select: none;
+}
+
+.ttip-dont-show:hover {
+  color: #ffffff;
+}
+
+.ttip-checkbox {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: #d9f926;
+  cursor: pointer;
 }
 
 .ttip-ack {
-  padding: 4px 10px;
+  padding: 4px 12px;
   border-radius: 7px;
   border: 2px solid #000;
   background: #d9f926;
@@ -83,12 +106,5 @@
 }
 
 .ttip-ack:hover {
-  filter: brightness(1.05);
-}
-
-.sm-tutorial-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  justify-content: flex-end;
+  filter: brightness(1.06);
 }

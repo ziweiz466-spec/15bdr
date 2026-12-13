@@ -1,5 +1,5 @@
 /**
- * 统一设置弹窗（倍速 / 音效 / 重看新手教程 / 重置教程提示 / 战斗调试）
+ * 统一设置弹窗（倍速 / 音效 / 回顾新手教程 / 战斗调试）
  * 可在主界面、局内非战斗界面与战斗内共同呼出。
  */
 import { ACT_STAGE_THEMES } from '../game/battle-scaling';
@@ -28,7 +28,6 @@ export interface UnifiedSettingsOptions {
   onRestart?: () => void;
   onReturnTitle?: () => void;
   onRewatchTutorial?: () => void;
-  onResetTutorialTips?: () => void;
 }
 
 export function openUnifiedSettingsModal(host: HTMLElement, opts: UnifiedSettingsOptions): void {
@@ -39,7 +38,6 @@ export function openUnifiedSettingsModal(host: HTMLElement, opts: UnifiedSetting
 
   const tracker = getSharedTipTracker();
   let speed: SpeedMode = opts.speed ?? loadUserPrefs().speed;
-  let resetDoneMsg = '';
 
   const close = () => {
     window.removeEventListener('keydown', onKey);
@@ -90,9 +88,6 @@ export function openUnifiedSettingsModal(host: HTMLElement, opts: UnifiedSetting
       `
         : '';
 
-    const seenCount = tracker.getSeenCount();
-    const totalCount = tracker.getTotalTipCount();
-
     overlay.innerHTML = `
       <div class="settings-modal" role="dialog" aria-modal="true" aria-label="演出设置">
         <div class="sm-row">
@@ -114,13 +109,9 @@ export function openUnifiedSettingsModal(host: HTMLElement, opts: UnifiedSetting
           </button>
         </div>
         <div class="sm-row">
-          <span>新手教程 <small style="color:#64748b;font-weight:700">(${seenCount}/${totalCount})</small></span>
-          <div class="sm-tutorial-actions">
-            <button type="button" class="sm-btn on" id="sm-rewatch-tutorial" data-testid="sm-rewatch-tutorial">📖 重看新手教程</button>
-            <button type="button" class="sm-btn" id="sm-reset-tips" data-testid="sm-reset-tips">↺ 重置提示</button>
-          </div>
+          <span>新手教程</span>
+          <button type="button" class="sm-btn on" id="sm-rewatch-tutorial" data-testid="sm-rewatch-tutorial">📖 回顾新手教程</button>
         </div>
-        ${resetDoneMsg ? `<div style="font-size:11.5px;font-weight:800;color:#15803d;text-align:right">${escapeHtml(resetDoneMsg)}</div>` : ''}
         ${
           opts.seed
             ? `<div class="sm-row"><span>随机种子</span><span style="font-family:Consolas,monospace;font-size:12px;color:#475569">${escapeHtml(opts.seed)}</span></div>`
@@ -156,12 +147,6 @@ export function openUnifiedSettingsModal(host: HTMLElement, opts: UnifiedSetting
       } else {
         openTutorialGuideModal(host, { tracker, markSeenOnClose: true });
       }
-    });
-    overlay.querySelector('#sm-reset-tips')?.addEventListener('click', () => {
-      tracker.resetAll();
-      resetDoneMsg = '已重置全部新手图解与 6 条情境提示';
-      opts.onResetTutorialTips?.();
-      renderInner();
     });
     overlay.querySelector<HTMLSelectElement>('#sm-enemy-picker')?.addEventListener('change', (e) => {
       close();

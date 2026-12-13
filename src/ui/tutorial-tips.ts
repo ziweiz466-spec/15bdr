@@ -1,5 +1,5 @@
 /**
- * 尖塔式轻教程：TipTracker 浏览器实例与 6 条情境首次触发非阻塞气泡控制器
+ * 尖塔式轻教程：TipTracker 浏览器实例与「勾选不再显示」情境气泡控制器
  */
 import type { StorageAdapter } from '../core/save';
 import type { BattleState } from '../game/battle-types';
@@ -51,7 +51,7 @@ function positionTipBubble(bubble: HTMLElement, anchor: HTMLElement, side: Tutor
   const rect = anchor.getBoundingClientRect();
   const bw = bubble.offsetWidth || 286;
   const bh = bubble.offsetHeight || 118;
-  const gap = 12;
+  const gap = 8;
 
   let left = rect.left + rect.width / 2 - bw / 2;
   let top = rect.bottom + gap;
@@ -78,20 +78,51 @@ function positionTipBubble(bubble: HTMLElement, anchor: HTMLElement, side: Tutor
 
 export class ContextualTipController {
   private activeId: TutorialTipId | null = null;
+  private activeTracker: TipTracker | null = null;
   private bubbleEl: HTMLElement | null = null;
+  private readonly sessionDismissed = new Set<TutorialTipId>();
 
+  /** 新战斗/新场景开始时清空「本次暂闭」记录（未勾选不再显示的提示可再次出现） */
+  resetSession(): void {
+    this.dismiss();
+    this.sessionDismissed.clear();
+  }
+
+  /** 仅移除当前浮层（若玩家已勾选不再显示则顺带落盘） */
   dismiss(): void {
+    if (this.bubbleEl && this.activeId && this.activeTracker) {
+      const cb = this.bubbleEl.querySelector<HTMLInputElement>('.ttip-checkbox');
+      if (cb?.checked) this.activeTracker.suppressTip(this.activeId);
+    }
     this.bubbleEl?.remove();
     this.bubbleEl = null;
     this.activeId = null;
+    this.activeTracker = null;
+  }
+
+  private closeByUser(): void {
+    const id = this.activeId;
+    const tracker = this.activeTracker;
+    const cb = this.bubbleEl?.querySelector<HTMLInputElement>('.ttip-checkbox');
+    if (id && tracker && cb?.checked) {
+      tracker.suppressTip(id);
+    }
+    if (id) {
+      this.sessionDismissed.add(id);
+    }
+    this.bubbleEl?.remove();
+    this.bubbleEl = null;
+    this.activeId = null;
+    this.activeTracker = null;
   }
 
   private showTip(host: HTMLElement, def: TutorialTipDef, tracker: TipTracker): void {
     const anchor = host.querySelector<HTMLElement>(def.anchorSelector);
     if (!anchor) return;
-    if (!tracker.tryTriggerTip(def.id)) return;
+    if (!tracker.shouldShowTip(def.id) || this.sessionDismissed.has(def.id)) return;
 
     this.dismiss();
+    document.body.querySelectorAll('.tutorial-tip-bubble').forEach((el) => el.remove());
     const bubble = document.createElement('div');
     bubble.className = 'tutorial-tip-bubble';
     bubble.dataset.testid = 'tutorial-tip-bubble';
@@ -105,17 +136,21 @@ export class ContextualTipController {
       <div class="ttip-title">${escapeHtml(def.title)}</div>
       <div class="ttip-body">${escapeHtml(def.body)}</div>
       <div class="ttip-foot">
-        <span class="ttip-count">轻教程 ${tracker.getSeenCount()}/${tracker.getTotalTipCount()}</span>
-        <button type="button" class="ttip-ack" data-testid="tutorial-tip-ack">知道了 ✓</button>
+        <label class="ttip-dont-show">
+          <input type="checkbox" class="ttip-checkbox" data-testid="tutorial-tip-suppress" />
+          <span>不再显示</span>
+        </label>
+        <button type="button" class="ttip-ack" data-testid="tutorial-tip-ack">知道了</button>
       </div>
     `;
-    bubble.querySelector('.ttip-x')?.addEventListener('click', () => this.dismiss());
-    bubble.querySelector('.ttip-ack')?.addEventListener('click', () => this.dismiss());
+    bubble.querySelector('.ttip-x')?.addEventListener('click', () => this.closeByUser());
+    bubble.querySelector('.ttip-ack')?.addEventListener('click', () => this.closeByUser());
 
-    host.appendChild(bubble);
+    document.body.appendChild(bubble);
     positionTipBubble(bubble, anchor, def.preferredSide);
     this.bubbleEl = bubble;
     this.activeId = def.id;
+    this.activeTracker = tracker;
   }
 
   evaluateBattle(
@@ -145,7 +180,7 @@ export class ContextualTipController {
     candidates.push('stage_swap');
 
     for (const id of candidates) {
-      if (!tracker.hasSeenTip(id)) {
+      if (tracker.shouldShowTip(id) && !this.sessionDismissed.has(id)) {
         const def = TUTORIAL_TIP_DEFS[id];
         if (root.querySelector(def.anchorSelector)) {
           this.showTip(root, def, tracker);
@@ -164,7 +199,7 @@ export class ContextualTipController {
     if (state.stamina < state.maxStamina) candidates.push('stamina_overtime');
 
     for (const id of candidates) {
-      if (!tracker.hasSeenTip(id)) {
+      if (tracker.shouldShowTip(id) && !this.sessionDismissed.has(id)) {
         const def = TUTORIAL_TIP_DEFS[id];
         if (root.querySelector(def.anchorSelector)) {
           this.showTip(root, def, tracker);
@@ -180,6 +215,10 @@ export class BattleTutorialBridge {
 
   dismiss(): void {
     this.tipCtrl.dismiss();
+  }
+
+  resetForNewBattle(): void {
+    this.tipCtrl.resetSession();
   }
 
   evaluate(
