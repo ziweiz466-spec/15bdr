@@ -1,0 +1,278 @@
+/* 尖塔式轻教程 2 页极简图解弹窗样式 */
+
+.tutorial-guide-overlay {
+  z-index: 9100;
+}
+
+.tutorial-guide-card {
+  width: min(740px, calc(100vw - 24px));
+  max-height: calc(100vh - 28px);
+  overflow-y: auto;
+  background: #ffffff;
+  color: var(--u0-ink, #14161e);
+  border: 3px solid #14161e;
+  border-radius: 16px;
+  padding: 20px 22px;
+  box-shadow: 9px 9px 0 #14161e;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tut-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.tut-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #14161e;
+  color: #d9f926;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+
+.tut-close-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 2px solid #14161e;
+  background: #f1f5f9;
+  color: #14161e;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.tut-title {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 900;
+  color: #14161e;
+}
+
+.tut-subtitle {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #475569;
+}
+
+.tut-diagram {
+  background: #f8fafc;
+  border: 2px solid #14161e;
+  border-radius: 12px;
+  padding: 12px;
+}
+
+.tut-diagram-p1 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tut-diag-box {
+  background: #ffffff;
+  border: 2px solid #14161e;
+  border-radius: 10px;
+  padding: 8px 10px;
+  box-shadow: 2px 2px 0 rgba(20, 22, 30, 0.16);
+}
+
+.tut-diag-stage { flex: 1.3; }
+.tut-diag-colors { flex: 0.95; display: flex; flex-direction: column; gap: 5px; }
+.tut-diag-rack { flex: 1.15; }
+
+.tut-diag-cap {
+  font-size: 11px;
+  font-weight: 900;
+  color: #14161e;
+  margin-bottom: 6px;
+}
+
+.tut-slots-row {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+}
+
+.tut-slot {
+  height: 30px;
+  border-radius: 6px;
+  border: 1.5px solid #14161e;
+  background: #e2e8f0;
+  color: #14161e;
+  font-size: 11px;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+}
+
+.tut-slot.is-center {
+  background: #d9f926;
+  transform: translateY(-2px);
+}
+
+.tut-diag-hint {
+  margin-top: 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #475569;
+}
+
+.tut-diag-arrow {
+  font-size: 18px;
+  font-weight: 900;
+  color: #14161e;
+}
+
+.tut-color-chip {
+  padding: 4px 8px;
+  border-radius: 7px;
+  border: 1.5px solid #14161e;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #14161e;
+}
+
+.tut-color-chip.is-red { background: #ffe4e8; }
+.tut-color-chip.is-blue { background: #dbeafe; }
+.tut-color-chip.is-yellow { background: #fef9c3; }
+
+.tut-rack-mini {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tut-rack-row {
+  padding: 3px 7px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  border: 1.5px solid #14161e;
+}
+
+.tut-rack-row.is-top { background: #dbeafe; color: #1e3a8a; }
+.tut-rack-row.is-mid { background: #fef9c3; color: #713f12; }
+.tut-rack-row.is-bot { background: #f3e8ff; color: #581c87; }
+
+.tut-diagram-p2 {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tut-formula-mini {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-weight: 900;
+}
+
+.tut-box-blue,
+.tut-box-red,
+.tut-box-acid {
+  padding: 6px 12px;
+  border-radius: 9px;
+  border: 2px solid #14161e;
+  font-size: 13px;
+}
+
+.tut-box-blue { background: #1890ff; color: #ffffff; }
+.tut-box-red { background: #ff335c; color: #ffffff; }
+.tut-box-acid { background: #d9f926; color: #14161e; box-shadow: 3px 3px 0 #14161e; }
+.tut-times, .tut-eq { font-size: 18px; color: #14161e; }
+
+.tut-p2-split {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.tut-mini-panel {
+  background: #ffffff;
+  border: 2px solid #14161e;
+  border-radius: 9px;
+  padding: 8px 9px;
+}
+
+.tut-mini-panel p {
+  margin: 5px 0 0;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: #334155;
+  font-weight: 700;
+}
+
+.tut-mini-pill {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1.5px solid #14161e;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.tut-mini-pill.is-purple { background: #f3e8ff; color: #581c87; }
+.tut-mini-pill.is-battery { background: #dcfce7; color: #14532d; }
+.tut-mini-pill.is-star { background: #fef9c3; color: #713f12; }
+
+.tut-bullets {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.tut-bullets li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12.5px;
+  line-height: 1.48;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.tut-tag {
+  flex-shrink: 0;
+  padding: 1px 7px;
+  border-radius: 6px;
+  border: 1.5px solid #14161e;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.tut-tag.is-blue { background: #dbeafe; color: #1e3a8a; }
+.tut-tag.is-red { background: #ffe4e8; color: #9f1239; }
+.tut-tag.is-yellow { background: #fef9c3; color: #713f12; }
+
+.tut-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-top: 4px;
+}
+
+.tut-dots { display: flex; gap: 6px; }
+.tut-dot { width: 9px; height: 9px; border-radius: 999px; border: 1.5px solid #14161e; background: #e2e8f0; }
+.tut-dot.is-active { width: 22px; background: #d9f926; }
+.tut-actions { display: flex; align-items: center; gap: 8px; }
+
+@media (max-width: 720px) {
+  .tut-diagram-p1 { flex-direction: column; }
+  .tut-diag-arrow { transform: rotate(90deg); }
+  .tut-p2-split { grid-template-columns: 1fr; }
+}

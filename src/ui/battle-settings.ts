@@ -1,7 +1,6 @@
 /**
  * 战斗设置弹窗（收拢倍速、音效、沙盒调试切换与返回主界面等低频项）
  */
-import { ACT_STAGE_THEMES } from '../game/battle-scaling';
 import { PHASE1_ENEMIES, PHASE1_MEMBERS } from '../content/catalog';
 import { BattleSession } from '../game/battle';
 import type { BattleState, CardInstance } from '../game/battle-types';
@@ -12,6 +11,7 @@ import { buildPresetDeck, type DeckPreset, type SpeedMode } from './battle-hud';
 import { type PileViewKind, renderBattleOverlay } from './choice-overlay';
 import { renderDevPanel } from './dev-panel';
 import type { BattleRunConfig } from './run-battle-bridge';
+import { openUnifiedSettingsModal } from './settings-modal';
 import { escapeHtml } from './tooltip';
 
 export interface SettingsModalOptions {
@@ -26,133 +26,18 @@ export interface SettingsModalOptions {
   onChangePreset: (p: DeckPreset) => void;
   onRestart: () => void;
   onReturnTitle?: () => void;
+  onRewatchTutorial?: () => void;
+  onResetTutorialTips?: () => void;
 }
 
 export function openBattleSettingsModal(host: HTMLElement, opts: SettingsModalOptions): void {
-  host.querySelector('.battle-settings-overlay')?.remove();
-  const overlay = document.createElement('div');
-  overlay.className = 'modal-overlay battle-settings-overlay';
-  overlay.dataset.testid = 'battle-settings-modal';
-
-  const close = () => {
-    window.removeEventListener('keydown', onKey);
-    overlay.remove();
-  };
-  const onKey = (e: KeyboardEvent) => {
-    if (e.key === 'Escape') close();
-  };
-
-  const renderInner = () => {
-    const enemyOpts = ([1, 2, 3] as const)
-      .map((act) => {
-        const list = PHASE1_ENEMIES.filter((e) => e.act === act);
-        const optionsHtml = list
-          .map(
-            (e) =>
-              `<option value="${escapeHtml(e.id)}" ${e.id === opts.enemyId ? 'selected' : ''}>${escapeHtml(e.name)} (${
-                e.tier === 'normal' ? (e.pool === 'hard' ? '困难' : '普通') : e.tier === 'elite' ? '精英' : 'Boss'
-              })</option>`,
-          )
-          .join('');
-        return `<optgroup label="第 ${act} 幕 · ${ACT_STAGE_THEMES[act]} (${list.length})">${optionsHtml}</optgroup>`;
-      })
-      .join('');
-
-    const showcaseCount = buildPresetDeck('showcase').deck.length;
-    const starterCount = buildPresetDeck('starter_lv1').deck.length;
-    const lv3Count = buildPresetDeck('lv3_high').deck.length;
-
-    const sandboxBlock = opts.runMode
-      ? ''
-      : `
-        <div class="sm-row">
-          <span>测试对手</span>
-          <select class="sm-select" id="sm-enemy-picker">${enemyOpts}</select>
-        </div>
-        <div class="sm-row">
-          <span>测试卡组</span>
-          <select class="sm-select" id="sm-preset-picker">
-            <option value="showcase" ${opts.preset === 'showcase' ? 'selected' : ''}>切片体验 (LV1·${showcaseCount}张)</option>
-            <option value="starter_lv1" ${opts.preset === 'starter_lv1' ? 'selected' : ''}>标准开局 (LV1·${starterCount}张)</option>
-            <option value="lv3_high" ${opts.preset === 'lv3_high' ? 'selected' : ''}>LV3 高燃测试 (${lv3Count}张)</option>
-          </select>
-        </div>
-        <div class="sm-row">
-          <span>沙盒重置</span>
-          <button type="button" class="sm-btn" id="sm-restart-btn">重开本场</button>
-        </div>
-      `;
-
-    overlay.innerHTML = `
-      <div class="settings-modal" role="dialog" aria-modal="true" aria-label="演出设置">
-        <div class="sm-row">
-          <span style="font-size:15px">⚙ 演出设置</span>
-          <button type="button" class="sm-btn" id="sm-close">✕</button>
-        </div>
-        <div class="sm-row">
-          <span>演出倍速</span>
-          <div style="display:flex;gap:5px">
-            <button type="button" class="sm-btn ${opts.speed === 1 ? 'on' : ''}" data-sm-speed="1">1x</button>
-            <button type="button" class="sm-btn ${opts.speed === 2 ? 'on' : ''}" data-sm-speed="2">2x</button>
-            <button type="button" class="sm-btn ${opts.speed === 5 ? 'on' : ''}" data-sm-speed="5">极速</button>
-          </div>
-        </div>
-        <div class="sm-row">
-          <span>舞台音效</span>
-          <button type="button" class="sm-btn ${sound.muted ? '' : 'on'}" id="sm-mute-btn">
-            ${sound.muted ? '🔇 已静音' : '🔊 已开启'}
-          </button>
-        </div>
-        <div class="sm-row">
-          <span>随机种子</span>
-          <span style="font-family:Consolas,monospace;font-size:12px;color:#475569">${escapeHtml(opts.seed)}</span>
-        </div>
-        ${sandboxBlock}
-        ${
-          opts.onReturnTitle
-            ? `<div class="sm-row"><span>退出当前页面</span><button type="button" class="sm-btn danger" id="sm-return-title">返回主界面</button></div>`
-            : ''
-        }
-      </div>
-    `;
-
-    overlay.querySelector('#sm-close')?.addEventListener('click', close);
-    overlay.querySelectorAll<HTMLButtonElement>('[data-sm-speed]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const s = Number(btn.dataset.smSpeed) as SpeedMode;
-        opts.speed = s;
-        opts.onChangeSpeed(s);
-        renderInner();
-      });
-    });
-    overlay.querySelector('#sm-mute-btn')?.addEventListener('click', () => {
-      opts.onToggleMute();
-      renderInner();
-    });
-    overlay.querySelector<HTMLSelectElement>('#sm-enemy-picker')?.addEventListener('change', (e) => {
-      close();
-      opts.onChangeEnemy((e.target as HTMLSelectElement).value);
-    });
-    overlay.querySelector<HTMLSelectElement>('#sm-preset-picker')?.addEventListener('change', (e) => {
-      close();
-      opts.onChangePreset((e.target as HTMLSelectElement).value as DeckPreset);
-    });
-    overlay.querySelector('#sm-restart-btn')?.addEventListener('click', () => {
-      close();
-      opts.onRestart();
-    });
-    overlay.querySelector('#sm-return-title')?.addEventListener('click', () => {
-      close();
-      opts.onReturnTitle?.();
-    });
-  };
-
-  overlay.addEventListener('click', (e) => {
-    if (e.target === overlay) close();
+  openUnifiedSettingsModal(host, {
+    ...opts,
+    inBattle: true,
+    showcaseCount: buildPresetDeck('showcase').deck.length,
+    starterCount: buildPresetDeck('starter_lv1').deck.length,
+    lv3Count: buildPresetDeck('lv3_high').deck.length,
   });
-  window.addEventListener('keydown', onKey);
-  renderInner();
-  host.appendChild(overlay);
 }
 
 export function renderBattleDevPanel(

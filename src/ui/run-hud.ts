@@ -41,6 +41,7 @@ export interface RunHudCallbacks {
   onOpenMap?: () => void;
   onOpenRoster?: () => void;
   onOpenRehearsal?: () => void;
+  onOpenSettings?: () => void;
 }
 
 const COLOR_ORDER: Record<CardColor, number> = {
@@ -196,6 +197,7 @@ export function renderRunHudHtml(state: RunState): string {
 
         <div class="run-hud-right">
           ${state.map ? `<button type="button" class="hud-deck-btn" id="btn-hud-map" data-testid="btn-hud-map" title="随时查看本幕路线图"><span>🗺 地图</span></button>` : ''}
+          <button type="button" class="hud-deck-btn" id="btn-hud-settings" data-testid="btn-hud-settings" title="演出设置与重看新手教程"><span>⚙ 设置</span></button>
           <span class="hud-seed" title="本局随机种子">🌱 ${escapeHtml(state.seed)}</span>
           <button type="button" class="shell-btn shell-btn-ghost hud-back-btn" id="btn-return-title">返回主界面</button>
         </div>
@@ -214,29 +216,15 @@ export function bindRunHudEvents(
   state: RunState,
   callbacks: RunHudCallbacks,
 ): void {
-  container.querySelector('#btn-return-title')?.addEventListener('click', () => {
-    callbacks.onReturnTitle();
-  });
-
+  container.querySelector('#btn-return-title')?.addEventListener('click', () => callbacks.onReturnTitle());
   container.querySelector('#btn-hud-deck')?.addEventListener('click', () => {
-    if (callbacks.onOpenDeck) {
-      callbacks.onOpenDeck();
-    } else {
-      openDeckViewerModal(container, state.deck);
-    }
+    if (callbacks.onOpenDeck) callbacks.onOpenDeck();
+    else openDeckViewerModal(container, state.deck);
   });
-
-  container.querySelector('#btn-hud-map')?.addEventListener('click', () => {
-    callbacks.onOpenMap?.();
-  });
-
-  container.querySelector('#btn-hud-roster')?.addEventListener('click', () => {
-    callbacks.onOpenRoster?.();
-  });
-
-  container.querySelector('#btn-hud-rehearsal')?.addEventListener('click', () => {
-    callbacks.onOpenRehearsal?.();
-  });
+  container.querySelector('#btn-hud-map')?.addEventListener('click', () => callbacks.onOpenMap?.());
+  container.querySelector('#btn-hud-roster')?.addEventListener('click', () => callbacks.onOpenRoster?.());
+  container.querySelector('#btn-hud-rehearsal')?.addEventListener('click', () => callbacks.onOpenRehearsal?.());
+  container.querySelector('#btn-hud-settings')?.addEventListener('click', () => callbacks.onOpenSettings?.());
 }
 
 type DeckFilter = 'all' | 'red' | 'blue' | 'yellow' | 'other';

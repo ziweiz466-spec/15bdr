@@ -1,0 +1,94 @@
+/* 6 条情境首次触发气泡与设置页教程操作区 */
+
+.tutorial-tip-bubble {
+  position: fixed;
+  z-index: 8400;
+  width: 288px;
+  background: #14161e;
+  color: #f8fafc;
+  border: 2.5px solid #d9f926;
+  border-radius: 12px;
+  padding: 10px 12px;
+  box-shadow: 5px 5px 0 #000, 0 12px 28px rgba(10, 12, 20, 0.36);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  animation: ttip-pop 0.18s ease-out;
+}
+
+@keyframes ttip-pop {
+  from { opacity: 0; transform: translateY(6px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.ttip-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.ttip-badge {
+  font-size: 10.5px;
+  font-weight: 900;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #d9f926;
+  color: #14161e;
+}
+
+.ttip-x {
+  background: transparent;
+  border: none;
+  color: #cbd5e1;
+  font-size: 13px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.ttip-title {
+  font-size: 13.5px;
+  font-weight: 900;
+  color: #ffffff;
+}
+
+.ttip-body {
+  font-size: 12px;
+  line-height: 1.45;
+  color: #e2e8f0;
+  font-weight: 600;
+}
+
+.ttip-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 2px;
+}
+
+.ttip-count {
+  font-size: 10.5px;
+  color: #94a3b8;
+  font-weight: 700;
+}
+
+.ttip-ack {
+  padding: 4px 10px;
+  border-radius: 7px;
+  border: 2px solid #000;
+  background: #d9f926;
+  color: #14161e;
+  font-size: 11.5px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.ttip-ack:hover {
+  filter: brightness(1.05);
+}
+
+.sm-tutorial-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}

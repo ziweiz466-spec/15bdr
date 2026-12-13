@@ -20,6 +20,7 @@ import { type BattleIntroHandle, playBattleIntroSequence } from './battle-intro-
 import { playPerformAnimation } from './perform-runner';
 import type { BattleRunConfig } from './run-battle-bridge';
 import { getSharedTooltip, hideAllTooltips, type TooltipController } from './tooltip';
+import { BattleTutorialBridge } from './tutorial-tips';
 import { loadUserPrefs, saveUserPrefs } from './user-prefs';
 
 export class BattleApp {
@@ -49,6 +50,7 @@ export class BattleApp {
   private staminaDrainFlash = false;
   private toastTimer: number | null = null;
   private readonly fx = new BattleFxCoordinator();
+  private readonly tutorial = new BattleTutorialBridge();
 
   constructor(root: HTMLElement, seed: string, devMode: boolean, runConfig?: BattleRunConfig, onReturnTitle?: () => void) {
     this.root = root;
@@ -87,8 +89,11 @@ export class BattleApp {
     }
   }
 
+  private tutorialOpts() { return { isBusyAnimating: this.isBusyAnimating(), rehearsalPoints: this.runConfig?.run.state.rehearsalPoints }; }
+
   private startBattle(enemyId: string, preset: DeckPreset): void {
     this.cancelIntroIfNeeded();
+    this.tutorial.dismiss();
     this.enemyId = enemyId; this.preset = preset;
     this.resetTransientSelection();
     this.pendingPickedUids = []; this.pendingScryActions = {}; this.pileView = null; this.isAnimatingPerform = false; this.runVictoryDispatched = false;
@@ -104,7 +109,10 @@ export class BattleApp {
     this.isAnimatingIntro = true; this.tooltip.setSuppressed(true);
     this.introHandle = playBattleIntroSequence(this.root, this.session.state, this.speed, (wasCancelled) => {
       this.introHandle = null; this.isAnimatingIntro = false; this.tooltip.setSuppressed(false);
-      if (!wasCancelled && this.root.isConnected) this.fx.playInitialDrawFlight(this.root, this.session.state, this.speed);
+      if (!wasCancelled && this.root.isConnected) {
+        this.fx.playInitialDrawFlight(this.root, this.session.state, this.speed);
+        this.tutorial.onIntroFinished(this.root, () => this.session.state, () => this.tutorialOpts());
+      }
     });
   }
 
@@ -125,12 +133,12 @@ export class BattleApp {
     if (!this.runConfig || this.isAnimatingPerform || this.runVictoryDispatched) return false;
     const s = this.session.state;
     if (s.phase === 'victory') {
-      this.runVictoryDispatched = true; this.cancelIntroIfNeeded(); hideAllTooltips();
+      this.runVictoryDispatched = true; this.cancelIntroIfNeeded(); this.tutorial.dismiss(); hideAllTooltips();
       this.runConfig.onBattleWin(s.turn, s.maxTurns, s.totalScore, s.members.map((m) => m.defId), computeBattleMvp(s));
       return true;
     }
     if (s.phase === 'retreat' && this.runConfig.onBattleRetreat) {
-      this.runVictoryDispatched = true; this.cancelIntroIfNeeded(); hideAllTooltips();
+      this.runVictoryDispatched = true; this.cancelIntroIfNeeded(); this.tutorial.dismiss(); hideAllTooltips();
       this.runConfig.onBattleRetreat(s.turn, s.totalScore, s.members.map((m) => m.defId));
       return true;
     }
@@ -160,6 +168,7 @@ export class BattleApp {
     this.syncHandPanel(state, inPlace.handChoice, inPlace.scryChoice);
     this.fx.applyLiveTweens(this.root, { ...scoreTargets, memberScores: extractMemberScoreMap(state) }, this.speed);
     this.renderOverlay();
+    this.tutorial.evaluate(this.root, state, this.tutorialOpts());
   }
 
   private openSettings(): void {
@@ -171,7 +180,9 @@ export class BattleApp {
       onChangeEnemy: (id) => this.startBattle(id, this.preset),
       onChangePreset: (p) => this.startBattle(this.enemyId, p),
       onRestart: () => this.startBattle(this.enemyId, this.preset),
-      onReturnTitle: this.onReturnTitle ? () => { this.cancelIntroIfNeeded(); hideAllTooltips(); this.onReturnTitle?.(); } : undefined,
+      onRewatchTutorial: () => this.tutorial.openGuide(this.root, () => this.session.state, () => this.tutorialOpts()),
+      onResetTutorialTips: () => { this.showToast('已重置全部新手教程提示'); this.tutorial.evaluate(this.root, this.session.state, this.tutorialOpts()); },
+      onReturnTitle: this.onReturnTitle ? () => { this.cancelIntroIfNeeded(); this.tutorial.dismiss(); hideAllTooltips(); this.onReturnTitle?.(); } : undefined,
     });
   }
 
@@ -193,36 +204,26 @@ export class BattleApp {
   private syncBackstage(state: BattleState, choiceMode?: BackstageChoiceMode): void {
     const activeChoice = choiceMode ?? (this.isAnimatingPerform ? undefined : buildInPlaceChoiceView(state, this.preCostPicker, this.pendingPickedUids).backstageChoice);
     syncBattleBackstagePanel(this.root, state, {
-      evictionPreview: this.evictionPreview,
-      previewCard: this.isAnimatingPerform ? null : this.getPreviewCard(state),
-      choiceMode: activeChoice,
-      onPickCard: (uid) => {
-        if (this.isBusyAnimating()) return;
-        this.applyInPlaceOutcome(stepPickInPlaceCard(uid, this.preCostPicker, this.session.state.pendingChoice, this.pendingPickedUids));
-      },
-      tooltip: this.tooltip,
+      evictionPreview: this.evictionPreview, previewCard: this.isAnimatingPerform ? null : this.getPreviewCard(state),
+      choiceMode: activeChoice, tooltip: this.tooltip,
+      onPickCard: (uid) => { if (!this.isBusyAnimating()) this.applyInPlaceOutcome(stepPickInPlaceCard(uid, this.preCostPicker, this.session.state.pendingChoice, this.pendingPickedUids)); },
     });
   }
 
   private syncStageMembers(state: BattleState): void {
     syncBattleStagePanel(this.root, state, {
       previewCard: this.getPreviewCard(state), preCostPicker: this.preCostPicker,
-      isAnimatingPerform: this.isBusyAnimating(), swapOriginSlot: this.swapOriginSlot,
-      tooltip: this.tooltip,
+      isAnimatingPerform: this.isBusyAnimating(), swapOriginSlot: this.swapOriginSlot, tooltip: this.tooltip,
       onToggleSwapOrigin: (slot) => { this.swapOriginSlot = slot; if (slot !== null) sound.play('select'); this.renderAll(); },
       onSwap: (a, b) => {
         this.fx.captureBefore(this.root, this.session.state, null);
         const res = this.session.swapMembers(a, b);
         if (!res.ok) { this.fx.clearSnapshot(); sound.play('invalid'); this.showToast(res.reason, true); return; }
-        sound.play('swap');
-        this.renderAll();
-        this.fx.playPostMutationFx(this.root, this.session.state, this.speed);
+        sound.play('swap'); this.renderAll(); this.fx.playPostMutationFx(this.root, this.session.state, this.speed);
       },
       onSelectTargetMember: (slot) => {
         if (!this.selectedCardUid) return;
-        const uid = this.selectedCardUid;
-        this.selectedCardUid = null;
-        this.handlePlayCardAttempt(uid, slot);
+        const uid = this.selectedCardUid; this.selectedCardUid = null; this.handlePlayCardAttempt(uid, slot);
       },
     });
   }
@@ -252,10 +253,7 @@ export class BattleApp {
     if (!res.ok) { this.fx.clearSnapshot(); sound.play('invalid'); this.showToast(res.reason, true); }
     else sound.play('play_blue');
     this.renderAll();
-    if (res.ok) {
-      this.fx.playPostMutationFx(this.root, this.session.state, this.speed);
-      this.checkAutoForcePerform();
-    }
+    if (res.ok) { this.fx.playPostMutationFx(this.root, this.session.state, this.speed); this.checkAutoForcePerform(); }
   }
 
   private handlePlayCardAttempt(cardUid: string, memberSlot?: number): void {
@@ -266,11 +264,8 @@ export class BattleApp {
     if (info.needsMemberTarget && memberSlot === undefined) { this.selectedCardUid = cardUid; this.renderAll(); return; }
     const picker = detectPreCommitPicker(this.session.state, card, memberSlot);
     if (picker) {
-      this.preCostPicker = picker;
-      this.selectedCardUid = null; this.hoverCard = null; this.dragCard = null;
-      sound.play('select');
-      this.renderAll();
-      return;
+      this.preCostPicker = picker; this.selectedCardUid = null; this.hoverCard = null; this.dragCard = null;
+      sound.play('select'); this.renderAll(); return;
     }
     this.commitPlayCard(cardUid, { memberSlot });
   }
@@ -308,6 +303,7 @@ export class BattleApp {
   private async runPerformSequence(): Promise<void> {
     if (this.isBusyAnimating() || this.session.state.phase !== 'setup' || this.session.state.pendingChoice || this.preCostPicker) return;
     this.isAnimatingPerform = true;
+    this.tutorial.dismiss();
     this.resetTransientSelection();
     this.tooltip.setSuppressed(true);
     this.renderAll();

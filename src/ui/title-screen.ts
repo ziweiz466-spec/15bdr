@@ -12,6 +12,7 @@ export interface TitleScreenOptions {
   onResume: () => void;
   onStartNew: () => void;
   onOpenSandbox: () => void;
+  onOpenSettings: () => void;
   onDevClear: () => void;
   onDevCorrupt: () => void;
 }
@@ -62,6 +63,9 @@ export function renderTitleScreen(root: HTMLElement, opts: TitleScreenOptions): 
           <button type="button" class="shell-btn shell-btn-ghost" id="btn-open-sandbox">
             🎛️ 战斗试玩场（Phase 1 独立沙盒）
           </button>
+          <button type="button" class="shell-btn shell-btn-ghost" id="btn-title-settings" data-testid="btn-title-settings">
+            ⚙ 设置与新手教程
+          </button>
         </div>
 
         ${devMode ? `
@@ -78,6 +82,7 @@ export function renderTitleScreen(root: HTMLElement, opts: TitleScreenOptions): 
   root.querySelector('#btn-resume-run')?.addEventListener('click', opts.onResume);
   root.querySelector('#btn-new-run')?.addEventListener('click', opts.onStartNew);
   root.querySelector('#btn-open-sandbox')?.addEventListener('click', opts.onOpenSandbox);
+  root.querySelector('#btn-title-settings')?.addEventListener('click', opts.onOpenSettings);
   root.querySelector('#btn-dev-clear')?.addEventListener('click', opts.onDevClear);
   root.querySelector('#btn-dev-corrupt')?.addEventListener('click', opts.onDevCorrupt);
 }

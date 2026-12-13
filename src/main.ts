@@ -44,6 +44,8 @@ import './ui/event-itabag.css';
 import './ui/minigame-modal.css';
 import './ui/hud-battery.css';
 import './ui/roster-modal.css';
+import './ui/tutorial-guide.css';
+import './ui/tutorial-tips.css';
 import './ui/u0-magazine-theme.css';
 import { AppShell } from './ui/app-shell';
 import { createBrowserStorage } from './ui/browser-storage';

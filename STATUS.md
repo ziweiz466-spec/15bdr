@@ -1,7 +1,7 @@
 # 项目进度与路线图 — STATUS
 
 > 更新时间：2026-12-13
-> 当前阶段：**`V6.2-A` 开局 3 选 1「启程祝福」系统已落盘验收（下一步：`V6.2-B` 尖塔式轻教程）**
+> 当前阶段：**`V6.2-B` 尖塔式轻教程与设置内重看/重置教程已落盘验收（下一步：`D-4.5` 后续内容扩充策划）**
 
 ## 当前冲刺（Current Sprint）
 
@@ -123,7 +123,7 @@
 - [x] **V6.1-4c（方案 A · Step 3：抬升 Act 3 精英 `1600~2100` & Boss `2800~3400` 释放 5–6 回合指数窗口并锁定构筑断层）**：将第三幕精英（`大圣残躯/白次男/女武神`）由 `1250/1380/1500` 抬升至 `1650/1850/2050`、Boss（`初音未来/星神阿哈/芙兰朵露`）由 `2100` 抬升至 `2800`（同步更新 `battle-scaling.ts`、`GAME_SPEC.md`、`DECISION_LOG.md` `D-056` 及单测基线）；Mode B 复测 `balanced (N=2000)` 漏斗 `52.9% → 32.6% → 14.1%`、终局成型 Act 3 通关率 `32.6%`（全样本 `30.7%`）vs 半成品 `20.2%`（全样本 `8.8%`）、成型 Act 3 峰值 `P50/P85/P90 = 1915/2902/3045`（等效 6T `2262/3637/4253`）、25 核心 `0` 缺弹药告警且紫牌流胜率 `20.1% [healthy]`，`specialized (N=1000)` 成型 Act 3 `37.3%`（全样本 `36.5%`）vs 半成品 `19.0%`（全样本 `9.0%`），`casual (N=1000)` Act 3 **`3.8%`**。*下一步推荐：主力推理模型（中强度）推进 `V6.2`*。
 - [x] **V6.2（娱乐小游戏 Layer 2 专项）**：4 席独立互动小游戏弹窗组件（音游快闪 / 刮刮乐 / 俄式轮盘 / 器材箱 4×4）实机接入 — 新增 `event-minigames-l2.ts`、`minigame-modal.ts`/`css`、`minigame-audio.ts`、`minigame-rhythm-view.ts`、`minigame-scratch-view.ts`、`minigame-roulette-view.ts` 并升级 `event-itabag*.ts`（支持取出重摆）；三幕正式事件池扩至 `9+9+8 = 26` 席（统一 `minigame` 冷却标签与零白嫖退出），接入 `event-view.ts`/`app-shell.ts`/`act1-sim-event-policy.ts` 并补齐 `tests/v62-layer2-minigames.test.ts`，通过 `npm run check`（**276/276**，**237 文件均 ≤350 行**）与 Playwright `1280×720` 全 4 席实机 0 报错验收。*下一步推荐：主力推理模型推进 `V6.2-A` 启程祝福*。
 - [x] **V6.2-A（`D-058` · 开局 3 选 1「启程祝福」系统 `starter-blessings`）**：独立落盘 `src/content/starter-blessings.json`（A/B/C 三槽 12 件，严格隔离不进战斗/商店/事件随机遗物池）；新建 `meta-progress.ts` / `starter-blessings.ts` / `blessing-view.ts` / `blessing.css` 落地账号渐进解锁（首局跳过直装【热身调试麦克风】前 3 战目标分 -25% → 第 2 局起 A/B 2 选 1 → 抵达或击败第 1 幕 Boss 后永久解锁 A/B/C 3 选 1，`?dev=1` 自动全解锁）；接通全部 12 种祝福即时/战中钩子（含废稿回收箱每回合首弃+4、润喉糖礼盒紫牌离场/清除+4、彩排贴纸盒、透支契约、临时替补、盲盒换 5 张、突击特训等）与局外/战中顶部遗物栏复用及计数器/失效变灰状态，补齐 `tests/v62-starter-blessings.test.ts`，通过 `npm run check`（**282/282**，**241 文件均 ≤350 行**）与 Playwright `1280×720` 全流程 0 报错验收。*下一步推荐：主力推理模型（中强度）推进 `V6.2-B`*。
-- [ ] **V6.2-B（`D-058` · 尖塔式轻教程 `tutorial-tips`）**：账号首次进战斗 2 页极简图解弹窗 + `TipTracker`（`localStorage` 持久化、6 条情境首次触发气泡 + 设置页“重置教程提示”）。*推荐：主力推理模型（中强度）*。
+- [x] **V6.2-B（`D-058` · 尖塔式轻教程 `tutorial-tips`）**：新建纯逻辑 `src/game/tutorial-tracker.ts`（`TipTracker` + `localStorage` 持久化 + 6 条情境定义）、`src/ui/tutorial-guide-modal.ts`/`css`（账号首次进战斗自动弹出 2 页极简图解）、`src/ui/tutorial-tips.ts`/`css`（6 条情境首次触发非阻塞锚点气泡）及共享设置弹窗 `src/ui/settings-modal.ts`（覆盖主界面/局内 HUD/战斗设置，提供「📖 重看新手教程」与「↺ 重置提示」按钮）；补齐 `tests/v62-tutorial-tips.test.ts`，通过 `npm run check`（**286/286**，**247 文件均 ≤350 行**）与 Playwright `1280×720` 全流程 0 报错验收。*下一步推荐：网页端高推理模型推进 `D-4.5` 策划*。
 - [ ] **D-4.5（P3 · 后续网页端策划派单）**：**遗物/热梗敌人与隐藏第 4 幕（Ave Mujica 假面试炼）内容扩充**。*推荐：网页端高推理模型*。
 
 > **双端协作约定**：IDE 主程负责向用户派发网页端策划单；每轮 IDE 会话只做 1 个微任务（预计工具请求 ≤ 20 次），改完必跑 `npm run check` 并 `git commit`，结束时汇报工具请求消耗与推荐的下一会话模型及强度。

@@ -16,19 +16,17 @@ import { mountEventRoom } from './event-view';
 import { resetMinigameModalState } from './minigame-modal';
 import { NODE_KIND_META, openMapViewerModal, renderActMapView } from './map-view';
 import { mountRehearsalRoom } from './rehearsal-view';
-import {
-  captureBattleStageBackdrop,
-  clearBattleStageBackdrop,
-  mountRewardStageBackdrop,
-} from './reward-stage-backdrop';
+import { captureBattleStageBackdrop, clearBattleStageBackdrop, mountRewardStageBackdrop } from './reward-stage-backdrop';
 import { mountRewardRoom, resetRewardOverlayUiState } from './reward-view';
 import { openRunRosterModal } from './roster-modal';
 import { mountRunBattleRoom } from './run-battle-bridge';
 import { bindRunHudEvents, openDeckViewerModal, renderRunHudHtml } from './run-hud';
+import { openUnifiedSettingsModal } from './settings-modal';
 import { mountShopRoom } from './shop-view';
 import { renderSummaryView } from './summary-view';
 import { renderTitleScreen } from './title-screen';
 import { escapeHtml, hideAllTooltips } from './tooltip';
+import { ContextualTipController } from './tutorial-tips';
 
 type AppScreen = 'title' | 'run' | 'sandbox';
 
@@ -49,6 +47,7 @@ export class AppShell {
   private toastMsg: string | null = null;
   private noticeFadeTimer: number | null = null;
   private noticeClearTimer: number | null = null;
+  private readonly tipCtrl = new ContextualTipController();
 
   constructor(root: HTMLElement, storage: StorageAdapter, options: AppBootOptions) {
     this.root = root;
@@ -134,6 +133,7 @@ export class AppShell {
 
   private render(): void {
     hideAllTooltips();
+    this.tipCtrl.dismiss();
     this.clearNoticeTimers();
     if (this.screen === 'sandbox') return;
     if (this.screen === 'title') {
@@ -153,11 +153,8 @@ export class AppShell {
       onResume: () => this.resumeSavedRun(),
       onStartNew: () => this.startNewRun(),
       onOpenSandbox: () => this.enterSandbox(),
-      onDevClear: () => {
-        clearRoomSnapshots(this.storage);
-        this.toastMsg = '已清除主/备存档';
-        this.render();
-      },
+      onOpenSettings: () => openUnifiedSettingsModal(this.root, { inBattle: false }),
+      onDevClear: () => { clearRoomSnapshots(this.storage); this.toastMsg = '已清除主/备存档'; this.render(); },
       onDevCorrupt: () => {
         corruptPrimarySaveForDev(this.storage);
         this.toastMsg = '已人为损坏主存档槽；点击【继续演出】将测试防坏档备份恢复';
@@ -230,11 +227,17 @@ export class AppShell {
         onOpenDeck: () => openDeckViewerModal(this.root, s.deck),
         onOpenMap: () => { if (s.map) openMapViewerModal(this.root, s.map); },
         onOpenRoster: () => openRunRosterModal(run, { onAllocated: () => refreshHudOnly() }),
+        onOpenSettings: () => openUnifiedSettingsModal(this.root, {
+          inBattle: false,
+          seed: s.seed,
+          onResetTutorialTips: () => this.tipCtrl.evaluateRunHud(this.root, s),
+        }),
       });
     };
     if (!isBattle) {
       bindHud();
       this.scheduleRunNoticeAutoDismiss();
+      window.requestAnimationFrame(() => { if (this.root.isConnected && this.screen === 'run') this.tipCtrl.evaluateRunHud(this.root, s); });
     }
 
     const refreshHudOnly = () => {
@@ -328,20 +331,15 @@ export class AppShell {
     }
     if (s.phase === 'summary') {
       const mount = this.root.querySelector<HTMLElement>('#summary-view-mount');
-      if (mount) {
-        renderSummaryView(mount, s, {
-          onViewDeck: () => openDeckViewerModal(this.root, s.deck),
-          onPlayAgain: () => { run.clearSavedRun(); this.startNewRun(); },
-          onReturnTitle: () => {
-            run.clearSavedRun();
-            this.run = null;
-            this.screen = 'title';
-            this.toastMsg = '本局巡演已结束，存档已归档清理';
-            this.render();
-          },
-        });
-      }
-      return;
+      if (!mount) return;
+      renderSummaryView(mount, s, {
+        onViewDeck: () => openDeckViewerModal(this.root, s.deck),
+        onPlayAgain: () => { run.clearSavedRun(); this.startNewRun(); },
+        onReturnTitle: () => {
+          run.clearSavedRun(); this.run = null; this.screen = 'title';
+          this.toastMsg = '本局巡演已结束，存档已归档清理'; this.render();
+        },
+      });
     }
   }
 }
