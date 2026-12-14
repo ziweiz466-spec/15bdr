@@ -28,7 +28,7 @@ describe('P3-10b 26 张 [Exp] 拓展通用卡池与倒计时/酝酿/任务联动
     const vinyl = createCardInstance(CARD_BY_ID.get('yellow_vinyl_collector')!);
     const encore = createCardInstance(CARD_BY_ID.get('red_burnout_encore')!);
     const improv = createCardInstance(CARD_BY_ID.get('prism_improv_mod')!);
-    session.state.hand.push(outburst, louder, wave, rainbow, vinyl, encore, improv);
+    session.state.hand = [outburst, louder, wave, rainbow, vinyl, encore, improv];
 
     // 情绪失控：生 1 紧张 + 1 人 +16
     const s0 = session.state.members[0]!.baseScore + session.state.members[0]!.tempBonus;

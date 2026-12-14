@@ -215,8 +215,11 @@ describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
     expect(bossSession.state.backstageCapacity).toBe(4);
     expect(bossSession.perform().enemyPenalty).toBe(18);
 
-    // 10 张手牌上限校验
-    bossSession.drawCards(20);
+    // V6.4-A2：抽牌允许暂时溢出上限，整理后回落至 MAX_HAND_SIZE
+    const drawn = bossSession.drawCards(20);
+    expect(drawn.length).toBeGreaterThan(0);
+    expect(bossSession.state.hand.length).toBeGreaterThan(MAX_HAND_SIZE);
+    bossSession.state.hand.splice(MAX_HAND_SIZE);
     expect(bossSession.state.hand.length).toBeLessThanOrEqual(MAX_HAND_SIZE);
   });
 

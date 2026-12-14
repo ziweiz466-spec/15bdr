@@ -260,8 +260,7 @@ export function applyEnemyCardPlayedTrait(
       if (es.furinaBannedColor && cardMatchesColor(card.color, es.furinaBannedColor)) {
         const debt = hooks.createCardById('curse_debt_flyer');
         if (debt) {
-          if (state.hand.length < state.handLimit) state.hand.push(debt);
-          else state.discardPile.push(debt);
+          state.hand.push(debt);
           appendEnemyTraitLog(es, '众水审判：打出违禁色，塞入诅咒【催债传单】');
         }
       }

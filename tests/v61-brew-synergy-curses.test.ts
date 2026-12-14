@@ -175,8 +175,17 @@ describe('V6.1 酝酿纠偏、12 张流派协作卡、4 新诅咒与 2 黑牌交
     s.state.hand.push(extraRetain);
     s.state.members[0]!.locked = true;
     s.perform(); // 回合末锁位清除；曲谱折页记 +2 抽；延时效果器爆发准备
-    // T2 回合初：锁定 2 名角色用于检验固定机位（注意 T1 的 locked 已在回合末清除，这里在 T2 再验证一次台上跑位）
-    expect(s.state.hand.length).toBe(10); // 原2张保留 + 5抽 + 2折页 + 4延时（受限于手牌上限10）
+    // T2 回合初：原2张保留 + 5抽 + 2折页 + 4延时 = 13 张，先允许溢出再通过 hand_overflow_discard 自选弃至 10 张
+    expect(s.state.hand.length).toBe(13);
+    expect(s.state.pendingChoice?.kind).toBe('hand_overflow_discard');
+    if (s.state.pendingChoice?.kind === 'hand_overflow_discard') {
+      expect(s.state.pendingChoice.count).toBe(3);
+      s.resolvePendingChoice({
+        kind: 'hand_overflow_discard',
+        discardHandUids: s.state.hand.slice(0, 3).map((c) => c.uid),
+      });
+    }
+    expect(s.state.hand.length).toBe(10);
 
     // 测试呼吸留白：必须弃置保留牌，抽 2 张并清 1 层紫牌
     pushToBackstage(s.state.backstage, createCardInstance(CARD_BY_ID.get('status_nervous')!, 1), 'bottom', s.state.discardPile, 6);

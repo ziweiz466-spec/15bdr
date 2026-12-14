@@ -172,7 +172,9 @@ export function stepPickInPlaceCard(
   if (pending.kind === 'grant_retain_hand') return { action: 'resolve_pending', input: { kind: 'grant_retain_hand', retainHandUid: uid } };
   if (pending.kind === 'copy_hand_card') return { action: 'resolve_pending', input: { kind: 'copy_hand_card', copyHandUid: uid } };
   if (pending.kind === 'pick_backstage_countdown') return { action: 'resolve_pending', input: { kind: 'pick_backstage_countdown', countdownUid: uid } };
-  if (pending.kind === 'discard_hand' || pending.kind === 'distracted_discard') return togglePicked(pendingPickedUids, uid, pending.count);
+  if (pending.kind === 'discard_hand' || pending.kind === 'distracted_discard' || pending.kind === 'hand_overflow_discard') {
+    return togglePicked(pendingPickedUids, uid, pending.count);
+  }
   if (pending.kind === 'exhaust_hand_up_to' || pending.kind === 'retrieve_backstage_up_to') return togglePicked(pendingPickedUids, uid, pending.maxCount);
   return { action: 'none' };
 }
@@ -206,6 +208,9 @@ export function stepConfirmInPlace(
   }
   if (pending?.kind === 'distracted_discard' && pendingPickedUids.length === pending.count) {
     return { action: 'resolve_pending', input: { kind: 'distracted_discard', discardHandUids: [...pendingPickedUids] } };
+  }
+  if (pending?.kind === 'hand_overflow_discard' && pendingPickedUids.length === pending.count) {
+    return { action: 'resolve_pending', input: { kind: 'hand_overflow_discard', discardHandUids: [...pendingPickedUids] } };
   }
   if (
     pending?.kind === 'retrieve_backstage_up_to' &&

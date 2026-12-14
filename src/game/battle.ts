@@ -10,7 +10,7 @@ import {
   applyEnemyBattleStartTrait, applyEnemyPostPerformTrait,
   applyEnemyPrePlayIntercept, applyEnemyTurnStartTrait, type EnemyTraitHooks,
 } from './enemy-traits';
-import { drawCardsFromPile } from './battle-purple-mechanics';
+import { drawCardsFromPile, syncHandOverflowPendingChoice } from './battle-purple-mechanics';
 import { applyPendingChoice, createCardInstance, createCardInstanceFromRun, type InteractiveHooks, type ResolveChoiceInput, tryBeginInteractiveEffect } from './battle-interactive';
 import {
   applyInitialBattleBackstage, buildCardEffectContext, createEnemyTraitHooks, createInitialBattleState,
@@ -109,6 +109,7 @@ export class BattleSession {
     syncBattleHandLimit(this.state);
     onMemberPassivesTurnStart(this.state, this.memberPassiveHooks());
     runTurnStartKeywords(this.state, this.rng, this.interactiveHooks(), (d) => this.playTopDeckFree(d), this.onGoldDelta);
+    syncHandOverflowPendingChoice(this.state);
   }
 
   private enemyTraitHooks(): EnemyTraitHooks {
@@ -247,6 +248,7 @@ export class BattleSession {
       card.exhaust = true;
     }
     this.finalizePlayedCard(card, movedToBackstage, target);
+    syncHandOverflowPendingChoice(this.state);
     return { ok: true };
   }
 
@@ -254,7 +256,12 @@ export class BattleSession {
   resolvePendingChoice(input: ResolveChoiceInput): ActionResult {
     const pending = this.state.pendingChoice;
     if (!pending) return { ok: false, reason: '当前没有待处理的选牌操作' };
-    if (pending.kind !== 'distracted_discard' && 'card' in pending && isCardBlockedAsUnplayable(this.state, pending.card)) {
+    if (
+      pending.kind !== 'distracted_discard' &&
+      pending.kind !== 'hand_overflow_discard' &&
+      'card' in pending &&
+      isCardBlockedAsUnplayable(this.state, pending.card)
+    ) {
       return { ok: false, reason: '诅咒牌无法打出' };
     }
     const hooks = this.interactiveHooks();
@@ -274,7 +281,10 @@ export class BattleSession {
       return { ok: true };
     }
     this.state.pendingChoice = undefined;
-    if (res.skipFinalizeCard || pending.kind === 'distracted_discard') return { ok: true };
+    if (res.skipFinalizeCard || pending.kind === 'distracted_discard' || pending.kind === 'hand_overflow_discard') {
+      syncHandOverflowPendingChoice(this.state);
+      return { ok: true };
+    }
     if (res.playTopDeckFreeAfter) this.playTopDeckFree(0);
     if (res.copyHandUid && pending.kind === 'copy_hand_card') {
       const source = this.state.hand.find((c) => c.uid === res.copyHandUid);
@@ -286,6 +296,7 @@ export class BattleSession {
       pending.card.exhaust = true;
     }
     this.finalizePlayedCard(pending.card, false, res.fullTarget);
+    syncHandOverflowPendingChoice(this.state);
     return { ok: true };
   }
 
@@ -332,6 +343,7 @@ export class BattleSession {
     syncBattleHandLimit(this.state);
     onMemberPassivesTurnStart(this.state, this.memberPassiveHooks());
     runTurnStartKeywords(this.state, this.rng, this.interactiveHooks(), (d) => this.playTopDeckFree(d), this.onGoldDelta);
+    syncHandOverflowPendingChoice(this.state);
     return result;
   }
 }

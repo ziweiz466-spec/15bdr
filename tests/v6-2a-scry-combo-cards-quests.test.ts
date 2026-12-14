@@ -343,8 +343,9 @@ describe('V6-2a · 预知 / 连击 / 节拍地雷 / 14 通用新卡 / 3 新任�
     sWatch.perform();
     expect(sWatch.state.quests.find((q) => q.id === 'quest_quiet_watch')?.completed).toBe(true);
 
-    // 下一回合再保留 2 张手牌（先清空原手牌留存以单独验证 2 张的倍率 1.1^2） -> 再下回合初独立乘区应获得 1.1^2 = 1.21 倍乘算
+    // 下一回合再保留 2 张手牌（先清空原手牌留存与溢出弃牌提示以单独验证 2 张的倍率 1.1^2） -> 再下回合初独立乘区应获得 1.1^2 = 1.21 倍乘算
     sWatch.state.hand = retainHand(2);
+    sWatch.state.pendingChoice = undefined;
     sWatch.perform();
     const watchIndep = sWatch.state.teamIndepMults.reduce((p, x) => p * x, 1);
     expect(watchIndep).toBeCloseTo(Math.pow(1.1, 2), 6);

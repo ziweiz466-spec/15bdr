@@ -57,10 +57,8 @@ export function relocateAndLockMember(state: BattleState, memberDefId: string, t
 }
 
 function addTokenToHand(state: BattleState, cardDefId: string, count: number, createCardById: (id: string) => CardInstance | null): void {
-  const limit = state.handLimit || MAX_HAND_LIMIT;
   const totalCount = count + getWhiteTokenAmpBonuses(state).extraGenerate;
   for (let i = 0; i < totalCount; i += 1) {
-    if (state.hand.length >= limit) break;
     const token = createCardById(cardDefId);
     if (!token) break;
     state.hand.push(token);

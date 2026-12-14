@@ -85,13 +85,8 @@ export function executeRetrieveBrewOrCountdown(
   const wasAdvanced = hasCardBrewedOrAdvanced(popped);
   state.backstage.splice(idx, 1);
   resetCardCountdown(popped);
-  const handLimit = state.handLimit || 10;
   const destroyed = popped.color === 'green' || popped.color === 'purple' || Boolean(popped.destroyOnLeaveBackstage);
-  if (!destroyed && state.hand.length < handLimit) {
-    state.hand.push(popped);
-  } else if (!destroyed) {
-    state.discardPile.push(popped);
-  }
+  if (!destroyed) state.hand.push(popped);
   notifyBackstageLeave(state, popped, 'retrieve', leaveHooks);
   if (wasAdvanced && drawCount > 0) {
     leaveHooks.drawCards(drawCount);

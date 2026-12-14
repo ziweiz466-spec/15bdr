@@ -211,23 +211,61 @@ export function resolveAutoPlayDrawnCard(
   return { stopDrawing: false };
 }
 
-/** 抽取指定数量卡牌，支持【抽到自动打出】立即触发并补抽不占手牌位 */
+/** 检查并在手牌超过当前上限时挂起「超限自选弃置」（不触发弃牌被动） */
+export function syncHandOverflowPendingChoice(state: BattleState): void {
+  if (state.phase !== 'setup' || state.pendingChoice) return;
+  const overflow = state.hand.length - state.handLimit;
+  if (overflow > 0) {
+    state.pendingChoice = {
+      kind: 'hand_overflow_discard',
+      count: overflow,
+      handLimit: state.handLimit,
+    };
+  }
+}
+
+/** 结算手牌上限溢出自选弃置：仅移入弃牌堆，绝不触发 onDiscarded 与任何弃牌被动 */
+export function resolveHandOverflowDiscardChoice(
+  state: BattleState,
+  pending: { kind: 'hand_overflow_discard'; count: number; handLimit: number },
+  discardHandUids: readonly string[],
+): { ok: true } | { ok: false; reason: string } {
+  const uniqueUids = Array.from(new Set(discardHandUids));
+  const required = Math.min(pending.count, Math.max(0, state.hand.length - state.handLimit));
+  if (uniqueUids.length !== required) {
+    return { ok: false, reason: `请选择 ${required} 张手牌弃置至上限` };
+  }
+  for (const uid of uniqueUids) {
+    if (!state.hand.some((c) => c.uid === uid)) {
+      return { ok: false, reason: '所选弃置手牌不在手牌中' };
+    }
+  }
+  for (const uid of uniqueUids) {
+    const idx = state.hand.findIndex((c) => c.uid === uid);
+    const [disc] = state.hand.splice(idx, 1);
+    if (disc) {
+      disc.zeroedByEnemy = false;
+      state.discardPile.push(disc);
+    }
+  }
+  return { ok: true };
+}
+
+/** 抽取指定数量卡牌，支持【抽到自动打出】立即触发并补抽不占手牌位；允许暂时溢出上限 */
 export function drawCardsFromPile(
   state: BattleState,
   count: number,
   isActiveDraw: boolean,
-  maxHandSize: number,
+  _maxHandSize: number,
   rng: MultiStreamRng,
   hooks: AutoDrawExecHooks & { enemyHooks: EnemyTraitHooks },
 ): CardInstance[] {
   if (isActiveDraw && state.enemyState?.noExtraDrawThisTurn) return [];
   const drawn: CardInstance[] = [];
-  const limit = state.handLimit || maxHandSize;
   const seenAutoUids = new Set<string>();
   let safety = 0;
   while (drawn.length < count && safety < 60) {
     safety += 1;
-    if (state.hand.length >= limit) break;
     if (state.drawPile.length === 0) {
       if (state.discardPile.length === 0) break;
       state.drawPile = rng.stream('draw').shuffle(state.discardPile);

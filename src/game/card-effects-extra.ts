@@ -17,7 +17,6 @@ import {
 import { advanceAllBackstageCountdowns } from './card-keywords';
 import { getWhiteTokenAmpBonuses, isGeneratableWhiteOrTokenDef } from './card-auras-v61';
 import { applyEnemyDiscardOrExhaustTrait, getCardMultGainFactor } from './enemy-traits';
-import { MAX_HAND_LIMIT } from './member-passives';
 import { hasBackstageOverflowRelic, getRelicBackstagePushOptions, notifyBackstageLeave } from './relics';
 import { recordPurpleGenerated } from './quest-engine';
 
@@ -45,7 +44,6 @@ export function applyExtraCardPlayEffect(
     case 'generate_card_to_hand': {
       const extra = isGeneratableWhiteOrTokenDef(eff.cardDefId) ? getWhiteTokenAmpBonuses(state).extraGenerate : 0;
       for (let i = 0; i < eff.count + extra; i += 1) {
-        if (state.hand.length >= (state.handLimit || MAX_HAND_LIMIT)) break;
         const created = ctx.createCardById(eff.cardDefId);
         if (!created) break;
         state.hand.push(created);
@@ -178,15 +176,13 @@ export function applyExtraCardPlayEffect(
     }
     case 'retrieve_backstage_up_to': {
       if (target?.retrieveBackstageUids) {
-        const handLimit = state.handLimit || MAX_HAND_LIMIT;
         for (const uid of target.retrieveBackstageUids.slice(0, eff.maxCount)) {
           const idx = state.backstage.findIndex((c) => c.uid === uid);
           if (idx < 0) continue;
           const [popped] = state.backstage.splice(idx, 1);
           if (!popped) continue;
           const destroyed = popped.color === 'green' || popped.color === 'purple' || Boolean(popped.destroyOnLeaveBackstage);
-          if (!destroyed && state.hand.length < handLimit) state.hand.push(popped);
-          else if (!destroyed) state.discardPile.push(popped);
+          if (!destroyed) state.hand.push(popped);
           notifyBackstageLeave(state, popped, 'retrieve', leaveHooks);
         }
         return true;
@@ -274,7 +270,6 @@ export function applyExtraCardPlayEffect(
       if (drawn.some((c) => cardMatchesColor(c.color, eff.matchColor))) {
         const extra = isGeneratableWhiteOrTokenDef(eff.cardDefId) ? getWhiteTokenAmpBonuses(state).extraGenerate : 0;
         for (let i = 0; i < eff.generateCount + extra; i += 1) {
-          if (state.hand.length >= (state.handLimit || MAX_HAND_LIMIT)) break;
           const created = ctx.createCardById(eff.cardDefId);
           if (!created) break;
           state.hand.push(created);

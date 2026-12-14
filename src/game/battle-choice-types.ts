@@ -26,6 +26,11 @@ export type PendingBattleChoice =
       count: number;
     }
   | {
+      kind: 'hand_overflow_discard';
+      count: number;
+      handLimit: number;
+    }
+  | {
       kind: 'bury_hand';
       card: CardInstance;
       target?: CardPlayTarget;

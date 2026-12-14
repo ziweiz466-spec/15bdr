@@ -5,7 +5,7 @@
 import { createCardInstance, createCardInstanceFromRun } from './card-instance';
 import { isCardBlockedAsUnplayable } from './card-auras-v61';
 import { cardMatchesColor, popBackstageTop, pushToBackstage, resetCardCountdown } from './backstage';
-import { isPurePurpleStatusId, resolveDistractedDiscardChoice } from './battle-purple-mechanics';
+import { isPurePurpleStatusId, resolveDistractedDiscardChoice, resolveHandOverflowDiscardChoice } from './battle-purple-mechanics';
 import { applyV6PendingChoice, type ScryAction, tryBeginV6InteractiveEffect } from './battle-scry';
 import { applyV61PendingChoice, tryBeginV61InteractiveEffect } from './card-effects-v61';
 import { syncBattleHandLimit } from './battle-setup';
@@ -114,6 +114,7 @@ export type ResolveChoiceInput =
   | { kind: 'scry_backstage'; scryPickIndex: number }
   | { kind: 'discard_hand'; discardHandUids: string[] }
   | { kind: 'distracted_discard'; discardHandUids: string[] }
+  | { kind: 'hand_overflow_discard'; discardHandUids: string[] }
   | { kind: 'bury_hand'; buryHandUid: string }
   | { kind: 'put_hand_backstage'; putBackstageHandUid: string }
   | { kind: 'grant_retain_hand'; retainHandUid: string }
@@ -140,7 +141,12 @@ export function applyPendingChoice(
   if (pending.kind !== input.kind) {
     return { ok: false, reason: '选择类型与当前待处理卡牌不匹配' };
   }
-  if (pending.kind !== 'distracted_discard' && 'card' in pending && isCardBlockedAsUnplayable(state, pending.card)) {
+  if (
+    pending.kind !== 'distracted_discard' &&
+    pending.kind !== 'hand_overflow_discard' &&
+    'card' in pending &&
+    isCardBlockedAsUnplayable(state, pending.card)
+  ) {
     return { ok: false, reason: '诅咒牌无法打出' };
   }
   if (input.kind === 'scry_deck' || input.kind === 'exhaust_hand_up_to' || input.kind === 'copy_hand_card') {
@@ -266,7 +272,6 @@ export function applyPendingChoice(
     for (const uid of uniqueUids) {
       if (!state.backstage.some((c) => c.uid === uid)) return { ok: false, reason: '所选卡牌不在后台中' };
     }
-    const handLimit = state.handLimit || 10;
     for (const uid of uniqueUids) {
       const idx = state.backstage.findIndex((c) => c.uid === uid);
       if (idx < 0) continue;
@@ -274,11 +279,7 @@ export function applyPendingChoice(
       if (!popped) continue;
       resetCardCountdown(popped);
       const destroyed = popped.color === 'green' || popped.color === 'purple' || Boolean(popped.destroyOnLeaveBackstage);
-      if (!destroyed && state.hand.length < handLimit) {
-        state.hand.push(popped);
-      } else if (!destroyed) {
-        state.discardPile.push(popped);
-      }
+      if (!destroyed) state.hand.push(popped);
       notifyBackstageLeave(state, popped, 'retrieve', leaveHooks);
     }
     const fullTarget: CardPlayTarget = { ...(pending.target ?? {}), retrieveBackstageUids: uniqueUids };
@@ -308,6 +309,11 @@ export function applyPendingChoice(
 
   if (pending.kind === 'distracted_discard' && input.kind === 'distracted_discard') {
     const res = resolveDistractedDiscardChoice(state, pending, input.discardHandUids, hooks);
+    return res.ok ? { ok: true, fullTarget: {}, skipFinalizeCard: true } : res;
+  }
+
+  if (pending.kind === 'hand_overflow_discard' && input.kind === 'hand_overflow_discard') {
+    const res = resolveHandOverflowDiscardChoice(state, pending, input.discardHandUids);
     return res.ok ? { ok: true, fullTarget: {}, skipFinalizeCard: true } : res;
   }
 

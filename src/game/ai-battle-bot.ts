@@ -298,7 +298,8 @@ export function runAutoBattle(
 ): { outcome: 'victory' | 'defeat' | 'retreat'; turnsUsed: number; totalScore: number; scoreAtTurn6: number } {
   let scoreAtTurn6 = 0;
   while (session.state.phase === 'setup') {
-    if (session.state.pendingChoice) resolveUnexpectedPendingChoice(session, skill);
+    let pcGuard = 0;
+    while (session.state.pendingChoice && pcGuard++ < 8) resolveUnexpectedPendingChoice(session, skill);
     optimizeStagePositions(session, skill);
     let actions = 0;
     const playedUidsThisTurn = new Set<string>();
@@ -318,7 +319,8 @@ export function runAutoBattle(
       }
       if (!bestCard) break;
       if (!session.playCard(bestCard.uid, bestTarget, false).ok) break;
-      if (session.state.pendingChoice) resolveUnexpectedPendingChoice(session, skill);
+      let postGuard = 0;
+      while (session.state.pendingChoice && postGuard++ < 8) resolveUnexpectedPendingChoice(session, skill);
       if (bestCard.defId === 'blue_stage_sprint' || bestCard.playEffects?.some((e) => e.type === 'unlock_and_move_members')) {
         optimizeStagePositions(session, skill);
       }

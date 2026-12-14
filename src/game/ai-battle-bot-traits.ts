@@ -255,6 +255,15 @@ export function resolveUnexpectedPendingChoice(session: BattleSession, skill: Ba
       kind: 'distracted_discard',
       discardHandUids: sorted.slice(0, pending.count).map((c) => c.uid),
     });
+  } else if (pending.kind === 'hand_overflow_discard' && session.state.hand.length > 0) {
+    const required = Math.min(pending.count, Math.max(0, session.state.hand.length - session.state.handLimit));
+    const sorted = [...session.state.hand].sort(
+      (a, b) => estimateHandKeepValue(session.state, a, skill) - estimateHandKeepValue(session.state, b, skill),
+    );
+    session.resolvePendingChoice({
+      kind: 'hand_overflow_discard',
+      discardHandUids: sorted.slice(0, required).map((c) => c.uid),
+    });
   } else if (pending.kind === 'discard_hand' && session.state.hand.length > 0) {
     session.resolvePendingChoice({
       kind: 'discard_hand',

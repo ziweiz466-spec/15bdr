@@ -265,6 +265,21 @@ export function buildInPlaceChoiceView(
     };
   }
 
+  if (pending.kind === 'hand_overflow_discard') {
+    const required = Math.min(pending.count, Math.max(0, state.hand.length - state.handLimit));
+    const pickedUids = new Set(pendingPickedUids.filter((uid) => allHandUids.has(uid)));
+    return {
+      showBackdrop: true,
+      handChoice: { candidateUids: allHandUids, pickedUids, multiSelect: true },
+      banner: {
+        prompt: `手牌超过上限 (${state.hand.length}/${pending.handLimit}) · 请点选 ${required} 张牌弃置 (${pickedUids.size}/${required})（不触发弃牌效果）`,
+        confirmLabel: `确认弃置 (${pickedUids.size}/${required})`,
+        canConfirm: pickedUids.size === required,
+        cancellable: false,
+      },
+    };
+  }
+
   if (pending.kind === 'scry_deck') {
     return buildScryInPlaceView(pending, pendingScryActions);
   }

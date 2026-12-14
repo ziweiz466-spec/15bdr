@@ -220,7 +220,6 @@ export function runKeywordsTurnStart(state: BattleState, hooks: KeywordTurnHooks
         if (pickedId) {
           const genCount = 1 + (isGeneratableWhiteOrTokenDef(pickedId) ? getWhiteTokenAmpBonuses(state).extraGenerate : 0);
           for (let g = 0; g < genCount; g += 1) {
-            if (state.hand.length >= state.handLimit) break;
             const token = hooks.createCardById(pickedId);
             if (token) state.hand.push(token);
           }

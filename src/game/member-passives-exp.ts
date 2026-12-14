@@ -47,7 +47,6 @@ export function onExpPassivesTurnStart(state: BattleState, hooks: MemberPassiveH
     const cakeId = mugi.level >= 2 ? STRAWBERRY_CAKE_PLUS_CARD_ID : STRAWBERRY_CAKE_CARD_ID;
     const count = (mugi.level >= 3 ? 2 : 1) + getWhiteTokenAmpBonuses(state).extraGenerate;
     for (let i = 0; i < count; i += 1) {
-      if (state.hand.length >= state.handLimit) break;
       const cake = hooks.createCardById(cakeId);
       if (cake) state.hand.push(cake);
     }
@@ -58,7 +57,6 @@ export function onExpPassivesTurnStart(state: BattleState, hooks: MemberPassiveH
   if (yui && yui.level >= 1) {
     const snackCount = (yui.level >= 3 ? 2 : 1) + getWhiteTokenAmpBonuses(state).extraGenerate;
     for (let i = 0; i < snackCount; i += 1) {
-      if (state.hand.length >= state.handLimit) break;
       const snack = hooks.createCardById(YUI_SNACK_CARD_ID);
       if (snack) state.hand.push(snack);
     }
