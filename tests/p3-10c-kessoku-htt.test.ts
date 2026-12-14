@@ -95,17 +95,22 @@ describe('P3-10c 结束乐队（5人）与 HTT（5人）被动与进化招牌卡
     const cakes = session.state.hand.filter((c) => c.defId === 'token_strawberry_cake_plus');
     expect(cakes).toHaveLength(2);
 
-    // 唯 3★ + 紬 3★：唯回合初生 2 张小点心，紬生 2 张特制蛋糕；再向后台放入 1 张星屑
+    // 唯 3★ + 紬 3★：唯回合初生 2 张小点心，紬生 2 张特制蛋糕；全部打出消耗累计 4 张白牌（均为衍生物）
     const snacks = session.state.hand.filter((c) => c.defId === 'token_yui_snack');
     expect(snacks).toHaveLength(2);
-    pushToBackstage(session.state.backstage, createCardInstance(CARD_BY_ID.get('token_stardust')!), 'top', session.state.discardPile, 6);
+    const yui = session.state.members.find((m) => m.defId === 'member_yui')!;
+    for (const sCard of snacks) expect(session.playCard(sCard.uid).ok).toBe(true);
+    for (const cCard of cakes) expect(session.playCard(cCard.uid, { memberSlot: yui.slotIndex }).ok).toBe(true);
+    // 消耗 4 张白牌：唯被动 +56、小点心 2×4=+8、特制蛋糕 2×7=+14、紬 3★ 永久 +4 -> 当前分 9+4+78=91
+    const scoreBeforeSig = yui.baseScore + yui.permBonus + yui.tempBonus;
+    expect(yui.permBonus).toBe(4);
+    expect(scoreBeforeSig).toBe(91);
+
+    // 打出 3★ 招牌卡【轻飘飘时间】：已消耗 4 张白牌 → ceil(4/2)=2 次 → 实时 ×1.55^2
     const sigYui3 = createCardInstance(CARD_BY_ID.get('sig_yui_3')!);
     session.state.hand.push(sigYui3);
-    const yui = session.state.members.find((m) => m.defId === 'member_yui')!;
     expect(session.playCard(sigYui3.uid).ok).toBe(true);
-    // 消耗手牌 4 白牌 + 后台 1 白牌 = 5 白牌（全为衍生物）：唯被动 +70，紬 3★ 永久 +5 -> 当前分 84，×1.5^5 = 637（其中 permBonus=5，base+temp=632）
-    expect(yui.permBonus).toBe(5);
-    expect(yui.baseScore + yui.tempBonus).toBe(Math.floor(84 * Math.pow(1.5, 5)) - 5);
+    expect(yui.baseScore + yui.permBonus + yui.tempBonus).toBe(Math.floor(scoreBeforeSig * Math.pow(1.55, 2)));
 
     // 秋山澪 3★：手牌保留 1 张 sig_mio_3，回合末生 2 层余韵且下回合自身 +4
     const sigMio3 = createCardInstance(CARD_BY_ID.get('sig_mio_3')!);

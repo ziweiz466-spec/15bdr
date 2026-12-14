@@ -103,7 +103,7 @@ export type CardEffectSpec =
   | { type: 'add_member_temp_score'; amount: number; target?: MemberTargetMode; memberDefId?: string }
   | { type: 'add_member_perm_score'; amount: number; target?: MemberTargetMode; memberDefId?: string }
   | { type: 'multiply_member_score'; factor: number; target?: MemberTargetMode; memberDefId?: string }
-  | { type: 'multiply_member_score_per_exhaust'; divisor: number; factor: number; roundUp?: boolean; target?: MemberTargetMode }
+  | { type: 'multiply_member_score_per_exhaust'; divisor: number; factor: number; roundUp?: boolean; minUnits?: number; colorFilter?: CardColor; target?: MemberTargetMode; memberDefId?: string }
   | { type: 'lock_member_position'; target?: MemberTargetMode; memberDefId?: string }
   | { type: 'draw_cards'; count: number }
   | { type: 'draw_if_liberated_color'; color: CardColor; count: number }

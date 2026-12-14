@@ -170,9 +170,9 @@ describe('P3-12b: enemy dynamic card modifiers, HUD affix pills & silent feedbac
 
     const malenia = makeSession('enemy_act3_malenia');
     expect(renderStageRulePillsHtml(malenia.state)).not.toContain('data-testid="hud-play-cap"');
-    const cappedRelic = makeSession('enemy_act1_nyanpasu', { relicIds: ['relic_velvet_choker'] });
-    expect(renderStageRulePillsHtml(cappedRelic.state)).not.toContain('data-testid="hud-play-cap"');
-    expect(renderHandLimitsHtml(cappedRelic.state)).toContain('data-testid="hud-play-cap"');
+    const softDecayRelic = makeSession('enemy_act1_nyanpasu', { relicIds: ['relic_velvet_choker'] });
+    expect(renderStageRulePillsHtml(softDecayRelic.state)).not.toContain('data-testid="hud-play-cap"');
+    expect(renderHandLimitsHtml(softDecayRelic.state)).not.toContain('data-testid="hud-play-cap"');
   });
 
   it('fixes Taki 5/8-card four-dim detection, covers Ave/D-7 triggers, and sets event nervous originNote', () => {

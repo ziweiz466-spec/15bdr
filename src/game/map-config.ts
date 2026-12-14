@@ -3,7 +3,7 @@
  */
 import { getEnemiesByAct } from '../content/catalog';
 import type { SeededRngStream } from '../core/rng';
-import type { RunMapState, RunNodeKind, RunPhase } from './run-types';
+import type { RunMapNode, RunMapState, RunNodeKind, RunPhase } from './run-types';
 
 export const MAP_COLS = 5;
 export const MAP_FLOORS = 10;
@@ -29,8 +29,10 @@ export interface ActMapConfig {
   earlyWeights: FloorWeights;
   /** 第 4–5 层节点权重 */
   midWeights: FloorWeights;
-  /** 第 7–8 层节点权重（第 8 层自动剔除 rehearsal） */
+  /** 第 7–8 层节点权重 */
   lateWeights: FloorWeights;
+  /** 第 9 层 Boss 前分化抉择层权重 */
+  f9Weights: FloorWeights;
 }
 
 export const ACT_MAP_CONFIGS: Readonly<Record<1 | 2 | 3, ActMapConfig>> = {
@@ -42,8 +44,9 @@ export const ACT_MAP_CONFIGS: Readonly<Record<1 | 2 | 3, ActMapConfig>> = {
     headlinerCount: 0,
     bossPool: ['enemy_act1_phrolova', 'enemy_act1_venti', 'enemy_act1_mambo'],
     earlyWeights: { battle_easy: 42, event: 40, shop: 18 },
-    midWeights: { battle_easy: 38, elite: 20, rehearsal: 16, event: 18, shop: 8 },
-    lateWeights: { battle_easy: 28, elite: 24, shop: 16, event: 20, rehearsal: 12 },
+    midWeights: { battle_easy: 30, elite: 18, rehearsal: 26, event: 18, shop: 8 },
+    lateWeights: { battle_easy: 24, elite: 24, shop: 16, event: 16, rehearsal: 20 },
+    f9Weights: { rehearsal: 46, shop: 30, event: 24 },
   },
   2: {
     act: 2,
@@ -53,8 +56,9 @@ export const ACT_MAP_CONFIGS: Readonly<Record<1 | 2 | 3, ActMapConfig>> = {
     headlinerCount: 0,
     bossPool: ['enemy_act2_furina', 'enemy_act2_aventurine', 'enemy_act2_robin'],
     earlyWeights: { battle_easy: 38, event: 40, shop: 22 },
-    midWeights: { battle_easy: 34, elite: 24, rehearsal: 14, event: 18, shop: 10 },
-    lateWeights: { battle_easy: 30, elite: 28, shop: 16, event: 16, rehearsal: 10 },
+    midWeights: { battle_easy: 28, elite: 22, rehearsal: 24, event: 16, shop: 10 },
+    lateWeights: { battle_easy: 24, elite: 26, shop: 18, event: 14, rehearsal: 18 },
+    f9Weights: { rehearsal: 42, shop: 34, event: 24 },
   },
   3: {
     act: 3,
@@ -63,9 +67,10 @@ export const ACT_MAP_CONFIGS: Readonly<Record<1 | 2 | 3, ActMapConfig>> = {
     maxPaths: 5,
     headlinerCount: 0,
     bossPool: ['enemy_act3_miku', 'enemy_act3_aha', 'enemy_act3_flandre'],
-    earlyWeights: { battle_easy: 34, event: 42, shop: 24 },
-    midWeights: { battle_easy: 32, elite: 26, rehearsal: 14, event: 18, shop: 10 },
-    lateWeights: { battle_easy: 28, elite: 30, shop: 16, event: 16, rehearsal: 10 },
+    earlyWeights: { battle_easy: 44, event: 50, shop: 6 },
+    midWeights: { battle_easy: 26, elite: 24, rehearsal: 24, event: 16, shop: 10 },
+    lateWeights: { battle_easy: 16, elite: 24, shop: 28, event: 12, rehearsal: 20 },
+    f9Weights: { rehearsal: 36, shop: 44, event: 20 },
   },
 };
 
@@ -146,5 +151,62 @@ export function resolveNodeEnemyId(
       return map.bossEnemyId;
     default:
       return undefined;
+  }
+}
+
+function hasSpecialNeighborConflict(
+  node: RunMapNode,
+  targetKind: 'rehearsal' | 'shop',
+  parentsById: Map<string, RunMapNode[]>,
+  byId: Map<string, RunMapNode>,
+): boolean {
+  const parents = parentsById.get(node.id) ?? [];
+  if (parents.some((p) => p.kind === targetKind)) return true;
+  return node.nextIds.some((id) => byId.get(id)?.kind === targetKind);
+}
+
+/** V6.4-B 地图节奏保底：F4–F7 必有排练室岔路、Act 3 F7–F8 必有终局商店、F9 保底排练且多节点必分化 */
+export function applyV64MapPacingGuards(
+  act: 1 | 2 | 3,
+  nodes: RunMapNode[],
+  parentsById: Map<string, RunMapNode[]>,
+  byId: Map<string, RunMapNode>,
+  rng: SeededRngStream,
+): void {
+  const midFloors = nodes.filter((n) => n.floor === 4 || n.floor === 5 || n.floor === 7);
+  if (!midFloors.some((n) => n.kind === 'rehearsal')) {
+    const cands = rng.shuffle(midFloors.filter((n) => !isEliteKind(n.kind) && n.kind !== 'shop'));
+    const pick = cands.find((c) => !hasSpecialNeighborConflict(c, 'rehearsal', parentsById, byId));
+    if (pick) pick.kind = 'rehearsal';
+  }
+
+  if (act === 3) {
+    const latePrep = nodes.filter((n) => n.floor === 7 || n.floor === 8);
+    if (!latePrep.some((n) => n.kind === 'shop')) {
+      const preferred = rng.shuffle(latePrep.filter((n) => !isEliteKind(n.kind) && n.kind !== 'rehearsal'));
+      const fallback = rng.shuffle(latePrep.filter((n) => !isEliteKind(n.kind) && n.kind !== 'shop'));
+      const pick = [...preferred, ...fallback].find((c) => !hasSpecialNeighborConflict(c, 'shop', parentsById, byId));
+      if (pick) pick.kind = 'shop';
+    }
+  }
+
+  const f9 = nodes.filter((n) => n.floor === 9);
+  if (f9.length === 0) return;
+  if (!f9.some((n) => n.kind === 'rehearsal')) {
+    const clean = rng.shuffle(f9).find((n) => !(parentsById.get(n.id) ?? []).some((p) => p.kind === 'rehearsal'));
+    if (clean) {
+      clean.kind = 'rehearsal';
+    } else {
+      const target = rng.pick(f9);
+      for (const p of parentsById.get(target.id) ?? []) {
+        if (p.kind === 'rehearsal') p.kind = 'battle_easy';
+      }
+      target.kind = 'rehearsal';
+    }
+  }
+  if (f9.length >= 2 && new Set(f9.map((n) => n.kind)).size === 1) {
+    const alt = rng.shuffle(f9).find((n) => !(parentsById.get(n.id) ?? []).some((p) => p.kind === 'shop'));
+    if (alt) alt.kind = 'shop';
+    else f9[f9.length - 1]!.kind = 'event';
   }
 }

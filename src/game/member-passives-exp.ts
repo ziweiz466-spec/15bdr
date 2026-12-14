@@ -90,12 +90,21 @@ export function onExpPassivesCardPlayed(
   }
 }
 
-/** 平泽唯被动：消耗白牌时触发（1★/2★/3★ 自身 +4/+9/+14；3★ 全队独立倍率 ×1.08） */
+/** 获取本场战斗累计已消耗的白牌总数（含离场销毁类白牌，并兼容直接写入消耗堆的测试） */
+export function getBattleWhiteConsumedCount(state: BattleState): number {
+  const tracked = Number(state.battleCounters.extraFlags?.whiteConsumedCount ?? 0);
+  const inExhaust = state.exhaustPile.filter((c) => c.color === 'white').length;
+  return Math.max(tracked, inExhaust);
+}
+
+/** 平泽唯被动：消耗白牌时触发（1★/2★/3★ 自身 +6/+10/+14；3★ 全队独立倍率 ×1.08） */
 export function onExpPassivesWhiteTriggered(state: BattleState, count: number): void {
   if (count <= 0) return;
+  const flags = (state.battleCounters.extraFlags ??= {});
+  flags.whiteConsumedCount = Number(flags.whiteConsumedCount ?? 0) + count;
   const yui = findActive(state, 'member_yui');
   if (!yui || yui.level < 1) return;
-  const per = yui.level >= 3 ? 14 : yui.level === 2 ? 9 : 4;
+  const per = yui.level >= 3 ? 14 : yui.level === 2 ? 10 : 6;
   yui.tempBonus += per * count;
   if (yui.level >= 3) {
     state.teamIndepMults.push(Number(Math.pow(1.08, count).toFixed(4)));

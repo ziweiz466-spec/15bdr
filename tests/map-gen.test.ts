@@ -78,10 +78,9 @@ describe('三幕通用 5×10 随机拓扑地图引擎', () => {
           expect(node.col).toBeLessThan(MAP_COLS);
         }
 
-        // 3 个第 1 层起点，1 个第 10 层居中 Boss
+        // 3 个第 1 层起点，F6 宝箱、F9 分化抉择层（含保底排练）、1 个第 10 层居中 Boss
         const f1 = map.nodes.filter((n) => n.floor === 1);
         const f6 = map.nodes.filter((n) => n.floor === 6);
-        const f8 = map.nodes.filter((n) => n.floor === 8);
         const f9 = map.nodes.filter((n) => n.floor === 9);
         const f10 = map.nodes.filter((n) => n.floor === 10);
 
@@ -89,9 +88,16 @@ describe('三幕通用 5×10 随机拓扑地图引擎', () => {
         expect(f1.every((n) => n.kind === 'battle_easy')).toBe(true);
         expect(f6.length).toBeGreaterThan(0);
         expect(f6.every((n) => n.kind === 'chest')).toBe(true);
-        expect(f8.every((n) => n.kind !== 'rehearsal')).toBe(true);
         expect(f9.length).toBeGreaterThan(0);
-        expect(f9.every((n) => n.kind === 'rehearsal')).toBe(true);
+        expect(f9.some((n) => n.kind === 'rehearsal')).toBe(true);
+        expect(f9.every((n) => n.kind === 'rehearsal' || n.kind === 'shop' || n.kind === 'event')).toBe(true);
+        if (f9.length >= 2) {
+          expect(new Set(f9.map((n) => n.kind)).size).toBeGreaterThanOrEqual(2);
+        }
+        expect(map.nodes.some((n) => (n.floor === 4 || n.floor === 5 || n.floor === 7) && n.kind === 'rehearsal')).toBe(true);
+        if (act === 3) {
+          expect(map.nodes.some((n) => (n.floor === 7 || n.floor === 8) && n.kind === 'shop')).toBe(true);
+        }
         expect(f10).toHaveLength(1);
         expect(f10[0]!.col).toBe(2);
         expect(f10[0]!.kind).toBe('boss');

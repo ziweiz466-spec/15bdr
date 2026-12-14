@@ -220,6 +220,7 @@ export function pickBestRedTargetSlot(state: BattleState, card: CardInstance, sk
       }
     }
     if (item.m.defId === 'member_tomori' && state.hand.some((c) => c.defId.startsWith('sig_tomori_'))) val += 10;
+    if (item.m.defId === 'member_yui' && state.hand.some((c) => c.defId.startsWith('sig_yui_'))) val += 14;
     if (val > bestVal) { bestVal = val; best = item; }
   }
   return best.idx;
@@ -237,7 +238,7 @@ export function estimateHandKeepValue(state: BattleState, card: CardInstance, sk
   if (card.defId === 'starter_backstage_organize' && state.backstage.length < 2) return 12;
   if (card.defId === 'token_matcha_parfait') return 55;
   if (card.questId) return 96;
-  if (card.playEffects?.some((e) => e.type === 'multiply_member_score')) return 92;
+  if (card.playEffects?.some((e) => e.type === 'multiply_member_score' || e.type === 'multiply_member_score_per_exhaust')) return 92;
   if (card.performEffects?.some((e) => e.type === 'perform_team_indep_mult')) return 88;
   if (card.backstageSupport) return 85;
   if (card.backstagePerform) return 62;

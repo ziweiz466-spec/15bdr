@@ -6,6 +6,7 @@ import { countBackstageColorStacks, countBackstageDistinctColors } from './backs
 import type { BattleState, CardInstance } from './battle-types';
 import { countCardsInExhaustById } from './card-effects-extra';
 import { PEBBLE_CARD_ID } from './member-passives';
+import { getBattleWhiteConsumedCount } from './member-passives-exp';
 
 function fmtPreviewNum(val: number): string {
   return String(Number(val.toFixed(2)));
@@ -131,12 +132,10 @@ export function buildCardDynamicPreviewSuffix(
     case 'sig_yui_1':
     case 'sig_yui_2':
     case 'sig_yui_3': {
-      const inBs = state.backstage.some((c) => c.uid === card.uid);
-      const whites =
-        state.hand.filter((c) => c.color === 'white' && (inBs || c.uid !== card.uid)).length +
-        countBackstageColorStacks(state.backstage, ['white']);
-      const factor = card.defId === 'sig_yui_3' ? 1.5 : card.defId === 'sig_yui_2' ? 1.3 : 1.2;
-      return `（当前：×${fmtPreviewNum(Math.pow(factor, whites))}）`;
+      const consumed = getBattleWhiteConsumedCount(state);
+      const units = Math.max(1, Math.ceil(consumed / 2));
+      const factor = card.defId === 'sig_yui_3' ? 1.55 : card.defId === 'sig_yui_2' ? 1.4 : 1.3;
+      return `（当前：×${fmtPreviewNum(Math.pow(factor, units))}）`;
     }
     case 'sig_nina_1':
     case 'sig_nina_2':

@@ -13,6 +13,7 @@ import { buildCardDynamicPreviewSuffix } from './card-dynamic-preview';
 import { buildModifiedCardTextTokens, resolveCardEnemyPreviewContext } from './card-preview-enemy';
 import { getCardCraftMeta } from './crafts';
 import { PARFAIT_CARD_ID, PEBBLE_CARD_ID } from './member-passives';
+import { getBattleWhiteConsumedCount } from './member-passives-exp';
 import { resolveRelicMemberMultiplyFactor } from './relics';
 
 /** 匹配全量与简写形式的后台解放/消耗代价文本（含“解放 1”“解放后台 1 牌”“消耗后台 2 牌”等） */
@@ -295,8 +296,13 @@ export function evaluateConditionHighlight(
     if (purples > 0) return { conditionActive: true, conditionBadge: `可消耗 ${purples} 层紫牌` };
   }
   if (card.defId === 'sig_yui_1' || card.defId === 'sig_yui_2' || card.defId === 'sig_yui_3') {
-    const whites = state.hand.filter((c) => c.color === 'white' && c.uid !== card.uid).length + countBackstageColorStacks(state.backstage, ['white']);
-    if (whites > 0) return { conditionActive: true, conditionBadge: `可消耗 ${whites} 白牌` };
+    const consumed = getBattleWhiteConsumedCount(state);
+    const units = Math.max(1, Math.ceil(consumed / 2));
+    const factor = card.defId === 'sig_yui_3' ? 1.55 : card.defId === 'sig_yui_2' ? 1.4 : 1.3;
+    return {
+      conditionActive: consumed > 0,
+      conditionBadge: `已消 ${consumed} 白牌：×${Number(Math.pow(factor, units).toFixed(2))}`,
+    };
   }
   if (card.playEffects?.some((e) => e.type === 'consume_all_backstage_by_id' && e.cardDefId === PEBBLE_CARD_ID)) {
     const pebbles = state.backstage.filter((c) => c.defId === PEBBLE_CARD_ID).length;

@@ -66,6 +66,7 @@ export type RelicEffectSpec =
   | { type: 'on_deck_card_removed_team_perm_score'; amount: number }
   | { type: 'perform_per_flipped_member_indep_mult'; multPerMember: number }
   | { type: 'perform_cards_played_threshold_indep_mult'; minCards: number; mult: number }
+  | { type: 'perform_soft_decay_indep_mult'; baseMult: number; decayStartAtPlay: number; decayPerPlay: number; minMult: number }
   | { type: 'turn_max_plays_cap'; maxPlays: number }
   | { type: 'on_acquire_gold'; amount: number }
   | { type: 'on_acquire_shop_price_mult'; factor: number }

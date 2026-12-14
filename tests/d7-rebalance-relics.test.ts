@@ -269,8 +269,8 @@ describe('D-7 过牌收束、工艺重构与 51 件三幕遗物池扩充', () =>
     expect(s.playCard(fp1.uid, { memberSlot: 0 }).ok).toBe(true);
     expect(getMemberCurrentScore(s.state.members[0]!)).toBe(33);
     for (let i = 0; i < 4; i += 1) expect(s.playCard(fillers[i]!.uid, { memberSlot: 1 }).ok).toBe(true);
-    // 第 6 张被防沉迷手环拦截
-    expect(s.canPlayCard(fillers[4]!.uid, { memberSlot: 1 }).ok).toBe(false);
+    // V6.4-B 防沉迷手环改为软衰减：第 6 张牌不再被硬拦截，当前 5 张时独立倍率恰为 1.6 - 0.15 = 1.45
+    expect(s.canPlayCard(fillers[4]!.uid, { memberSlot: 1 }).ok).toBe(true);
 
     const p1 = s.perform();
     // 战力探测器：33 * 1.25 = 41
@@ -278,7 +278,7 @@ describe('D-7 过牌收束、工艺重构与 51 件三幕遗物池扩充', () =>
     expect(slot0Step?.deltaScore).toBe(Math.floor(33 * 1.25));
     // 疯狂星期四(+0.6)
     expect(p1.teamBaseMult).toBeCloseTo(1.6, 4);
-    // 防沉迷手环(1.45) × 燃魂(1.6)
+    // 防沉迷手环(第 5 张 → 1.45) × 燃魂(1.6)
     expect(p1.teamIndepMultProduct).toBeCloseTo(1.45 * 1.6, 3);
     // 草台班子：2 张(npc_tool + gray) × 6 = 12
     expect(p1.performFlatBonus).toBe(12);
@@ -286,6 +286,7 @@ describe('D-7 过牌收束、工艺重构与 51 件三幕遗物池扩充', () =>
     // 体力续打进入 Turn 2 → 大妈扇 ×1.8 激活
     expect(p1.overtimeGranted).toBe(true);
     const p2 = s.perform();
-    expect(p2.teamIndepMultProduct).toBeCloseTo(1.45 * 1.6 * 1.8, 3);
+    // 追加回合未出牌（0 张 ≤ 4）：防沉迷手环满额 ×1.6 × 燃魂 1.6 × 大妈扇 1.8
+    expect(p2.teamIndepMultProduct).toBeCloseTo(1.6 * 1.6 * 1.8, 3);
   });
 });

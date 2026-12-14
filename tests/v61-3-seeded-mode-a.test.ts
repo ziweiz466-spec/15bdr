@@ -87,13 +87,13 @@ describe('V6.1-3 Seeded Mode A 与流派校准回归', () => {
     expect(s.state.backstage.some((c) => c.uid === dub.uid)).toBe(true);
     expect(s.state.hand).toHaveLength(1);
 
-    // 平泽唯 1★ 消耗小点心自身 +4（小点心 +4 + 被动 +4 = +8）
+    // 平泽唯 1★ 消耗小点心自身 +6（小点心 +4 + 被动 +6 = +10）
     const yui = s.state.members[2]!;
     const yuiPre = yui.baseScore + yui.tempBonus;
     const snack = createCardInstance(CARD_BY_ID.get('token_yui_snack')!);
     s.state.hand = [snack];
     expect(s.playCard(snack.uid).ok).toBe(true);
-    expect(yui.baseScore + yui.tempBonus).toBe(yuiPre + 8);
+    expect(yui.baseScore + yui.tempBonus).toBe(yuiPre + 10);
 
     // 若叶睦 1★ 锁位表态 +7
     const mutsumi = s.state.members[1]!;

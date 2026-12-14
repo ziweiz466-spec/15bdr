@@ -12,7 +12,7 @@ import { getGreenStatusAmpBonuses } from './card-auras-v61';
 import { addMemberScore, applyMemberMultiply, applyOnDiscardedEffects, type EffectContext, pushToStateBackstage, resolveMemberTargets } from './card-effects';
 import { getCardMultGainFactor } from './enemy-traits';
 import { relocateAndLockMember } from './member-passives';
-import { isDerivativeCard, onExpPassivesDerivativeTriggered, onExpPassivesDiscardOrSpendGold, onExpPassivesWhiteTriggered } from './member-passives-exp';
+import { getBattleWhiteConsumedCount, isDerivativeCard, onExpPassivesDerivativeTriggered, onExpPassivesDiscardOrSpendGold, onExpPassivesWhiteTriggered } from './member-passives-exp';
 import { flipMemberToMask, onGbcAndAveDiscard } from './member-passives-flip';
 import { activateBattleQuest, isPurpleInverted, recordPurpleGenerated, syncBattleQuests } from './quest-engine';
 import { notifyBackstageLeave } from './relics';
@@ -129,10 +129,16 @@ export function applyExpCardPlayEffect(
       return true;
     }
     case 'multiply_member_score_per_exhaust': {
-      const units = eff.divisor > 0 ? Math.floor(state.exhaustPile.length / eff.divisor) : 0;
+      const raw = eff.colorFilter === 'white'
+        ? getBattleWhiteConsumedCount(state)
+        : eff.colorFilter
+          ? state.exhaustPile.filter((c) => c.color === eff.colorFilter).length
+          : state.exhaustPile.length;
+      const computed = eff.divisor > 0 ? (eff.roundUp ? Math.ceil(raw / eff.divisor) : Math.floor(raw / eff.divisor)) : 0;
+      const units = Math.max(eff.minUnits ?? 0, computed);
       if (units > 0) {
         const totalFactor = Number(Math.pow(eff.factor, units).toFixed(4));
-        const targets = resolveMemberTargets(state, eff.target ?? 'all', target, ctx.pickRandomIndex);
+        const targets = resolveMemberTargets(state, eff.target ?? 'all', target, ctx.pickRandomIndex, eff.memberDefId);
         applyMemberMultiply(state, targets, totalFactor, card);
         syncBattleQuests(state);
       }

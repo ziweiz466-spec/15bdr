@@ -3439,19 +3439,16 @@
     "rarity": "signature",
     "ownerMemberId": "member_yui",
     "signatureStar": 1,
-    "text": "消耗手牌与后台全部白牌，每张使自身 ×1.2。",
-    "keywords": [
-      "消耗"
-    ],
+    "text": "本战每消耗 2 张白牌（向上取整，至少 1 次），使平泽唯 ×1.3。",
+    "keywords": [],
     "playEffects": [
       {
-        "type": "consume_all_backstage_by_colors",
-        "colors": [
-          "white"
-        ],
-        "alsoIncludeHand": true,
-        "perCardMode": "member_multiply",
-        "factor": 1.2,
+        "type": "multiply_member_score_per_exhaust",
+        "divisor": 2,
+        "factor": 1.3,
+        "roundUp": true,
+        "minUnits": 1,
+        "colorFilter": "white",
         "target": "member_id",
         "memberDefId": "member_yui"
       }
@@ -3464,19 +3461,16 @@
     "rarity": "signature",
     "ownerMemberId": "member_yui",
     "signatureStar": 2,
-    "text": "消耗手牌与后台全部白牌，每张使自身 ×1.3。",
-    "keywords": [
-      "消耗"
-    ],
+    "text": "本战每消耗 2 张白牌（向上取整，至少 1 次），使平泽唯 ×1.4。",
+    "keywords": [],
     "playEffects": [
       {
-        "type": "consume_all_backstage_by_colors",
-        "colors": [
-          "white"
-        ],
-        "alsoIncludeHand": true,
-        "perCardMode": "member_multiply",
-        "factor": 1.3,
+        "type": "multiply_member_score_per_exhaust",
+        "divisor": 2,
+        "factor": 1.4,
+        "roundUp": true,
+        "minUnits": 1,
+        "colorFilter": "white",
         "target": "member_id",
         "memberDefId": "member_yui"
       }
@@ -3490,19 +3484,16 @@
     "ownerMemberId": "member_yui",
     "signatureStar": 3,
     "defaultCraft": "full_art",
-    "text": "消耗手牌与后台全部白牌，每张使自身 ×1.5。",
-    "keywords": [
-      "消耗"
-    ],
+    "text": "本战每消耗 2 张白牌（向上取整，至少 1 次），使平泽唯 ×1.55。",
+    "keywords": [],
     "playEffects": [
       {
-        "type": "consume_all_backstage_by_colors",
-        "colors": [
-          "white"
-        ],
-        "alsoIncludeHand": true,
-        "perCardMode": "member_multiply",
-        "factor": 1.5,
+        "type": "multiply_member_score_per_exhaust",
+        "divisor": 2,
+        "factor": 1.55,
+        "roundUp": true,
+        "minUnits": 1,
+        "colorFilter": "white",
         "target": "member_id",
         "memberDefId": "member_yui"
       }

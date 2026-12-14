@@ -557,16 +557,14 @@
     "act": 1,
     "minAct": 1,
     "icon": "🔒",
-    "text": "演奏时全队独立倍率 ×1.45；代价：每回合最多打出 5 张牌。",
+    "text": "演奏时全队独立倍率 ×1.6；本回合第 5 张牌起每多打 1 张，该倍率 -0.15（保底 ×1.0）。",
     "effects": [
       {
-        "type": "perform_bonus_indep_mult",
-        "amount": 1.45,
-        "condition": "always"
-      },
-      {
-        "type": "turn_max_plays_cap",
-        "maxPlays": 5
+        "type": "perform_soft_decay_indep_mult",
+        "baseMult": 1.6,
+        "decayStartAtPlay": 5,
+        "decayPerPlay": 0.15,
+        "minMult": 1.0
       }
     ]
   },

@@ -4,13 +4,15 @@
  * 规则摘要（对齐 GAME_SPEC.md 与 D-013）：
  * - 5 列（0..4）× 10 层（1..10），第 1 层固定 3 起点，发射 4–5 条随机游走路径，第 10 层汇合到唯一 Boss（col=2）。
  * - 相邻层移动范围 Δcol ∈ {-1, 0, +1}，严格禁止任何两条边交叉。
- * - 4 大硬锚点：1 层全 battle_easy、6 层全 chest（纯遗物赞助宝箱）、9 层全 rehearsal、10 层 boss（V5.2 回归 F6 纯遗物宝箱）。
- * - 防恶心约束：前 3 层无精英、第 8 层无排练室、同路径禁连同类特殊格（精英/商店/排练室）、
+ * - 锚点：1 层全 battle_easy、6 层全 chest（纯遗物赞助宝箱）、9 层分化抉择层（含保底排练室）、10 层 boss。
+ * - 防恶心约束：前 3 层无精英、同路径禁连同类特殊格（精英/商店/排练室）、
  *   分岔口兄弟节点尽量不同型、全图必保底 ≥1 条 0 精英安全路径，并指定「巡演头牌」强化精英。
+ * - V6.4-B 节奏：提高 F4–F7 道中排练室岔路率、F9 改为多态抉择层、Act 3 商店后移并保底 F7–F8 终局整备商店。
  */
 import type { SeededRngStream } from '../core/rng';
 import {
   ACT_MAP_CONFIGS,
+  applyV64MapPacingGuards,
   isEliteKind,
   MAP_COLS,
   MAP_FLOORS,
@@ -250,21 +252,22 @@ export function generateActMap(
         node.kind = 'chest';
         continue;
       }
-      if (floor === 9) {
-        node.kind = 'rehearsal';
-        continue;
-      }
       if (floor === 10) {
         node.kind = 'boss';
         continue;
       }
 
       const weights =
-        floor <= 3 ? config.earlyWeights : floor <= 5 ? config.midWeights : config.lateWeights;
+        floor <= 3
+          ? config.earlyWeights
+          : floor <= 5
+            ? config.midWeights
+            : floor <= 8
+              ? config.lateWeights
+              : config.f9Weights;
 
       const disallowed = new Set<RunNodeKind>();
       if (floor <= 3) disallowed.add('elite');
-      if (floor === 8) disallowed.add('rehearsal');
 
       const parents = parentsById.get(node.id) ?? [];
       for (const p of parents) {
@@ -289,6 +292,7 @@ export function generateActMap(
 
   enforceZeroElitePath(nodes, rng);
   ensureEliteAndHeadliner(nodes, parentsById, config, rng);
+  applyV64MapPacingGuards(act, nodes, parentsById, byId, rng);
 
   return {
     act,

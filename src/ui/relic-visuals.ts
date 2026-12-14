@@ -4,6 +4,7 @@
 import { cardMatchesColor, countBackstageColorStacks, getStatusStacks, isStatusCard } from '../game/backstage';
 import type { BattleState } from '../game/battle-types';
 import { countBackstageDistinctColors } from '../game/card-keywords';
+import { calcSoftDecayRelicMult } from '../game/relic-hooks-v6';
 import type { RunState } from '../game/run-types';
 import { getMemberCurrentScore } from '../game/scoring';
 import { evaluateBlessingVisualState, getBlessingBattleCounter, getBlessingRunCounter } from './blessing-view';
@@ -38,8 +39,12 @@ export function evaluateRelicVisualState(state: BattleState, relicId: string): R
       return state.backstage.length >= state.backstageCapacity ? 'ready' : 'active';
     case 'relic_overclock_amp':
       return state.turnCounters.overclockAmpUsedThisTurn ? 'spent' : 'ready';
-    case 'relic_velvet_choker':
-      return state.turnCounters.actualCardsPlayed >= 5 ? 'spent' : 'active';
+    case 'relic_velvet_choker': {
+      const m = calcSoftDecayRelicMult(state.turnCounters.actualCardsPlayed, {
+        baseMult: 1.6, decayStartAtPlay: 5, decayPerPlay: 0.15, minMult: 1.0,
+      });
+      return m <= 1 ? 'spent' : state.turnCounters.actualCardsPlayed >= 5 ? 'ready' : 'active';
+    }
     case 'relic_zero_frame':
       return state.turnCounters.firstCardEchoUsed ? 'spent' : 'ready';
     case 'relic_dual_mixer':
@@ -144,8 +149,15 @@ export function getRelicBattleCounter(state: BattleState, relicId: string): Reli
       const b = state.turnCounters.bluePlayedThisTurn ? 1 : 0;
       return { badge: `${r + b}/2`, detail: `本回合：红牌 ${r ? '✓' : '○'} / 蓝牌 ${b ? '✓' : '○'}` };
     }
-    case 'relic_velvet_choker':
-      return { badge: `${state.turnCounters.actualCardsPlayed}/5`, detail: `本回合已打出 ${state.turnCounters.actualCardsPlayed}/5 张牌` };
+    case 'relic_velvet_choker': {
+      const plays = state.turnCounters.actualCardsPlayed;
+      const mult = calcSoftDecayRelicMult(plays, { baseMult: 1.6, decayStartAtPlay: 5, decayPerPlay: 0.15, minMult: 1.0 });
+      const fmt = Number(mult.toFixed(2));
+      return {
+        badge: `×${fmt}`,
+        detail: `本回合已打出 ${plays} 张牌 → 独立倍率 ×${fmt}（第 5 张起每张 -0.15，保底 ×1.0）`,
+      };
+    }
     case 'relic_red_comet':
       return { badge: `${Math.min(7, state.turnCounters.cardsPlayed)}/7`, detail: `本回合打牌计数 ${state.turnCounters.cardsPlayed}/7` };
     case 'relic_cyber_muyu': {

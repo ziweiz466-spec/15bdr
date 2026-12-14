@@ -113,6 +113,15 @@ export function tryTriggerMiracleTicket(
   return { triggered: false, restored: 0 };
 }
 
+/** 计算防沉迷手环等按单回合实际出牌张数软衰减的演奏独立倍率 */
+export function calcSoftDecayRelicMult(
+  actualPlays: number,
+  spec: { baseMult: number; decayStartAtPlay: number; decayPerPlay: number; minMult: number },
+): number {
+  const excess = Math.max(0, actualPlays - (spec.decayStartAtPlay - 1));
+  return Number(Math.max(spec.minMult, spec.baseMult - excess * spec.decayPerPlay).toFixed(4));
+}
+
 /** 收集 V6.0 新增及 P1-2 升级遗物在演奏阶段的分数/倍率修正 */
 export function collectV6RelicPerformModifiers(
   state: BattleState,
@@ -147,6 +156,9 @@ export function collectV6RelicPerformModifiers(
           const amt = cnt * eff.amount;
           out.flatScoreBonuses.push({ relic, amount: amt, note: `衍生物 ${cnt} 次：基本分 +${amt}` });
         }
+      } else if (eff.type === 'perform_soft_decay_indep_mult') {
+        const mult = calcSoftDecayRelicMult(state.turnCounters.actualCardsPlayed, eff);
+        if (mult > 1) out.indepMultBonuses.push({ relic, amount: mult });
       }
     }
   }

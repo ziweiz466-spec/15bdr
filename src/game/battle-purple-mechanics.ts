@@ -170,6 +170,7 @@ export function resolveAutoPlayDrawnCard(
   if (top.defId === RICKROLL_TAPE_CARD_ID) {
     state.exhaustPile.push(top);
     onRelicCardExhausted(state, 1);
+    if (top.color === 'white') onExpPassivesWhiteTriggered(state, 1);
     if (state.enemyState) {
       state.enemyState.noExtraDrawThisTurn = true;
       state.enemyState.lastTraitLog = '抽到「诈骗磁带」：自动消耗并中断本回合额外抽牌！';
@@ -279,7 +280,7 @@ export function drawCardsFromPile(
         break;
       }
       seenAutoUids.add(top.uid);
-      if (resolveAutoPlayDrawnCard(state, top, rng, hooks).stopDrawing) break;
+      if (resolveAutoPlayDrawnCard(state, top, rng, hooks).stopDrawing && isActiveDraw) break;
       continue;
     }
     state.hand.push(top);

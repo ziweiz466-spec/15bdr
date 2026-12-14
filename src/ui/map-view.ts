@@ -43,7 +43,7 @@ function getNodePos(node: RunMapNode): { x: number; y: number } {
 
 function floorAnchorHint(floor: number): string {
   if (floor === 10) return 'BOSS';
-  if (floor === 9) return '排练';
+  if (floor === 9) return '抉择';
   if (floor === 6) return '宝箱';
   if (floor === 1) return '起点';
   return '';

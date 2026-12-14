@@ -6,6 +6,7 @@ import type { BattleState, CardInstance, MemberSlot } from '../game/battle-types
 import { countBackstageDistinctColors } from '../game/card-keywords';
 import { type EnemyLiveBuffItem, evaluateEnemyLiveStatus } from '../game/enemy-buff-status';
 import { isMemberInCenter } from '../game/perform-members';
+import { getBattleWhiteConsumedCount } from '../game/member-passives-exp';
 import { getMemberCurrentScore } from '../game/scoring';
 import { evaluateRelicVisualState, type RelicGlowState } from './relic-visuals';
 
@@ -79,9 +80,11 @@ export function evaluateMemberVisualState(state: BattleState, member: MemberSlot
     }
     case 'member_kikuri':
       return countBackstageColorStacks(state.backstage, ['purple']) > 0 ? { readyGlow: true, hint: '紫牌倍率' } : { readyGlow: false };
-    case 'member_yui':
-      return state.hand.some((c) => c.color === 'white' && c.exhaust) || state.backstage.some((c) => c.color === 'white')
-        ? { readyGlow: true, hint: '白牌共鸣' } : { readyGlow: false };
+    case 'member_yui': {
+      const consumed = getBattleWhiteConsumedCount(state);
+      const hasReady = state.hand.some((c) => c.color === 'white' && c.exhaust) || state.backstage.some((c) => c.color === 'white');
+      return hasReady || consumed > 0 ? { readyGlow: hasReady, hint: consumed > 0 ? `已消白×${consumed}` : '白牌共鸣' } : { readyGlow: false };
+    }
     case 'member_mio': {
       const ret = state.hand.filter((c) => Boolean(c.retain)).length;
       return ret > 0 ? { readyGlow: true, hint: `保留余韵×${ret}` } : { readyGlow: false };

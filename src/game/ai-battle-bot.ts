@@ -77,7 +77,11 @@ function isPureBlueFiller(card: CardInstance): boolean {
 function hasAnyMultiplyEffect(card: CardInstance): boolean {
   return Boolean(
     card.playEffects?.some(
-      (e) => e.type === 'multiply_member_score' || e.type === 'conditional_multiply_member_score' || e.type === 'multiply_center_and_flanks',
+      (e) =>
+        e.type === 'multiply_member_score' ||
+        e.type === 'conditional_multiply_member_score' ||
+        e.type === 'multiply_center_and_flanks' ||
+        e.type === 'multiply_member_score_per_exhaust',
     ),
   );
 }
