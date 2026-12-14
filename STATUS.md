@@ -24,9 +24,17 @@
 - [x] **V6.3-fix（沙盒设置接入开发者工具开关）**：在战斗沙盒设置弹窗（`settings-modal.ts` / `battle-settings.ts` / `battle-view.ts`）新增「开发者工具」开关，支持无需 `?dev=1` 即时显隐 `#dev-panel` 并在沙盒重开/切敌/切卡组时保持开关状态，通过 `npm run check`（**289/289**，**248 文件均 ≤350 行**）与浏览器实机 0 报错验收。
 - [x] **V6.3-fix2（逻辑层黑牌硬拦截 + 5 类可取消原地选牌与全取消路径修复）**：① 抽离共享规则 `isCardBlockedAsUnplayable`（`card-auras-v61.ts`），在 `battle.ts`（`canPlayCard`/`playCard`/`resolvePendingChoice`）及 `battle-interactive.ts`（`tryBeginInteractiveEffect`/`applyPendingChoice`）最顶部加装硬拦截，无《黑料变流量》光环时所有 `unplayable / black` 诅咒牌绝对拒绝执行并绝不入弃牌堆；② 补全 `in-place-choice.ts` / `in-place-scry.ts` 第 5 类「选消耗」（`exhaust_hand` / 精简歌单）出牌前可取消态，并在 `battle-settings.ts` / `battle-view.ts` 补齐 `#in-place-backdrop` 及空白点击取消、`dragCard` / `tooltip.setSuppressed` 清理；③ 核验 `cards.json` 全部黑牌（含 `curse_high_pitch`）均标明 `unplayable: true`，补齐单测并通过 `npm run check`（**291/291**，**248 文件均 ≤350 行**）与 Playwright 含高音啸叫 5 类卡牌×4 取消方式（按钮/空白/右键/ESC）0 报错验收。*下一步推荐：网页端高推理模型推进 `D-4.5` 策划*。
 - [x] **D-060（协作流与冷启动瘦身升级）**：依据 12 月最新计费与前缀缓存机制升级 `AGENTS.md`（同模块 `ctx < 60%` 连做、禁止中途换档、适时 `/compact`、禁用 3× Carbon、Neon/Hydrogen/Claude 分工、零扫描交接），并将 `V4/V5` 历史条目归档至 `_archive/docs/STATUS_V4_V5.md` 与 `_archive/docs/DECISION_LOG_V4_V5.md`。
-- [ ] **D-4.5（P3 · 后续网页端策划派单）**：**遗物/热梗敌人与隐藏第 4 幕（Ave Mujica 假面试炼）内容扩充**。*推荐：网页端高推理模型（定案回传后由 `Gemini 4 Neon` 拆单施工）*。
+- [ ] **V6.4-A1（试玩 UX 补齐）**：① 全屏开包舞台补「查看卡组 / 查看阵容」顶层按钮；② 事件选项及内嵌卡/遗物标签补悬停 Tooltip 预览。*推荐：`Gemini 4 Hydrogen`（Medium/High）*。
+- [ ] **V6.4-A2（手牌上限溢出自选弃置）**：抽牌与回合初生成衍生物允许暂时溢出，动作结束后若 `手牌 > 上限` 复用 `in-place-choice` 原地自选弃置至上限（**不触发** `onDiscarded` 与弃牌被动，同步适配 AI 与单测）。*推荐：`Gemini 4 Neon`（High）*。
+- [ ] **V6.4-B（地图节奏 + 防沉迷手环 + 平泽唯重构）**：① 提高 `F4–F7` 道中排练室岔路率、`F9` 改为分化抉择层、`Act 3` 商店后移/增设 `F6–F8` 终局整备；② 【防沉迷手环】改为 `×1.6` 软衰减（第 5 张起每多打 1 张 `-0.15`，保底 `×1.0`）；③ 【平泽唯】被动改为生 `1/1/2` 小点心 + 每消耗白牌 `+6/+10/+14`（`3★` 全队 `×1.08`），招牌卡改为按本战已消耗白牌数每 2 张（向上取整，至少 1 次）自身实时 `×1.30 / ×1.40 / ×1.55`，并跑 `sim:eval` 验曲线。*推荐：`Gemini 4 Neon`（High）*。
+- [ ] **D-9（网页端策划派单 · 体系精简与遗物重塑）**：① 44 件遗物向《杀戮尖塔》靠拢（减常驻独立乘区、加固定数值/前两回合过渡、高乘区改明确条件）；② 砍掉共振/泛用安可排序链（`共振`/`后台共鸣`/`双生节拍器` 等处理清单）；③ 新版【酝酿】（流派条件即刻成长，触发 N 次连涨 N 次）+【倒计时】两极化（光环型 vs 爆发型条件推进）落表；④ 拉开全队加分（`+1~+3`）与个人倍率（`×1.8~×3.5`）落差 + 海铃彩卡控量与 `1★/2★` 微调。*推荐：网页端高推理模型（定案回传后由 `Neon` 拆单为 `V6.5-1 ~ V6.5-3`）*。
+- [ ] **UI-5（主菜单门面视听升级）**：主菜单画面、主标题 UI、按钮动效与专属音效重构（独立模块，可随时插队或于 `V6.5` 后执行）。*推荐：`Gemini 4 Hydrogen`（High）*。
+- [ ] **D-4.5（P3 · 后续网页端策划派单）**：**遗物/热梗敌人与隐藏第 4 幕（Ave Mujica 假面试炼）内容扩充**。*推荐：网页端高推理模型*。
 
-> **双端协作约定**：IDE 主程负责向用户派发网页端策划单；同模块且同模型档位在 `ctx < 60%` 时留在当前会话连做（严禁中途换模型/调思考强度），`60%~75%` 适时 `/compact`，跨模块或换模型时才开新会话并附「下一步交接（1~3 个必读文件）」；每次改动必过 `npm run check` 并独立 `git commit`。
+> **下一步交接（零扫描直达）**：
+> - 若下一步做 **`V6.4-A1`（Hydrogen）**：直读 `src/ui/mixed-pack-view.ts`、`src/ui/event-view.ts`、`src/ui/tooltip.ts`。
+> - 若下一步做 **`V6.4-A2` / `V6.4-B`（Neon）**：`A2` 直读 `src/game/battle.ts`、`src/game/battle-setup.ts`、`src/ui/in-place-choice.ts`；`B` 直读 `src/game/map-gen.ts`、`src/game/relics.ts`、`src/game/member-passives-exp.ts`、`src/content/members.json`、`src/content/cards.json`。
+> - **双端协作约定**：同模块同档位在 `ctx < 60%` 时留在当前会话连做（严禁中途换模型/调思考强度），`60%~75%` 适时 `/compact`；每次改动必过 `npm run check` 并独立 `git commit`。
 
 ---
 
