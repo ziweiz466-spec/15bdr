@@ -219,3 +219,37 @@
   padding-top: 10px;
   border-top: 2px dashed rgba(20, 22, 30, 0.18);
 }
+
+.event-inline-ref {
+  display: inline;
+  border-bottom: 1.5px dashed currentColor;
+  padding-bottom: 0.5px;
+  cursor: help;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.event-inline-ref.is-card {
+  color: #1d4ed8;
+}
+
+.event-inline-ref.is-relic {
+  color: #9a3412;
+}
+
+.event-inline-ref:hover {
+  background: rgba(217, 249, 38, 0.42);
+  color: var(--u0-ink);
+  border-radius: 4px;
+}
+
+.event-loot-chip[data-event-card-tip],
+.event-loot-chip[data-event-relic-tip] {
+  cursor: help;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.event-loot-chip[data-event-card-tip]:hover,
+.event-loot-chip[data-event-relic-tip]:hover {
+  transform: translateY(-1px);
+  box-shadow: 3px 3px 0 var(--u0-ink);
+}

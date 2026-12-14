@@ -5,7 +5,7 @@ import { RELIC_BY_ID } from '../content/catalog';
 import { isDeckCardEligibleForFilter } from '../game/event';
 import type { EventPayload, RunState } from '../game/run-types';
 import { escapeHtml, openRemoveCardModal } from './card-meta';
-import { bindUnifiedCardTooltips, renderUnifiedCardHtml, toReadonlyCardInstance } from './card-renderer';
+import { bindUnifiedCardTooltips, hideSharedCardTooltip, renderUnifiedCardHtml, toReadonlyCardInstance } from './card-renderer';
 
 export interface EventPendingCallbacks {
   onRemoveCard: (deckIndex: number) => void;
@@ -56,7 +56,7 @@ export function renderEventPendingHtml(state: RunState, payload: EventPayload): 
         const relic = RELIC_BY_ID.get(relicId);
         const owned = state.relicIds.includes(relicId);
         return `
-          <button type="button" class="choice-btn" data-event-pick-relic="${escapeHtml(relicId)}" data-testid="event-pick-relic-${escapeHtml(relicId)}">
+          <button type="button" class="choice-btn" data-event-pick-relic="${escapeHtml(relicId)}" data-event-relic-tip="${escapeHtml(relicId)}" data-testid="event-pick-relic-${escapeHtml(relicId)}">
             <span class="choice-label">${escapeHtml(relic?.name ?? relicId)}${owned ? '（已持有 → 替代奖励）' : ''}</span>
             <span class="choice-hint">${escapeHtml(relic?.text ?? '')}</span>
           </button>
@@ -156,6 +156,7 @@ export function bindEventPendingActions(
     });
     cardChoiceHost.querySelectorAll<HTMLButtonElement>('[data-event-pick-card]').forEach((btn) => {
       btn.addEventListener('click', () => {
+        hideSharedCardTooltip();
         const cardId = btn.dataset.eventPickCard;
         if (cardId) callbacks.onPickCardChoice?.(cardId);
       });
@@ -164,6 +165,7 @@ export function bindEventPendingActions(
 
   mount.querySelectorAll<HTMLButtonElement>('[data-event-pick-relic]').forEach((btn) => {
     btn.addEventListener('click', () => {
+      hideSharedCardTooltip();
       const relicId = btn.dataset.eventPickRelic;
       if (relicId) callbacks.onPickRelicChoice?.(relicId);
     });

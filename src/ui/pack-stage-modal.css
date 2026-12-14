@@ -30,7 +30,7 @@
 }
 
 .pack-stage-shell.is-sealed-mode {
-  width: min(460px, 94vw);
+  width: min(560px, 95vw);
   overflow: visible;
   background: linear-gradient(155deg, #171a26, #1f2438 60%, #14161e);
   color: #f8fafc;
@@ -42,7 +42,21 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px 12px;
+  flex-wrap: wrap;
+}
+
+.pack-stage-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pack-stage-util-btn {
+  padding: 6px 11px !important;
+  font-size: 12.5px !important;
+  line-height: 1.2;
 }
 
 .pack-stage-title {

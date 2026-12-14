@@ -21,6 +21,7 @@ import { getSharedCardTooltip, hideSharedCardTooltip, toReadonlyCardInstance } f
 import { buildCardTooltipData } from './glossary';
 import { NODE_KIND_META } from './map-view';
 import { bindMixedPackStageEvents, renderMixedPackStageHtml } from './mixed-pack-view';
+import { createRunPackStageInspectActions } from './pack-stage-modal';
 import { renderMvpPosterHtml } from './reward-stage-backdrop';
 import { escapeHtml } from './tooltip';
 
@@ -32,6 +33,8 @@ export interface RewardViewCallbacks {
   onRecycleMixedPackSlot?: (slotIndex: number) => void;
   onConfirmMixedPack?: (replaceSlotIndex?: number) => void;
   onAbandonMixedPack?: () => void;
+  onOpenDeck?: () => void;
+  onOpenRoster?: () => void;
   onContinue: () => void;
 }
 
@@ -71,7 +74,13 @@ export function renderRewardView(
   mount: HTMLElement,
   reward: BattleRewardPayload,
   callbacks: RewardViewCallbacks,
-  extra?: { act?: 1 | 2 | 3; currentMembers?: readonly RunMemberState[]; ownedRelics?: readonly string[]; charPity?: CharPackPityState },
+  extra?: {
+    act?: 1 | 2 | 3;
+    currentMembers?: readonly RunMemberState[];
+    ownedRelics?: readonly string[];
+    charPity?: CharPackPityState;
+    deckCount?: number;
+  },
 ): void {
   const nodeMeta = NODE_KIND_META[reward.nodeKind];
   const relicDef = reward.relicId ? RELIC_BY_ID.get(reward.relicId) : undefined;
@@ -165,7 +174,14 @@ export function renderRewardView(
           reward.mixedPack,
           currentMembers,
           ownedRelics,
-          { testPrefix: 'reward-mixed-pack', pity: extra?.charPity, closeLabel: '返回战利品' },
+          {
+            testPrefix: 'reward-mixed-pack',
+            pity: extra?.charPity,
+            closeLabel: '返回战利品',
+            hasDeckAction: Boolean(callbacks.onOpenDeck),
+            hasRosterAction: Boolean(callbacks.onOpenRoster),
+            deckCount: extra?.deckCount,
+          },
         )}</div>`
       : '';
 
@@ -268,6 +284,8 @@ export function renderRewardView(
         activeMixedModalOpen = false;
         renderRewardView(mount, reward, callbacks, extra);
       },
+      onOpenDeck: callbacks.onOpenDeck,
+      onOpenRoster: callbacks.onOpenRoster,
     }, { testPrefix: 'reward-mixed-pack' });
   }
 }
@@ -286,6 +304,7 @@ export function mountRewardRoom(
   };
 
   const render = (reward: BattleRewardPayload) => {
+    const inspect = createRunPackStageInspectActions(run, rerenderInPlace);
     renderRewardView(mount, reward, {
       onClaimGold: () => { claimRewardGold(run); rerenderInPlace(); },
       onClaimRelic: () => { claimRewardRelic(run); rerenderInPlace(); },
@@ -306,11 +325,19 @@ export function mountRewardRoom(
         if (res.ok) rerenderInPlace();
         else onChange(res.reason ?? '操作失败');
       },
+      onOpenDeck: inspect.onOpenDeck,
+      onOpenRoster: inspect.onOpenRoster,
       onContinue: () => {
         leaveRewardRoom(run);
         onChange('', true);
       },
-    }, { act: run.state.act, currentMembers: run.state.members, ownedRelics: run.state.relicIds, charPity: run.state.charPity });
+    }, {
+      act: run.state.act,
+      currentMembers: run.state.members,
+      ownedRelics: run.state.relicIds,
+      charPity: run.state.charPity,
+      deckCount: inspect.deckCount,
+    });
   };
 
   const initial = getActiveReward(run.state);

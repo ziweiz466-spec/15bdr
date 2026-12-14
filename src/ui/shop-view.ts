@@ -10,24 +10,16 @@ import { MIXED_PACK_TIER_META } from '../game/mixed-pack';
 import type { RunController } from '../game/run-state';
 import type { RunState, ShopPackOffer, ShopPayload, ShopRelicOffer } from '../game/run-types';
 import {
-  abandonShopMixedPack,
-  buyShopPack,
-  buyShopRelic,
-  confirmShopMixedPack,
-  ensureShopRoom,
-  getShopRemovePrice,
-  isCardLockedForShopRemove,
-  leaveShopRoom,
-  MIN_DECK_SIZE_FOR_SHOP_REMOVE,
-  recycleShopMixedPackSlot,
-  removeCardAtShop,
-  SHOP_PACK_PRICE_STEP,
+  abandonShopMixedPack, buyShopPack, buyShopRelic, confirmShopMixedPack, ensureShopRoom,
+  getShopRemovePrice, isCardLockedForShopRemove, leaveShopRoom, MIN_DECK_SIZE_FOR_SHOP_REMOVE,
+  recycleShopMixedPackSlot, removeCardAtShop, SHOP_PACK_PRICE_STEP,
 } from '../game/shop';
 import { escapeHtml, openRemoveCardModal } from './card-meta';
 import { getSharedCardTooltip, hideSharedCardTooltip } from './card-renderer';
 import { bindMixedPackStageEvents, markMixedPackPendingReveal, renderMixedPackStageHtml } from './mixed-pack-view';
 import { playPackTearSfx } from './pack-audio';
 import { type PackCoverTier, renderPackCoverHtml } from './pack-cover-renderer';
+import { createRunPackStageInspectActions } from './pack-stage-modal';
 
 export interface ShopViewCallbacks {
   onBuyRelic: (offerId: string) => void;
@@ -36,6 +28,8 @@ export interface ShopViewCallbacks {
   onConfirmMixedPack: (replaceSlotIndex?: number) => void;
   onAbandonMixedPack: () => void;
   onRemoveCard: (deckIndex: number) => void;
+  onOpenDeck?: () => void;
+  onOpenRoster?: () => void;
   onLeave: () => void;
 }
 
@@ -158,10 +152,14 @@ export function renderShopView(
   const modalHtml =
     hasActiveMixed && shop.activeMixedPack
       ? `<div data-testid="shop-active-mixed-pack">${renderMixedPackStageHtml(
-          shop.activeMixedPack,
-          state.members,
-          state.relicIds,
-          { testPrefix: 'shop-mixed-pack', pity: state.charPity },
+          shop.activeMixedPack, state.members, state.relicIds,
+          {
+            testPrefix: 'shop-mixed-pack',
+            pity: state.charPity,
+            hasDeckAction: Boolean(callbacks.onOpenDeck),
+            hasRosterAction: Boolean(callbacks.onOpenRoster),
+            deckCount: state.deck.length,
+          },
         )}</div>`
       : '';
 
@@ -245,17 +243,13 @@ export function renderShopView(
   if (hasActiveMixed && shop.activeMixedPack) {
     const host = mount.querySelector<HTMLElement>('[data-testid="shop-active-mixed-pack"]');
     if (host) {
-      bindMixedPackStageEvents(
-        host,
-        shop.activeMixedPack,
-        state.members,
-        {
-          onRecycleSlot: callbacks.onRecycleMixedPackSlot,
-          onConfirmPack: callbacks.onConfirmMixedPack,
-          onAbandonPack: callbacks.onAbandonMixedPack,
-        },
-        { testPrefix: 'shop-mixed-pack' },
-      );
+      bindMixedPackStageEvents(host, shop.activeMixedPack, state.members, {
+        onRecycleSlot: callbacks.onRecycleMixedPackSlot,
+        onConfirmPack: callbacks.onConfirmMixedPack,
+        onAbandonPack: callbacks.onAbandonMixedPack,
+        onOpenDeck: callbacks.onOpenDeck,
+        onOpenRoster: callbacks.onOpenRoster,
+      }, { testPrefix: 'shop-mixed-pack' });
     }
   }
 
@@ -294,6 +288,7 @@ export function mountShopRoom(
 ): void {
   const shop = ensureShopRoom(run);
   if (!shop) return;
+  const inspect = createRunPackStageInspectActions(run, () => onChange(''));
   renderShopView(mount, run.state, shop, {
     onBuyRelic: (offerId) => {
       const res = buyShopRelic(run, offerId);
@@ -303,11 +298,7 @@ export function mountShopRoom(
     onBuyPack: (offerId) => {
       const res = buyShopPack(run, offerId);
       if (res.ok && shop.activeMixedPack) {
-        playPackTearSfx(
-          shop.activeMixedPack.tier === 'select' || shop.activeMixedPack.tier === 'character'
-            ? 'high'
-            : 'normal',
-        );
+        playPackTearSfx(shop.activeMixedPack.tier === 'select' || shop.activeMixedPack.tier === 'character' ? 'high' : 'normal');
         markMixedPackPendingReveal(shop.activeMixedPack, 'shop-mixed-pack');
       }
       onChange(res.ok ? '' : (res.reason ?? '买包失败'));
@@ -317,30 +308,20 @@ export function mountShopRoom(
       onChange(res.ok ? '' : (res.reason ?? '回收失败'));
     },
     onConfirmMixedPack: (replaceSlotIndex) => {
-      const res = confirmShopMixedPack(
-        run,
-        typeof replaceSlotIndex === 'number' ? { replaceSlotIndex } : undefined,
-      );
+      const res = confirmShopMixedPack(run, typeof replaceSlotIndex === 'number' ? { replaceSlotIndex } : undefined);
       onChange(res.ok ? (res.summary ?? '已完成领取') : (res.reason ?? '结算失败'));
     },
     onAbandonMixedPack: () => {
       const res = abandonShopMixedPack(run);
-      onChange(
-        res.ok
-          ? res.goldGained > 0
-            ? `已全回收 +${res.goldGained} 金`
-            : '已全回收'
-          : (res.reason ?? '操作失败'),
-      );
+      onChange(res.ok ? (res.goldGained > 0 ? `已全回收 +${res.goldGained} 金` : '已全回收') : (res.reason ?? '操作失败'));
     },
     onRemoveCard: (idx) => {
       const res = removeCardAtShop(run, idx);
       const name = res.removedCardId ? (CARD_BY_ID.get(res.removedCardId)?.name ?? res.removedCardId) : '卡牌';
       onChange(res.ok ? `永久移除「${name}」` : (res.reason ?? '删牌失败'));
     },
-    onLeave: () => {
-      leaveShopRoom(run);
-      onChange('', true);
-    },
+    onOpenDeck: inspect.onOpenDeck,
+    onOpenRoster: inspect.onOpenRoster,
+    onLeave: () => { leaveShopRoom(run); onChange('', true); },
   });
 }

@@ -14,6 +14,7 @@ import type { EventPayload, RunState } from '../game/run-types';
 import { escapeHtml } from './card-meta';
 import { renderMinigameLauncherHtml } from './event-minigame-view';
 import { bindEventPendingActions, renderEventPendingHtml } from './event-pending-view';
+import { bindEventChoiceAndLootTooltips, renderEventInlineRefsHtml } from './event-tooltips';
 import {
   bindMixedPackStageEvents,
   markMixedPackPendingReveal,
@@ -24,6 +25,7 @@ import { playPackTearSfx } from './pack-audio';
 import {
   bindCardPackStageEvents,
   bindCharPackStageEvents,
+  createRunPackStageInspectActions,
   markPackPendingReveal,
   renderCardPackStageHtml,
   renderCharPackStageHtml,
@@ -46,6 +48,8 @@ export interface EventViewCallbacks {
   onConfirmMixedPack?: (replaceSlotIndex?: number) => void;
   onAbandonMixedPack?: () => void;
   onOpenMinigameModal?: () => void;
+  onOpenDeck?: () => void;
+  onOpenRoster?: () => void;
   onLeave: () => void;
 }
 
@@ -86,11 +90,11 @@ export function renderEventView(
 
   const choicesList = payload.dynamicChoices
     ? payload.dynamicChoices.map((c) => ({
-        id: c.id, label: c.label, resultHint: c.resultHint, ok: !c.disabled, reason: c.disabledReason,
+        id: c.id, label: c.label, resultHint: c.resultHint, memberDefId: c.memberDefId, ok: !c.disabled, reason: c.disabledReason,
       }))
     : def.choices.map((c) => {
         const check = canPickEventChoice(state, c);
-        return { id: c.id, label: c.label, resultHint: c.resultHint, ok: check.ok, reason: check.reason };
+        return { id: c.id, label: c.label, resultHint: c.resultHint, memberDefId: undefined, ok: check.ok, reason: check.reason };
       });
 
   const choicesHtml = isChoosing
@@ -104,8 +108,8 @@ export function renderEventView(
               <button type="button" class="event-choice-btn ${isBattleAccept ? 'is-special-battle' : ''} ${choice.ok ? '' : 'is-disabled'}"
                 data-choice-id="${escapeHtml(choice.id)}" data-testid="event-choice-${escapeHtml(choice.id)}" ${choice.ok ? '' : 'disabled'}>
                 <div class="event-choice-main">
-                  <strong>${escapeHtml(choice.label)}</strong>
-                  <span class="d031-tag ${tagCls} event-choice-tag">${escapeHtml(choice.resultHint)}</span>
+                  <strong>${renderEventInlineRefsHtml(choice.label)}</strong>
+                  <span class="d031-tag ${tagCls} event-choice-tag">${renderEventInlineRefsHtml(choice.resultHint)}</span>
                 </div>
                 ${choice.ok ? `<span class="event-choice-arrow">${isBattleAccept ? '开战 →' : '选择 →'}</span>` : `<span class="event-choice-lock">${escapeHtml(choice.reason ?? '条件不足')}</span>`}
               </button>
@@ -121,31 +125,32 @@ export function renderEventView(
   const lootChipsHtml = [
     ...payload.addedCardIds.map((id) => {
       const card = CARD_BY_ID.get(id);
-      return card ? `<div class="event-loot-chip">🃏 <strong>${escapeHtml(card.name)}</strong><span>${escapeHtml(card.text)}</span></div>` : '';
+      return card ? `<div class="event-loot-chip" data-event-card-tip="${escapeHtml(card.id)}">🃏 <strong>${escapeHtml(card.name)}</strong><span>${escapeHtml(card.text)}</span></div>` : '';
     }),
     ...payload.addedRelicIds.map((id) => {
       const relic = RELIC_BY_ID.get(id);
-      return relic ? `<div class="event-loot-chip">🏅 <strong>${escapeHtml(relic.name)}</strong><span>${escapeHtml(relic.text)}</span></div>` : '';
+      return relic ? `<div class="event-loot-chip" data-event-relic-tip="${escapeHtml(relic.id)}">🏅 <strong>${escapeHtml(relic.name)}</strong><span>${escapeHtml(relic.text)}</span></div>` : '';
     }),
   ].filter(Boolean).join('');
 
   const resultHtml =
     payload.resultLines.length > 0
       ? `<div class="event-result-box" data-testid="event-result">
-          <ul class="event-result-list">${payload.resultLines.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ul>
+          <ul class="event-result-list">${payload.resultLines.map((line) => `<li>${renderEventInlineRefsHtml(line)}</li>`).join('')}</ul>
           ${lootChipsHtml ? `<div class="event-loot-list">${lootChipsHtml}</div>` : ''}
         </div>`
       : '';
 
+  const stageInspectOpts = { hasDeckAction: Boolean(callbacks.onOpenDeck), hasRosterAction: Boolean(callbacks.onOpenRoster), deckCount: state.deck.length };
   const modalPackHtml = [
     hasMixedPack && payload.activeMixedPack
-      ? `<div data-testid="event-active-mixed-pack">${renderMixedPackStageHtml(payload.activeMixedPack, state.members, state.relicIds, { testPrefix: 'event-mixed-pack', pity: state.charPity })}</div>`
+      ? `<div data-testid="event-active-mixed-pack">${renderMixedPackStageHtml(payload.activeMixedPack, state.members, state.relicIds, { testPrefix: 'event-mixed-pack', pity: state.charPity, ...stageInspectOpts })}</div>`
       : '',
     hasCharPack && payload.activeCharPack
-      ? `<div data-testid="event-active-char-pack">${renderCharPackStageHtml(payload.activeCharPack, state.members, { testPrefix: 'event-char-pack', pity: state.charPity })}</div>`
+      ? `<div data-testid="event-active-char-pack">${renderCharPackStageHtml(payload.activeCharPack, state.members, { testPrefix: 'event-char-pack', pity: state.charPity, ...stageInspectOpts })}</div>`
       : '',
     hasPack && payload.activePack
-      ? `<div data-testid="event-active-pack">${renderCardPackStageHtml(payload.activePack, { testPrefix: 'event-pack' })}</div>`
+      ? `<div data-testid="event-active-pack">${renderCardPackStageHtml(payload.activePack, { testPrefix: 'event-pack', ...stageInspectOpts })}</div>`
       : '',
   ].filter(Boolean).join('');
 
@@ -195,6 +200,8 @@ export function renderEventView(
         onRecycleSlot: (idx) => callbacks.onRecycleMixedPackSlot?.(idx),
         onConfirmPack: (rep) => callbacks.onConfirmMixedPack?.(rep),
         onAbandonPack: () => callbacks.onAbandonMixedPack?.(),
+        onOpenDeck: callbacks.onOpenDeck,
+        onOpenRoster: callbacks.onOpenRoster,
       }, { testPrefix: 'event-mixed-pack' });
     }
   }
@@ -205,6 +212,8 @@ export function renderEventView(
         onDecideCard: (i, d) => callbacks.onDecidePackCard?.(i, d),
         onRecycleAll: () => callbacks.onRecycleAllPack?.(),
         onConfirm: () => callbacks.onConfirmPack?.(),
+        onOpenDeck: callbacks.onOpenDeck,
+        onOpenRoster: callbacks.onOpenRoster,
       }, { testPrefix: 'event-pack' });
     }
   }
@@ -214,11 +223,14 @@ export function renderEventView(
       bindCharPackStageEvents(charHost, payload.activeCharPack, state.members, {
         onPickMember: (id, slot) => callbacks.onPickCharPackMember?.(id, slot),
         onAbandonPack: () => callbacks.onAbandonCharPack?.(),
+        onOpenDeck: callbacks.onOpenDeck,
+        onOpenRoster: callbacks.onOpenRoster,
       }, { testPrefix: 'event-char-pack', pity: state.charPity });
     }
   }
 
   bindEventPendingActions(mount, def.title, state, payload, callbacks);
+  bindEventChoiceAndLootTooltips(mount, def, state, choicesList);
   mount.querySelector('#btn-event-leave')?.addEventListener('click', () => {
     if (payload.resolved) callbacks.onLeave();
   });
@@ -231,6 +243,7 @@ export function mountEventRoom(
 ): void {
   const payload = ensureEventRoom(run);
   if (!payload) return;
+  const inspect = createRunPackStageInspectActions(run, () => onRoomChange(''));
 
   const notifyPackOpened = () => {
     if (payload.activeMixedPack && !payload.activeMixedPack.resolved) {
@@ -311,6 +324,8 @@ export function mountEventRoom(
       const def = EVENT_BY_ID.get(payload.eventId);
       if (def) openMinigameModal(run, def, payload, onRoomChange, notifyPackOpened);
     },
+    onOpenDeck: inspect.onOpenDeck,
+    onOpenRoster: inspect.onOpenRoster,
     onLeave: () => {
       closeMinigameModal();
       const res = leaveEventRoom(run);

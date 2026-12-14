@@ -29,6 +29,7 @@ import {
   type PackRevealLocalState,
   renderRevealSlotHtml,
 } from './pack-reveal-cards';
+import { bindPackStageHeadActions, renderPackStageHeadActionsHtml } from './pack-stage-modal';
 import { escapeHtml } from './tooltip';
 
 export interface MixedPackStageCallbacks {
@@ -37,6 +38,8 @@ export interface MixedPackStageCallbacks {
   onConfirmPack: (replaceSlotIndex?: number) => void;
   onAbandonPack?: () => void;
   onClose?: () => void;
+  onOpenDeck?: () => void;
+  onOpenRoster?: () => void;
 }
 
 const pendingMixedRevealKeys = new Set<string>();
@@ -86,7 +89,15 @@ export function renderMixedPackStageHtml(
   pack: MixedPackPayload,
   currentMembers: readonly RunMemberState[],
   ownedRelics: readonly string[],
-  opts?: { testPrefix?: string; pity?: CharPackPityState; title?: string; closeLabel?: string },
+  opts?: {
+    testPrefix?: string;
+    pity?: CharPackPityState;
+    title?: string;
+    closeLabel?: string;
+    hasDeckAction?: boolean;
+    hasRosterAction?: boolean;
+    deckCount?: number;
+  },
 ): string {
   const prefix = opts?.testPrefix ?? 'mixed-pack';
   const meta = MIXED_PACK_TIER_META[pack.tier];
@@ -147,7 +158,7 @@ export function renderMixedPackStageHtml(
       <div class="pack-stage-shell mp-stage-shell ${!pack.opened ? 'is-sealed-mode' : isSingleCharPack ? 'is-char-single' : ''}" data-pack-stage-key="${escapeHtml(revealKey)}">
         <div class="pack-stage-head">
           <h3 class="pack-stage-title">${pack.tier === 'character' ? '🎤' : '🎁'} ${escapeHtml(opts?.title ?? meta.name)}</h3>
-          ${opts?.closeLabel ? `<button type="button" class="shell-btn shell-btn-ghost" data-pack-stage-close>${escapeHtml(opts.closeLabel)}</button>` : ''}
+          ${renderPackStageHeadActionsHtml(opts)}
         </div>
         ${pack.opened ? openedHtml : sealedHtml}
       </div>
@@ -295,9 +306,5 @@ export function bindMixedPackStageEvents(
     packFlipStates.delete(revealKey);
     cb.onAbandonPack?.();
   });
-  host.querySelector('[data-pack-stage-close]')?.addEventListener('click', () => {
-    closeCharReplaceModal();
-    hideSharedCardTooltip();
-    cb.onClose?.();
-  });
+  bindPackStageHeadActions(host, cb);
 }
