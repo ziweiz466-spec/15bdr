@@ -47,8 +47,12 @@ import './ui/roster-modal.css';
 import './ui/tutorial-guide.css';
 import './ui/tutorial-tips.css';
 import './ui/u0-magazine-theme.css';
+import './ui/menu-btn.css';
+import './ui/title-menu.css';
+import './ui/crt-overlay.css';
 import { AppShell } from './ui/app-shell';
 import { createBrowserStorage } from './ui/browser-storage';
+import { mountCrtOverlay } from './ui/crt-overlay';
 
 function resolveBootParams(): { seed?: string; devMode: boolean; startSandbox: boolean } {
   const params = new URLSearchParams(window.location.search);
@@ -59,6 +63,7 @@ function resolveBootParams(): { seed?: string; devMode: boolean; startSandbox: b
   return { seed, devMode, startSandbox };
 }
 
+mountCrtOverlay();
 const app = document.querySelector<HTMLElement>('#app');
 if (app) {
   const boot = resolveBootParams();

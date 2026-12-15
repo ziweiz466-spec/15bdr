@@ -154,7 +154,6 @@ export class AppShell {
       devMode: this.options.devMode,
       onResume: () => this.resumeSavedRun(),
       onStartNew: () => this.startNewRun(),
-      onOpenSandbox: () => this.enterSandbox(),
       onOpenSettings: () => openUnifiedSettingsModal(this.root, { inBattle: false }),
       onDevClear: () => { clearRoomSnapshots(this.storage); this.toastMsg = '已清除主/备存档'; this.render(); },
       onDevCorrupt: () => {

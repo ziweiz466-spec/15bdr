@@ -1,0 +1,158 @@
+/* 主菜单：深色舞台 + 立绘滚动背景 + 大标题 */
+.tm-screen {
+  position: relative;
+  min-height: 100vh;
+  overflow: hidden;
+  background: #0b0c13;
+  color: #f4f5ee;
+}
+
+.tm-stage {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 22px;
+  width: min(1100px, 100%);
+  margin-left: clamp(24px, 9vw, 140px);
+  animation: tm-rise 0.7s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+.tm-logo { display: flex; flex-direction: column; gap: 6px; }
+
+.tm-kicker {
+  font: 700 13px var(--font-display);
+  letter-spacing: 0.4em;
+  color: var(--u0-acid, #d9f926);
+}
+
+.tm-title {
+  margin: 0;
+  font: 900 clamp(64px, 11vw, 132px)/0.95 var(--font-display) !important;
+  letter-spacing: 0.02em;
+  color: #fff !important;
+  transform: skewX(-6deg) rotate(-2deg);
+  text-shadow: 5px 5px 0 #14161e, 9px 9px 0 var(--u0-red, #ff335c), 0 0 40px rgba(255, 255, 255, 0.25);
+  -webkit-text-stroke: 2px #14161e;
+  paint-order: stroke fill;
+}
+
+.tm-title-num {
+  color: var(--u0-acid, #d9f926);
+  font-size: 1.25em;
+  margin-right: 0.06em;
+}
+
+.tm-tagline {
+  font: 700 18px var(--font-body);
+  letter-spacing: 0.3em;
+  color: rgba(244, 245, 238, 0.8);
+  padding-left: 4px;
+}
+
+.tm-menu {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  margin-top: 10px;
+}
+
+.tm-menu .menu-btn { animation: tm-btn-in 0.5s cubic-bezier(0.2, 1.2, 0.4, 1) both; }
+.tm-menu .menu-btn:nth-child(2) { animation-delay: 0.08s; margin-left: 22px; }
+.tm-menu .menu-btn:nth-child(3) { animation-delay: 0.16s; margin-left: 44px; }
+
+.tm-resume {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  font: 700 14px var(--font-body);
+  color: rgba(244, 245, 238, 0.75);
+}
+
+.tm-resume b { color: #fff; }
+.tm-resume-pill {
+  background: var(--u0-green, #12c978);
+  color: #06281a;
+  font-weight: 900;
+  padding: 3px 12px;
+  border-radius: 999px;
+}
+.tm-resume-time { opacity: 0.55; font-variant-numeric: tabular-nums; }
+.tm-resume-warn { color: #ffd34d; }
+
+.tm-notice { align-self: flex-start; }
+
+.tm-dev {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font: 700 11px var(--font-display);
+  letter-spacing: 0.2em;
+  color: rgba(244, 245, 238, 0.45);
+}
+
+/* ===== 动态背景 ===== */
+.menu-backdrop { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+
+.mb-tilt {
+  position: absolute;
+  inset: -30% -10%;
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  transform: rotate(14deg);
+  opacity: 0.55;
+}
+
+.mb-col {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  flex: 0 0 clamp(150px, 15vw, 230px);
+  animation: mb-scroll var(--mb-speed, 50s) linear infinite;
+  will-change: transform;
+}
+.mb-col.mb-down { animation-direction: reverse; }
+
+.mb-tile {
+  aspect-ratio: 3 / 4;
+  border-radius: 14px;
+  background-size: cover;
+  background-position: center top;
+  border: 3px solid rgba(244, 245, 238, 0.18);
+  filter: saturate(0.85) brightness(0.85);
+}
+
+.mb-beam {
+  position: absolute;
+  top: -20%;
+  width: 28vw;
+  height: 140%;
+  background: linear-gradient(180deg, rgba(255, 245, 210, 0.22), transparent 75%);
+  filter: blur(18px);
+  mix-blend-mode: screen;
+  transform-origin: top center;
+  animation: mb-sweep 9s ease-in-out infinite alternate;
+}
+.mb-beam-a { left: 8%; --a: -14deg; --b: 10deg; }
+.mb-beam-b { right: 6%; background: linear-gradient(180deg, rgba(255, 90, 140, 0.2), transparent 75%); --a: 14deg; --b: -8deg; animation-duration: 11s; }
+
+.mb-vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(11, 12, 19, 0.96) 0%, rgba(11, 12, 19, 0.7) 38%, rgba(11, 12, 19, 0.1) 100%),
+    radial-gradient(ellipse at center, transparent 45%, rgba(0, 0, 0, 0.7) 100%);
+}
+
+@keyframes mb-scroll { from { transform: translateY(0); } to { transform: translateY(-50%); } }
+@keyframes mb-sweep { from { transform: rotate(var(--a)); } to { transform: rotate(var(--b)); } }
+@keyframes tm-rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+@keyframes tm-btn-in { from { opacity: 0; transform: skewX(-6deg) translateX(-60px); } to { opacity: 1; transform: skewX(-6deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .mb-col, .mb-beam, .tm-stage { animation: none !important; }
+}
