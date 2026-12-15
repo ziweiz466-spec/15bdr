@@ -10,7 +10,7 @@
   position: relative;
   z-index: 1;
   width: 100%;
-  height: clamp(172px, 23.6vh, 212px);
+  height: clamp(172px, calc(23.6 * var(--stage-vh)), 212px);
   background: transparent;
   border: none;
   border-radius: 12px;
@@ -22,7 +22,7 @@
 
 .album-card.depart-album-card {
   --mc-spine: 22px;
-  height: clamp(232px, 35vh, 286px);
+  height: clamp(232px, calc(35 * var(--stage-vh)), 286px);
   cursor: pointer;
 }
 

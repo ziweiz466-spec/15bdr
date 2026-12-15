@@ -1,0 +1,32 @@
+/* UI-6 固定 1920×1080 设计舞台（缩放由 stage.ts 通过 transform 写入） */
+:root {
+  --stage-vw: 19.2px; /* 原 1vw */
+  --stage-vh: 10.8px; /* 原 1vh */
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #14161e; /* 宽高比不符时的填边底色（后续由场景背景延伸替代） */
+}
+
+#stage {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 1920px;
+  height: 1080px;
+  transform-origin: 0 0;
+  overflow: hidden;
+  background: var(--u0-bg);
+  will-change: transform;
+}
+
+#stage > #app {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  position: relative;
+}

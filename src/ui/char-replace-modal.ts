@@ -1,3 +1,4 @@
+import { getStageHost } from './stage';
 /**
  * V5.0 独立全屏覆盖层「满编替换成员」弹窗（挂载于 document.body，位于开包模态 z-8600 之上、悬浮提示 z-9500 之下）
  * 展示即将入队的新成员摘要，并排清晰呈现当前 5 位队友的立绘、能力值、完整被动技能与绑定招牌/工具卡。
@@ -213,6 +214,6 @@ export function openCharReplaceModal(options: CharReplaceModalOptions): void {
   };
   window.addEventListener('keydown', activeKeyHandler);
 
-  document.body.appendChild(overlay);
+  getStageHost().appendChild(overlay);
   activeOverlay = overlay;
 }

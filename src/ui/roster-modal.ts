@@ -1,3 +1,4 @@
+import { getStageHost } from './stage';
 /**
  * V5.3 电池电量体力组件 + 技能点式排练与阵容弹窗（P3-11b）
  * - 电池体力组件供 run-hud / battle-hud / rehearsal-view 统一复用；
@@ -295,7 +296,7 @@ export function openRosterModal(options: RosterModalOptions): void {
   window.addEventListener('keydown', activeKeyHandler);
 
   renderInner();
-  document.body.appendChild(overlay);
+  getStageHost().appendChild(overlay);
   activeOverlay = overlay;
 }
 

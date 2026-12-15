@@ -1,16 +1,16 @@
 /* V5.2/UI-3 1+3 混搭包 & 商店角色卡包开包舞台样式 */
 
 .pack-stage-shell.mp-stage-shell {
-  width: min(1140px, 96vw);
+  width: min(1140px, calc(96 * var(--stage-vw)));
   padding: 16px 22px 18px;
 }
 
 .pack-stage-shell.mp-stage-shell.is-sealed-mode {
-  width: min(560px, 95vw);
+  width: min(560px, calc(95 * var(--stage-vw)));
 }
 
 .pack-stage-shell.mp-stage-shell.is-char-single {
-  width: min(560px, 94vw);
+  width: min(560px, calc(94 * var(--stage-vw)));
 }
 
 .mp-sealed-tip {

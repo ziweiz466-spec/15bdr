@@ -1,8 +1,8 @@
-/* P3-8d 两步聚焦式开幕整备页（D-031 100vh 单屏零滚动 + 战斗同款全画幅角色舞台） */
+/* P3-8d 两步聚焦式开幕整备页（D-031 calc(100 * var(--stage-vh)) 单屏零滚动 + 战斗同款全画幅角色舞台） */
 
 .depart-view {
   width: min(1040px, 100%);
-  min-height: calc(100vh - 148px);
+  min-height: calc(calc(100 * var(--stage-vh)) - 148px);
   margin: 0 auto;
   background: var(--u0-surface);
   color: var(--u0-ink);
@@ -87,7 +87,7 @@
 
 .depart-album-card {
   width: 100%;
-  height: clamp(220px, 34vh, 276px);
+  height: clamp(220px, calc(34 * var(--stage-vh)), 276px);
   cursor: pointer;
 }
 

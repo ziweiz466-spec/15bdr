@@ -1,3 +1,4 @@
+import { getStageHost } from './stage';
 /**
  * P2-5c 终局光柱、破表彩带庆祝与一次性后台演出牌弹飞视效（从 perform-juice-fx.ts 拆分）
  */
@@ -11,7 +12,7 @@ export function getOrCreatePerformFxLayer(): HTMLElement {
     layer = document.createElement('div');
     layer.id = 'battle-fx-layer';
     layer.className = 'battle-fx-layer';
-    document.body.appendChild(layer);
+    getStageHost().appendChild(layer);
   }
   return layer;
 }

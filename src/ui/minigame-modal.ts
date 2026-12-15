@@ -1,3 +1,4 @@
+import { getStageHost } from './stage';
 /**
  * V6.2 Layer 2 独立互动小游戏弹窗宿主组件（音游快闪 / 刮刮乐 / 俄式轮盘 / 器材箱 4×4）
  * 挂载于 document.body（z-index: 8550，低于开包舞台 8600），支持暂收查看背景与 SL 断线恢复。
@@ -120,7 +121,7 @@ export function openMinigameModal(
     </div>
   `;
 
-  document.body.appendChild(overlay);
+  getStageHost().appendChild(overlay);
   activeOverlay = overlay;
 
   const body = overlay.querySelector<HTMLElement>('#minigame-modal-body')!;

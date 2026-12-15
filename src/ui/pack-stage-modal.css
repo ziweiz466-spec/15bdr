@@ -14,8 +14,8 @@
 
 .pack-stage-shell {
   position: relative;
-  width: min(940px, 96vw);
-  max-height: calc(100vh - 36px);
+  width: min(940px, calc(96 * var(--stage-vw)));
+  max-height: calc(calc(100 * var(--stage-vh)) - 36px);
   overflow-y: auto;
   overflow-x: hidden;
   background: var(--u0-surface);
@@ -30,7 +30,7 @@
 }
 
 .pack-stage-shell.is-sealed-mode {
-  width: min(560px, 95vw);
+  width: min(560px, calc(95 * var(--stage-vw)));
   overflow: visible;
   background: linear-gradient(155deg, #171a26, #1f2438 60%, #14161e);
   color: #f8fafc;

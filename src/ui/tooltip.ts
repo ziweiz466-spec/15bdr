@@ -1,3 +1,4 @@
+import { getStageHost } from './stage';
 /**
  * 全局防遮挡悬浮提示窗（P2-5d 避让 + P3-11c 全局单例/断连自愈与切屏自动清理）
  */
@@ -207,7 +208,7 @@ export class TooltipController {
 export function getSharedTooltip(): TooltipController {
   if (!sharedGlobalTooltip || !document.body.contains(sharedGlobalTooltip['el'])) {
     sharedGlobalTooltip?.destroy();
-    sharedGlobalTooltip = new TooltipController(document.body);
+    sharedGlobalTooltip = new TooltipController(getStageHost());
   }
   return sharedGlobalTooltip;
 }

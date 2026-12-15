@@ -1,3 +1,4 @@
+import { getStageHost } from './stage';
 /**
  * P2-3c 音游化 Live 视觉演出层
  * 负责：打牌音游判定光环与字标、演奏 6 轨 EQ 波形条、角色聚光律动、终局判定印章
@@ -29,7 +30,7 @@ function getOrCreateFxLayer(): HTMLElement {
     layer = document.createElement('div');
     layer.id = 'battle-fx-layer';
     layer.className = 'battle-fx-layer';
-    document.body.appendChild(layer);
+    getStageHost().appendChild(layer);
   }
   return layer;
 }

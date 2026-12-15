@@ -48,7 +48,7 @@
 
 .fc-box {
   position: relative; display: inline-flex; align-items: center; justify-content: space-between; gap: 8px;
-  min-width: clamp(126px, 11.4vw, 162px); padding: 6px 14px; border-radius: 10px;
+  min-width: clamp(126px, calc(11.4 * var(--stage-vw)), 162px); padding: 6px 14px; border-radius: 10px;
   border: 3px solid #14161e; box-shadow: 4px 4px 0 #14161e; color: #fff; font-weight: 900;
   transform: skewX(-6deg);
   transition: transform 0.16s cubic-bezier(0.22, 1.35, 0.36, 1), box-shadow 0.18s ease, filter 0.14s ease;
@@ -56,14 +56,14 @@
 .fc-box > * { transform: skewX(6deg); }
 .fc-box-label { font-size: 11px; font-weight: 900; letter-spacing: 0.04em; opacity: 0.92; white-space: nowrap; }
 .fc-box-val {
-  flex: 1; text-align: center; font-size: clamp(24px, 2.4vw, 34px); line-height: 1; font-weight: 900;
+  flex: 1; text-align: center; font-size: clamp(24px, calc(2.4 * var(--stage-vw)), 34px); line-height: 1; font-weight: 900;
   text-shadow: 2px 2px 0 rgba(20, 22, 30, 0.32);
 }
 .fc-box.is-chips { background: #1890ff; }
 .fc-box.is-mult { background: #ff335c; }
 
 .fc-op {
-  font-size: clamp(22px, 2vw, 28px); font-weight: 900; line-height: 1; color: #14161e;
+  font-size: clamp(22px, calc(2 * var(--stage-vw)), 28px); font-weight: 900; line-height: 1; color: #14161e;
   text-shadow: -1.5px -1.5px 0 #fff, 1.5px -1.5px 0 #fff, -1.5px 1.5px 0 #fff, 1.5px 1.5px 0 #fff;
   transition: transform 0.16s cubic-bezier(0.22, 1.4, 0.36, 1), color 0.14s ease;
 }
@@ -130,7 +130,7 @@
 .formula-hanging.is-colliding .fc-total-chip .fc-total-eq,
 .formula-hanging.is-total-surge .fc-total-chip .fc-total-eq { font-size: 18px; opacity: 0.92; }
 .formula-hanging.is-colliding .fc-total-chip strong,
-.formula-hanging.is-total-surge .fc-total-chip strong { font-size: clamp(26px, 2.7vw, 36px); line-height: 1; }
+.formula-hanging.is-total-surge .fc-total-chip strong { font-size: clamp(26px, calc(2.7 * var(--stage-vw)), 36px); line-height: 1; }
 @keyframes fc-collide-left {
   0%, 100% { transform: skewX(-6deg) translateX(0); }
   42% { transform: skewX(-8deg) translateX(18px) scale(1.08); }
@@ -161,7 +161,7 @@
   position: relative; background: var(--panel-dark); color: #fff;
   border: 3px solid #000; border-radius: 14px; padding: 10px 11px;
   box-shadow: 5px 5px 0 #14161e, 0 12px 24px rgba(20, 22, 30, 0.22);
-  flex: 0 1 58%; min-height: clamp(228px, 36vh, 360px);
+  flex: 0 1 58%; min-height: clamp(228px, calc(36 * var(--stage-vh)), 360px);
   display: flex; flex-direction: column; gap: 8px; cursor: help;
 }
 .eh-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
@@ -173,7 +173,7 @@
 .eh-tier.tier-elite { background: var(--b-yellow); color: var(--ink); }
 .eh-tier.tier-boss { background: var(--b-red); color: #fff; }
 .eh-portrait-box {
-  flex: 1; min-height: clamp(66px, 10vh, 136px); border-radius: 9px; border: 2px solid #000;
+  flex: 1; min-height: clamp(66px, calc(10 * var(--stage-vh)), 136px); border-radius: 9px; border: 2px solid #000;
   background: radial-gradient(circle at 50% 42%, #3a435d 0%, #1b1f2b 78%);
   display: flex; align-items: center; justify-content: center; overflow: hidden;
   box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.45);
@@ -205,7 +205,7 @@
 
 .left-pile-anchor { width: 100%; display: flex; align-items: flex-end; justify-content: flex-start; padding-bottom: 2px; }
 .draw-deck-btn {
-  position: relative; width: 100%; height: clamp(86px, 12vh, 108px);
+  position: relative; width: 100%; height: clamp(86px, calc(12 * var(--stage-vh)), 108px);
   background: transparent; border: none; padding: 0; cursor: pointer;
   display: flex; align-items: center; gap: 12px; text-align: left;
   transition: transform 0.14s ease;
@@ -232,7 +232,7 @@
 /* ===== 6. 分步横幅 + 右下 LIVE & 牌堆 ===== */
 
 .step-action-banner {
-  position: absolute; bottom: clamp(206px, 25.8vh, 238px); left: 50%; transform: translateX(-50%);
+  position: absolute; bottom: clamp(206px, calc(25.8 * var(--stage-vh)), 238px); left: 50%; transform: translateX(-50%);
   z-index: 82; display: inline-flex; align-items: center; gap: 14px;
   background: var(--panel-dark); color: #fff; border: 2.5px solid var(--acid);
   border-radius: 14px; padding: 8px 18px; font-size: 13.5px; font-weight: 800;
@@ -260,9 +260,9 @@
   gap: 10px;
 }
 .btn-live {
-  width: 100%; height: clamp(64px, 9vh, 84px); border: 3px solid #000; border-radius: 14px;
+  width: 100%; height: clamp(64px, calc(9 * var(--stage-vh)), 84px); border: 3px solid #000; border-radius: 14px;
   background: var(--acid); color: var(--ink);
-  font-size: clamp(22px, 1.9vw, 26px); font-weight: 900; letter-spacing: 0.05em;
+  font-size: clamp(22px, calc(1.9 * var(--stage-vw)), 26px); font-weight: 900; letter-spacing: 0.05em;
   box-shadow: 5px 5px 0 var(--ink); transform: skewX(-6deg); cursor: pointer;
   transition: transform 0.12s, background 0.12s;
 }
@@ -297,7 +297,7 @@
   background: #fff; color: var(--ink); font-size: 12px; font-weight: 700;
 }
 .in-place-backdrop { position: fixed; inset: 0; z-index: 50; background: rgba(10, 13, 20, 0.62); backdrop-filter: blur(1.5px); }
-.battle-aim-svg { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 8900; }
+.battle-aim-svg { position: fixed; inset: 0; width: calc(100 * var(--stage-vw)); height: calc(100 * var(--stage-vh)); pointer-events: none; z-index: 8900; }
 
 /* V5.1 战斗 HUD 任务进度胶囊（嵌在遗物栏同行，零高度溢出） */
 .quest-hud-pill {

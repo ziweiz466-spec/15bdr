@@ -1,3 +1,4 @@
+import { getStageHost } from './stage';
 /**
  * Layer 1 正式事件待选交互 UI 渲染与事件绑定（稀有牌 3 选 1、二选一遗物、复制牌、贴膜并复制、筛选删牌）
  */
@@ -173,7 +174,7 @@ export function bindEventPendingActions(
 
   mount.querySelector('#btn-event-open-remove')?.addEventListener('click', () => {
     const filter = payload.pendingRemoveFilter;
-    openRemoveCardModal(document.body, state.deck, {
+    openRemoveCardModal(getStageHost(), state.deck, {
       title: `${eventTitle} · 移除 1 张卡牌`,
       subtitle: filter === 'starter' ? '仅可选初始牌永久移出' : filter === 'black' ? '仅可选黑牌永久移出' : '永久移出主牌组',
       actionLabel: '永久移除',
@@ -187,7 +188,7 @@ export function bindEventPendingActions(
   });
 
   mount.querySelector('#btn-event-open-craft')?.addEventListener('click', () => {
-    openRemoveCardModal(document.body, state.deck, {
+    openRemoveCardModal(getStageHost(), state.deck, {
       title: `${eventTitle} · 选择卡牌贴工艺`,
       subtitle: '跨战永久生效',
       actionLabel: '贴上工艺',
@@ -196,7 +197,7 @@ export function bindEventPendingActions(
   });
 
   mount.querySelector('#btn-event-open-copy')?.addEventListener('click', () => {
-    openRemoveCardModal(document.body, state.deck, {
+    openRemoveCardModal(getStageHost(), state.deck, {
       title: `${eventTitle} · 选择卡牌复制`,
       subtitle: '复制 1 张相同卡牌加入主牌组',
       actionLabel: '复制此牌',
@@ -205,7 +206,7 @@ export function bindEventPendingActions(
   });
 
   mount.querySelector('#btn-event-open-craft-copy')?.addEventListener('click', () => {
-    openRemoveCardModal(document.body, state.deck, {
+    openRemoveCardModal(getStageHost(), state.deck, {
       title: `${eventTitle} · 贴膜并复制卡牌`,
       subtitle: '为选中卡牌贴膜并复制 1 张进主牌组',
       actionLabel: '贴膜并复制',

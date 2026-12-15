@@ -1,7 +1,7 @@
 /* 主菜单：深色舞台 + 立绘滚动背景 + 大标题 */
 .tm-screen {
   position: relative;
-  min-height: 100vh;
+  min-height: calc(100 * var(--stage-vh));
   overflow: hidden;
   background: #0b0c13;
   color: #f4f5ee;
@@ -15,7 +15,7 @@
   align-items: flex-start;
   gap: 22px;
   width: min(1100px, 100%);
-  margin-left: clamp(24px, 9vw, 140px);
+  margin-left: clamp(24px, calc(9 * var(--stage-vw)), 140px);
   animation: tm-rise 0.7s cubic-bezier(0.2, 0.9, 0.3, 1) both;
 }
 
@@ -29,7 +29,7 @@
 
 .tm-title {
   margin: 0;
-  font: 900 clamp(64px, 11vw, 132px)/0.95 var(--font-display) !important;
+  font: 900 clamp(64px, calc(11 * var(--stage-vw)), 132px)/0.95 var(--font-display) !important;
   letter-spacing: 0.02em;
   color: #fff !important;
   transform: skewX(-6deg) rotate(-2deg);
@@ -111,7 +111,7 @@
   display: flex;
   flex-direction: column;
   gap: 18px;
-  flex: 0 0 clamp(150px, 15vw, 230px);
+  flex: 0 0 clamp(150px, calc(15 * var(--stage-vw)), 230px);
   animation: mb-scroll var(--mb-speed, 50s) linear infinite;
   will-change: transform;
 }
@@ -129,7 +129,7 @@
 .mb-beam {
   position: absolute;
   top: -20%;
-  width: 28vw;
+  width: calc(28 * var(--stage-vw));
   height: 140%;
   background: linear-gradient(180deg, rgba(255, 245, 210, 0.22), transparent 75%);
   filter: blur(18px);

@@ -13,8 +13,8 @@
 }
 
 .cp-replace-dialog {
-  width: min(1140px, 97vw);
-  max-height: calc(100vh - 34px);
+  width: min(1140px, calc(97 * var(--stage-vw)));
+  max-height: calc(calc(100 * var(--stage-vh)) - 34px);
   overflow-y: auto;
   overflow-x: hidden;
   background: var(--u0-surface, #f7f6f1);

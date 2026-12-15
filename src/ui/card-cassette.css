@@ -10,8 +10,8 @@
   --my: 50%;
   --ang: 120deg;
   position: relative;
-  width: clamp(128px, 11vw, 152px);
-  height: clamp(188px, 24.8vh, 220px);
+  width: clamp(128px, calc(11 * var(--stage-vw)), 152px);
+  height: clamp(188px, calc(24.8 * var(--stage-vh)), 220px);
   flex: 0 0 auto;
   background: transparent;
   border: none;

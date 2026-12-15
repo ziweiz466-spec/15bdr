@@ -11,7 +11,7 @@
   border: 3px solid var(--u0-ink);
   border-radius: 18px;
   box-shadow: 8px 8px 0 var(--u0-ink);
-  min-height: min(560px, calc(100vh - 156px));
+  min-height: min(560px, calc(calc(100 * var(--stage-vh)) - 156px));
   display: grid;
   grid-template-columns: minmax(270px, 320px) minmax(0, 1fr);
   overflow: hidden;

@@ -69,7 +69,7 @@
 
 .pocket-slot {
   position: relative;
-  height: clamp(33px, 4.6vh, 43px);
+  height: clamp(33px, calc(4.6 * var(--stage-vh)), 43px);
   margin-top: -4px;
 }
 

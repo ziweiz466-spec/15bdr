@@ -1,4 +1,4 @@
-/* V5.2 排练室 100vh 免费二选一大卡样式（亮底潮酷杂志风） */
+/* V5.2 排练室 calc(100 * var(--stage-vh)) 免费二选一大卡样式（亮底潮酷杂志风） */
 
 .run-rehearsal-container {
   width: min(1040px, 100%);

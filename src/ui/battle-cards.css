@@ -5,11 +5,11 @@
   max-width: 760px;
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 134px));
-  gap: clamp(6px, 0.95vw, 13px);
+  gap: clamp(6px, calc(0.95 * var(--stage-vw)), 13px);
   justify-content: center;
   align-items: end;
   margin: auto 0;
-  padding: 12px clamp(8px, 1.2vw, 16px) 0;
+  padding: 12px clamp(8px, calc(1.2 * var(--stage-vw)), 16px) 0;
 }
 
 .member-col {
@@ -93,7 +93,7 @@
   z-index: 60;
   width: 100%;
   min-width: 0;
-  height: clamp(202px, 26.4vh, 234px);
+  height: clamp(202px, calc(26.4 * var(--stage-vh)), 234px);
   display: flex;
   align-items: flex-end;
   justify-content: center;

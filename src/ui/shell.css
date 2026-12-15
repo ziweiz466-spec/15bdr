@@ -1,6 +1,6 @@
 /* 顶层主界面与 RunState 外壳样式（亮底潮酷高对比版） */
 .title-screen {
-  min-height: 100vh;
+  min-height: calc(100 * var(--stage-vh));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -168,7 +168,7 @@
   transform: translateX(-50%);
   z-index: 9400;
   pointer-events: none;
-  max-width: min(520px, 92vw);
+  max-width: min(520px, calc(92 * var(--stage-vw)));
   text-align: center;
 }
 
@@ -195,8 +195,8 @@
 }
 
 .run-shell {
-  height: 100vh;
-  max-height: 100vh;
+  height: calc(100 * var(--stage-vh));
+  max-height: calc(100 * var(--stage-vh));
   overflow: hidden;
   padding: 10px 18px 14px;
   display: flex;
@@ -218,7 +218,7 @@
 .run-shell.is-battle {
   padding: 0;
   gap: 0;
-  height: 100vh;
+  height: calc(100 * var(--stage-vh));
   overflow: hidden;
 }
 

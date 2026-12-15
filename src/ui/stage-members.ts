@@ -1,3 +1,4 @@
+import { getStageHost } from './stage';
 /**
  * 5 人全画幅 TCG 角色卡组件（D-023R：全画幅 5 件套 / 左下斜置海报名 / 右下毛玻璃分值 / 悬停 Tooltip）
  */
@@ -211,7 +212,7 @@ export function renderStageMembers(
           ghost.className = 'album-card drag-ghost';
           ghost.style.width = `${el.offsetWidth}px`;
           ghost.style.height = `${el.offsetHeight}px`;
-          document.body.appendChild(ghost);
+          getStageHost().appendChild(ghost);
         }
         if (dragging && ghost) {
           ghost.style.left = `${ev.clientX - el.offsetWidth / 2}px`;

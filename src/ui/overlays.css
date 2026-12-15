@@ -3,7 +3,7 @@
 .floating-tooltip {
   position: fixed;
   z-index: 9500;
-  width: min(312px, calc(100vw - 24px));
+  width: min(312px, calc(calc(100 * var(--stage-vw)) - 24px));
   background: rgba(20, 22, 30, 0.97);
   color: #f8fafc;
   border: 2px solid #000;
@@ -52,7 +52,7 @@
 
 .modal-card {
   width: min(720px, 100%);
-  max-height: 85vh;
+  max-height: calc(85 * var(--stage-vh));
   overflow-y: auto;
   background: var(--panel);
   border: 1px solid var(--border);
@@ -198,7 +198,7 @@
   left: 50%;
   transform: translateX(-50%);
   z-index: 9800;
-  max-width: min(540px, calc(100vw - 32px));
+  max-width: min(540px, calc(calc(100 * var(--stage-vw)) - 32px));
   background: #14161e;
   border: 2.5px solid #d9f926;
   color: #ffffff;

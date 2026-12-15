@@ -43,7 +43,7 @@
   top: 48%;
   left: 50%;
   z-index: 8600;
-  width: clamp(320px, 29vw, 390px);
+  width: clamp(320px, calc(29 * var(--stage-vw)), 390px);
   background: var(--panel-dark, #191c26);
   color: #fff;
   border: 3.5px solid #000;

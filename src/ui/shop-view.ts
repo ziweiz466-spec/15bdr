@@ -1,3 +1,4 @@
+import { getStageHost } from './stage';
 /**
  * V5.2 100vh 单屏 3 栏货架乐器行商店视图（D-037 #6 & D-038 #4）
  * - 第 1 栏・卡包区：白银(1+3) / 黄金(1+3) / 角色卡包(1 枚 R+)，买后立即补货且递增涨价；
@@ -266,7 +267,7 @@ export function renderShopView(
     });
   });
   mount.querySelector('#btn-shop-open-remove')?.addEventListener('click', () => {
-    openRemoveCardModal(document.body, state.deck, {
+    openRemoveCardModal(getStageHost(), state.deck, {
       title: `✂️ 删卡区（${removePrice} 金）`,
       subtitle: `选择 1 张非锁定卡牌永久移除（角色绑定牌不可删 · 下次 ${nextRemovePrice} 金）`,
       actionLabel: `💰 ${removePrice} 移除`,

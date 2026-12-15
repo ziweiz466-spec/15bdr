@@ -7,7 +7,7 @@
 }
 
 .roster-modal-dialog {
-  width: min(1140px, 96vw); max-height: calc(100vh - 28px); overflow-y: auto;
+  width: min(1140px, calc(96 * var(--stage-vw))); max-height: calc(calc(100 * var(--stage-vh)) - 28px); overflow-y: auto;
   background: var(--u0-surface); color: var(--u0-ink);
   border: 3px solid var(--u0-ink); border-radius: 18px; padding: 14px 18px 16px;
   box-shadow: 0 24px 56px rgba(0, 0, 0, 0.55), 8px 8px 0 var(--u0-acid);

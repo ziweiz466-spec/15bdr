@@ -18,8 +18,8 @@
 }
 
 .minigame-modal-shell {
-  width: min(760px, 95vw);
-  max-height: calc(100vh - 32px);
+  width: min(760px, calc(95 * var(--stage-vw)));
+  max-height: calc(calc(100 * var(--stage-vh)) - 32px);
   overflow-y: auto;
   background: var(--u0-surface);
   color: var(--u0-ink);

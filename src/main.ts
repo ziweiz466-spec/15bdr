@@ -1,4 +1,5 @@
 import './ui/design-tokens.css';
+import './ui/stage.css';
 import './ui/styles.css';
 import './ui/battle-theme.css';
 import './ui/battle-panels.css';
@@ -53,6 +54,7 @@ import './ui/crt-overlay.css';
 import { AppShell } from './ui/app-shell';
 import { createBrowserStorage } from './ui/browser-storage';
 import { mountCrtOverlay } from './ui/crt-overlay';
+import { mountStage } from './ui/stage';
 
 function resolveBootParams(): { seed?: string; devMode: boolean; startSandbox: boolean } {
   const params = new URLSearchParams(window.location.search);
@@ -66,6 +68,7 @@ function resolveBootParams(): { seed?: string; devMode: boolean; startSandbox: b
 mountCrtOverlay();
 const app = document.querySelector<HTMLElement>('#app');
 if (app) {
+  mountStage(app);
   const boot = resolveBootParams();
   new AppShell(app, createBrowserStorage(), boot);
 }

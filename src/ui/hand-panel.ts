@@ -1,3 +1,4 @@
+import { getStageHost } from './stage';
 /**
  * 极简 5 要素扇形手牌组件（P2-3a-sts：指向牌原地/上浮仅箭头瞄准 + 右键取消拖拽 + 原地选牌）
  */
@@ -248,7 +249,7 @@ export function renderHandPanel(
             ghost.style.marginLeft = '0';
             ghost.style.width = `${el.offsetWidth}px`;
             ghost.style.height = `${el.offsetHeight}px`;
-            document.body.appendChild(ghost);
+            getStageHost().appendChild(ghost);
           }
         }
         if (!dragging) return;

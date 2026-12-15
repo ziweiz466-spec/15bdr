@@ -8,7 +8,7 @@
   flex-direction: column;
   gap: 10px;
 }
-.map-view.is-readonly { height: 70vh; }
+.map-view.is-readonly { height: calc(70 * var(--stage-vh)); }
 .map-boss-banner, .map-meta-bar { flex: 0 0 auto; }
 
 .map-boss-banner {

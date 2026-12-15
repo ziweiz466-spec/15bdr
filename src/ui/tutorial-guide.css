@@ -3,8 +3,8 @@
 .tutorial-guide-overlay { z-index: 9100; }
 
 .tutorial-guide-card {
-  width: min(680px, calc(100vw - 24px));
-  max-height: calc(100vh - 28px);
+  width: min(680px, calc(calc(100 * var(--stage-vw)) - 24px));
+  max-height: calc(calc(100 * var(--stage-vh)) - 28px);
   overflow-y: auto;
   background: #ffffff;
   color: var(--u0-ink, #14161e);

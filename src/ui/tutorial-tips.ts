@@ -1,3 +1,4 @@
+import { getStageHost } from './stage';
 /**
  * 尖塔式轻教程：TipTracker 浏览器实例与「勾选不再显示」情境气泡控制器
  */
@@ -146,7 +147,7 @@ export class ContextualTipController {
     bubble.querySelector('.ttip-x')?.addEventListener('click', () => this.closeByUser());
     bubble.querySelector('.ttip-ack')?.addEventListener('click', () => this.closeByUser());
 
-    document.body.appendChild(bubble);
+    getStageHost().appendChild(bubble);
     positionTipBubble(bubble, anchor, def.preferredSide);
     this.bubbleEl = bubble;
     this.activeId = def.id;

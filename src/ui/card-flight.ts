@@ -1,3 +1,4 @@
+import { getStageHost } from './stage';
 /**
  * 卡牌飞行轨迹、炉石式居中展示与后台进出角标生成
  */
@@ -10,7 +11,7 @@ function getOrCreateFxLayer(): HTMLElement {
     layer = document.createElement('div');
     layer.id = 'battle-fx-layer';
     layer.className = 'battle-fx-layer';
-    document.body.appendChild(layer);
+    getStageHost().appendChild(layer);
   }
   return layer;
 }
