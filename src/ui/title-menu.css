@@ -123,7 +123,7 @@
   background-size: cover;
   background-position: center top;
   border: 3px solid rgba(244, 245, 238, 0.18);
-  filter: saturate(0.85) brightness(0.85);
+  filter: saturate(0.85) brightness(1);
 }
 
 .mb-beam {
@@ -144,8 +144,8 @@
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(90deg, rgba(11, 12, 19, 0.96) 0%, rgba(11, 12, 19, 0.7) 38%, rgba(11, 12, 19, 0.1) 100%),
-    radial-gradient(ellipse at center, transparent 45%, rgba(0, 0, 0, 0.7) 100%);
+    linear-gradient(90deg, rgba(11, 12, 19, 0.96) 0%, rgba(11, 12, 19, 0.55) 38%, rgba(11, 12, 19, 0.1) 100%),
+    radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.4) 100%);
 }
 
 @keyframes mb-scroll { from { transform: translateY(0); } to { transform: translateY(-50%); } }
