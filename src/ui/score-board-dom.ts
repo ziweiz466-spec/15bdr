@@ -109,7 +109,6 @@ export function renderScoreBannerHtml(
       </div>
       <span class="fc-lock-chip ${proj.multLocked ? '' : 'hidden'}" id="fc-lock-chip">🔒 慢热</span>
     </div>
-    <div class="step-ticker-pill ${stepVisual?.step ? '' : 'hidden'}" id="step-ticker-pill">${stepVisual?.step ? escapeHtml(stepVisual.step.note) : ''}</div>
   `;
 
   return {

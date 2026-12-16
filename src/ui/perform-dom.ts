@@ -53,7 +53,6 @@ export function updateScoreBoardInPlace(root: HTMLElement, patch: LiveBoardPatch
   const bezel = root.querySelector<HTMLElement>('.zzz-bar-bezel');
   const previewBar = root.querySelector<HTMLElement>('.zzz-bar-preview');
   const fillBar = root.querySelector<HTMLElement>('.zzz-bar-fill');
-  const ticker = root.querySelector<HTMLElement>('#step-ticker-pill');
   const lockChip = root.querySelector<HTMLElement>('#fc-lock-chip');
   const enemyEl = root.querySelector<HTMLElement>('#enemy-panel');
 
@@ -111,11 +110,6 @@ export function updateScoreBoardInPlace(root: HTMLElement, patch: LiveBoardPatch
   if (fillBar && patch.syncFillBar && patch.totalScore !== undefined && patch.targetScore !== undefined) {
     const fillPct = Math.min(100, Math.round((patch.totalScore / target) * 100));
     fillBar.style.width = `${fillPct}%`;
-  }
-
-  if (ticker && patch.step) {
-    ticker.classList.remove('hidden');
-    ticker.textContent = patch.showSkipHint ? `${patch.step.note}  ·  空格/单击快进` : patch.step.note;
   }
 
   if (enemyEl && patch.activeStepEnemy !== undefined) {

@@ -50,6 +50,7 @@
 | :--- | :--- |
 | `AGENTS.md` | 协作规则与工程红线（本文件） |
 | `GAME_SPEC.md` | 游戏规则总纲（人话+表格，唯一权威设计文档） |
+| `VISUAL_BIBLE.md` | 视觉圣经（UI-6：色板/字体/组件/场景规则，UI 的唯一权威） |
 | `STATUS.md` | 当前冲刺任务 + 交接指引 + 路线图（早期历史归档于 `_archive/docs/`） |
 | `DECISION_LOG.md` | 近期活跃决策记录（`D-001~D-050` 归档于 `_archive/docs/`） |
 | `IDEAS.md` | 未拍板的灵感停车场 |
