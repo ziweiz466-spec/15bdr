@@ -109,7 +109,7 @@ describe('P3-12a 战斗逻辑 Bug 止血回归', () => {
     });
     expect(withRoadie.state.initialBlankPrepRule).toBeFalsy();
     expect(withRoadie.state.backstage).toHaveLength(1);
-    expect(withRoadie.state.backstage[0]!.originNote).toContain('器材搬运工');
+    expect(withRoadie.state.backstage[0]!.originNote).toContain('搬运工');
 
     // 2. 搬运工离队后（F1–F5）：开场 0 张空白筹备，无残留
     const afterLeave = new BattleSession({

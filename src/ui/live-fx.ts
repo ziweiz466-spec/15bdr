@@ -126,49 +126,7 @@ export function resolveCardHitAnchor(
 
 /** 渲染 / 更新演奏期 6 轨 Live EQ 均衡器条（浮于算分板下方，不占版面高度） */
 export function syncLiveEqDock(root: HTMLElement, mix: LiveMixSnapshot): void {
-  const layer = getOrCreateFxLayer();
-  let dock = document.getElementById('live-eq-dock');
-  if (!dock) {
-    dock = document.createElement('div');
-    dock.id = 'live-eq-dock';
-    dock.className = 'live-eq-dock';
-    dock.dataset.testid = 'live-eq-dock';
-    layer.appendChild(dock);
-  }
-
-  const banner = root.querySelector<HTMLElement>('.formula-hanging') ?? root.querySelector<HTMLElement>('#score-banner');
-  if (banner) {
-    const r = banner.getBoundingClientRect();
-    dock.style.left = `${r.left + r.width / 2}px`;
-    dock.style.top = `${r.bottom + 8}px`;
-  }
-
-  dock.innerHTML = `
-    <span class="live-eq-badge">ON AIR · ${mix.activeCount}/6</span>
-    <div class="live-eq-tracks">
-      ${mix.tracks
-        .map((t) => {
-          const tierDots = t.active ? '●'.repeat(t.tier) : '○';
-          const cls = [
-            'live-eq-chip',
-            t.active ? 'is-active' : 'is-standby',
-            `tier-${t.tier}`,
-            t.justCutIn ? 'is-cut-in' : '',
-          ]
-            .filter(Boolean)
-            .join(' ');
-          return `
-            <div class="${cls}" style="--trk-color:${t.color}" data-track-id="${t.trackId}">
-              <span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i></span>
-              <span class="eq-label">${escapeHtml(t.shortLabel)}</span>
-              <span class="eq-dots">${tierDots}</span>
-            </div>
-          `;
-        })
-        .join('')}
-    </div>
-  `;
-
+  // UI-6：已移除 ON AIR 浮条，仅保留舞台状态类
   const vp = root.querySelector<HTMLElement>('.battle-stage-viewport');
   if (vp) {
     vp.classList.add('is-live-performing');

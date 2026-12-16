@@ -95,13 +95,13 @@ export function onMemberPassivesTurnStart(state: BattleState, hooks: MemberPassi
     addTokenToHand(state, PARFAIT_CARD_ID, parfaitCount, hooks.createCardById);
   }
 
-  // N 卡【忘带拨片的贝斯路人】：第 1 回合开始时，自身能力值 +2
+  // N 卡【拨片路人】：第 1 回合开始时，自身能力值 +2
   if (state.turn === 1) {
     const bassNpc = findMemberById(state, 'npc_no_pick_bass');
     if (bassNpc) bassNpc.tempBonus += 2;
   }
 
-  // N 卡【自带保温杯的养生鼓手】：第 3 回合起，自身能力值 +2
+  // N 卡【养生鼓手】：第 3 回合起，自身能力值 +2
   if (state.turn >= 3) {
     const drummerNpc = findMemberById(state, 'npc_thermos_drummer');
     if (drummerNpc) drummerNpc.tempBonus += 2;
@@ -143,7 +143,7 @@ export function onMemberPassivesCardPlayed(
     }
   }
 
-  // N 卡【LiveHouse 兼职灯光小哥】：每场战斗首次打出黄牌时，演奏倍率额外 +0.1
+  // N 卡【灯光小哥】：每场战斗首次打出黄牌时，演奏倍率额外 +0.1
   const lightingNpc = findMemberById(state, 'npc_parttime_lighting');
   if (lightingNpc && !state.battleCounters.npcLightingTriggered && cardMatchesColor(card.color, 'yellow')) {
     state.battleCounters.npcLightingTriggered = true;

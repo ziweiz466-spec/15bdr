@@ -191,7 +191,7 @@
   },
   {
     "id": "npc_no_pick_bass",
-    "name": "忘带拨片的贝斯路人",
+    "name": "拨片路人",
     "bandId": "npc",
     "rarity": "N",
     "maxStars": 1,
@@ -226,7 +226,7 @@
   },
   {
     "id": "npc_c_chord_newbie",
-    "name": "只会 C 和弦的社团萌新",
+    "name": "社团萌新",
     "bandId": "npc",
     "rarity": "N",
     "maxStars": 1,
@@ -261,7 +261,7 @@
   },
   {
     "id": "npc_parttime_lighting",
-    "name": "LiveHouse 兼职灯光小哥",
+    "name": "灯光小哥",
     "bandId": "npc",
     "rarity": "N",
     "maxStars": 1,
@@ -296,7 +296,7 @@
   },
   {
     "id": "npc_thermos_drummer",
-    "name": "自带保温杯的养生鼓手",
+    "name": "养生鼓手",
     "bandId": "npc",
     "rarity": "N",
     "maxStars": 1,
@@ -331,7 +331,7 @@
   },
   {
     "id": "npc_gear_photographer",
-    "name": "狂拍连拍的器材党摄影",
+    "name": "连拍摄影",
     "bandId": "npc",
     "rarity": "N",
     "maxStars": 1,
@@ -366,7 +366,7 @@
   },
   {
     "id": "npc_ac_roadie",
-    "name": "后台蹭空调的器材搬运工",
+    "name": "搬运工",
     "bandId": "npc",
     "rarity": "N",
     "maxStars": 1,
