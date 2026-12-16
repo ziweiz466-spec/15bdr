@@ -48,6 +48,7 @@ import './ui/roster-modal.css';
 import './ui/tutorial-guide.css';
 import './ui/tutorial-tips.css';
 import './ui/u0-magazine-theme.css';
+import './ui/scene-bg.css';
 import './ui/menu-btn.css';
 import './ui/title-menu.css';
 import './ui/crt-overlay.css';

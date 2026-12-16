@@ -215,7 +215,7 @@ export class AppShell {
       ? `<div class="run-shell is-battle">${this.renderRunBody(s)}</div>`
       : isRewardStage
         ? `<div class="run-shell is-reward-stage"><div class="reward-stage-backdrop" id="reward-stage-backdrop"></div><div id="run-hud-slot">${renderRunHudHtml(s)}</div>${this.renderRunBody(s)}</div>`
-        : `<div class="run-shell"><div id="run-hud-slot">${renderRunHudHtml(s)}</div>${this.renderRunBody(s)}</div>`;
+        : `<div class="run-shell scene-${s.phase}"><div id="run-hud-slot">${renderRunHudHtml(s)}</div>${this.renderRunBody(s)}</div>`;
 
     if (isRewardStage) {
       const backdrop = this.root.querySelector<HTMLElement>('#reward-stage-backdrop');
