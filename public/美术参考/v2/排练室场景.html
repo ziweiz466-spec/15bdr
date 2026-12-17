@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>15块组乐队 — 排练室 V1 (四轨磁带控制台 × 实体快充座 × 转动排练卡座)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=JetBrains+Mono:wght@600;800&family=Noto+Sans+SC:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-wall: #111216;
+      --chassis: #EAE7DF;
+      --chassis-dark: #1C1D24;
+      --bay-bg: #15161C;
+      --ink: #111114;
+      --ink-muted: #6C6A63;
+
+      --acid: #DDF916;
+      --punk: #FF2A6D;
+      --cyan: #00D1FF;
+
+      --font-display: 'Archivo Black', 'YouSheBiaoTiHei', 'Noto Sans SC', sans-serif;
+      --font-sans: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background-color: var(--bg-wall);
+      font-family: var(--font-sans);
+      color: var(--ink);
+    }
+
+    /* 延续全局纸媒统色 LUT */
+    .app-viewport {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--bg-wall);
+      background-image: radial-gradient(rgba(255, 255, 255, 0.032) 1.2px, transparent 1.2px);
+      background-size: 20px 20px;
+      transition: filter 0.25s ease;
+    }
+    body.lut-print .app-viewport { filter: url(#lut-risograph-print); }
+    body.lut-film  .app-viewport { filter: url(#lut-cool-film); }
+    body.lut-none  .app-viewport { filter: none; }
+
+    /* 克制柔和的顶灯光照 */
+    .soft-lamp-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 8000;
+      background:
+        radial-gradient(ellipse 64% 56% at 32% 16%, rgba(255, 245, 215, 0.13) 0%, transparent 66%),
+        radial-gradient(ellipse 94% 92% at 50% 50%, transparent 58%, rgba(4, 5, 10, 0.4) 100%);
+    }
+
+    /* ================= 顶部通用 HUD ================= */
+    .hud {
+      height: 50px;
+      padding: 8px 20px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      z-index: 40;
+      flex-shrink: 0;
+    }
+    .hud-group { display: flex; align-items: center; gap: 8px; }
+    .hud-tag {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 33px; padding: 0 11px;
+      background: #F6F4EC; border: 2px solid var(--ink);
+      box-shadow: 3px 3px 0 #000;
+      font-size: 13px; font-weight: 800; white-space: nowrap;
+    }
+    .hud-tag.dark {
+      background: #17171B; color: #FFF; border-color: #000;
+      box-shadow: 3px 3px 0 var(--acid);
+    }
+    .hud-tag.acid { background: var(--acid); color: var(--ink); transform: rotate(-1.5deg); }
+    .hud-tag .mono { font-family: var(--font-mono); font-weight: 800; font-size: 13px; }
+    .hud-tag.btn { cursor: pointer; transition: transform 0.1s ease, background 0.1s ease; }
+    .hud-tag.btn:hover { background: var(--acid); color: var(--ink); transform: translate(-1px, -1px); }
+    .hud-tag.btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #000; }
+
+    .battery-cells { display: inline-flex; gap: 3px; padding: 2px; background: var(--ink); }
+    .battery-cell { width: 8px; height: 12px; background: #333; transition: background 0.25s ease; }
+    .battery-cell.on { background: var(--acid); }
+    .hud-seed { font-family: var(--font-mono); font-size: 11px; color: #75757F; letter-spacing: 0.08em; padding: 0 4px; }
+
+    .relic-strip {
+      height: 26px; padding: 4px 20px 0;
+      display: flex; align-items: center; gap: 8px; flex-shrink: 0; z-index: 39;
+    }
+    .relic-chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 1px 9px; font-size: 11px; font-weight: 700;
+      background: rgba(255,255,255,0.06); color: #A7A6B0;
+      border: 1.5px dashed rgba(255,255,255,0.2);
+    }
+    .relic-chip.active { background: #1C1C22; color: var(--acid); border: 1.5px solid var(--acid); }
+
+    /* ================= 主体舞台：浅米白烤漆硬件排练控制台 ================= */
+    .studio-stage {
+      flex: 1;
+      min-height: 0;
+      padding: 18px 28px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .studio-console {
+      position: relative;
+      width: 100%;
+      max-width: 1120px;
+      height: 100%;
+      max-height: 620px;
+      background-color: var(--chassis);
+      background-image:
+        linear-gradient(155deg, rgba(255,255,255,0.5) 0%, transparent 45%, rgba(40,36,30,0.09) 100%);
+      border: 3.5px solid #09090B;
+      border-bottom: 11px solid var(--chassis-dark);
+      border-radius: 12px;
+      box-shadow:
+        inset 0 2px 0 #FFFFFF,
+        inset 0 -3px 0 rgba(255, 255, 255, 0.14),
+        14px 18px 0 rgba(0, 0, 0, 0.62);
+      padding: 20px 26px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* 四角工业固定螺丝 */
+    .screw {
+      position: absolute;
+      width: 11px; height: 11px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #E4E4E7 0%, #71717A 55%, #18181B 100%);
+      border: 1.5px solid #09090B;
+      box-shadow: 0 1px 0 #FFF;
+      pointer-events: none;
+    }
+    .screw.tl { top: 10px; left: 10px; }
+    .screw.tr { top: 10px; right: 10px; }
+    .screw.bl { bottom: 10px; left: 10px; }
+    .screw.br { bottom: 10px; right: 10px; }
+
+    /* ---------------- 控制台顶部硬件面板 ---------------- */
+    .console-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 2.5px solid var(--ink);
+      padding-bottom: 14px;
+      padding-left: 6px;
+      padding-right: 6px;
+      flex-shrink: 0;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    /* Teenage Engineering 风格圆形扬声器点阵开孔 */
+    .speaker-grille {
+      width: 56px;
+      height: 36px;
+      background-image: radial-gradient(circle, #1C1D24 2.1px, transparent 2.4px);
+      background-size: 8px 8px;
+      opacity: 0.78;
+    }
+
+    .console-title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .console-title {
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+    }
+
+    .free-badge {
+      background: var(--ink);
+      color: var(--acid);
+      font-size: 12px;
+      font-weight: 900;
+      padding: 3px 10px;
+      transform: rotate(-2deg);
+      box-shadow: 3px 3px 0 var(--punk);
+    }
+
+    /* 顶部迷你硬件电平表（纯装饰呼吸节奏） */
+    .vu-meter {
+      display: flex;
+      align-items: flex-end;
+      gap: 3px;
+      height: 22px;
+      padding: 3px 7px;
+      background: var(--bay-bg);
+      border: 2px solid #09090B;
+      border-radius: 3px;
+    }
+    .vu-bar {
+      width: 4px;
+      background: var(--acid);
+      border-radius: 1px;
+      animation: vuDance 1.1s ease-in-out infinite alternate;
+    }
+    .vu-bar:nth-child(2) { animation-delay: 0.18s; background: var(--acid); }
+    .vu-bar:nth-child(3) { animation-delay: 0.36s; background: var(--cyan); }
+    .vu-bar:nth-child(4) { animation-delay: 0.12s; background: var(--acid); }
+    .vu-bar:nth-child(5) { animation-delay: 0.48s; background: var(--punk); }
+    @keyframes vuDance {
+      0%   { height: 4px; }
+      100% { height: 14px; }
+    }
+
+    .leave-btn {
+      height: 40px;
+      padding: 0 18px;
+      background: #F6F4EC;
+      color: var(--ink);
+      border: 2.5px solid var(--ink);
+      box-shadow: 4px 4px 0 var(--ink);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 900;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .leave-btn:hover {
+      background: var(--ink);
+      color: var(--acid);
+      transform: translate(-1px, -1px);
+      box-shadow: 5px 5px 0 var(--punk);
+    }
+    .leave-btn.is-next {
+      background: var(--acid);
+      color: var(--ink);
+      box-shadow: 5px 5px 0 var(--ink);
+    }
+    .leave-btn.is-next:hover {
+      background: var(--ink);
+      color: var(--acid);
+    }
+
+    /* ---------------- 核心双仓：左快充底座 + 右转动排练磁带仓 ---------------- */
+    .console-bays {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+
+    .hardware-module {
+      position: relative;
+      background: #F7F5EE;
+      border: 2.5px solid #09090B;
+      border-radius: 8px;
+      padding: 16px 18px 18px;
+      box-shadow:
+        inset 0 2px 0 #FFF,
+        6px 7px 0 rgba(17, 17, 20, 0.22);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      transition: transform 0.18s cubic-bezier(0.2, 1.4, 0.4, 1), box-shadow 0.18s ease, opacity 0.25s ease;
+    }
+
+    .hardware-module:hover:not(.locked):not(.disabled) {
+      transform: translateY(-4px);
+      box-shadow: inset 0 2px 0 #FFF, 8px 11px 0 var(--ink);
+    }
+
+    .hardware-module.is-dismissed {
+      opacity: 0.34;
+      filter: grayscale(0.85);
+      cursor: default;
+    }
+    .hardware-module.disabled {
+      opacity: 0.52;
+      cursor: not-allowed;
+    }
+    .hardware-module.is-chosen {
+      cursor: default;
+      border-width: 3px;
+      box-shadow: 0 0 0 2px var(--acid), 7px 8px 0 var(--ink);
+    }
+
+    /* 模块顶部标签行 */
+    .mod-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .mod-head-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .mod-side-tag {
+      background: var(--ink);
+      color: #FFF;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      letter-spacing: 0.08em;
+    }
+    .mod-title {
+      font-size: 20px;
+      font-weight: 900;
+    }
+    .mod-gain-pill {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 800;
+      padding: 2px 9px;
+      border: 2px solid var(--ink);
+      background: #FFF;
+    }
+    .mod-gain-pill.cyan { background: #E0F7FF; }
+    .mod-gain-pill.acid { background: var(--acid); }
+
+    /* 已完成盖章 */
+    .done-stamp {
+      display: none;
+      position: absolute;
+      right: 16px;
+      top: -12px;
+      background: var(--punk);
+      color: #FFF;
+      border: 2px solid #09090B;
+      font-family: var(--font-display);
+      font-size: 11px;
+      padding: 2px 10px;
+      transform: rotate(4deg);
+      box-shadow: 3px 3px 0 #09090B;
+      z-index: 10;
+    }
+    .hardware-module.is-chosen .done-stamp { display: block; }
+
+    /* 深炭黑实体内嵌硬件凹槽（衬托大电池 & 大磁带，极强材质对比！） */
+    .recessed-bay {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      background-color: var(--bay-bg);
+      background-image: radial-gradient(rgba(255,255,255,0.04) 1px, transparent 1px);
+      background-size: 12px 12px;
+      border: 2.5px solid #09090B;
+      border-radius: 6px;
+      box-shadow:
+        inset 0 6px 14px rgba(0, 0, 0, 0.72),
+        0 1px 0 #FFF;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      overflow: hidden;
+    }
+
+    /* 凹槽右上角硬件 LED 指示灯 */
+    .bay-led {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 800;
+      color: #71717A;
+      letter-spacing: 0.1em;
+    }
+    .led-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #3F3F46;
+      border: 1.5px solid #000;
+      transition: all 0.2s ease;
+    }
+
+    /* ========== 左仓：大号 3 格实体充电电池包 ========== */
+    .big-battery-pack {
+      display: flex;
+      align-items: center;
+    }
+    .big-battery-shell {
+      width: 248px;
+      height: 104px;
+      background: #23252E;
+      border: 3px solid #09090B;
+      border-radius: 10px;
+      padding: 10px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 9px;
+      box-shadow:
+        inset 0 2px 0 rgba(255,255,255,0.12),
+        0 8px 16px rgba(0,0,0,0.55);
+    }
+    .big-battery-nub {
+      width: 14px;
+      height: 44px;
+      background: linear-gradient(to bottom, #9CA3AF 0%, #52525B 55%, #27272E 100%);
+      border: 3px solid #09090B;
+      border-left: none;
+      border-radius: 0 6px 6px 0;
+    }
+
+    .big-cell {
+      position: relative;
+      border-radius: 4px;
+      border: 2px solid #09090B;
+      background: #14151A;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      transition: all 0.25s ease;
+    }
+    .big-cell.charged {
+      background: linear-gradient(180deg, #ECFF5C 0%, var(--acid) 55%, #B8D40A 100%);
+      box-shadow: 0 0 14px rgba(221, 249, 22, 0.35), inset 0 2px 0 rgba(255,255,255,0.65);
+    }
+    .big-cell.preview-slot {
+      border: 2px dashed rgba(0, 209, 255, 0.55);
+      color: var(--cyan);
+      font-family: var(--font-display);
+      font-size: 18px;
+    }
+
+    /* 悬停左仓时，待充格亮起流动快充能量条！ */
+    .mod-rest:hover:not(.locked):not(.disabled) .big-cell.preview-slot {
+      border-style: solid;
+      border-color: var(--cyan);
+      color: #09090B;
+      background: repeating-linear-gradient(
+        -45deg,
+        var(--cyan) 0 8px,
+        #7CEEFF 8px 16px
+      );
+      background-size: 22px 22px;
+      animation: chargeStripe 0.5s linear infinite;
+      box-shadow: 0 0 18px rgba(0, 209, 255, 0.55);
+    }
+    .mod-rest:hover:not(.locked):not(.disabled) .led-dot,
+    .mod-rest.is-chosen .led-dot {
+      background: var(--cyan);
+      box-shadow: 0 0 10px var(--cyan);
+    }
+    .mod-rest:hover:not(.locked):not(.disabled) .bay-led,
+    .mod-rest.is-chosen .bay-led {
+      color: var(--cyan);
+    }
+
+    @keyframes chargeStripe {
+      from { background-position: 0 0; }
+      to   { background-position: 22px 0; }
+    }
+
+    .bay-readout {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 800;
+      color: #D4D4DC;
+      background: #0D0E12;
+      border: 1.5px solid rgba(255,255,255,0.16);
+      padding: 4px 14px;
+      letter-spacing: 0.08em;
+    }
+    .bay-readout em {
+      font-style: normal;
+      color: var(--cyan);
+    }
+
+    /* ========== 右仓：大号双卷盘转动排练磁带 ========== */
+    .practice-tape-svg {
+      width: 268px;
+      height: 152px;
+      filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.65));
+      transition: transform 0.2s ease;
+    }
+    .mod-train:hover:not(.locked) .practice-tape-svg {
+      transform: scale(1.03);
+    }
+
+    .tape-reel {
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    /* 悬停或选中后，磁带双齿轮卷盘真实转动！ */
+    .mod-train:hover:not(.locked) .tape-reel,
+    .mod-train.is-chosen .tape-reel {
+      animation: spinReel 1.6s linear infinite;
+    }
+    @keyframes spinReel {
+      from { transform: rotate(0deg); }
+      to   { transform: rotate(360deg); }
+    }
+
+    .mod-train:hover:not(.locked) .led-dot,
+    .mod-train.is-chosen .led-dot {
+      background: var(--punk);
+      box-shadow: 0 0 10px var(--punk);
+    }
+    .mod-train:hover:not(.locked) .bay-led,
+    .mod-train.is-chosen .bay-led {
+      color: var(--punk);
+    }
+
+    .train-spec-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .spec-chip {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 9px;
+      background: #0D0E12;
+      color: #D4D4DC;
+      border: 1.5px solid rgba(255,255,255,0.16);
+    }
+    .spec-chip strong { color: var(--acid); }
+
+    /* 短文案 + 底部实体机械按压键帽按钮 */
+    .mod-desc {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      text-align: center;
+    }
+
+    .mech-key-btn {
+      width: 100%;
+      height: 48px;
+      border: 2.5px solid #09090B;
+      border-radius: 5px;
+      background: var(--acid);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      box-shadow: 0 5px 0 #09090B;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.12s ease, color 0.12s ease;
+    }
+    .hardware-module:hover:not(.locked):not(.disabled) .mech-key-btn {
+      background: var(--ink);
+      color: var(--acid);
+    }
+    .hardware-module:active:not(.locked):not(.disabled) .mech-key-btn {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 #09090B;
+    }
+    .hardware-module.disabled .mech-key-btn,
+    .hardware-module.is-dismissed .mech-key-btn {
+      background: #DFDCD2;
+      color: #8E8B82;
+      box-shadow: 0 2px 0 #09090B;
+      cursor: default;
+    }
+    .hardware-module.is-chosen .mech-key-btn {
+      background: var(--ink);
+      color: var(--acid);
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #09090B;
+      cursor: default;
+    }
+
+    /* 调试条 & Toast */
+    .proto-bar {
+      position: fixed; right: 18px; bottom: 10px; z-index: 9500;
+      display: flex; align-items: center; gap: 6px;
+      background: rgba(17, 17, 20, 0.94); border: 2px solid var(--acid);
+      padding: 5px 8px; box-shadow: 4px 4px 0 #000;
+    }
+    .proto-btn {
+      background: #27272E; color: #FFF; border: 1px solid #52525B;
+      padding: 3px 9px; font-family: var(--font-sans); font-size: 11px; font-weight: 800; cursor: pointer;
+    }
+    .proto-btn:hover { background: var(--acid); color: var(--ink); border-color: var(--ink); }
+
+    .toast {
+      position: fixed; top: 62px; left: 50%;
+      transform: translateX(-50%) translateY(-14px) rotate(-1.5deg);
+      background: var(--ink); color: var(--acid); border: 2.5px solid var(--acid);
+      padding: 7px 18px; font-weight: 900; font-size: 14px;
+      box-shadow: 6px 6px 0 var(--punk); opacity: 0; pointer-events: none;
+      transition: all 0.24s cubic-bezier(0.2, 1.4, 0.4, 1); z-index: 9600;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0) rotate(-1.5deg); }
+  </style>
+</head>
+<body class="lut-print">
+
+  <!-- ================= SVG 图标 & 统色 LUT 滤镜 ================= -->
+  <svg style="position:absolute; width:0; height:0;" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <filter id="lut-risograph-print" color-interpolation-filters="sRGB">
+        <feColorMatrix type="matrix" values="
+          0.95  0.04  0.00  0  0.020
+          0.01  0.94  0.02  0  0.018
+          0.00  0.03  0.90  0  0.022
+          0     0     0     1  0
+        "/>
+      </filter>
+      <filter id="lut-cool-film" color-interpolation-filters="sRGB">
+        <feColorMatrix type="matrix" values="
+          1.03 -0.02  0.00  0 -0.008
+          0.00  1.01  0.01  0 -0.002
+          0.00  0.03  1.04  0  0.014
+          0     0     0     1  0
+        "/>
+      </filter>
+    </defs>
+
+    <symbol id="i-coin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+      <circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.5 10.5h5M9.5 13.5h5"/>
+    </symbol>
+    <symbol id="i-star" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.7-6.2 3.7 1.6-7-5.4-4.7 7.1-.6z"/>
+    </symbol>
+    <symbol id="i-deck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+      <rect x="6" y="4" width="13" height="16" rx="1"/><path d="M3 8v12h11"/>
+    </symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+      <circle cx="12" cy="12" r="3"/>
+      <path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/>
+    </symbol>
+    <symbol id="i-map" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+      <path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>
+    </symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square">
+      <path d="M13 2L4 14h7l-1 8 10-12h-7l0-8z"/>
+    </symbol>
+    <symbol id="i-note" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square">
+      <path d="M9 18V5l11-2v13"/>
+      <circle cx="6.5" cy="18" r="2.5"/>
+      <circle cx="17.5" cy="16" r="2.5"/>
+    </symbol>
+  </svg>
+
+  <div class="soft-lamp-layer"></div>
+
+  <div class="app-viewport">
+    <!-- 顶部通用 HUD -->
+    <header class="hud">
+      <div class="hud-group">
+        <div class="hud-tag dark">
+          <span>第1幕 ·</span>
+          <span class="mono">4/10</span>
+        </div>
+        <div class="hud-tag acid">排练室</div>
+      </div>
+
+      <div class="hud-group">
+        <div class="hud-tag">
+          <div class="battery-cells" id="hud-battery-cells">
+            <span class="battery-cell on"></span>
+            <span class="battery-cell on"></span>
+            <span class="battery-cell"></span>
+          </div>
+          <span class="mono" id="hud-battery-text">2/3</span>
+        </div>
+        <div class="hud-tag">
+          <svg width="15" height="15"><use href="#i-coin"/></svg>
+          <span class="mono">88</span>
+        </div>
+        <div class="hud-tag btn">
+          <svg width="14" height="14"><use href="#i-star"/></svg>
+          <span>阵容 1核·1★</span>
+        </div>
+        <div class="hud-tag btn">
+          <svg width="14" height="14"><use href="#i-deck"/></svg>
+          <span>卡组</span>
+          <span class="mono">17</span>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <button class="hud-tag btn"><svg width="14" height="14"><use href="#i-map"/></svg><span>地图</span></button>
+        <span class="hud-seed">ACT1-0RSBN</span>
+        <button class="hud-tag btn"><svg width="14" height="14"><use href="#i-gear"/></svg><span>设置</span></button>
+      </div>
+    </header>
+
+    <div class="relic-strip">
+      <div class="relic-chip">遗物 0</div>
+      <div class="relic-chip active">★ 地下乐队盲盒</div>
+    </div>
+
+    <!-- ================= 核心主体：四轨磁带排练控制台 ================= -->
+    <main class="studio-stage">
+      <section class="studio-console">
+        <span class="screw tl"></span>
+        <span class="screw tr"></span>
+        <span class="screw bl"></span>
+        <span class="screw br"></span>
+
+        <!-- 顶部硬件铭牌栏 -->
+        <div class="console-topbar">
+          <div class="topbar-left">
+            <div class="speaker-grille"></div>
+            <div class="console-title-group">
+              <h1 class="console-title">排练室</h1>
+              <span class="free-badge">免费二选一</span>
+            </div>
+            <div class="vu-meter" aria-hidden="true">
+              <span class="vu-bar"></span>
+              <span class="vu-bar"></span>
+              <span class="vu-bar"></span>
+              <span class="vu-bar"></span>
+              <span class="vu-bar"></span>
+            </div>
+          </div>
+
+          <button class="leave-btn" id="btn-leave">跳过离开 →</button>
+        </div>
+
+        <!-- 左右双实体硬件仓 -->
+        <div class="console-bays">
+
+          <!-- ★ OPTION A：实体 3 格电池快充座 ★ -->
+          <div class="hardware-module mod-rest" id="mod-rest">
+            <span class="done-stamp">CHARGED</span>
+
+            <div class="mod-head">
+              <div class="mod-head-left">
+                <span class="mod-side-tag">SIDE-A</span>
+                <span class="mod-title">休息回体</span>
+              </div>
+              <span class="mod-gain-pill cyan">+1 格</span>
+            </div>
+
+            <div class="recessed-bay">
+              <div class="bay-led"><span class="led-dot"></span><span>POWER</span></div>
+
+              <div class="big-battery-pack">
+                <div class="big-battery-shell" id="big-battery-shell"></div>
+                <div class="big-battery-nub"></div>
+              </div>
+
+              <div class="bay-readout" id="battery-readout">
+                当前 2/3 &nbsp;→&nbsp; <em>恢复至 3/3 格</em>
+              </div>
+            </div>
+
+            <p class="mod-desc">恢复电池续航，演出超时可多续打 1 回合</p>
+
+            <button class="mech-key-btn" id="btn-rest">
+              <svg width="16" height="16"><use href="#i-bolt"/></svg>
+              <span>休息回体 (+1 格)</span>
+            </button>
+          </div>
+
+          <!-- ★ OPTION B：双卷盘转动排练磁带仓 ★ -->
+          <div class="hardware-module mod-train" id="mod-train">
+            <span class="done-stamp">RECORDED</span>
+
+            <div class="mod-head">
+              <div class="mod-head-left">
+                <span class="mod-side-tag">SIDE-B</span>
+                <span class="mod-title">专项排练</span>
+              </div>
+              <span class="mod-gain-pill acid">+1 排练点</span>
+            </div>
+
+            <div class="recessed-bay">
+              <div class="bay-led"><span class="led-dot"></span><span>REC</span></div>
+
+              <!-- 悬停真实转动的排练卡带 SVG -->
+              <svg class="practice-tape-svg" viewBox="0 0 280 160" fill="none">
+                <!-- 磁带黑壳主体 -->
+                <rect x="6" y="6" width="268" height="148" rx="12" fill="#23252E" stroke="#09090B" stroke-width="4"/>
+                <!-- 四角小螺钉 -->
+                <circle cx="20" cy="20" r="3.5" fill="#52525B" stroke="#09090B" stroke-width="1.5"/>
+                <circle cx="260" cy="20" r="3.5" fill="#52525B" stroke="#09090B" stroke-width="1.5"/>
+                <circle cx="20" cy="140" r="3.5" fill="#52525B" stroke="#09090B" stroke-width="1.5"/>
+                <circle cx="260" cy="140" r="3.5" fill="#52525B" stroke="#09090B" stroke-width="1.5"/>
+
+                <!-- 米白磁带贴纸标签 -->
+                <rect x="24" y="20" width="232" height="92" rx="5" fill="#F4F1E8" stroke="#09090B" stroke-width="3"/>
+                <!-- 顶部荧光黄饰条 -->
+                <rect x="24" y="20" width="232" height="22" rx="4" fill="#DDF916" stroke="#09090B" stroke-width="3"/>
+                <text x="36" y="36" fill="#111114" font-family="Archivo Black, sans-serif" font-size="12" letter-spacing="1">SIDE-B // REHEARSAL</text>
+                <text x="220" y="35" fill="#111114" font-family="JetBrains Mono, monospace" font-size="10" font-weight="800">90m</text>
+
+                <!-- 中央深色透明磁带观察窗 -->
+                <rect x="52" y="54" width="176" height="46" rx="23" fill="#121318" stroke="#09090B" stroke-width="3"/>
+
+                <!-- 左侧 6 齿卷盘（悬停旋转！） -->
+                <g class="tape-reel">
+                  <circle cx="88" cy="77" r="17" fill="#EAE7DF" stroke="#09090B" stroke-width="2.5"/>
+                  <circle cx="88" cy="77" r="8" fill="#18181B"/>
+                  <path d="M88 61 V69 M88 85 V93 M72 77 H80 M96 77 H104 M77 66 L82 71 M94 83 L99 88 M99 66 L94 71 M82 83 L77 88"
+                        stroke="#09090B" stroke-width="2.2" stroke-linecap="round"/>
+                </g>
+
+                <!-- 中间磁带剩余量视窗 -->
+                <rect x="114" y="67" width="52" height="20" rx="2" fill="#27272E" stroke="#09090B" stroke-width="2"/>
+                <line x1="124" y1="67" x2="124" y2="87" stroke="#52525B" stroke-width="1.5"/>
+                <line x1="140" y1="67" x2="140" y2="87" stroke="#DDF916" stroke-width="1.8"/>
+                <line x1="156" y1="67" x2="156" y2="87" stroke="#52525B" stroke-width="1.5"/>
+
+                <!-- 右侧 6 齿卷盘（悬停旋转！） -->
+                <g class="tape-reel">
+                  <circle cx="192" cy="77" r="17" fill="#EAE7DF" stroke="#09090B" stroke-width="2.5"/>
+                  <circle cx="192" cy="77" r="8" fill="#18181B"/>
+                  <path d="M192 61 V69 M192 85 V93 M176 77 H184 M200 77 H208 M181 66 L186 71 M198 83 L203 88 M203 66 L198 71 M186 83 L181 88"
+                        stroke="#09090B" stroke-width="2.2" stroke-linecap="round"/>
+                </g>
+
+                <!-- 底部梯形磁头卡口 -->
+                <path d="M62 154 L76 126 H204 L218 154 Z" fill="#181920" stroke="#09090B" stroke-width="3"/>
+                <circle cx="96" cy="142" r="4.5" fill="#09090B"/>
+                <circle cx="184" cy="142" r="4.5" fill="#09090B"/>
+                <rect x="126" y="138" width="28" height="8" rx="2" fill="#3F3F46"/>
+              </svg>
+
+              <div class="train-spec-row">
+                <span class="spec-chip">1★/2★ <strong>+2能力</strong></span>
+                <span class="spec-chip">3★满星 <strong>+4能力</strong></span>
+                <span class="spec-chip">待分配 <strong id="pending-pts">0</strong></span>
+              </div>
+            </div>
+
+            <p class="mod-desc">立即获得排练点，随时在阵容面板自由分配强化</p>
+
+            <button class="mech-key-btn" id="btn-train">
+              <svg width="16" height="16"><use href="#i-note"/></svg>
+              <span>专项排练 (+1 排练点)</span>
+            </button>
+          </div>
+
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <div class="proto-bar">
+    <button class="proto-btn" id="btn-full-test">切换满体测试 (2/3 ↔ 3/3)</button>
+    <button class="proto-btn" id="btn-lut">统色：纸媒 LUT</button>
+    <button class="proto-btn" id="btn-reset">↺ 重置排练室</button>
+  </div>
+
+  <script>
+    let battery = 2;
+    const maxBattery = 3;
+    let pendingPts = 0;
+    let chosen = null; // 'rest' | 'train' | null
+
+    const modRest = document.getElementById('mod-rest');
+    const modTrain = document.getElementById('mod-train');
+    const leaveBtn = document.getElementById('btn-leave');
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function render() {
+      // 更新 HUD 电池
+      document.getElementById('hud-battery-text').textContent = `${battery}/${maxBattery}`;
+      document.querySelectorAll('#hud-battery-cells .battery-cell').forEach((c, idx) => {
+        c.classList.toggle('on', idx < battery);
+      });
+
+      // 更新左仓大电池格
+      const shell = document.getElementById('big-battery-shell');
+      shell.innerHTML = '';
+      const isFull = battery >= maxBattery;
+      for (let i = 0; i < maxBattery; i++) {
+        const cell = document.createElement('div');
+        if (i < battery) {
+          cell.className = 'big-cell charged';
+        } else if (i === battery && !chosen) {
+          cell.className = 'big-cell preview-slot';
+          cell.textContent = '+1';
+        } else {
+          cell.className = 'big-cell';
+        }
+        shell.appendChild(cell);
+      }
+
+      const readout = document.getElementById('battery-readout');
+      const btnRest = document.getElementById('btn-rest');
+      if (chosen === 'rest') {
+        readout.innerHTML = `充电完成 &nbsp;·&nbsp; <em>当前 ${battery}/${maxBattery} 格</em>`;
+        btnRest.innerHTML = `<span>✓ 已回体 (${battery}/${maxBattery})</span>`;
+      } else if (isFull) {
+        readout.innerHTML = `电量已满 &nbsp;·&nbsp; <em>${battery}/${maxBattery} 格</em>`;
+        btnRest.innerHTML = `<span>电量已满</span>`;
+      } else {
+        readout.innerHTML = `当前 ${battery}/${maxBattery} &nbsp;→&nbsp; <em>恢复至 ${battery + 1}/${maxBattery} 格</em>`;
+        btnRest.innerHTML = `<svg width="16" height="16"><use href="#i-bolt"/></svg><span>休息回体 (+1 格)</span>`;
+      }
+
+      // 更新右仓排练点
+      document.getElementById('pending-pts').textContent = pendingPts;
+      const btnTrain = document.getElementById('btn-train');
+      btnTrain.innerHTML = chosen === 'train'
+        ? `<span>✓ 已获 +1 排练点</span>`
+        : `<svg width="16" height="16"><use href="#i-note"/></svg><span>专项排练 (+1 排练点)</span>`;
+
+      // 状态类切换
+      modRest.classList.toggle('disabled', !chosen && isFull);
+      modRest.classList.toggle('locked', !!chosen);
+      modTrain.classList.toggle('locked', !!chosen);
+
+      modRest.classList.toggle('is-chosen', chosen === 'rest');
+      modRest.classList.toggle('is-dismissed', chosen === 'train');
+      modTrain.classList.toggle('is-chosen', chosen === 'train');
+      modTrain.classList.toggle('is-dismissed', chosen === 'rest');
+
+      leaveBtn.textContent = chosen ? '继续巡演 →' : '跳过离开 →';
+      leaveBtn.classList.toggle('is-next', !!chosen);
+    }
+
+    modRest.addEventListener('click', () => {
+      if (chosen || battery >= maxBattery) return;
+      chosen = 'rest';
+      battery = Math.min(maxBattery, battery + 1);
+      render();
+      showToast(`⚡ 休息回体完成！电池已充至 ${battery}/${maxBattery} 格`);
+    });
+
+    modTrain.addEventListener('click', () => {
+      if (chosen) return;
+      chosen = 'train';
+      pendingPts += 1;
+      render();
+      showToast('♫ 专项排练完成！获得 +1 排练点（弹出阵容面板分配）');
+    });
+
+    leaveBtn.addEventListener('click', () => {
+      showToast(chosen ? '▶ 离开排练室，继续巡演！' : '▶ 已跳过排练室，返回地图');
+    });
+
+    // 调试条
+    document.getElementById('btn-full-test').addEventListener('click', () => {
+      chosen = null;
+      battery = battery >= 3 ? 2 : 3;
+      render();
+      showToast(`测试状态：当前体力 ${battery}/3`);
+    });
+
+    const lutModes = [
+      { cls: 'lut-print', label: '统色：纸媒 LUT' },
+      { cls: 'lut-film',  label: '统色：胶片 LUT' },
+      { cls: 'lut-none',  label: '统色：无' },
+    ];
+    let lutIdx = 0;
+    document.getElementById('btn-lut').addEventListener('click', (e) => {
+      document.body.classList.remove(lutModes[lutIdx].cls);
+      lutIdx = (lutIdx + 1) % lutModes.length;
+      document.body.classList.add(lutModes[lutIdx].cls);
+      e.target.textContent = lutModes[lutIdx].label;
+    });
+
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      battery = 2;
+      pendingPts = 0;
+      chosen = null;
+      render();
+      showToast('↺ 排练室已重置');
+    });
+
+    render();
+  </script>
+</body>
+</html>

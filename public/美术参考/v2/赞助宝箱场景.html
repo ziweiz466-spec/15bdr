@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>15块组乐队 — 赞助宝箱 V1 (巡演航空器材箱 × 蝴蝶锁扣掀盖 × EVA海绵内衬)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=JetBrains+Mono:wght@600;800&family=Noto+Sans+SC:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-wall: #111216;
+      --case-shell: #EAE7DF;
+      --case-rib: rgba(17, 17, 20, 0.055);
+      --foam-dark: #16171D;
+      --paper-slip: #F6F3EA;
+
+      --ink: #111114;
+      --ink-muted: #6C6A63;
+      --acid: #DDF916;
+      --punk: #FF2A6D;
+      --cyan: #00D1FF;
+
+      --font-display: 'Archivo Black', 'YouSheBiaoTiHei', 'Noto Sans SC', sans-serif;
+      --font-sans: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background-color: var(--bg-wall);
+      font-family: var(--font-sans);
+      color: var(--ink);
+    }
+
+    /* 延续全局纸媒统色 LUT */
+    .app-viewport {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--bg-wall);
+      background-image: radial-gradient(rgba(255, 255, 255, 0.032) 1.2px, transparent 1.2px);
+      background-size: 20px 20px;
+      transition: filter 0.25s ease;
+    }
+    body.lut-print .app-viewport { filter: url(#lut-risograph-print); }
+    body.lut-film  .app-viewport { filter: url(#lut-cool-film); }
+    body.lut-none  .app-viewport { filter: none; }
+
+    /* 克制柔和的后台顶灯光照 */
+    .soft-lamp-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 8000;
+      background:
+        radial-gradient(ellipse 58% 54% at 50% 24%, rgba(255, 245, 215, 0.14) 0%, transparent 66%),
+        radial-gradient(ellipse 92% 90% at 50% 50%, transparent 56%, rgba(4, 5, 10, 0.44) 100%);
+    }
+
+    /* ================= 顶部通用 HUD ================= */
+    .hud {
+      height: 50px;
+      padding: 8px 20px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      z-index: 40;
+      flex-shrink: 0;
+    }
+    .hud-group { display: flex; align-items: center; gap: 8px; }
+    .hud-tag {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 33px; padding: 0 11px;
+      background: #F6F4EC; border: 2px solid var(--ink);
+      box-shadow: 3px 3px 0 #000;
+      font-size: 13px; font-weight: 800; white-space: nowrap;
+    }
+    .hud-tag.dark {
+      background: #17171B; color: #FFF; border-color: #000;
+      box-shadow: 3px 3px 0 var(--acid);
+    }
+    .hud-tag.acid { background: var(--acid); color: var(--ink); transform: rotate(-1.5deg); }
+    .hud-tag .mono { font-family: var(--font-mono); font-weight: 800; font-size: 13px; }
+    .hud-tag.btn { cursor: pointer; transition: transform 0.1s ease, background 0.1s ease; }
+    .hud-tag.btn:hover { background: var(--acid); color: var(--ink); transform: translate(-1px, -1px); }
+    .hud-tag.btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #000; }
+
+    .battery-cells { display: inline-flex; gap: 3px; padding: 2px; background: var(--ink); }
+    .battery-cell { width: 8px; height: 12px; background: #333; }
+    .battery-cell.on { background: var(--acid); }
+    .hud-seed { font-family: var(--font-mono); font-size: 11px; color: #75757F; letter-spacing: 0.08em; padding: 0 4px; }
+
+    .relic-strip {
+      height: 26px; padding: 4px 20px 0;
+      display: flex; align-items: center; gap: 8px; flex-shrink: 0; z-index: 39;
+    }
+    .relic-chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 1px 9px; font-size: 11px; font-weight: 700;
+      background: rgba(255,255,255,0.06); color: #A7A6B0;
+      border: 1.5px dashed rgba(255,255,255,0.2);
+    }
+    .relic-chip.active { background: #1C1C22; color: var(--acid); border: 1.5px solid var(--acid); }
+    .relic-chip.new-pop { animation: chipPop 0.36s cubic-bezier(0.2, 1.5, 0.4, 1); }
+    @keyframes chipPop { from { transform: scale(0.72); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+    /* ================= 主体舞台：后台地面定位标 + 实体航空器材箱 ================= */
+    .chest-stage {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      padding: 18px 28px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+    }
+
+    /* 后台地板定位十字标（极淡工业细节，把箱子稳稳“落”在地面上） */
+    .floor-marks {
+      position: absolute;
+      width: 840px;
+      height: 510px;
+      border: 1.5px dashed rgba(255, 255, 255, 0.08);
+      pointer-events: none;
+    }
+    .floor-marks::before {
+      content: "BACKSTAGE DROP ZONE // FLOOR 06";
+      position: absolute;
+      top: -20px;
+      left: 0;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      color: rgba(255, 255, 255, 0.16);
+    }
+    .floor-marks::after {
+      content: "HANDLE WITH CARE";
+      position: absolute;
+      bottom: -20px;
+      right: 0;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      color: rgba(255, 255, 255, 0.14);
+    }
+
+    /* ★ 实体航空器材箱总成 ★ */
+    .flight-case-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 760px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* 顶部橡胶工业提手 */
+    .case-handle {
+      width: 164px;
+      height: 24px;
+      background: #1C1D24;
+      border: 3px solid #09090B;
+      border-bottom: none;
+      border-radius: 10px 10px 0 0;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 0;
+      box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.14);
+      position: relative;
+      z-index: 2;
+      transition: transform 0.25s ease;
+    }
+    .case-handle::after {
+      content: "";
+      width: 112px;
+      height: 11px;
+      background: var(--bg-wall);
+      border: 2.5px solid #09090B;
+      border-bottom: none;
+      border-radius: 5px 5px 0 0;
+    }
+
+    /* 外包金属角码框架 */
+    .case-frame {
+      position: relative;
+      width: 100%;
+      border-radius: 12px;
+      box-shadow: 14px 18px 0 rgba(0, 0, 0, 0.65);
+    }
+
+    .corner-guard {
+      position: absolute;
+      width: 48px;
+      height: 48px;
+      z-index: 35;
+      pointer-events: none;
+      filter: drop-shadow(2px 2px 2px rgba(0, 0, 0, 0.35));
+    }
+    .corner-guard.tl { top: -1px; left: -1px; }
+    .corner-guard.tr { top: -1px; right: -1px; transform: scaleX(-1); }
+    .corner-guard.bl { bottom: -1px; left: -1px; transform: scaleY(-1); }
+    .corner-guard.br { bottom: -1px; right: -1px; transform: scale(-1, -1); }
+
+    /* 箱体外壳（浅米白压筋铝壳 + 深钢厚底边） */
+    .flight-case {
+      position: relative;
+      width: 100%;
+      background-color: var(--case-shell);
+      background-image:
+        repeating-linear-gradient(to bottom, var(--case-rib) 0 4px, transparent 4px 14px),
+        linear-gradient(155deg, rgba(255,255,255,0.42) 0%, transparent 50%, rgba(45,42,35,0.08) 100%);
+      border: 3.5px solid #09090B;
+      border-bottom: 10px solid #1C1D24;
+      border-radius: 12px;
+      overflow: hidden;
+      transition: all 0.3s cubic-bezier(0.2, 1.3, 0.4, 1);
+    }
+
+    /* ================= 状态 1：合盖态（点击整箱掀盖！） ================= */
+    .sealed-view {
+      display: flex;
+      flex-direction: column;
+      cursor: pointer;
+    }
+    .flight-case.is-open .sealed-view { display: none; }
+
+    /* 上盖板 */
+    .case-lid {
+      position: relative;
+      height: 118px;
+      padding: 22px 38px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: transform 0.22s cubic-bezier(0.2, 1.5, 0.4, 1);
+    }
+
+    .lid-title-block {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .lid-kicker {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      color: var(--ink-muted);
+    }
+    .lid-title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .lid-title {
+      font-size: 26px;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+    }
+    .supply-tag {
+      background: var(--ink);
+      color: var(--acid);
+      font-size: 12px;
+      font-weight: 900;
+      padding: 3px 9px;
+      transform: rotate(-2deg);
+    }
+
+    /* 右侧黑黄斜纹警戒铭牌 */
+    .hazard-plate {
+      width: 148px;
+      height: 44px;
+      border: 2.5px solid #09090B;
+      background: repeating-linear-gradient(
+        -45deg,
+        #14151A 0 10px,
+        var(--acid) 10px 20px
+      );
+      display: grid;
+      place-items: center;
+      box-shadow: 4px 4px 0 rgba(17, 17, 20, 0.22);
+    }
+    .hazard-plate span {
+      background: #14151A;
+      color: #FFF;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 8px;
+      letter-spacing: 0.12em;
+    }
+
+    /* ★ 中央金属合缝导轨 + 两枚实体蝴蝶锁扣 + 悬停荧光缝隙光！ ★ */
+    .case-seam {
+      position: relative;
+      height: 22px;
+      background: linear-gradient(to bottom, #4C4E5A 0%, #23252C 30%, #111216 100%);
+      border-top: 2.5px solid #070709;
+      border-bottom: 2.5px solid #070709;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 92px;
+      z-index: 6;
+    }
+
+    /* 悬停箱子时，合缝亮起荧光黄内部微光！ */
+    .seam-glow {
+      position: absolute;
+      inset: 0;
+      background: var(--acid);
+      opacity: 0;
+      box-shadow: 0 0 24px var(--acid);
+      transition: opacity 0.2s ease;
+      pointer-events: none;
+    }
+    .sealed-view:hover .seam-glow { opacity: 0.85; }
+    .sealed-view:hover .case-lid  { transform: translateY(-4px); }
+
+    /* 实体镀铬蝴蝶锁扣 */
+    .butterfly-latch {
+      position: relative;
+      z-index: 8;
+      width: 56px;
+      height: 54px;
+      background: linear-gradient(155deg, #F4F4F5 0%, #A1A1AA 52%, #52525B 100%);
+      border: 2.5px solid #09090B;
+      border-radius: 5px;
+      box-shadow: 0 5px 0 rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: transform 0.2s cubic-bezier(0.2, 1.5, 0.4, 1);
+    }
+    .latch-wing {
+      width: 30px;
+      height: 14px;
+      border: 2px solid #09090B;
+      border-radius: 99px;
+      background: #1C1D24;
+      display: grid;
+      place-items: center;
+      transition: transform 0.22s ease, background 0.2s ease;
+    }
+    .latch-wing::after {
+      content: "";
+      width: 14px;
+      height: 3px;
+      background: #D4D4D8;
+      border-radius: 99px;
+    }
+    .sealed-view:hover .butterfly-latch {
+      transform: translateY(-3px);
+    }
+    .sealed-view:hover .latch-wing {
+      transform: rotate(35deg);
+      background: var(--acid);
+    }
+    .sealed-view:hover .latch-wing::after { background: #09090B; }
+
+    /* 下箱体正面：赞助商物流运单贴标 + 实体开启按钮 */
+    .case-lower-front {
+      padding: 36px 38px 30px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 28px;
+    }
+
+    /* 真实赞助商货运运单贴纸 */
+    .waybill-label {
+      background: #FFFDF8;
+      border: 2.5px solid #09090B;
+      padding: 12px 16px;
+      box-shadow: 5px 5px 0 rgba(17, 17, 20, 0.2);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transform: rotate(-0.8deg);
+    }
+    .wb-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid #09090B;
+      padding-bottom: 5px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+    }
+    .wb-top .air {
+      background: var(--punk);
+      color: #FFF;
+      padding: 1px 6px;
+    }
+    .wb-body {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+    .wb-info {
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1.6;
+      color: #27272E;
+    }
+    .wb-info span { color: var(--ink-muted); font-family: var(--font-mono); font-size: 10px; margin-right: 6px; }
+    .wb-barcode {
+      width: 78px;
+      height: 36px;
+      background: repeating-linear-gradient(
+        to right,
+        #111 0 2px, transparent 2px 4px,
+        #111 4px 6px, transparent 6px 8px,
+        #111 8px 9px, transparent 9px 12px
+      );
+      flex-shrink: 0;
+    }
+
+    /* 开启大按键 */
+    .open-case-btn {
+      height: 64px;
+      padding: 0 30px;
+      background: var(--acid);
+      color: var(--ink);
+      border: 3px solid #09090B;
+      box-shadow: 6px 6px 0 #09090B;
+      font-family: var(--font-sans);
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      transition: all 0.14s cubic-bezier(0.2, 1.4, 0.4, 1);
+      white-space: nowrap;
+    }
+    .sealed-view:hover .open-case-btn {
+      background: var(--ink);
+      color: var(--acid);
+      transform: translate(-2px, -2px);
+      box-shadow: 8px 8px 0 var(--punk);
+    }
+
+    /* ================= 状态 2：掀盖开箱态（深炭黑 EVA 海绵内衬 + 遗物 + 装箱单！） ================= */
+    .opened-view {
+      display: none;
+      flex-direction: column;
+      animation: unboxReveal 0.34s cubic-bezier(0.2, 1.35, 0.4, 1);
+    }
+    .flight-case.is-open .opened-view { display: flex; }
+
+    @keyframes unboxReveal {
+      0%   { opacity: 0; transform: scale(0.97) translateY(8px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    /* 掀开的顶盖内衬横条 */
+    .open-lid-canopy {
+      background: #1B1C23;
+      color: #F5F2E9;
+      border-bottom: 3px solid #09090B;
+      padding: 12px 34px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .canopy-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .canopy-badge {
+      background: var(--acid);
+      color: var(--ink);
+      font-family: var(--font-display);
+      font-size: 11px;
+      padding: 2px 8px;
+      letter-spacing: 0.08em;
+    }
+    .canopy-title {
+      font-size: 16px;
+      font-weight: 900;
+    }
+    .canopy-serial {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: rgba(255, 255, 255, 0.4);
+      letter-spacing: 0.14em;
+    }
+
+    /* ★ 内部深炭黑 EVA 减震海绵槽（与地图 V6 模压收纳材质遥相呼应！） ★ */
+    .eva-foam-interior {
+      background-color: var(--foam-dark);
+      background-image:
+        radial-gradient(rgba(255, 255, 255, 0.038) 1px, transparent 1px),
+        linear-gradient(160deg, rgba(255,255,255,0.03) 0%, transparent 55%, rgba(0,0,0,0.35) 100%);
+      background-size: 10px 10px, 100% 100%;
+      padding: 28px 34px 30px;
+      display: grid;
+      grid-template-columns: 42% 1fr;
+      gap: 26px;
+      align-items: center;
+      box-shadow: inset 0 10px 22px rgba(0, 0, 0, 0.72);
+    }
+
+    /* 左侧：海绵切割凹槽 + 悬浮遗物 */
+    .foam-relic-well {
+      position: relative;
+      height: 256px;
+      background: #0E0F14;
+      border: 2.5px solid #070709;
+      border-radius: 14px;
+      box-shadow:
+        inset 0 8px 18px rgba(0, 0, 0, 0.85),
+        0 1px 0 rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      overflow: hidden;
+      transition: border-color 0.18s ease;
+    }
+    .foam-relic-well:hover:not(.claimed) {
+      border-color: var(--acid);
+    }
+
+    /* 海绵槽内的遗物光环 */
+    .relic-glow-halo {
+      position: absolute;
+      width: 170px;
+      height: 170px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(221, 249, 22, 0.24) 0%, transparent 70%);
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .relic-hero-svg {
+      position: relative;
+      z-index: 3;
+      width: 126px;
+      height: 126px;
+      filter: drop-shadow(0 12px 16px rgba(0, 0, 0, 0.75));
+      animation: relicFloat 2.4s ease-in-out infinite;
+      transition: transform 0.2s ease, opacity 0.25s ease;
+    }
+    .foam-relic-well:hover:not(.claimed) .relic-hero-svg {
+      transform: scale(1.08);
+    }
+    @keyframes relicFloat {
+      0%, 100% { transform: translateY(0); }
+      50%      { transform: translateY(-7px); }
+    }
+
+    .well-hint {
+      position: absolute;
+      bottom: 12px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      color: rgba(255, 255, 255, 0.42);
+      letter-spacing: 0.1em;
+    }
+
+    /* 已领取后的空海绵槽 + 红章 */
+    .foam-relic-well.claimed { cursor: default; }
+    .foam-relic-well.claimed .relic-hero-svg,
+    .foam-relic-well.claimed .relic-glow-halo,
+    .foam-relic-well.claimed .well-hint { opacity: 0; pointer-events: none; }
+
+    .claimed-stamp {
+      display: none;
+      border: 3px solid var(--punk);
+      color: var(--punk);
+      font-family: var(--font-display);
+      font-size: 18px;
+      padding: 6px 16px;
+      transform: rotate(-10deg);
+      letter-spacing: 0.12em;
+      background: rgba(14, 15, 20, 0.9);
+    }
+    .foam-relic-well.claimed .claimed-stamp { display: block; animation: stampSlam 0.24s cubic-bezier(0.2, 1.5, 0.4, 1); }
+    @keyframes stampSlam { from { transform: scale(1.7) rotate(-18deg); opacity: 0; } to { transform: scale(1) rotate(-10deg); opacity: 1; } }
+
+    /* 右侧：亮米白器材装箱单（高对比清晰展示遗物效果 + 收下按钮） */
+    .packing-slip {
+      background: var(--paper-slip);
+      border: 2.5px solid #09090B;
+      padding: 20px 22px 20px;
+      box-shadow: 7px 8px 0 rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      min-height: 256px;
+    }
+
+    .ps-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 2px solid var(--ink);
+      padding-bottom: 8px;
+    }
+    .ps-tag {
+      background: var(--ink);
+      color: var(--acid);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 7px;
+      letter-spacing: 0.08em;
+    }
+    .ps-code {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--ink-muted);
+      font-weight: 800;
+    }
+
+    .ps-name {
+      font-size: 24px;
+      font-weight: 900;
+      color: var(--ink);
+      line-height: 1.15;
+    }
+
+    .ps-desc {
+      font-size: 14px;
+      line-height: 1.65;
+      color: #27272E;
+      font-weight: 700;
+      border-left: 3.5px solid var(--ink);
+      padding-left: 12px;
+    }
+
+    .claim-btn {
+      width: 100%;
+      height: 48px;
+      background: var(--acid);
+      color: var(--ink);
+      border: 2.5px solid #09090B;
+      box-shadow: 5px 5px 0 #09090B;
+      font-family: var(--font-sans);
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .claim-btn:hover:not(:disabled) {
+      background: var(--ink);
+      color: var(--acid);
+      transform: translate(-2px, -2px);
+      box-shadow: 7px 7px 0 var(--punk);
+    }
+    .claim-btn:disabled {
+      background: #E2DFD5;
+      color: #71717A;
+      box-shadow: none;
+      cursor: default;
+    }
+
+    /* 底部「继续巡演 →」动作栏 */
+    .stage-bottom-bar {
+      width: 100%;
+      max-width: 760px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+    }
+
+    .continue-btn {
+      height: 46px;
+      padding: 0 24px;
+      background: #23252C;
+      color: #A1A1AA;
+      border: 2.5px solid #09090B;
+      box-shadow: 4px 4px 0 #000;
+      font-family: var(--font-sans);
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      transition: all 0.16s cubic-bezier(0.2, 1.4, 0.4, 1);
+    }
+    .continue-btn:hover {
+      background: #F6F4EC;
+      color: var(--ink);
+    }
+    .continue-btn.ready {
+      background: var(--acid);
+      color: var(--ink);
+      box-shadow: 5px 5px 0 #000;
+    }
+    .continue-btn.ready:hover {
+      background: #FFF;
+      transform: translate(-2px, -2px);
+      box-shadow: 7px 7px 0 var(--punk);
+    }
+
+    /* 调试条 & Toast */
+    .proto-bar {
+      position: fixed; right: 18px; bottom: 10px; z-index: 9500;
+      display: flex; align-items: center; gap: 6px;
+      background: rgba(17, 17, 20, 0.94); border: 2px solid var(--acid);
+      padding: 5px 8px; box-shadow: 4px 4px 0 #000;
+    }
+    .proto-btn {
+      background: #27272E; color: #FFF; border: 1px solid #52525B;
+      padding: 3px 9px; font-family: var(--font-sans); font-size: 11px; font-weight: 800; cursor: pointer;
+    }
+    .proto-btn:hover { background: var(--acid); color: var(--ink); border-color: var(--ink); }
+
+    .toast {
+      position: fixed; top: 62px; left: 50%;
+      transform: translateX(-50%) translateY(-14px) rotate(-1.5deg);
+      background: var(--ink); color: var(--acid); border: 2.5px solid var(--acid);
+      padding: 7px 18px; font-weight: 900; font-size: 14px;
+      box-shadow: 6px 6px 0 var(--punk); opacity: 0; pointer-events: none;
+      transition: all 0.24s cubic-bezier(0.2, 1.4, 0.4, 1); z-index: 9600;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0) rotate(-1.5deg); }
+  </style>
+</head>
+<body class="lut-print">
+
+  <!-- ================= SVG 图标 & 外包角码 & 统色 LUT ================= -->
+  <svg style="position:absolute; width:0; height:0;" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <filter id="lut-risograph-print" color-interpolation-filters="sRGB">
+        <feColorMatrix type="matrix" values="
+          0.95  0.04  0.00  0  0.020
+          0.01  0.94  0.02  0  0.018
+          0.00  0.03  0.90  0  0.022
+          0     0     0     1  0
+        "/>
+      </filter>
+      <filter id="lut-cool-film" color-interpolation-filters="sRGB">
+        <feColorMatrix type="matrix" values="
+          1.03 -0.02  0.00  0 -0.008
+          0.00  1.01  0.01  0 -0.002
+          0.00  0.03  1.04  0  0.014
+          0     0     0     1  0
+        "/>
+      </filter>
+
+      <linearGradient id="steel-guard-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#4A4C57"/>
+        <stop offset="45%" stop-color="#22242B"/>
+        <stop offset="100%" stop-color="#111216"/>
+      </linearGradient>
+    </defs>
+
+    <!-- 复用商店 V8 验证的严丝合缝外包 L 型金属角码 -->
+    <symbol id="i-corner-guard" viewBox="0 0 46 46">
+      <path d="M1.5 44.5 V11 Q1.5 1.5 11 1.5 H44.5 V13.5 H16 Q13.5 13.5 13.5 16 V44.5 Z"
+            fill="url(#steel-guard-grad)" stroke="#070709" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M4.5 41 V11 Q4.5 4.5 11 4.5 H41" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.2"/>
+      <circle cx="31" cy="7.5" r="3" fill="#A1A1AA" stroke="#09090B" stroke-width="1.3"/>
+      <path d="M29.2 7.5 H32.8" stroke="#18181B" stroke-width="1.1"/>
+      <circle cx="7.5" cy="31" r="3" fill="#A1A1AA" stroke="#09090B" stroke-width="1.3"/>
+      <path d="M7.5 29.2 V32.8" stroke="#18181B" stroke-width="1.1"/>
+    </symbol>
+
+    <symbol id="i-coin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+      <circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.5 10.5h5M9.5 13.5h5"/>
+    </symbol>
+    <symbol id="i-star" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.7-6.2 3.7 1.6-7-5.4-4.7 7.1-.6z"/>
+    </symbol>
+    <symbol id="i-deck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+      <rect x="6" y="4" width="13" height="16" rx="1"/><path d="M3 8v12h11"/>
+    </symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+      <circle cx="12" cy="12" r="3"/>
+      <path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/>
+    </symbol>
+    <symbol id="i-map" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+      <path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>
+    </symbol>
+
+    <!-- 3款乐队器材赞助遗物大图 SVG -->
+    <!-- 1. 过载单块效果器 -->
+    <symbol id="relic-pedal" viewBox="0 0 120 120" fill="none">
+      <rect x="24" y="14" width="72" height="92" rx="8" fill="#FF2A6D" stroke="#09090B" stroke-width="4.5"/>
+      <rect x="32" y="22" width="56" height="32" rx="3" fill="#181920" stroke="#09090B" stroke-width="3"/>
+      <circle cx="46" cy="38" r="8" fill="#EAE7DF" stroke="#09090B" stroke-width="2.5"/>
+      <path d="M46 38 L50 32" stroke="#09090B" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="74" cy="38" r="8" fill="#EAE7DF" stroke="#09090B" stroke-width="2.5"/>
+      <path d="M74 38 L78 34" stroke="#09090B" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="60" cy="27" r="3" fill="#DDF916"/>
+      <rect x="34" y="64" width="52" height="32" rx="4" fill="#181920" stroke="#09090B" stroke-width="3.5"/>
+      <path d="M42 74 H78 M42 82 H78" stroke="#52525B" stroke-width="3" stroke-linecap="round"/>
+    </symbol>
+    <!-- 2. 镀金签名拨片 -->
+    <symbol id="relic-pick" viewBox="0 0 120 120" fill="none">
+      <path d="M60 12 C92 12 108 32 104 60 C100 88 76 108 60 110 C44 108 20 88 16 60 C12 32 28 12 60 12 Z"
+            fill="#FACC15" stroke="#09090B" stroke-width="4.5"/>
+      <path d="M60 32 L68 52 L88 54 L72 66 L78 86 L60 74 L42 86 L48 66 L32 54 L52 52 Z"
+            fill="#111114" stroke="#09090B" stroke-width="2.5"/>
+    </symbol>
+    <!-- 3. 应援荧光棒 -->
+    <symbol id="relic-stick" viewBox="0 0 120 120" fill="none">
+      <g transform="rotate(-24 60 60)">
+        <rect x="46" y="14" width="28" height="60" rx="12" fill="#DDF916" stroke="#09090B" stroke-width="4.5"/>
+        <rect x="52" y="24" width="6" height="40" rx="3" fill="rgba(255,255,255,0.7)"/>
+        <rect x="48" y="74" width="24" height="34" rx="4" fill="#23252E" stroke="#09090B" stroke-width="4.5"/>
+        <circle cx="60" cy="88" r="4" fill="#FF2A6D"/>
+      </g>
+    </symbol>
+  </svg>
+
+  <div class="soft-lamp-layer"></div>
+
+  <div class="app-viewport">
+    <!-- 顶部通用 HUD -->
+    <header class="hud">
+      <div class="hud-group">
+        <div class="hud-tag dark">
+          <span>第1幕 ·</span>
+          <span class="mono">6/10</span>
+        </div>
+        <div class="hud-tag acid">赞助宝箱</div>
+      </div>
+
+      <div class="hud-group">
+        <div class="hud-tag">
+          <div class="battery-cells">
+            <span class="battery-cell on"></span>
+            <span class="battery-cell on"></span>
+            <span class="battery-cell"></span>
+          </div>
+          <span class="mono">2/3</span>
+        </div>
+        <div class="hud-tag">
+          <svg width="15" height="15"><use href="#i-coin"/></svg>
+          <span class="mono">124</span>
+        </div>
+        <div class="hud-tag btn">
+          <svg width="14" height="14"><use href="#i-star"/></svg>
+          <span>阵容 1核·1★</span>
+        </div>
+        <div class="hud-tag btn">
+          <svg width="14" height="14"><use href="#i-deck"/></svg>
+          <span>卡组</span>
+          <span class="mono">17</span>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <button class="hud-tag btn"><svg width="14" height="14"><use href="#i-map"/></svg><span>地图</span></button>
+        <span class="hud-seed">ACT1-0RSBN</span>
+        <button class="hud-tag btn"><svg width="14" height="14"><use href="#i-gear"/></svg><span>设置</span></button>
+      </div>
+    </header>
+
+    <div class="relic-strip" id="relic-strip">
+      <div class="relic-chip" id="relic-count">遗物 0</div>
+      <div class="relic-chip active">★ 地下乐队盲盒</div>
+    </div>
+
+    <!-- ================= 主体舞台：巡演航空器材补给箱 ================= -->
+    <main class="chest-stage">
+      <div class="floor-marks"></div>
+
+      <div class="flight-case-wrap">
+        <div class="case-handle"></div>
+
+        <div class="case-frame">
+          <svg class="corner-guard tl"><use href="#i-corner-guard"/></svg>
+          <svg class="corner-guard tr"><use href="#i-corner-guard"/></svg>
+          <svg class="corner-guard bl"><use href="#i-corner-guard"/></svg>
+          <svg class="corner-guard br"><use href="#i-corner-guard"/></svg>
+
+          <section class="flight-case" id="flight-case">
+
+            <!-- ===== 状态 1：合盖航空箱（点击任意处掀盖） ===== -->
+            <div class="sealed-view" id="sealed-view">
+              <div class="case-lid">
+                <div class="lid-title-block">
+                  <span class="lid-kicker">SPONSOR SUPPLY // FLOOR 06</span>
+                  <div class="lid-title-row">
+                    <h1 class="lid-title">第 6 层赞助宝箱</h1>
+                    <span class="supply-tag">纯遗物补给</span>
+                  </div>
+                </div>
+                <div class="hazard-plate"><span>FRAGILE</span></div>
+              </div>
+
+              <!-- 中缝金属合页 + 两枚蝴蝶锁扣 + 悬停缝隙光 -->
+              <div class="case-seam">
+                <div class="seam-glow"></div>
+                <div class="butterfly-latch"><span class="latch-wing"></span></div>
+                <div class="butterfly-latch"><span class="latch-wing"></span></div>
+              </div>
+
+              <!-- 下箱体正面：赞助运单 + 开启大按钮 -->
+              <div class="case-lower-front">
+                <div class="waybill-label">
+                  <div class="wb-top">
+                    <span>LIVEHOUSE EXPRESS</span>
+                    <span class="air">PRIORITY</span>
+                  </div>
+                  <div class="wb-body">
+                    <div class="wb-info">
+                      <div><span>FROM</span>地下巡演赞助商</div>
+                      <div><span>TO</span>15块组乐队 · 后台签收</div>
+                    </div>
+                    <div class="wb-barcode"></div>
+                  </div>
+                </div>
+
+                <button class="open-case-btn" id="btn-open">
+                  <span>开启补给箱 →</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- ===== 状态 2：掀盖开箱态（黑色 EVA 海绵内衬 + 遗物 + 装箱单） ===== -->
+            <div class="opened-view" id="opened-view">
+              <div class="open-lid-canopy">
+                <div class="canopy-left">
+                  <span class="canopy-badge">UNBOXED</span>
+                  <span class="canopy-title">第 6 层赞助补给</span>
+                </div>
+                <span class="canopy-serial">EVA-FOAM // RELIC CASE</span>
+              </div>
+
+              <div class="eva-foam-interior">
+                <!-- 左侧海绵凹槽遗物（点遗物本身也能直接签收！） -->
+                <div class="foam-relic-well" id="foam-well">
+                  <div class="relic-glow-halo"></div>
+                  <svg class="relic-hero-svg" id="relic-hero-svg"><use href="#relic-pedal"/></svg>
+                  <span class="well-hint">CLICK TO CLAIM</span>
+                  <span class="claimed-stamp">CLAIMED</span>
+                </div>
+
+                <!-- 右侧米白器材装箱单 -->
+                <div class="packing-slip">
+                  <div>
+                    <div class="ps-head">
+                      <span class="ps-tag">SPONSOR RELIC</span>
+                      <span class="ps-code" id="relic-code">EQ // 01</span>
+                    </div>
+                  </div>
+
+                  <div class="ps-name" id="relic-name">过载单块效果器</div>
+                  <p class="ps-desc" id="relic-desc">
+                    每回合打出的第 1 张红牌，提供的基础能力值额外 +5。
+                  </p>
+
+                  <button class="claim-btn" id="btn-claim">收下补给</button>
+                </div>
+              </div>
+            </div>
+
+          </section>
+        </div>
+      </div>
+
+      <div class="stage-bottom-bar">
+        <button class="continue-btn" id="btn-continue">继续巡演 →</button>
+      </div>
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <div class="proto-bar">
+    <button class="proto-btn" id="btn-swap-relic">换测试遗物</button>
+    <button class="proto-btn" id="btn-lut">统色：纸媒 LUT</button>
+    <button class="proto-btn" id="btn-reset">↺ 重新封箱</button>
+  </div>
+
+  <script>
+    const SAMPLE_RELICS = [
+      {
+        code: 'EQ // 01',
+        name: '过载单块效果器',
+        icon: '#relic-pedal',
+        desc: '每回合打出的第 1 张红牌，提供的基础能力值额外 +5。',
+      },
+      {
+        code: 'EQ // 02',
+        name: '镀金签名拨片',
+        icon: '#relic-pick',
+        desc: '每场演出开始时，自动向手牌补 1 张 0 消耗的「热身扫弦」。',
+      },
+      {
+        code: 'EQ // 03',
+        name: '应援荧光棒',
+        icon: '#relic-stick',
+        desc: '每次有牌从后台解放时，本回合全队演出倍率额外 +0.15。',
+      },
+    ];
+
+    let relicIdx = 0;
+    let isOpen = false;
+    let isClaimed = false;
+    let relicCount = 0;
+
+    const flightCase = document.getElementById('flight-case');
+    const foamWell = document.getElementById('foam-well');
+    const claimBtn = document.getElementById('btn-claim');
+    const continueBtn = document.getElementById('btn-continue');
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('show'), 2100);
+    }
+
+    function renderRelicContent() {
+      const r = SAMPLE_RELICS[relicIdx];
+      document.getElementById('relic-code').textContent = r.code;
+      document.getElementById('relic-name').textContent = r.name;
+      document.getElementById('relic-desc').textContent = r.desc;
+      document.getElementById('relic-hero-svg').innerHTML = `<use href="${r.icon}"/>`;
+    }
+
+    function openCase() {
+      if (isOpen) return;
+      isOpen = true;
+      flightCase.classList.add('is-open');
+      showToast('咔哒！赞助航空箱已开启');
+    }
+
+    function claimRelic() {
+      if (!isOpen || isClaimed) return;
+      isClaimed = true;
+      relicCount++;
+      const r = SAMPLE_RELICS[relicIdx];
+
+      foamWell.classList.add('claimed');
+      claimBtn.disabled = true;
+      claimBtn.textContent = '✓ 已收入遗物栏';
+      continueBtn.classList.add('ready');
+
+      document.getElementById('relic-count').textContent = `遗物 ${relicCount}`;
+      const chip = document.createElement('div');
+      chip.className = 'relic-chip active new-pop';
+      chip.textContent = `★ ${r.name}`;
+      document.getElementById('relic-strip').appendChild(chip);
+
+      showToast(`★ 已签收遗物：【${r.name}】`);
+    }
+
+    document.getElementById('sealed-view').addEventListener('click', openCase);
+    foamWell.addEventListener('click', claimRelic);
+    claimBtn.addEventListener('click', claimRelic);
+
+    continueBtn.addEventListener('click', () => {
+      if (!isClaimed && isOpen) {
+        showToast('提示：补给箱里还有遗物未签收，确定离开？');
+      } else {
+        showToast('▶ 返回巡演手账地图');
+      }
+    });
+
+    // 调试条
+    document.getElementById('btn-swap-relic').addEventListener('click', () => {
+      relicIdx = (relicIdx + 1) % SAMPLE_RELICS.length;
+      renderRelicContent();
+      showToast(`测试遗物切换为：${SAMPLE_RELICS[relicIdx].name}`);
+    });
+
+    const lutModes = [
+      { cls: 'lut-print', label: '统色：纸媒 LUT' },
+      { cls: 'lut-film',  label: '统色：胶片 LUT' },
+      { cls: 'lut-none',  label: '统色：无' },
+    ];
+    let lutIdx = 0;
+    document.getElementById('btn-lut').addEventListener('click', (e) => {
+      document.body.classList.remove(lutModes[lutIdx].cls);
+      lutIdx = (lutIdx + 1) % lutModes.length;
+      document.body.classList.add(lutModes[lutIdx].cls);
+      e.target.textContent = lutModes[lutIdx].label;
+    });
+
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      isOpen = false;
+      isClaimed = false;
+      relicCount = 0;
+      flightCase.classList.remove('is-open');
+      foamWell.classList.remove('claimed');
+      claimBtn.disabled = false;
+      claimBtn.textContent = '收下补给';
+      continueBtn.classList.remove('ready');
+      document.getElementById('relic-strip').innerHTML = `
+        <div class="relic-chip" id="relic-count">遗物 0</div>
+        <div class="relic-chip active">★ 地下乐队盲盒</div>
+      `;
+      showToast('↺ 航空箱已重新封箱');
+    });
+
+    renderRelicContent();
+  </script>
+</body>
+</html>

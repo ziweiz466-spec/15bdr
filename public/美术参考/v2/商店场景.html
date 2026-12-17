@@ -1,0 +1,1378 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>15块组乐队 — 乐器行商店 V8 (全宽金属导轨×严丝合缝外包角码×纯净精装版)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=JetBrains+Mono:wght@600;800&family=Noto+Sans+SC:wght@500;700;900&family=Permanent+Marker&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-wall: #111216;
+      --pegboard: #EAE7DF;
+      --peg-hole: #2B2D35;
+      --mat-green: #1A3C33;
+      --wood-top: #C2A276;
+      --wood-front: #9C7C52;
+      --wood-edge: #684F30;
+
+      --ink: #111114;
+      --acid: #DDF916;
+      --punk: #FF2A6D;
+      --mint: #5EEAD4;
+      --cyan: #00D1FF;
+
+      --font-display: 'Archivo Black', 'YouSheBiaoTiHei', 'Noto Sans SC', sans-serif;
+      --font-graffiti: 'Permanent Marker', 'Archivo Black', cursive;
+      --font-sans: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background-color: var(--bg-wall);
+      font-family: var(--font-sans);
+      color: var(--ink);
+    }
+
+    /* 延续地图 V6 全局纸媒统色 LUT */
+    .app-viewport {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--bg-wall);
+      background-image: radial-gradient(rgba(255, 255, 255, 0.032) 1.2px, transparent 1.2px);
+      background-size: 20px 20px;
+      transition: filter 0.25s ease;
+    }
+    body.lut-print .app-viewport { filter: url(#lut-risograph-print); }
+    body.lut-film  .app-viewport { filter: url(#lut-cool-film); }
+    body.lut-none  .app-viewport { filter: none; }
+
+    /* 克制柔和的全局顶灯光照 */
+    .soft-lamp-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 8000;
+      background:
+        radial-gradient(ellipse 64% 56% at 32% 14%, rgba(255, 245, 215, 0.12) 0%, transparent 66%),
+        radial-gradient(ellipse 94% 92% at 50% 50%, transparent 58%, rgba(4, 5, 10, 0.38) 100%);
+    }
+
+    /* ================= 顶部通用 HUD ================= */
+    .hud {
+      height: 50px;
+      padding: 8px 20px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      z-index: 40;
+      flex-shrink: 0;
+    }
+    .hud-group { display: flex; align-items: center; gap: 8px; }
+    .hud-tag {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 33px; padding: 0 11px;
+      background: #F6F4EC; border: 2px solid var(--ink);
+      box-shadow: 3px 3px 0 #000;
+      font-size: 13px; font-weight: 800; white-space: nowrap;
+    }
+    .hud-tag.dark {
+      background: #17171B; color: #FFF; border-color: #000;
+      box-shadow: 3px 3px 0 var(--acid);
+    }
+    .hud-tag.acid { background: var(--acid); color: var(--ink); transform: rotate(-1.5deg); }
+    .hud-tag .mono { font-family: var(--font-mono); font-weight: 800; font-size: 13px; }
+    .hud-tag.btn { cursor: pointer; transition: transform 0.1s ease, background 0.1s ease; }
+    .hud-tag.btn:hover { background: var(--acid); color: var(--ink); transform: translate(-1px, -1px); }
+    .hud-tag.btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #000; }
+
+    .battery-cells { display: inline-flex; gap: 3px; padding: 2px; background: var(--ink); }
+    .battery-cell { width: 8px; height: 12px; background: #333; }
+    .battery-cell.on { background: var(--acid); }
+    .hud-seed { font-family: var(--font-mono); font-size: 11px; color: #75757F; letter-spacing: 0.08em; padding: 0 4px; }
+
+    .relic-strip {
+      height: 26px; padding: 4px 20px 0;
+      display: flex; align-items: center; gap: 8px; flex-shrink: 0; z-index: 39;
+    }
+    .relic-chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 1px 9px; font-size: 11px; font-weight: 700;
+      background: rgba(255,255,255,0.06); color: #A7A6B0;
+      border: 1.5px dashed rgba(255,255,255,0.2);
+    }
+    .relic-chip.active { background: #1C1C22; color: var(--acid); border: 1.5px solid var(--acid); }
+    .relic-chip.new-pop { animation: chipPop 0.35s cubic-bezier(0.2, 1.5, 0.4, 1); }
+    @keyframes chipPop { from { transform: scale(0.75); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+    /* ================= 主体舞台 ================= */
+    .shop-stage {
+      flex: 1;
+      min-height: 0;
+      padding: 12px 24px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .shop-shell {
+      width: 100%;
+      max-width: 1360px;
+      height: 100%;
+      max-height: 825px;
+      display: grid;
+      grid-template-columns: 66% 1fr;
+      gap: 18px;
+    }
+
+    /* ★ 外壳容器：承载 4 枚真正包覆外角与底边的重型 SVG L 型金属角码！ ★ */
+    .pegboard-frame {
+      position: relative;
+      display: flex;
+      min-height: 0;
+      border-radius: 10px;
+      box-shadow: 12px 16px 0 rgba(0, 0, 0, 0.65);
+    }
+
+    /* 4 枚精密贴合外角圆弧与厚底边的外包金属角码 */
+    .corner-guard {
+      position: absolute;
+      width: 46px;
+      height: 46px;
+      z-index: 35;
+      pointer-events: none;
+      filter: drop-shadow(2px 2px 2px rgba(0, 0, 0, 0.38));
+    }
+    .corner-guard.tl { top: -1px; left: -1px; }
+    .corner-guard.tr { top: -1px; right: -1px; transform: scaleX(-1); }
+    .corner-guard.bl { bottom: -1px; left: -1px; transform: scaleY(-1); }
+    .corner-guard.br { bottom: -1px; right: -1px; transform: scale(-1, -1); }
+
+    /* 左侧亮米白烤漆洞洞板本体（带统一深钢底边，被底部 L 角码严丝合缝抱住！） */
+    .unified-pegboard {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      background-color: var(--pegboard);
+      background-image:
+        radial-gradient(circle at 50% 48%, var(--peg-hole) 0 3px, rgba(255,255,255,0.88) 3.7px, transparent 4.5px),
+        linear-gradient(155deg, rgba(255,255,255,0.4) 0%, transparent 48%, rgba(45,42,35,0.09) 100%);
+      background-size: 24px 24px, 100% 100%;
+      background-position: 12px 12px, 0 0;
+      border: 3.5px solid #09090B;
+      border-bottom: 9px solid #1C1D24; /* 统一实体金属厚底边，完全收进底部角码里 */
+      border-radius: 10px;
+      box-shadow:
+        inset 0 2px 0 #FFFFFF,
+        inset 0 -3px 0 rgba(255, 255, 255, 0.14),
+        inset 0 -12px 18px rgba(0, 0, 0, 0.08);
+      padding: 20px 26px 14px;
+      display: grid;
+      grid-template-rows: 58% 22px 1fr;
+      gap: 4px;
+      overflow: hidden;
+    }
+
+    /* 顶部展柜黑色灯槽压沿 + 3 束极柔和暖白聚光晕 */
+    .top-light-bar {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 9px;
+      background: linear-gradient(to bottom, #2B2D36 0%, #0F1014 100%);
+      border-bottom: 1.5px solid #000;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+      z-index: 25;
+      pointer-events: none;
+    }
+    .spotlight-cones {
+      position: absolute;
+      top: 9px; left: 26px; right: 26px; height: 290px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 22px;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .spot-cone {
+      background: radial-gradient(ellipse 68% 92% at 50% 0%, rgba(255, 252, 238, 0.62) 0%, rgba(255, 250, 232, 0.18) 52%, transparent 82%);
+    }
+
+    /* 仅保留右下角的黑白青蛙剪影贴纸 + 条形码（干净不杂乱） */
+    .decal-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      overflow: hidden;
+    }
+    .decal-frog-sticker {
+      position: absolute;
+      right: 20px;
+      bottom: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      opacity: 0.85;
+    }
+    .frog-vinyl {
+      width: 54px;
+      height: 44px;
+      background: #F6F4EC;
+      border: 2px solid #18181B;
+      border-radius: 12px;
+      padding: 3px;
+      transform: rotate(7deg);
+      display: grid;
+      place-items: center;
+    }
+    .decal-barcode-box {
+      background: #F6F4EC;
+      border: 1.5px solid #18181B;
+      padding: 4px 6px;
+      transform: rotate(-2deg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    .decal-bars {
+      width: 56px;
+      height: 15px;
+      background: repeating-linear-gradient(
+        to right,
+        #18181B 0 2px, transparent 2px 4px,
+        #18181B 4px 5px, transparent 5px 7px,
+        #18181B 7px 10px, transparent 10px 12px
+      );
+    }
+    .decal-bars-txt {
+      font-family: var(--font-mono);
+      font-size: 7px;
+      font-weight: 800;
+      color: #18181B;
+      letter-spacing: 0.14em;
+    }
+
+    /* ★ 全宽贯通边缘的哑光黑折弯金属分隔导轨（拉满至左右边框，绝不短一截！） ★ */
+    .metal-divider-rail {
+      position: relative;
+      z-index: 8;
+      width: calc(100% + 52px);
+      margin-left: -26px;
+      margin-right: -26px;
+      height: 18px;
+      align-self: center;
+      background: linear-gradient(
+        to bottom,
+        #4C4E5A 0%,
+        #23252C 26%,
+        #131419 72%,
+        #09090B 100%
+      );
+      border-top: 2px solid #070709;
+      border-bottom: 2px solid #070709;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.34),
+        0 5px 0 rgba(17, 17, 20, 0.2),
+        0 7px 12px rgba(17, 17, 20, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+    }
+
+    .rail-rivet {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #E4E4E7 0%, #52525B 70%, #18181B 100%);
+      border: 1px solid #000;
+    }
+
+    .rail-center-meta {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.15em;
+      color: rgba(245, 242, 233, 0.74);
+    }
+    .rail-tick-strip {
+      width: 160px;
+      height: 5px;
+      background-image: repeating-linear-gradient(to right, rgba(255,255,255,0.34) 0 1px, transparent 1px 8px);
+    }
+
+    /* 正视视角金属直杆挂钉 */
+    .front-peg-pin {
+      position: absolute; left: 50%; transform: translate(-50%, -50%);
+      width: 13px; height: 13px; border-radius: 50%;
+      background: radial-gradient(circle at 36% 30%, #FFFFFF 0%, #D4D4D8 44%, #52525B 82%, #18181B 100%);
+      border: 2px solid #09090B; box-shadow: 0 4px 5px rgba(0, 0, 0, 0.45);
+      z-index: 20; pointer-events: none;
+    }
+    .front-peg-plate {
+      position: absolute; left: 50%; transform: translateX(-50%);
+      width: 16px; height: 18px; border-radius: 3px;
+      background: #27272E; border: 1.5px solid #09090B;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.28);
+      z-index: 1; pointer-events: none;
+    }
+
+    /* 通用：底边延伸打孔撕边票据价签 */
+    .extending-ticket {
+      position: relative; z-index: 3; width: 168px;
+      margin-top: -10px; padding-top: 12px;
+      background: var(--acid); color: var(--ink);
+      border: 2.5px solid #09090B; border-top: none;
+      box-shadow: inset 0 10px 8px -6px rgba(0, 0, 0, 0.35), 5px 6px 0 rgba(17, 17, 20, 0.3);
+      display: flex; flex-direction: column; align-items: center;
+      transition: background 0.14s ease, color 0.14s ease, transform 0.16s ease, box-shadow 0.14s ease;
+    }
+    .et-perf-row {
+      position: relative; width: 100%; padding: 6px 12px 7px;
+      border-top: 2px dashed rgba(17, 17, 20, 0.45);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .et-perf-row::before, .et-perf-row::after {
+      content: ""; position: absolute; top: -5px; width: 9px; height: 9px;
+      border-radius: 50%; background: var(--notch-bg, var(--pegboard)); border: 2px solid #09090B;
+    }
+    .et-perf-row::before { left: -6px; }
+    .et-perf-row::after  { right: -6px; }
+    .et-hole {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--notch-bg, var(--pegboard)); border: 2px solid #09090B; flex-shrink: 0;
+    }
+    .et-price { display: inline-flex; align-items: center; gap: 5px; }
+    .et-price svg { width: 17px; height: 17px; }
+    .et-price strong { font-family: var(--font-display); font-size: 25px; line-height: 1; letter-spacing: -0.02em; }
+
+    /* ---------------- 上排（58%）：加大号主角卡包区 ---------------- */
+    .packs-row {
+      position: relative; z-index: 4;
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 22px; align-items: center;
+    }
+    .pack-hanger-slot {
+      position: relative; display: flex; flex-direction: column; align-items: center; padding-top: 10px;
+    }
+    .pack-hanger-slot .front-peg-plate { top: 12px; }
+    .pack-hanger-slot .front-peg-pin   { top: 29px; }
+
+    .pack-swing-wrap {
+      position: relative; transform-origin: 50% 19px; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center;
+    }
+    .pack-swing-wrap:hover:not(.cant-afford) { animation: realPinSwing 0.9s cubic-bezier(0.25, 0.46, 0.45, 0.94); z-index: 15; }
+    .pack-swing-wrap.restock-anim { animation: packRestock 0.4s cubic-bezier(0.2, 1.4, 0.4, 1); }
+
+    @keyframes realPinSwing {
+      0%   { transform: rotate(0deg); }
+      22%  { transform: rotate(4.2deg); }
+      52%  { transform: rotate(-2.8deg); }
+      78%  { transform: rotate(1.1deg); }
+      100% { transform: rotate(0deg); }
+    }
+    @keyframes packRestock {
+      0%   { transform: translateY(-22px) scale(0.88); opacity: 0; }
+      70%  { transform: translateY(3px) scale(1.02); opacity: 1; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+
+    .foil-pack {
+      position: relative; z-index: 5; width: 196px; height: 262px;
+      border: 2.5px solid #09090B;
+      box-shadow: 8px 11px 0 rgba(17, 17, 20, 0.24), 0 16px 24px rgba(17, 17, 20, 0.2);
+      overflow: hidden; display: flex; flex-direction: column; justify-content: space-between;
+      padding: 30px 12px 18px 24px;
+    }
+    .foil-pack::before, .foil-pack::after {
+      content: ""; position: absolute; left: 0; right: 0; height: 11px;
+      background: repeating-linear-gradient(90deg, rgba(0,0,0,0.28) 0 3px, rgba(255,255,255,0.45) 3px 6px);
+      border-bottom: 1.5px solid rgba(0,0,0,0.35); pointer-events: none; z-index: 4;
+    }
+    .foil-pack::before { top: 0; }
+    .foil-pack::after  { bottom: 0; border-bottom: none; border-top: 1.5px solid rgba(0,0,0,0.35); }
+
+    .pack-hang-hole {
+      position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+      width: 30px; height: 10px; border-radius: 99px;
+      background: var(--pegboard); border: 1.5px solid #09090B;
+      box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.35); z-index: 6;
+    }
+    .pack-spine-bar {
+      position: absolute; left: 0; top: 11px; bottom: 11px; width: 18px;
+      background: #111115; color: #F5F2E9; writing-mode: vertical-rl; transform: rotate(180deg);
+      font-family: var(--font-mono); font-size: 8.5px; font-weight: 800; letter-spacing: 0.14em;
+      display: flex; align-items: center; justify-content: center; z-index: 3;
+    }
+    .foil-sheen {
+      position: absolute; inset: 0;
+      background: linear-gradient(118deg, transparent 16%, rgba(255,255,255,0.52) 24%, rgba(255,255,255,0.1) 30%, transparent 38%, transparent 68%, rgba(255,255,255,0.34) 75%, transparent 82%);
+      pointer-events: none; z-index: 7; transition: transform 0.35s ease;
+    }
+    .pack-swing-wrap:hover .foil-sheen { transform: translateX(18px); }
+
+    .foil-pack.silver { background: linear-gradient(135deg, #F1F4F8 0%, #BFC7D3 42%, #F8FAFC 68%, #9AA4B4 100%); }
+    .foil-pack.gold   { background: linear-gradient(135deg, #FFF3B0 0%, #E7B427 42%, #FFF7CE 68%, #C68E12 100%); }
+    .foil-pack.solo   { background: linear-gradient(135deg, #E8FDF9 0%, #7DE5D6 45%, #E3F9FF 70%, #4FB9B0 100%); }
+
+    .pack-title-big { font-family: var(--font-display); font-size: 29px; line-height: 0.94; color: #111115; transform: skewX(-8deg); text-shadow: 2px 2px 0 rgba(255,255,255,0.65); }
+    .pack-title-sub { font-family: var(--font-display); font-size: 14px; line-height: 1.05; transform: skewX(-8deg); margin-top: 3px; }
+    .foil-pack.silver .pack-title-sub { color: #0284C7; -webkit-text-stroke: 0.6px #111; }
+    .foil-pack.gold   .pack-title-sub { color: var(--punk); -webkit-text-stroke: 0.6px #111; }
+    .foil-pack.solo   .pack-title-sub { color: #111; background: var(--acid); display: inline-block; padding: 0 5px; }
+
+    .pack-art-center { flex: 1; display: grid; place-items: center; position: relative; z-index: 2; }
+    .pack-cn-footer { background: #111115; color: #FFF; padding: 5px 8px; font-size: 14px; font-weight: 900; letter-spacing: 0.1em; text-align: center; z-index: 3; }
+
+    .pack-swing-wrap:hover:not(.cant-afford) .extending-ticket {
+      background: var(--ink); color: var(--acid); transform: translateY(4px);
+      box-shadow: inset 0 10px 8px -6px rgba(0,0,0,0.6), 5px 7px 0 var(--punk);
+    }
+    .pack-swing-wrap:hover:not(.cant-afford) .et-perf-row { border-top-color: rgba(221, 249, 22, 0.45); }
+    .cant-afford .foil-pack { filter: saturate(0.42) brightness(0.84); }
+    .cant-afford .extending-ticket { background: #3F3F46; color: #FCA5A5; }
+
+    /* ---------------- 下排：精致钥匙扣扭蛋区 ---------------- */
+    .keychain-gacha-row {
+      position: relative; z-index: 4;
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 22px; align-items: center; padding-top: 4px;
+    }
+    .gacha-hanger-slot {
+      position: relative; display: flex; flex-direction: column; align-items: center; padding-top: 6px;
+    }
+    .gacha-hanger-slot .front-peg-plate { top: 4px; }
+    .gacha-hanger-slot .front-peg-pin   { top: 20px; width: 11px; height: 11px; }
+
+    .gacha-swing-wrap {
+      position: relative; transform-origin: 50% 14px; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center;
+    }
+    .gacha-swing-wrap:hover:not(.sold):not(.cant-afford) {
+      animation: realPinSwing 0.9s cubic-bezier(0.25, 0.46, 0.45, 0.94); z-index: 15;
+    }
+
+    .keychain-hardware { width: 38px; height: 40px; display: block; z-index: 4; pointer-events: none; }
+
+    .capsule-charm {
+      position: relative; width: 102px; height: 106px; margin-top: -4px;
+      filter: drop-shadow(5px 8px 0 rgba(17, 17, 20, 0.22));
+    }
+    .cap-eyelet {
+      position: absolute; top: -5px; left: 50%; transform: translateX(-50%);
+      width: 18px; height: 10px; border-radius: 99px 99px 2px 2px;
+      background: #F1F5F9; border: 2px solid #09090B; z-index: 2;
+    }
+    .cap-top {
+      position: absolute; top: 0; left: 0; right: 0; height: 54px;
+      border-radius: 54px 54px 5px 5px;
+      background: radial-gradient(circle at 30% 26%, rgba(255,255,255,0.96) 0%, rgba(215,232,248,0.58) 54%, rgba(148,163,184,0.34) 100%);
+      border: 2.5px solid #09090B; border-bottom-width: 2px;
+      box-shadow: inset 0 2px 5px rgba(255,255,255,0.92), inset -3px -2px 6px rgba(15,23,42,0.16);
+      z-index: 5; overflow: hidden;
+    }
+    .cap-top::before {
+      content: ""; position: absolute; top: 8px; left: 14px; width: 28px; height: 11px;
+      border-radius: 50%; background: rgba(255, 255, 255, 0.96); transform: rotate(-28deg);
+    }
+    .cap-relic-inside {
+      position: absolute; left: 50%; top: 43%; transform: translate(-50%, -50%);
+      width: 46px; height: 46px; z-index: 4; display: grid; place-items: center; color: var(--ink);
+      transition: transform 0.2s cubic-bezier(0.2, 1.5, 0.4, 1);
+    }
+    .gacha-swing-wrap:hover:not(.sold):not(.cant-afford) .cap-relic-inside { transform: translate(-50%, -56%) scale(1.16); }
+
+    .cap-bottom {
+      position: absolute; bottom: 0; left: 0; right: 0; height: 54px;
+      border-radius: 5px 5px 54px 54px; border: 2.5px solid #09090B; border-top-width: 2px;
+      background: var(--cap-color, #CBD5E1); box-shadow: inset -7px -9px 0 rgba(0, 0, 0, 0.16); z-index: 3;
+    }
+
+    .capsule-price-sticker {
+      position: absolute; right: -10px; bottom: 6px; z-index: 12;
+      background: var(--acid); color: var(--ink);
+      border: 2px solid #09090B; border-radius: 5px; padding: 3px 8px;
+      transform: rotate(-9deg); box-shadow: 3px 3px 0 #09090B;
+      display: inline-flex; align-items: center; gap: 3px;
+      transition: transform 0.14s ease, background 0.12s ease, color 0.12s ease;
+    }
+    .capsule-price-sticker svg { width: 13px; height: 13px; }
+    .capsule-price-sticker strong { font-family: var(--font-display); font-size: 18px; line-height: 1; }
+    .gacha-swing-wrap:hover:not(.sold):not(.cant-afford) .capsule-price-sticker {
+      background: var(--ink); color: var(--acid); transform: rotate(-3deg) scale(1.1); box-shadow: 3px 4px 0 var(--punk);
+    }
+    .gacha-swing-wrap.cant-afford .capsule-charm { opacity: 0.62; filter: saturate(0.42) drop-shadow(5px 8px 0 rgba(17,17,20,0.18)); }
+    .gacha-swing-wrap.cant-afford .capsule-price-sticker { background: #3F3F46; color: #FCA5A5; }
+
+    .gacha-name-tag {
+      margin-top: 10px; background: #14151A; color: #F5F2E9;
+      border: 2px solid #09090B; padding: 2px 11px;
+      font-size: 12px; font-weight: 900; letter-spacing: 0.04em;
+      box-shadow: 3px 3px 0 rgba(17, 17, 20, 0.25);
+    }
+    .sold-hang-tag {
+      margin-top: 22px; border: 2.5px solid var(--punk);
+      background: #FFFDF8; color: var(--punk);
+      font-family: var(--font-display); font-size: 14px; padding: 5px 14px;
+      transform: rotate(-8deg); box-shadow: 4px 4px 0 rgba(17, 17, 20, 0.28); letter-spacing: 0.08em;
+    }
+
+    @media (max-height: 850px) {
+      .foil-pack { width: 176px; height: 234px; padding: 28px 10px 16px 22px; }
+      .extending-ticket { width: 150px; }
+      .capsule-charm { width: 90px; height: 94px; }
+      .cap-top, .cap-bottom { height: 48px; }
+      .cap-relic-inside { width: 38px; height: 38px; }
+    }
+
+    /* ---------------- 右侧：半身店长 + 木板墨绿切割垫柜台 + 离开按钮 ---------------- */
+    .keeper-column {
+      position: relative; background: #15161C; border: 3px solid #09090B; border-radius: 7px;
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.08), 10px 14px 0 rgba(0, 0, 0, 0.62);
+      display: flex; flex-direction: column; justify-content: space-between;
+      overflow: hidden; padding: 14px 16px 16px;
+    }
+    .keeper-column.drag-over { box-shadow: inset 0 0 0 3px var(--acid), 10px 14px 0 rgba(0,0,0,0.62); }
+
+    .keeper-bg-deco { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+    .keeper-halftone {
+      position: absolute; inset: 0;
+      background-image: radial-gradient(rgba(94, 234, 212, 0.12) 1.6px, transparent 1.6px);
+      background-size: 10px 10px;
+      mask-image: linear-gradient(180deg, #000 0%, transparent 65%);
+      -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 65%);
+    }
+    .keeper-neon-sign {
+      position: absolute; top: 6px; right: -8px;
+      font-family: var(--font-display); font-size: 54px; line-height: 0.9;
+      color: rgba(255, 255, 255, 0.045); transform: rotate(-6deg); text-align: right;
+    }
+
+    .shop-signboard {
+      position: relative; z-index: 5;
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 2px solid rgba(255, 255, 255, 0.14); padding-bottom: 8px; flex-shrink: 0;
+    }
+    .shop-sign-title { display: flex; flex-direction: column; gap: 1px; }
+    .shop-sign-title strong { font-size: 19px; font-weight: 900; color: #F5F2E9; letter-spacing: 0.02em; }
+    .shop-sign-title small { font-family: var(--font-mono); font-size: 9px; color: var(--mint); letter-spacing: 0.1em; }
+    .open-neon-pill {
+      background: var(--punk); color: #FFF; font-family: var(--font-display);
+      font-size: 11px; padding: 3px 8px; transform: rotate(4deg); box-shadow: 3px 3px 0 #000;
+    }
+
+    .speech-bubble {
+      position: relative; z-index: 10; margin-top: 9px;
+      background: #FFFDF7; color: var(--ink); border: 2.5px solid #09090B;
+      padding: 9px 13px; box-shadow: 5px 5px 0 var(--acid);
+      font-size: 13px; font-weight: 800; line-height: 1.45; min-height: 50px;
+      display: flex; align-items: center; flex-shrink: 0;
+    }
+    .speech-bubble::after {
+      content: ""; position: absolute; bottom: -11px; left: 40px;
+      width: 15px; height: 11px; background: #FFFDF7;
+      border-right: 2.5px solid #09090B; border-bottom: 2.5px solid #09090B;
+      clip-path: polygon(0 0, 100% 0, 20% 100%);
+    }
+
+    .keeper-portrait-stage {
+      position: relative; z-index: 4; flex: 1; min-height: 0;
+      margin: 6px -10px -10px;
+      display: flex; align-items: flex-end; justify-content: center;
+      overflow: hidden; cursor: pointer;
+    }
+    .keeper-real-img {
+      display: none; width: 96%; height: 100%;
+      object-fit: cover; object-position: 50% 3%;
+      filter: drop-shadow(6px 4px 0 rgba(0, 0, 0, 0.55));
+      transition: transform 0.22s cubic-bezier(0.2, 1.4, 0.4, 1);
+    }
+    .keeper-portrait-stage.has-img .keeper-real-img { display: block; }
+    .keeper-portrait-stage.has-img:hover .keeper-real-img { transform: translateY(-3px) scale(1.018); }
+    .keeper-portrait-stage.has-img .keeper-drop-placeholder { display: none; }
+
+    .keeper-drop-placeholder {
+      width: calc(100% - 20px); height: calc(100% - 18px); margin-bottom: 14px;
+      border: 2px dashed rgba(94, 234, 212, 0.38); border-radius: 6px;
+      background: radial-gradient(circle at 50% 55%, rgba(94, 234, 212, 0.08) 0%, transparent 65%), rgba(0,0,0,0.22);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 8px; color: #D4D4DC; text-align: center; padding: 14px;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .keeper-drop-placeholder:hover { border-color: var(--acid); background: rgba(221, 249, 22, 0.06); }
+    .drop-badge {
+      background: var(--acid); color: var(--ink); font-weight: 900; font-size: 12px;
+      padding: 5px 12px; border: 2px solid #09090B; box-shadow: 3px 3px 0 #000;
+    }
+    .drop-hint { font-size: 11px; color: #9CA3AF; line-height: 1.45; }
+
+    .counter-cutting-bench {
+      position: relative; z-index: 8;
+      margin: 0 -4px 12px; padding: 10px 10px 14px;
+      background: linear-gradient(180deg, var(--wood-top) 0%, var(--wood-front) 100%);
+      border: 2.5px solid #09090B; border-bottom: 9px solid var(--wood-edge);
+      border-radius: 5px;
+      box-shadow: inset 0 2px 0 rgba(255, 246, 228, 0.45), 0 -8px 18px rgba(0, 0, 0, 0.55), 0 6px 0 rgba(0, 0, 0, 0.45);
+      flex-shrink: 0;
+    }
+
+    .cutting-mat-unit { position: relative; cursor: pointer; display: flex; flex-direction: column; align-items: center; }
+
+    .cutting-mat {
+      position: relative; z-index: 5; width: 100%; height: 108px;
+      background-color: var(--mat-green);
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.13) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.13) 1px, transparent 1px);
+      background-size: 16px 16px;
+      border: 2.5px solid #09090B; border-radius: 3px;
+      box-shadow: inset 0 0 0 4px rgba(255, 255, 255, 0.08), 3px 4px 0 rgba(0, 0, 0, 0.32);
+      padding: 10px 18px;
+      display: flex; align-items: center; justify-content: space-between;
+      color: #ECFDF5; transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+    .cutting-mat::before {
+      content: "45° // 90°"; position: absolute; left: 10px; top: 6px;
+      font-family: var(--font-mono); font-size: 8px; font-weight: 800; color: rgba(236, 253, 245, 0.45);
+    }
+
+    .mat-left-group { display: flex; align-items: center; gap: 14px; padding-top: 4px; }
+    .mat-scissors {
+      width: 58px; height: 58px; color: #FFF;
+      filter: drop-shadow(3px 4px 0 rgba(0, 0, 0, 0.45));
+      transition: transform 0.2s cubic-bezier(0.2, 1.5, 0.4, 1), color 0.15s ease;
+    }
+    .mat-title-col { display: flex; flex-direction: column; gap: 2px; }
+    .mat-title { font-size: 22px; font-weight: 900; letter-spacing: 0.12em; text-shadow: 2px 2px 0 rgba(0,0,0,0.45); line-height: 1.1; }
+    .mat-en { font-family: var(--font-mono); font-size: 9px; font-weight: 800; color: rgba(236, 253, 245, 0.55); letter-spacing: 0.12em; }
+
+    .mat-ruler-deco {
+      width: 44px; height: 64px;
+      border-right: 2px solid rgba(236, 253, 245, 0.35);
+      border-bottom: 2px solid rgba(236, 253, 245, 0.35);
+      opacity: 0.55;
+      background-image: repeating-linear-gradient(to bottom, rgba(255,255,255,0.45) 0 1.5px, transparent 1.5px 8px);
+      background-size: 10px 100%; background-position: right top; background-repeat: no-repeat;
+    }
+
+    .mat-ticket-wrap { --notch-bg: var(--wood-front); width: 158px; margin-bottom: -8px; }
+
+    .cutting-mat-unit:hover:not(.used):not(.cant-afford) .cutting-mat {
+      transform: translateY(-2px);
+      box-shadow: inset 0 0 0 4px rgba(221, 249, 22, 0.3), 4px 6px 0 rgba(0,0,0,0.45);
+    }
+    .cutting-mat-unit:hover:not(.used):not(.cant-afford) .mat-scissors { transform: rotate(-16deg) scale(1.12); color: var(--acid); }
+    .cutting-mat-unit:hover:not(.used):not(.cant-afford) .extending-ticket {
+      background: var(--ink); color: var(--acid); transform: translateY(3px);
+      box-shadow: inset 0 10px 8px -6px rgba(0,0,0,0.6), 4px 6px 0 var(--punk);
+    }
+    .cutting-mat-unit:hover:not(.used):not(.cant-afford) .et-perf-row { border-top-color: rgba(221, 249, 22, 0.45); }
+    .cutting-mat-unit.cant-afford .extending-ticket { background: #3F3F46; color: #FCA5A5; }
+    .cutting-mat-unit.used { cursor: default; }
+    .cutting-mat-unit.used .cutting-mat { filter: grayscale(0.75) brightness(0.75); }
+    .cutting-mat-unit.used .extending-ticket { background: #27272E; color: #A1A1AA; box-shadow: none; }
+
+    .exit-door-btn {
+      position: relative; z-index: 6; height: 50px; flex-shrink: 0;
+      background: var(--acid); color: var(--ink);
+      border: 2.5px solid #09090B; box-shadow: 5px 5px 0 #000;
+      font-family: var(--font-sans); font-size: 16px; font-weight: 900; letter-spacing: 0.08em;
+      cursor: pointer; display: flex; align-items: center; justify-content: space-between; padding: 0 18px;
+      transition: transform 0.12s ease, background 0.12s ease;
+    }
+    .exit-door-btn span.en { font-family: var(--font-display); font-size: 12px; opacity: 0.65; }
+    .exit-door-btn:hover { background: #FFF; transform: translate(-2px, -2px); box-shadow: 7px 7px 0 var(--punk); }
+    .exit-door-btn:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #000; }
+
+    /* ================= 浮卡 & 工具条 ================= */
+    .relic-tooltip {
+      position: fixed; z-index: 8600; width: 244px;
+      background: #141418; color: #FFF; border: 2.5px solid var(--acid);
+      padding: 11px 14px; box-shadow: 7px 7px 0 var(--punk);
+      pointer-events: none; opacity: 0;
+      transform: translateY(6px) rotate(-1deg);
+      transition: opacity 0.14s ease, transform 0.14s ease;
+    }
+    .relic-tooltip.show { opacity: 1; transform: translateY(0) rotate(-1deg); }
+    .rt-name {
+      font-size: 15px; font-weight: 900; color: var(--acid);
+      border-bottom: 1.5px dashed rgba(255,255,255,0.24); padding-bottom: 5px; margin-bottom: 7px;
+    }
+    .rt-desc { font-size: 12px; line-height: 1.55; color: #E4E4EB; }
+
+    .proto-bar {
+      position: fixed; right: 18px; bottom: 10px; z-index: 9500;
+      display: flex; align-items: center; gap: 6px;
+      background: rgba(17, 17, 20, 0.94); border: 2px solid var(--acid);
+      padding: 5px 8px; box-shadow: 4px 4px 0 #000;
+    }
+    .proto-btn {
+      background: #27272E; color: #FFF; border: 1px solid #52525B;
+      padding: 3px 9px; font-family: var(--font-sans); font-size: 11px; font-weight: 800; cursor: pointer;
+    }
+    .proto-btn:hover { background: var(--acid); color: var(--ink); border-color: var(--ink); }
+
+    .toast {
+      position: fixed; top: 62px; left: 50%;
+      transform: translateX(-50%) translateY(-14px) rotate(-1.5deg);
+      background: var(--ink); color: var(--acid); border: 2.5px solid var(--acid);
+      padding: 7px 18px; font-weight: 900; font-size: 14px;
+      box-shadow: 6px 6px 0 var(--punk); opacity: 0; pointer-events: none;
+      transition: all 0.24s cubic-bezier(0.2, 1.4, 0.4, 1); z-index: 9600;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0) rotate(-1.5deg); }
+  </style>
+</head>
+<body class="lut-print">
+
+  <!-- ================= SVG 图标 & 统色 LUT 滤镜 ================= -->
+  <svg style="position:absolute; width:0; height:0;" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <filter id="lut-risograph-print" color-interpolation-filters="sRGB">
+        <feColorMatrix type="matrix" values="
+          0.95  0.04  0.00  0  0.020
+          0.01  0.94  0.02  0  0.018
+          0.00  0.03  0.90  0  0.022
+          0     0     0     1  0
+        "/>
+      </filter>
+      <filter id="lut-cool-film" color-interpolation-filters="sRGB">
+        <feColorMatrix type="matrix" values="
+          1.03 -0.02  0.00  0 -0.008
+          0.00  1.01  0.01  0 -0.002
+          0.00  0.03  1.04  0  0.014
+          0     0     0     1  0
+        "/>
+      </filter>
+
+      <!-- 外包金属 L 型角码渐变 -->
+      <linearGradient id="steel-guard-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#4A4C57"/>
+        <stop offset="45%" stop-color="#22242B"/>
+        <stop offset="100%" stop-color="#111216"/>
+      </linearGradient>
+    </defs>
+
+    <!-- 严丝合缝包裹圆角与底边的 L 型钢制角码 -->
+    <symbol id="i-corner-guard" viewBox="0 0 46 46">
+      <path d="M1.5 44.5 V11 Q1.5 1.5 11 1.5 H44.5 V13.5 H16 Q13.5 13.5 13.5 16 V44.5 Z"
+            fill="url(#steel-guard-grad)" stroke="#070709" stroke-width="2.2" stroke-linejoin="round"/>
+      <!-- 内沿反光金属倒角线 -->
+      <path d="M4.5 41 V11 Q4.5 4.5 11 4.5 H41" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.2"/>
+      <!-- 两颗沉头一字螺丝 -->
+      <circle cx="31" cy="7.5" r="3" fill="#A1A1AA" stroke="#09090B" stroke-width="1.3"/>
+      <path d="M29.2 7.5 H32.8" stroke="#18181B" stroke-width="1.1"/>
+      <circle cx="7.5" cy="31" r="3" fill="#A1A1AA" stroke="#09090B" stroke-width="1.3"/>
+      <path d="M7.5 29.2 V32.8" stroke="#18181B" stroke-width="1.1"/>
+    </symbol>
+
+    <symbol id="i-coin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+      <circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.5 10.5h5M9.5 13.5h5"/>
+    </symbol>
+    <symbol id="i-star" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.7-6.2 3.7 1.6-7-5.4-4.7 7.1-.6z"/>
+    </symbol>
+    <symbol id="i-deck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+      <rect x="6" y="4" width="13" height="16" rx="1"/><path d="M3 8v12h11"/>
+    </symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+      <circle cx="12" cy="12" r="3"/>
+      <path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/>
+    </symbol>
+    <symbol id="i-map" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+      <path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>
+    </symbol>
+
+    <symbol id="i-popfilter" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round">
+      <circle cx="20" cy="15" r="10.5" fill="#18181B" stroke="currentColor"/>
+      <path d="M13 11.5h14M11 15h18M13 18.5h14" stroke="#DDF916" stroke-width="1.8"/>
+      <path d="M20 25.5v9M14 34.5h12"/>
+    </symbol>
+    <symbol id="i-tuner" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square">
+      <rect x="7" y="6" width="26" height="28" rx="2" fill="#FFF"/>
+      <rect x="11.5" y="10.5" width="17" height="9.5" fill="#18181B"/>
+      <path d="M20 18.5l3.5-6" stroke="#00D1FF" stroke-width="2.4"/>
+      <circle cx="20" cy="27" r="3.5" fill="#FF2A6D"/>
+    </symbol>
+    <symbol id="i-fish" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round">
+      <path d="M32 20c-3.5-7-11.5-9.5-18.5-4.5l-7-4.5v18l7-4.5c7 5 15 2.5 18.5-4.5z" fill="#38BDF8"/>
+      <circle cx="25" cy="18.5" r="2" fill="#111"/>
+      <path d="M17 16.5v7" stroke="#111"/>
+    </symbol>
+  </svg>
+
+  <div class="soft-lamp-layer"></div>
+
+  <div class="app-viewport">
+    <header class="hud">
+      <div class="hud-group">
+        <div class="hud-tag dark">
+          <span>第1幕 ·</span>
+          <span class="mono">7/10</span>
+        </div>
+        <div class="hud-tag acid">乐器行商店</div>
+      </div>
+
+      <div class="hud-group">
+        <div class="hud-tag">
+          <div class="battery-cells">
+            <span class="battery-cell on"></span>
+            <span class="battery-cell on"></span>
+            <span class="battery-cell"></span>
+          </div>
+          <span class="mono">2/3</span>
+        </div>
+        <div class="hud-tag">
+          <svg width="15" height="15"><use href="#i-coin"/></svg>
+          <span class="mono" id="hud-gold">180</span>
+        </div>
+        <div class="hud-tag btn">
+          <svg width="14" height="14"><use href="#i-star"/></svg>
+          <span>阵容 3核·3★</span>
+        </div>
+        <div class="hud-tag btn">
+          <svg width="14" height="14"><use href="#i-deck"/></svg>
+          <span>卡组</span>
+          <span class="mono" id="hud-deck">17</span>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <button class="hud-tag btn"><svg width="14" height="14"><use href="#i-map"/></svg><span>地图</span></button>
+        <span class="hud-seed">ACT1-0RSBN</span>
+        <button class="hud-tag btn"><svg width="14" height="14"><use href="#i-gear"/></svg><span>设置</span></button>
+      </div>
+    </header>
+
+    <div class="relic-strip" id="relic-strip">
+      <div class="relic-chip" id="relic-count">遗物 1</div>
+      <div class="relic-chip active">★ 地下乐队盲盒</div>
+      <div class="relic-chip active">★ 应援荧光棒</div>
+    </div>
+
+    <main class="shop-stage">
+      <div class="shop-shell">
+
+        <!-- ★ 左侧：外包 L 型金属角码框 + 全宽金属分隔轨 + 仅保留右下角黑白青蛙贴纸 ★ -->
+        <div class="pegboard-frame">
+          <svg class="corner-guard tl"><use href="#i-corner-guard"/></svg>
+          <svg class="corner-guard tr"><use href="#i-corner-guard"/></svg>
+          <svg class="corner-guard bl"><use href="#i-corner-guard"/></svg>
+          <svg class="corner-guard br"><use href="#i-corner-guard"/></svg>
+
+          <section class="unified-pegboard">
+            <div class="top-light-bar"></div>
+            <div class="spotlight-cones">
+              <div class="spot-cone"></div>
+              <div class="spot-cone"></div>
+              <div class="spot-cone"></div>
+            </div>
+
+            <!-- 仅保留右下角黑白青蛙贴纸 + 条形码 -->
+            <div class="decal-layer">
+              <div class="decal-frog-sticker">
+                <div class="frog-vinyl">
+                  <svg width="42" height="34" viewBox="0 0 48 38" fill="none">
+                    <circle cx="14" cy="11" r="7" fill="#18181B"/>
+                    <circle cx="34" cy="11" r="7" fill="#18181B"/>
+                    <ellipse cx="24" cy="23" rx="18" ry="12" fill="#18181B"/>
+                    <circle cx="14" cy="11" r="3.2" fill="#F6F4EC"/>
+                    <circle cx="34" cy="11" r="3.2" fill="#F6F4EC"/>
+                    <circle cx="14" cy="11" r="1.4" fill="#18181B"/>
+                    <circle cx="34" cy="11" r="1.4" fill="#18181B"/>
+                    <path d="M16 24 Q24 29 32 24" stroke="#F6F4EC" stroke-width="2.2" stroke-linecap="round"/>
+                  </svg>
+                </div>
+                <div class="decal-barcode-box">
+                  <div class="decal-bars"></div>
+                  <span class="decal-bars-txt">BAY // A-01</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 上排（58%）：3 个大号卡包 -->
+            <div class="packs-row" id="packs-row"></div>
+
+            <!-- 全宽贯通左右边框的金属分隔导轨 -->
+            <div class="metal-divider-rail">
+              <span class="rail-rivet"></span>
+              <div class="rail-center-meta">
+                <span>▲ MIX PACKS</span>
+                <span class="rail-tick-strip"></span>
+                <span>▼ CHARMS</span>
+              </div>
+              <span class="rail-rivet"></span>
+            </div>
+
+            <!-- 下排：3 颗精致钥匙扣扭蛋 -->
+            <div class="keychain-gacha-row" id="gacha-grid"></div>
+          </section>
+        </div>
+
+        <!-- ★ 右侧：半身店长 + 身前木板墨绿切割垫柜台 + 离开按钮 ★ -->
+        <aside class="keeper-column" id="keeper-column">
+          <div class="keeper-bg-deco">
+            <div class="keeper-halftone"></div>
+            <div class="keeper-neon-sign">15¥<br>GEAR</div>
+          </div>
+
+          <div class="shop-signboard">
+            <div class="shop-sign-title">
+              <strong>地下乐器行</strong>
+              <small>VINYL // MIXTAPE // TOYS</small>
+            </div>
+            <span class="open-neon-pill">OPEN</span>
+          </div>
+
+          <div class="speech-bubble" id="keeper-speech">
+            「哟！今晚准备演哪首？墙上挂着的随便挑～」
+          </div>
+
+          <div class="keeper-portrait-stage" id="keeper-stage" title="点击或拖入店长立绘 PNG">
+            <img id="keeper-img" class="keeper-real-img" src="./shopkeeper.png" alt="店长立绘" />
+            <div class="keeper-drop-placeholder" id="keeper-placeholder">
+              <div class="drop-badge">+ 点击或拖入青蛙店长立绘</div>
+              <div class="drop-hint">
+                已自动调好半身裁切，直接拖入原图即可<br>
+                站在下方木板切割柜台后面
+              </div>
+            </div>
+          </div>
+
+          <div class="counter-cutting-bench">
+            <div class="cutting-mat-unit" id="mat-unit">
+              <div class="cutting-mat">
+                <div class="mat-left-group">
+                  <svg class="mat-scissors" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="16" cy="18" r="7"/>
+                    <circle cx="16" cy="46" r="7"/>
+                    <path d="M22 22 L54 44"/>
+                    <path d="M22 42 L54 20"/>
+                    <circle cx="33" cy="32" r="2.2" fill="currentColor"/>
+                  </svg>
+                  <div class="mat-title-col">
+                    <span class="mat-title">删牌</span>
+                    <span class="mat-en">CUTTING MAT</span>
+                  </div>
+                </div>
+                <div class="mat-ruler-deco"></div>
+              </div>
+
+              <div class="extending-ticket mat-ticket-wrap" id="mat-ticket"></div>
+            </div>
+          </div>
+
+          <button class="exit-door-btn" id="btn-exit">
+            <span>离开商店 →</span>
+            <span class="en">EXIT // NEXT</span>
+          </button>
+        </aside>
+
+      </div>
+    </main>
+  </div>
+
+  <input type="file" id="keeper-file-input" accept="image/*" style="display:none;" />
+
+  <div class="relic-tooltip" id="relic-tooltip"></div>
+  <div class="toast" id="toast"></div>
+
+  <div class="proto-bar">
+    <button class="proto-btn" id="btn-import-keeper">导入店长立绘</button>
+    <button class="proto-btn" id="btn-lut">统色：纸媒 LUT</button>
+    <button class="proto-btn" id="btn-gold">+100 金</button>
+    <button class="proto-btn" id="btn-reset">↺ 重置</button>
+  </div>
+
+  <script>
+    // ================= 1. 店长立绘拖拽 / 选择 / 自动加载 =================
+    const keeperImg = document.getElementById('keeper-img');
+    const keeperStage = document.getElementById('keeper-stage');
+    const keeperCol = document.getElementById('keeper-column');
+    const fileInput = document.getElementById('keeper-file-input');
+
+    keeperImg.addEventListener('load', () => keeperStage.classList.add('has-img'));
+    keeperImg.addEventListener('error', () => keeperStage.classList.remove('has-img'));
+
+    function loadKeeperFile(file) {
+      if (!file || !file.type.startsWith('image/')) return;
+      keeperImg.src = URL.createObjectURL(file);
+      keeperStage.classList.add('has-img');
+      showToast('★ 半身店长已站在柜台后！');
+    }
+
+    keeperStage.addEventListener('click', () => fileInput.click());
+    document.getElementById('btn-import-keeper').addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', (e) => { if (e.target.files[0]) loadKeeperFile(e.target.files[0]); });
+
+    ['dragenter', 'dragover'].forEach(evt => {
+      keeperCol.addEventListener(evt, (e) => { e.preventDefault(); keeperCol.classList.add('drag-over'); });
+    });
+    ['dragleave', 'drop'].forEach(evt => {
+      keeperCol.addEventListener(evt, (e) => { e.preventDefault(); keeperCol.classList.remove('drag-over'); });
+    });
+    keeperCol.addEventListener('drop', (e) => {
+      const f = e.dataTransfer?.files?.[0];
+      if (f) loadKeeperFile(f);
+    });
+
+    // ================= 2. 商店数据与渲染 =================
+    let gold = 180;
+    let deckCount = 17;
+    let removalUsed = false;
+    let removalCost = 25;
+    let relicCount = 1;
+
+    const INITIAL_PACKS = [
+      {
+        id: 'silver', theme: 'silver', title: 'SILVER', sub: 'MIX PACK',
+        cn: '白银卡包', spine: 'VOL.01 // SILVER',
+        price: 55, bump: 15, tapeColor: '#38BDF8',
+        quip: '「经典白银包，闭眼入不亏～」'
+      },
+      {
+        id: 'gold', theme: 'gold', title: 'GOLD', sub: 'FEVER!!',
+        cn: '黄金卡包', spine: 'VOL.02 // GOLD RUSH',
+        price: 85, bump: 20, tapeColor: '#FF2A6D',
+        quip: '「哟，盯上黄金包啦？今天手气很旺嘛！」'
+      },
+      {
+        id: 'solo', theme: 'solo', title: 'SOLO', sub: '+1 UNIT',
+        cn: '角色卡包', spine: 'SOLO // UNIT',
+        price: 50, bump: 15, tapeColor: '#111114',
+        quip: '「队里缺人啦？这包里藏着狠货哦～」'
+      },
+    ];
+
+    const INITIAL_RELICS = [
+      {
+        id: 'popfilter', name: '防喷罩',
+        price: 155, icon: '#i-popfilter', capColor: '#C4B5FD', sold: false,
+        desc: '每场演出前 2 回合，全队基础倍率额外 +0.25，并免疫首次负面音噪。',
+        quip: '「防喷罩，主唱喷麦救星，演出必备！」'
+      },
+      {
+        id: 'tuner', name: '二手调音器',
+        price: 125, icon: '#i-tuner', capColor: '#93C5FD', sold: false,
+        desc: '每场演出第 1 回合额外抽 1 张牌，且后台上限临时 +1。',
+        quip: '「上支乐队留下的二手货，掉漆但准得很～」'
+      },
+      {
+        id: 'fish', name: '闲鱼捡漏卡',
+        price: 155, icon: '#i-fish', capColor: '#67E8F9', sold: false,
+        desc: '每次进入乐器行，首包卡包享受 7 折，回收单张牌额外 +3 金。',
+        quip: '「二手圈的门道……懂的都懂嘿嘿。」'
+      },
+    ];
+
+    let packs = structuredClone(INITIAL_PACKS);
+    let relics = structuredClone(INITIAL_RELICS);
+
+    const speechEl = document.getElementById('keeper-speech');
+    const tooltipEl = document.getElementById('relic-tooltip');
+    const setSpeech = (text) => { speechEl.textContent = text; };
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('show'), 2000);
+    }
+
+    function renderHUD() {
+      document.getElementById('hud-gold').textContent = gold;
+      document.getElementById('hud-deck').textContent = deckCount;
+      document.getElementById('relic-count').textContent = `遗物 ${relicCount}`;
+    }
+
+    function makeExtendingTicketInner(val, isNumeric = true) {
+      return `
+        <div class="et-perf-row">
+          <span class="et-hole"></span>
+          <span class="et-price">
+            ${isNumeric ? '<svg><use href="#i-coin"/></svg>' : ''}
+            <strong style="${isNumeric ? '' : 'font-family:var(--font-sans);font-size:15px;'}">${val}</strong>
+          </span>
+          <span class="et-hole"></span>
+        </div>`;
+    }
+
+    function getPackArtSvg(p) {
+      if (p.id === 'solo') {
+        return `
+          <svg width="104" height="86" viewBox="0 0 96 80" fill="none">
+            <path d="M48 6 L84 40 L48 74 L12 40 Z" fill="#111115" stroke="#111" stroke-width="3"/>
+            <circle cx="48" cy="31" r="10" fill="#7DE5D6" stroke="#111" stroke-width="2.5"/>
+            <path d="M32 56 C34 43, 62 43, 64 56" fill="#7DE5D6" stroke="#111" stroke-width="2.5"/>
+            <path d="M72 16 L76 24 L84 26 L76 28 L72 36 L68 28 L60 26 L68 24 Z" fill="#DDF916" stroke="#111" stroke-width="1.8"/>
+          </svg>`;
+      }
+      return `
+        <svg width="114" height="78" viewBox="0 0 110 74" fill="none" style="transform:rotate(-8deg);">
+          <rect x="8" y="10" width="94" height="54" rx="6" fill="#FFF" stroke="#111" stroke-width="4"/>
+          <rect x="18" y="18" width="74" height="26" fill="${p.tapeColor}" stroke="#111" stroke-width="3"/>
+          <circle cx="38" cy="31" r="7" fill="#FFF" stroke="#111" stroke-width="3"/>
+          <circle cx="38" cy="31" r="2.5" fill="#111"/>
+          <circle cx="72" cy="31" r="7" fill="#FFF" stroke="#111" stroke-width="3"/>
+          <circle cx="72" cy="31" r="2.5" fill="#111"/>
+          <path d="M26 64 L34 50 H76 L84 64" fill="#111"/>
+          <polygon points="88,48 104,54 90,64" fill="#DDF916" stroke="#111" stroke-width="2.5"/>
+        </svg>`;
+    }
+
+    function renderPacks(restockedId = null) {
+      const row = document.getElementById('packs-row');
+      row.innerHTML = '';
+
+      for (const p of packs) {
+        const cantAfford = gold < p.price;
+        const slot = document.createElement('div');
+        slot.className = 'pack-hanger-slot';
+
+        slot.innerHTML = `
+          <span class="front-peg-plate"></span>
+          <span class="front-peg-pin"></span>
+
+          <div class="pack-swing-wrap ${cantAfford ? 'cant-afford' : ''} ${restockedId === p.id ? 'restock-anim' : ''}">
+            <div class="foil-pack ${p.theme}">
+              <div class="pack-hang-hole"></div>
+              <div class="pack-spine-bar">${p.spine}</div>
+              <div class="foil-sheen"></div>
+
+              <div>
+                <div class="pack-title-big">${p.title}</div>
+                <div class="pack-title-sub">${p.sub}</div>
+              </div>
+
+              <div class="pack-art-center">${getPackArtSvg(p)}</div>
+              <div class="pack-cn-footer">${p.cn}</div>
+            </div>
+
+            <div class="extending-ticket">
+              ${makeExtendingTicketInner(p.price, true)}
+            </div>
+          </div>
+        `;
+
+        const swing = slot.querySelector('.pack-swing-wrap');
+        swing.addEventListener('mouseenter', () => setSpeech(p.quip));
+        swing.addEventListener('click', () => {
+          if (gold < p.price) {
+            setSpeech('「钱不够啊，先去演两场赚点吧～」');
+            showToast('✕ 金币不足');
+            return;
+          }
+          gold -= p.price;
+          const delta = p.bump;
+          packs.forEach(item => item.price += delta);
+          setSpeech(`「拿好【${p.cn}】，祝你开出好货！」`);
+          showToast(`⚡ 已购买【${p.cn}】`);
+          renderHUD();
+          renderPacks(p.id);
+          renderRelics();
+          renderCuttingMat();
+        });
+
+        row.appendChild(slot);
+      }
+    }
+
+    function renderRelics() {
+      const grid = document.getElementById('gacha-grid');
+      grid.innerHTML = '';
+
+      for (const r of relics) {
+        const cantAfford = !r.sold && gold < r.price;
+        const slot = document.createElement('div');
+        slot.className = `gacha-hanger-slot ${r.sold ? 'sold' : ''}`;
+
+        if (r.sold) {
+          slot.innerHTML = `
+            <span class="front-peg-plate"></span>
+            <span class="front-peg-pin"></span>
+            <div class="sold-hang-tag">SOLD</div>
+          `;
+        } else {
+          slot.innerHTML = `
+            <span class="front-peg-plate"></span>
+            <span class="front-peg-pin"></span>
+
+            <div class="gacha-swing-wrap ${cantAfford ? 'cant-afford' : ''}">
+              <svg class="keychain-hardware" viewBox="0 0 38 40" fill="none">
+                <circle cx="19" cy="14" r="9.5" stroke="#09090B" stroke-width="5"/>
+                <circle cx="19" cy="14" r="9.5" stroke="#D4D4D8" stroke-width="2.2"/>
+                <circle cx="19" cy="27" r="2.7" fill="#D4D4D8" stroke="#09090B" stroke-width="1.6"/>
+                <circle cx="19" cy="34" r="2.7" fill="#A1A1AA" stroke="#09090B" stroke-width="1.6"/>
+              </svg>
+
+              <div class="capsule-charm">
+                <div class="cap-eyelet"></div>
+                <div class="cap-top"></div>
+                <div class="cap-relic-inside">
+                  <svg width="42" height="42"><use href="${r.icon}"/></svg>
+                </div>
+                <div class="cap-bottom" style="--cap-color:${r.capColor};"></div>
+
+                <div class="capsule-price-sticker">
+                  <svg><use href="#i-coin"/></svg>
+                  <strong>${r.price}</strong>
+                </div>
+              </div>
+
+              <div class="gacha-name-tag">${r.name}</div>
+            </div>
+          `;
+
+          const swing = slot.querySelector('.gacha-swing-wrap');
+          swing.addEventListener('mouseenter', () => {
+            setSpeech(r.quip);
+            const rect = swing.getBoundingClientRect();
+            tooltipEl.innerHTML = `
+              <div class="rt-name">${r.name}</div>
+              <div class="rt-desc">${r.desc}</div>
+            `;
+            tooltipEl.style.left = `${Math.min(window.innerWidth - 262, Math.max(16, rect.left + rect.width / 2 - 122))}px`;
+            tooltipEl.style.top = `${Math.max(66, rect.top - 92)}px`;
+            tooltipEl.classList.add('show');
+          });
+          swing.addEventListener('mouseleave', () => tooltipEl.classList.remove('show'));
+
+          swing.addEventListener('click', () => {
+            if (gold < r.price) {
+              setSpeech('「差一点金币哦，先攒攒吧～」');
+              showToast('✕ 金币不足');
+              return;
+            }
+            gold -= r.price;
+            r.sold = true;
+            relicCount++;
+            tooltipEl.classList.remove('show');
+
+            const chip = document.createElement('div');
+            chip.className = 'relic-chip active new-pop';
+            chip.textContent = `★ ${r.name}`;
+            document.getElementById('relic-strip').appendChild(chip);
+
+            setSpeech(`「咔哒！【${r.name}】归你了，挂包上超酷的！」`);
+            showToast(`★ 获得：【${r.name}】`);
+            renderHUD();
+            renderPacks();
+            renderRelics();
+            renderCuttingMat();
+          });
+        }
+
+        grid.appendChild(slot);
+      }
+    }
+
+    function renderCuttingMat() {
+      const unit = document.getElementById('mat-unit');
+      const ticket = document.getElementById('mat-ticket');
+      const cantAfford = !removalUsed && gold < removalCost;
+
+      unit.classList.toggle('used', removalUsed);
+      unit.classList.toggle('cant-afford', cantAfford);
+
+      ticket.innerHTML = removalUsed
+        ? makeExtendingTicketInner('已用', false)
+        : makeExtendingTicketInner(removalCost, true);
+    }
+
+    const matUnit = document.getElementById('mat-unit');
+    matUnit.addEventListener('mouseenter', () => {
+      if (!removalUsed) setSpeech('「废谱放我面前垫板上，咔嚓一剪子，痛快！」');
+    });
+    matUnit.addEventListener('click', () => {
+      if (removalUsed) return;
+      if (gold < removalCost) {
+        setSpeech('「连剪卡费都不够啦？省着点花吧～」');
+        showToast('✕ 金币不足');
+        return;
+      }
+      gold -= removalCost;
+      deckCount--;
+      removalUsed = true;
+      setSpeech('「咔嚓——牌组瞬间轻快多了！」');
+      showToast('✂ 已删牌！（卡组 17 → 16）');
+      renderHUD();
+      renderPacks();
+      renderRelics();
+      renderCuttingMat();
+    });
+
+    document.getElementById('btn-exit').addEventListener('mouseenter', () => {
+      setSpeech('「祝你们下一场 Live 炸翻全场～！」');
+    });
+    document.getElementById('btn-exit').addEventListener('click', () => {
+      showToast('▶ 离开乐器行，返回巡演手账');
+    });
+
+    const lutModes = [
+      { cls: 'lut-print', label: '统色：纸媒 LUT' },
+      { cls: 'lut-film',  label: '统色：胶片 LUT' },
+      { cls: 'lut-none',  label: '统色：无' },
+    ];
+    let lutIdx = 0;
+    document.getElementById('btn-lut').addEventListener('click', (e) => {
+      document.body.classList.remove(lutModes[lutIdx].cls);
+      lutIdx = (lutIdx + 1) % lutModes.length;
+      document.body.classList.add(lutModes[lutIdx].cls);
+      e.target.textContent = lutModes[lutIdx].label;
+    });
+
+    document.getElementById('btn-gold').addEventListener('click', () => {
+      gold += 100;
+      renderHUD();
+      renderPacks();
+      renderRelics();
+      renderCuttingMat();
+      showToast('+100 金币');
+    });
+
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      gold = 180;
+      deckCount = 17;
+      removalUsed = false;
+      relicCount = 1;
+      packs = structuredClone(INITIAL_PACKS);
+      relics = structuredClone(INITIAL_RELICS);
+      document.getElementById('relic-strip').innerHTML = `
+        <div class="relic-chip" id="relic-count">遗物 1</div>
+        <div class="relic-chip active">★ 地下乐队盲盒</div>
+        <div class="relic-chip active">★ 应援荧光棒</div>
+      `;
+      setSpeech('「哟！今晚准备演哪首？墙上挂着的随便挑～」');
+      renderHUD();
+      renderPacks();
+      renderRelics();
+      renderCuttingMat();
+      showToast('↺ 商店已重置');
+    });
+
+    renderHUD();
+    renderPacks();
+    renderRelics();
+    renderCuttingMat();
+  </script>
+</body>
+</html>

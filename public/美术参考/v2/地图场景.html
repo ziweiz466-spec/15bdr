@@ -1,0 +1,1610 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>15块组乐队 — 巡演地图 V6 (深色模压卡槽×夹页书签×风格统一LUT)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=JetBrains+Mono:wght@600;800&family=Noto+Sans+SC:wght@500;700;900&family=Permanent+Marker&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --desk-bg: #101014;
+      /* 暖牛皮硬纸板 */
+      --kraft-main: #B6976C;
+      --kraft-edge: #685033;
+      --kraft-hi: #D4BA93;
+
+      /* 左页：深炭灰磨砂布纹/模压收纳板（退居视觉配角，不再与右页打架） */
+      --tray-board: #222227;
+      --tray-well: #151519;
+
+      /* 右页：唯一亮面暖白方格纸（绝对视觉主角） */
+      --paper-bg: #F5F2E9;
+      --paper-grid: rgba(18, 18, 22, 0.055);
+      --ink: #111114;
+      --ink-muted: #6C6A63;
+
+      --acid: #DDF916;
+      --punk: #FF2A6D;
+      --cyan: #00D1FF;
+      --sr-purple: #8B5CF6;
+      --r-blue: #3B82F6;
+
+      --font-display: 'Archivo Black', 'YouSheBiaoTiHei', 'Noto Sans SC', sans-serif;
+      --font-graffiti: 'Permanent Marker', 'Archivo Black', cursive;
+      --font-sans: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background-color: var(--desk-bg);
+      font-family: var(--font-sans);
+      color: var(--ink);
+    }
+
+    /* 主视口容器：承载全局「风格统一 LUT 滤镜」（不影响外部 fixed 浮窗） */
+    .app-viewport {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--desk-bg);
+      background-image: radial-gradient(rgba(255, 255, 255, 0.032) 1.2px, transparent 1.2px);
+      background-size: 20px 20px;
+      transition: filter 0.25s ease;
+    }
+
+    /* 统色滤镜档位（用 SVG feColorMatrix 统一全部立绘/UI/色块的黑白场与色温） */
+    body.lut-print .app-viewport { filter: url(#lut-risograph-print); }
+    body.lut-film  .app-viewport { filter: url(#lut-cool-film); }
+    body.lut-none  .app-viewport { filter: none; }
+
+    /* ================= 柔和台灯氛围层（克制自然，无脏噪点） ================= */
+    .soft-lamp-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 8000;
+      background:
+        radial-gradient(ellipse 68% 60% at 28% 18%, rgba(255, 244, 212, 0.14) 0%, transparent 68%),
+        radial-gradient(ellipse 92% 90% at 50% 48%, transparent 56%, rgba(4, 5, 10, 0.36) 100%);
+    }
+
+    /* ================= 顶部 HUD ================= */
+    .hud {
+      height: 50px;
+      padding: 8px 20px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      z-index: 40;
+      flex-shrink: 0;
+    }
+    .hud-group { display: flex; align-items: center; gap: 8px; }
+    .hud-tag {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 33px; padding: 0 11px;
+      background: #F6F4EC; border: 2px solid var(--ink);
+      box-shadow: 3px 3px 0 #000;
+      font-size: 13px; font-weight: 800; white-space: nowrap;
+    }
+    .hud-tag.dark {
+      background: #17171B; color: #FFF; border-color: #000;
+      box-shadow: 3px 3px 0 var(--acid);
+    }
+    .hud-tag.acid {
+      background: var(--acid); color: var(--ink); transform: rotate(-1.5deg);
+    }
+    .hud-tag .mono { font-family: var(--font-mono); font-weight: 800; font-size: 13px; }
+    .hud-tag.btn { cursor: pointer; transition: transform 0.1s ease, background 0.1s ease; }
+    .hud-tag.btn:hover { background: var(--acid); color: var(--ink); transform: translate(-1px, -1px); }
+    .hud-tag.btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #000; }
+
+    .battery-cells { display: inline-flex; gap: 3px; padding: 2px; background: var(--ink); }
+    .battery-cell { width: 8px; height: 12px; background: #333; }
+    .battery-cell.on { background: var(--acid); }
+
+    .hud-seed {
+      font-family: var(--font-mono); font-size: 11px; color: #75757F;
+      letter-spacing: 0.08em; padding: 0 4px;
+    }
+
+    .relic-strip {
+      height: 24px; padding: 4px 20px 0;
+      display: flex; align-items: center; gap: 8px; flex-shrink: 0; z-index: 39;
+    }
+    .relic-chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 1px 9px; font-size: 11px; font-weight: 700;
+      background: rgba(255,255,255,0.06); color: #A7A6B0;
+      border: 1.5px dashed rgba(255,255,255,0.2);
+    }
+    .relic-chip.active {
+      background: #1C1C22; color: var(--acid); border: 1.5px solid var(--acid);
+    }
+
+    /* ================= 主体舞台 ================= */
+    .stage {
+      flex: 1;
+      min-height: 0;
+      padding: 10px 76px 18px 28px; /* 右侧预留夹页书签探出空间 */
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Z1：暖牛皮硬纸板封底（清晰跳出暗桌） */
+    .cardboard-cover {
+      position: relative;
+      width: 100%;
+      max-width: 1280px;
+      height: 100%;
+      max-height: 825px;
+      padding: 18px 20px 22px;
+      background-color: var(--kraft-main);
+      background-image:
+        linear-gradient(145deg, rgba(255, 245, 224, 0.22) 0%, transparent 45%, rgba(65, 45, 22, 0.22) 100%),
+        repeating-linear-gradient(90deg, rgba(80, 56, 28, 0.045) 0 2px, transparent 2px 9px);
+      border: 2.5px solid #12100E;
+      border-radius: 6px;
+      box-shadow:
+        inset 0 2px 0 var(--kraft-hi),
+        inset 2px 0 0 rgba(255, 240, 210, 0.3),
+        inset 0 -3px 0 rgba(70, 50, 28, 0.45),
+        0 7px 0 var(--kraft-edge),
+        0 9px 0 #070605,
+        18px 24px 0 rgba(0, 0, 0, 0.55),
+        0 32px 65px rgba(0, 0, 0, 0.78);
+      display: grid;
+      grid-template-columns: 40% 36px 1fr;
+    }
+
+    .cardboard-cover::before {
+      content: "";
+      position: absolute;
+      inset: 6px;
+      border: 1px dashed rgba(68, 48, 26, 0.32);
+      border-radius: 3px;
+      pointer-events: none;
+    }
+
+    .cardboard-emboss {
+      position: absolute;
+      bottom: 4px;
+      left: 26px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.22em;
+      color: rgba(65, 46, 24, 0.65);
+      text-shadow: 0 1px 0 rgba(255, 242, 215, 0.4);
+      pointer-events: none;
+    }
+
+    .page-block {
+      position: relative;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ---------------- ★ 左页：全新材质「深炭灰磨砂布纹/模压卡带收纳板」 ★ ---------------- */
+    /* 视觉退后成深色工业底座，让右页白纸+荧光黄路线成为绝对焦点，彻底消除左右打架！ */
+    .page-block.left-block {
+      box-shadow:
+        -3px 2px 0 #17171B,
+        -5px 4px 0 rgba(35, 24, 12, 0.65),
+        0 8px 16px rgba(35, 24, 12, 0.45);
+    }
+
+    .page-left-organizer {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      background-color: var(--tray-board);
+      /* 细密深色磨砂织纹/发泡EVA材质肌理（与右页白纸完全不同的实体质感！） */
+      background-image:
+        repeating-linear-gradient(0deg, rgba(255,255,255,0.024) 0 1px, transparent 1px 4px),
+        repeating-linear-gradient(90deg, rgba(0,0,0,0.18) 0 1px, transparent 1px 4px),
+        linear-gradient(155deg, rgba(255,255,255,0.04) 0%, transparent 50%, rgba(0,0,0,0.28) 100%);
+      border: 2px solid #0E0E12;
+      border-radius: 3px;
+      padding: 16px 26px 14px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,0.08),
+        inset -16px 0 18px -10px rgba(0, 0, 0, 0.55);
+    }
+
+    /* 收纳板四角的缝线框 + 金属铆钉（强化材质与真实感，无需怪胶带！） */
+    .page-left-organizer::before {
+      content: "";
+      position: absolute;
+      inset: 7px 14px 7px 7px;
+      border: 1px dashed rgba(255, 255, 255, 0.1);
+      border-radius: 2px;
+      pointer-events: none;
+    }
+
+    .rivet {
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #9CA3AF 0%, #3F3F46 55%, #18181B 100%);
+      border: 1px solid #09090B;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.7);
+      pointer-events: none;
+    }
+    .rivet.tl { top: 10px; left: 10px; }
+    .rivet.bl { bottom: 10px; left: 10px; }
+
+    /* 左页头部（克制暗调排版，把荧光黄主权让给右页！） */
+    .left-header {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1.5px solid rgba(255, 255, 255, 0.14);
+      padding-bottom: 10px;
+      flex-shrink: 0;
+    }
+
+    .act-title-row { display: flex; align-items: center; gap: 8px; }
+    .act-badge {
+      background: #F3F0E6;
+      color: var(--ink);
+      padding: 2px 8px;
+      font-family: var(--font-display);
+      font-size: 14px;
+      letter-spacing: 0.04em;
+    }
+    .act-name {
+      font-size: 17px;
+      font-weight: 900;
+      color: #F3F0E6;
+      letter-spacing: 0.02em;
+    }
+
+    /* 排练点提示：暗底亮边，清晰但不刺眼抢右页 */
+    .pts-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: #141418;
+      color: var(--acid);
+      border: 1.5px solid var(--acid);
+      padding: 3px 9px;
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .pts-badge.empty {
+      color: #71717A;
+      border-color: #3F3F46;
+    }
+
+    /* 5 格深色模压凹槽卡带仓（无缝撑满中间区域） */
+    .cassette-rack {
+      position: relative;
+      z-index: 3;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 9px;
+    }
+
+    /* 实体凹槽（卡带嵌进去的真实深槽！） */
+    .molded-slot {
+      flex: 1;
+      min-height: 68px;
+      max-height: 92px;
+      padding: 5px;
+      border-radius: 9px;
+      background: var(--tray-well);
+      border: 1px solid rgba(0, 0, 0, 0.85);
+      box-shadow:
+        inset 0 4px 10px rgba(0, 0, 0, 0.85),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.06),
+        0 1px 0 rgba(255, 255, 255, 0.07);
+      display: flex;
+      align-items: stretch;
+    }
+
+    /* 塑料磁带盒「卡带脊」：克制黑白银塑料质感，悬停才微抽出高光 */
+    .tape-spine {
+      position: relative;
+      flex: 1;
+      padding: 3.5px;
+      border-radius: 6px;
+      background: linear-gradient(160deg, rgba(240,242,245,0.9) 0%, rgba(188,192,200,0.82) 55%, rgba(232,235,240,0.88) 100%);
+      border: 1.5px solid #0A0A0D;
+      box-shadow:
+        inset 0 1px 1px #FFF,
+        0 2px 5px rgba(0, 0, 0, 0.6);
+      transition: transform 0.15s cubic-bezier(0.2, 1.4, 0.4, 1), box-shadow 0.15s ease;
+    }
+
+    .tape-spine:hover {
+      transform: translateX(5px) scale(1.015);
+      box-shadow:
+        inset 0 1px 1px #FFF,
+        0 6px 14px rgba(0, 0, 0, 0.75),
+        0 0 0 2px var(--acid);
+      z-index: 10;
+    }
+
+    /* C位用利落的冷白银高光框 + 左侧荧光黄细点标示，不铺满刺眼黄 */
+    .tape-spine.is-center {
+      background: linear-gradient(160deg, #FFFFFF 0%, #D9DDE3 52%, #F6F8FA 100%);
+      box-shadow:
+        inset 0 1px 1px #FFF,
+        0 0 0 1.5px rgba(221, 249, 22, 0.72),
+        0 3px 8px rgba(0, 0, 0, 0.65);
+    }
+
+    /* 塑料盒合页铰链 */
+    .tape-spine::before,
+    .tape-spine::after {
+      content: "";
+      position: absolute;
+      width: 14px;
+      height: 3.5px;
+      left: 16px;
+      background: #D4D7DD;
+      border: 1px solid #111;
+      border-radius: 1px;
+      pointer-events: none;
+    }
+    .tape-spine::before { top: -3px; }
+    .tape-spine::after  { bottom: -3px; left: auto; right: 54px; }
+
+    .tape-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 3px;
+      border: 1.5px solid var(--ink);
+      background: #F4F2EC;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 31px 48px 1fr 42px 46px;
+      align-items: stretch;
+    }
+
+    .tape-acrylic-sheen {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 8;
+      background: linear-gradient(
+        118deg,
+        transparent 18%,
+        rgba(255, 255, 255, 0.34) 24%,
+        rgba(255, 255, 255, 0.06) 29%,
+        transparent 34%,
+        transparent 74%,
+        rgba(255, 255, 255, 0.2) 79%,
+        transparent 83%
+      );
+    }
+
+    .spine-cap {
+      position: relative;
+      background: #141418;
+      color: #E4E4E7;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 2px;
+      z-index: 3;
+    }
+    .spine-slot { font-family: var(--font-mono); font-size: 11px; font-weight: 800; line-height: 1; }
+    .tape-spine.is-center .spine-slot { color: var(--acid); font-family: var(--font-sans); font-weight: 900; }
+    .spine-rarity {
+      font-family: var(--font-mono); font-size: 9px; font-weight: 800;
+      padding: 1px 4px; border-radius: 1px; color: #FFF;
+    }
+    .spine-rarity.sr { background: #6D28D9; }
+    .spine-rarity.r  { background: #2563EB; }
+    .spine-rarity.n  { background: #52525B; }
+
+    /* 立绘窗：叠一层极细微半调网点（仅作用于插画，统一立绘风格！） */
+    .spine-photo {
+      position: relative;
+      border-right: 1.5px solid var(--ink);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      z-index: 3;
+    }
+    .spine-photo::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(17, 17, 20, 0.22) 0.8px, transparent 0.8px);
+      background-size: 3.5px 3.5px;
+      pointer-events: none;
+    }
+
+    .spine-main {
+      position: relative;
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      z-index: 2;
+    }
+
+    /* 背景即加点进度条（低饱和克制灰蓝/暖灰绿，避免与右页抢眼！） */
+    .spine-progress-fill {
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: var(--prog, 0%);
+      background-color: var(--prog-color, #94A3B8);
+      background-image: repeating-linear-gradient(
+        -45deg,
+        rgba(255, 255, 255, 0.25) 0 5px,
+        transparent 5px 10px
+      );
+      border-right: 2px solid rgba(17, 17, 20, 0.35);
+      opacity: 0.34;
+      transition: width 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 0;
+      pointer-events: none;
+    }
+    .tape-spine.is-max .spine-progress-fill { opacity: 0.52; border-right: none; }
+
+    .spine-top-line {
+      position: relative; z-index: 2;
+      display: flex; align-items: baseline; justify-content: space-between; gap: 4px;
+    }
+    .spine-name {
+      font-size: 14px; font-weight: 900; color: var(--ink);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .spine-code {
+      font-family: var(--font-mono); font-size: 9px; font-weight: 800;
+      color: rgba(17, 17, 20, 0.48); flex-shrink: 0;
+    }
+
+    .star-path { position: relative; z-index: 2; display: flex; align-items: center; gap: 3px; }
+    .sp-node {
+      height: 14px; min-width: 14px; border-radius: 99px;
+      border: 1.5px solid var(--ink); background: rgba(255, 255, 255, 0.9);
+      display: inline-flex; align-items: center; justify-content: center;
+      font-family: var(--font-mono); font-size: 8px; font-weight: 800; padding: 0 3px;
+    }
+    .sp-node.filled { background: var(--ink); color: #F5F2E9; }
+    .sp-node.next   { background: var(--acid); color: var(--ink); }
+    .sp-line { flex: 1; max-width: 11px; height: 2px; background: rgba(17, 17, 20, 0.24); }
+    .sp-line.filled { background: var(--ink); }
+
+    .staff-tape-code {
+      position: relative; z-index: 2;
+      font-family: var(--font-mono); font-size: 9px; font-weight: 800;
+      color: rgba(17, 17, 20, 0.5); letter-spacing: 0.05em;
+    }
+
+    .spine-pwr {
+      background: #141418; color: #F5F2E9;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      line-height: 1; z-index: 3; border-left: 1.5px solid var(--ink);
+    }
+    .spine-pwr small { font-family: var(--font-mono); font-size: 8px; color: #A1A1AA; margin-bottom: 1px; }
+    .spine-pwr strong { font-family: var(--font-display); font-size: 17px; }
+    .tape-spine.is-center .spine-pwr strong { color: var(--acid); }
+
+    /* 行内加点按钮：常态低调俐落（深灰底白字+黄边提示），悬停才爆亮荧光黄！ */
+    .spine-add-btn {
+      position: relative; z-index: 9;
+      border: none; border-left: 1.5px solid var(--ink);
+      background: #27272E; color: var(--acid);
+      font-family: var(--font-mono); font-size: 12px; font-weight: 800;
+      cursor: pointer; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; line-height: 1.05;
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+    .spine-add-btn small { font-family: var(--font-sans); font-size: 9px; font-weight: 800; color: #D4D4D8; }
+    .spine-add-btn:hover:not(:disabled) { background: var(--acid); color: var(--ink); }
+    .spine-add-btn:hover:not(:disabled) small { color: var(--ink); }
+    .spine-add-btn:disabled { background: #E3E0D7; color: #96938A; cursor: not-allowed; }
+    .spine-add-btn:disabled small { color: #96938A; }
+    .spine-add-btn.is-max { background: #141418; color: var(--acid); }
+
+    /* 左页收纳板底栏（暗底极简铭牌） */
+    .left-footer {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-top: 1.5px solid rgba(255, 255, 255, 0.14);
+      padding-top: 9px;
+      flex-shrink: 0;
+    }
+    .band-total-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #D4D4D8;
+    }
+    .band-total-pill strong {
+      background: #F5F2E9;
+      color: var(--ink);
+      font-family: var(--font-display);
+      font-size: 16px;
+      padding: 1px 8px;
+    }
+    .case-serial {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      color: rgba(255, 255, 255, 0.34);
+      letter-spacing: 0.14em;
+    }
+
+    /* ---------------- Z3：宽中缝（暖牛皮纸板）+ 7枚粗金属环 + 大孔 ---------------- */
+    .spine-gutter {
+      position: relative;
+      background: linear-gradient(
+        to right,
+        rgba(30, 20, 10, 0.45) 0%,
+        rgba(30, 20, 10, 0.1) 50%,
+        rgba(30, 20, 10, 0.42) 100%
+      );
+    }
+    .spiral-binder {
+      position: absolute;
+      left: -19px; right: -19px; top: 38px; bottom: 38px;
+      z-index: 35;
+      display: flex; flex-direction: column; justify-content: space-between;
+      pointer-events: none;
+    }
+    .spiral-ring {
+      position: relative; height: 24px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .spiral-hole {
+      width: 17px; height: 17px; border-radius: 50%;
+      background: #4F3D27;
+      border: 1.5px solid rgba(20, 14, 8, 0.8);
+      box-shadow: inset 2px 3px 4px rgba(0, 0, 0, 0.82);
+    }
+    .spiral-wire {
+      position: absolute; left: 7px; right: 7px; height: 12px; border-radius: 99px;
+      background: linear-gradient(to bottom, #A1A1AA 0%, #3F3F46 26%, #121216 62%, #2E2E36 100%);
+      border: 1.5px solid #050507;
+      box-shadow: 0 6px 6px rgba(0, 0, 0, 0.5), inset 0 1.5px 1px rgba(255, 255, 255, 0.55);
+    }
+
+    /* ---------------- 右页：唯一亮白主角页面 + 夹在纸页下的书签 ---------------- */
+    .page-block.right-block {
+      position: relative;
+      box-shadow:
+        3px 2px 0 #E3DFD3,
+        4px 3px 0 #9D9685,
+        7px 4px 0 #D8D3C5,
+        9px 6px 0 rgba(48, 35, 20, 0.55),
+        0 8px 16px rgba(45, 32, 16, 0.38);
+    }
+
+    .page-right {
+      position: relative;
+      z-index: 6; /* ★ 关键：右页纸压在书签(z-index: 2)上方，实现真实「夹在页里」的物理效果！ ★ */
+      flex: 1;
+      min-height: 0;
+      background-color: var(--paper-bg);
+      background-image:
+        linear-gradient(to right, var(--paper-grid) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--paper-grid) 1px, transparent 1px);
+      background-size: 26px 26px;
+      border: 1.5px solid #2A2825;
+      padding: 16px 26px 16px 28px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: inset 18px 0 18px -12px rgba(0, 0, 0, 0.18);
+    }
+
+    /* ★ 夹在右页纸下面的亮米白硬卡纸书签（无胶带！左半截被右页纸实实在在压住！） ★ */
+    .bookmark-tucked-wrap {
+      position: absolute;
+      right: -80px;
+      top: 50%;
+      transform: translateY(-50%) rotate(1.4deg);
+      z-index: 2; /* 低于 .page-right (z-index: 6)，高于封底纸板！ */
+      filter: drop-shadow(8px 10px 0 rgba(0, 0, 0, 0.65));
+      transition: transform 0.2s cubic-bezier(0.2, 1.4, 0.4, 1);
+    }
+    .bookmark-tucked-wrap:hover {
+      transform: translateY(-50%) translateX(5px) rotate(1.4deg);
+    }
+
+    .bookmark-legend {
+      position: relative;
+      width: 102px; /* 左侧约 22px 真实塞进右页纸下面 */
+      background: #F7F4EA;
+      color: var(--ink);
+      border: 2.5px solid var(--ink);
+      padding: 0 8px 34px 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 58% 94%, 0 100%);
+      /* 左侧被右页纸压出来的真实遮挡阴影！ */
+      box-shadow: inset 24px 0 14px -10px rgba(17, 17, 20, 0.42);
+    }
+
+    .bookmark-head {
+      margin: 0 -8px 2px -26px;
+      padding: 9px 6px 7px 20px;
+      background: var(--acid);
+      border-bottom: 2.5px solid var(--ink);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      box-shadow: inset 24px 0 14px -10px rgba(17, 17, 20, 0.35);
+    }
+    .bookmark-hole {
+      width: 11px; height: 11px; border-radius: 50%;
+      background: var(--desk-bg); border: 2px solid var(--ink);
+    }
+    .bookmark-title {
+      font-family: var(--font-display); font-size: 10px;
+      color: var(--ink); letter-spacing: 0.12em;
+    }
+
+    .bm-item {
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      padding: 6px 4px;
+      border: 2px solid var(--ink); background: #FFFDF8; color: var(--ink);
+      font-size: 11px; font-weight: 900; cursor: pointer;
+      box-shadow: 2px 2px 0 rgba(17, 17, 20, 0.18);
+      transition: transform 0.12s ease, background 0.12s ease, color 0.12s ease, box-shadow 0.12s ease;
+    }
+    .bm-item svg { width: 15px; height: 15px; }
+    .bm-item:hover {
+      background: var(--ink); color: var(--acid);
+      transform: translateX(3px); box-shadow: 3px 3px 0 var(--punk);
+    }
+    .bm-item.danger { background: var(--ink); color: var(--punk); border-color: var(--punk); }
+    .bm-item.danger:hover { background: var(--punk); color: #FFF; border-color: var(--ink); }
+    .bm-item.note { background: #FFF2A6; }
+    .bm-item.note:hover { background: var(--ink); color: #FFF2A6; }
+    .bm-item.round { border-radius: 10px; }
+
+    /* ---------------- 右页涂鸦 + 宽荧光笔 + 7种强差异节点 ---------------- */
+    .doodle-layer { position: absolute; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; }
+    .doodle-bleed-word { position: absolute; font-family: var(--font-display); color: rgba(17, 17, 20, 0.042); line-height: 0.9; }
+    .doodle-graffiti { position: absolute; font-family: var(--font-graffiti); color: rgba(17, 17, 20, 0.16); }
+    .doodle-svg { position: absolute; color: rgba(17, 17, 20, 0.15); }
+    .doodle-halftone-tr {
+      position: absolute; left: 16px; top: 14px; width: 130px; height: 80px;
+      background-image: radial-gradient(rgba(255,42,109,0.16) 2px, transparent 2px);
+      background-size: 9px 9px;
+      mask-image: linear-gradient(135deg, #000 0%, transparent 80%);
+      -webkit-mask-image: linear-gradient(135deg, #000 0%, transparent 80%);
+    }
+
+    .map-canvas { position: relative; flex: 1; min-height: 0; width: 100%; z-index: 2; }
+    .map-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; overflow: visible; }
+
+    .edge-base { fill: none; stroke: rgba(17, 17, 20, 0.13); stroke-width: 1.8; stroke-dasharray: 4 6; stroke-linecap: round; }
+    .edge-reachable { fill: none; stroke: rgba(17, 17, 20, 0.44); stroke-width: 2.2; stroke-dasharray: 6 5; stroke-linecap: round; }
+    .edge-visited-glow { fill: none; stroke: var(--acid); stroke-width: 26; stroke-linecap: butt; stroke-linejoin: round; opacity: 0.86; mix-blend-mode: multiply; }
+    .edge-visited-core { fill: none; stroke: #C8F000; stroke-width: 14; stroke-linecap: round; opacity: 0.55; mix-blend-mode: multiply; }
+    .edge-visited-ink { fill: none; stroke: var(--ink); stroke-width: 2.8; stroke-linecap: round; }
+    .edge-selectable-glow { fill: none; stroke: var(--acid); stroke-width: 22; stroke-linecap: butt; opacity: 0.65; mix-blend-mode: multiply; animation: markerPulse 1.5s ease-in-out infinite; }
+    .edge-selectable-ink { fill: none; stroke: var(--ink); stroke-width: 2.6; stroke-dasharray: 7 5; animation: dashFlow 0.85s linear infinite; }
+    .edge-preview { fill: none; stroke: var(--cyan); stroke-width: 16; stroke-linecap: butt; opacity: 0.52; mix-blend-mode: multiply; }
+    .current-hand-ring { fill: none; stroke: var(--punk); stroke-width: 3.2; stroke-linecap: round; opacity: 0.85; }
+
+    @keyframes dashFlow { to { stroke-dashoffset: -24; } }
+    @keyframes markerPulse { 0%, 100% { opacity: 0.42; stroke-width: 19; } 50% { opacity: 0.9; stroke-width: 26; } }
+    @keyframes drawLine { from { stroke-dashoffset: var(--len); } to { stroke-dashoffset: 0; } }
+    .animate-draw { stroke-dasharray: var(--len); stroke-dashoffset: 0; animation: drawLine 0.44s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    .nodes-layer { position: absolute; inset: 0; z-index: 5; }
+    .node-anchor {
+      position: absolute; transform: translate(-50%, -50%) rotate(var(--tilt, 0deg));
+      border: none; background: transparent; padding: 0; cursor: default;
+      transition: transform 0.16s cubic-bezier(0.2, 1.45, 0.4, 1), opacity 0.2s ease, filter 0.16s ease;
+    }
+    .node-body {
+      position: relative; display: flex; align-items: center; justify-content: center;
+      gap: 5px; font-family: var(--font-sans); font-weight: 900; color: var(--ink);
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+    .node-body svg.node-icon { flex-shrink: 0; }
+
+    .node-anchor.is-bm-focus {
+      opacity: 1 !important;
+      filter: drop-shadow(5px 5px 0 var(--punk)) !important;
+      transform: translate(-50%, -50%) rotate(0deg) scale(1.16) !important;
+      z-index: 28 !important;
+    }
+
+    .type-battle .node-body {
+      width: 90px; height: 32px; font-size: 12px; border: 2px solid var(--ink);
+      background:
+        radial-gradient(circle at 0 50%, var(--paper-bg) 4.5px, transparent 5px),
+        radial-gradient(circle at 100% 50%, var(--paper-bg) 4.5px, transparent 5px),
+        #FFFDF7;
+    }
+    .type-battle .node-body svg.node-icon { width: 15px; height: 15px; }
+
+    .type-elite .node-body {
+      width: 94px; height: 44px; font-size: 13px;
+      background: var(--ink); color: var(--punk);
+      clip-path: polygon(10% 0%, 90% 0%, 100% 28%, 94% 100%, 6% 100%, 0% 28%);
+      padding: 0 12px;
+    }
+    .type-elite .node-body::before { content: ""; position: absolute; inset: 3px; border: 1.5px dashed var(--punk); pointer-events: none; }
+    .type-elite .node-body svg.node-icon { width: 17px; height: 17px; }
+
+    /* 便利贴去掉顶部怪胶带，改为折角阴影质感 */
+    .type-event .node-body {
+      width: 50px; height: 50px; flex-direction: column;
+      background: linear-gradient(135deg, #FFF5B8 0%, #FFE985 100%);
+      border: 2px solid var(--ink);
+      box-shadow: inset -4px -4px 0 rgba(17,17,20,0.08);
+    }
+    .type-event .event-q { font-family: var(--font-display); font-size: 22px; line-height: 1; }
+    .type-event .event-sub { font-size: 9px; font-weight: 900; }
+
+    .type-shop .node-body {
+      width: 92px; height: 36px; padding-left: 14px; font-size: 12px;
+      background: #EEF3F7;
+      clip-path: polygon(14px 0%, 100% 0%, 100% 100%, 14px 100%, 0% 50%);
+      border-right: 3px solid var(--ink);
+    }
+    .type-shop .node-body::before {
+      content: ""; position: absolute; left: 7px; top: 50%; transform: translateY(-50%);
+      width: 7px; height: 7px; border-radius: 50%; background: var(--paper-bg); border: 2px solid var(--ink);
+    }
+    .type-shop .node-body::after {
+      content: ""; position: absolute; inset: 0; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); pointer-events: none;
+    }
+    .type-shop .node-body svg.node-icon { width: 15px; height: 15px; }
+
+    .type-rehearsal .node-body {
+      width: 52px; height: 52px; border-radius: 50%; flex-direction: column; gap: 1px;
+      background: #F4F1FF; border: 2.5px solid var(--ink);
+      outline: 1.5px dashed var(--ink); outline-offset: -5px; font-size: 10px;
+    }
+    .type-rehearsal .node-body svg.node-icon { width: 17px; height: 17px; }
+
+    .type-chest .node-body {
+      width: 82px; height: 40px; padding-top: 7px; font-size: 12px;
+      background: #FBF4DF; border: 2.5px solid var(--ink); overflow: hidden;
+    }
+    .type-chest .node-body::before {
+      content: ""; position: absolute; top: 0; left: 0; right: 0; height: 8px;
+      background: repeating-linear-gradient(-45deg, var(--ink) 0 6px, var(--acid) 6px 12px);
+      border-bottom: 1.5px solid var(--ink);
+    }
+    .type-chest .node-body svg.node-icon { width: 15px; height: 15px; }
+
+    .type-boss .node-body {
+      width: 210px; height: 48px; font-size: 15px; letter-spacing: 0.05em;
+      background: var(--ink); color: #FFF; gap: 8px;
+      clip-path: polygon(
+        0 6%, 6% 0, 95% 2%, 100% 10%,
+        98% 92%, 91% 100%, 82% 94%, 72% 100%, 60% 95%, 48% 100%, 34% 94%, 20% 100%, 8% 94%, 0 98%
+      );
+    }
+    .type-boss .node-body svg.node-icon { width: 20px; height: 20px; color: var(--punk); }
+    .type-boss::before {
+      content: "BOSS"; position: absolute; top: -11px; right: 6px;
+      background: var(--punk); color: #FFF; font-family: var(--font-display);
+      font-size: 10px; padding: 1px 6px; border: 1.5px solid var(--ink);
+      transform: rotate(4deg); z-index: 6;
+    }
+
+    .state-unreachable { opacity: 0.24; filter: grayscale(1); }
+    .state-reachable { opacity: 0.94; filter: drop-shadow(3px 3px 0 rgba(17, 17, 20, 0.35)); }
+    .state-reachable:hover {
+      opacity: 1; transform: translate(-50%, -50%) rotate(0deg) scale(1.08);
+      filter: drop-shadow(5px 5px 0 var(--ink)); z-index: 15;
+    }
+    .state-visited { opacity: 0.72; filter: grayscale(0.4); }
+    .state-visited::after {
+      content: "✓"; position: absolute; right: -8px; top: -10px;
+      width: 20px; height: 20px; border-radius: 50%;
+      background: var(--punk); color: #FFF; border: 2px solid var(--ink);
+      font-size: 12px; font-weight: 900; display: grid; place-items: center;
+      transform: rotate(10deg);
+    }
+    .state-current { z-index: 12; filter: drop-shadow(4px 4px 0 var(--ink)); }
+    .state-current .node-body { background: var(--cyan) !important; color: var(--ink) !important; }
+    .state-selectable {
+      cursor: pointer; z-index: 18;
+      filter: drop-shadow(5px 5px 0 var(--ink));
+      animation: nodePop 1.6s ease-in-out infinite;
+    }
+    .state-selectable .node-body { background: var(--acid) !important; color: var(--ink) !important; }
+    .state-selectable.type-boss .node-body { background: var(--punk) !important; color: #FFF !important; }
+    .state-selectable.type-boss .node-body svg.node-icon { color: var(--acid); }
+    .state-selectable:hover {
+      animation: none; transform: translate(-50%, -55%) rotate(0deg) scale(1.12);
+      filter: drop-shadow(7px 7px 0 var(--punk)); z-index: 25;
+    }
+    .state-selectable:hover .node-body { background: var(--ink) !important; color: var(--acid) !important; }
+    .state-selectable:active { transform: translate(-50%, -46%) scale(0.98); filter: drop-shadow(2px 2px 0 var(--ink)); }
+
+    @keyframes nodePop {
+      0%, 100% { transform: translate(-50%, -50%) rotate(var(--tilt, 0deg)) scale(1); }
+      50% { transform: translate(-50%, -55%) rotate(var(--tilt, 0deg)) scale(1.06); }
+    }
+
+    /* 外部 fixed 浮窗与工具条（不受 LUT filter 影响定位） */
+    .member-tooltip {
+      position: fixed; z-index: 8500; width: 256px;
+      background: #141418; color: #FFF; border: 2.5px solid var(--acid);
+      padding: 12px 14px; box-shadow: 7px 7px 0 var(--punk);
+      pointer-events: none; opacity: 0;
+      transform: translateY(4px) rotate(-1deg);
+      transition: opacity 0.14s ease, transform 0.14s ease;
+    }
+    .member-tooltip.show { opacity: 1; transform: translateY(0) rotate(-1deg); }
+    .tt-head {
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1.5px dashed rgba(255,255,255,0.24);
+      padding-bottom: 6px; margin-bottom: 8px;
+    }
+    .tt-name { font-size: 15px; font-weight: 900; color: var(--acid); }
+    .tt-slot { font-family: var(--font-mono); font-size: 11px; background: rgba(255,255,255,0.12); padding: 1px 6px; }
+    .tt-trait-name { font-size: 12px; font-weight: 900; margin-bottom: 4px; }
+    .tt-trait-desc { font-size: 12px; line-height: 1.5; color: #D4D3DC; margin-bottom: 9px; }
+    .tt-card-tag {
+      display: inline-flex; align-items: center; gap: 5px;
+      background: #FFF; color: var(--ink); font-size: 11px; font-weight: 900;
+      padding: 3px 8px; border: 1.5px solid var(--ink);
+    }
+
+    .proto-bar {
+      position: fixed; right: 18px; bottom: 10px; z-index: 9500;
+      display: flex; align-items: center; gap: 6px;
+      background: rgba(17, 17, 20, 0.94); border: 2px solid var(--acid);
+      padding: 5px 8px; box-shadow: 4px 4px 0 #000;
+    }
+    .proto-btn {
+      background: #27272E; color: #FFF; border: 1px solid #52525B;
+      padding: 3px 9px; font-family: var(--font-sans); font-size: 11px; font-weight: 800;
+      cursor: pointer;
+    }
+    .proto-btn:hover { background: var(--acid); color: var(--ink); border-color: var(--ink); }
+
+    .toast {
+      position: fixed; top: 64px; left: 50%;
+      transform: translateX(-50%) translateY(-14px) rotate(-1.5deg);
+      background: var(--ink); color: var(--acid); border: 2.5px solid var(--acid);
+      padding: 7px 18px; font-weight: 900; font-size: 14px;
+      box-shadow: 6px 6px 0 var(--punk); opacity: 0; pointer-events: none;
+      transition: all 0.24s cubic-bezier(0.2, 1.4, 0.4, 1); z-index: 9600;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0) rotate(-1.5deg); }
+  </style>
+</head>
+<body class="lut-print">
+
+  <!-- ================= SVG 图标库 & 全局「美术风格统一 LUT 滤镜」 ================= -->
+  <svg style="position:absolute; width:0; height:0;" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <!-- 滤镜 1（推荐）：纸媒/独立杂志印刷统色 LUT（抬黑位+暖白高光+轻微收饱和，把不同素材焊成一体） -->
+      <filter id="lut-risograph-print" color-interpolation-filters="sRGB">
+        <feColorMatrix type="matrix" values="
+          0.95  0.04  0.00  0  0.020
+          0.01  0.94  0.02  0  0.018
+          0.00  0.03  0.90  0  0.022
+          0     0     0     1  0
+        "/>
+      </filter>
+
+      <!-- 滤镜 2：日系潮酷二游胶片 LUT（暗部微冷青 + 亮部干净高对比） -->
+      <filter id="lut-cool-film" color-interpolation-filters="sRGB">
+        <feColorMatrix type="matrix" values="
+          1.03 -0.02  0.00  0 -0.008
+          0.00  1.01  0.01  0 -0.002
+          0.00  0.03  1.04  0  0.014
+          0     0     0     1  0
+        "/>
+      </filter>
+    </defs>
+
+    <symbol id="i-battle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square">
+      <path d="M13 2L4 14h7l-1 8 10-12h-7l0-8z"/>
+    </symbol>
+    <symbol id="i-elite" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square">
+      <path d="M12 2c2 4 6 5 6 11a6 6 0 1 1-12 0c0-3 1.5-5.5 3-7 0 2 1.5 3 2 3 0-3 0-5 1-7z"/>
+    </symbol>
+    <symbol id="i-shop" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="square">
+      <path d="M3 6h18v12H3z"/>
+      <circle cx="8.5" cy="12" r="2"/>
+      <circle cx="15.5" cy="12" r="2"/>
+      <path d="M8.5 14h7"/>
+    </symbol>
+    <symbol id="i-rehearsal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square">
+      <path d="M9 18V5l11-2v13"/>
+      <circle cx="6.5" cy="18" r="2.5"/>
+      <circle cx="17.5" cy="16" r="2.5"/>
+    </symbol>
+    <symbol id="i-chest" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square">
+      <rect x="3" y="6" width="18" height="14"/>
+      <path d="M3 11h18M9 6V4h6v2M10 11v3h4v-3"/>
+    </symbol>
+    <symbol id="i-boss" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="square">
+      <path d="M5 11a7 7 0 1 1 14 0v5l-2 1v3H7v-3l-2-1v-5z"/>
+      <circle cx="9.5" cy="11.5" r="1.5" fill="currentColor"/>
+      <circle cx="14.5" cy="11.5" r="1.5" fill="currentColor"/>
+      <path d="M10 17v3M14 17v3"/>
+    </symbol>
+    <symbol id="i-coin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+      <circle cx="12" cy="12" r="8"/>
+      <path d="M12 8v8M9.5 10.5h5M9.5 13.5h5"/>
+    </symbol>
+    <symbol id="i-star" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.7-6.2 3.7 1.6-7-5.4-4.7 7.1-.6z"/>
+    </symbol>
+    <symbol id="i-deck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+      <rect x="6" y="4" width="13" height="16" rx="1"/>
+      <path d="M3 8v12h11"/>
+    </symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+      <circle cx="12" cy="12" r="3"/>
+      <path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/>
+    </symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+      <path d="M3 8h4l2-3h6l2 3h4v11H3z"/>
+      <circle cx="12" cy="13.5" r="3.5"/>
+    </symbol>
+  </svg>
+
+  <!-- 柔和台灯氛围层 -->
+  <div class="soft-lamp-layer"></div>
+
+  <!-- 主视口（受全局统色 LUT 滤镜统一） -->
+  <div class="app-viewport">
+    <header class="hud">
+      <div class="hud-group">
+        <div class="hud-tag dark">
+          <span>第1幕</span>
+          <span class="mono" id="hud-floor">1/10</span>
+        </div>
+        <div class="hud-tag acid">巡演手账</div>
+      </div>
+
+      <div class="hud-group">
+        <div class="hud-tag">
+          <div class="battery-cells">
+            <span class="battery-cell on"></span>
+            <span class="battery-cell on"></span>
+            <span class="battery-cell"></span>
+          </div>
+          <span class="mono">2/3</span>
+        </div>
+        <div class="hud-tag">
+          <svg width="15" height="15"><use href="#i-coin"/></svg>
+          <span class="mono" id="hud-gold">30</span>
+        </div>
+        <div class="hud-tag btn">
+          <svg width="14" height="14"><use href="#i-star"/></svg>
+          <span id="hud-stars">阵容 3核·3★</span>
+        </div>
+        <div class="hud-tag btn">
+          <svg width="14" height="14"><use href="#i-deck"/></svg>
+          <span>卡组</span>
+          <span class="mono">17</span>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <span class="hud-seed">ACT1-0RSBN</span>
+        <button class="hud-tag btn">
+          <svg width="14" height="14"><use href="#i-gear"/></svg>
+          <span>设置</span>
+        </button>
+        <button class="hud-tag btn">主界面</button>
+      </div>
+    </header>
+
+    <div class="relic-strip">
+      <div class="relic-chip">遗物 0</div>
+      <div class="relic-chip active">★ 地下乐队盲盒</div>
+    </div>
+
+    <main class="stage">
+      <!-- 暖牛皮硬纸板封底 -->
+      <div class="cardboard-cover">
+        <div class="cardboard-emboss">15¥ BAND // MIXTAPE TOUR NOTEBOOK</div>
+
+        <!-- ★ 左页：深炭灰磨砂织纹/模压卡带收纳板（退居稳重底座，零视觉冲突！） ★ -->
+        <div class="page-block left-block">
+          <section class="page-left-organizer">
+            <span class="rivet tl"></span>
+            <span class="rivet bl"></span>
+
+            <div class="left-header">
+              <div class="act-title-row">
+                <span class="act-badge">ACT 01</span>
+                <span class="act-name">地下 LiveHouse</span>
+              </div>
+              <div class="pts-badge" id="pts-badge">
+                <svg width="12" height="12"><use href="#i-battle"/></svg>
+                <span>排练点 <span id="pts-num">3</span></span>
+              </div>
+            </div>
+
+            <!-- 5 格实体凹槽磁带收纳仓 -->
+            <div class="cassette-rack" id="cassette-rack"></div>
+
+            <div class="left-footer">
+              <div class="band-total-pill">
+                <span>乐队总能</span>
+                <strong id="band-total-pwr">31</strong>
+              </div>
+              <span class="case-serial">CASE // 5-BAY TRAY</span>
+            </div>
+          </section>
+        </div>
+
+        <!-- 宽中缝 + 7枚粗金属环 + 大孔 -->
+        <div class="spine-gutter">
+          <div class="spiral-binder" id="spiral-binder"></div>
+        </div>
+
+        <!-- ★ 右页：唯一亮白主角页 + 真实「夹在下面」的亮米白书签 ★ -->
+        <div class="page-block right-block">
+          <!-- 书签位于 .page-right 同级且 z-index 更低，自然被右页纸压住左边缘！ -->
+          <div class="bookmark-tucked-wrap">
+            <aside class="bookmark-legend" id="bookmark-legend">
+              <div class="bookmark-head">
+                <div class="bookmark-hole"></div>
+                <div class="bookmark-title">KEY</div>
+              </div>
+              <div class="bm-item" data-type="battle"><svg><use href="#i-battle"/></svg><span>普通</span></div>
+              <div class="bm-item danger" data-type="elite"><svg><use href="#i-elite"/></svg><span>精英</span></div>
+              <div class="bm-item note" data-type="event"><span style="font-family:var(--font-display);font-size:15px;line-height:1;">?</span><span>事件</span></div>
+              <div class="bm-item" data-type="shop"><svg><use href="#i-shop"/></svg><span>商店</span></div>
+              <div class="bm-item round" data-type="rehearsal"><svg><use href="#i-rehearsal"/></svg><span>排练</span></div>
+              <div class="bm-item" data-type="chest"><svg><use href="#i-chest"/></svg><span>宝箱</span></div>
+            </aside>
+          </div>
+
+          <section class="page-right">
+            <div class="doodle-layer">
+              <div class="doodle-halftone-tr"></div>
+              <div class="doodle-bleed-word" style="right:-14px; bottom:-24px; font-size:150px; transform:rotate(-6deg);">LIVE</div>
+              <div class="doodle-bleed-word" style="left:6px; top:38%; font-size:88px; transform:rotate(-90deg); transform-origin:left top;">PUNK</div>
+
+              <div class="doodle-graffiti" style="left:18px; top:20px; font-size:18px; transform:rotate(-11deg); color:rgba(255,42,109,0.28);">FINAL!! ★</div>
+              <div class="doodle-graffiti" style="right:24px; top:24%; font-size:15px; transform:rotate(8deg);">15¥ BAND</div>
+              <div class="doodle-graffiti" style="left:18px; bottom:22px; font-size:17px; transform:rotate(-5deg); color:rgba(17,17,20,0.28);">START ↑</div>
+              <div class="doodle-graffiti" style="right:20px; top:60%; font-size:14px; transform:rotate(-12deg);">KEEP ROCKIN'</div>
+
+              <svg class="doodle-svg" style="left:22px; top:16%; width:50px; height:50px; transform:rotate(-14deg);" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M32 6 L39 24 L58 24 L43 36 L49 56 L32 44 L15 56 L21 36 L6 24 L25 24 Z"/>
+              </svg>
+              <svg class="doodle-svg" style="right:16px; bottom:18%; width:82px; height:54px; transform:rotate(11deg);" viewBox="0 0 90 60" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                <rect x="6" y="8" width="78" height="44" rx="4"/>
+                <rect x="16" y="16" width="58" height="20"/>
+                <circle cx="31" cy="26" r="5"/>
+                <circle cx="59" cy="26" r="5"/>
+                <path d="M22 52 L28 42 H62 L68 52M38 26 H52"/>
+              </svg>
+              <svg class="doodle-svg" style="right:22px; top:10%; width:40px; height:54px; transform:rotate(16deg); color:rgba(255,42,109,0.2);" viewBox="0 0 40 60" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M24 4 L8 30 L21 30 L15 56 L34 25 L20 25 Z"/>
+              </svg>
+            </div>
+
+            <div class="map-canvas" id="map-canvas">
+              <svg class="map-svg" id="map-svg"></svg>
+              <div class="nodes-layer" id="nodes-layer"></div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div class="member-tooltip" id="member-tooltip"></div>
+  <div class="toast" id="toast"></div>
+
+  <div class="proto-bar">
+    <button class="proto-btn" id="btn-lut">统色滤镜：纸媒印刷 LUT</button>
+    <button class="proto-btn" id="btn-add-pt">+1 排练点</button>
+    <button class="proto-btn" id="btn-reset">↺ 重置地图</button>
+  </div>
+
+  <script>
+    // 1. 生成 7 枚粗环大孔
+    const binderEl = document.getElementById('spiral-binder');
+    for (let i = 0; i < 7; i++) {
+      const ring = document.createElement('div');
+      ring.className = 'spiral-ring';
+      ring.innerHTML = `<span class="spiral-hole"></span><span class="spiral-wire"></span><span class="spiral-hole"></span>`;
+      binderEl.appendChild(ring);
+    }
+
+    // 2. 左页深色凹槽卡带脊（低饱和克制进度色，绝不与右页抢焦点）
+    let rehearsalPoints = 3;
+
+    const ROSTER = [
+      {
+        slot: '01', code: 'A-01', name: '海老冢智', rarity: 'R', pwr: 6,
+        isCenter: false, upgradeable: true, step: 1, maxStep: 5,
+        bg: '#4A3646', accent: '#E2DCC8', progColor: '#60A5FA',
+        traitName: '【精打细算】', traitDesc: '演奏时若手牌 ≤ 2 张，自身能力值 +10。', sigCard: '《极限省流》',
+      },
+      {
+        slot: '02', code: 'K-02', name: '秋山澪', rarity: 'SR', pwr: 7,
+        isCenter: false, upgradeable: true, step: 2, maxStep: 5,
+        bg: '#272E4A', accent: '#A5C4FF', progColor: '#A78BFA',
+        traitName: '【蓝白条纹的忧郁】', traitDesc: '回合末每保留 1 牌生 1 层「余韵」（限 2 层）。', sigCard: '《深沉贝斯线》',
+      },
+      {
+        slot: 'C位', code: 'AM-05', name: '祐天寺若麦', rarity: 'SR', pwr: 7,
+        isCenter: true, upgradeable: true, step: 0, maxStep: 5,
+        bg: '#4C2847', accent: '#F472B6', progColor: '#C084FC',
+        traitName: '【表·素颜】', traitDesc: '每弃置 1 牌自身 +4（单回合弃置 ≥ 3 翻面）。', sigCard: '《流量密码》',
+      },
+      {
+        slot: '04', code: 'NP-06', name: '搬运工', rarity: 'N', pwr: 6,
+        isCenter: false, upgradeable: false, step: 0, maxStep: 0,
+        icon: '#i-chest', bg: '#3A3A48',
+        traitName: '【顺手搬箱】', traitDesc: '战斗开始时生成 1 张「空白筹备」投入后台。', sigCard: '《垫个箱子》',
+      },
+      {
+        slot: '05', code: 'NP-05', name: '连拍摄影', rarity: 'N', pwr: 5,
+        isCenter: false, upgradeable: false, step: 0, maxStep: 0,
+        icon: '#i-camera', bg: '#2C3D52',
+        traitName: '【抓拍连按】', traitDesc: '每回合首次有牌进入后台时，自身能力值 +5。', sigCard: '《定格抓拍》',
+      },
+    ];
+
+    const rackEl = document.getElementById('cassette-rack');
+    const tooltipEl = document.getElementById('member-tooltip');
+
+    function getMemberStar(m) {
+      if (!m.upgradeable) return 1;
+      if (m.step >= 5) return 3;
+      if (m.step >= 2) return 2;
+      return 1;
+    }
+
+    function renderRoster() {
+      rackEl.innerHTML = '';
+
+      document.getElementById('pts-num').textContent = rehearsalPoints;
+      document.getElementById('pts-badge').classList.toggle('empty', rehearsalPoints <= 0);
+      const totalPwr = ROSTER.reduce((sum, m) => sum + m.pwr, 0);
+      document.getElementById('band-total-pwr').textContent = totalPwr;
+      const coreStars = ROSTER.filter(m => m.upgradeable).reduce((sum, m) => sum + getMemberStar(m), 0);
+      document.getElementById('hud-stars').textContent = `阵容 3核·${coreStars}★`;
+
+      for (const m of ROSTER) {
+        const isMax = m.upgradeable && m.step >= m.maxStep;
+        const progPct = m.upgradeable ? (m.step / m.maxStep) * 100 : 0;
+
+        const slotWell = document.createElement('div');
+        slotWell.className = 'molded-slot';
+
+        const el = document.createElement('div');
+        el.className = `tape-spine ${m.isCenter ? 'is-center' : ''} ${isMax ? 'is-max' : ''}`;
+
+        const photoHtml = m.icon
+          ? `<div class="spine-photo" style="background:${m.bg};"><svg width="24" height="24" style="color:#EAE8E0;"><use href="${m.icon}"/></svg></div>`
+          : `<div class="spine-photo" style="background:${m.bg};">
+               <svg width="34" height="34" viewBox="0 0 36 36">
+                 <circle cx="18" cy="13" r="7" fill="${m.accent}" stroke="#111" stroke-width="2"/>
+                 <path d="M6 34 C7 24, 29 24, 30 34" fill="${m.accent}" stroke="#111" stroke-width="2"/>
+               </svg>
+             </div>`;
+
+        let bottomTrackHtml = '';
+        if (m.upgradeable) {
+          const labels = ['+2', '2★', '', '', '3★'];
+          const nodes = labels.map((lb, idx) => {
+            const filled = m.step > idx;
+            const isNext = m.step === idx && rehearsalPoints > 0;
+            const cls = filled ? 'filled' : (isNext ? 'next' : '');
+            const line = idx < 4 ? `<span class="sp-line ${m.step > idx + 1 ? 'filled' : ''}"></span>` : '';
+            return `<span class="sp-node ${cls}">${lb}</span>${line}`;
+          }).join('');
+          bottomTrackHtml = `<div class="star-path">${nodes}</div>`;
+        } else {
+          bottomTrackHtml = `<div class="staff-tape-code">TAPE // ${m.code} · 1★</div>`;
+        }
+
+        let btnHtml = '';
+        if (!m.upgradeable) {
+          btnHtml = `<button class="spine-add-btn" disabled><small>固定</small>1★</button>`;
+        } else if (isMax) {
+          btnHtml = `<button class="spine-add-btn is-max" disabled><small>MAX</small>3★</button>`;
+        } else {
+          const gain = m.step === 4 ? '+4' : '+2';
+          btnHtml = `<button class="spine-add-btn" ${rehearsalPoints <= 0 ? 'disabled' : ''}><span>${gain}</span><small>加点</small></button>`;
+        }
+
+        el.innerHTML = `
+          <div class="tape-inner">
+            <div class="tape-acrylic-sheen"></div>
+            <div class="spine-cap">
+              <span class="spine-slot">${m.slot}</span>
+              <span class="spine-rarity ${m.rarity.toLowerCase()}">${m.rarity}</span>
+            </div>
+            ${photoHtml}
+            <div class="spine-main">
+              <div class="spine-progress-fill" style="--prog:${progPct}%; --prog-color:${m.progColor};"></div>
+              <div class="spine-top-line">
+                <span class="spine-name">${m.name}</span>
+                <span class="spine-code">${m.code}</span>
+              </div>
+              ${bottomTrackHtml}
+            </div>
+            <div class="spine-pwr">
+              <small>PWR</small>
+              <strong>${m.pwr}</strong>
+            </div>
+            ${btnHtml}
+          </div>
+        `;
+
+        el.addEventListener('mouseenter', () => {
+          const r = el.getBoundingClientRect();
+          tooltipEl.innerHTML = `
+            <div class="tt-head">
+              <span class="tt-name">${m.name}</span>
+              <span class="tt-slot">${m.slot} // ${getMemberStar(m)}★</span>
+            </div>
+            <div class="tt-trait-name">${m.traitName}</div>
+            <div class="tt-trait-desc">${m.traitDesc}</div>
+            <div class="tt-card-tag">★ 专属牌 ${m.sigCard}</div>
+          `;
+          tooltipEl.style.left = `${r.right + 16}px`;
+          tooltipEl.style.top = `${Math.min(window.innerHeight - 165, Math.max(70, r.top - 8))}px`;
+          tooltipEl.classList.add('show');
+        });
+        el.addEventListener('mouseleave', () => tooltipEl.classList.remove('show'));
+
+        const addBtn = el.querySelector('.spine-add-btn');
+        if (m.upgradeable && !isMax) {
+          addBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (rehearsalPoints <= 0) return;
+            rehearsalPoints--;
+            const delta = m.step === 4 ? 4 : 2;
+            m.step++;
+            m.pwr += delta;
+            showToast(`⚡ ${m.name} 排练提升！PWR +${delta}（当前 ${getMemberStar(m)}★）`);
+            renderRoster();
+          });
+        }
+
+        slotWell.appendChild(el);
+        rackEl.appendChild(slotWell);
+      }
+    }
+
+    // 3. 右页地图
+    const NODE_META = {
+      battle:    { label: '普通', icon: '#i-battle' },
+      elite:     { label: '精英', icon: '#i-elite' },
+      event:     { label: '事件', icon: null },
+      shop:      { label: '商店', icon: '#i-shop' },
+      rehearsal: { label: '排练', icon: '#i-rehearsal' },
+      chest:     { label: '宝箱', icon: '#i-chest' },
+      boss:      { label: '鸣潮 · 弗洛洛', icon: '#i-boss' },
+    };
+
+    const COL_X = { 0: 22, 1: 50, 2: 78 };
+
+    const NODES = [
+      { id: '1-0', floor: 1, col: 0, dx: -1, type: 'battle',    tilt: -2.2 },
+      { id: '1-1', floor: 1, col: 1, dx:  1, type: 'battle',    tilt:  1.4 },
+      { id: '1-2', floor: 1, col: 2, dx: -1, type: 'battle',    tilt: -1.2 },
+
+      { id: '2-0', floor: 2, col: 0, dx:  2, type: 'battle',    tilt:  1.8 },
+      { id: '2-1', floor: 2, col: 1, dx: -2, type: 'shop',      tilt: -3.2 },
+      { id: '2-2', floor: 2, col: 2, dx:  1, type: 'event',     tilt:  5.5 },
+
+      { id: '3-0', floor: 3, col: 0, dx: -2, type: 'battle',    tilt: -1.5 },
+      { id: '3-1', floor: 3, col: 1, dx:  2, type: 'event',     tilt: -5.0 },
+      { id: '3-2', floor: 3, col: 2, dx: -2, type: 'event',     tilt:  4.8 },
+
+      { id: '4-0', floor: 4, col: 0, dx:  1, type: 'battle',    tilt:  1.6 },
+      { id: '4-1', floor: 4, col: 1, dx: -1, type: 'shop',      tilt:  2.8 },
+      { id: '4-2', floor: 4, col: 2, dx:  2, type: 'rehearsal', tilt: -6.0 },
+
+      { id: '5-1', floor: 5, col: 1, dx: -3, type: 'rehearsal', tilt:  7.0 },
+      { id: '5-2', floor: 5, col: 2, dx: -1, type: 'battle',    tilt:  1.5 },
+
+      { id: '6-0', floor: 6, col: 0, dx:  1, type: 'chest',     tilt: -2.4 },
+      { id: '6-1', floor: 6, col: 1, dx:  0, type: 'chest',     tilt:  1.5 },
+      { id: '6-2', floor: 6, col: 2, dx:  1, type: 'chest',     tilt:  2.6 },
+
+      { id: '7-0', floor: 7, col: 0, dx: -1, type: 'rehearsal', tilt: -5.0 },
+      { id: '7-2', floor: 7, col: 2, dx: -1, type: 'shop',      tilt: -3.0 },
+
+      { id: '8-1', floor: 8, col: 1, dx: -2, type: 'elite',     tilt: -3.5 },
+      { id: '8-2', floor: 8, col: 2, dx:  2, type: 'battle',    tilt:  2.0 },
+
+      { id: '9-0', floor: 9, col: 0, dx:  2, type: 'rehearsal', tilt:  6.0 },
+      { id: '9-1', floor: 9, col: 1, dx:  1, type: 'shop',      tilt: -2.6 },
+      { id: '9-2', floor: 9, col: 2, dx: -1, type: 'event',     tilt: -5.5 },
+
+      { id: '10-1', floor: 10, col: 1, dx: 0, type: 'boss',     tilt: -1.4 },
+    ];
+
+    const EDGES = [
+      ['1-0','2-0'], ['1-1','2-1'], ['1-2','2-2'],
+      ['2-0','3-0'], ['2-1','3-0'], ['2-1','3-1'], ['2-2','3-2'],
+      ['3-0','4-0'], ['3-1','4-1'], ['3-2','4-2'],
+      ['4-0','5-1'], ['4-1','5-1'], ['4-1','5-2'], ['4-2','5-2'],
+      ['5-1','6-0'], ['5-1','6-1'], ['5-2','6-1'], ['5-2','6-2'],
+      ['6-0','7-0'], ['6-1','7-0'], ['6-1','7-2'], ['6-2','7-2'],
+      ['7-0','8-1'], ['7-2','8-1'], ['7-2','8-2'],
+      ['8-1','9-0'], ['8-1','9-1'], ['8-2','9-1'], ['8-2','9-2'],
+      ['9-0','10-1'], ['9-1','10-1'], ['9-2','10-1'],
+    ];
+
+    const nodeMap = Object.fromEntries(NODES.map(n => [n.id, n]));
+    let visitedPath = ['1-2'];
+    let lastAnimatedEdge = null;
+    let hoverPreviewId = null;
+
+    const getCurrentId = () => visitedPath[visitedPath.length - 1];
+    const getNextSelectableIds = () => EDGES.filter(([a]) => a === getCurrentId()).map(([, b]) => b);
+
+    function getReachableFrom(startIds) {
+      const nodes = new Set(startIds);
+      const edges = new Set();
+      const queue = [...startIds];
+      while (queue.length) {
+        const cur = queue.shift();
+        for (const [a, b] of EDGES) {
+          if (a === cur) {
+            edges.add(`${a}>${b}`);
+            if (!nodes.has(b)) { nodes.add(b); queue.push(b); }
+          }
+        }
+      }
+      return { nodes, edges };
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('show'), 2000);
+    }
+
+    function getNodePct(n) {
+      return { x: COL_X[n.col] + (n.dx || 0), y: 6 + ((10 - n.floor) / 9) * 87 };
+    }
+
+    function renderMap() {
+      const curId = getCurrentId();
+      const curNode = nodeMap[curId];
+      const nextIds = getNextSelectableIds();
+      const visitedSet = new Set(visitedPath);
+      const visitedEdges = new Set();
+      for (let i = 0; i < visitedPath.length - 1; i++) {
+        visitedEdges.add(`${visitedPath[i]}>${visitedPath[i + 1]}`);
+      }
+      const reachable = getReachableFrom([curId]);
+      const preview = hoverPreviewId ? getReachableFrom([hoverPreviewId]) : { nodes: new Set(), edges: new Set() };
+
+      document.getElementById('hud-floor').textContent = `${curNode.floor}/10`;
+
+      const nodesEl = document.getElementById('nodes-layer');
+      nodesEl.innerHTML = '';
+
+      for (const n of NODES) {
+        const meta = NODE_META[n.type];
+        const pos = getNodePct(n);
+        const btn = document.createElement('button');
+
+        let state = 'state-unreachable';
+        if (n.id === curId) state = 'state-current';
+        else if (visitedSet.has(n.id)) state = 'state-visited';
+        else if (nextIds.includes(n.id)) state = 'state-selectable';
+        else if (reachable.nodes.has(n.id)) state = 'state-reachable';
+
+        btn.className = `node-anchor type-${n.type} ${state}`;
+        btn.dataset.type = n.type;
+        btn.style.left = `${pos.x}%`;
+        btn.style.top = `${pos.y}%`;
+        btn.style.setProperty('--tilt', `${n.tilt}deg`);
+
+        btn.innerHTML = n.type === 'event'
+          ? `<div class="node-body"><span class="event-q">?</span><span class="event-sub">事件</span></div>`
+          : `<div class="node-body"><svg class="node-icon"><use href="${meta.icon}"/></svg><span>${meta.label}</span></div>`;
+
+        if (state === 'state-selectable') {
+          btn.addEventListener('click', () => {
+            lastAnimatedEdge = `${curId}>${n.id}`;
+            visitedPath.push(n.id);
+            hoverPreviewId = null;
+            const goldEl = document.getElementById('hud-gold');
+            goldEl.textContent = String(Number(goldEl.textContent) + (n.type === 'battle' ? 25 : n.type === 'chest' ? 40 : 10));
+            if (n.type === 'rehearsal') {
+              rehearsalPoints++;
+              renderRoster();
+            }
+            showToast(n.type === 'boss' ? '⚡ FINAL LIVE // 鸣潮·弗洛洛！' : `▶ 前往：${meta.label}`);
+            renderMap();
+          });
+        }
+
+        if (state === 'state-selectable' || state === 'state-reachable') {
+          btn.addEventListener('mouseenter', () => {
+            hoverPreviewId = n.id;
+            drawEdges(curId, nextIds, visitedEdges, reachable, getReachableFrom([n.id]));
+          });
+          btn.addEventListener('mouseleave', () => {
+            hoverPreviewId = null;
+            drawEdges(curId, nextIds, visitedEdges, reachable, { nodes: new Set(), edges: new Set() });
+          });
+        }
+
+        nodesEl.appendChild(btn);
+      }
+
+      drawEdges(curId, nextIds, visitedEdges, reachable, preview);
+    }
+
+    function drawEdges(curId, nextIds, visitedEdges, reachable, preview) {
+      const svg = document.getElementById('map-svg');
+      const rect = document.getElementById('map-canvas').getBoundingClientRect();
+      const W = rect.width;
+      const H = rect.height;
+      svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      svg.innerHTML = '';
+
+      function getPt(id) {
+        const p = getNodePct(nodeMap[id]);
+        return { x: (p.x / 100) * W, y: (p.y / 100) * H };
+      }
+
+      function makePathD(aId, bId) {
+        const p1 = getPt(aId);
+        const p2 = getPt(bId);
+        const wobble = ((aId.charCodeAt(0) + bId.charCodeAt(2)) % 2 === 0 ? 1 : -1) * 10;
+        return `M ${p1.x} ${p1.y} Q ${(p1.x + p2.x)/2 + wobble} ${(p1.y + p2.y)/2} ${p2.x} ${p2.y}`;
+      }
+
+      const gBase = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      const gGlow = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      const gInk  = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+
+      for (const [a, b] of EDGES) {
+        const key = `${a}>${b}`;
+        const d = makePathD(a, b);
+        const isVisited = visitedEdges.has(key);
+        const isSelectable = a === curId && nextIds.includes(b);
+        const isPreview = preview.edges.has(key) || (hoverPreviewId === b && a === curId);
+
+        if (isVisited) {
+          const glow = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          glow.setAttribute('d', d); glow.setAttribute('class', 'edge-visited-glow');
+          const core = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          core.setAttribute('d', d); core.setAttribute('class', 'edge-visited-core');
+          const ink = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          ink.setAttribute('d', d); ink.setAttribute('class', 'edge-visited-ink');
+          gGlow.appendChild(glow); gGlow.appendChild(core); gInk.appendChild(ink);
+
+          if (key === lastAnimatedEdge) {
+            const len = glow.getTotalLength();
+            [glow, core, ink].forEach(p => { p.style.setProperty('--len', len); p.classList.add('animate-draw'); });
+          }
+        } else if (isSelectable) {
+          const glow = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          glow.setAttribute('d', d); glow.setAttribute('class', 'edge-selectable-glow');
+          const ink = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          ink.setAttribute('d', d); ink.setAttribute('class', 'edge-selectable-ink');
+          gGlow.appendChild(glow); gInk.appendChild(ink);
+        } else {
+          const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          p.setAttribute('d', d);
+          p.setAttribute('class', reachable.edges.has(key) ? 'edge-reachable' : 'edge-base');
+          gBase.appendChild(p);
+        }
+
+        if (isPreview && !isVisited) {
+          const prev = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          prev.setAttribute('d', d); prev.setAttribute('class', 'edge-preview');
+          gGlow.appendChild(prev);
+        }
+      }
+
+      const cp = getPt(curId);
+      const handRing = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      handRing.setAttribute(
+        'd',
+        `M ${cp.x - 54} ${cp.y - 6}
+         C ${cp.x - 58} ${cp.y - 34}, ${cp.x + 56} ${cp.y - 36}, ${cp.x + 56} ${cp.y - 2}
+         C ${cp.x + 58} ${cp.y + 32}, ${cp.x - 54} ${cp.y + 34}, ${cp.x - 48} ${cp.y - 10}`
+      );
+      handRing.setAttribute('class', 'current-hand-ring');
+      gInk.appendChild(handRing);
+
+      svg.appendChild(gBase);
+      svg.appendChild(gGlow);
+      svg.appendChild(gInk);
+    }
+
+    // 4. 书签联动高亮
+    document.querySelectorAll('#bookmark-legend .bm-item').forEach(item => {
+      const type = item.dataset.type;
+      item.addEventListener('mouseenter', () => {
+        document.querySelectorAll(`.node-anchor[data-type="${type}"]`).forEach(el => el.classList.add('is-bm-focus'));
+      });
+      item.addEventListener('mouseleave', () => {
+        document.querySelectorAll('.node-anchor.is-bm-focus').forEach(el => el.classList.remove('is-bm-focus'));
+      });
+    });
+
+    // 5. 统色 LUT 滤镜切换
+    const lutModes = [
+      { cls: 'lut-print', label: '统色滤镜：纸媒印刷 LUT' },
+      { cls: 'lut-film',  label: '统色滤镜：潮酷胶片 LUT' },
+      { cls: 'lut-none',  label: '统色滤镜：无（原色对比）' },
+    ];
+    let lutIdx = 0;
+    document.getElementById('btn-lut').addEventListener('click', (e) => {
+      document.body.classList.remove(lutModes[lutIdx].cls);
+      lutIdx = (lutIdx + 1) % lutModes.length;
+      document.body.classList.add(lutModes[lutIdx].cls);
+      e.target.textContent = lutModes[lutIdx].label;
+    });
+
+    document.getElementById('btn-add-pt').addEventListener('click', () => {
+      rehearsalPoints++;
+      renderRoster();
+    });
+
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      visitedPath = ['1-2'];
+      lastAnimatedEdge = null;
+      document.getElementById('hud-gold').textContent = '30';
+      showToast('↺ 已重置至起点');
+      renderMap();
+    });
+
+    window.addEventListener('resize', () => {
+      lastAnimatedEdge = null;
+      renderMap();
+    });
+
+    renderRoster();
+    renderMap();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>15块组乐队 — 战后结算 V1 (LIVE MVP 拍立得 × 热敏纸战利品小票)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=JetBrains+Mono:wght@600;800&family=Noto+Sans+SC:wght@500;700;900&family=Permanent+Marker&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-stage: #0D0E13;
+      --polaroid-bg: #F6F4EC;
+      --receipt-bg: #FAF8F2;
+      --printer-dark: #191B22;
+      --ink: #111114;
+      --ink-muted: #6C6A63;
+
+      --acid: #DDF916;
+      --punk: #FF2A6D;
+      --cyan: #00D1FF;
+
+      --font-display: 'Archivo Black', 'YouSheBiaoTiHei', 'Noto Sans SC', sans-serif;
+      --font-graffiti: 'Permanent Marker', 'Archivo Black', cursive;
+      --font-sans: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+    body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background-color: var(--bg-stage);
+      font-family: var(--font-sans);
+      color: var(--ink);
+    }
+
+    /* 全局纸媒统色 LUT */
+    .app-viewport {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--bg-stage);
+      transition: filter 0.25s ease;
+    }
+    body.lut-print .app-viewport { filter: url(#lut-risograph-print); }
+    body.lut-film  .app-viewport { filter: url(#lut-cool-film); }
+    body.lut-none  .app-viewport { filter: none; }
+
+    /* 柔和顶灯光照层 */
+    .soft-lamp-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 8000;
+      background:
+        radial-gradient(ellipse 62% 54% at 44% 18%, rgba(255, 245, 215, 0.12) 0%, transparent 66%),
+        radial-gradient(ellipse 94% 92% at 50% 50%, transparent 56%, rgba(4, 5, 10, 0.48) 100%);
+    }
+
+    /* ================= 底层压暗的战后舞台背景（点击「查看舞台」时清晰透出！） ================= */
+    .dimmed-stage-bg {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      background:
+        radial-gradient(ellipse 60% 45% at 50% 45%, rgba(0, 168, 255, 0.08) 0%, transparent 70%),
+        radial-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+        #0D0E13;
+      background-size: 100% 100%, 20px 20px, 100% 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+      filter: blur(2.5px) brightness(0.42);
+      transition: filter 0.28s ease;
+      pointer-events: none;
+    }
+    body.peeking-stage .dimmed-stage-bg {
+      filter: blur(0px) brightness(0.95);
+    }
+
+    .ghost-stage-score {
+      font-family: var(--font-display);
+      font-size: 38px;
+      color: rgba(221, 249, 22, 0.72);
+      letter-spacing: 0.08em;
+      border: 2px solid rgba(255,255,255,0.2);
+      padding: 8px 26px;
+      background: rgba(17, 17, 22, 0.75);
+      transform: skewX(-12deg);
+    }
+    .ghost-cards-row {
+      display: flex;
+      gap: 18px;
+    }
+    .ghost-card {
+      width: 120px;
+      height: 174px;
+      border-radius: 8px;
+      border: 2px solid rgba(255,255,255,0.22);
+      background: rgba(255,255,255,0.06);
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: rgba(255,255,255,0.45);
+    }
+
+    /* ================= 顶部通用 HUD ================= */
+    .hud {
+      position: relative;
+      height: 50px;
+      padding: 8px 20px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      z-index: 40;
+      flex-shrink: 0;
+    }
+    .hud-group { display: flex; align-items: center; gap: 8px; }
+    .hud-tag {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 33px; padding: 0 11px;
+      background: #F6F4EC; border: 2px solid var(--ink);
+      box-shadow: 3px 3px 0 #000;
+      font-size: 13px; font-weight: 800; white-space: nowrap;
+    }
+    .hud-tag.dark { background: #17171B; color: #FFF; border-color: #000; box-shadow: 3px 3px 0 var(--acid); }
+    .hud-tag.acid { background: var(--acid); color: var(--ink); transform: rotate(-1.5deg); }
+    .hud-tag .mono { font-family: var(--font-mono); font-weight: 800; font-size: 13px; }
+    .hud-tag.btn { cursor: pointer; transition: transform 0.1s ease, background 0.1s ease; }
+    .hud-tag.btn:hover { background: var(--acid); color: var(--ink); transform: translate(-1px, -1px); }
+
+    .battery-cells { display: inline-flex; gap: 3px; padding: 2px; background: var(--ink); }
+    .battery-cell { width: 8px; height: 12px; background: #333; }
+    .battery-cell.on { background: var(--acid); }
+    .hud-seed { font-family: var(--font-mono); font-size: 11px; color: #75757F; letter-spacing: 0.08em; padding: 0 4px; }
+
+    .relic-strip {
+      position: relative;
+      height: 26px; padding: 4px 20px 0;
+      display: flex; align-items: center; gap: 8px; flex-shrink: 0; z-index: 39;
+    }
+    .relic-chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 1px 9px; font-size: 11px; font-weight: 700;
+      background: rgba(255,255,255,0.06); color: #A7A6B0;
+      border: 1.5px dashed rgba(255,255,255,0.2);
+    }
+    .relic-chip.active { background: #1C1C22; color: var(--acid); border: 1.5px solid var(--acid); }
+
+    /* ================= 主体舞台：左拍立得 MVP + 右热敏纸打印小票 ================= */
+    .settlement-stage {
+      position: relative;
+      z-index: 20;
+      flex: 1;
+      min-height: 0;
+      padding: 16px 28px 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    body.peeking-stage .settlement-stage {
+      opacity: 0;
+      transform: translateY(28px) scale(0.96);
+      pointer-events: none;
+    }
+
+    .settlement-assembly {
+      width: 100%;
+      max-width: 1040px;
+      display: grid;
+      grid-template-columns: 386px 1fr;
+      gap: 32px;
+      align-items: center;
+    }
+
+    /* ---------------- ★ 左侧：大号 LIVE MVP 拍立得实体相纸 ★ ---------------- */
+    .mvp-polaroid {
+      position: relative;
+      background: var(--polaroid-bg);
+      border: 3px solid #09090B;
+      padding: 16px 16px 20px;
+      transform: rotate(-2.2deg);
+      box-shadow:
+        12px 16px 0 rgba(0, 0, 0, 0.72),
+        inset 0 2px 0 #FFF;
+      animation: polaroidSnap 0.36s cubic-bezier(0.2, 1.38, 0.4, 1);
+      cursor: pointer;
+      transition: transform 0.2s cubic-bezier(0.2, 1.4, 0.4, 1);
+    }
+    .mvp-polaroid:hover {
+      transform: rotate(-0.8deg) scale(1.015);
+    }
+
+    @keyframes polaroidSnap {
+      0%   { opacity: 0; transform: translateY(-22px) rotate(-6deg) scale(1.06); }
+      100% { opacity: 1; transform: translateY(0) rotate(-2.2deg) scale(1); }
+    }
+
+    /* 拍立得顶部破框 MVP 贴标 */
+    .mvp-crown-bar {
+      position: absolute;
+      top: -15px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 10;
+      pointer-events: none;
+    }
+    .mvp-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--acid);
+      color: var(--ink);
+      border: 2.5px solid #09090B;
+      padding: 3px 12px;
+      font-family: var(--font-display);
+      font-size: 13px;
+      letter-spacing: 0.04em;
+      box-shadow: 4px 4px 0 #09090B;
+    }
+    .defeat-stamp {
+      background: var(--ink);
+      color: #FFF;
+      border: 2px solid #09090B;
+      padding: 3px 10px;
+      font-size: 11px;
+      font-weight: 900;
+      transform: rotate(2.5deg);
+      box-shadow: 3px 3px 0 var(--punk);
+    }
+
+    /* 拍立得相片暗调摄影窗 */
+    .mvp-photo-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 0.94;
+      background:
+        radial-gradient(circle at 50% 42%, #2B3960 0%, #111524 84%);
+      border: 2.5px solid #09090B;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      box-shadow: inset 0 6px 18px rgba(0, 0, 0, 0.65);
+    }
+    /* 波普放射聚光 + 极细半调微网点（统一立绘印刷风格） */
+    .mvp-photo-box::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: conic-gradient(from 0deg at 50% 50%, rgba(221,249,22,0.08) 0 18deg, transparent 18deg 45deg, rgba(0,209,255,0.08) 45deg 63deg, transparent 63deg 90deg);
+      pointer-events: none;
+    }
+    .mvp-photo-box::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(17, 17, 20, 0.22) 0.8px, transparent 0.8px);
+      background-size: 3.5px 3.5px;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .mvp-custom-img {
+      display: none;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: 50% 10%;
+      position: relative;
+      z-index: 2;
+    }
+    .mvp-photo-box.has-custom .mvp-custom-img { display: block; }
+    .mvp-photo-box.has-custom .mvp-default-svg { display: none; }
+
+    .mvp-default-svg {
+      position: relative;
+      z-index: 2;
+      width: 78%;
+      height: 78%;
+      filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.6));
+    }
+
+    /* 拍立得宽下巴：名字 + 两个硬核数据块 */
+    .mvp-chin {
+      margin-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .mvp-name-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+    .mvp-name {
+      font-size: 24px;
+      font-weight: 900;
+      color: var(--ink);
+      letter-spacing: -0.02em;
+    }
+    .mvp-sign {
+      font-family: var(--font-graffiti);
+      font-size: 14px;
+      color: var(--punk);
+      transform: rotate(-4deg);
+    }
+
+    .mvp-stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .mvp-stat-cell {
+      background: var(--ink);
+      color: #FFF;
+      border: 2px solid #09090B;
+      padding: 7px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      box-shadow: 3px 3px 0 rgba(17, 17, 20, 0.25);
+    }
+    .mvp-stat-cell span {
+      font-size: 10px;
+      font-weight: 800;
+      color: #A1A1AA;
+    }
+    .mvp-stat-cell strong {
+      font-family: var(--font-display);
+      font-size: 22px;
+      line-height: 1;
+      color: var(--acid);
+    }
+    .mvp-stat-cell.peak strong { color: #FFF; }
+
+    /* ---------------- ★ 右侧：暗黑热敏打印机头 + 吐出的锯齿热敏纸小票 ★ ---------------- */
+    .printer-unit {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      filter: drop-shadow(12px 16px 0 rgba(0, 0, 0, 0.68));
+    }
+
+    /* 顶部实体黑色热敏打印机出纸槽 */
+    .printer-head {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      background: linear-gradient(180deg, #272933 0%, #17181F 100%);
+      color: #F5F2E9;
+      border: 3px solid #09090B;
+      border-radius: 10px 10px 4px 4px;
+      padding: 13px 18px 16px;
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* 打印机底部深邃出纸缝 */
+    .printer-head::after {
+      content: "";
+      position: absolute;
+      left: 20px;
+      right: 20px;
+      bottom: 4px;
+      height: 7px;
+      background: #050507;
+      border-radius: 99px;
+      box-shadow: inset 0 2px 4px #000;
+    }
+
+    .printer-title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .printer-led {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--acid);
+      border: 1.5px solid #000;
+      box-shadow: 0 0 10px var(--acid);
+    }
+    .printer-title {
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+    }
+    .speed-badge {
+      background: var(--acid);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 900;
+      padding: 2px 8px;
+      border: 1.5px solid #09090B;
+    }
+
+    .peek-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 12px;
+      background: #F6F4EC;
+      color: var(--ink);
+      border: 2px solid #09090B;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 3px 3px 0 #000;
+      transition: all 0.12s ease;
+    }
+    .peek-btn:hover { background: var(--acid); transform: translate(-1px, -1px); }
+
+    /* 小票吐纸裁剪窗（让小票真像从出纸缝里滑出来的！） */
+    .receipt-feed-mask {
+      width: calc(100% - 36px);
+      overflow: hidden;
+      margin-top: -6px;
+      padding-top: 6px;
+      position: relative;
+      z-index: 6;
+    }
+
+    /* ★ 热敏纸演出结算小票本体（底部锯齿撕边 + 吐纸动画！） ★ */
+    .thermal-receipt {
+      position: relative;
+      width: 100%;
+      background: var(--receipt-bg);
+      border-left: 2.5px solid #09090B;
+      border-right: 2.5px solid #09090B;
+      padding: 18px 24px 36px;
+      box-shadow: inset 0 12px 14px -8px rgba(0, 0, 0, 0.34);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      /* 底部热敏小票撕纸锯齿边缘 */
+      clip-path: polygon(
+        0 0, 100% 0, 100% 96%,
+        96% 100%, 92% 96%, 88% 100%, 84% 96%, 80% 100%, 76% 96%, 72% 100%,
+        68% 96%, 64% 100%, 60% 96%, 56% 100%, 52% 96%, 48% 100%, 44% 96%,
+        40% 100%, 36% 96%, 32% 100%, 28% 96%, 24% 100%, 20% 96%, 16% 100%,
+        12% 96%, 8% 100%, 4% 96%, 0 100%
+      );
+    }
+
+    .thermal-receipt.printing {
+      animation: receiptFeed 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes receiptFeed {
+      0%   { transform: translateY(-76%); opacity: 0.4; }
+      100% { transform: translateY(0); opacity: 1; }
+    }
+
+    /* 小票顶部收银元信息 */
+    .rc-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--ink-muted);
+      border-bottom: 2px dashed rgba(17, 17, 20, 0.32);
+      padding-bottom: 10px;
+      letter-spacing: 0.06em;
+    }
+    .rc-meta strong { color: var(--ink); }
+
+    /* 战利品行列表 */
+    .loot-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .loot-item {
+      position: relative;
+      display: grid;
+      grid-template-columns: 52px 1fr auto;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 14px;
+      background: #FFFDF8;
+      border: 2.5px solid var(--ink);
+      box-shadow: 4px 4px 0 var(--ink);
+      cursor: pointer;
+      transition: transform 0.14s cubic-bezier(0.2, 1.4, 0.4, 1), box-shadow 0.14s ease, opacity 0.2s ease;
+    }
+    .loot-item:hover:not(.claimed) {
+      transform: translateX(6px) translateY(-1px);
+      box-shadow: 6px 6px 0 var(--punk);
+    }
+
+    .loot-icon-box {
+      width: 50px;
+      height: 50px;
+      border: 2px solid var(--ink);
+      background: #EFECE2;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .loot-icon-box.gold { background: #FAFDE0; }
+    .loot-icon-box.pack {
+      background: linear-gradient(135deg, #F1F4F8 0%, #BFC7D3 50%, #F8FAFC 100%);
+    }
+
+    .loot-info { display: flex; flex-direction: column; gap: 3px; }
+    .loot-title { font-size: 16px; font-weight: 900; color: var(--ink); }
+    .loot-sub {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--ink-muted);
+    }
+    .loot-sub em {
+      font-style: normal;
+      background: var(--ink);
+      color: var(--acid);
+      padding: 1px 6px;
+      font-family: var(--font-sans);
+      font-size: 10.5px;
+    }
+
+    .loot-cta {
+      height: 38px;
+      padding: 0 18px;
+      background: var(--acid);
+      color: var(--ink);
+      border: 2px solid #09090B;
+      box-shadow: 3px 3px 0 #09090B;
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 900;
+      cursor: pointer;
+      transition: background 0.12s ease, color 0.12s ease;
+      white-space: nowrap;
+    }
+    .loot-item:hover:not(.claimed) .loot-cta {
+      background: var(--ink);
+      color: var(--acid);
+    }
+
+    /* 已领取状态：淡出 + 盖倾斜红章 */
+    .loot-item.claimed {
+      cursor: default;
+      background: #EFEDE4;
+      border-style: dashed;
+      border-color: rgba(17, 17, 20, 0.35);
+      box-shadow: none;
+      opacity: 0.65;
+    }
+    .loot-item.claimed .loot-title { text-decoration: line-through; color: var(--ink-muted); }
+    .loot-item.claimed .loot-cta {
+      background: transparent;
+      color: var(--punk);
+      border: 2px solid var(--punk);
+      box-shadow: none;
+      transform: rotate(-4deg);
+      cursor: default;
+    }
+
+    /* 小票底部条码 + 继续巡演主按钮 */
+    .rc-footer {
+      border-top: 2px dashed rgba(17, 17, 20, 0.32);
+      padding-top: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .rc-barcode-group {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .rc-barcode {
+      width: 112px;
+      height: 24px;
+      background: repeating-linear-gradient(
+        to right,
+        #111 0 2px, transparent 2px 4px,
+        #111 4px 5px, transparent 5px 8px,
+        #111 8px 11px, transparent 11px 13px,
+        #111 13px 14px, transparent 14px 17px
+      );
+      opacity: 0.78;
+    }
+    .rc-barcode-num {
+      font-family: var(--font-mono);
+      font-size: 8.5px;
+      font-weight: 800;
+      color: var(--ink-muted);
+      letter-spacing: 0.14em;
+    }
+
+    .continue-btn {
+      height: 48px;
+      padding: 0 26px;
+      background: #E2DFD5;
+      color: #52525B;
+      border: 2.5px solid #09090B;
+      box-shadow: 4px 4px 0 #09090B;
+      font-family: var(--font-sans);
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      transition: all 0.16s cubic-bezier(0.2, 1.4, 0.4, 1);
+      white-space: nowrap;
+    }
+    .continue-btn.all-claimed {
+      background: var(--acid);
+      color: var(--ink);
+      box-shadow: 5px 5px 0 #09090B;
+    }
+    .continue-btn:hover {
+      background: var(--ink);
+      color: var(--acid);
+      transform: translate(-2px, -2px);
+      box-shadow: 7px 7px 0 var(--punk);
+    }
+
+    /* 查看舞台时的底部返回浮钮 */
+    .return-loot-btn {
+      position: fixed;
+      left: 50%;
+      bottom: 34px;
+      transform: translateX(-50%) translateY(20px);
+      z-index: 60;
+      height: 46px;
+      padding: 0 24px;
+      background: var(--acid);
+      color: var(--ink);
+      border: 2.5px solid #09090B;
+      box-shadow: 6px 6px 0 #000;
+      font-family: var(--font-sans);
+      font-size: 15px;
+      font-weight: 900;
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+    }
+    body.peeking-stage .return-loot-btn {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+      pointer-events: auto;
+    }
+
+    /* 调试条 & Toast */
+    .proto-bar {
+      position: fixed; right: 18px; bottom: 10px; z-index: 9500;
+      display: flex; align-items: center; gap: 6px;
+      background: rgba(17, 17, 20, 0.94); border: 2px solid var(--acid);
+      padding: 5px 8px; box-shadow: 4px 4px 0 #000;
+    }
+    .proto-btn {
+      background: #27272E; color: #FFF; border: 1px solid #52525B;
+      padding: 3px 9px; font-family: var(--font-sans); font-size: 11px; font-weight: 800; cursor: pointer;
+    }
+    .proto-btn:hover { background: var(--acid); color: var(--ink); border-color: var(--ink); }
+
+    .toast {
+      position: fixed; top: 62px; left: 50%;
+      transform: translateX(-50%) translateY(-14px) rotate(-1.5deg);
+      background: var(--ink); color: var(--acid); border: 2.5px solid var(--acid);
+      padding: 7px 18px; font-weight: 900; font-size: 14px;
+      box-shadow: 6px 6px 0 var(--punk); opacity: 0; pointer-events: none;
+      transition: all 0.24s cubic-bezier(0.2, 1.4, 0.4, 1); z-index: 9600;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0) rotate(-1.5deg); }
+  </style>
+</head>
+<body class="lut-print">
+
+  <!-- ================= SVG 图标 & 统色 LUT ================= -->
+  <svg style="position:absolute; width:0; height:0;" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <filter id="lut-risograph-print" color-interpolation-filters="sRGB">
+        <feColorMatrix type="matrix" values="
+          0.95  0.04  0.00  0  0.020
+          0.01  0.94  0.02  0  0.018
+          0.00  0.03  0.90  0  0.022
+          0     0     0     1  0
+        "/>
+      </filter>
+      <filter id="lut-cool-film" color-interpolation-filters="sRGB">
+        <feColorMatrix type="matrix" values="
+          1.03 -0.02  0.00  0 -0.008
+          0.00  1.01  0.01  0 -0.002
+          0.00  0.03  1.04  0  0.014
+          0     0     0     1  0
+        "/>
+      </filter>
+    </defs>
+
+    <symbol id="i-coin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+      <circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.5 10.5h5M9.5 13.5h5"/>
+    </symbol>
+    <symbol id="i-star" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.7-6.2 3.7 1.6-7-5.4-4.7 7.1-.6z"/>
+    </symbol>
+    <symbol id="i-deck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+      <rect x="6" y="4" width="13" height="16" rx="1"/><path d="M3 8v12h11"/>
+    </symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+      <circle cx="12" cy="12" r="3"/>
+      <path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/>
+    </symbol>
+    <symbol id="i-map" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+      <path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>
+    </symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+      <path d="M2 12s3.8-7 10-7 10 7 10 7-3.8 7-10 7-10-7-10-7z"/>
+      <circle cx="12" cy="12" r="3"/>
+    </symbol>
+  </svg>
+
+  <div class="soft-lamp-layer"></div>
+
+  <div class="app-viewport">
+    <!-- 底层压暗的战后舞台缩影（点「查看舞台」可清晰复盘！） -->
+    <div class="dimmed-stage-bg">
+      <div class="ghost-stage-score">VICTORY // PTS 265 / 240</div>
+      <div class="ghost-cards-row">
+        <div class="ghost-card">SLOT 01</div>
+        <div class="ghost-card">SLOT 02</div>
+        <div class="ghost-card" style="border-color:#DDF916;color:#DDF916;">★ MVP</div>
+        <div class="ghost-card">SLOT 04</div>
+        <div class="ghost-card">SLOT 05</div>
+      </div>
+    </div>
+
+    <!-- 顶部通用 HUD -->
+    <header class="hud">
+      <div class="hud-group">
+        <div class="hud-tag dark">
+          <span>第1幕 ·</span>
+          <span class="mono">3/10</span>
+        </div>
+        <div class="hud-tag acid">战后结算</div>
+      </div>
+
+      <div class="hud-group">
+        <div class="hud-tag">
+          <div class="battery-cells">
+            <span class="battery-cell on"></span>
+            <span class="battery-cell on"></span>
+            <span class="battery-cell"></span>
+          </div>
+          <span class="mono">2/3</span>
+        </div>
+        <div class="hud-tag">
+          <svg width="15" height="15"><use href="#i-coin"/></svg>
+          <span class="mono" id="hud-gold">30</span>
+        </div>
+        <div class="hud-tag btn">
+          <svg width="14" height="14"><use href="#i-star"/></svg>
+          <span>阵容 1核·1★</span>
+        </div>
+        <div class="hud-tag btn">
+          <svg width="14" height="14"><use href="#i-deck"/></svg>
+          <span>卡组</span>
+          <span class="mono" id="hud-deck">17</span>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <button class="hud-tag btn"><svg width="14" height="14"><use href="#i-map"/></svg><span>地图</span></button>
+        <span class="hud-seed">ACT1-0RSBN</span>
+        <button class="hud-tag btn"><svg width="14" height="14"><use href="#i-gear"/></svg><span>设置</span></button>
+      </div>
+    </header>
+
+    <div class="relic-strip">
+      <div class="relic-chip">遗物 0</div>
+      <div class="relic-chip active">★ 地下乐队盲盒</div>
+    </div>
+
+    <!-- ================= 核心主体：MVP 拍立得 + 热敏纸战利品小票 ================= -->
+    <main class="settlement-stage">
+      <div class="settlement-assembly">
+
+        <!-- ★ 左侧：大号 LIVE MVP 拍立得（支持点击/拖入自定义角色立绘 PNG） ★ -->
+        <section class="mvp-polaroid" id="mvp-polaroid" title="点击或拖入角色 PNG 预览 MVP 效果">
+          <div class="mvp-crown-bar">
+            <span class="mvp-pill">★ LIVE MVP</span>
+            <span class="defeat-stamp">击败 喵帕斯</span>
+          </div>
+
+          <div class="mvp-photo-box" id="mvp-photo-box">
+            <img id="mvp-custom-img" class="mvp-custom-img" alt="MVP 立绘" />
+
+            <!-- 默认矢量图标（可右下角切换「连拍摄影」/「高松灯」或拖入真实立绘） -->
+            <svg class="mvp-default-svg" id="mvp-default-svg" viewBox="0 0 180 180" fill="none"></svg>
+          </div>
+
+          <div class="mvp-chin">
+            <div class="mvp-name-row">
+              <h2 class="mvp-name" id="mvp-name">连拍摄影</h2>
+              <span class="mvp-sign">ENCORE!</span>
+            </div>
+
+            <div class="mvp-stats-grid">
+              <div class="mvp-stat-cell">
+                <span>输出占比</span>
+                <strong id="mvp-share">28%</strong>
+              </div>
+              <div class="mvp-stat-cell peak">
+                <span>单回合峰值</span>
+                <strong id="mvp-peak">10</strong>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ★ 右侧：热敏打印机出纸头 + 锯齿撕边战利品小票 ★ -->
+        <section class="printer-unit">
+          <div class="printer-head">
+            <div class="printer-title-group">
+              <span class="printer-led"></span>
+              <h1 class="printer-title">战利品小票</h1>
+              <span class="speed-badge">1/6 回合速通</span>
+            </div>
+
+            <button class="peek-btn" id="btn-peek">
+              <svg width="14" height="14"><use href="#i-eye"/></svg>
+              <span>查看舞台</span>
+            </button>
+          </div>
+
+          <div class="receipt-feed-mask">
+            <div class="thermal-receipt printing" id="thermal-receipt">
+              <div class="rc-meta">
+                <span>RECEIPT // GIG-03</span>
+                <strong>LIVEHOUSE CLEAR</strong>
+              </div>
+
+              <div class="loot-rows">
+                <!-- 战利品 1：金币赏金 -->
+                <div class="loot-item" id="loot-gold">
+                  <div class="loot-icon-box gold">
+                    <svg width="28" height="28"><use href="#i-coin"/></svg>
+                  </div>
+                  <div class="loot-info">
+                    <span class="loot-title">+30 金币</span>
+                    <span class="loot-sub"><em>含速通奖 +10 金</em></span>
+                  </div>
+                  <button class="loot-cta" id="btn-claim-gold">领取</button>
+                </div>
+
+                <!-- 战利品 2：白银卡包（迷你箔袋缩略图） -->
+                <div class="loot-item" id="loot-pack">
+                  <div class="loot-icon-box pack">
+                    <svg width="30" height="36" viewBox="0 0 36 44" fill="none">
+                      <rect x="4" y="3" width="28" height="38" rx="2" fill="#E2E8F0" stroke="#09090B" stroke-width="2.5"/>
+                      <rect x="4" y="3" width="6" height="38" fill="#111114"/>
+                      <rect x="13" y="15" width="15" height="11" rx="1.5" fill="#38BDF8" stroke="#09090B" stroke-width="2"/>
+                      <circle cx="17.5" cy="20.5" r="1.8" fill="#FFF"/>
+                      <circle cx="23.5" cy="20.5" r="1.8" fill="#FFF"/>
+                    </svg>
+                  </div>
+                  <div class="loot-info">
+                    <span class="loot-title">白银卡包</span>
+                    <span class="loot-sub">SILVER MIX PACK</span>
+                  </div>
+                  <button class="loot-cta" id="btn-open-pack">拆包 →</button>
+                </div>
+              </div>
+
+              <div class="rc-footer">
+                <div class="rc-barcode-group">
+                  <div class="rc-barcode"></div>
+                  <span class="rc-barcode-num">15¥-BAND // THANK YOU</span>
+                </div>
+
+                <button class="continue-btn" id="btn-continue">继续巡演 →</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- 查看舞台模式下的返回按钮 -->
+  <button class="return-loot-btn" id="btn-return-loot">← 返回战利品结算</button>
+
+  <input type="file" id="mvp-art-input" accept="image/*" style="display:none;" />
+  <div class="toast" id="toast"></div>
+
+  <div class="proto-bar">
+    <button class="proto-btn" id="btn-swap-mvp">切换 MVP 预览</button>
+    <button class="proto-btn" id="btn-lut">统色：纸媒 LUT</button>
+    <button class="proto-btn" id="btn-reset">↺ 重播吐纸动画</button>
+  </div>
+
+  <script>
+    let gold = 30;
+    let deckCount = 17;
+    let goldClaimed = false;
+    let packOpened = false;
+    let mvpMode = 0;
+
+    const MVP_PRESETS = [
+      {
+        name: '连拍摄影', share: '28%', peak: '10',
+        svg: `
+          <rect x="26" y="54" width="128" height="88" rx="14" fill="#F8FAFC" stroke="#09090B" stroke-width="6"/>
+          <path d="M58 54 L72 30 H108 L122 54 Z" fill="#F8FAFC" stroke="#09090B" stroke-width="6" stroke-linejoin="round"/>
+          <circle cx="90" cy="98" r="28" fill="#111114" stroke="#09090B" stroke-width="5"/>
+          <circle cx="90" cy="98" r="14" fill="#00D1FF"/>
+          <circle cx="132" cy="72" r="6" fill="#FF2A6D"/>`
+      },
+      {
+        name: '高松灯', share: '46%', peak: '34',
+        svg: `
+          <path d="M40 176 L52 104 Q90 80 128 104 L140 176 Z" fill="#1F2433" stroke="#09090B" stroke-width="5"/>
+          <path d="M62 114 L90 156 L118 114" fill="#00A8FF" stroke="#09090B" stroke-width="4"/>
+          <circle cx="90" cy="64" r="34" fill="#FFE4D6" stroke="#09090B" stroke-width="5"/>
+          <path d="M54 64 Q52 20 90 20 Q128 20 126 64 Q112 40 90 44 Q68 40 54 64 Z" fill="#2A3147" stroke="#09090B" stroke-width="5"/>
+          <circle cx="77" cy="66" r="4" fill="#111"/><circle cx="103" cy="66" r="4" fill="#111"/>
+          <path d="M83 78 Q90 85 97 78" stroke="#111" stroke-width="3" stroke-linecap="round"/>`
+      }
+    ];
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('show'), 2100);
+    }
+
+    function renderMVP() {
+      const m = MVP_PRESETS[mvpMode];
+      document.getElementById('mvp-name').textContent = m.name;
+      document.getElementById('mvp-share').textContent = m.share;
+      document.getElementById('mvp-peak').textContent = m.peak;
+      document.getElementById('mvp-default-svg').innerHTML = m.svg;
+    }
+
+    function updateContinueState() {
+      const btn = document.getElementById('btn-continue');
+      btn.classList.toggle('all-claimed', goldClaimed && packOpened);
+    }
+
+    function renderHUD() {
+      document.getElementById('hud-gold').textContent = gold;
+      document.getElementById('hud-deck').textContent = deckCount;
+    }
+
+    // 领取金币
+    document.getElementById('loot-gold').addEventListener('click', () => {
+      if (goldClaimed) return;
+      goldClaimed = true;
+      gold += 30;
+      const row = document.getElementById('loot-gold');
+      row.classList.add('claimed');
+      document.getElementById('btn-claim-gold').textContent = '已入账';
+      renderHUD();
+      updateContinueState();
+      showToast('⚡ +30 金币已入账！');
+    });
+
+    // 拆开白银卡包
+    document.getElementById('loot-pack').addEventListener('click', () => {
+      if (packOpened) return;
+      packOpened = true;
+      deckCount += 3;
+      const row = document.getElementById('loot-pack');
+      row.classList.add('claimed');
+      document.getElementById('btn-open-pack').textContent = '已拆包';
+      renderHUD();
+      updateContinueState();
+      showToast('★ 打开【白银卡包】！获得新乐手与卡牌');
+    });
+
+    // 查看舞台 / 返回结算
+    document.getElementById('btn-peek').addEventListener('click', () => {
+      document.body.classList.add('peeking-stage');
+    });
+    document.getElementById('btn-return-loot').addEventListener('click', () => {
+      document.body.classList.remove('peeking-stage');
+    });
+
+    document.getElementById('btn-continue').addEventListener('click', () => {
+      if (!goldClaimed || !packOpened) {
+        showToast('提示：还有未领取的战利品，确定直接继续巡演？');
+      } else {
+        showToast('▶ 战利品清空完毕，返回巡演手账地图！');
+      }
+    });
+
+    // 点击/拖拽替换 MVP 拍立得照片
+    const mvpInput = document.getElementById('mvp-art-input');
+    const photoBox = document.getElementById('mvp-photo-box');
+    const customImg = document.getElementById('mvp-custom-img');
+    const polaroid = document.getElementById('mvp-polaroid');
+
+    function loadMvpImg(file) {
+      if (!file || !file.type.startsWith('image/')) return;
+      customImg.src = URL.createObjectURL(file);
+      photoBox.classList.add('has-custom');
+      showToast('★ MVP 拍立得立绘已替换');
+    }
+    polaroid.addEventListener('click', () => mvpInput.click());
+    mvpInput.addEventListener('change', (e) => { if (e.target.files[0]) loadMvpImg(e.target.files[0]); });
+    polaroid.addEventListener('dragover', (e) => e.preventDefault());
+    polaroid.addEventListener('drop', (e) => {
+      e.preventDefault();
+      if (e.dataTransfer?.files?.[0]) loadMvpImg(e.dataTransfer.files[0]);
+    });
+
+    // 调试条
+    document.getElementById('btn-swap-mvp').addEventListener('click', () => {
+      photoBox.classList.remove('has-custom');
+      mvpMode = (mvpMode + 1) % MVP_PRESETS.length;
+      renderMVP();
+    });
+
+    const lutModes = [
+      { cls: 'lut-print', label: '统色：纸媒 LUT' },
+      { cls: 'lut-film',  label: '统色：胶片 LUT' },
+      { cls: 'lut-none',  label: '统色：无' },
+    ];
+    let lutIdx = 0;
+    document.getElementById('btn-lut').addEventListener('click', (e) => {
+      document.body.classList.remove(lutModes[lutIdx].cls);
+      lutIdx = (lutIdx + 1) % lutModes.length;
+      document.body.classList.add(lutModes[lutIdx].cls);
+      e.target.textContent = lutModes[lutIdx].label;
+    });
+
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      gold = 30; deckCount = 17; goldClaimed = false; packOpened = false;
+      document.body.classList.remove('peeking-stage');
+      document.getElementById('loot-gold').classList.remove('claimed');
+      document.getElementById('loot-pack').classList.remove('claimed');
+      document.getElementById('btn-claim-gold').textContent = '领取';
+      document.getElementById('btn-open-pack').textContent = '拆包 →';
+      renderHUD();
+      updateContinueState();
+
+      const rc = document.getElementById('thermal-receipt');
+      rc.classList.remove('printing');
+      void rc.offsetWidth;
+      rc.classList.add('printing');
+    });
+
+    renderMVP();
+    renderHUD();
+  </script>
+</body>
+</html>

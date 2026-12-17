@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>15块组乐队 — 突发事件 V1 (拍立得剪报案卷 × 撕拉选项条 × 衍生牌预览)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=JetBrains+Mono:wght@600;800&family=Noto+Sans+SC:wght@500;700;900&family=Permanent+Marker&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-wall: #111216;
+      --mount-dark: #191A21;
+      --paper-zine: #F4F1E8;
+      --ink: #111114;
+      --ink-muted: #6C6A63;
+
+      --acid: #DDF916;
+      --punk: #FF2A6D;
+      --cyan: #00D1FF;
+
+      --font-display: 'Archivo Black', 'YouSheBiaoTiHei', 'Noto Sans SC', sans-serif;
+      --font-graffiti: 'Permanent Marker', 'Archivo Black', cursive;
+      --font-sans: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background-color: var(--bg-wall);
+      font-family: var(--font-sans);
+      color: var(--ink);
+    }
+
+    /* 延续全局纸媒统色 LUT */
+    .app-viewport {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--bg-wall);
+      background-image: radial-gradient(rgba(255, 255, 255, 0.032) 1.2px, transparent 1.2px);
+      background-size: 20px 20px;
+      transition: filter 0.25s ease;
+    }
+    body.lut-print .app-viewport { filter: url(#lut-risograph-print); }
+    body.lut-film  .app-viewport { filter: url(#lut-cool-film); }
+    body.lut-none  .app-viewport { filter: none; }
+
+    /* 克制柔和的顶灯光照 */
+    .soft-lamp-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 8000;
+      background:
+        radial-gradient(ellipse 64% 56% at 32% 16%, rgba(255, 245, 215, 0.13) 0%, transparent 66%),
+        radial-gradient(ellipse 94% 92% at 50% 50%, transparent 58%, rgba(4, 5, 10, 0.4) 100%);
+    }
+
+    /* ================= 顶部通用 HUD（与地图 V6 / 商店 V8 完全统一） ================= */
+    .hud {
+      height: 50px;
+      padding: 8px 20px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      z-index: 40;
+      flex-shrink: 0;
+    }
+    .hud-group { display: flex; align-items: center; gap: 8px; }
+    .hud-tag {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 33px; padding: 0 11px;
+      background: #F6F4EC; border: 2px solid var(--ink);
+      box-shadow: 3px 3px 0 #000;
+      font-size: 13px; font-weight: 800; white-space: nowrap;
+    }
+    .hud-tag.dark {
+      background: #17171B; color: #FFF; border-color: #000;
+      box-shadow: 3px 3px 0 var(--acid);
+    }
+    .hud-tag.acid { background: var(--acid); color: var(--ink); transform: rotate(-1.5deg); }
+    .hud-tag .mono { font-family: var(--font-mono); font-weight: 800; font-size: 13px; }
+    .hud-tag.btn { cursor: pointer; transition: transform 0.1s ease, background 0.1s ease; }
+    .hud-tag.btn:hover { background: var(--acid); color: var(--ink); transform: translate(-1px, -1px); }
+    .hud-tag.btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #000; }
+
+    .battery-cells { display: inline-flex; gap: 3px; padding: 2px; background: var(--ink); }
+    .battery-cell { width: 8px; height: 12px; background: #333; transition: background 0.2s ease; }
+    .battery-cell.on { background: var(--acid); }
+    .hud-seed { font-family: var(--font-mono); font-size: 11px; color: #75757F; letter-spacing: 0.08em; padding: 0 4px; }
+
+    .relic-strip {
+      height: 26px; padding: 4px 20px 0;
+      display: flex; align-items: center; gap: 8px; flex-shrink: 0; z-index: 39;
+    }
+    .relic-chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 1px 9px; font-size: 11px; font-weight: 700;
+      background: rgba(255,255,255,0.06); color: #A7A6B0;
+      border: 1.5px dashed rgba(255,255,255,0.2);
+    }
+    .relic-chip.active { background: #1C1C22; color: var(--acid); border: 1.5px solid var(--acid); }
+
+    /* ================= 主体舞台：被黑色金属长尾夹夹合的「奇遇剪报案卷」 ================= */
+    .event-stage {
+      flex: 1;
+      min-height: 0;
+      padding: 20px 28px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .dossier-shell {
+      position: relative;
+      width: 100%;
+      max-width: 1180px;
+      height: 100%;
+      max-height: 670px;
+      display: grid;
+      grid-template-columns: 43% 1fr;
+      /* 真实大案卷投影 */
+      filter: drop-shadow(14px 18px 0 rgba(0, 0, 0, 0.58));
+    }
+
+    /* ★ 顶部中缝实体黑色金属长尾夹（物理夹住左右两张卡纸，告别怪胶带！） ★ */
+    .binder-clip-svg {
+      position: absolute;
+      left: 43%;
+      top: -36px;
+      transform: translateX(-50%) rotate(-3deg);
+      width: 78px;
+      height: 70px;
+      z-index: 30;
+      pointer-events: none;
+      filter: drop-shadow(3px 5px 4px rgba(0, 0, 0, 0.48));
+    }
+
+    /* ---------------- 左侧（43% · 深炭灰哑光衬板：拍立得事件图 + 叙事文本） ---------------- */
+    .story-mount {
+      position: relative;
+      z-index: 5;
+      background-color: var(--mount-dark);
+      background-image:
+        radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(155deg, rgba(255, 255, 255, 0.04) 0%, transparent 55%, rgba(0, 0, 0, 0.3) 100%);
+      background-size: 16px 16px, 100% 100%;
+      border: 3px solid #09090B;
+      border-right: none;
+      border-radius: 6px 0 0 6px;
+      padding: 24px 26px 24px 26px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+      box-shadow: inset -16px 0 22px -12px rgba(0, 0, 0, 0.55);
+    }
+
+    /* 左上极简分类印章 + 编号 */
+    .story-top-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .cat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--acid);
+      color: var(--ink);
+      border: 2px solid #09090B;
+      padding: 3px 10px;
+      font-size: 12px;
+      font-weight: 900;
+      transform: rotate(-1.5deg);
+      box-shadow: 3px 3px 0 #000;
+    }
+    .cat-code {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      color: rgba(255, 255, 255, 0.36);
+      letter-spacing: 0.14em;
+    }
+
+    /* ★ 大号拍立得事件照片卡（支持拖入自定义 PNG 预览！） ★ */
+    .polaroid-card {
+      position: relative;
+      background: #F6F4EC;
+      border: 2.5px solid #09090B;
+      padding: 12px 12px 16px;
+      transform: rotate(-1.4deg);
+      box-shadow:
+        6px 8px 0 rgba(0, 0, 0, 0.6),
+        inset 0 1px 0 #FFF;
+      cursor: pointer;
+      transition: transform 0.2s cubic-bezier(0.2, 1.4, 0.4, 1);
+    }
+    .polaroid-card:hover {
+      transform: rotate(-0.4deg) scale(1.015);
+    }
+
+    .polaroid-photo {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      background:
+        radial-gradient(circle at 50% 48%, #2E2B38 0%, #141419 85%);
+      border: 2px solid #09090B;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+    }
+
+    /* 仅叠在事件插画上的极细半调微网点，统一全游戏印刷画风 */
+    .polaroid-photo::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(17, 17, 20, 0.22) 0.8px, transparent 0.8px);
+      background-size: 3.5px 3.5px;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .event-custom-img {
+      display: none;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      position: relative;
+      z-index: 2;
+    }
+    .polaroid-photo.has-custom .event-custom-img { display: block; }
+    .polaroid-photo.has-custom .event-default-art { display: none; }
+
+    .polaroid-chin {
+      margin-top: 12px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 0 2px;
+    }
+    .event-title {
+      font-size: 21px;
+      font-weight: 900;
+      color: var(--ink);
+      letter-spacing: -0.01em;
+    }
+    .polaroid-tag {
+      font-family: var(--font-graffiti);
+      font-size: 13px;
+      color: var(--punk);
+      transform: rotate(-4deg);
+      flex-shrink: 0;
+    }
+
+    /* 底部暗衬叙事正文（清晰耐读、留足呼吸感） */
+    .story-desc-box {
+      border-left: 3px solid var(--acid);
+      padding: 4px 0 4px 14px;
+      color: #E6E4DC;
+      font-size: 14px;
+      line-height: 1.75;
+      font-weight: 500;
+    }
+
+    .story-foot-mark {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-top: 1.5px dashed rgba(255, 255, 255, 0.14);
+      padding-top: 10px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: rgba(255, 255, 255, 0.34);
+      letter-spacing: 0.1em;
+    }
+
+    /* ---------------- 右侧（57% · 亮米白独立杂志新闻纸页：3条撕拉传单选项！） ---------------- */
+    .choices-sheet {
+      position: relative;
+      z-index: 4;
+      background-color: var(--paper-zine);
+      background-image:
+        radial-gradient(rgba(17, 17, 20, 0.08) 1px, transparent 1px);
+      background-size: 20px 20px;
+      border: 3px solid #09090B;
+      border-radius: 0 6px 6px 0;
+      padding: 26px 28px 22px 30px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+      /* 纸张叠层边缘感 */
+      box-shadow:
+        4px 3px 0 #DDD9CC,
+        5px 4px 0 #8E8A7E,
+        8px 6px 0 #D2CEC0;
+      overflow: hidden;
+    }
+
+    /* 杂志印刷裁切十字角标（纯装饰层次，低存在感） */
+    .crop-mark {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border-color: rgba(17, 17, 20, 0.28);
+      border-style: solid;
+      pointer-events: none;
+    }
+    .crop-mark.tr { top: 10px; right: 10px; border-width: 1.5px 1.5px 0 0; }
+    .crop-mark.br { bottom: 10px; right: 10px; border-width: 0 1.5px 1.5px 0; }
+
+    /* 右页底层超大裁剪水印字 */
+    .sheet-bleed-word {
+      position: absolute;
+      right: -12px;
+      bottom: 52px;
+      font-family: var(--font-display);
+      font-size: 132px;
+      line-height: 0.88;
+      color: rgba(17, 17, 20, 0.036);
+      transform: rotate(-5deg);
+      pointer-events: none;
+    }
+
+    .choices-header {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 2.5px solid var(--ink);
+      padding-bottom: 10px;
+    }
+    .choices-heading {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 16px;
+      font-weight: 900;
+    }
+    .choices-heading .blk {
+      background: var(--ink);
+      color: #FFF;
+      font-family: var(--font-display);
+      font-size: 12px;
+      padding: 2px 8px;
+      letter-spacing: 0.06em;
+    }
+    .choices-sub {
+      font-family: var(--font-graffiti);
+      font-size: 15px;
+      color: rgba(17, 17, 20, 0.34);
+      transform: rotate(-2deg);
+    }
+
+    /* ★ 3 条撕拉传单选项卡列表 ★ */
+    .choices-list {
+      position: relative;
+      z-index: 3;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 14px;
+    }
+
+    .choice-slip {
+      position: relative;
+      display: grid;
+      grid-template-columns: 52px 1fr 78px;
+      align-items: stretch;
+      min-height: 92px;
+      background: #FFFDF8;
+      border: 2.5px solid var(--ink);
+      box-shadow: 5px 5px 0 var(--ink);
+      cursor: pointer;
+      transition: transform 0.16s cubic-bezier(0.2, 1.45, 0.4, 1), box-shadow 0.16s ease, opacity 0.25s ease, background 0.14s ease;
+    }
+
+    .choice-slip:hover:not(.locked) {
+      transform: translateX(10px) translateY(-2px);
+      box-shadow: 7px 7px 0 var(--ink);
+      z-index: 10;
+    }
+    .choice-slip.risky:hover:not(.locked) {
+      box-shadow: 7px 7px 0 var(--punk);
+    }
+    .choice-slip:active:not(.locked) {
+      transform: translateX(6px) translateY(2px);
+      box-shadow: 2px 2px 0 var(--ink);
+    }
+
+    /* 左侧编号撕口存根区（01 / 02 / 03） */
+    .slip-stub {
+      position: relative;
+      background: var(--ink);
+      color: #F4F1E8;
+      border-right: 2px dashed rgba(17, 17, 20, 0.38);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-display);
+      font-size: 20px;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+    /* 上下半圆撕口咬痕 */
+    .slip-stub::before,
+    .slip-stub::after {
+      content: "";
+      position: absolute;
+      right: -5.5px;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--paper-zine);
+      border: 2px solid var(--ink);
+    }
+    .slip-stub::before { top: -6px; }
+    .slip-stub::after  { bottom: -6px; }
+
+    .choice-slip:hover:not(.locked) .slip-stub {
+      background: var(--acid);
+      color: var(--ink);
+    }
+    .choice-slip.risky:hover:not(.locked) .slip-stub {
+      background: var(--punk);
+      color: #FFF;
+    }
+
+    /* 中部选项标题 + 清晰结构化代价/收益标签 */
+    .slip-body {
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 7px;
+    }
+
+    .slip-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .slip-title {
+      font-size: 16px;
+      font-weight: 900;
+      color: var(--ink);
+    }
+
+    .cost-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #FFF0F5;
+      color: var(--punk);
+      border: 1.5px solid var(--punk);
+      padding: 1px 7px;
+      font-size: 11px;
+      font-weight: 900;
+    }
+
+    .slip-effects {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #2B2B32;
+      line-height: 1.45;
+    }
+
+    .eff-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      background: #EFECE2;
+      border: 1.5px solid rgba(17, 17, 20, 0.25);
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .eff-pill.gold { background: #FAFDE0; border-color: var(--ink); color: var(--ink); }
+    .eff-pill.card { background: #EBF8FF; border-color: #0284C7; color: #0369A1; }
+    .eff-pill.muted { background: #ECEAE2; color: #71717A; border-style: dashed; }
+
+    /* 可悬停预览的衍生牌关键词（【闪耀宝箱】） */
+    .card-keyword {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 6px;
+      background: #141418;
+      color: var(--acid);
+      border-bottom: 2px dashed var(--cyan);
+      font-weight: 900;
+      cursor: help;
+    }
+
+    /* 右侧箭头触发区 */
+    .slip-action {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--ink-muted);
+      border-left: 1.5px solid rgba(17, 17, 20, 0.12);
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+    .choice-slip:hover:not(.locked) .slip-action {
+      background: var(--ink);
+      color: var(--acid);
+    }
+
+    /* 选中后 & 未选中后的清晰状态变化 */
+    .choice-slip.locked { cursor: default; }
+    .choice-slip.is-dismissed {
+      opacity: 0.28;
+      filter: grayscale(1);
+      box-shadow: 2px 2px 0 rgba(17, 17, 20, 0.2);
+    }
+    .choice-slip.is-chosen {
+      background: #FAFDE0;
+      border-width: 3px;
+      box-shadow: 6px 6px 0 var(--ink);
+    }
+    .choice-slip.is-chosen .slip-stub {
+      background: var(--acid);
+      color: var(--ink);
+    }
+    .choice-slip.is-chosen::after {
+      content: "已执行";
+      position: absolute;
+      right: 14px;
+      top: -11px;
+      background: var(--punk);
+      color: #FFF;
+      border: 2px solid var(--ink);
+      font-size: 11px;
+      font-weight: 900;
+      padding: 1px 8px;
+      transform: rotate(4deg);
+      box-shadow: 2px 2px 0 var(--ink);
+    }
+
+    /* 底部回执栏 + 继续巡演大按钮 */
+    .choices-footer {
+      position: relative;
+      z-index: 3;
+      border-top: 2px dashed rgba(17, 17, 20, 0.28);
+      padding-top: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .outcome-log {
+      flex: 1;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--ink-muted);
+      line-height: 1.45;
+    }
+    .outcome-log.resolved {
+      color: var(--ink);
+      background: rgba(221, 249, 22, 0.35);
+      border-left: 3.5px solid var(--ink);
+      padding: 6px 10px;
+    }
+
+    .continue-btn {
+      height: 46px;
+      padding: 0 22px;
+      border: 2.5px solid var(--ink);
+      background: #E2DFD5;
+      color: #8E8B82;
+      font-family: var(--font-sans);
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      cursor: not-allowed;
+      white-space: nowrap;
+      transition: all 0.16s cubic-bezier(0.2, 1.4, 0.4, 1);
+    }
+    .continue-btn.ready {
+      background: var(--acid);
+      color: var(--ink);
+      cursor: pointer;
+      box-shadow: 5px 5px 0 var(--ink);
+    }
+    .continue-btn.ready:hover {
+      background: var(--ink);
+      color: var(--acid);
+      transform: translate(-2px, -2px);
+      box-shadow: 7px 7px 0 var(--punk);
+    }
+
+    /* ================= 迷你衍生牌悬停预览（复刻你游戏的磁带卡面语言！） ================= */
+    .card-preview-pop {
+      position: fixed;
+      z-index: 8800;
+      width: 190px;
+      padding: 6px;
+      border-radius: 10px;
+      background: linear-gradient(155deg, #F8FAFC 0%, #CBD5E1 60%, #F1F5F9 100%);
+      border: 2.5px solid #09090B;
+      box-shadow: 8px 10px 0 rgba(0, 0, 0, 0.58);
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(8px) rotate(-2deg);
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+    .card-preview-pop.show {
+      opacity: 1;
+      transform: translateY(0) rotate(-2deg);
+    }
+    .cp-inner {
+      background: #FAF8F2;
+      border: 2px solid #09090B;
+      border-radius: 5px;
+      overflow: hidden;
+    }
+    .cp-top {
+      background: #27272E;
+      color: #FFF;
+      padding: 6px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 900;
+    }
+    .cp-top span.tag {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      background: #E4E4E7;
+      color: #111;
+      padding: 1px 5px;
+    }
+    .cp-art {
+      height: 68px;
+      background: repeating-linear-gradient(-45deg, #E7E5DC 0 6px, #F3F1E8 6px 12px);
+      border-bottom: 2px solid #09090B;
+      display: grid;
+      place-items: center;
+    }
+    .cp-desc {
+      padding: 10px;
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1.5;
+      color: var(--ink);
+      text-align: center;
+    }
+
+    /* 原型调试条 & Toast */
+    .proto-bar {
+      position: fixed; right: 18px; bottom: 10px; z-index: 9500;
+      display: flex; align-items: center; gap: 6px;
+      background: rgba(17, 17, 20, 0.94); border: 2px solid var(--acid);
+      padding: 5px 8px; box-shadow: 4px 4px 0 #000;
+    }
+    .proto-btn {
+      background: #27272E; color: #FFF; border: 1px solid #52525B;
+      padding: 3px 9px; font-family: var(--font-sans); font-size: 11px; font-weight: 800; cursor: pointer;
+    }
+    .proto-btn:hover { background: var(--acid); color: var(--ink); border-color: var(--ink); }
+
+    .toast {
+      position: fixed; top: 62px; left: 50%;
+      transform: translateX(-50%) translateY(-14px) rotate(-1.5deg);
+      background: var(--ink); color: var(--acid); border: 2.5px solid var(--acid);
+      padding: 7px 18px; font-weight: 900; font-size: 14px;
+      box-shadow: 6px 6px 0 var(--punk); opacity: 0; pointer-events: none;
+      transition: all 0.24s cubic-bezier(0.2, 1.4, 0.4, 1); z-index: 9600;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0) rotate(-1.5deg); }
+  </style>
+</head>
+<body class="lut-print">
+
+  <!-- ================= SVG 图标 & 统色 LUT 滤镜 ================= -->
+  <svg style="position:absolute; width:0; height:0;" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <filter id="lut-risograph-print" color-interpolation-filters="sRGB">
+        <feColorMatrix type="matrix" values="
+          0.95  0.04  0.00  0  0.020
+          0.01  0.94  0.02  0  0.018
+          0.00  0.03  0.90  0  0.022
+          0     0     0     1  0
+        "/>
+      </filter>
+      <filter id="lut-cool-film" color-interpolation-filters="sRGB">
+        <feColorMatrix type="matrix" values="
+          1.03 -0.02  0.00  0 -0.008
+          0.00  1.01  0.01  0 -0.002
+          0.00  0.03  1.04  0  0.014
+          0     0     0     1  0
+        "/>
+      </filter>
+    </defs>
+
+    <symbol id="i-coin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+      <circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.5 10.5h5M9.5 13.5h5"/>
+    </symbol>
+    <symbol id="i-star" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.7-6.2 3.7 1.6-7-5.4-4.7 7.1-.6z"/>
+    </symbol>
+    <symbol id="i-deck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+      <rect x="6" y="4" width="13" height="16" rx="1"/><path d="M3 8v12h11"/>
+    </symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+      <circle cx="12" cy="12" r="3"/>
+      <path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/>
+    </symbol>
+    <symbol id="i-map" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+      <path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>
+    </symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square">
+      <path d="M13 2L4 14h7l-1 8 10-12h-7l0-8z"/>
+    </symbol>
+  </svg>
+
+  <div class="soft-lamp-layer"></div>
+
+  <div class="app-viewport">
+    <!-- 顶部通用 HUD -->
+    <header class="hud">
+      <div class="hud-group">
+        <div class="hud-tag dark">
+          <span>第1幕 ·</span>
+          <span class="mono">2/10</span>
+        </div>
+        <div class="hud-tag acid">突发事件</div>
+      </div>
+
+      <div class="hud-group">
+        <div class="hud-tag">
+          <div class="battery-cells" id="hud-battery-cells">
+            <span class="battery-cell on"></span>
+            <span class="battery-cell on"></span>
+            <span class="battery-cell"></span>
+          </div>
+          <span class="mono" id="hud-battery-text">2/3</span>
+        </div>
+        <div class="hud-tag">
+          <svg width="15" height="15"><use href="#i-coin"/></svg>
+          <span class="mono" id="hud-gold">30</span>
+        </div>
+        <div class="hud-tag btn">
+          <svg width="14" height="14"><use href="#i-star"/></svg>
+          <span>阵容 1核·1★</span>
+        </div>
+        <div class="hud-tag btn">
+          <svg width="14" height="14"><use href="#i-deck"/></svg>
+          <span>卡组</span>
+          <span class="mono" id="hud-deck">17</span>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <button class="hud-tag btn"><svg width="14" height="14"><use href="#i-map"/></svg><span>地图</span></button>
+        <span class="hud-seed">ACT1-0RSBN</span>
+        <button class="hud-tag btn"><svg width="14" height="14"><use href="#i-gear"/></svg><span>设置</span></button>
+      </div>
+    </header>
+
+    <div class="relic-strip">
+      <div class="relic-chip">遗物 0</div>
+      <div class="relic-chip active">★ 地下乐队盲盒</div>
+    </div>
+
+    <!-- ================= 核心主体：奇遇剪报案卷 ================= -->
+    <main class="event-stage">
+      <div class="dossier-shell">
+
+        <!-- 顶部中缝实体黑色金属长尾夹（物理夹合左右两页！） -->
+        <svg class="binder-clip-svg" viewBox="0 0 84 74" fill="none">
+          <!-- 上方镀铬双钢丝提手 -->
+          <path d="M27 32 C22 10, 32 4, 42 4 C52 4, 62 10, 57 32" stroke="#09090B" stroke-width="6" stroke-linecap="round"/>
+          <path d="M27 32 C22 10, 32 4, 42 4 C52 4, 62 10, 57 32" stroke="#D4D4D8" stroke-width="2.6" stroke-linecap="round"/>
+          <!-- 黑色折弯钢夹主体 -->
+          <path d="M12 36 L18 26 H66 L72 36 L68 68 H16 Z" fill="#1E1F26" stroke="#09090B" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M16 36 H68" stroke="rgba(255,255,255,0.22)" stroke-width="2"/>
+          <rect x="20" y="60" width="44" height="6" rx="1" fill="#0D0E12"/>
+        </svg>
+
+        <!-- 左侧（43% · 深炭灰相片衬板：拍立得事件图 + 叙事正文） -->
+        <section class="story-mount">
+          <div class="story-top-meta">
+            <span class="cat-pill">? 街头奇遇</span>
+            <span class="cat-code">CASE // EVT-02</span>
+          </div>
+
+          <!-- 大号拍立得事件照片（支持点击/拖拽替换自定义 PNG） -->
+          <div class="polaroid-card" id="polaroid-card" title="点击或拖入事件插画 PNG 预览">
+            <div class="polaroid-photo" id="polaroid-photo">
+              <img id="event-custom-img" class="event-custom-img" alt="事件插画" />
+
+              <!-- 默认内置波普朋克风格 SVG 插画：会咬人的闪耀设备箱 -->
+              <svg class="event-default-art" width="100%" height="100%" viewBox="0 0 360 225" fill="none">
+                <!-- 背景聚光波普放射条 -->
+                <polygon points="180,115 20,0 110,0" fill="rgba(221,249,22,0.1)"/>
+                <polygon points="180,115 250,0 340,0" fill="rgba(221,249,22,0.1)"/>
+                <polygon points="180,115 0,130 0,60" fill="rgba(255,42,109,0.08)"/>
+                <polygon points="180,115 360,60 360,130" fill="rgba(255,42,109,0.08)"/>
+                <ellipse cx="180" cy="196" rx="116" ry="15" fill="rgba(0,0,0,0.65)"/>
+
+                <!-- 设备箱底座（带金边护角） -->
+                <rect x="84" y="122" width="192" height="70" rx="6" fill="#B91C1C" stroke="#09090B" stroke-width="5"/>
+                <rect x="84" y="122" width="24" height="24" fill="#FACC15" stroke="#09090B" stroke-width="4"/>
+                <rect x="252" y="122" width="24" height="24" fill="#FACC15" stroke="#09090B" stroke-width="4"/>
+                <rect x="84" y="168" width="24" height="24" fill="#FACC15" stroke="#09090B" stroke-width="4"/>
+                <rect x="252" y="168" width="24" height="24" fill="#FACC15" stroke="#09090B" stroke-width="4"/>
+
+                <!-- 箱内透出的荧光黄稀有乐谱光芒 -->
+                <polygon points="94,122 266,122 284,74 76,74" fill="#18181B" stroke="#09090B" stroke-width="4"/>
+                <ellipse cx="180" cy="108" rx="68" ry="20" fill="#DDF916" opacity="0.88"/>
+                <!-- 飞出的五线谱与音符 -->
+                <rect x="148" y="84" width="44" height="32" rx="2" transform="rotate(-12 148 84)" fill="#FFFDF8" stroke="#09090B" stroke-width="3"/>
+                <path d="M164 103 V90 L178 87 V100" stroke="#111" stroke-width="2.5" stroke-linecap="round"/>
+                <circle cx="161" cy="103" r="3" fill="#111"/>
+                <circle cx="175" cy="100" r="3" fill="#111"/>
+
+                <!-- 掀开的箱盖（微微歪斜张嘴） -->
+                <g transform="rotate(-11 90 88)">
+                  <rect x="82" y="42" width="194" height="44" rx="6" fill="#DC2626" stroke="#09090B" stroke-width="5"/>
+                  <rect x="150" y="28" width="58" height="14" rx="4" fill="#18181B" stroke="#09090B" stroke-width="4"/>
+                  <rect x="82" y="42" width="24" height="22" fill="#FACC15" stroke="#09090B" stroke-width="4"/>
+                  <rect x="252" y="42" width="24" height="22" fill="#FACC15" stroke="#09090B" stroke-width="4"/>
+                  <!-- 上排尖锐弹簧锁齿 -->
+                  <polygon points="104,86 116,108 128,86 140,108 152,86 164,108 176,86 188,108 200,86 212,108 224,86 236,108 248,86"
+                           fill="#F8FAFC" stroke="#09090B" stroke-width="3.5" stroke-linejoin="round"/>
+                </g>
+
+                <!-- 下排尖锐弹簧锁齿 -->
+                <polygon points="106,122 118,104 130,122 142,104 154,122 166,104 178,122 190,104 202,122 214,104 226,122 238,104 250,122"
+                         fill="#F8FAFC" stroke="#09090B" stroke-width="3.5" stroke-linejoin="round"/>
+
+                <!-- 波普闪光星标 -->
+                <path d="M58 58 L64 72 L78 76 L64 80 L58 94 L52 80 L38 76 L52 72 Z" fill="#DDF916" stroke="#09090B" stroke-width="2.5"/>
+                <path d="M306 96 L310 105 L319 108 L310 111 L306 120 L302 111 L293 108 L302 105 Z" fill="#00D1FF" stroke="#09090B" stroke-width="2.2"/>
+              </svg>
+            </div>
+
+            <div class="polaroid-chin">
+              <h1 class="event-title">会咬人的闪耀宝箱</h1>
+              <span class="polaroid-tag">SNAP!</span>
+            </div>
+          </div>
+
+          <p class="story-desc-box">
+            仓库角落一只镶金边的设备箱正咔哒作响，缝隙里闪出稀有乐谱的光芒，箱盖边缘却露出一排尖锐的弹簧锁齿。
+          </p>
+
+          <div class="story-foot-mark">
+            <span>BACKSTAGE ALLEY // ACT 01</span>
+            <span>CLICK PHOTO TO SWAP ART</span>
+          </div>
+        </section>
+
+        <!-- 右侧（57% · 暖白杂志新闻纸页：3 条撕拉传单选项） -->
+        <section class="choices-sheet">
+          <span class="crop-mark tr"></span>
+          <span class="crop-mark br"></span>
+          <div class="sheet-bleed-word">PICK!</div>
+
+          <div class="choices-header">
+            <div class="choices-heading">
+              <span class="blk">DECISION</span>
+              <span>做出你的抉择</span>
+            </div>
+            <span class="choices-sub">CHOOSE ONE ↘</span>
+          </div>
+
+          <!-- 3 条撕拉传单选项 -->
+          <div class="choices-list" id="choices-list">
+
+            <!-- 选项 1：高风险高回报 -->
+            <div class="choice-slip risky" data-choice="pry">
+              <div class="slip-stub">01</div>
+              <div class="slip-body">
+                <div class="slip-title-row">
+                  <span class="slip-title">硬撬开箱</span>
+                  <span class="cost-badge">
+                    <svg width="11" height="11"><use href="#i-bolt"/></svg>
+                    -1 体力
+                  </span>
+                </div>
+                <div class="slip-effects">
+                  <span class="eff-pill card">稀有卡 3 选 1</span>
+                  <span class="eff-pill gold">
+                    <svg width="12" height="12"><use href="#i-coin"/></svg>
+                    +40 金币
+                  </span>
+                </div>
+              </div>
+              <div class="slip-action">选择 →</div>
+            </div>
+
+            <!-- 选项 2：带衍生牌权衡（悬停【闪耀宝箱】可预览卡面！） -->
+            <div class="choice-slip" data-choice="carry">
+              <div class="slip-stub">02</div>
+              <div class="slip-body">
+                <div class="slip-title-row">
+                  <span class="slip-title">连箱抱走</span>
+                </div>
+                <div class="slip-effects">
+                  <span>获得白衍生</span>
+                  <span class="card-keyword" id="kw-chest">【闪耀宝箱】</span>
+                  <span class="eff-pill gold">
+                    <svg width="12" height="12"><use href="#i-coin"/></svg>
+                    +35 金币
+                  </span>
+                </div>
+              </div>
+              <div class="slip-action">选择 →</div>
+            </div>
+
+            <!-- 选项 3：安全离开 -->
+            <div class="choice-slip" data-choice="leave">
+              <div class="slip-stub">03</div>
+              <div class="slip-body">
+                <div class="slip-title-row">
+                  <span class="slip-title">绕道离开</span>
+                </div>
+                <div class="slip-effects">
+                  <span class="eff-pill muted">无事发生</span>
+                </div>
+              </div>
+              <div class="slip-action">选择 →</div>
+            </div>
+
+          </div>
+
+          <div class="choices-footer">
+            <div class="outcome-log" id="outcome-log">从上方撕下一条决定你的应对方式…</div>
+            <button class="continue-btn" id="btn-continue" disabled>继续巡演 →</button>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- 迷你衍生牌悬停预览（复刻卡带牌视觉） -->
+  <div class="card-preview-pop" id="card-preview-pop">
+    <div class="cp-inner">
+      <div class="cp-top">
+        <span>闪耀宝箱</span>
+        <span class="tag">白衍生</span>
+      </div>
+      <div class="cp-art">
+        <svg width="46" height="36" viewBox="0 0 48 38" fill="none">
+          <rect x="6" y="10" width="36" height="22" rx="3" fill="#DC2626" stroke="#111" stroke-width="2.5"/>
+          <path d="M6 18 H42" stroke="#111" stroke-width="2.5"/>
+          <rect x="20" y="15" width="8" height="7" fill="#DDF916" stroke="#111" stroke-width="2"/>
+        </svg>
+      </div>
+      <div class="cp-desc">
+        <strong>消耗</strong>。获得 <strong>+15 金币</strong>，但本场演出手牌上限 <strong>-2</strong>。
+      </div>
+    </div>
+  </div>
+
+  <input type="file" id="event-art-input" accept="image/*" style="display:none;" />
+  <div class="toast" id="toast"></div>
+
+  <div class="proto-bar">
+    <button class="proto-btn" id="btn-import-art">换事件图</button>
+    <button class="proto-btn" id="btn-lut">统色：纸媒 LUT</button>
+    <button class="proto-btn" id="btn-reset">↺ 重置事件</button>
+  </div>
+
+  <script>
+    let battery = 2;
+    let gold = 30;
+    let deckCount = 17;
+    let resolved = false;
+
+    const slips = document.querySelectorAll('.choice-slip');
+    const logEl = document.getElementById('outcome-log');
+    const continueBtn = document.getElementById('btn-continue');
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('show'), 2100);
+    }
+
+    function renderHUD() {
+      document.getElementById('hud-gold').textContent = gold;
+      document.getElementById('hud-deck').textContent = deckCount;
+      document.getElementById('hud-battery-text').textContent = `${battery}/3`;
+      const cells = document.querySelectorAll('#hud-battery-cells .battery-cell');
+      cells.forEach((c, idx) => c.classList.toggle('on', idx < battery));
+    }
+
+    const OUTCOMES = {
+      pry: () => {
+        battery = Math.max(0, battery - 1);
+        gold += 40;
+        deckCount += 1;
+        return '你顶着咬合的弹簧齿强行撬开箱盖！体力 -1，抢出 1 张稀有乐谱与 +40 金币。';
+      },
+      carry: () => {
+        gold += 35;
+        deckCount += 1;
+        return '你一把抄起咔哒乱咬的设备箱塞进器材车！获得白衍生【闪耀宝箱】与 +35 金币。';
+      },
+      leave: () => {
+        return '多一事不如少一事，你吹着口哨绕过设备箱，继续赶往下一场 Live。';
+      }
+    };
+
+    slips.forEach(slip => {
+      slip.addEventListener('click', () => {
+        if (resolved) return;
+        resolved = true;
+        const type = slip.dataset.choice;
+        const msg = OUTCOMES[type]();
+
+        slips.forEach(s => {
+          s.classList.add('locked');
+          if (s === slip) s.classList.add('is-chosen');
+          else s.classList.add('is-dismissed');
+        });
+
+        logEl.textContent = msg;
+        logEl.classList.add('resolved');
+        continueBtn.disabled = false;
+        continueBtn.classList.add('ready');
+
+        renderHUD();
+        showToast('✓ 事件抉择已生效');
+      });
+    });
+
+    continueBtn.addEventListener('click', () => {
+      if (!resolved) return;
+      showToast('▶ 返回巡演手账地图');
+    });
+
+    // 悬停【闪耀宝箱】弹出迷你卡面预览
+    const kwEl = document.getElementById('kw-chest');
+    const cardPop = document.getElementById('card-preview-pop');
+    kwEl.addEventListener('mouseenter', () => {
+      const r = kwEl.getBoundingClientRect();
+      cardPop.style.left = `${Math.min(window.innerWidth - 210, r.left - 20)}px`;
+      cardPop.style.top = `${r.top - 196}px`;
+      cardPop.classList.add('show');
+    });
+    kwEl.addEventListener('mouseleave', () => cardPop.classList.remove('show'));
+
+    // 支持拖入/点击拍立得替换自定义事件图
+    const artInput = document.getElementById('event-art-input');
+    const photoBox = document.getElementById('polaroid-photo');
+    const customImg = document.getElementById('event-custom-img');
+    const polaroidCard = document.getElementById('polaroid-card');
+
+    function loadEventArt(file) {
+      if (!file || !file.type.startsWith('image/')) return;
+      customImg.src = URL.createObjectURL(file);
+      photoBox.classList.add('has-custom');
+      showToast('★ 事件拍立得插画已替换');
+    }
+    polaroidCard.addEventListener('click', () => artInput.click());
+    document.getElementById('btn-import-art').addEventListener('click', () => artInput.click());
+    artInput.addEventListener('change', (e) => { if (e.target.files[0]) loadEventArt(e.target.files[0]); });
+    polaroidCard.addEventListener('dragover', (e) => e.preventDefault());
+    polaroidCard.addEventListener('drop', (e) => {
+      e.preventDefault();
+      if (e.dataTransfer?.files?.[0]) loadEventArt(e.dataTransfer.files[0]);
+    });
+
+    // 调试条
+    const lutModes = [
+      { cls: 'lut-print', label: '统色：纸媒 LUT' },
+      { cls: 'lut-film',  label: '统色：胶片 LUT' },
+      { cls: 'lut-none',  label: '统色：无' },
+    ];
+    let lutIdx = 0;
+    document.getElementById('btn-lut').addEventListener('click', (e) => {
+      document.body.classList.remove(lutModes[lutIdx].cls);
+      lutIdx = (lutIdx + 1) % lutModes.length;
+      document.body.classList.add(lutModes[lutIdx].cls);
+      e.target.textContent = lutModes[lutIdx].label;
+    });
+
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      battery = 2; gold = 30; deckCount = 17; resolved = false;
+      slips.forEach(s => s.classList.remove('locked', 'is-chosen', 'is-dismissed'));
+      logEl.textContent = '从上方撕下一条决定你的应对方式…';
+      logEl.classList.remove('resolved');
+      continueBtn.disabled = true;
+      continueBtn.classList.remove('ready');
+      renderHUD();
+      showToast('↺ 事件已重置');
+    });
+
+    renderHUD();
+  </script>
+</body>
+</html>
