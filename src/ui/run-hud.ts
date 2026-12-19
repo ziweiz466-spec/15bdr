@@ -163,6 +163,13 @@ export function renderRunHudHtml(state: RunState): string {
       ? `点击查看阵容详情并分配 ${pts} 点排练点（1★/2★ +2，3★双倍 +4）`
       : '点击查看当前 5 名乐队成员详情、能力值与绑定招牌卡';
 
+  const mapLabel = state.map ? `🗺 地图` : `★ 阵容`;
+  const mapTitle = state.map
+    ? pts > 0
+      ? `打开巡演地图与阵容卡带（有 ${pts} 点排练点可分配）`
+      : '随时查看本幕路线图、5 名乐队成员与专属卡'
+    : rosterTitle;
+
   return `
     <header class="run-hud" data-testid="run-hud">
       <div class="run-hud-main">
@@ -178,17 +185,6 @@ export function renderRunHudHtml(state: RunState): string {
             <span class="hud-stat-label">金币</span>
             <strong class="hud-stat-val">${state.gold}</strong>
           </div>
-          <button
-            type="button"
-            class="hud-deck-btn hud-roster-btn ${pts > 0 ? 'has-rehearsal-pts' : ''}"
-            id="btn-hud-roster"
-            data-testid="hud-roster-stars"
-            title="${escapeHtml(rosterTitle)}"
-          >
-            <span>★ 阵容</span>
-            <strong class="hud-stat-val">${coreCount}核·${totalStars}★</strong>
-            ${pts > 0 ? `<span class="hud-pts-badge" data-testid="hud-rehearsal-badge">⚡+${pts}</span>` : ''}
-          </button>
           <button type="button" class="hud-deck-btn" id="btn-hud-deck" data-testid="btn-hud-deck" title="查看当前完整主牌组">
             <span>🃏 卡组</span>
             <strong class="hud-deck-count">${state.deck.length}</strong>
@@ -196,7 +192,17 @@ export function renderRunHudHtml(state: RunState): string {
         </div>
 
         <div class="run-hud-right">
-          ${state.map ? `<button type="button" class="hud-deck-btn" id="btn-hud-map" data-testid="btn-hud-map" title="随时查看本幕路线图"><span>🗺 地图</span></button>` : ''}
+          <button
+            type="button"
+            class="hud-deck-btn ${pts > 0 ? 'has-rehearsal-pts' : ''}"
+            id="${state.map ? 'btn-hud-map' : 'btn-hud-roster'}"
+            data-testid="${state.map ? 'btn-hud-map' : 'hud-roster-stars'}"
+            title="${escapeHtml(mapTitle)}"
+          >
+            <span>${mapLabel}</span>
+            <strong class="hud-stat-val">${coreCount}核·${totalStars}★</strong>
+            ${pts > 0 ? `<span class="hud-pts-badge" data-testid="hud-rehearsal-badge">⚡+${pts}</span>` : ''}
+          </button>
           <button type="button" class="hud-deck-btn" id="btn-hud-settings" data-testid="btn-hud-settings" title="演出设置与重看新手教程"><span>⚙ 设置</span></button>
           <span class="hud-seed" title="本局随机种子">🌱 ${escapeHtml(state.seed)}</span>
           <button type="button" class="shell-btn shell-btn-ghost hud-back-btn" id="btn-return-title">返回主界面</button>

@@ -4,6 +4,7 @@
  * 后续 P2-1b ~ P2-1h 将依次把各阶段占位卡替换为地图/出发/奖励/排练室/商店/事件/结算视图。
  */
 import { clearRoomSnapshots, type StorageAdapter } from '../core/save';
+import { allocateRehearsalPointInRun } from '../game/member-roster';
 import { getActiveReward } from '../game/reward';
 import { inspectSavedRun, RUN_PHASE_LABELS, RunController } from '../game/run-state';
 import type { RunPhase } from '../game/run-types';
@@ -27,6 +28,7 @@ import { renderSummaryView } from './summary-view';
 import { renderTitleScreen } from './title-screen';
 import { escapeHtml, hideAllTooltips } from './tooltip';
 import { ContextualTipController } from './tutorial-tips';
+import { clearGlobalDevBar, mountGlobalDevBar } from './v2-dev-bar';
 
 type AppScreen = 'title' | 'run' | 'sandbox';
 
@@ -89,6 +91,7 @@ export class AppShell {
     }
     this.tipCtrl.resetSession();
     this.run = restored.controller;
+    if (this.options.devMode) this.run.state.devMode = true;
     this.recoveredNotice = restored.recoveredFromBackup;
     this.toastMsg = restored.recoveredFromBackup
       ? '主存档校验异常，已自动从防坏档备份恢复！'
@@ -146,6 +149,7 @@ export class AppShell {
   }
 
   private renderTitleScreen(): void {
+    clearGlobalDevBar();
     resetMinigameModalState();
     liveSynth.stopBattleBacking(260);
     renderTitleScreen(this.root, {
@@ -156,11 +160,8 @@ export class AppShell {
       onStartNew: () => this.startNewRun(),
       onOpenSettings: () => openUnifiedSettingsModal(this.root, { inBattle: false }),
       onDevClear: () => { clearRoomSnapshots(this.storage); this.toastMsg = '已清除主/备存档'; this.render(); },
-      onDevCorrupt: () => {
-        corruptPrimarySaveForDev(this.storage);
-        this.toastMsg = '已人为损坏主存档槽；点击【继续演出】将测试防坏档备份恢复';
-        this.render();
-      },
+      onDevCorrupt: () => { corruptPrimarySaveForDev(this.storage); this.toastMsg = '已人为损坏主存档槽；点击【继续演出】将测试防坏档备份恢复'; this.render(); },
+      onOpenSandbox: () => this.enterSandbox(),
     });
   }
 
@@ -226,23 +227,28 @@ export class AppShell {
       if (backdrop) mountRewardStageBackdrop(backdrop, s.members);
     }
 
+    const allocMember = (id: string) => {
+      const res = allocateRehearsalPointInRun(run, id);
+      if (res.ok) { this.toastMsg = `⚡ 排练提升 +${res.gain}（当前 ${res.newStar}★）`; refreshHudOnly(); }
+      else { this.toastMsg = res.reason ?? '加点失败'; }
+    };
     const bindHud = () => {
       bindRunHudEvents(this.root, s, {
-        onReturnTitle: () => { this.screen = 'title'; this.toastMsg = null; this.render(); },
+        onReturnTitle: () => { clearGlobalDevBar(); this.screen = 'title'; this.toastMsg = null; this.render(); },
         onOpenDeck: () => openDeckViewerModal(this.root, s.deck),
-        onOpenMap: () => { if (s.map) openMapViewerModal(this.root, s.map); },
+        onOpenMap: () => {
+          if (s.map) openMapViewerModal(this.root, s.map, { members: s.members, rehearsalPoints: s.rehearsalPoints, relicIds: s.relicIds, onAllocatePoint: allocMember });
+        },
         onOpenRoster: () => openRunRosterModal(run, { onAllocated: () => refreshHudOnly() }),
-        onOpenSettings: () => openUnifiedSettingsModal(this.root, {
-          inBattle: false,
-          seed: s.seed,
-        }),
+        onOpenSettings: () => openUnifiedSettingsModal(this.root, { inBattle: false, seed: s.seed }),
       });
     };
     if (!isBattle) {
       bindHud();
+      mountGlobalDevBar(run, (msg) => onRoomChange(msg), () => this.enterSandbox());
       this.scheduleRunNoticeAutoDismiss();
       window.requestAnimationFrame(() => { if (this.root.isConnected && this.screen === 'run') this.tipCtrl.evaluateRunHud(this.root, s); });
-    }
+    } else { clearGlobalDevBar(); }
 
     const refreshHudOnly = () => {
       const slot = this.root.querySelector<HTMLElement>('#run-hud-slot');
@@ -289,10 +295,13 @@ export class AppShell {
     if (s.phase === 'map' && s.map) {
       const mapMount = this.root.querySelector<HTMLElement>('#act-map-mount');
       if (mapMount) {
-        renderActMapView(mapMount, s.map, (nodeId) => {
-          run.enterMapNode(nodeId);
-          onRoomChange('', true);
-        }, { members: s.members, act: s.act, floor: s.floor });
+        renderActMapView(mapMount, s.map, (nodeId) => { run.enterMapNode(nodeId); onRoomChange('', true); }, {
+          members: s.members, rehearsalPoints: s.rehearsalPoints, relicIds: s.relicIds, act: s.act, floor: s.floor,
+          onAllocatePoint: (id) => {
+            const res = allocateRehearsalPointInRun(run, id);
+            onRoomChange(res.ok ? `⚡ 排练提升 +${res.gain}（当前 ${res.newStar}★）` : (res.reason ?? '加点失败'));
+          },
+        });
       }
       return;
     }
@@ -300,22 +309,12 @@ export class AppShell {
     if (s.phase === 'battle') {
       const mount = this.root.querySelector<HTMLElement>('#run-battle-mount');
       if (mount) {
-        const battleNotice = this.recoveredNotice
-          ? '已通过防坏档备份槽恢复本场战斗进度'
-          : (this.toastMsg ?? undefined);
-        this.toastMsg = null;
-        this.recoveredNotice = false;
+        const battleNotice = this.recoveredNotice ? '已通过防坏档备份槽恢复本场战斗进度' : (this.toastMsg ?? undefined);
+        this.toastMsg = null; this.recoveredNotice = false;
         mountRunBattleRoom(mount, run, onRoomChange, refreshHudOnly, {
-          initialToast: battleNotice,
-          onOpenDeck: () => openDeckViewerModal(this.root, s.deck),
-          onOpenMap: () => {
-            if (s.map) openMapViewerModal(this.root, s.map);
-          },
-          onReturnTitle: () => {
-            this.screen = 'title';
-            this.toastMsg = null;
-            this.render();
-          },
+          initialToast: battleNotice, onOpenDeck: () => openDeckViewerModal(this.root, s.deck),
+          onOpenMap: () => { if (s.map) openMapViewerModal(this.root, s.map, { members: s.members, rehearsalPoints: s.rehearsalPoints, relicIds: s.relicIds }); },
+          onReturnTitle: () => { this.screen = 'title'; this.toastMsg = null; this.render(); },
         });
       }
       return;

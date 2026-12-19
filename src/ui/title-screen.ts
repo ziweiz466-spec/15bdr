@@ -16,6 +16,7 @@ export interface TitleScreenOptions {
   onOpenSettings: () => void;
   onDevClear: () => void;
   onDevCorrupt: () => void;
+  onOpenSandbox?: () => void;
 }
 
 function formatSavedTime(iso: string): string {
@@ -67,6 +68,7 @@ export function renderTitleScreen(root: HTMLElement, opts: TitleScreenOptions): 
             <span>DEV</span>
             <button type="button" class="menu-btn menu-btn-sm" id="btn-dev-clear">清除存档</button>
             ${summary ? '<button type="button" class="menu-btn menu-btn-sm" id="btn-dev-corrupt">模拟损坏</button>' : ''}
+            <button type="button" class="menu-btn menu-btn-sm" id="btn-dev-sandbox">战斗沙盒</button>
           </div>
         ` : ''}
       </div>
@@ -79,4 +81,5 @@ export function renderTitleScreen(root: HTMLElement, opts: TitleScreenOptions): 
   root.querySelector('#btn-title-settings')?.addEventListener('click', opts.onOpenSettings);
   root.querySelector('#btn-dev-clear')?.addEventListener('click', opts.onDevClear);
   root.querySelector('#btn-dev-corrupt')?.addEventListener('click', opts.onDevCorrupt);
+  root.querySelector('#btn-dev-sandbox')?.addEventListener('click', () => opts.onOpenSandbox?.());
 }

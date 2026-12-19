@@ -50,8 +50,8 @@ import './ui/tutorial-tips.css';
 import './ui/u0-magazine-theme.css';
 import './ui/menu-btn.css';
 import './ui/title-menu.css';
-import './ui/crt-overlay.css';
 import './ui/v2-theme.css';
+import './ui/v2-dev-bar.css';
 import './ui/map-notebook.css';
 import './ui/map-bookmark.css';
 import './ui/map-nodes.css';
@@ -63,7 +63,6 @@ import './ui/chest-crate.css';
 import './ui/reward-receipt.css';
 import { AppShell } from './ui/app-shell';
 import { createBrowserStorage } from './ui/browser-storage';
-import { mountCrtOverlay } from './ui/crt-overlay';
 import { mountStage } from './ui/stage';
 import { ensureV2SvgDefs } from './ui/v2-svg-defs';
 
@@ -76,7 +75,6 @@ function resolveBootParams(): { seed?: string; devMode: boolean; startSandbox: b
   return { seed, devMode, startSandbox };
 }
 
-mountCrtOverlay();
 ensureV2SvgDefs();
 const app = document.querySelector<HTMLElement>('#app');
 if (app) {

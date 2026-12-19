@@ -88,3 +88,74 @@
 .v2-bm-item.danger { background: var(--v2-ink); color: var(--v2-punk); border-color: var(--v2-punk); }
 .v2-bm-item.note { background: #FFF2A6; }
 .v2-bm-item.round { border-radius: 9px; }
+
+/* 成员悬停浮卡（挂载于 body，不受 SVG 滤镜裁切影响） */
+.v2-member-tooltip {
+  position: fixed;
+  z-index: 9800;
+  width: 260px;
+  background: #141418;
+  color: #FFF;
+  border: 2.5px solid var(--v2-acid);
+  padding: 12px 14px;
+  box-shadow: 7px 7px 0 var(--v2-punk);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px) rotate(-1deg);
+  transition: opacity 0.14s ease, transform 0.14s ease;
+}
+.v2-member-tooltip.is-show { opacity: 1; transform: translateY(0) rotate(-1deg); }
+.v2-tt-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1.5px dashed rgba(255, 255, 255, 0.24);
+  padding-bottom: 6px;
+  margin-bottom: 8px;
+}
+.v2-tt-name { font-size: 15px; font-weight: 900; color: var(--v2-acid); }
+.v2-tt-slot { font-family: var(--v2-font-mono); font-size: 11px; background: rgba(255, 255, 255, 0.12); padding: 1px 6px; }
+.v2-tt-trait-name { font-size: 12px; font-weight: 900; margin-bottom: 4px; color: #FFF; }
+.v2-tt-trait-desc { font-size: 12px; line-height: 1.5; color: #D4D3DC; margin-bottom: 9px; }
+.v2-tt-card-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #FFF;
+  color: var(--v2-ink);
+  font-size: 11px;
+  font-weight: 900;
+  padding: 3px 8px;
+  border: 1.5px solid var(--v2-ink);
+}
+
+/* 放大后的地图查看/加点合并弹窗 */
+.v2-map-modal-card {
+  width: min(1560px, 95vw) !important;
+  max-width: 1560px !important;
+  height: min(920px, 93vh) !important;
+  max-height: 93vh !important;
+  background: #141418 !important;
+  border: 3px solid var(--v2-acid) !important;
+  color: #FFF !important;
+  padding: 14px 20px 16px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  overflow: hidden !important;
+}
+.v2-map-modal-card #map-modal-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* 中缝 7 枚粗金属环 */
+.v2-spine-gutter { position: relative; background: linear-gradient(to right, rgba(30, 20, 10, 0.45) 0%, rgba(30, 20, 10, 0.1) 50%, rgba(30, 20, 10, 0.42) 100%); }
+.v2-spiral-binder { position: absolute; left: -18px; right: -18px; top: 32px; bottom: 32px; z-index: 35; display: flex; flex-direction: column; justify-content: space-between; pointer-events: none; }
+.v2-spiral-ring { position: relative; height: 22px; display: flex; align-items: center; justify-content: space-between; }
+.v2-spiral-hole { width: 16px; height: 16px; border-radius: 50%; background: #4F3D27; border: 1.5px solid rgba(20, 14, 8, 0.8); box-shadow: inset 2px 3px 4px rgba(0, 0, 0, 0.82); }
+.v2-spiral-wire { position: absolute; left: 6px; right: 6px; height: 11px; border-radius: 99px; background: linear-gradient(to bottom, #A1A1AA 0%, #3F3F46 26%, #121216 62%, #2E2E36 100%); border: 1.5px solid #050507; box-shadow: 0 5px 5px rgba(0, 0, 0, 0.5), inset 0 1.5px 1px rgba(255, 255, 255, 0.55); }

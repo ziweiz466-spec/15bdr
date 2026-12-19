@@ -1,9 +1,11 @@
 /**
- * V2 巡演地图视图：牛皮纸活页手账 + 左页深炭灰模压卡带收纳板 + 右页亮白方格纸与夹页书签
+ * V2 巡演地图视图：牛皮纸活页手账 + 左页深炭灰模压卡带收纳板（含加点）+ 右页亮白方格纸与夹页书签
  */
 import { getSelectableNodeIds, MAP_FLOORS } from '../game/map-gen';
 import type { RunMapNode, RunMapState, RunMemberState, RunNodeKind } from '../game/run-types';
-import { renderBookmarkLegend, renderCassetteTray, renderSpiralRings } from './map-notebook-parts';
+import {
+  bindCassetteTrayInteractions, renderBookmarkLegend, renderCassetteTray, renderSpiralRings,
+} from './map-notebook-parts';
 import { escapeHtml } from './tooltip';
 
 const BOARD_W = 760;
@@ -14,11 +16,7 @@ const FLOOR_BOTTOM_Y = 696;
 const FLOOR_STEP_Y = 71;
 
 export interface NodeVisualMeta {
-  icon: string;
-  label: string;
-  desc: string;
-  cssClass: string;
-  svgId: string;
+  icon: string; label: string; desc: string; cssClass: string; svgId: string;
 }
 
 export const NODE_KIND_META: Readonly<Record<RunNodeKind, NodeVisualMeta>> = {
@@ -36,24 +34,21 @@ export const NODE_KIND_META: Readonly<Record<RunNodeKind, NodeVisualMeta>> = {
 export interface MapViewOptions {
   readOnly?: boolean;
   members?: readonly RunMemberState[];
+  rehearsalPoints?: number;
+  relicIds?: readonly string[];
+  onAllocatePoint?: (memberDefId: string) => void;
   act?: number;
   floor?: number;
 }
 
 function getNodePos(node: RunMapNode): { x: number; y: number } {
-  if (node.kind === 'boss') {
-    return { x: BOARD_W / 2, y: FLOOR_BOTTOM_Y - (node.floor - 1) * FLOOR_STEP_Y };
-  }
-  return {
-    x: COL_START_X + node.col * COL_STEP_X,
-    y: FLOOR_BOTTOM_Y - (node.floor - 1) * FLOOR_STEP_Y,
-  };
+  if (node.kind === 'boss') return { x: BOARD_W / 2, y: FLOOR_BOTTOM_Y - (node.floor - 1) * FLOOR_STEP_Y };
+  return { x: COL_START_X + node.col * COL_STEP_X, y: FLOOR_BOTTOM_Y - (node.floor - 1) * FLOOR_STEP_Y };
 }
 
 function nodeTilt(node: RunMapNode): string {
   const hash = (node.floor * 13 + node.col * 7) % 5;
-  const angles = [-2.2, 1.4, -0.8, 2.0, 0.5];
-  return node.kind === 'boss' ? '0deg' : `${angles[hash]}deg`;
+  return node.kind === 'boss' ? '0deg' : `${[-2.2, 1.4, -0.8, 2.0, 0.5][hash]}deg`;
 }
 
 function computeReachableFutureSet(map: RunMapState, selectableIds: readonly string[]): Set<string> {
@@ -65,10 +60,7 @@ function computeReachableFutureSet(map: RunMapState, selectableIds: readonly str
     if (reachable.has(cur)) continue;
     reachable.add(cur);
     const node = byId.get(cur);
-    if (!node) continue;
-    for (const nextId of node.nextIds) {
-      if (!reachable.has(nextId)) queue.push(nextId);
-    }
+    if (node) for (const nextId of node.nextIds) if (!reachable.has(nextId)) queue.push(nextId);
   }
   return reachable;
 }
@@ -86,6 +78,7 @@ function renderSvgEdges(
   map: RunMapState,
   selectableSet: Set<string>,
   reachableSet: Set<string>,
+  hoverId: string | null = null,
 ): string {
   const byId = new Map(map.nodes.map((n) => [n.id, n]));
   const visitedOrder = new Map(map.visitedNodeIds.map((id, idx) => [id, idx]));
@@ -102,13 +95,17 @@ function renderSvgEdges(
       const isTraveled = uIdx !== undefined && vIdx !== undefined && vIdx === uIdx + 1;
       const isAvailable = map.currentNodeId === node.id && selectableSet.has(target.id);
       const isFuture = reachableSet.has(node.id) && reachableSet.has(target.id);
+      const isPreview = Boolean(hoverId && node.id === hoverId && isFuture);
 
       if (isTraveled) {
         lines.push(`<line class="v2-edge-traveled-glow" x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" />`);
+        lines.push(`<line class="v2-edge-traveled-core" x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" />`);
         lines.push(`<line class="v2-edge-traveled-ink" x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" />`);
       } else if (isAvailable) {
         lines.push(`<line class="v2-edge-avail-glow" x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" />`);
         lines.push(`<line class="v2-edge-avail-ink" x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" />`);
+      } else if (isPreview) {
+        lines.push(`<line class="v2-edge-preview" x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" />`);
       } else if (isFuture) {
         lines.push(`<line class="v2-edge-future" x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" />`);
       } else {
@@ -116,6 +113,15 @@ function renderSvgEdges(
       }
     }
   }
+
+  if (map.currentNodeId) {
+    const curNode = byId.get(map.currentNodeId);
+    if (curNode) {
+      const cp = getNodePos(curNode);
+      lines.push(`<ellipse class="v2-current-hand-ring" cx="${cp.x}" cy="${cp.y}" rx="54" ry="26" transform="rotate(-3 ${cp.x} ${cp.y})" />`);
+    }
+  }
+
   return `<svg class="v2-map-svg" viewBox="0 0 ${BOARD_W} ${BOARD_H}" preserveAspectRatio="none" aria-hidden="true">${lines.join('')}</svg>`;
 }
 
@@ -123,33 +129,23 @@ function renderFloorTicks(activeFloor: number): string {
   const rows: string[] = [];
   for (let floor = MAP_FLOORS; floor >= 1; floor -= 1) {
     const yPct = ((FLOOR_BOTTOM_Y - (floor - 1) * FLOOR_STEP_Y) / BOARD_H) * 100;
-    const isActive = floor === activeFloor;
-    rows.push(`<div class="v2-floor-tick ${isActive ? 'is-active' : ''}" style="top: ${yPct.toFixed(2)}%">F${floor}</div>`);
+    rows.push(`<div class="v2-floor-tick ${floor === activeFloor ? 'is-active' : ''}" style="top:${yPct.toFixed(2)}%">F${floor}</div>`);
   }
   return `<div class="v2-floor-ticks" aria-hidden="true">${rows.join('')}</div>`;
 }
 
-function renderNodes(
-  map: RunMapState,
-  selectableSet: Set<string>,
-  reachableSet: Set<string>,
-): string {
+function renderNodes(map: RunMapState, selectableSet: Set<string>, reachableSet: Set<string>): string {
   const visitedSet = new Set(map.visitedNodeIds);
   return map.nodes.map((node) => {
     const pos = getNodePos(node);
-    const leftPct = (pos.x / BOARD_W) * 100;
-    const topPct = (pos.y / BOARD_H) * 100;
     const meta = NODE_KIND_META[node.kind];
     const isSelectable = selectableSet.has(node.id);
     const isCurrent = map.currentNodeId === node.id;
     const isVisited = visitedSet.has(node.id) && !isCurrent;
     const isReachable = reachableSet.has(node.id);
-
     const classes = [
-      'v2-node',
-      `kind-${node.kind}`,
-      isSelectable ? 'is-selectable' : '',
-      isCurrent ? 'is-current' : '',
+      'v2-node', `kind-${node.kind}`,
+      isSelectable ? 'is-selectable' : '', isCurrent ? 'is-current' : '',
       isVisited ? 'is-visited' : '',
       !isSelectable && !isCurrent && !isVisited && isReachable ? 'is-future' : '',
       !isSelectable && !isCurrent && !isVisited && !isReachable ? 'is-unreachable' : '',
@@ -162,22 +158,31 @@ function renderNodes(
         : `<svg width="15" height="15"><use href="#${meta.svgId}"/></svg><span>${meta.label}</span>`;
 
     return `
-      <button
-        type="button"
-        class="${classes}"
-        style="left:${leftPct.toFixed(2)}%;top:${topPct.toFixed(2)}%;--tilt:${nodeTilt(node)};"
-        data-node-id="${node.id}"
-        data-node-kind="${node.kind}"
-        data-floor="${node.floor}"
-        data-selectable="${isSelectable ? 'true' : 'false'}"
-        ${isSelectable ? '' : 'disabled'}
-        title="${escapeHtml(`第 ${node.floor} 层 · ${meta.label} — ${meta.desc}`)}"
-      >
+      <button type="button" class="${classes}"
+        style="left:${((pos.x / BOARD_W) * 100).toFixed(2)}%;top:${((pos.y / BOARD_H) * 100).toFixed(2)}%;--tilt:${nodeTilt(node)};"
+        data-node-id="${node.id}" data-node-kind="${node.kind}" data-floor="${node.floor}"
+        data-selectable="${isSelectable ? 'true' : 'false'}" ${isSelectable ? '' : 'disabled'}
+        title="${escapeHtml(`第 ${node.floor} 层 · ${meta.label} — ${meta.desc}`)}">
         <div class="v2-node-body">${innerHtml}</div>
       </button>
     `;
   }).join('');
 }
+
+const DOODLES_HTML = `
+  <div class="v2-doodle-layer" aria-hidden="true">
+    <div class="v2-doodle-halftone"></div>
+    <div class="v2-doodle-bleed" style="right:-10px;bottom:-18px;font-size:132px;transform:rotate(-6deg);">LIVE</div>
+    <div class="v2-doodle-bleed" style="left:6px;top:38%;font-size:80px;transform:rotate(-90deg);transform-origin:left top;">PUNK</div>
+    <div class="v2-doodle-tag" style="left:18px;top:44px;font-size:15px;transform:rotate(-10deg);color:rgba(255,42,109,0.28);">FINAL!! ★</div>
+    <div class="v2-doodle-tag" style="right:20px;top:24%;font-size:13px;transform:rotate(8deg);">15¥ BAND</div>
+    <div class="v2-doodle-tag" style="left:18px;bottom:16px;font-size:15px;transform:rotate(-5deg);color:rgba(17,17,20,0.28);">START ↑</div>
+    <div class="v2-doodle-tag" style="right:18px;top:58%;font-size:12px;transform:rotate(-12deg);">KEEP ROCKIN'</div>
+    <svg style="position:absolute;left:22px;top:16%;width:44px;height:44px;color:rgba(17,17,20,0.14);transform:rotate(-14deg);" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3"><path d="M32 6L39 24L58 24L43 36L49 56L32 44L15 56L21 36L6 24L25 24Z"/></svg>
+    <svg style="position:absolute;right:16px;bottom:18%;width:74px;height:48px;color:rgba(17,17,20,0.14);transform:rotate(11deg);" viewBox="0 0 90 60" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="6" y="8" width="78" height="44" rx="4"/><rect x="16" y="16" width="58" height="20"/><circle cx="31" cy="26" r="5"/><circle cx="59" cy="26" r="5"/></svg>
+    <svg style="position:absolute;right:22px;top:10%;width:34px;height:48px;color:rgba(255,42,109,0.2);transform:rotate(16deg);" viewBox="0 0 40 60" fill="none" stroke="currentColor" stroke-width="3.5"><path d="M24 4L8 30H21L15 56L34 25H20Z"/></svg>
+  </div>
+`;
 
 /** 渲染完整的 V2 活页手账巡演地图 */
 export function renderActMapView(
@@ -195,7 +200,7 @@ export function renderActMapView(
   const reachableSet = computeReachableFutureSet(map, realSelectableIds);
   const activeFloor = resolveActiveFloor(map, realSelectableIds);
   const guideText = readOnly
-    ? '巡演日程预览 · 按 ESC 关闭'
+    ? '巡演日程 & 阵容卡带 · 按 ESC 关闭'
     : !map.currentNodeId
       ? `从底部 F1 选择出发站（${selectableIds.length} 选 1）`
       : selectableIds.length > 0
@@ -206,24 +211,23 @@ export function renderActMapView(
     <div class="v2-map-stage ${readOnly ? 'is-readonly' : ''}" data-testid="act-map-view">
       <div class="v2-cardboard-cover">
         <div class="v2-cardboard-emboss">15¥ BAND // MIXTAPE TOUR NOTEBOOK</div>
-        ${renderCassetteTray(map, members)}
+        ${renderCassetteTray(map, members, {
+          rehearsalPoints: opts.rehearsalPoints,
+          relicIds: opts.relicIds,
+          canAllocate: Boolean(opts.onAllocatePoint),
+        })}
         ${renderSpiralRings()}
         <div class="v2-page-block right-block">
           ${renderBookmarkLegend()}
           <section class="v2-page-right">
-            <div class="v2-doodle-layer" aria-hidden="true">
-              <div class="v2-doodle-halftone"></div>
-              <div class="v2-doodle-bleed" style="right:-10px;bottom:-18px;font-size:120px;transform:rotate(-6deg);">LIVE</div>
-              <div class="v2-doodle-tag" style="left:18px;top:44px;font-size:14px;transform:rotate(-9deg);color:rgba(255,42,109,0.28);">FINAL!! ★</div>
-              <div class="v2-doodle-tag" style="right:18px;top:24%;font-size:12px;transform:rotate(7deg);">15¥ BAND</div>
-            </div>
+            ${DOODLES_HTML}
             <div class="v2-map-guide-strip">
               <span class="v2-map-guide-text" data-testid="map-guide">${escapeHtml(guideText)}</span>
               <span class="v2-map-floor-badge">ACT 0${map.act} · F${activeFloor} / F${MAP_FLOORS}</span>
             </div>
             <div class="v2-map-canvas">
               ${renderFloorTicks(activeFloor)}
-              ${renderSvgEdges(map, selectableSet, reachableSet)}
+              <div class="v2-map-edges-host">${renderSvgEdges(map, selectableSet, reachableSet)}</div>
               <div class="v2-nodes-layer">${renderNodes(map, selectableSet, reachableSet)}</div>
             </div>
           </section>
@@ -232,52 +236,73 @@ export function renderActMapView(
     </div>
   `;
 
-  // 书签悬停高亮对应类型节点
+  bindCassetteTrayInteractions(container, opts.onAllocatePoint);
+
   container.querySelectorAll<HTMLElement>('[data-bm-kind]').forEach((bm) => {
     const kind = bm.dataset.bmKind ?? '';
     const matchSel = kind === 'battle_easy'
       ? '.v2-node.kind-battle_easy, .v2-node.kind-battle_hard'
-      : kind === 'elite'
-        ? '.v2-node.kind-elite, .v2-node.kind-elite_headliner'
-        : `.v2-node.kind-${kind}`;
-    bm.addEventListener('mouseenter', () => {
-      container.querySelectorAll(matchSel).forEach((n) => n.classList.add('is-bm-focus'));
-    });
-    bm.addEventListener('mouseleave', () => {
-      container.querySelectorAll('.v2-node.is-bm-focus').forEach((n) => n.classList.remove('is-bm-focus'));
-    });
+      : kind === 'elite' ? '.v2-node.kind-elite, .v2-node.kind-elite_headliner' : `.v2-node.kind-${kind}`;
+    bm.addEventListener('mouseenter', () => container.querySelectorAll(matchSel).forEach((n) => n.classList.add('is-bm-focus')));
+    bm.addEventListener('mouseleave', () => container.querySelectorAll('.v2-node.is-bm-focus').forEach((n) => n.classList.remove('is-bm-focus')));
   });
 
   if (readOnly) return;
+  const edgesHost = container.querySelector<HTMLElement>('.v2-map-edges-host');
   container.querySelectorAll<HTMLButtonElement>('.v2-node.is-selectable').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      if (btn.dataset.nodeId) onSelectNode(btn.dataset.nodeId);
+    btn.addEventListener('click', () => { if (btn.dataset.nodeId) onSelectNode(btn.dataset.nodeId); });
+    btn.addEventListener('mouseenter', () => {
+      if (edgesHost && btn.dataset.nodeId) edgesHost.innerHTML = renderSvgEdges(map, selectableSet, reachableSet, btn.dataset.nodeId);
+    });
+    btn.addEventListener('mouseleave', () => {
+      if (edgesHost) edgesHost.innerHTML = renderSvgEdges(map, selectableSet, reachableSet, null);
     });
   });
 }
 
-/** 局内任意节点打开只读路线图弹窗 */
-export function openMapViewerModal(hostRoot: HTMLElement, map: RunMapState): void {
+/** 局内任意节点打开放大版只读路线图 + 阵容加点合并弹窗 */
+export function openMapViewerModal(
+  hostRoot: HTMLElement,
+  map: RunMapState,
+  opts: Omit<MapViewOptions, 'readOnly'> = {},
+): void {
   hostRoot.querySelector('.map-viewer-overlay')?.remove();
   const overlay = document.createElement('div');
   overlay.className = 'modal-overlay map-viewer-overlay';
   overlay.dataset.testid = 'map-viewer-modal';
   const close = () => {
+    document.querySelector('.v2-member-tooltip')?.classList.remove('is-show');
     window.removeEventListener('keydown', onKeyDown);
     overlay.remove();
   };
   const onKeyDown = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
   overlay.innerHTML = `
-    <div class="modal-card wide" role="dialog" aria-modal="true" aria-label="巡演路线图" style="max-width:1180px;background:#17171B;border-color:var(--v2-acid);color:#FFF;">
-      <div class="modal-head">
-        <h3>🗺 第 ${map.act} 幕 · 巡演路线图</h3>
-        <button type="button" class="shell-btn shell-btn-ghost" id="btn-close-map-modal">关闭</button>
+    <div class="modal-card wide v2-map-modal-card" role="dialog" aria-modal="true" aria-label="巡演路线图与阵容">
+      <div class="modal-head" style="margin:0;flex-shrink:0;">
+        <h3 style="margin:0;color:var(--v2-acid);">🗺 第 ${map.act} 幕 · 巡演地图 &amp; 阵容卡带</h3>
+        <button type="button" class="shell-btn shell-btn-ghost" id="btn-close-map-modal">关闭 (ESC)</button>
       </div>
       <div id="map-modal-body"></div>
     </div>
   `;
   const body = overlay.querySelector<HTMLElement>('#map-modal-body');
-  if (body) renderActMapView(body, map, () => {}, true);
+  const rerender = () => {
+    if (body) {
+      renderActMapView(body, map, () => {}, {
+        readOnly: true,
+        members: opts.members,
+        rehearsalPoints: opts.rehearsalPoints,
+        relicIds: opts.relicIds,
+        onAllocatePoint: opts.onAllocatePoint
+          ? (id) => {
+              opts.onAllocatePoint?.(id);
+              rerender();
+            }
+          : undefined,
+      });
+    }
+  };
+  rerender();
   overlay.querySelector('#btn-close-map-modal')?.addEventListener('click', close);
   overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
   window.addEventListener('keydown', onKeyDown);

@@ -29,4 +29,6 @@ body {
   height: 100%;
   overflow: hidden;
   position: relative;
+  /* 全局纸媒印刷统色 LUT（对应 public/美术参考/v2/地图场景.html） */
+  filter: url(#lut-risograph-print);
 }
