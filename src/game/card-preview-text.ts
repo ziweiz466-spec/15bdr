@@ -203,7 +203,7 @@ export function evaluateConditionHighlight(
   }
   if (card.defId === 'red_louder_fight') {
     const purples = countBackstageColorStacks(state.backstage, ['purple']);
-    if (purples > 0) return { conditionActive: true, conditionBadge: `后台 ${purples} 层紫牌：全队各 +${purples * 4}` };
+    if (purples > 0) return { conditionActive: true, conditionBadge: `后台 ${purples} 层紫牌：全队各 +${purples * 2}` };
   }
   if (card.defId === 'red_burnout_encore') {
     const fuels = countBackstageColorStacks(state.backstage, ['green', 'white']);
@@ -228,19 +228,19 @@ export function evaluateConditionHighlight(
   }
   const gojoZero = state.enemy.traitId === 'act3_gojo' && state.turnCounters.actualCardsPlayed < 1;
   if (!gojoZero && card.defId === 'blue_backstage_resonance' && isColorChainMatch(state.turnCounters.lastCardColor, card.color)) {
-    return { conditionActive: true, conditionBadge: '连击：生成 2 层共振' };
+    return { conditionActive: true, conditionBadge: '连击：推进 2 回合' };
   }
   if (card.defId === 'yellow_old_dreams') {
     const units = Math.floor(state.discardPile.length / 4);
     if (units > 0) return { conditionActive: true, conditionBadge: `弃牌堆 ${state.discardPile.length} 张：倍率 +${Number((units * 0.25).toFixed(2))}` };
   }
   if (card.defId === 'yellow_human_wave') {
-    const units = Math.floor(state.drawPile.length / 4);
-    if (units > 0) return { conditionActive: true, conditionBadge: `牌库 ${state.drawPile.length} 张：全队 +${units * 4}` };
+    const units = Math.floor(state.drawPile.length / 5);
+    if (units > 0) return { conditionActive: true, conditionBadge: `牌库 ${state.drawPile.length} 张：全队 +${units * 2}` };
   }
   if (card.defId === 'yellow_freeze_note') {
     const retained = state.hand.filter((c) => Boolean(c.retain) && c.uid !== card.uid).length;
-    if (retained > 0) return { conditionActive: true, conditionBadge: `其他保留 ${retained} 张：全队 +${retained * 5}` };
+    if (retained > 0) return { conditionActive: true, conditionBadge: `其他保留 ${retained} 张：全队 +${retained * 2}` };
   }
   if (!gojoZero && card.defId === 'prism_blindbox_draw') {
     if (isColorChainMatch(state.turnCounters.lastCardColor, card.color)) {

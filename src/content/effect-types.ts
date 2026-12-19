@@ -60,11 +60,27 @@ export type QuestId =
   | 'quest_perfect_combo'
   | 'quest_quiet_watch';
 
-/** V5.1 【酝酿】在后台每经过 1 回合自动成长的数值定义 */
+/** V6.5 【酝酿】触发事件类型（条件即刻触发，本战永久保留，防无限单回合限 4 次） */
+export type BrewTriggerKind =
+  | 'discard'
+  | 'liberate'
+  | 'exhaust'
+  | 'play_yellow'
+  | 'derivative_enter_backstage'
+  | 'end_turn_retained_count';
+
+/** V6.5 【酝酿】规格（保留 perTurn 数值步长与可选事件触发/单回合上限） */
 export interface BrewSpec {
   kind: 'temp_score' | 'member_mult' | 'perform_base_mult';
   perTurn: number;
+  triggers?: BrewTriggerKind[];
+  maxPerTurn?: number;
+  persistBattle?: boolean;
 }
+
+/** V6.5 【倒计时】两极化类型：光环型（持续强增益，不受加速） vs 爆发型（可条件推进） */
+export type CountdownType = 'aura' | 'burst';
+export type CountdownAccelTrigger = 'discard' | 'liberate' | 'every_3_plays' | 'every_2_red_or_blue';
 
 /** V5.1 【驻场】后台常驻装备光环规格（非演奏期周期/事件触发） */
 export type SupportAuraSpec =
@@ -75,7 +91,7 @@ export type SupportAuraSpec =
   | { type: 'turn_end_add_status'; statusId: string; statusName: string; stacks: number; extraStatusId?: string; extraStatusName?: string; extraStacks?: number }
   | { type: 'turn_start_team_score_and_immune_lock'; amount: number }
   | { type: 'turn_start_draw'; count: number }
-  | { type: 'brew_extra_tick_and_retrieve_draw'; extraBrewTicks: number; drawOnBrewRetrieve: number }
+  | { type: 'brew_extra_tick_and_retrieve_draw'; extraBrewTicks?: number; gainMult?: number; drawOnBrewRetrieve: number }
   | { type: 'white_token_amp'; bonusScore: number; extraGenerate: number }
   | { type: 'green_status_amp'; pctBonus: number; extraStacks: number }
   | { type: 'countdown_burst_encore'; encoreCount: number }
@@ -108,7 +124,9 @@ export type CardEffectSpec =
   | { type: 'draw_cards'; count: number }
   | { type: 'draw_if_liberated_color'; color: CardColor; count: number }
   | { type: 'draw_if_hand_size_lte'; maxHandSize: number; count: number }
-  | { type: 'advance_all_countdowns'; amount: number }
+  | { type: 'advance_all_countdowns'; amount: number; comboAmount?: number }
+  | { type: 'brew_random_or_afterglow'; fallbackStacks: number }
+  | { type: 'retrieve_pick_and_double_next_play'; clearBottomPurple?: number }
   | { type: 'consume_backstage_bottom_up_to'; maxCount: number; drawPerCard: number }
   | { type: 'draw_until_hand_size'; targetSize: number }
   | { type: 'put_self_backstage'; position: 'top' | 'bottom'; allowOverflow?: boolean }

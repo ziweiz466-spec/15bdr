@@ -8,8 +8,10 @@ import type { BattleState, CardInstance, MemberAbilityStep, MemberSlot } from '.
 import { isBackstageTimeStopped } from './enemy-traits';
 import { recordMemberScoreDiff } from './perform-ability-steps';
 import { recordCardExhaustedForQuests } from './quest-engine';
+import { isPlayerBurstCountdown, triggerBrewEvent } from './brew-countdown-v65';
 import { getOwnedRelicDefs } from './relic-helpers';
 import { collectV6RelicPerformModifiers } from './relic-hooks-v6';
+import { collectV65RelicPerformModifiers } from './relic-hooks-v65';
 import { recordHistoryNote } from './run-history';
 import type { RunController } from './run-state';
 
@@ -41,8 +43,8 @@ export function applyRelicsBattleStartExtra(state: BattleState): void {
 export function onRelicCardExhausted(state: BattleState, count = 1): void {
   if (count <= 0) return;
   const flags = getExtraFlags(state);
-  const prev = Number(flags.exhaustedCount ?? 0);
-  flags.exhaustedCount = prev + count;
+  flags.exhaustedCount = Number(flags.exhaustedCount ?? 0) + count;
+  triggerBrewEvent(state, 'exhaust', count);
   recordCardExhaustedForQuests(state, count);
 }
 
@@ -103,27 +105,20 @@ export function onRelicStaminaOvertime(state: BattleState): void {
   getExtraFlags(state).overtimeBoostTurn = state.turn + 1;
 }
 
-/** 回合初额外推进后台「倒计时」与「酝酿」成长（二倍速播放键 / 陈酿母带盒） */
+/** 回合初额外推进后台【爆发型倒计时】（兼容旧 turn_start_extra_countdown_tick；V6.5 二倍速与陈酿已迁入新原语） */
 export function applyRelicTurnStartCountdownAndBrew(state: BattleState): void {
   if (isBackstageTimeStopped(state)) return;
   let extraCountdown = 0;
-  let extraBrew = 0;
   for (const relic of getOwnedRelicDefs(state.relicIds)) {
     for (const eff of relic.effects ?? []) {
       if (eff.type === 'turn_start_extra_countdown_tick') extraCountdown += eff.amount;
-      else if (eff.type === 'turn_start_extra_brew_tick') extraBrew += eff.amount;
     }
   }
-  if (extraCountdown <= 0 && extraBrew <= 0) return;
-
+  if (extraCountdown <= 0) return;
   for (const card of state.backstage) {
-    if (extraCountdown > 0 && typeof card.countdown === 'number' && card.countdown > 0) {
+    if (isPlayerBurstCountdown(card) && typeof card.countdown === 'number' && card.countdown > 0) {
       card.countdown = Math.max(0, card.countdown - extraCountdown);
       if (card.countdown === 0) card.countdownReady = true;
-    }
-    if (extraBrew > 0 && card.brewSpec) {
-      card.brewTurns = (card.brewTurns ?? 0) + extraBrew;
-      card.brewBonus = Number(((card.brewBonus ?? 0) + card.brewSpec.perTurn * extraBrew).toFixed(4));
     }
   }
 }
@@ -251,6 +246,7 @@ export function collectExtraRelicPerformModifiers(
     }
   }
   collectV6RelicPerformModifiers(state, backstageList, out);
+  collectV65RelicPerformModifiers(state, backstageList, out);
 }
 
 /** 获得遗物时的即时局外效果（黑卡预支券 +180 金与 7 折 / 燃魂续命契 最大体力 -1） */
@@ -272,17 +268,22 @@ export function onRelicAcquired(run: RunController, relicId: string): void {
   }
 }
 
-/** 从卡组永久删除卡牌时触发（贤者之石：全队永久能力值 +2） */
+/** 从卡组永久删除卡牌时触发（贤者之石：演奏基本分永久 +6 / 兼容旧全队永久加成） */
 export function onRelicDeckCardRemoved(run: RunController): void {
   for (const relic of getOwnedRelicDefs(run.state.relicIds)) {
     for (const eff of relic.effects ?? []) {
-      if (eff.type !== 'on_deck_card_removed_team_perm_score') continue;
-      for (const m of run.state.members) {
-        m.permBaseScoreBonus = (m.permBaseScoreBonus ?? 0) + eff.amount;
+      if (eff.type === 'on_deck_card_removed_flat_score') {
+        run.state.relicCounters = run.state.relicCounters ?? {};
+        run.state.relicCounters.philosopherRemovals = (run.state.relicCounters.philosopherRemovals ?? 0) + 1;
+        recordHistoryNote(run.state, `【${relic.name}】触发：删牌使演奏基本分永久 +${eff.amount}`);
+      } else if (eff.type === 'on_deck_card_removed_team_perm_score') {
+        for (const m of run.state.members) {
+          m.permBaseScoreBonus = (m.permBaseScoreBonus ?? 0) + eff.amount;
+        }
+        run.state.relicCounters = run.state.relicCounters ?? {};
+        run.state.relicCounters.philosopherRemovals = (run.state.relicCounters.philosopherRemovals ?? 0) + 1;
+        recordHistoryNote(run.state, `【${relic.name}】触发：删牌使全队永久能力值 +${eff.amount}`);
       }
-      run.state.relicCounters = run.state.relicCounters ?? {};
-      run.state.relicCounters.philosopherRemovals = (run.state.relicCounters.philosopherRemovals ?? 0) + 1;
-      recordHistoryNote(run.state, `【${relic.name}】触发：删牌使全队永久能力值 +${eff.amount}`);
     }
   }
 }

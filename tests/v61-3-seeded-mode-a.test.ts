@@ -99,11 +99,11 @@ describe('V6.1-3 Seeded Mode A 与流派校准回归', () => {
     const mutsumi = s.state.members[1]!;
     mutsumi.locked = true;
     const mutBase = mutsumi.baseScore + mutsumi.tempBonus;
-    // 安和昴 1★ 与上回合初换位：下回合初全队 +4（不额外抽牌）
+    // V6.5 安和昴 1★ 与上回合初换位：下回合初全队 +2（不额外抽牌）
     expect(s.swapMembers(0, 3).ok).toBe(true);
     const perf = s.perform();
     expect(perf.steps.find((st) => st.sourceId === 'member_mutsumi')?.deltaScore).toBe(mutBase + 7);
     expect(s.state.hand.filter((c) => c.defId !== 'token_yui_snack')).toHaveLength(5);
-    expect(s.state.members[3]!.tempBonus).toBe(4);
+    expect(s.state.members[3]!.tempBonus).toBe(2);
   });
 });

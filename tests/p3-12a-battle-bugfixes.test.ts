@@ -39,55 +39,38 @@ describe('P3-12a 战斗逻辑 Bug 止血回归', () => {
       deck: buildStarterDeck(),
       rng: new MultiStreamRng('P312A-CD-RESET'),
     });
-    const delay = createCardInstance(card('blue_delay_pedal')); // initialCountdown: 2, 归 0 抽 2
+    const delay = createCardInstance(card('blue_delay_pedal')); // V6.5 burst initialCountdown: 3, 归 0 立即抽 3 并离场
     s.state.hand = [delay];
     s.state.drawPile = Array.from({ length: 20 }, () => createCardInstance(card('starter_full_play')));
 
     expect(s.playCard(delay.uid).ok).toBe(true);
-    expect(delay.countdown).toBe(2);
+    expect(delay.countdown).toBe(3);
 
-    s.perform(); // T1 末 -> countdown = 1
+    s.perform(); // T1 末 -> 2
+    expect(delay.countdown).toBe(2);
+    expect(s.state.backstage.includes(delay)).toBe(true);
+
+    s.perform(); // T2 末 -> 1
     expect(delay.countdown).toBe(1);
     expect(s.state.backstage.includes(delay)).toBe(true);
 
-    s.perform(); // T2 末 -> countdown = 0 -> T3 初进入 0T 激活态抽 2（演后回弃并重置为 2）
-    expect(delay.countdown).toBe(0);
-    expect(s.state.backstage.includes(delay)).toBe(true);
-    s.perform();
+    s.perform(); // T3 末 -> 0 -> T4 初立即抽 3 并回弃且重置为 3
     expect(s.state.backstage.includes(delay)).toBe(false);
     expect(s.state.discardPile.includes(delay)).toBe(true);
-    expect(delay.countdown).toBe(2);
+    expect(delay.countdown).toBe(3);
     expect(delay.countdownReady).toBe(false);
 
-    // 二次抽到打出：应重新倒数 2 回合后再次爆发
-    const idx = s.state.discardPile.indexOf(delay);
-    s.state.discardPile.splice(idx, 1);
-    s.state.hand = [delay];
-    expect(s.playCard(delay.uid).ok).toBe(true);
-    expect(delay.countdown).toBe(2);
-
-    s.perform(); // T4 末 -> countdown = 1
-    expect(delay.countdown).toBe(1);
-    s.state.hand = [];
-    s.state.drawPile = Array.from({ length: 12 }, () => createCardInstance(card('starter_full_play')));
-    s.perform(); // T5 末 -> countdown = 0 -> T6 初再次进入 0T 触发抽 2（5 基础 + 1 乐奈芭菲 + 2 倒计时 = 8 张手牌）
-    expect(delay.countdown).toBe(0);
-    expect(s.state.hand.length).toBe(8);
-    s.perform();
-    expect(s.state.backstage.includes(delay)).toBe(false);
-    expect(delay.countdown).toBe(2);
-
-    // 中途倒数到 1 被解放离场时，同样重置回 initialCountdown=2
+    // 二次抽到打出，中途倒数到 2 被解放离场时重置回 3
     const idx2 = s.state.discardPile.indexOf(delay);
     if (idx2 >= 0) s.state.discardPile.splice(idx2, 1);
     s.state.hand = [delay];
     expect(s.playCard(delay.uid).ok).toBe(true);
-    s.perform(); // countdown -> 1
-    expect(delay.countdown).toBe(1);
+    s.perform(); // 3 -> 2
+    expect(delay.countdown).toBe(2);
     const unplug = createCardInstance(card('blue_unplug'));
     s.state.hand.push(unplug);
     expect(s.playCard(unplug.uid).ok).toBe(true);
-    expect(delay.countdown).toBe(2);
+    expect(delay.countdown).toBe(3);
     expect(delay.countdownReady).toBe(false);
   });
 
@@ -140,10 +123,9 @@ describe('P3-12a 战斗逻辑 Bug 止血回归', () => {
     expect(getInitialBlankPrepForFloor(1, 2)).toBe(1);
   });
 
-  it('③ 全色（彩牌）计色改为现有异色基础上的通配 N+1（含上限与海铃原色翻面）', () => {
+  it('③ 全色（彩牌）计色：V6.5 普通彩牌仅计 1 种独立色，仅海铃 3★【全能雇佣兵】视作三色', () => {
     expect(countBackstageDistinctColors([{ color: 'prism' }])).toBe(1);
     expect(countBackstageDistinctColors([{ color: 'red' }, { color: 'yellow' }, { color: 'blue' }])).toBe(3);
-    // 已有红黄蓝 3 色时，再加 1 张彩牌应为 3 + 1 = 4（修复原固定红黄蓝导致 +0 的问题）
     expect(
       countBackstageDistinctColors([
         { color: 'red' },
@@ -152,8 +134,7 @@ describe('P3-12a 战斗逻辑 Bug 止血回归', () => {
         { color: 'prism' },
       ]),
     ).toBe(4);
-    expect(countBackstageDistinctColors([{ color: 'red' }, { color: 'red' }, { color: 'prism' }, { color: 'prism' }])).toBe(3);
-    // 超过 7 种可用具体颜色时封顶为 7
+    expect(countBackstageDistinctColors([{ color: 'red' }, { color: 'red' }, { color: 'prism' }, { color: 'prism' }])).toBe(2);
     expect(
       countBackstageDistinctColors([
         { color: 'red' },
@@ -165,17 +146,17 @@ describe('P3-12a 战斗逻辑 Bug 止血回归', () => {
         { color: 'white' },
         { color: 'prism' },
       ]),
-    ).toBe(7);
+    ).toBe(8);
 
-    // 海铃原色集齐计数：普通彩牌为 N+1 通配，3★招牌卡【全能雇佣兵】视作三色
-    expect(countBackstagePrimaryColors([{ color: 'prism', defId: 'sig_umiri_1' }])).toBe(1);
+    // 海铃原色集齐计数：普通彩牌不视作红黄蓝，3★招牌卡【全能雇佣兵】视作三色
+    expect(countBackstagePrimaryColors([{ color: 'prism', defId: 'sig_umiri_1' }])).toBe(0);
     expect(
       countBackstagePrimaryColors([
         { color: 'red', defId: 'starter_full_play' },
         { color: 'yellow', defId: 'starter_backstage_light' },
         { color: 'prism', defId: 'sig_umiri_1' },
       ]),
-    ).toBe(3);
+    ).toBe(2);
     expect(countBackstagePrimaryColors([{ color: 'prism', defId: 'sig_umiri_3' }])).toBe(3);
   });
 
@@ -267,18 +248,16 @@ describe('P3-12a 战斗逻辑 Bug 止血回归', () => {
     const hype = createCardInstance(card('red_louder_fight'));
     s.state.hand = [hype];
     expect(s.playCard(hype.uid).ok).toBe(true);
-    expect(getMemberCurrentScore(s.state.members[0]!)).toBe(bocchiBefore + 12);
+    expect(getMemberCurrentScore(s.state.members[0]!)).toBe(bocchiBefore + 6); // V6.5 越吵越嗨 +2/紫×3 = +6
 
-    // 预览与实际演奏均按层数计算：
-    // 波奇(1★, 1号位)：基础 9 + 越吵越嗨 12 + 社恐结界(3×6=18) + 防啸叫(3×4=12) = 51（RUPA 在 3 号位仅覆盖 2/3/4 号位）
-    // 菊里(1★, 2号位)：基础 9 + 越吵越嗨 12 + RUPA(5×3=15) + 防啸叫(3×4=12) = 48
-    // RUPA(1★, 3号位)：基础 8 + 越吵越嗨 12 + RUPA(5×3=15) + 防啸叫(3×4=12) = 47
-    // 菊里(1★)：3 层紫牌 -> 基础倍率 +0.45 (1.45)
-    // 初华 里·Doloris(1★)：3 层紫牌 -> 独立倍率 1.08^3
+    // V6.5：越吵越嗨 +6；防啸叫抑制器改基本分 +10/层（+30）
+    // 波奇(1★, 1号位)：基础 9 + 越吵越嗨 6 + 社恐结界(3×6=18) = 33
+    // 菊里(1★, 2号位)：基础 9 + 越吵越嗨 6 + RUPA(5×3=15) = 30
+    // RUPA(1★, 3号位)：基础 8 + 越吵越嗨 6 + RUPA(5×3=15) = 29
     const snap = computeMemberPerformSnapshot(s.state);
-    expect(snap.entries[0]?.score).toBe(51);
-    expect(snap.entries[1]?.score).toBe(48);
-    expect(snap.entries[2]?.score).toBe(47);
+    expect(snap.entries[0]?.score).toBe(33);
+    expect(snap.entries[1]?.score).toBe(30);
+    expect(snap.entries[2]?.score).toBe(29);
     const proj = getProjectedPerformSummary(s.state);
     expect(proj.baseMult).toBeCloseTo(1.45, 2);
     expect(proj.indepMult).toBeCloseTo(Number(Math.pow(1.08, 3).toFixed(2)), 2);

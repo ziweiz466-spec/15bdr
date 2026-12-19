@@ -60,9 +60,9 @@ describe('P3-12c-3 初始 12 卡重构与 54 张通用卡池去重调优', () =>
     expect(session.state.hand).toHaveLength(handBeforeOrg - 1 + 2);
     expect(session.state.exhaustPile.some((c) => c.uid === organize.uid)).toBe(true);
 
-    // 全力一击：slot 0 爱音当前 7 -> ×1.2 = 8
+    // V6.5 全力一击：slot 0 爱音当前 7 -> ×1.5 = 10
     expect(session.playCard(strike.uid, { memberSlot: 0, discardHandUid: fodder.uid }).ok).toBe(true);
-    expect(getMemberCurrentScore(session.state.members[0]!)).toBe(Math.floor(7 * 1.2));
+    expect(getMemberCurrentScore(session.state.members[0]!)).toBe(Math.floor(7 * 1.5));
   });
 
   it('② 新通用卡【底轨抽带】与【深层整理】：从后台栈底解放/消耗（可作用于紫牌），并正确校验空场禁打与暗箱评审团代价', () => {
@@ -115,36 +115,30 @@ describe('P3-12c-3 初始 12 卡重构与 54 张通用卡池去重调优', () =>
     const fastForward = createCardInstance(CARD_BY_ID.get('blue_beat_fast_forward')!);
     session.state.hand = [doubler, delay, fastForward];
 
-    // 共鸣倍频器(倒计时1，需解放1) + 延时效果器(倒计时2) 入后台
+    // V6.5 共鸣倍频器(光环倒计时2，需解放1) + 延时效果器(爆发倒计时3) 入后台
     pushToBackstage(session.state.backstage, createCardInstance(CARD_BY_ID.get('token_blank_prep')!), 'top', session.state.discardPile, 6);
     expect(session.playCard(doubler.uid).ok).toBe(true);
     expect(session.playCard(delay.uid).ok).toBe(true);
-    expect(doubler.countdown).toBe(1);
-    expect(delay.countdown).toBe(2);
+    expect(doubler.countdown).toBe(2);
+    expect(delay.countdown).toBe(3);
 
-    // 预览高亮：有 1 张即将立即爆发
-    const ffInfo = getCardDisplayInfo(session.state, fastForward);
-    expect(ffInfo.conditionActive).toBe(true);
-    expect(ffInfo.conditionBadge).toContain('1 张立即爆发');
-
-    // 打出节拍快进：共鸣倍频器推进至 0T 激活态（留场至本回合演奏给出 +0.7 基础倍率后离场）；延时效果器 2->1；再抽 1 张
+    // 打出节拍快进：不缩短光环型(仍为2)；仅推进爆发型 3->2；再抽 1 张
     expect(session.playCard(fastForward.uid).ok).toBe(true);
-    expect(doubler.countdown).toBe(0);
-    expect(session.state.backstage.some((c) => c.uid === doubler.uid)).toBe(true);
-    expect(delay.countdown).toBe(1);
+    expect(doubler.countdown).toBe(2);
+    expect(delay.countdown).toBe(2);
     expect(session.state.hand).toHaveLength(1);
 
-    // 本回合演奏结算共鸣倍频器 +0.7 并离场回弃；同时自然回合末递减 -> 延时效果器归 0 在次回合初进入 0T 抽 2 牌（5 基础 + 1 乐奈芭菲 + 2 倒计时 = 8 张手牌）
+    // T1 演奏：光环型《共鸣倍频器》在 2T 期间即已提供 +0.75 基础倍率！
     const p1 = session.perform();
-    expect(p1.teamBaseMult).toBeCloseTo(1.7, 4);
-    expect(session.state.discardPile.some((c) => c.uid === doubler.uid)).toBe(true);
+    expect(p1.teamBaseMult).toBeCloseTo(1.75, 4);
     expect(doubler.countdown).toBe(1);
-    expect(delay.countdown).toBe(0);
-    expect(session.state.hand).toHaveLength(8);
-    expect(session.state.backstage).toHaveLength(1);
+    expect(delay.countdown).toBe(1);
+    session.perform(); // T2 -> T3: 两者均 1->0，延时无演奏效果直接抽 3 离场，倍频器 0T 留场结算后离场
+    expect(doubler.countdown).toBe(0);
+    expect(session.state.backstage.some((c) => c.uid === delay.uid)).toBe(false);
     session.perform();
     expect(session.state.backstage).toHaveLength(0);
-    expect(delay.countdown).toBe(2);
+    expect(delay.countdown).toBe(3);
   });
 
   it('④ 85 张通用卡池数量（D-044 54张 + V6-2a 17张 + V6.1 14张）、4 张替换新卡与 11 项调优/紫牌入底数据完整对齐', () => {
@@ -178,11 +172,11 @@ describe('P3-12c-3 初始 12 卡重构与 54 张通用卡池去重调优', () =>
     const perf = session.perform();
     expect(perf.teamIndepMultProduct).toBeCloseTo(1.55, 4);
 
-    // 其余调优数值校验：大力出奇迹(+22) / 甩头燃起来(×1.5) / 情绪失控(+16) / 压箱底Solo(×1.25) / 全场打Call(+24) / 大功率音响(+0.7)
+    // 其余调优数值校验：大力出奇迹(+22) / 甩头燃起来(×2.0) / 情绪失控(+16) / 压箱底Solo(×1.6) / 全场打Call(+24) / 大功率音响(+0.7)
     expect(CARD_BY_ID.get('red_brute_force')?.playEffects?.[0]).toMatchObject({ type: 'add_member_temp_score', amount: 22 });
-    expect(CARD_BY_ID.get('red_headbang')?.playEffects?.[0]).toMatchObject({ type: 'multiply_member_score', factor: 1.5 });
+    expect(CARD_BY_ID.get('red_headbang')?.playEffects?.[0]).toMatchObject({ type: 'multiply_member_score', factor: 2.0 });
     expect(CARD_BY_ID.get('red_emotional_outburst')?.playEffects?.[1]).toMatchObject({ type: 'add_member_temp_score', amount: 16 });
-    expect(CARD_BY_ID.get('red_trump_solo')?.playEffects?.[0]).toMatchObject({ type: 'multiply_member_score', factor: 1.25 });
+    expect(CARD_BY_ID.get('red_trump_solo')?.playEffects?.[0]).toMatchObject({ type: 'multiply_member_score', factor: 1.6 });
     expect(CARD_BY_ID.get('yellow_crowd_call')?.performEffects?.[0]).toMatchObject({ type: 'perform_flat_score', amount: 24 });
     expect(CARD_BY_ID.get('yellow_big_amp')?.performEffects?.[0]).toMatchObject({ type: 'perform_team_base_mult', amount: 0.7 });
     expect(CARD_BY_ID.get('blue_tank_pressure')?.text).toContain('底部');

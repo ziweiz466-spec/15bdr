@@ -2,18 +2,8 @@
  * V4 战斗核心类型定义（纯逻辑，严禁依赖 DOM 或浏览器 API）
  */
 import type {
-  BackstageTriggerKind,
-  BrewSpec,
-  CardColor,
-  CardCostSpec,
-  CardEffectSpec,
-  CardRarity,
-  EnemyDef,
-  MemberRarity,
-  MemberStar,
-  NegativeQuestSpec,
-  QuestId,
-  SupportAuraSpec,
+  BackstageTriggerKind, BrewSpec, CardColor, CardCostSpec, CardEffectSpec, CardRarity,
+  CountdownAccelTrigger, CountdownType, EnemyDef, MemberRarity, MemberStar, NegativeQuestSpec, QuestId, SupportAuraSpec,
 } from '../content/types';
 import type { SpecialBattleAffixId } from './battle-affixes';
 import type { PendingBattleChoice } from './battle-choice-types';
@@ -82,13 +72,20 @@ export interface CardInstance {
   counter?: number;
   initialCountdown?: number;
   countdown?: number;
+  cdType?: CountdownType;
+  cdAccelOn?: CountdownAccelTrigger;
+  cdAccelProgress?: number;
   countdownEffects?: CardEffectSpec[];
+  zeroCountdownPerformEffects?: CardEffectSpec[];
+  countsAsThreeColors?: boolean;
   countdownReady?: boolean;
   originNote?: string;
   brewSpec?: BrewSpec;
   handBrewPerTurn?: number;
   brewBonus?: number;
   brewTurns?: number;
+  brewTriggersThisTurn?: number;
+  doubleNextPlay?: boolean;
   supportAura?: SupportAuraSpec;
   questId?: QuestId;
   negativeQuest?: NegativeQuestSpec;
@@ -250,6 +247,8 @@ export interface BattleTurnCounters {
   contractLimitPlays?: number;
   jointDefaultPenalty?: number;
   derivativesTriggeredThisTurn?: number;
+  agedTapeUsedThisTurn?: boolean;
+  ritsuRedBlueTotalThisTurn?: number;
 }
 
 export function createEmptyTurnCounters(): BattleTurnCounters {

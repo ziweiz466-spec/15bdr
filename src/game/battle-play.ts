@@ -23,6 +23,7 @@ import {
   resetTurnQuestsProgress, syncBattleQuests,
 } from './quest-engine';
 import { applyRelicsTurnEndRetain, getRelicBackstagePushOptions, getRelicMemberLv2PlusTeamPermBonus, hasBackstageOverflowRelic, notifyBackstageLeave, onRelicsBackstageEntered } from './relics';
+import { getRelicMemberStarUpSelfBonus } from './relic-hooks-v65';
 import { onRelicCardExhausted } from './relic-hooks-extra';
 import { onRelicTurnEndRetained } from './relic-hooks-v6';
 import type { RunMemberState } from './run-types';
@@ -40,7 +41,7 @@ function buildKeywordTurnHooks(
     drawCards: hooks.drawCards, createStatusInstance: hooks.createStatusInstance, createCardById: hooks.createCardById,
     pickRandomIndex: hooks.pickRandomIndex ?? ((len) => rng.stream('battle').int(0, Math.max(0, len - 1))),
     hasOverflowRelic: () => hasBackstageOverflowRelic(state.relicIds),
-    recordEnterBackstage: () => hooks.recordEnterBackstage(),
+    recordEnterBackstage: (card?: CardInstance) => hooks.recordEnterBackstage(card),
     onBackstageLeave: (c, reason) => notifyBackstageLeave(state, c, reason, leaveHooks),
     applyEffect: (card, eff) => {
       const ctx = buildCardEffectContext(state, rng, hooks, card, playTopDeckFreeFn ?? (() => null), [], 0, onGoldDelta);
@@ -103,7 +104,7 @@ export function runEndTurnCleanup(
   }
   const retainedCount = state.hand.length;
   if (retainedCount > 0) {
-    applyTurnEndHandBrew(state);
+    applyTurnEndHandBrew(state, retainedCount);
     onRelicTurnEndRetained(state, retainedCount);
     applyTurnEndScoreBookmarkAura(state, retainedCount);
     const quietMult = getQuestQuietWatchIndepMult(state, retainedCount);
@@ -142,10 +143,10 @@ export function createInteractiveHooks(
       const def = CARD_BY_ID.get(id);
       return def ? createCardInstance(def) : null;
     },
-    recordEnterBackstage: () => {
+    recordEnterBackstage: (card?: CardInstance) => {
       state.turnCounters.backstageEnteredThisTurn += 1;
       syncBattleHandLimit(state);
-      onMemberPassivesBackstageEntered(state);
+      onMemberPassivesBackstageEntered(state, card);
       onRelicsBackstageEntered(state);
       syncBattleQuests(state);
       syncNegativeBackstageQuests(state, (c, reason) =>
@@ -234,7 +235,7 @@ export function executeCardPlayEffects(
         getRelicBackstagePushOptions(state.relicIds, Boolean(eff.allowOverflow)),
       );
       if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict', leaveHooks);
-      if (res.pushed) { hooks.recordEnterBackstage(); movedToBackstage = true; }
+      if (res.pushed) { hooks.recordEnterBackstage(card); movedToBackstage = true; }
     } else {
       applyCardPlayEffect(state, card, eff, playCtx, target);
     }
@@ -253,7 +254,7 @@ export function applyHoloCraftBackstage(
   const res = pushToBackstage(state.backstage, card, 'top', state.discardPile, state.backstageCapacity, getRelicBackstagePushOptions(state.relicIds));
   if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict', { drawCards: hooks.drawCards, pickRandomIndex: hooks.pickRandomIndex });
   if (res.pushed) {
-    hooks.recordEnterBackstage();
+    hooks.recordEnterBackstage(card);
     return true;
   }
   return false;
@@ -299,12 +300,10 @@ export function syncBattleMemberRehearsalFromRun(
   bm.level = rm.star;
   if (rm.star <= prevStar) return;
 
+  const selfBonus = getRelicMemberStarUpSelfBonus(state.relicIds, rm.star);
+  if (selfBonus > 0) bm.permBonus += selfBonus;
   const teamBonus = getRelicMemberLv2PlusTeamPermBonus(state.relicIds);
-  if (teamBonus > 0) {
-    for (const m of state.members) {
-      if (!m.absent) m.permBonus += teamBonus;
-    }
-  }
+  if (teamBonus > 0) for (const m of state.members) if (!m.absent) m.permBonus += teamBonus;
   const def = MEMBER_BY_ID.get(allocatedDefId);
   if (!def || def.rarity === 'N') return;
   const targetId = getMemberBoundCardId(def, rm.star);
@@ -322,10 +321,7 @@ export function syncBattleMemberRehearsalFromRun(
       card.tooltip = evolved.tooltip;
       card.keywords = evolved.keywords;
       card.requiresTarget = evolved.requiresTarget;
-      card.retain = evolved.retain || card.retain;
-      card.exhaust = evolved.exhaust;
-      card.backstageSupport = evolved.backstageSupport;
-      card.backstagePerform = evolved.backstagePerform;
+      card.retain = evolved.retain || card.retain; card.exhaust = evolved.exhaust; card.backstageSupport = evolved.backstageSupport; card.backstagePerform = evolved.backstagePerform;
       card.destroyOnLeaveBackstage = evolved.destroyOnLeaveBackstage;
       card.playCountValue = evolved.playCountValue;
       card.backstageTrigger = evolved.backstageTrigger;
@@ -333,9 +329,8 @@ export function syncBattleMemberRehearsalFromRun(
       card.playEffects = evolved.playEffects;
       card.onDiscarded = evolved.onDiscarded;
       card.performEffects = evolved.performEffects;
-      card.initialCountdown = evolved.initialCountdown;
-      card.countdown = evolved.countdown;
-      card.countdownEffects = evolved.countdownEffects;
+      card.initialCountdown = evolved.initialCountdown; card.countdown = evolved.countdown; card.cdType = evolved.cdType; card.cdAccelOn = evolved.cdAccelOn;
+      card.countdownEffects = evolved.countdownEffects; card.zeroCountdownPerformEffects = evolved.zeroCountdownPerformEffects; card.countsAsThreeColors = evolved.countsAsThreeColors;
       card.brewSpec = evolved.brewSpec;
       card.handBrewPerTurn = evolved.handBrewPerTurn;
       card.supportAura = evolved.supportAura;

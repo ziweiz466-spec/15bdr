@@ -134,12 +134,12 @@ describe('D-7 过牌收束、工艺重构与 51 件三幕遗物池扩充', () =>
     const ptRes = allocateRehearsalPoint(run.state, AVEMUJICA_MEMBERS[0]!.id);
     expect(ptRes.gain).toBe(3); // +2 base +1 打卡表
 
-    // 贤者之石：删非绑定卡 +2，换人不误触
+    // 贤者之石：V6.5 改为永久基本分 +6/张（记录在 philosopherRemovals），换人不误触
     const rmIdx = run.state.deck.findIndex((c) => c.defId === 'starter_full_play');
     expect(run.removeCardFromDeck(rmIdx)?.defId).toBe('starter_full_play');
-    expect(run.state.members.every((m) => m.permBaseScoreBonus === 2)).toBe(true);
+    expect(run.state.relicCounters?.philosopherRemovals).toBe(1);
     run.removeCardsByDefIds(['starter_backstage_prep']);
-    expect(run.state.members.every((m) => m.permBaseScoreBonus === 2)).toBe(true);
+    expect(run.state.relicCounters?.philosopherRemovals).toBe(1);
 
     // 战斗内测试：拼好饭 / 防啸叫 / 防喷罩 / 十年之约 / 二倍速 / 陈酿 / 灵魂宝石 / 彩虹 / 假面舞会 / 赤红彗星
     const s = new BattleSession({
@@ -187,18 +187,19 @@ describe('D-7 过牌收束、工艺重构与 51 件三幕遗物池扩充', () =>
 
     const baseBeforePerform = getMemberCurrentScore(s.state.members[0]!);
     const p1 = s.perform();
-    // 拼好饭(+15) + 十年之约(F10 +0.75) + 灵魂宝石(+0.2) + 彩虹大闪(×1.25) + 假面舞会(×1.15) + 赤红彗星(×1.35)
-    expect(p1.performFlatBonus).toBe(15);
-    expect(p1.teamBaseMult).toBeCloseTo(1 + 0.2 + 0.3 + 0.75, 4);
-    expect(p1.teamIndepMultProduct).toBeCloseTo(1.25 * 1.15 * 1.35, 3);
-    // 防喷罩(+8) + 防啸叫(+4×1张紫牌) 计入角色演出步
+    // V6.5：十年之约(F10 T1 +0.6, +15) + 灵魂宝石(+0.2) + 彩虹大闪(≥4色 +0.8) + 假面舞会(1人翻面 +0.25) + 赤红彗星(×1.35)
+    expect(p1.performFlatBonus).toBe(15 + 15 + 10); // 拼好饭 15 + 十年之约 15 + 防啸叫 10×1
+    expect(p1.teamBaseMult).toBeCloseTo(1 + 0.2 + 0.3 + 0.6 + 0.8 + 0.25, 4);
+    expect(p1.teamIndepMultProduct).toBeCloseTo(1.35, 3);
+    // 防喷罩(+8) 计入角色演出步（防啸叫已改基本分 +10）
     const slot0Step = p1.steps.find((st) => st.block === 'members' && st.sourceId === AVEMUJICA_MEMBERS[0]!.id);
-    expect(slot0Step?.deltaScore).toBe(baseBeforePerform + 8 + 4);
+    expect(slot0Step?.deltaScore).toBe(baseBeforePerform + 8);
 
-    // 进入第 2 回合初：二倍速使倒计时 2 在 TurnEnd -1 后再 -1 归 0 进入 0T 激活态并触发抽 2 准备效果（演后离场）；陈酿使地下试音带额外成长 1 次（perTurn=5 × 2 = 10）
-    expect(delay.countdown).toBe(0);
-    expect(demo.brewBonus).toBe(10);
+    // V6.5：延时效果器为爆发倒计时 3，二倍速 T1 不触发、T1 末 -1 -> 2；地下试音带改为条件触发酝酿（本回合无弃/解 -> 0）
+    expect(delay.countdown).toBe(2);
+    expect(demo.brewBonus ?? 0).toBe(0);
     s.perform();
+    // T2 末 2->1，T3 初二倍速再推进 1 -> 0 立即抽 3 并离场
     expect(s.state.backstage.some((c) => c.uid === delay.uid)).toBe(false);
   });
 
@@ -273,9 +274,9 @@ describe('D-7 过牌收束、工艺重构与 51 件三幕遗物池扩充', () =>
     expect(s.canPlayCard(fillers[4]!.uid, { memberSlot: 1 }).ok).toBe(true);
 
     const p1 = s.perform();
-    // 战力探测器：33 * 1.25 = 41
+    // V6.5 战力探测器：阈值 35（33 < 35 不触发）
     const slot0Step = p1.steps.find((st) => st.block === 'members' && st.sourceId === PHASE1_MEMBERS[0]!.id);
-    expect(slot0Step?.deltaScore).toBe(Math.floor(33 * 1.25));
+    expect(slot0Step?.deltaScore).toBe(33);
     // 疯狂星期四(+0.6)
     expect(p1.teamBaseMult).toBeCloseTo(1.6, 4);
     // 防沉迷手环(第 5 张 → 1.45) × 燃魂(1.6)

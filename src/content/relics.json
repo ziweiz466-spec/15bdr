@@ -205,11 +205,11 @@
     "act": 1,
     "minAct": 1,
     "icon": "🔇",
-    "text": "演奏结算时，后台每有 1 层紫牌，全队能力值 +4。",
+    "text": "演奏结算时，后台每有 1 层紫牌，演奏基本分 +10。",
     "effects": [
       {
-        "type": "perform_per_purple_team_member_score",
-        "amount": 4
+        "type": "perform_per_purple_flat_score",
+        "amount": 10
       }
     ]
   },
@@ -269,12 +269,14 @@
     "act": 1,
     "minAct": 1,
     "icon": "🎫",
-    "text": "前 9 层无效果；第 10 层起，全队演奏基础倍率 +0.75。",
+    "text": "前 9 层无效果；第 10 层起，每战前 3 回合全队基础倍率 +0.6 且基本分 +15。",
     "effects": [
       {
-        "type": "perform_min_floor_base_mult",
+        "type": "perform_min_floor_early_turns",
         "minTotalFloor": 10,
-        "amount": 0.75
+        "maxTurn": 3,
+        "baseMult": 0.6,
+        "flatScore": 15
       }
     ]
   },
@@ -318,7 +320,7 @@
     "act": 1,
     "minAct": 1,
     "icon": "🎙️",
-    "text": "每回合触发的第 1 张「后台演出」黄牌获得【安可 1】，随后弃置。",
+    "text": "每回合触发的第 1 张后台演出黄牌效果结算 2 次。",
     "effects": [
       {
         "type": "double_first_backstage_perform_yellow"
@@ -333,11 +335,11 @@
     "act": 1,
     "minAct": 1,
     "icon": "⚡",
-    "text": "每回合首次触发个人实时倍率时，该个人倍率额外 +0.4。",
+    "text": "每回合首次触发个人实时倍率时，该次单跳倍率额外 +0.5（严禁循环内重复叠加）。",
     "effects": [
       {
         "type": "bonus_first_member_mult",
-        "addFactor": 0.4
+        "addFactor": 0.5
       }
     ]
   },
@@ -367,10 +369,14 @@
     "act": 1,
     "minAct": 1,
     "icon": "⏩",
-    "text": "每回合初，后台所有「倒计时」牌额外推进 1 回合。",
+    "text": "第 1、3 回合初，后台所有【爆发型倒计时】额外推进 1 回合（不缩短【光环型倒计时】）。",
     "effects": [
       {
-        "type": "turn_start_extra_countdown_tick",
+        "type": "turn_start_burst_countdown_on_turns",
+        "turns": [
+          1,
+          3
+        ],
         "amount": 1
       }
     ]
@@ -383,11 +389,10 @@
     "act": 1,
     "minAct": 1,
     "icon": "📼",
-    "text": "每回合初，后台所有「酝酿」牌额外成长 1 次。",
+    "text": "每回合首次触发任意【酝酿】成长时，该牌额外再酝酿 1 次。",
     "effects": [
       {
-        "type": "turn_start_extra_brew_tick",
-        "amount": 1
+        "type": "first_brew_extra_tick_per_turn"
       }
     ]
   },
@@ -415,12 +420,12 @@
     "act": 1,
     "minAct": 1,
     "icon": "🌈",
-    "text": "演奏结算时，若后台存在 ≥3 种不同颜色牌，独立倍率 ×1.25。",
+    "text": "演奏结算时，若后台存在 ≥4 种不同颜色牌，全队基础倍率 +0.8。",
     "effects": [
       {
-        "type": "perform_distinct_colors_indep_mult",
-        "minColors": 3,
-        "mult": 1.25
+        "type": "perform_distinct_colors_base_mult",
+        "minColors": 4,
+        "amount": 0.8
       }
     ]
   },
@@ -432,16 +437,16 @@
     "act": 1,
     "minAct": 1,
     "icon": "♦️",
-    "text": "每删 1 牌全队永久能力值 +2；累计删牌 ≥4 起每多删 1 张额外独立倍率 ×1.10。",
+    "text": "每永久删除 1 牌，演奏基本分永久 +6；累计删牌 ≥4 张起，每多删 1 张全队独立倍率 ×1.08。",
     "effects": [
       {
-        "type": "on_deck_card_removed_team_perm_score",
-        "amount": 2
+        "type": "on_deck_card_removed_flat_score",
+        "amount": 6
       },
       {
         "type": "on_deck_removed_scaling_indep_mult",
         "minRemovals": 4,
-        "multPerExtra": 1.1
+        "multPerExtra": 1.08
       }
     ]
   },
@@ -453,11 +458,13 @@
     "act": 2,
     "minAct": 2,
     "icon": "🎭",
-    "text": "每有 1 名角色处于「翻面（里形态）」，演奏独立倍率 ×1.15。",
+    "text": "场上仅 1 名翻面角色时全队基础倍率 +0.25；≥2 名角色翻面时，改为全队独立倍率 ×1.35。",
     "effects": [
       {
-        "type": "perform_per_flipped_member_indep_mult",
-        "multPerMember": 1.15
+        "type": "perform_flipped_tiered",
+        "singleBaseMult": 0.25,
+        "multiIndepMult": 1.35,
+        "minMulti": 2
       }
     ]
   },
@@ -520,11 +527,11 @@
     "act": 1,
     "minAct": 1,
     "icon": "🎚️",
-    "text": "每回合手动拖拽交换角色站位时，该两名角色本回合能力值各 +6（每回合限 2 次）。",
+    "text": "每回合手动拖拽交换角色站位时，该两名角色本回合能力值各 +8（每回合限 2 次）。",
     "effects": [
       {
         "type": "on_swap_members_buff",
-        "amount": 6,
+        "amount": 8,
         "maxPerTurn": 2
       }
     ]
@@ -564,7 +571,7 @@
         "baseMult": 1.6,
         "decayStartAtPlay": 5,
         "decayPerPlay": 0.15,
-        "minMult": 1.0
+        "minMult": 1
       }
     ]
   },
@@ -599,7 +606,7 @@
     "act": 2,
     "minAct": 2,
     "icon": "⚡",
-    "text": "每回合打出的第 1 张牌获得【安可 1】；代价：手牌上限 -3。",
+    "text": "每回合打出的第 1 张非状态牌效果结算 2 次（不重复支付代价）；代价：手牌上限 -3。",
     "effects": [
       {
         "type": "first_card_echo_per_turn"
@@ -699,11 +706,12 @@
     "act": 1,
     "minAct": 1,
     "icon": "💐",
-    "text": "成员升至 2★/3★ 时，全队永久能力值 +3。",
+    "text": "成员升至 2★ / 3★ 时，该角色自身基础能力值永久 +6 / +10。",
     "effects": [
       {
-        "type": "on_member_lv2_plus_team_perm_bonus",
-        "amount": 3
+        "type": "on_member_star_up_self_perm_bonus",
+        "star2Bonus": 6,
+        "star3Bonus": 10
       }
     ]
   },
@@ -748,12 +756,12 @@
     "act": 1,
     "minAct": 1,
     "icon": "🕶️",
-    "text": "单名角色演奏能力值 ≥30 时，该角色自身演奏分 ×1.25。",
+    "text": "单名角色演奏能力值 ≥35 时，该角色自身演奏分 ×1.50。",
     "effects": [
       {
         "type": "perform_member_threshold_mult",
-        "minScore": 30,
-        "factor": 1.25
+        "minScore": 35,
+        "factor": 1.5
       }
     ]
   },
@@ -797,11 +805,12 @@
     "act": 1,
     "minAct": 1,
     "icon": "🔨",
-    "text": "每场战斗开始时，使敌方目标分降低 15%。",
+    "text": "每场战斗第 1 回合初，立即获得等同敌方目标分 12% 的暖场分（上限 +220 分）。",
     "effects": [
       {
-        "type": "battle_start_target_score_mult",
-        "factor": 0.85
+        "type": "turn1_warmup_score_pct",
+        "pct": 0.12,
+        "maxScore": 220
       }
     ]
   },
@@ -829,10 +838,12 @@
     "act": 1,
     "minAct": 1,
     "icon": "🎼",
-    "text": "每回合你打出的第 1 张触发【连击】的牌获得【安可 1】。",
+    "text": "每回合首次触发【连击】时，使随机 1 名角色本回合 +8 并抽 1 张牌（限 1 次）。",
     "effects": [
       {
-        "type": "first_color_chain_encore_per_turn"
+        "type": "first_color_chain_buff_and_draw",
+        "bonusScore": 8,
+        "drawCount": 1
       }
     ]
   },
@@ -876,7 +887,7 @@
     "act": 2,
     "minAct": 2,
     "icon": "🙈",
-    "text": "隐藏后台区详情（仅显示格数并盲点第 K 格）；奖励：每回合多抽 1 牌，演奏独立倍率 ×1.6。",
+    "text": "彻底隐藏后台详情；每回合多抽 1 牌且全队基础倍率 +0.8；若后台常规牌 ≥4 张，额外全队独立倍率 ×1.25。",
     "effects": [
       {
         "type": "hide_backstage_ui"
@@ -886,9 +897,10 @@
         "count": 1
       },
       {
-        "type": "perform_bonus_indep_mult",
-        "amount": 1.6,
-        "condition": "always"
+        "type": "perform_blindfold_bonus",
+        "baseMult": 0.8,
+        "minRegularCards": 4,
+        "indepMult": 1.25
       }
     ]
   },
@@ -918,15 +930,21 @@
     "minAct": 3,
     "excludeFromRandomRoll": true,
     "icon": "👑",
-    "text": "演奏时全队独立倍率 ×1.5，且每回合打出的第 1 张牌获得【安可 1】。",
+    "text": "每回合初额外抽 1 牌，演奏时全队基础倍率 +1.0；每战前 2 回合全队独立倍率 ×1.45。",
     "effects": [
       {
-        "type": "perform_bonus_indep_mult",
-        "amount": 1.5,
+        "type": "turn_draw_bonus",
+        "count": 1
+      },
+      {
+        "type": "perform_bonus_base_mult",
+        "amount": 1,
         "condition": "always"
       },
       {
-        "type": "first_card_echo_per_turn"
+        "type": "perform_early_turns_indep_mult",
+        "maxTurn": 2,
+        "mult": 1.45
       }
     ]
   }

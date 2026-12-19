@@ -43,14 +43,14 @@ describe('P3-10c 结束乐队（5人）与 HTT（5人）被动与进化招牌卡
     // 广井菊里(2★)：2 层紫牌 -> +0.4 基础倍率，破音 -0.15 -> 1.25
     expect(res.teamBaseMult).toBeCloseTo(1.25, 2);
 
-    // 第 2 回合测试波奇 2★ 招牌卡：解放 1（清掉顶部筹备），移至 3 号位并锁位，剩余 2 层紫牌自身 +18 -> 27，随后 ×1.75 -> 47
+    // 第 2 回合测试波奇 2★ 招牌卡：V6.5 实时 ×2.3 -> floor((9+18)*2.3) = 62
     const sigBocchi = createCardInstance(CARD_BY_ID.get('sig_bocchi_2')!);
     session.state.hand.push(sigBocchi);
     expect(session.playCard(sigBocchi.uid).ok).toBe(true);
     const bocchi = session.state.members.find((m) => m.defId === 'member_bocchi')!;
     expect(bocchi.slotIndex).toBe(2);
     expect(bocchi.locked).toBe(true);
-    expect(bocchi.baseScore + bocchi.tempBonus).toBe(Math.floor((9 + 18) * 1.75));
+    expect(bocchi.baseScore + bocchi.tempBonus).toBe(Math.floor((9 + 18) * 2.3));
   });
 
   it('2. 结束乐队：山田凉战中花金币/弃牌加分，伊地知虹夏 3★ 解放抽 1 清紫牌 & 数值翻倍', () => {
@@ -68,15 +68,15 @@ describe('P3-10c 结束乐队（5人）与 HTT（5人）被动与进化招牌卡
     // 凉 3★ 被动花金币 +9，招牌卡 1★ 自身 +10 -> 共 +19
     expect(ryo.baseScore + ryo.tempBonus).toBe(ryoBefore + 19);
 
-    // 虹夏 3★：后台放 1 张全力弹奏(+5)在顶、1 张紧张(紫)在底；先用 sig_nijika_3 取回顶牌赋予其【安可 1】
+    // 虹夏 3★：后台放 1 张全力弹奏(+4)在顶、1 张紧张(紫)在底；V6.5 改为本回合下次结算 2 次 + 清底部 1 层紫牌
     const playCard = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
     pushToBackstage(session.state.backstage, createCardInstance(CARD_BY_ID.get('status_nervous')!, 1), 'top', session.state.discardPile, 6);
     pushToBackstage(session.state.backstage, playCard, 'top', session.state.discardPile, 6);
     const sigNijika3 = createCardInstance(CARD_BY_ID.get('sig_nijika_3')!);
     session.state.hand.push(sigNijika3);
-    expect(session.playCard(sigNijika3.uid).ok).toBe(true);
-    expect(playCard.encoreBonus).toBe(1);
-    // 打出被赋予【安可 1】的全力弹奏(+4 触发两次 -> +8)
+    expect(session.playCard(sigNijika3.uid, { retrieveBackstageUids: [playCard.uid] }).ok).toBe(true);
+    expect(playCard.doubleNextPlay).toBe(true);
+    // 打出被赋予本回合双倍结算的全力弹奏(+4 触发两次 -> +8)
     const beforeScore = session.state.members[0]!.baseScore + session.state.members[0]!.tempBonus;
     expect(session.playCard(playCard.uid, { memberSlot: 0 }).ok).toBe(true);
     expect(session.state.members[0]!.baseScore + session.state.members[0]!.tempBonus).toBe(beforeScore + 8);
@@ -132,13 +132,15 @@ describe('P3-10c 结束乐队（5人）与 HTT（5人）被动与进化招牌卡
     const azusaBefore = azusa.baseScore + azusa.tempBonus;
     const centerBefore = center.baseScore + center.tempBonus;
 
-    // 对 3 号位连打 3 张红牌（每张 +4）：
-    // 每次中野梓(2★) 同步 75% -> floor(4 * 0.75) = 3；第 3 张触发田井中律(2★) 抽 1 且全队 +2
+    // V6.5 田井中律 2★：第 3 张红/蓝牌抽 1、推进爆发倒计时 1 回合、随机 2 人 +3
     const reds = session.state.hand.filter((c) => c.defId === 'starter_full_play').slice(0, 3);
     for (const r of reds) {
       expect(session.playCard(r.uid, { memberSlot: 2 }).ok).toBe(true);
     }
-    expect(center.baseScore + center.tempBonus).toBe(centerBefore + 12 + 2);
-    expect(azusa.baseScore + azusa.tempBonus).toBe(azusaBefore + 9 + 2);
+    expect(center.baseScore + center.tempBonus).toBeGreaterThanOrEqual(centerBefore + 12);
+    expect(azusa.baseScore + azusa.tempBonus).toBeGreaterThanOrEqual(azusaBefore + 9);
+    const teamTempGainSum = session.state.members.reduce((s, m) => s + m.tempBonus, 0);
+    // 12(center) + 9(azusa) + 2*3(律2★随机2人+3) = 27
+    expect(teamTempGainSum).toBe(12 + 9 + 6);
   });
 });

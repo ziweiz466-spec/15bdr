@@ -10,6 +10,7 @@ import { applyV6PendingChoice, type ScryAction, tryBeginV6InteractiveEffect } fr
 import { applyV61PendingChoice, tryBeginV61InteractiveEffect } from './card-effects-v61';
 import { syncBattleHandLimit } from './battle-setup';
 import type { BattleState, CardInstance, CardPlayTarget, PendingBattleChoice } from './battle-types';
+import { advanceBurstCountdownsByTrigger, triggerBrewEvent } from './brew-countdown-v65';
 import { applyCardPlayEffect, MOMENTUM_STATUS_ID } from './card-effects';
 import { triggerCardPerformEffectsImmediately } from './card-effects-exp';
 import { getRelicBackstagePushOptions, hasBackstageOverflowRelic, notifyBackstageLeave } from './relics';
@@ -21,7 +22,7 @@ export interface InteractiveHooks {
   reshuffleDrawPileIfEmpty: () => void;
   createStatusInstance: (id: string, name: string, stacks: number) => CardInstance;
   createCardById: (id: string) => CardInstance | null;
-  recordEnterBackstage: () => void;
+  recordEnterBackstage: (card?: CardInstance) => void;
   pickRandomIndex?: (length: number) => number;
   onScryDiscard?: (card: CardInstance) => void;
 }
@@ -205,6 +206,10 @@ export function applyPendingChoice(
         if (cardMatchesColor(discarded.color, 'red')) redDiscarded += 1;
         state.discardPile.push(discarded);
       }
+    }
+    if (uniqueUids.length > 0) {
+      triggerBrewEvent(state, 'discard', uniqueUids.length);
+      advanceBurstCountdownsByTrigger(state, 'discard', uniqueUids.length, (c) => { c.countdownReady = true; });
     }
     if (redDiscarded > 0) {
       const momentum = hooks.createStatusInstance(MOMENTUM_STATUS_ID, '气势', redDiscarded);

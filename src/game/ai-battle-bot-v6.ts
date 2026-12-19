@@ -142,11 +142,9 @@ export function scoreV6CardPriority(
     }
     case 'blue_backstage_resonance': {
       if (bsNeed.need > 0 && topFodder < bsNeed.need) return -60;
-      if (isColorChainMatch(state.turnCounters.lastCardColor, card.color)) return 158 + sameColorPenalty;
-      const hasBlueStarter = state.hand.some(
-        (c) => c.uid !== card.uid && (c.color === 'blue' || c.color === 'prism') && !c.costs?.length,
-      );
-      return (smart && hasBlueStarter ? 130 : 142) + sameColorPenalty;
+      const hasBurstCd = state.backstage.some((c) => typeof c.countdown === 'number' && c.countdown > 0 && c.cdType !== 'aura' && c.color !== 'purple');
+      if (hasBurstCd && isColorChainMatch(state.turnCounters.lastCardColor, card.color)) return 158 + sameColorPenalty;
+      return (hasBurstCd ? 142 : 95) + sameColorPenalty;
     }
     case 'blue_mirror_track': {
       const bestUid = pickCopyHandUid(state, card.uid, skill, estimateKeep);
@@ -174,10 +172,17 @@ export function scoreV6CardPriority(
       }
       return (ex >= 2 ? 68 + Math.min(24, Math.floor(ex / 2) * 8) : -15) + sameColorPenalty;
     }
+    case 'red_underground_demo':
+    case 'red_trump_solo':
+    case 'yellow_rare_master_tape': {
+      if (bsFull) return -45;
+      if (bsNeed.need > 0 && topFodder < bsNeed.need) return -60;
+      return ((card.brewTurns ?? 0) === 0 ? 128 : 98) + sameColorPenalty;
+    }
     case 'yellow_human_wave': {
       if (bsFull) return -40;
-      const units = Math.floor(state.drawPile.length / 4);
-      return (units > 0 ? 98 : -20) + sameColorPenalty;
+      const units = Math.floor(state.drawPile.length / 5);
+      return (units > 0 ? 94 : -20) + sameColorPenalty;
     }
     case 'yellow_freeze_note': {
       const otherRetain = state.hand.filter((c) => Boolean(c.retain) && c.uid !== card.uid).length;
@@ -223,7 +228,7 @@ export function scoreV6CardPriority(
     case 'blue_soundfield_filter':
       return (state.backstage.some((c) => c.color === 'purple') ? 148 : 118) + sameColorPenalty;
     case 'red_pickup_cutin':
-      return (state.backstage.some((c) => typeof c.countdown === 'number' && c.countdown > 0) ? 126 : 86) + sameColorPenalty;
+      return (state.backstage.some((c) => typeof c.countdown === 'number' && c.countdown > 0 && c.cdType !== 'aura' && c.color !== 'purple') ? 132 : 86) + sameColorPenalty;
     case 'blue_stage_sprint': {
       const locked = state.members.filter((m) => !m.absent && m.locked).length;
       if (locked === 0) return -15 + sameColorPenalty;

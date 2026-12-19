@@ -13,6 +13,7 @@ import {
   getPerformMultCap, isBackstageTimeStopped, isPerformMultLocked,
 } from './enemy-traits';
 import { getBrewedEffectValue } from './card-keywords';
+import { isAuraCountdown, isPlayerBurstCountdown } from './brew-countdown-v65';
 import { getCountdownBurstEncoreBonus, getWhiteTokenAmpBonuses, isWhiteOrDerivativeCard } from './card-auras-v61';
 import { computeBattleMvp, computeMemberPerformSnapshot, getMemberRawScore, isMemberInCenter, recordMemberContribution } from './perform-members';
 import { isPurpleInverted } from './quest-engine';
@@ -93,6 +94,7 @@ function applyPerformEffects(
   state: BattleState,
   steps: ScoreStep[],
   acc: { flatBonus: number; nervousPenalty: number; backstageSnapshot: readonly CardInstance[]; drawCount?: number; discardCount?: number },
+  remainingBackstage?: CardInstance[],
 ): void {
   if (!effects || effects.length === 0) return;
   const sourceId = sourceCard.uid;
@@ -105,7 +107,7 @@ function applyPerformEffects(
     addIndepMult: (b: 'members' | 'hand' | 'backstage', id: string, name: string, amt: number, note?: string) => addIndepMult(state, steps, b, id, name, amt, note),
   };
   for (const eff of effects) {
-    if (applyExpPerformEffect(eff, sourceCard, block, state, steps, acc, scaleBase, scaleIndep, mutators)) continue;
+    if (applyExpPerformEffect(eff, sourceCard, block, state, steps, acc, scaleBase, scaleIndep, mutators, remainingBackstage)) continue;
     if (eff.type === 'perform_team_base_mult') {
       const rawAmt = getBrewedEffectValue(sourceCard, 'perform_base_mult', eff.amount);
       const inverted = sourceCard.color === 'purple' && rawAmt < 0 && isPurpleInverted(state);
@@ -202,10 +204,8 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
   }
 
   // 2. 手牌区（手牌演出/保留生效 + 折叠谱架/永久基本分；后台支援/后台演出牌未入后台时不触发）
-  if (state.turnFlatBonus > 0) {
-    acc.flatBonus += state.turnFlatBonus;
-    steps.push({ block: 'hand', sourceId: 'turn_flat_bonus', sourceName: '卡牌附加分', deltaScore: state.turnFlatBonus, note: `本回合出牌附加基本分 +${state.turnFlatBonus}` });
-  }
+  const bonus = state.turnFlatBonus;
+  if (bonus > 0) { acc.flatBonus += bonus; steps.push({ block: 'hand', sourceId: 'turn_flat_bonus', sourceName: '卡牌附加分', deltaScore: bonus, note: `本回合出牌附加基本分 +${bonus}` }); }
   for (const card of state.hand) {
     if (!card.backstageSupport && !card.backstagePerform && typeof card.initialCountdown !== 'number') {
       applyPerformEffects(card.performEffects, card, 'hand', state, steps, acc);
@@ -228,15 +228,18 @@ export function evaluatePerformance(state: BattleState, hooks?: PerformHooks): P
     addIndepMult: (b: 'members' | 'hand' | 'backstage', id: string, name: string, amt: number, note?: string) => addIndepMult(state, steps, b, id, name, amt, note),
   };
   for (const card of backstageSnapshot) {
+    if (card.color === 'purple' && !state.backstage.some((c) => c.uid === card.uid)) continue;
     if (resolveBackstageStatusPerform(card, state, steps, acc, timeStopped, remainingBackstage, statusMutators, NERVOUS_STATUS_ID, NERVOUS_PENALTY_PER_STACK)) {
       continue;
     }
     const isZeroCountdownActive = typeof card.initialCountdown === 'number' && card.countdown === 0;
+    const isActiveAura = isAuraCountdown(card);
     const skipTimeStop = timeStopped && (Boolean(card.backstageSupport) || card.color === 'green');
-    if (!skipTimeStop && (card.backstageSupport || card.backstagePerform || isZeroCountdownActive)) {
-      const repeatCount = isZeroCountdownActive ? 1 + getCountdownBurstEncoreBonus(state, card) : 1;
+    if (!skipTimeStop && (card.backstageSupport || card.backstagePerform || isActiveAura || isZeroCountdownActive)) {
+      const repeatCount = isZeroCountdownActive && isPlayerBurstCountdown(card) ? 1 + getCountdownBurstEncoreBonus(state, card) : 1;
       for (let r = 0; r < repeatCount; r += 1) {
-        applyPerformEffects(card.performEffects, card, 'backstage', state, steps, acc);
+        applyPerformEffects(card.performEffects, card, 'backstage', state, steps, acc, remainingBackstage);
+      if (isZeroCountdownActive && card.zeroCountdownPerformEffects) applyPerformEffects(card.zeroCountdownPerformEffects, card, 'backstage', state, steps, acc, remainingBackstage);
       }
       applyBlackCardSupportPerform(card, state, (v) => {
         const mf = getCardMultGainFactor(state, card);

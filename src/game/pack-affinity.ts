@@ -209,11 +209,13 @@ export function getPackCardWeight(
   ) {
     return 0;
   }
+  let weight = 1;
   if (teamTags.size > 0) {
     const cardTags = getCardMechanismTags(card);
-    if (cardTags.some((t) => teamTags.has(t))) return PACK_AFFINITY_WEIGHT;
+    if (cardTags.some((t) => teamTags.has(t))) weight = PACK_AFFINITY_WEIGHT;
   }
-  return 1;
+  if (card.color === 'prism') weight = Number((weight * 0.6).toFixed(4));
+  return weight;
 }
 
 /** 按冷落（0.2×）与满 3★ 核心（0.1×）权重从候选列表加权抽取 1 名角色 */

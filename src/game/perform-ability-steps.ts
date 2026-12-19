@@ -161,12 +161,12 @@ export function applyGbcAndAvePerformSnapshot(
     }
   }
 
-  // 5. 八幡海铃 [Timoris]：后台每有 1 种颜色，基础倍率 +0.25 / +0.35 / +0.5
+  // 5. 八幡海铃 [Timoris]：后台每有 1 种颜色，基础倍率 +0.15 / +0.25 / +0.40
   const umiri = ordered.find((m) => m.defId === 'member_umiri' && !m.absent && m.level >= 1 && m.flipped);
   if (umiri) {
     const colors = countBackstageDistinctColors(state.backstage);
     if (colors > 0) {
-      const per = umiri.level >= 3 ? 0.5 : umiri.level === 2 ? 0.35 : 0.25;
+      const per = umiri.level >= 3 ? 0.4 : umiri.level === 2 ? 0.25 : 0.15;
       const amt = Number((per * colors).toFixed(4));
       out.extraBaseMults.push({ member: umiri, amount: amt, note: `【Timoris】后台 ${colors} 色：基础倍率 +${amt}` });
     }

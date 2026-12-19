@@ -60,18 +60,21 @@ export function cardMatchesColor(color: CardColor, target: 'red' | 'blue' | 'yel
   return color === target || color === 'prism';
 }
 
-const MAX_CONCRETE_BACKSTAGE_COLORS = 7;
-
-/** 统计后台当前存在的不同颜色种类（全色/彩牌 prism 视作任意尚缺的颜色，在现有异色基础上每张 +1，受可用颜色上限约束） */
-export function countBackstageDistinctColors(backstage: readonly Pick<CardInstance, 'color'>[]): number {
+/** 统计后台当前存在的不同颜色种类（V6.5：普通彩牌 prism 仅计 1 种独立色；仅带 countsAsThreeColors 的海铃 3★ 视作红/黄/蓝三色） */
+export function countBackstageDistinctColors(
+  backstage: readonly (Pick<CardInstance, 'color'> & Partial<Pick<CardInstance, 'defId' | 'countsAsThreeColors'>>)[],
+): number {
   const colors = new Set<CardColor>();
-  let prismCount = 0;
   for (const card of backstage) {
-    if (card.color === 'prism') prismCount += 1;
-    else colors.add(card.color);
+    if (card.countsAsThreeColors || card.defId === 'sig_umiri_3') {
+      colors.add('red');
+      colors.add('yellow');
+      colors.add('blue');
+    } else {
+      colors.add(card.color);
+    }
   }
-  const cap = Math.max(MAX_CONCRETE_BACKSTAGE_COLORS, colors.size);
-  return Math.min(cap, colors.size + prismCount);
+  return colors.size;
 }
 
 /** 统计单张后台牌在「层数/张数」口径下的有效数量（状态牌按 stacks 层数计，普通牌按 1 张计） */

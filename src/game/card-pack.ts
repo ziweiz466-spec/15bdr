@@ -165,7 +165,8 @@ export function generateCardPack(
         ? { common: 0, uncommon: 75, rare: 25 }
         : baseWeights;
 
-    const picked = pickWeightedUniqueCard(generalPool, usedIds, slotWeights, rng);
+    const prismWeight = (c: CardDef) => (c.color === 'prism' ? 0.6 : 1);
+    const picked = pickWeightedUniqueCard(generalPool, usedIds, slotWeights, rng, prismWeight);
     if (!picked) continue;
     usedIds.add(picked.id);
 
@@ -188,7 +189,7 @@ export function generateCardPack(
     cards.length > 0 &&
     !cards.some((c) => CARD_BY_ID.get(c.cardId)?.rarity === 'rare')
   ) {
-    const rareCand = pickWeightedUniqueCard(generalPool, usedIds, { common: 0, uncommon: 0, rare: 100 }, rng);
+    const rareCand = pickWeightedUniqueCard(generalPool, usedIds, { common: 0, uncommon: 0, rare: 100 }, rng, (c) => (c.color === 'prism' ? 0.6 : 1));
     if (rareCand) {
       const target = cards[0]!;
       target.cardId = rareCand.id;

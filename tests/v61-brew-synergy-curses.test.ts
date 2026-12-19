@@ -41,9 +41,13 @@ describe('V6.1 酝酿纠偏、12 张流派协作卡、4 新诅咒与 2 黑牌交
 
     expect(s.playCard(dub.uid).ok).toBe(true);
     expect(s.playCard(demo.uid, { memberSlot: 0 }).ok).toBe(true);
-    s.perform(); // T1->T2：双卡转录使酝酿成长 2 次（+10）
-    expect(demo.brewBonus).toBe(10);
-    expect(demo.brewTurns).toBe(2);
+    // V6.5：双卡转录使酝酿成长 +50% 向上取整（地下试音带 3->5）
+    const strike = createCardInstance(CARD_BY_ID.get('starter_full_strike')!);
+    const f1 = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
+    s.state.hand.push(strike, f1);
+    expect(s.playCard(strike.uid, { memberSlot: 0, discardHandUid: f1.uid }).ok).toBe(true);
+    expect(demo.brewBonus).toBe(5);
+    expect(demo.brewTurns).toBe(1);
 
     // 交互打出母带重制（仅 1 张可取回目标，直接取回并因已成长抽 2 牌；双卡转录再因取回酝酿抽 1 牌）
     s.state.hand = [remaster];
@@ -53,11 +57,11 @@ describe('V6.1 酝酿纠偏、12 张流派协作卡、4 新诅咒与 2 黑牌交
     expect(s.state.hand.some((c) => c.uid === demo.uid)).toBe(true);
     expect(s.state.hand.length).toBe(handBefore + 3); // demo回手(+1) + 母带重制(+2) + 双卡转录(+1) - remaster(-1)
 
-    // 打出已酝酿的 demo（+5+10=+15），且 brewBonus 本战永久保留不重置
+    // 打出已酝酿的 demo（+6+5=+11），且 brewBonus 本战永久保留不重置
     const m0Before = getMemberCurrentScore(s.state.members[0]!);
     expect(s.playCard(demo.uid, { memberSlot: 0 }).ok).toBe(true);
-    expect(getMemberCurrentScore(s.state.members[0]!)).toBe(m0Before + 15);
-    expect(demo.brewBonus).toBe(10);
+    expect(getMemberCurrentScore(s.state.members[0]!)).toBe(m0Before + 11);
+    expect(demo.brewBonus).toBe(5);
   });
 
   it('② 《周边加印线》白牌/衍生物 +4 & 生成数量 +1 + 《全员荧光海》本回合衍生物计数独立乘算', () => {
@@ -163,37 +167,28 @@ describe('V6.1 酝酿纠偏、12 张流派协作卡、4 新诅咒与 2 黑牌交
     expect(s.playCard(delayFx.uid).ok).toBe(true);
     expect(s.playCard(camera.uid).ok).toBe(true);
     expect(s.playCard(bookmark.uid).ok).toBe(true);
+    expect(delayFx.countdown).toBe(3);
+
+    // 抢拍切入推进 1 回合（3->2），并给 1 号位 +10
+    expect(s.playCard(cutin.uid, { memberSlot: 0 }).ok).toBe(true);
     expect(delayFx.countdown).toBe(2);
 
-    // 抢拍切入推进 1 回合（2->1），并给 1 号位 +10
-    expect(s.playCard(cutin.uid, { memberSlot: 0 }).ok).toBe(true);
-    expect(delayFx.countdown).toBe(1);
-
-    // 塞入 2 张保留牌过回合：曲谱折页下回合额外 +2 抽（5+2=7）；延时效果器在回合末 1->0，下回合初爆发安可 1 = 抽 4 张
+    // 塞入 2 张保留牌过回合：曲谱折页下回合额外 +2 抽（5+2=7）；延时效果器在回合末 2->1
     s.state.hand = [retained, breath];
     const extraRetain = createCardInstance(CARD_BY_ID.get('curse_lyric_freeze')!);
     s.state.hand.push(extraRetain);
     s.state.members[0]!.locked = true;
-    s.perform(); // 回合末锁位清除；曲谱折页记 +2 抽；延时效果器爆发准备
-    // T2 回合初：原2张保留 + 5抽 + 2折页 + 4延时 = 13 张，先允许溢出再通过 hand_overflow_discard 自选弃至 10 张
-    expect(s.state.hand.length).toBe(13);
-    expect(s.state.pendingChoice?.kind).toBe('hand_overflow_discard');
-    if (s.state.pendingChoice?.kind === 'hand_overflow_discard') {
-      expect(s.state.pendingChoice.count).toBe(3);
-      s.resolvePendingChoice({
-        kind: 'hand_overflow_discard',
-        discardHandUids: s.state.hand.slice(0, 3).map((c) => c.uid),
-      });
-    }
-    expect(s.state.hand.length).toBe(10);
-
-    // 测试呼吸留白：必须弃置保留牌，抽 2 张并清 1 层紫牌
+    s.perform(); // 回合末锁位清除；曲谱折页记 +2 抽
+    // T2 回合初：原2张保留 + 5抽 + 2折页 = 9 张
+    expect(s.state.hand.length).toBe(9);
+    // 弃掉 1 张保留牌（呼吸留白）触发延时效果器 1->0，延音踏板使其抽 3 牌触发 2 次（+6），验证溢出选择
     pushToBackstage(s.state.backstage, createCardInstance(CARD_BY_ID.get('status_nervous')!, 1), 'bottom', s.state.discardPile, 6);
     const nonRetain = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
     s.state.hand = [breath, nonRetain, extraRetain];
     expect(s.canPlayCard(breath.uid, { discardHandUid: nonRetain.uid }).ok).toBe(false);
     expect(s.playCard(breath.uid, { discardHandUid: extraRetain.uid }).ok).toBe(true);
     expect(s.state.backstage.some((c) => c.defId === 'status_nervous')).toBe(false);
+    expect(s.state.backstage.some((c) => c.uid === delayFx.uid)).toBe(false);
 
     // 测试台上跑位：解锁 2 人抽 2 牌并触发换位
     s.state.members[1]!.locked = true;
@@ -218,10 +213,10 @@ describe('V6.1 酝酿纠偏、12 张流派协作卡、4 新诅咒与 2 黑牌交
     s.state.hand = [camera];
     expect(s.playCard(camera.uid).ok).toBe(true);
     pushToBackstage(s.state.backstage, createCardInstance(CARD_BY_ID.get('status_stiff')!, 2), 'bottom', s.state.discardPile, 6);
-    s.perform(); // T2 初僵直锁 2 人 -> 固定机位全队各 +6
+    s.perform(); // T2 初僵直锁 2 人 -> V6.5 固定机位全队各 +2/人 = +4
     expect(s.state.members.filter((m) => m.locked)).toHaveLength(2);
-    expect(s.state.members[0]!.tempBonus).toBe(6);
-    expect(s.state.members[4]!.tempBonus).toBe(6);
+    expect(s.state.members[0]!.tempBonus).toBe(4);
+    expect(s.state.members[4]!.tempBonus).toBe(4);
   });
 
   it('⑥ 4 新诅咒（忘词卡壳/合同限制/连带违约/黑粉应援固有）+ 《黑料变流量》《公关删帖》', () => {

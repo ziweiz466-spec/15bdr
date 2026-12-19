@@ -181,10 +181,9 @@ describe('V6.1-2 三幕 45 敌池四维考题重构（17 席改造验收）', ()
     expect(coffin.state.maxTurns).toBe(4);
     expect(coffin.state.phase).toBe('setup');
 
-    // 2. 五条悟：每回合第 1 张效果归 0 且不可触发【安可】或【连击】，第 2 张起恢复正常
+    // 2. 五条悟：每回合第 1 张效果归 0 且不可触发连击，第 2 张起恢复正常
     const gojo = makeBattle('enemy_act3_gojo', { relicIds: ['relic_iem_monitor'] });
     pushToBackstage(gojo.state.backstage, createCardInstance(CARD_BY_ID.get('token_blank_prep')!), 'top', gojo.state.discardPile, 6);
-    pushToBackstage(gojo.state.backstage, createCardInstance(CARD_BY_ID.get('status_resonance')!, 1), 'bottom', gojo.state.discardPile, 6);
     const borrow = createCardInstance(CARD_BY_ID.get('npc_tool_borrow_pick')!);
     const r2 = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
     gojo.state.drawPile = [
@@ -192,12 +191,11 @@ describe('V6.1-2 三幕 45 敌池四维考题重构（17 席改造验收）', ()
       createCardInstance(CARD_BY_ID.get('starter_full_play')!),
     ];
     gojo.state.hand = [borrow, r2];
-    gojo.playCard(borrow.uid); // 第 1 张：效果归 0，不抽牌且不消耗共振
+    gojo.playCard(borrow.uid); // 第 1 张：效果归 0，不抽牌
     expect(gojo.state.hand).toHaveLength(1);
-    expect(gojo.state.backstage.some((c) => c.defId === 'status_resonance')).toBe(true);
     expect(gojo.state.turnCounters.colorStreakCount).toBe(0);
-    gojo.playCard(r2.uid, { memberSlot: 0 }); // 第 2 张：正常加分(+4)且消耗 1 层共振触发安可 1 → +8
-    expect(gojo.state.members[0]!.tempBonus).toBe(8);
+    gojo.playCard(r2.uid, { memberSlot: 0 }); // 第 2 张：正常加分(+4)
+    expect(gojo.state.members[0]!.tempBonus).toBe(4);
 
     // 3. 康娜：最多吞 2 张绿/白牌，优先非状态白牌，每张目标分 +150
     const kanna = makeBattle('enemy_act3_kanna');

@@ -123,7 +123,9 @@ describe('P3-10a 八色新状态/衍生与进阶关键词引擎（纯逻辑）',
       rarity: 'uncommon',
       text: '倒计时2：抽3，手牌上限+2，独立倍率×1.5',
       initialCountdown: 2,
+      cdType: 'burst',
       playEffects: [{ type: 'put_self_backstage', position: 'top' }],
+      performEffects: [{ type: 'perform_rule_note', note: '0T 结算后离场' }],
       countdownEffects: [
         { type: 'add_turn_hand_limit', amount: 2 },
         { type: 'draw_cards', count: 3 },
@@ -195,10 +197,10 @@ describe('P3-10a 八色新状态/衍生与进阶关键词引擎（纯逻辑）',
   it('6. 【任务】四大终局任务后台驻场追踪、解放不重置、后台达成自动消耗与永久光环', () => {
     const session = makeBattle();
 
-    // A. 五彩斑斓的Live：红/蓝/绿 + 彩牌（通配 +1=4色）+ 黄任务 = 5 色 -> 自动消耗并激活每色 ×1.15
+    // A. 五彩斑斓的Live：V6.5 普通彩牌不视作红黄蓝，此处用海铃3★（或紫/白+红/蓝/绿+黄任务）凑 5 色 -> 自动消耗并激活每色 ×1.15
     const red = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
     const blue = createCardInstance(CARD_BY_ID.get('starter_backstage_prep')!);
-    const prism = createCardInstance(CARD_BY_ID.get('prism_chorus_cue')!);
+    const prism = createCardInstance(CARD_BY_ID.get('prism_chord_variation')!);
     const green = createCardInstance(CARD_BY_ID.get(AFTERGLOW_STATUS_ID)!, 1);
     pushToBackstage(session.state.backstage, red, 'top', session.state.discardPile, 6);
     pushToBackstage(session.state.backstage, blue, 'top', session.state.discardPile, 6);

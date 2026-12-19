@@ -19,6 +19,7 @@ import {
   getBackstageCostDelta,
   getEnemyMaxPlaysPerTurn,
 } from './enemy-traits';
+import { advanceBurstCountdownsByTrigger, triggerBrewEvent } from './brew-countdown-v65';
 import { onMemberPassivesBackstagePaid } from './member-passives';
 import { onExpPassivesDiscardOrSpendGold } from './member-passives-exp';
 import { onGbcAndAveDiscard } from './member-passives-flip';
@@ -204,6 +205,8 @@ export function payCardCosts(
         applyOnDiscardedEffects(state, discarded, ctx);
       }
       if (discardedList.length > 0) {
+        triggerBrewEvent(state, 'discard', discardedList.length);
+        advanceBurstCountdownsByTrigger(state, 'discard', discardedList.length, (c) => { c.countdownReady = true; });
         onExpPassivesDiscardOrSpendGold(state, discardedList.length);
         onGbcAndAveDiscard(state, discardedList.length, ctx.pickRandomIndex);
         onRelicsDiscardCostPaid(state, ctx.drawCards);
@@ -227,6 +230,8 @@ export function payCardCosts(
         applyOnDiscardedEffects(state, discarded, ctx);
       }
       if (discardedList.length > 0) {
+        triggerBrewEvent(state, 'discard', discardedList.length);
+        advanceBurstCountdownsByTrigger(state, 'discard', discardedList.length, (c) => { c.countdownReady = true; });
         onExpPassivesDiscardOrSpendGold(state, discardedList.length);
         onGbcAndAveDiscard(state, discardedList.length, ctx.pickRandomIndex);
         onRelicsDiscardCostPaid(state, ctx.drawCards);

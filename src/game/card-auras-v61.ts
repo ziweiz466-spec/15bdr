@@ -28,13 +28,13 @@ export function applyInnateCardsToTop(drawPile: CardInstance[]): void {
   drawPile.splice(0, drawPile.length, ...innateCards, ...normalCards);
 }
 
-/** 《双卡转录》：后台所有【酝酿】牌每回合末额外成长次数 */
+/** 《双卡转录》：后台所有【酝酿】牌每回合末额外成长次数（V6.5 已改为成长系数 gainMult，此项仅兼容旧配置） */
 export function getBrewExtraTicks(state: BattleState): number {
   if (isBackstageTimeStopped(state)) return 0;
   let extra = 0;
   for (const c of state.backstage) {
     if (c.backstageSupport && c.supportAura?.type === 'brew_extra_tick_and_retrieve_draw') {
-      extra += c.supportAura.extraBrewTicks;
+      extra += c.supportAura.extraBrewTicks ?? 0;
     }
   }
   return extra;
@@ -109,12 +109,12 @@ export function scaleGreenStatusMultYield(state: BattleState, baseMult: number):
   return Number((baseMult * (1 + pctBonus / 100)).toFixed(2));
 }
 
-/** 《延音踏板》：己方【倒计时】卡归 0 爆发时额外获得的【安可】次数 */
+/** 《延音踏板》：己方【爆发型倒计时】卡归 0 爆发时额外结算 1 次（绝不触发光环型） */
 export function getCountdownBurstEncoreBonus(
   state: BattleState,
-  card: Pick<CardInstance, 'color' | 'unplayable'>,
+  card: Pick<CardInstance, 'color' | 'unplayable' | 'cdType'>,
 ): number {
-  if (isBackstageTimeStopped(state) || card.color === 'purple' || card.unplayable) return 0;
+  if (isBackstageTimeStopped(state) || card.color === 'purple' || card.unplayable || card.cdType === 'aura') return 0;
   let encore = 0;
   for (const c of state.backstage) {
     if (c.backstageSupport && c.supportAura?.type === 'countdown_burst_encore') {

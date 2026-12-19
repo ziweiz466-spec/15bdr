@@ -8,6 +8,8 @@ import type { InteractiveHooks, ResolveChoiceInput } from './battle-interactive'
 import { addMemberScore, type EffectContext, resolveMemberTargets } from './card-effects';
 import { advanceAllBackstageCountdowns, activateCountdownZeroTurn } from './card-keywords';
 import { getCardMultGainFactor } from './enemy-traits';
+import { isPlayerBurstCountdown, triggerRandomBrewOrAfterglow } from './brew-countdown-v65';
+import { getGreenStatusAmpBonuses } from './card-auras-v61';
 import { notifyBackstageLeave } from './relics';
 
 /** 判断后台卡牌是否满足《母带重制》筛选条件（【酝酿】或【倒计时】） */
@@ -26,16 +28,11 @@ export function hasCardBrewedOrAdvanced(
   return false;
 }
 
-/** 选出最适合推进倒计时的后台卡（优先己方非紫倒计时，其次剩余回合最少者） */
+/** 选出最适合推进倒计时的后台卡（V6.5：仅限己方【爆发型倒计时】，绝不误触光环型） */
 export function pickBestCountdownUid(state: BattleState): string | undefined {
-  const candidates = state.backstage.filter((c) => typeof c.countdown === 'number' && c.countdown > 0);
+  const candidates = state.backstage.filter((c) => isPlayerBurstCountdown(c) && typeof c.countdown === 'number' && c.countdown > 0);
   if (candidates.length === 0) return undefined;
-  candidates.sort((a, b) => {
-    const aPlayer = a.color !== 'purple' && !a.unplayable ? 0 : 1;
-    const bPlayer = b.color !== 'purple' && !b.unplayable ? 0 : 1;
-    if (aPlayer !== bPlayer) return aPlayer - bPlayer;
-    return (a.countdown ?? 99) - (b.countdown ?? 99);
-  });
+  candidates.sort((a, b) => (a.countdown ?? 99) - (b.countdown ?? 99));
   return candidates[0]?.uid;
 }
 
@@ -134,6 +131,38 @@ export function applyV61CardPlayEffect(
       advanceSingleCountdownCard(state, target?.advanceCountdownUid, eff.amount, ctx, applyPlayEffectFn, syncHandLimitFn);
       return true;
     }
+    case 'brew_random_or_afterglow': {
+      triggerRandomBrewOrAfterglow(state, eff.fallbackStacks, {
+        pickRandomIndex: ctx.pickRandomIndex,
+        createStatusInstance: ctx.createInstance,
+        recordEnterBackstage: () => ctx.onEnterBackstage(card, 'bottom'),
+        extraGreenStacks: getGreenStatusAmpBonuses(state).extraStacks,
+      });
+      return true;
+    }
+    case 'retrieve_pick_and_double_next_play': {
+      const uid = target?.retrieveBackstageUids?.[0];
+      const idx = uid ? state.backstage.findIndex((c) => c.uid === uid) : 0;
+      if (idx >= 0 && state.backstage[idx]) {
+        const [popped] = state.backstage.splice(idx, 1);
+        if (popped) {
+          resetCardCountdown(popped);
+          const destroyed = popped.color === 'green' || popped.color === 'purple' || Boolean(popped.destroyOnLeaveBackstage);
+          if (!destroyed) {
+            popped.doubleNextPlay = true;
+            state.hand.push(popped);
+          }
+          notifyBackstageLeave(state, popped, 'retrieve', leaveHooks);
+        }
+      }
+      if (eff.clearBottomPurple && eff.clearBottomPurple > 0) {
+        for (let i = 0; i < eff.clearBottomPurple; i += 1) {
+          const cleared = clearBottomPurpleLayer(state.backstage, state.discardPile);
+          if (cleared.leftCard) notifyBackstageLeave(state, cleared.leftCard, 'evict', leaveHooks);
+        }
+      }
+      return true;
+    }
     case 'unlock_and_move_members': {
       const candidatePool =
         eff.targetMode === 'all_or_selected' && target?.memberSlot !== undefined
@@ -198,9 +227,15 @@ export function tryBeginV61InteractiveEffect(
   }
 
   if (eff.type === 'advance_one_countdown' && !target?.advanceCountdownUid) {
-    const cdCards = state.backstage.filter((c) => typeof c.countdown === 'number' && c.countdown > 0);
+    const cdCards = state.backstage.filter((c) => isPlayerBurstCountdown(c) && typeof c.countdown === 'number' && c.countdown > 0);
     if (cdCards.length >= 2) {
       return { kind: 'pick_backstage_countdown', card, target, amount: eff.amount };
+    }
+    return null;
+  }
+  if (eff.type === 'retrieve_pick_and_double_next_play' && !target?.retrieveBackstageUids) {
+    if (state.backstage.length >= 1) {
+      return { kind: 'retrieve_backstage_up_to', card, target, maxCount: 1, minCount: 1 };
     }
     return null;
   }
@@ -218,6 +253,35 @@ export function applyV61PendingChoice(
   applyPlayEffectFn: (c: CardInstance, e: CardEffectSpec) => void,
   syncHandLimitFn: () => void,
 ): { ok: true; fullTarget: CardPlayTarget } | { ok: false; reason: string } | null {
+  if (
+    pending.kind === 'retrieve_backstage_up_to' &&
+    input.kind === 'retrieve_backstage_up_to' &&
+    pending.card.playEffects?.some((e) => e.type === 'retrieve_pick_and_double_next_play')
+  ) {
+    const eff = pending.card.playEffects.find((e) => e.type === 'retrieve_pick_and_double_next_play')!;
+    const uniqueUids = Array.from(new Set(input.retrieveUids));
+    if (uniqueUids.length !== 1) return { ok: false, reason: '请选择 1 张后台牌取回' };
+    const chosenIdx = state.backstage.findIndex((c) => c.uid === uniqueUids[0]);
+    if (chosenIdx < 0) return { ok: false, reason: '所选卡牌不在后台中' };
+    const [popped] = state.backstage.splice(chosenIdx, 1);
+    if (popped) {
+      resetCardCountdown(popped);
+      const destroyed = popped.color === 'green' || popped.color === 'purple' || Boolean(popped.destroyOnLeaveBackstage);
+      if (!destroyed) {
+        popped.doubleNextPlay = true;
+        state.hand.push(popped);
+      }
+      notifyBackstageLeave(state, popped, 'retrieve', { drawCards: hooks.drawCards, pickRandomIndex: hooks.pickRandomIndex });
+    }
+    if (eff.clearBottomPurple && eff.clearBottomPurple > 0) {
+      for (let i = 0; i < eff.clearBottomPurple; i += 1) {
+        const cleared = clearBottomPurpleLayer(state.backstage, state.discardPile);
+        if (cleared.leftCard) notifyBackstageLeave(state, cleared.leftCard, 'evict', { drawCards: hooks.drawCards, pickRandomIndex: hooks.pickRandomIndex });
+      }
+    }
+    return { ok: true, fullTarget: { ...(pending.target ?? {}), retrieveBackstageUids: uniqueUids } };
+  }
+
   if (
     pending.kind === 'retrieve_backstage_up_to' &&
     input.kind === 'retrieve_backstage_up_to' &&

@@ -9,6 +9,7 @@ import { isTeamLockImmuneBySupport } from './card-keywords';
 import {
   onExpPassivesBackstageLeft,
   onExpPassivesCardPlayed,
+  onExpPassivesDerivativeEnteredBackstage,
   onExpPassivesTurnEnd,
   onExpPassivesTurnStart,
 } from './member-passives-exp';
@@ -209,11 +210,11 @@ export function onBackstageCardLeftEffects(
   reason: BackstageLeaveReason,
   hooks?: BackstageLeaveEffectHooks,
 ): void {
-  // 高松灯 V5.1 2★/3★：「小石头」被消耗时，全队本战永久能力值 +2 / +4
+  // 高松灯 V6.5 2★/3★：「小石头」被消耗时，全队本战永久能力值 +1 / +2
   if (leftCard.defId === PEBBLE_CARD_ID && reason === 'consume') {
     const tomori = findMemberById(state, 'member_tomori');
     if (tomori && tomori.level >= 2) {
-      const bonus = tomori.level >= 3 ? 4 : 2;
+      const bonus = tomori.level >= 3 ? 2 : 1;
       for (const m of state.members) {
         if (!m.absent) m.permBonus += bonus;
       }
@@ -256,14 +257,15 @@ export function onBackstageCardLeftEffects(
   onAveBackstageLeft(state, leftCard, reason);
 }
 
-/** 卡牌进入后台时钩子（N 卡器材党摄影 + 八幡海铃 3 色翻面检测） */
-export function onMemberPassivesBackstageEntered(state: BattleState): void {
+/** 卡牌进入后台时钩子（N 卡器材党摄影 + 八幡海铃 3 色翻面检测 + 酝酿衍生物入后台触发） */
+export function onMemberPassivesBackstageEntered(state: BattleState, enteredCard?: CardInstance): void {
   const photographer = findMemberById(state, 'npc_gear_photographer');
   if (photographer && !photographer.absent && !state.turnCounters.npcPhotographerTriggered) {
     state.turnCounters.npcPhotographerTriggered = true;
     photographer.tempBonus += 5;
   }
   onAveBackstageEntered(state);
+  if (enteredCard) onExpPassivesDerivativeEnteredBackstage(state, enteredCard);
 }
 
 /** 保留兼容导出：支付后台代价时钩子（V4.5 素世/立希已升级为演奏离场倍率与每 3 牌抽 1） */

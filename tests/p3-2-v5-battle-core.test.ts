@@ -146,7 +146,7 @@ describe('P3-2 V5.0 Battle Core: MyGO 1★–3★ Passives, Evolution Signatures
     sTom1.perform();
     expect(sTom1.state.backstage.filter((c) => c.defId === 'token_pebble')).toHaveLength(2);
 
-    // 2) V5.1 Tomori 2★: pebble consumed -> team permBonus +2; sig_tomori_2 -> team +4, tomori +9 per pebble
+    // 2) V6.5 Tomori 2★: pebble consumed -> team permBonus +1; sig_tomori_2 -> team +2, tomori +9 per pebble
     const sTom2 = new BattleSession({
       enemy: makeCleanEnemy(),
       members: [member('member_tomori'), ...NPC_MEMBERS.slice(0, 4)],
@@ -160,12 +160,12 @@ describe('P3-2 V5.0 Battle Core: MyGO 1★–3★ Passives, Evolution Signatures
     const tom2Before = getMemberCurrentScore(sTom2.state.members[0]!);
     const ally2Before = getMemberCurrentScore(sTom2.state.members[2]!);
     expect(sTom2.playCard(sigTom2.uid).ok).toBe(true);
-    // 2 pebbles consumed: permBonus +4 for all; sig_tomori_2: tomori +18, ally +8
-    expect(sTom2.state.members[0]!.permBonus).toBe(4);
-    expect(getMemberCurrentScore(sTom2.state.members[0]!)).toBe(tom2Before + 4 + 18);
-    expect(getMemberCurrentScore(sTom2.state.members[2]!)).toBe(ally2Before + 4 + 8);
+    // 2 pebbles consumed: permBonus +2 for all; sig_tomori_2: tomori +18, ally +4
+    expect(sTom2.state.members[0]!.permBonus).toBe(2);
+    expect(getMemberCurrentScore(sTom2.state.members[0]!)).toBe(tom2Before + 2 + 18);
+    expect(getMemberCurrentScore(sTom2.state.members[2]!)).toBe(ally2Before + 2 + 4);
 
-    // 3) V5.1 Tomori 3★ + sig_tomori_3 (诗超绊): 2 pebbles -> permBonus +8 all, temp +12 all, Tomori ×1.6
+    // 3) V6.5 Tomori 3★ + sig_tomori_3 (诗超绊): 2 pebbles -> permBonus +4 all, temp +6 all, Tomori ×1.35^2
     const sTom3 = new BattleSession({
       enemy: makeCleanEnemy(),
       members: [member('member_tomori'), ...NPC_MEMBERS.slice(0, 4)],
@@ -176,10 +176,10 @@ describe('P3-2 V5.0 Battle Core: MyGO 1★–3★ Passives, Evolution Signatures
     sTom3.state.backstage = [createCardInstance(card('token_pebble')), createCardInstance(card('token_pebble'))];
     const sigTom3 = createCardInstance(card('sig_tomori_3'));
     sTom3.state.hand = [sigTom3];
-    // V6.0 Tomori 3★ base=9; +8 perm + 12 temp = 29; 团队不靠此加分，灯实时倍率 ×1.25^2 -> floor(29*1.5625) = 45
+    // V6.5 Tomori 3★ base=9; +4 perm + 6 temp = 19; 灯实时倍率 ×1.35^2 = 1.8225 -> floor(19*1.8225) = 34
     expect(sTom3.playCard(sigTom3.uid).ok).toBe(true);
-    expect(sTom3.state.members[0]!.permBonus).toBe(8);
-    expect(getMemberCurrentScore(sTom3.state.members[0]!)).toBe(45);
+    expect(sTom3.state.members[0]!.permBonus).toBe(4);
+    expect(getMemberCurrentScore(sTom3.state.members[0]!)).toBe(34);
 
     // 4) V5.2 Anon 3★ + sig_anon_3 (Anon Tokyo): 升星不加基础分，2/3/4号位拉齐至最高(9)，倍率 +0.8
     const sAnon3 = new BattleSession({
@@ -239,9 +239,9 @@ describe('P3-2 V5.0 Battle Core: MyGO 1★–3★ Passives, Evolution Signatures
     sTaki3.state.hand = [sigTaki3];
     expect(sTaki3.playCard(sigTaki3.uid).ok).toBe(true);
     expect(sTaki3.state.turnCounters.cardsPlayed).toBe(8);
-    expect(getMemberCurrentScore(sTaki3.state.members[1]!)).toBe(Math.floor(9 * 1.6)); // 14
+    expect(getMemberCurrentScore(sTaki3.state.members[1]!)).toBe(Math.floor(9 * 2.2)); // 19
     const perfTaki = sTaki3.perform();
-    expect(perfTaki.steps.some((st) => st.note.includes('额外结算 +14'))).toBe(true);
+    expect(perfTaki.steps.some((st) => st.note.includes('额外结算 +19'))).toBe(true);
 
     // 6) Soyo 2★ sig_soyo_2 (even on 6/6 full backstage & interactive) + V5.1 Soyo 3★ sig_soyo_3 (惊世一跪：解放全后台每张抽1)
     const sSoyoSig = new BattleSession({

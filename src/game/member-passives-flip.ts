@@ -48,16 +48,16 @@ export function applyMortisLockAura(state: BattleState, mutsumi: MemberSlot): vo
   }
 }
 
-/** 统计后台已集齐的红/黄/蓝三原色数量（普通彩牌按 N+1 通配尚缺原色；海铃 3★【全能雇佣兵】视作三色） */
-export function countBackstagePrimaryColors(backstage: readonly Pick<CardInstance, 'color' | 'defId'>[]): number {
+/** 统计后台已集齐的红/黄/蓝三原色数量（V6.5：普通彩牌不再视作三色；仅海铃 3★【全能雇佣兵】视作三色） */
+export function countBackstagePrimaryColors(
+  backstage: readonly Pick<CardInstance, 'color' | 'defId' | 'countsAsThreeColors'>[],
+): number {
   const primaries = new Set<'red' | 'yellow' | 'blue'>();
-  let prismCount = 0;
   for (const c of backstage) {
-    if (c.defId === 'sig_umiri_3') return 3;
-    if (c.color === 'prism') prismCount += 1;
-    else if (c.color === 'red' || c.color === 'yellow' || c.color === 'blue') primaries.add(c.color);
+    if (c.countsAsThreeColors || c.defId === 'sig_umiri_3') return 3;
+    if (c.color === 'red' || c.color === 'yellow' || c.color === 'blue') primaries.add(c.color);
   }
-  return Math.min(3, primaries.size + prismCount);
+  return primaries.size;
 }
 
 /** 初始化 Ave Mujica 成员的翻面阈值（战斗开始时） */
@@ -71,11 +71,11 @@ export function initFlipProgressState(state: BattleState): void {
   }
 }
 
-/** 井芹仁菜被动：每次生成紫牌时，全队能力值 +3 / +5 / +8 */
+/** 井芹仁菜被动：每次生成紫牌时，全队能力值 +2 / +3 / +4 */
 export function onGbcPurpleGenerated(state: BattleState): void {
   const nina = findActive(state, 'member_nina');
   if (!nina || nina.level < 1) return;
-  const gain = nina.level >= 3 ? 8 : nina.level === 2 ? 5 : 3;
+  const gain = nina.level >= 3 ? 4 : nina.level === 2 ? 3 : 2;
   for (const m of state.members) {
     if (!m.absent) m.tempBonus += gain;
   }
@@ -147,14 +147,14 @@ export function onGbcAndAveDiscard(
   }
 }
 
-/** 回合初：安和昴站位位移对比（1★全队+4；2★抽1全队+5；3★抽2全队+6）& 若叶睦 Mortis 锁位光环 */
+/** 回合初：安和昴站位位移对比（1★全队+2；2★抽1全队+3；3★抽2全队+4）& 若叶睦 Mortis 锁位光环 */
 export function onGbcAndAveTurnStart(state: BattleState, hooks: MemberPassiveHooks): void {
   const subaru = findActive(state, 'member_subaru');
   if (subaru && subaru.level >= 1 && state.turn >= 2) {
     const prevSlot = state.battleCounters.prevTurnMemberSlots[subaru.defId];
     if (prevSlot !== undefined && prevSlot !== subaru.slotIndex) {
       const drawCount = subaru.level >= 3 ? 2 : subaru.level === 2 ? 1 : 0;
-      const teamGain = subaru.level >= 3 ? 6 : subaru.level === 2 ? 5 : 4;
+      const teamGain = subaru.level >= 3 ? 4 : subaru.level === 2 ? 3 : 2;
       if (drawCount > 0) hooks.drawCards(drawCount);
       for (const m of state.members) {
         if (!m.absent) m.tempBonus += teamGain;
@@ -182,10 +182,11 @@ export function onGbcAndAveCardPlayed(state: BattleState, card: CardInstance, ho
   if (hasRed && hasYellow && hasBlue) {
     state.turnCounters.umiriTriColorTriggered = true;
     hooks.drawCards(umiri.level >= 3 ? 2 : 1);
-    if (umiri.level >= 2) {
-      const gain = umiri.level >= 3 ? 5 : 3;
+    if (umiri.level === 2) {
+      umiri.tempBonus += 6;
+    } else if (umiri.level >= 3) {
       for (const m of state.members) {
-        if (!m.absent) m.tempBonus += gain;
+        if (!m.absent) m.tempBonus += 2;
       }
     }
   }
@@ -229,7 +230,7 @@ export function onAveBackstageLeft(
 
   if (!state.turnCounters.sakikoFirstConsumeUsed) {
     state.turnCounters.sakikoFirstConsumeUsed = true;
-    const gain = sakiko.level >= 3 ? 8 : sakiko.level === 2 ? 5 : 3;
+    const gain = sakiko.level >= 3 ? 4 : sakiko.level === 2 ? 3 : 2;
     for (const m of state.members) {
       if (!m.absent) m.tempBonus += gain;
     }

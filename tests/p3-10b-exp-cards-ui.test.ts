@@ -40,10 +40,10 @@ describe('P3-10b 26 张 [Exp] 拓展通用卡池与倒计时/酝酿/任务联动
     expect(session.playCard(wave.uid).ok).toBe(true);
     expect(session.state.backstage.some((c) => c.defId === 'status_off_pitch' && c.stacks === 2)).toBe(true);
 
-    // 越吵越嗨：后台 3 层紫牌（1 层紧张 + 2 层破音）-> 全队 +12
+    // 越吵越嗨：V6.5 后台 3 层紫牌（1 层紧张 + 2 层破音）-> 全队 +6
     const s1 = session.state.members[1]!.baseScore + session.state.members[1]!.tempBonus;
     expect(session.playCard(louder.uid).ok).toBe(true);
-    expect(session.state.members[1]!.baseScore + session.state.members[1]!.tempBonus).toBe(s1 + 12);
+    expect(session.state.members[1]!.baseScore + session.state.members[1]!.tempBonus).toBe(s1 + 6);
 
     // 即兴变调（彩）生 1 和声入后台，随后燃尽安可消耗后台绿牌（和声 ×1）使全队角色实时 ×1.15
     expect(session.playCard(improv.uid).ok).toBe(true);
@@ -76,28 +76,36 @@ describe('P3-10b 26 张 [Exp] 拓展通用卡池与倒计时/酝酿/任务联动
     pushToBackstage(session.state.backstage, solo, 'top', session.state.discardPile, 6);
     pushToBackstage(session.state.backstage, master, 'top', session.state.discardPile, 6);
 
-    session.perform(); // 酝酿 1 回合
-    expect(demo.brewBonus).toBe(5);
-    expect(solo.brewBonus).toBe(0.25);
-    expect(master.brewBonus).toBe(0.35);
+    // V6.5：条件即刻触发酝酿（无事件不成长），取回后按触发次累加
+    session.perform();
+    expect(demo.brewBonus ?? 0).toBe(0);
+    expect(solo.brewBonus ?? 0).toBe(0);
+    expect(master.brewBonus ?? 0).toBe(0);
 
-    expect(getBackstageTriggerPreview(session.state, demo).badge).toBe('酝酿 +5');
+    // 主动触发弃置/消耗/黄牌验证即刻成长
+    const strike = createCardInstance(CARD_BY_ID.get('starter_full_strike')!);
+    const f1 = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
+    session.state.hand.push(strike, f1);
+    expect(session.playCard(strike.uid, { memberSlot: 0, discardHandUid: f1.uid }).ok).toBe(true);
+    expect(demo.brewBonus).toBe(3);
+
+    expect(getBackstageTriggerPreview(session.state, demo).badge).toBe('酝酿 +3');
     expect(buildCardTooltipData(session.state, demo, demo.text, {}).entries.some((e) => e.term.includes('已酝酿'))).toBe(true);
 
-    // 取回手牌后，动态文案绿升预览并正确结算
+    // 取回手牌后，动态文案预览并正确结算
     session.state.backstage = [];
     session.state.hand.push(demo, solo, master);
     const demoInfo = getCardDisplayInfo(session.state, demo);
-    expect(demoInfo.dynamicText).toContain('+10');
+    expect(demoInfo.dynamicText).toContain('+9');
     const soloInfo = getCardDisplayInfo(session.state, solo);
-    expect(soloInfo.dynamicText).toContain('×1.5');
+    expect(soloInfo.dynamicText).toContain('×1.6');
     const masterInfo = getCardDisplayInfo(session.state, master);
-    expect(masterInfo.dynamicText).toContain('+0.65');
+    expect(masterInfo.dynamicText).toContain('+0.35');
 
-    // 绝版母带释放 1 入后台并加本回合倍率 +0.65
+    // 绝版母带释放 1 入后台并加本回合倍率 +0.35
     pushToBackstage(session.state.backstage, createCardInstance(CARD_BY_ID.get('token_blank_prep')!), 'top', session.state.discardPile, 6);
     expect(session.playCard(master.uid).ok).toBe(true);
-    expect(session.state.teamBaseMult).toBeCloseTo(1.65, 2);
+    expect(session.state.teamBaseMult).toBeCloseTo(1.35, 2);
   });
 
   it('3. 延时效果器 / 压轴倒数 / 武道馆之梦【倒计时】与暗度陈仓/全员失控/强行切歌', () => {
@@ -120,10 +128,10 @@ describe('P3-10b 26 张 [Exp] 拓展通用卡池与倒计时/酝酿/任务联动
     expect(session.state.teamBaseMult).toBeCloseTo(1.2, 2);
     expect(session.state.backstage[0]?.uid).toBe(light.uid);
 
-    // 延时效果器倒计时 2 预览与 Tooltip
+    // 延时效果器爆发倒计时 3 预览与 Tooltip
     expect(session.playCard(delay.uid).ok).toBe(true);
-    expect(getBackstageTriggerPreview(session.state, delay).badge).toBe('倒计时 2 回合');
-    expect(buildCardTooltipData(session.state, delay, delay.text, {}).entries.some((e) => e.term.includes('倒计时 2'))).toBe(true);
+    expect(getBackstageTriggerPreview(session.state, delay).badge).toBe('倒计时 3 回合');
+    expect(buildCardTooltipData(session.state, delay, delay.text, {}).entries.some((e) => e.term.includes('倒计时 3'))).toBe(true);
 
     // 强行切歌交互指定取回后台打光并抽 1 牌
     const cutDiscard = session.state.hand.find((c) => c.uid !== forceCut.uid && c.uid !== chaos.uid)!.uid;

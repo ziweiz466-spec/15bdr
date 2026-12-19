@@ -8,6 +8,7 @@ import { isPurePurpleStatusId } from './battle-purple-mechanics';
 import type { BattleState, CardInstance, CardPlayTarget } from './battle-types';
 import { cloneCardInstance, triggerCardPerformEffectsImmediately } from './card-encore';
 import { clearBackstageByColor, getBrewedEffectValue, isTeamLockImmuneBySupport } from './card-keywords';
+import { advanceBurstCountdownsByTrigger, triggerBrewEvent } from './brew-countdown-v65';
 import { getGreenStatusAmpBonuses } from './card-auras-v61';
 import { addMemberScore, applyMemberMultiply, applyOnDiscardedEffects, type EffectContext, pushToStateBackstage, resolveMemberTargets } from './card-effects';
 import { getCardMultGainFactor } from './enemy-traits';
@@ -31,10 +32,7 @@ export function applyExpCardPlayEffect(
   const leaveHooks = { drawCards: ctx.drawCards, pickRandomIndex: ctx.pickRandomIndex };
 
   switch (eff.type) {
-    case 'add_post_battle_gold': {
-      if (eff.amount > 0) state.battleCounters.postBattleBonusGold += eff.amount;
-      return true;
-    }
+    case 'add_post_battle_gold': if (eff.amount > 0) state.battleCounters.postBattleBonusGold += eff.amount; return true;
     case 'add_turn_base_mult': {
       let raw = getBrewedEffectValue(card, 'perform_base_mult', eff.amount);
       if (card.color === 'purple' && raw < 0 && isPurpleInverted(state)) raw = -raw;
@@ -43,14 +41,8 @@ export function applyExpCardPlayEffect(
       if (gain !== 0) state.teamBaseMult = Number((state.teamBaseMult + gain).toFixed(4));
       return true;
     }
-    case 'add_turn_hand_limit': {
-      state.turnCounters.turnHandLimitDelta += eff.amount;
-      return true;
-    }
-    case 'activate_quest': {
-      activateBattleQuest(state, eff.questId);
-      return true;
-    }
+    case 'add_turn_hand_limit': state.turnCounters.turnHandLimitDelta += eff.amount; return true;
+    case 'activate_quest': activateBattleQuest(state, eff.questId); return true;
     case 'clear_backstage_by_color': {
       clearBackstageByColor(state, eff.color, (popped, reason) => {
         notifyBackstageLeave(state, popped, reason, leaveHooks);
@@ -227,6 +219,8 @@ export function applyExpCardPlayEffect(
       for (const d of discarded) applyOnDiscardedEffects(state, d, ctx);
       const count = discarded.length;
       if (count > 0) {
+        triggerBrewEvent(state, 'discard', count);
+        advanceBurstCountdownsByTrigger(state, 'discard', count, (c) => { c.countdownReady = true; });
         onExpPassivesDiscardOrSpendGold(state, count);
         onGbcAndAveDiscard(state, count, ctx.pickRandomIndex);
         if (eff.drawPerCard) ctx.drawCards(eff.drawPerCard * count);

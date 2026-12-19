@@ -118,7 +118,8 @@ describe('P3-10e ② 升星改善方案：排练点与重复卡片双线并进�
     expect(dupRes.promoted).toBe(true);
     expect(dupRes.newStar).toBe(2);
     expect(run.state.deck.some((c) => c.defId === 'sig_taki_2')).toBe(true);
-    expect(run.state.members.find((m) => m.defId === 'member_anon')?.permBaseScoreBonus).toBe(3);
+    expect(run.state.members.find((m) => m.defId === 'member_taki')?.permBaseScoreBonus).toBe(6);
+    expect(run.state.members.find((m) => m.defId === 'member_anon')?.permBaseScoreBonus ?? 0).toBe(0);
 
     // 3. 再用 3 点排练点直接从 2★ 升至 3★（同时每次 +2 能力，突破后解锁 3★ 炫彩招牌卡）
     expect(allocateRehearsalPoint(run.state, 'member_taki').promoted).toBe(false);

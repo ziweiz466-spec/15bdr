@@ -22,6 +22,8 @@ import {
   collectExtraRelicPerformModifiers,
   onRelicCardExhausted,
 } from './relic-hooks-extra';
+import { applyRelicTurn1WarmupScore } from './relic-hooks-v65';
+import { advanceBurstCountdownsByTrigger, triggerBrewEvent } from './brew-countdown-v65';
 import { applyRelicsTurnStartBaseMultBonus } from './relic-hooks-v6';
 import { getMemberCurrentScore, multiplyMemberScore } from './scoring';
 import { onBlessingPurpleLeft } from './starter-blessings';
@@ -87,12 +89,7 @@ function pushRelicCardToBackstage(
 ): void {
   const pushOpts = getRelicBackstagePushOptions(state.relicIds);
   const res = pushToBackstage(state.backstage, card, position, state.discardPile, state.backstageCapacity, pushOpts);
-  if (res.evicted) {
-    notifyBackstageLeave(state, res.evicted, 'evict', {
-      drawCards: hooks.drawCards,
-      pickRandomIndex: hooks.pickRandomIndex,
-    });
-  }
+  if (res.evicted) notifyBackstageLeave(state, res.evicted, 'evict', { drawCards: hooks.drawCards, pickRandomIndex: hooks.pickRandomIndex });
   if (res.pushed) hooks.recordEnterBackstage();
 }
 
@@ -134,6 +131,7 @@ export function applyRelicsBattleStart(state: BattleState, hooks: RelicBattleHoo
 
 /** 每回合开始触发遗物钩子 */
 export function applyRelicsTurnStart(state: BattleState): void {
+  applyRelicTurn1WarmupScore(state);
   applyRelicsTurnStartBaseMultBonus(state);
   for (const relic of getOwnedRelicDefs(state.relicIds)) {
     for (const eff of relic.effects ?? []) {
@@ -282,6 +280,10 @@ export function notifyBackstageLeave(
   state.turnCounters.backstageLeftThisTurn = true;
   state.turnCounters.backstageLeftCount += 1;
   applyEnemyBackstageLeftTrait(state, reason);
+  if (reason === 'liberate') {
+    triggerBrewEvent(state, 'liberate', 1);
+    advanceBurstCountdownsByTrigger(state, 'liberate', 1, (c) => { c.countdownReady = true; });
+  }
   if (reason === 'consume') {
     onRelicCardExhausted(state, 1);
     if (leftCard.color === 'purple') recordPurpleConsumed(state, Math.max(1, leftCard.stacks));

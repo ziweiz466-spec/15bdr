@@ -5,10 +5,13 @@
 export type {
   BackstageTriggerKind,
   BrewSpec,
+  BrewTriggerKind,
   CardColor,
   CardCostSpec,
   CardEffectSpec,
   CardRarity,
+  CountdownAccelTrigger,
+  CountdownType,
   MemberTargetMode,
   NegativeQuestSpec,
   QuestId,
@@ -23,6 +26,8 @@ import type {
   CardCostSpec,
   CardEffectSpec,
   CardRarity,
+  CountdownAccelTrigger,
+  CountdownType,
   NegativeQuestSpec,
   QuestId,
   RelicEffectSpec,
@@ -74,8 +79,11 @@ export interface CardDef {
   initialCounter?: number;
   /** V5.1 【倒计时 N】初始回合数（入后台每回合末 -1，归 0 爆发并离场） */
   initialCountdown?: number;
-  /** V5.1 【倒计时 N】归 0 时触发的爆发效果 */
+  cdType?: CountdownType;
+  cdAccelOn?: CountdownAccelTrigger;
   countdownEffects?: CardEffectSpec[];
+  zeroCountdownPerformEffects?: CardEffectSpec[];
+  countsAsThreeColors?: boolean;
   /** V5.1 【酝酿】在后台每经过 1 回合自动成长的规格 */
   brewSpec?: BrewSpec;
   /** V6.3 【手牌酝酿】：回合末仍在手牌时本战永久增加的数值 */

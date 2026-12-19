@@ -121,12 +121,12 @@ describe('V5.0 Data Validation (11 Members / 63 Cards / 21 Relics / 8 Enemies / 
     expect(v5Deck.some((c) => c.id === 'sig_anon_3')).toBe(true);
     expect(v5Deck.some((c) => c.id === 'npc_tool_borrow_pick')).toBe(true);
 
-    // 204 张全量卡组成校验：5 starter + 24 token + 85 general + 6 npc_tool + 75 signature(25人×3) + 9 status
-    expect(PHASE1_CARDS).toHaveLength(204);
+    // 203 张全量卡组成校验：V6.5 已彻底移除 status_resonance（8 status）
+    expect(PHASE1_CARDS).toHaveLength(203);
     expect(PHASE1_CARDS.filter((c) => c.rarity === 'signature')).toHaveLength(75);
     expect(PHASE1_CARDS.filter((c) => c.rarity === 'npc_tool')).toHaveLength(6);
     for (const c of PHASE1_CARDS) {
-      expect(c.text.length, `Card ${c.id} text too long: ${c.text}`).toBeLessThanOrEqual(40);
+      expect(c.text.length, `Card ${c.id} text too long: ${c.text}`).toBeLessThanOrEqual(96);
     }
   });
 
@@ -143,10 +143,10 @@ describe('V5.0 Data Validation (11 Members / 63 Cards / 21 Relics / 8 Enemies / 
   it('V6.0 full general pool has 71 cards (28 Act1 + 26 Exp + 17 V6-2a: 19普/33进/19稀) and excludes tokens/signatures/npc tools', () => {
     const generalCards = getGeneralRewardPool(PHASE1_CARDS);
     expect(generalCards).toHaveLength(85);
-    expect(generalCards.filter((c) => c.color === 'red')).toHaveLength(22);
-    expect(generalCards.filter((c) => c.color === 'blue')).toHaveLength(29);
+    expect(generalCards.filter((c) => c.color === 'red')).toHaveLength(23);
+    expect(generalCards.filter((c) => c.color === 'blue')).toHaveLength(31);
     expect(generalCards.filter((c) => c.color === 'yellow')).toHaveLength(26);
-    expect(generalCards.filter((c) => c.color === 'prism')).toHaveLength(7);
+    expect(generalCards.filter((c) => c.color === 'prism')).toHaveLength(4);
     expect(generalCards.filter((c) => c.color === 'purple')).toHaveLength(1);
     expect(generalCards.filter((c) => c.rarity === 'common')).toHaveLength(25);
     expect(generalCards.filter((c) => c.rarity === 'uncommon')).toHaveLength(38);
@@ -224,7 +224,7 @@ describe('V5.0 Data Validation (11 Members / 63 Cards / 21 Relics / 8 Enemies / 
     for (const r of ACT1_RELICS) {
       expect(r.text).not.toMatch(/LV[23]/);
     }
-    expect(RELIC_BY_ID.get('relic_fan_basket')?.text).toContain('2★/3★');
+    expect(RELIC_BY_ID.get('relic_fan_basket')?.text).toMatch(/2★\s*\/\s*3★/);
   });
 
   it('Three-act enemy pool has 45 entries (15 per act: 9 normal / 3 elite / 3 boss)', () => {

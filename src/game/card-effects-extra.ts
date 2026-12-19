@@ -302,7 +302,8 @@ export function applyExtraCardPlayEffect(
       return true;
     }
     case 'advance_all_countdowns': {
-      advanceAllBackstageCountdowns(state, eff.amount, {
+      const adv = eff.comboAmount && ctx.isColorChainMatch ? eff.comboAmount : eff.amount;
+      advanceAllBackstageCountdowns(state, adv, {
         applyEffect: (cdCard, cdEff) => applyCardPlayEffect(state, cdCard, cdEff, ctx, undefined),
         syncHandLimit: () => syncBattleHandLimit(state),
         onBackstageLeave: (c, reason) => notifyBackstageLeave(state, c, reason, leaveHooks),

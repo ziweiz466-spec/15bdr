@@ -124,6 +124,7 @@ export function applyExpPerformEffect(
   scaleBase: (v: number) => number,
   scaleIndep: (v: number) => number,
   mutators: PerformMutators,
+  remainingBackstage?: CardInstance[],
 ): boolean {
   const sourceId = sourceCard.uid;
   const sourceName = sourceCard.name;
@@ -225,6 +226,19 @@ export function applyExpPerformEffect(
       const pileName = eff.pile === 'draw' ? '牌库' : '弃牌堆';
       mutators.addBaseMult(block, sourceId, sourceName, gain, `${pileName} ${pileLen} 张：演奏倍率 +${gain}`);
     }
+    return true;
+  }
+  if (remainingBackstage && eff.type === 'clear_backstage_by_color') {
+    for (let i = remainingBackstage.length - 1; i >= 0; i -= 1) {
+      if (remainingBackstage[i]!.color === eff.color) remainingBackstage.splice(i, 1);
+    }
+    for (let i = state.backstage.length - 1; i >= 0; i -= 1) {
+      if (state.backstage[i]!.color === eff.color) {
+        const [item] = state.backstage.splice(i, 1);
+        if (item && !isStatusCard(item) && !item.destroyOnLeaveBackstage) state.discardPile.push(item);
+      }
+    }
+    steps.push({ block, sourceId, sourceName, note: `${sourceName}：清空后台全部${eff.color === 'purple' ? '紫' : eff.color}牌` });
     return true;
   }
   return false;

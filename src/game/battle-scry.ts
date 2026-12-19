@@ -5,6 +5,7 @@
 import type { CardColor } from '../content/types';
 import type { BattleState, CardInstance, CardPlayTarget, PendingBattleChoice } from './battle-types';
 import { applyEnemyDiscardOrExhaustTrait } from './enemy-traits';
+import { advanceBurstCountdownsByTrigger, triggerBrewEvent } from './brew-countdown-v65';
 import { isDerivativeCard, onExpPassivesDerivativeTriggered, onExpPassivesDiscardOrSpendGold, onExpPassivesWhiteTriggered } from './member-passives-exp';
 import { onGbcAndAveDiscard } from './member-passives-flip';
 import { syncBattleQuests } from './quest-engine';
@@ -88,6 +89,8 @@ export function applyScryDeckDecisions(
     onCardDiscarded(disc);
   }
   if (discardList.length > 0) {
+    triggerBrewEvent(state, 'discard', discardList.length);
+    advanceBurstCountdownsByTrigger(state, 'discard', discardList.length, (c) => { c.countdownReady = true; });
     onExpPassivesDiscardOrSpendGold(state, discardList.length);
     onGbcAndAveDiscard(state, discardList.length, discardHooks?.pickRandomIndex);
     if (discardHooks?.createStatusInstance && discardHooks?.createCardById) {

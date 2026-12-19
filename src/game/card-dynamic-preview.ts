@@ -22,6 +22,15 @@ export function buildCardDynamicPreviewSuffix(
   state: BattleState,
   card: Pick<CardInstance, 'uid' | 'defId' | 'brewBonus' | 'handBrewPerTurn'>,
 ): string | undefined {
+  if (card.defId === 'red_underground_demo') {
+    return `（当前：+${6 + Math.floor(card.brewBonus ?? 0)}）`;
+  }
+  if (card.defId === 'red_trump_solo') {
+    return `（当前：×${fmtPreviewNum(1.6 + (card.brewBonus ?? 0))}）`;
+  }
+  if (card.defId === 'yellow_rare_master_tape') {
+    return `（当前：+${fmtPreviewNum(0.35 + (card.brewBonus ?? 0))}）`;
+  }
   if (typeof card.handBrewPerTurn === 'number' && card.handBrewPerTurn > 0) {
     return `（当前：+${Math.floor(card.brewBonus ?? 0)}）`;
   }
@@ -45,11 +54,11 @@ export function buildCardDynamicPreviewSuffix(
     }
     case 'sig_tomori_2': {
       const pebbles = state.backstage.filter((c) => c.defId === PEBBLE_CARD_ID).length;
-      return `（当前：全队+${pebbles * 4}/灯+${pebbles * 9}）`;
+      return `（当前：全队+${pebbles * 2}/灯+${pebbles * 9}）`;
     }
     case 'sig_tomori_3': {
       const pebbles = state.backstage.filter((c) => c.defId === PEBBLE_CARD_ID).length;
-      return `（当前：×${fmtPreviewNum(Math.pow(1.25, pebbles))}，全队+${pebbles * 6}）`;
+      return `（当前：×${fmtPreviewNum(Math.pow(1.35, pebbles))}，全队+${pebbles * 3}）`;
     }
     case 'sig_uika_3': {
       const handRetain = getTargetHandRetainCount(state, card);
@@ -65,7 +74,7 @@ export function buildCardDynamicPreviewSuffix(
     }
     case 'red_louder_fight': {
       const purples = countBackstageColorStacks(state.backstage, ['purple']);
-      return `（当前：+${purples * 4}）`;
+      return `（当前：+${purples * 2}）`;
     }
     case 'yellow_rainbow_lights': {
       const colors = countBackstageDistinctColors(state.backstage);
@@ -80,16 +89,16 @@ export function buildCardDynamicPreviewSuffix(
       return `（当前：+${fmtPreviewNum(units * 0.25)}）`;
     }
     case 'yellow_human_wave': {
-      const units = Math.floor(state.drawPile.length / 4);
-      return `（当前：+${units * 4}）`;
+      const units = Math.floor(state.drawPile.length / 5);
+      return `（当前：+${units * 2}）`;
     }
     case 'yellow_freeze_note': {
       const retained = getTargetHandRetainCount(state, card);
-      return `（当前：+${retained * 5}）`;
+      return `（当前：+${retained * 2}）`;
     }
     case 'yellow_fixed_camera': {
       const locked = state.members.filter((m) => !m.absent && m.locked).length;
-      return `（当前：+${locked * 3}）`;
+      return `（当前：+${locked * 2}）`;
     }
     case 'yellow_scandal_traffic': {
       const blackCnt =
@@ -99,7 +108,7 @@ export function buildCardDynamicPreviewSuffix(
     }
     case 'prism_budokan_dream': {
       const prev = Number(state.battleCounters.extraFlags?.budokanTriggers ?? 0);
-      return `（当前：全队+15，×${fmtPreviewNum(1.6 + prev * 0.35)}）`;
+      return `（当前：基本分+25，×${fmtPreviewNum(1.5 + prev * 0.35)}）`;
     }
     case 'blue_deep_tidy': {
       const cnt = Math.min(2, state.backstage.length);

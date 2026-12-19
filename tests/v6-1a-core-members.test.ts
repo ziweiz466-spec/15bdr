@@ -164,17 +164,16 @@ describe('V6-1a 灰白合并、移除角色轻工艺、机箱入顶惩罚与 10 
     expect(s.state.members[2]!.locked).toBe(true);
     expect(s.state.hand.length).toBe(handBeforeM2 + 2);
 
-    // 秋山澪 1★ 招牌卡为保留+手牌酝酿：留在手牌过回合末本战加值永久 +6，次回合打出给澪 +12
+    // V6.5 秋山澪 1★ 招牌卡：保留+手牌酝酿（每保留 1 张牌 +4），回合末保留时按 retainedCount 成长
     const sigMio1 = createCardInstance(CARD_BY_ID.get('sig_mio_1')!);
     s.state.hand.push(sigMio1);
 
-    // 演奏结束回合：喜多 3★ 光环再加 2 层余韵（此前 2 层随回合末触发/新入后台，确认后台余韵来自光环至少 2 层）
     s.perform();
-    expect(sigMio1.brewBonus).toBe(6);
+    expect(sigMio1.brewBonus).toBe(4);
     const mio = s.state.members.find((m) => m.defId === 'member_mio')!;
     const mioBeforePlay = mio.tempBonus;
     expect(s.playCard(sigMio1.uid).ok).toBe(true);
-    expect(mio.tempBonus).toBe(mioBeforePlay + 12);
+    expect(mio.tempBonus).toBe(mioBeforePlay + 12); // base 8 + brew 4
     const afterglowStacks = s.state.backstage
       .filter((c) => c.defId === 'status_afterglow')
       .reduce((sum, c) => sum + c.stacks, 0);
@@ -214,9 +213,7 @@ describe('V6-1a 灰白合并、移除角色轻工艺、机箱入顶惩罚与 10 
     expect(s.playCard(sigMomoka2.uid).ok).toBe(true);
     expect(s.state.teamIndepMults).toContain(1.15);
 
-    // 演奏 2 次推进 blue_delay_pedal (倒计时 2 -> 1 -> 0 爆发) -> 触发律 3★ 团队独立 ×1.2
-    s.perform();
-    s.perform();
+    // V6.5 blue_delay_pedal 为爆发倒计时 3，且每弃置 1 牌额外 -1：上面弃 3 牌已直接归 0 立即抽 3 离场并触发律 3★ ×1.20！
     expect(s.state.teamIndepMults).toContain(1.2);
 
     // B: 井芹仁菜 3★ 消耗后台 2 层紫牌触发 1.12^2

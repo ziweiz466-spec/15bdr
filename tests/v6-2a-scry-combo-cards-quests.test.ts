@@ -74,42 +74,31 @@ describe('V6-2a · 预知 / 连击 / 节拍地雷 / 14 通用新卡 / 3 新任�
     // 不再额外抽 1：midKeep 保持牌库顶，thirdCard 保持第 2 张
     expect(session.state.hand).toHaveLength(0);
     expect(session.state.drawPile.map((c) => c.uid)).toEqual([midKeep.uid, thirdCard.uid]);
-    // topUnplugged 进入弃牌堆并触发自身 onDiscarded (+12) 及弃牌角色被动 (凉 +4、桃香 +6)
+    // V6.5 topUnplugged 进入弃牌堆并触发自身 onDiscarded (+14) 及弃牌角色被动 (凉 +4、桃香 +6)
     expect(session.state.discardPile.some((c) => c.uid === topUnplugged.uid)).toBe(true);
     expect(session.state.turnCounters.discardedCountThisTurn).toBe(1);
     const totalBonus = session.state.members.reduce((sum, m) => sum + m.tempBonus, 0);
-    expect(totalBonus).toBe(12 + 4 + 6);
+    expect(totalBonus).toBe(14 + 4 + 6);
   });
 
-  it('2. 【顺色连击】与【连击 4】(后台共鸣 / 和弦变奏 / 盲盒抽卡)', () => {
-    // 2a. 后台共鸣 (需解放后台 1)：上一张不是蓝只加 1 共鸣；上一张是蓝顺色加 2 共鸣
+  it('2. V6.5【节拍加速轨】/【和弦变奏】/【盲盒抽卡】顺色连击验证', () => {
     const s1 = makeSession('V62A-COMBO-1');
     const redCard = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
-    const bluePrev = createCardInstance(CARD_BY_ID.get('blue_precise_rehearsal')!);
-    const res1 = createCardInstance(CARD_BY_ID.get('blue_backstage_resonance')!);
-    const res2 = createCardInstance(CARD_BY_ID.get('blue_backstage_resonance')!);
-    s1.state.hand = [redCard, res1, bluePrev, res2];
-    s1.state.backstage = [
-      createCardInstance(CARD_BY_ID.get('status_harmony')!),
-      createCardInstance(CARD_BY_ID.get('status_harmony')!),
-    ];
-
-    const countResonanceStacks = () =>
-      s1.state.backstage
-        .filter((c) => c.defId === 'status_resonance')
-        .reduce((sum, c) => sum + (c.stacks || 1), 0);
-
+    const bluePrev = createCardInstance(CARD_BY_ID.get('starter_backstage_prep')!);
+    const delayFx = createCardInstance(CARD_BY_ID.get('blue_delay_pedal')!); // burst cd=3
+    const accel = createCardInstance(CARD_BY_ID.get('blue_backstage_resonance')!); // 节拍加速轨
+    s1.state.hand = [redCard, bluePrev, delayFx, accel];
+    s1.state.backstage = [createCardInstance(CARD_BY_ID.get('token_blank_prep')!)];
     expect(s1.playCard(redCard.uid, { memberSlot: 0 }).ok).toBe(true);
-    expect(s1.playCard(res1.uid).ok).toBe(true);
-    expect(countResonanceStacks()).toBe(1);
+    expect(s1.playCard(delayFx.uid).ok).toBe(true);
+    s1.state.backstage.unshift(createCardInstance(CARD_BY_ID.get('token_blank_prep')!));
+    expect(s1.playCard(bluePrev.uid, { memberSlot: 0 }).ok).toBe(true);
+    s1.state.backstage.unshift(createCardInstance(CARD_BY_ID.get('token_blank_prep')!));
+    // 连击打出节拍加速轨 -> 推进爆发倒计时 2 回合 (3->1)
+    expect(s1.playCard(accel.uid).ok).toBe(true);
+    expect(delayFx.countdown).toBe(1);
 
-    // 打出 bluePrev 时会先消耗掉刚才那 1 层「共振」触发安可，随后 res2 顺色连击再一次性追加 2 层「共振」
-    expect(s1.playCard(bluePrev.uid, undefined, false).ok).toBe(true);
-    expect(countResonanceStacks()).toBe(0);
-    expect(s1.playCard(res2.uid).ok).toBe(true);
-    expect(countResonanceStacks()).toBe(2);
-
-    // 2b. 和弦变奏 (prism): 自身顺色连击匹配任何前牌并抽 1 牌；通过手牌弃置代价触发自身 onDiscarded 加 1 共鸣
+    // 2b. 和弦变奏 (prism): 被弃置时无酝酿牌 -> 生成 1 层「余韵」入后台
     const s2 = makeSession('V62A-COMBO-2');
     const fullPlay = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
     const variation = createCardInstance(CARD_BY_ID.get('prism_chord_variation')!);
@@ -119,18 +108,14 @@ describe('V6-2a · 预知 / 连击 / 节拍地雷 / 14 通用新卡 / 3 新任�
     s2.state.hand = [fullPlay, variation, strikeDiscardCost, variationDiscard];
     s2.state.drawPile = [drawTarget];
     s2.state.backstage = [];
-
     expect(s2.playCard(fullPlay.uid, { memberSlot: 0 }).ok).toBe(true);
     expect(s2.playCard(variation.uid, { memberSlot: 0 }).ok).toBe(true);
     expect(s2.state.members[0]?.tempBonus).toBe(4);
     expect(s2.state.hand.some((c) => c.uid === drawTarget.uid)).toBe(true);
-
-    s2.state.pendingMemberMultPops = [];
     expect(s2.playCard(strikeDiscardCost.uid, { memberSlot: 0, discardHandUid: variationDiscard.uid }).ok).toBe(true);
-    // variationDiscard 被弃置生成 1 层「共振」，随即被《全力一击》消耗触发【安可 1】，连续触发 2 次 ×1.2
-    expect(s2.state.pendingMemberMultPops.filter((p) => p.factor === 1.2)).toHaveLength(2);
+    expect(s2.state.backstage.some((c) => c.defId === 'status_afterglow')).toBe(true);
 
-    // 2c. 盲盒抽卡：触发【连击】时先预知 2（弃掉顶牌让第 2 张免费打出）
+    // 2c. 盲盒抽卡：触发【连击】时先预知 2
     const s3 = makeSession('V62A-COMBO-3');
     const prevDummy = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
     const blindbox = createCardInstance(CARD_BY_ID.get('prism_blindbox_draw')!);
@@ -141,21 +126,16 @@ describe('V6-2a · 预知 / 连击 / 节拍地雷 / 14 通用新卡 / 3 新任�
     expect(s3.playCard(prevDummy.uid, { memberSlot: 0 }).ok).toBe(true);
     s3.state.drawPile = [topMine, secondRes, thirdCard];
     s3.state.backstage = [createCardInstance(CARD_BY_ID.get('status_harmony')!)];
-
     expect(s3.playCard(blindbox.uid, undefined, true).ok).toBe(true);
     expect(s3.state.pendingChoice?.kind).toBe('scry_deck');
-    // 把 topMine 弃置，让 secondRes (后台共鸣) 成为牌库顶并被免费打出
     expect(
       s3.resolvePendingChoice({
         kind: 'scry_deck',
-        actions: {
-          [topMine.uid]: 'discard',
-          [secondRes.uid]: 'top',
-        },
+        actions: { [topMine.uid]: 'discard', [secondRes.uid]: 'top' },
       }).ok,
     ).toBe(true);
     expect(s3.state.pendingChoice).toBeUndefined();
-    expect(s3.state.backstage.some((c) => c.defId === 'status_resonance')).toBe(true);
+    expect(s3.state.discardPile.some((c) => c.uid === secondRes.uid)).toBe(true);
   });
 
   it('3. 节拍地雷、埋雷、失真狂躁、灰烬赋格、精简歌单、镜像音轨与黄系 4 张新卡验证', () => {
@@ -231,13 +211,13 @@ describe('V6-2a · 预知 / 连击 / 节拍地雷 / 14 通用新卡 / 3 新任�
     sY.state.discardPile = Array.from({ length: 5 }, () => createCardInstance(CARD_BY_ID.get('starter_full_play')!));
     sY.state.hand = [oldDreams, humanWave, freezeNote, encoreReprise, anchorRetain];
 
-    // 人海战术：牌库 12 张 -> floor(12 / 4) * 4 = 全队 +12
+    // V6.5 人海战术：牌库 12 张 -> floor(12 / 5) * 2 = 全队 +4
     expect(sY.playCard(humanWave.uid).ok).toBe(true);
-    expect(sY.state.members[0]!.tempBonus).toBe(10 + 12);
+    expect(sY.state.members[0]!.tempBonus).toBe(10 + 4);
 
-    // 定格音符：手牌中除自身外有 1 张保留牌 (anchorRetain) -> 全队 +5
+    // V6.5 定格音符：手牌中除自身外有 1 张保留牌 (anchorRetain) -> 全队 +2
     expect(sY.playCard(freezeNote.uid).ok).toBe(true);
-    expect(sY.state.members[1]!.tempBonus).toBe(10 + 12 + 5);
+    expect(sY.state.members[1]!.tempBonus).toBe(10 + 4 + 2);
 
     // 先打返场重奏，再打旧梦重温（此时旧梦重温位于后台更顶层作为首张黄【后台演出】吃满高敏电容麦翻倍 +0.5，返场重奏触发 1 次额外安可 -> 3+1=4 条角色步）
     expect(sY.playCard(encoreReprise.uid).ok).toBe(true);

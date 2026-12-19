@@ -102,10 +102,10 @@ describe('P3-1 MyGO!!!!! V5.0 Roster, 6 NPCs, 8 Promoted General Cards & Signatu
     expect(getMemberCurrentScore(s.state.members[1]!)).toBe(14); // tomori 9+5
     expect(getMemberCurrentScore(s.state.members[3]!)).toBe(12); // taki 7+5
 
-    // 双翼高光灯：V6.2 2/4 号位各 ×1.5 -> tomori floor(14*1.5)=21, taki floor(12*1.5)=18
+    // 双翼高光灯：V6.5 2/4 号位各 ×1.85 -> tomori floor(14*1.85)=25, taki floor(12*1.85)=22
     expect(s.playCard(twinWings.uid, { discardHandUid: fodder.uid }).ok).toBe(true);
-    expect(getMemberCurrentScore(s.state.members[1]!)).toBe(21);
-    expect(getMemberCurrentScore(s.state.members[3]!)).toBe(18);
+    expect(getMemberCurrentScore(s.state.members[1]!)).toBe(25);
+    expect(getMemberCurrentScore(s.state.members[3]!)).toBe(22);
 
     // 高密编排 + 爱音 1★ 招牌卡（V5.1 爱慕虚荣：2/3/4号位各+3 -> tomori 21, anon 12, taki 19）
     expect(s.playCard(denseArrange.uid).ok).toBe(true);
@@ -113,12 +113,12 @@ describe('P3-1 MyGO!!!!! V5.0 Roster, 6 NPCs, 8 Promoted General Cards & Signatu
     expect(s.playCard(sigAnon1.uid).ok).toBe(true);
 
     // 演奏快照：已打 5 张牌 -> 高密编排 floor(5/3)=1 => +0.4（素世 LV0 无被动）=> baseMult = 1.4
-    // 爱音 3★ 在 3 号位 = 24 + 21 = 45 => [7, 24, 45, 21, 9] = 106
+    // V6.5 双翼高光灯 ×1.85：tomori 25+3=28, taki 22+3=25；爱音 3★ 在 3 号位复制左右 28+25=53 => [7, 28, 53, 25, 9] = 122
     const proj = getProjectedPerformSummary(s.state);
-    expect(proj.sumMembers).toBe(106);
+    expect(proj.sumMembers).toBe(122);
     expect(proj.baseMult).toBeCloseTo(1.4, 4);
     const res = s.perform();
-    expect(res.sumMemberSegments).toBe(106);
+    expect(res.sumMemberSegments).toBe(122);
     expect(res.teamBaseMult).toBeCloseTo(1.4, 4);
   });
 

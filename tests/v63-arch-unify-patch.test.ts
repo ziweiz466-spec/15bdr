@@ -49,11 +49,11 @@ describe('V6.3 架构统一与实机修复补丁验收', () => {
     s.state.hand = [encore];
     s.state.pendingMemberMultPops = [];
     expect(s.playCard(encore.uid).ok).toBe(true);
-    // 超频功放本回合首次角色乘算：1.15^2 = 1.3225 -> +0.4 = 1.7225，全队 5 人同步享受
+    // V6.5 超频功放本回合首次角色乘算：1.15^2 = 1.3225 -> +0.5 = 1.8225，全队 5 人同步享受
     expect(s.state.pendingMemberMultPops).toHaveLength(5);
-    expect(new Set(s.state.pendingMemberMultPops.map((p) => p.factor))).toEqual(new Set([1.7225]));
+    expect(new Set(s.state.pendingMemberMultPops.map((p) => p.factor))).toEqual(new Set([1.8225]));
     s.state.members.forEach((m, i) => {
-      expect(m.baseScore + m.tempBonus).toBe(Math.floor(beforeScores[i]! * 1.7225));
+      expect(m.baseScore + m.tempBonus).toBe(Math.floor(beforeScores[i]! * 1.8225));
     });
 
     // 灰烬赋格：本战已消耗 4 张 -> 1.12^2 = 1.2544，全队实时乘算 + 括号预览
@@ -111,23 +111,24 @@ describe('V6.3 架构统一与实机修复补丁验收', () => {
     const uika = s.state.members.find((m) => m.defId === 'member_uika')!;
     expect(uika.flipped).toBe(true);
     expect(s.state.backstage.filter((c) => c.defId === 'token_stardust')).toHaveLength(3);
-    expect(mio3.brewBonus).toBe(12);
-    expect(getCardDisplayInfo(s.state, mio3).dynamicText).toContain('+18'); // +6 + 12
-    expect(getCardDisplayInfo(s.state, mio3).dynamicText).toContain('（当前：+12）');
+    // V6.5：共 3 张保留 -> 秋山澪 3★ 每张保留 +8 -> brewBonus += 24
+    expect(mio3.brewBonus).toBe(24);
+    expect(getCardDisplayInfo(s.state, mio3).dynamicText).toContain('+32'); // base 8 + 24
+    expect(getCardDisplayInfo(s.state, mio3).dynamicText).toContain('（当前：+24）');
 
     // 里·Doloris 形态继续每保留 1 牌生 1「星屑」：清空后台后第 2 回合再保留手牌仍应生成 3 张星屑
     s.state.backstage = [];
     s.perform();
     expect(s.state.backstage.filter((c) => c.defId === 'token_stardust')).toHaveLength(3);
 
-    // 高松灯 3★【诗超绊】消耗后台 3 小石头：灯自身 ×(1.25^3)，全队 +18
+    // V6.5 高松灯 3★【诗超绊】消耗后台 3 小石头：灯自身 ×(1.35^3)，全队 +9（被动 perm +6）
     s.state.backstage = [
       createCardInstance(CARD_BY_ID.get('token_pebble')!),
       createCardInstance(CARD_BY_ID.get('token_pebble')!),
       createCardInstance(CARD_BY_ID.get('token_pebble')!),
     ];
     const t3 = createCardInstance(CARD_BY_ID.get('sig_tomori_3')!);
-    expect(getCardDisplayInfo(s.state, t3).dynamicText).toContain('（当前：×1.95，全队+18）');
+    expect(getCardDisplayInfo(s.state, t3).dynamicText).toContain('（当前：×2.46，全队+9）');
     const tomoriSlot = s.state.members.find((m) => m.defId === 'member_tomori')!;
     const otherSlot = s.state.members.find((m) => m.defId === 'member_soyo')!;
     const tomoriBefore = getMemberCurrentScore(tomoriSlot);
@@ -135,9 +136,9 @@ describe('V6.3 架构统一与实机修复补丁验收', () => {
     s.state.hand = [t3];
     expect(s.playCard(t3.uid).ok).toBe(true);
     expect(s.state.backstage).toHaveLength(0);
-    // 消耗 3 颗小石头触发灯 3★ 被动(全队 permBonus +12) + 诗超绊全队 +18，随后灯自身先加后乘 ×1.25^3
-    expect(getMemberCurrentScore(otherSlot)).toBe(otherBefore + 12 + 18);
-    expect(getMemberCurrentScore(tomoriSlot)).toBe(Math.floor((tomoriBefore + 12 + 18) * Number(Math.pow(1.25, 3).toFixed(4))));
+    // 消耗 3 颗小石头触发灯 3★ 被动(全队 permBonus +6) + 诗超绊全队 +9，随后灯自身先加后乘 ×1.35^3
+    expect(getMemberCurrentScore(otherSlot)).toBe(otherBefore + 6 + 9);
+    expect(getMemberCurrentScore(tomoriSlot)).toBe(Math.floor((tomoriBefore + 6 + 9) * Number(Math.pow(1.35, 3).toFixed(4))));
 
     // 三角初华 3★【哀悼星屑】：保留，投入后台（不销毁白/紫牌）；演奏时手牌保留数 + 后台白紫数 → +0.2 / ×1.10
     s.state.backstage = [

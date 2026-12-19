@@ -40,6 +40,18 @@ export type RelicEffectSpec =
   | { type: 'battle_start_target_score_mult'; factor: number }
   | { type: 'turn_end_per_retained_next_base_mult'; amount: number }
   | { type: 'first_color_chain_encore_per_turn' }
+  | { type: 'first_color_chain_buff_and_draw'; bonusScore: number; drawCount: number }
+  | { type: 'perform_per_purple_flat_score'; amount: number }
+  | { type: 'perform_min_floor_early_turns'; minTotalFloor: number; maxTurn: number; baseMult: number; flatScore: number }
+  | { type: 'turn_start_burst_countdown_on_turns'; turns: number[]; amount: number }
+  | { type: 'first_brew_extra_tick_per_turn' }
+  | { type: 'perform_distinct_colors_base_mult'; minColors: number; amount: number }
+  | { type: 'on_deck_card_removed_flat_score'; amount: number }
+  | { type: 'perform_flipped_tiered'; singleBaseMult: number; multiIndepMult: number; minMulti: number }
+  | { type: 'turn1_warmup_score_pct'; pct: number; maxScore: number }
+  | { type: 'perform_blindfold_bonus'; baseMult: number; minRegularCards: number; indepMult: number }
+  | { type: 'on_member_star_up_self_perm_bonus'; star2Bonus: number; star3Bonus: number }
+  | { type: 'perform_early_turns_indep_mult'; maxTurn: number; mult: number }
   | { type: 'miracle_stamina_ticket'; restoreStamina: number; overtimeIndepMult: number }
   | { type: 'overload_skip_backstage_cost_and_exhaust' }
   | { type: 'hide_backstage_ui' }

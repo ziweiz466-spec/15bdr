@@ -103,10 +103,10 @@ describe('P3-12c-2 倒计时/任务边界修正 + 河原木桃香 & 祐天寺若
     expect(sStack.playCard(boost.uid, { memberSlot: 0 }).ok).toBe(true);
     expect(sStack.state.quests.find((q) => q.id === 'quest_guitar_hero')?.completedCount).toBe(2);
 
-    // 两张五彩斑斓的Live 各自在后台集齐 5 色完成，演奏时后台 4 色叠加 ×1.15^(4*2)
+    // V6.5：prism_chorus_cue 已转为 red，此处改用真彩卡 prism_chord_variation 凑齐红/蓝/彩/白/黄 5 色
     pushToBackstage(sStack.state.backstage, createCardInstance(CARD_BY_ID.get('starter_full_play')!), 'top', sStack.state.discardPile, 6);
     pushToBackstage(sStack.state.backstage, createCardInstance(CARD_BY_ID.get('starter_backstage_prep')!), 'top', sStack.state.discardPile, 6);
-    pushToBackstage(sStack.state.backstage, createCardInstance(CARD_BY_ID.get('prism_chorus_cue')!), 'top', sStack.state.discardPile, 6);
+    pushToBackstage(sStack.state.backstage, createCardInstance(CARD_BY_ID.get('prism_chord_variation')!), 'top', sStack.state.discardPile, 6);
     pushToBackstage(sStack.state.backstage, createCardInstance(CARD_BY_ID.get('token_stardust')!), 'top', sStack.state.discardPile, 6);
     const cl1 = createCardInstance(CARD_BY_ID.get('quest_card_colorful_live')!);
     const cl2 = createCardInstance(CARD_BY_ID.get('quest_card_colorful_live')!);
@@ -140,16 +140,20 @@ describe('P3-12c-2 倒计时/任务边界修正 + 河原木桃香 & 祐天寺若
     expect(s.state.backstage.some((c) => c.uid === demo.uid)).toBe(true);
     expect(s.state.backstage.some((c) => c.uid === solo.uid)).toBe(true);
 
-    s.perform(); // T1->T2：两张在后台各酝酿 1 回合（demo +5，solo +0.25）
-    expect(demo.brewBonus).toBe(5);
-    expect(solo.brewBonus).toBe(0.25);
-    // V6.1 §1.1：取回地下试音带并打出，兑现 +10 后 brewBonus 本场战斗永久保留、不重置
+    // V6.5：地下试音带(discard/liberate +3) & 压箱底Solo(exhaust +0.15) — 栈顶垫 1 张空白筹备以免解放掉 solo
+    s.state.backstage.unshift(createCardInstance(CARD_BY_ID.get('token_blank_prep')!));
+    expect(demo.brewBonus ?? 0).toBe(0);
+    const exCard = createCardInstance(CARD_BY_ID.get('starter_backstage_organize')!);
+    s.state.hand.push(exCard);
+    expect(s.playCard(exCard.uid).ok).toBe(true); // 解放(demo+3) + 消耗(solo+0.15)
+    expect(solo.brewBonus).toBeCloseTo(0.15, 4);
+    expect(demo.brewBonus).toBe(3);
     s.state.backstage = s.state.backstage.filter((c) => c.uid !== demo.uid);
     s.state.hand.push(demo);
     const beforeDemo = getMemberCurrentScore(s.state.members[0]!);
     expect(s.playCard(demo.uid, { memberSlot: 0 }).ok).toBe(true);
-    expect(getMemberCurrentScore(s.state.members[0]!)).toBe(beforeDemo + 10);
-    expect(demo.brewBonus).toBe(5);
+    expect(getMemberCurrentScore(s.state.members[0]!)).toBe(beforeDemo + 9); // base 6 + brew 3
+    expect(demo.brewBonus).toBe(3);
 
     // 后台满 6 格时，地下试音带不能打出
     while (s.state.backstage.length < 6) {
@@ -167,24 +171,26 @@ describe('P3-12c-2 倒计时/任务边界修正 + 河原木桃香 & 祐天寺若
     ];
     const finale = createCardInstance(CARD_BY_ID.get('yellow_finale_countdown')!);
     const budokan = createCardInstance(CARD_BY_ID.get('prism_budokan_dream')!);
-    expect(finale.initialCountdown).toBe(2);
-    expect(budokan.initialCountdown).toBe(2);
+    expect(finale.initialCountdown).toBe(3);
+    expect(budokan.initialCountdown).toBe(4);
     const prepMid = createCardInstance(CARD_BY_ID.get('starter_backstage_prep')!);
     s.state.hand = [budokan, prepMid, finale];
-    expect(s.playCard(budokan.uid).ok).toBe(true);
+    expect(s.playCard(budokan.uid).ok).toBe(true); // 消 2，余 1，剩 4T
     expect(s.playCard(prepMid.uid, { memberSlot: 0 }).ok).toBe(true);
-    expect(s.playCard(finale.uid).ok).toBe(true);
-    s.perform(); // 2 -> 1
-    expect(finale.countdown).toBe(1);
-    expect(budokan.countdown).toBe(1);
-    s.perform(); // 1 -> 0 -> 进入 0T 激活态，于本回合演奏阶段物理亮起结算（压轴 ×1.85，武道馆 ×1.6 + 全队 15/人）
+    expect(s.playCard(finale.uid).ok).toBe(true); // 解放 1 -> 每回合每打3牌，budokan 4->3!
+    expect(budokan.countdown).toBe(3);
+    s.perform(); // T1->T2: finale 3->2, budokan 3->2
+    expect(finale.countdown).toBe(2);
+    expect(budokan.countdown).toBe(2);
+    s.perform(); // T2->T3: 2->1
+    s.perform(); // T3->T4: 1->0 -> 0T 激活态
     expect(finale.countdown).toBe(0);
     expect(budokan.countdown).toBe(0);
     const cdPerf = s.perform();
-    expect(cdPerf.teamIndepMultProduct).toBeCloseTo(1.85 * 1.6, 4);
-    expect(cdPerf.performFlatBonus).toBe(75);
-    expect(s.state.discardPile.some((c) => c.uid === finale.uid)).toBe(true);
-    expect(s.state.discardPile.some((c) => c.uid === budokan.uid)).toBe(true);
+    expect(cdPerf.teamIndepMultProduct).toBeCloseTo(1.8 * 1.5, 4);
+    expect(cdPerf.performFlatBonus).toBe(25);
+    expect(s.state.backstage.some((c) => c.uid === finale.uid)).toBe(false);
+    expect(s.state.backstage.some((c) => c.uid === budokan.uid)).toBe(false);
 
     // 海老冢智 3★【零冗余独奏】：剥离倒计时，弃1后手牌≤2抽1，手牌=3不抽
     const tomo = s.state.members.find((m) => m.defId === 'member_tomo')!;
@@ -247,10 +253,11 @@ describe('P3-12c-2 倒计时/任务边界修正 + 河原木桃香 & 祐天寺若
     const b2 = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
     s3.state.hand = [sig3, b1, b2];
     expect(s3.playCard(sig3.uid).ok).toBe(true);
-    expect(getMemberCurrentScore(m3)).toBe(Math.floor((9 + 2 * (15 + 7)) * 1.35)); // floor(53 * 1.35) = 71
+    // 3★：V6.5 桃香招牌卡自身实时 ×1.8 -> floor(53 * 1.8) = 95
+    expect(getMemberCurrentScore(m3)).toBe(Math.floor((9 + 2 * (15 + 7)) * 1.8)); // floor(53 * 1.8) = 95
     expect(getMemberCurrentScore(n3)).toBe(9);
     expect(s3.state.teamIndepMults).toHaveLength(0);
-    expect(s3.state.pendingMemberMultPops).toEqual([{ memberDefId: 'member_momoka', factor: 1.35 }]);
+    expect(s3.state.pendingMemberMultPops).toEqual([{ memberDefId: 'member_momoka', factor: 1.8 }]);
   });
 
   it('④ 祐天寺若麦重制：表态 +4/+6/+9 单回合弃3翻面，里Amoris每弃1固定吸左(含1号位吸5号位、至少留1)并实时连乘，招牌纯个人倍率', () => {
@@ -286,23 +293,22 @@ describe('P3-12c-2 倒计时/任务边界修正 + 河原木桃香 & 祐天寺若
     expect(nyamu1.flipProgress).toBe(2);
     expect(getMemberCurrentScore(nyamu1)).toBe(7 + 8); // 15
 
-    // 打【流量密码】1★（弃1，自身 ×1.8）：
-    // 第3弃：表态 +4 -> 19，触发翻面为 Amoris！随后招牌卡自身 ×1.8 -> floor(19*1.8) = 34
+    // V6.5 打【流量密码】1★（弃1，自身实时 ×2.0）：floor(19*2.0) = 38
     s1.state.pendingMemberMultPops = [];
     expect(s1.playCard(sig1.uid, { discardHandUid: f3.uid }).ok).toBe(true);
     expect(nyamu1.flipped).toBe(true);
-    expect(getMemberCurrentScore(nyamu1)).toBe(34);
+    expect(getMemberCurrentScore(nyamu1)).toBe(38);
     expect(s1.state.pendingMemberMultPops).toEqual([
-      { memberDefId: 'member_nyamu', factor: 1.8 },
+      { memberDefId: 'member_nyamu', factor: 2.0 },
     ]);
 
-    // 再触发一次弃 1（Amoris 从 5 号位灯(9分) 吸取 floor(9*0.25)=2 -> 灯剩7，若麦 34+2=36 -> 实时 ×1.15 = floor(41.4)=41）
+    // 再触发一次弃 1（Amoris 从 5 号位灯(9分) 吸取 2 -> 灯剩7，若麦 38+2=40 -> 实时 ×1.15 = 46）
     const strike1 = createCardInstance(CARD_BY_ID.get('starter_full_strike')!);
     s1.state.hand.push(strike1);
     s1.state.pendingMemberMultPops = [];
     expect(s1.playCard(strike1.uid, { memberSlot: 1, discardHandUid: f4.uid }).ok).toBe(true);
     expect(getMemberCurrentScore(tomori5)).toBe(7);
-    expect(getMemberCurrentScore(nyamu1)).toBe(41);
+    expect(getMemberCurrentScore(nyamu1)).toBe(46);
 
     // 边界测试：目标仅剩 2 分（吸取下取整 0 → 至少吸 1、目标留 1），目标仅剩 1 分时不吸（保持 1 分）
     tomori5.tempBonus = 1 - tomori5.baseScore + 1; // 当前 2 分
@@ -332,16 +338,16 @@ describe('P3-12c-2 倒计时/任务边界修正 + 河原木桃香 & 祐天寺若
     s3.state.pendingMemberMultPops = [];
     expect(s3.playCard(sig3.uid, { discardHandUid: d1.uid }).ok).toBe(true);
     expect(getMemberCurrentScore(umiri)).toBe(1); // 目标至少留 1
-    // 若麦基础7：第1弃 ×1.25 = floor(8.75)=8；招牌 ×2.5 = 20
-    expect(getMemberCurrentScore(nyamu3)).toBe(20);
+    // V6.5 若麦基础7：第1弃 ×1.25 = floor(8.75)=8；招牌 ×3.2 = floor(25.6) = 25
+    expect(getMemberCurrentScore(nyamu3)).toBe(25);
     expect(s3.state.pendingMemberMultPops).toEqual([
       { memberDefId: 'member_nyamu', factor: 1.25 },
-      { memberDefId: 'member_nyamu', factor: 2.5 },
+      { memberDefId: 'member_nyamu', factor: 3.2 },
     ]);
 
-    // 动态卡面预览检查：sig_nyamu_3 显示 ×2.5，sig_momoka_3 显示 +7 与 ×1.35
-    expect(getCardDisplayInfo(s3.state, createCardInstance(CARD_BY_ID.get('sig_nyamu_3')!)).dynamicText).toContain('×2.5');
-    expect(getCardDisplayInfo(s3.state, createCardInstance(CARD_BY_ID.get('sig_momoka_3')!)).dynamicText).toContain('×1.35');
+    // 动态卡面预览检查：sig_nyamu_3 显示 ×3.2，sig_momoka_3 显示 +7 与 ×1.8
+    expect(getCardDisplayInfo(s3.state, createCardInstance(CARD_BY_ID.get('sig_nyamu_3')!)).dynamicText).toContain('×3.2');
+    expect(getCardDisplayInfo(s3.state, createCardInstance(CARD_BY_ID.get('sig_momoka_3')!)).dynamicText).toContain('×1.8');
     expect(getProjectedPerformSummary(s3.state).sumMembers).toBeGreaterThan(0);
   });
 

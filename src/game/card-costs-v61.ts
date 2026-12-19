@@ -9,6 +9,7 @@ import { isCardBlockedAsUnplayable, isContractLimitBlocked } from './card-auras-
 import { applyOnDiscardedEffects, type EffectContext } from './card-effects';
 import { isBrewOrCountdownCard } from './card-effects-v61';
 import { applyEnemyDiscardOrExhaustTrait } from './enemy-traits';
+import { advanceBurstCountdownsByTrigger, triggerBrewEvent } from './brew-countdown-v65';
 import { onExpPassivesDerivativeTriggered, onExpPassivesDiscardOrSpendGold } from './member-passives-exp';
 import { onGbcAndAveDiscard } from './member-passives-flip';
 import { hasBackstageOverflowRelic, notifyBackstageLeave, onRelicsDiscardCostPaid } from './relics';
@@ -92,6 +93,8 @@ export function payV61CardCost(
     }
     for (const discarded of discardedList) applyOnDiscardedEffects(state, discarded, ctx);
     if (discardedList.length > 0) {
+      triggerBrewEvent(state, 'discard', discardedList.length);
+      advanceBurstCountdownsByTrigger(state, 'discard', discardedList.length, (c) => { c.countdownReady = true; });
       onExpPassivesDiscardOrSpendGold(state, discardedList.length);
       onGbcAndAveDiscard(state, discardedList.length, ctx.pickRandomIndex);
       onRelicsDiscardCostPaid(state, ctx.drawCards);

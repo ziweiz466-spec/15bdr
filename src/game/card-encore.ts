@@ -1,18 +1,19 @@
 /**
- * V6.0 【安可 N】统一执行引擎、【复制】原语与新状态「共振」「僵直」逻辑
+ * V6.5 定向额外结算引擎（超载零帧踏板 / 虹夏 3★ 本回合双倍打出）、【复制】原语与状态「僵直」逻辑
  * 纯逻辑模块，严禁依赖 DOM 或浏览器 API。
  */
 import { CARD_BY_ID } from '../content/catalog';
 import type { CardColor } from '../content/types';
 import type { MultiStreamRng } from '../core/rng';
-import { cardMatchesColor, isStatusCard } from './backstage';
+import { cardMatchesColor } from './backstage';
 import { createCardInstance, type InteractiveHooks } from './battle-interactive';
 import { applyHoloCraftBackstage, buildCardEffectContext, getCardPlayCountWeight, syncBattleHandLimit } from './battle-play';
 import { syncNegativeBackstageQuests } from './battle-purple-mechanics';
 import type { BattleState, CardInstance, CardPlayTarget } from './battle-types';
+import { advanceBurstCountdownsByTrigger, hasCountdownPerformEffects, removeImmediateBurstCountdownCard, triggerBrewEvent } from './brew-countdown-v65';
 import { applyCardPlayEffect } from './card-effects';
-import { countBackstageDistinctColors, getBrewedEffectValue, isTeamLockImmuneBySupport } from './card-keywords';
-import { recordCardPlayedAgainstCurses, scaleGreenStatusIntYield } from './card-auras-v61';
+import { activateCountdownZeroTurn, countBackstageDistinctColors, getBrewedEffectValue, isTeamLockImmuneBySupport } from './card-keywords';
+import { recordCardPlayedAgainstCurses } from './card-auras-v61';
 import { getCardCraftTriggerBonus } from './crafts';
 import {
   applyEnemyCardPlayedTrait,
@@ -20,16 +21,14 @@ import {
   type EnemyTraitHooks,
   getCardFlatPerformScoreFactor,
   getCardMultGainFactor,
-  isBackstageTimeStopped,
 } from './enemy-traits';
 import { type MemberPassiveHooks, onMemberPassivesCardPlayed } from './member-passives';
-import { onExpPassivesDerivativeTriggered, onExpPassivesWhiteTriggered } from './member-passives-exp';
+import { onExpPassivesWhiteTriggered } from './member-passives-exp';
 import { getQuestPerfectComboBaseMult, isPurpleInverted, recordCardPlayedForQuests, syncBattleQuests } from './quest-engine';
 import { notifyBackstageLeave, onRelicsCardPlayed } from './relics';
 import { hasFirstCardEchoRelic, onRelicCardExhausted } from './relic-hooks-extra';
-import { hasTwinMetronomeRelic } from './relic-hooks-v6';
+import { onRelicFirstColorChainBuffAndDraw } from './relic-hooks-v65';
 
-export const RESONANCE_STATUS_ID = 'status_resonance';
 export const STIFF_STATUS_ID = 'status_stiff';
 
 /** 判断卡牌是否带有需要【解放】或【消耗后台】的前置代价 */
@@ -53,56 +52,29 @@ export function isColorChainMatch(prevColor: CardColor | undefined, cardColor: C
 }
 
 /**
- * 统计并在实际打出时消耗卡牌本次获得的【安可】次数：
- * 1. 卡牌自身永久【安可】加成（card.encoreBonus，如虹夏 3★）
- * 2. 后台绿状态「共振」（打出非状态牌时消耗 1 层提供【安可 1】）
- * 3. 超载零帧踏板（每回合首张牌获得【安可 1】）
- * 4. 双生节拍器（每回合首张触发顺色连击的牌获得【安可 1】）
+ * 统计卡牌本次打出时额外重放的次数（V6.5 已移除「共振」与泛用安可链）：
+ * 1. 虹夏 3★【繁星之梦】本回合下次打出该牌效果结算 2 次（card.doubleNextPlay）
+ * 2. 超载零帧踏板（每回合打出的第 1 张非状态牌效果结算 2 次）
  */
 export function resolveCardPlayEncoreCount(
   state: BattleState,
   card: CardInstance,
   consumeEffects = true,
-  leaveHooks?: { drawCards?: (n: number) => void; pickRandomIndex?: (len: number) => number },
+  _leaveHooks?: { drawCards?: (n: number) => void; pickRandomIndex?: (len: number) => number },
 ): number {
   if (card.zeroedByEnemy || (state.enemy.traitId === 'act3_gojo' && state.turnCounters.actualCardsPlayed < 1)) {
     return 0;
   }
-  let count = Math.max(0, Math.floor(card.encoreBonus ?? 0));
-
-  // 共振：打出非状态牌时消耗 1 层获得【安可 1】（时停期间绿状态停摆）
-  if (!isStatusCard(card) && !isBackstageTimeStopped(state)) {
-    const resIdx = state.backstage.findIndex((c) => c.defId === RESONANCE_STATUS_ID && c.stacks > 0);
-    if (resIdx >= 0) {
-      count += scaleGreenStatusIntYield(state, 1);
-      if (consumeEffects) {
-        const resCard = state.backstage[resIdx]!;
-        resCard.stacks -= 1;
-        onExpPassivesDerivativeTriggered(state, 1);
-        if (resCard.stacks <= 0) {
-          state.backstage.splice(resIdx, 1);
-          notifyBackstageLeave(state, resCard, 'perform_end', leaveHooks);
-        }
-      }
-    }
+  let count = 0;
+  if (card.doubleNextPlay) {
+    count += 1;
+    if (consumeEffects) card.doubleNextPlay = false;
   }
-
-  // 超载零帧踏板：每回合打出的第 1 张牌获得【安可 1】
-  if (!state.turnCounters.firstCardEchoUsed && hasFirstCardEchoRelic(state.relicIds)) {
+  const isNonStatus = card.rarity !== 'status' && card.color !== 'green' && card.color !== 'purple';
+  if (isNonStatus && !state.turnCounters.firstCardEchoUsed && hasFirstCardEchoRelic(state.relicIds)) {
     count += 1;
     if (consumeEffects) state.turnCounters.firstCardEchoUsed = true;
   }
-
-  // 双生节拍器：每回合打出的第 1 张触发顺色连击的牌获得【安可 1】
-  if (
-    !state.turnCounters.twinMetronomeUsedThisTurn &&
-    hasTwinMetronomeRelic(state.relicIds) &&
-    isColorChainMatch(state.turnCounters.lastCardColor, card.color)
-  ) {
-    count += 1;
-    if (consumeEffects) state.turnCounters.twinMetronomeUsedThisTurn = true;
-  }
-
   return count;
 }
 
@@ -307,10 +279,38 @@ export function finalizePlayedCardState(
     if (comboMult > 0) {
       state.teamBaseMult = Number((state.teamBaseMult + comboMult).toFixed(4));
     }
+    onRelicFirstColorChainBuffAndDraw(state, true, {
+      drawCards: hooks.drawCards,
+      pickRandomIndex: hooks.pickRandomIndex,
+    });
+  }
+  if (!wasZeroed && cardMatchesColor(card.color, 'yellow')) {
+    triggerBrewEvent(state, 'play_yellow', 1);
   }
   const playWeight = getCardPlayCountWeight(state, card);
   state.turnCounters.cardsPlayed += playWeight;
   state.turnCounters.actualCardsPlayed += 1;
+  if (card.playEffects?.some((e) => e.type === 'put_self_backstage')) {
+    // noop
+  }
+  const cdCtx = buildCardEffectContext(state, { stream: () => ({ int: (a: number, b: number) => hooks.pickRandomIndex ? a + hooks.pickRandomIndex(Math.max(1, b - a + 1)) : a }) } as unknown as MultiStreamRng, hooks, card, () => null);
+  const activateReadyCd = (c: CardInstance) => {
+    activateCountdownZeroTurn(state, c, {
+      applyEffect: (tc, eff) => applyCardPlayEffect(state, tc, eff, cdCtx, undefined),
+      syncHandLimit: () => syncBattleHandLimit(state),
+      onBackstageLeave: (lc, reason) => notifyBackstageLeave(state, lc, reason, { drawCards: hooks.drawCards, pickRandomIndex: hooks.pickRandomIndex }),
+    });
+    if (!hasCountdownPerformEffects(c)) removeImmediateBurstCountdownCard(state, c, (lc, reason) => notifyBackstageLeave(state, lc, reason, { drawCards: hooks.drawCards, pickRandomIndex: hooks.pickRandomIndex }));
+  };
+  if (!wasZeroed) {
+    advanceBurstCountdownsByTrigger(state, 'every_3_plays', playWeight, activateReadyCd);
+    if (cardMatchesColor(card.color, 'red') || cardMatchesColor(card.color, 'blue')) {
+      advanceBurstCountdownsByTrigger(state, 'every_2_red_or_blue', 1, activateReadyCd);
+    }
+  }
+  for (const c of state.backstage.filter((x) => x.countdown === 0 && x.countdownReady)) {
+    activateReadyCd(c);
+  }
   if (!wasZeroed) state.turnCounters.lastCardColor = card.color;
   recordCardPlayedAgainstCurses(state);
   applyEnemyCardPlayedTrait(state, card, prevLastColor, enemyHooks);

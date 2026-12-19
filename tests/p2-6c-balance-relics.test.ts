@@ -50,12 +50,12 @@ describe('P2-6c 遗物 4 池分流、新遗物钩子与乘算收敛验证', () =
     expect(session.state.backstageCapacity).toBe(5);
     expect(session.state.backstage).toHaveLength(0);
 
-    // 双轨混音台：手动换位双方各 +6（每回合限 2 次）
+    // 双轨混音台：V6.5 手动换位双方各 +8（每回合限 2 次）
     const s0Before = getMemberCurrentScore(session.state.members[0]!);
     const s1Before = getMemberCurrentScore(session.state.members[1]!);
     expect(session.swapMembers(0, 1).ok).toBe(true);
-    expect(getMemberCurrentScore(session.state.members[0]!)).toBe(s1Before + 6);
-    expect(getMemberCurrentScore(session.state.members[1]!)).toBe(s0Before + 6);
+    expect(getMemberCurrentScore(session.state.members[0]!)).toBe(s1Before + 8);
+    expect(getMemberCurrentScore(session.state.members[1]!)).toBe(s0Before + 8);
     expect(session.swapMembers(0, 1).ok).toBe(true);
     const afterTwoSwaps = getMemberCurrentScore(session.state.members[0]!);
     expect(session.swapMembers(0, 1).ok).toBe(true); // 第 3 次不加分
@@ -95,8 +95,9 @@ describe('P2-6c 遗物 4 池分流、新遗物钩子与乘算收敛验证', () =
     });
     run.addRelic('relic_fan_basket');
     expect(run.upgradeMember('member_anon').ok).toBe(true); // 1★ 进度 1/2
-    expect(run.upgradeMember('member_anon').ok).toBe(true); // 1★ -> 2★ -> 应援花篮全队永久 +3
-    expect(run.state.members.every((m) => (m.permBaseScoreBonus ?? 0) === 3)).toBe(true);
+    expect(run.upgradeMember('member_anon').ok).toBe(true); // 1★ -> 2★ -> V6.5 应援花篮自身永久 +6
+    expect(run.state.members.find((m) => m.defId === 'member_anon')?.permBaseScoreBonus).toBe(6);
+    expect(run.state.members.find((m) => m.defId === 'member_tomori')?.permBaseScoreBonus ?? 0).toBe(0);
 
     const cleanEnemy = { ...ENEMY_BY_ID.get('enemy_cold_crowd')!, traitId: undefined, targetScore: 9999 };
     const session = new BattleSession({

@@ -6,6 +6,7 @@ import { cardMatchesColor, clearBottomPurpleLayer, countBackstageColorStacks, ge
 import type { BackstageLeaveReason, BattleState, CardInstance, MemberAbilityStep, MemberSlot } from './battle-types';
 import { AFTERGLOW_STATUS_ID, countBackstageDistinctColors, STRAWBERRY_CAKE_CARD_ID } from './card-keywords';
 import { getGreenStatusAmpBonuses, getWhiteTokenAmpBonuses } from './card-auras-v61';
+import { isPlayerBurstCountdown, triggerBrewEvent } from './brew-countdown-v65';
 import { CENTER_SLOT_INDEX } from './enemy-traits';
 import type { BackstageLeaveEffectHooks, MemberPassiveHooks } from './member-passives';
 import { applyGbcAndAvePerformSnapshot, recordMemberScoreDiff } from './perform-ability-steps';
@@ -74,16 +75,24 @@ export function onExpPassivesCardPlayed(
     onExpPassivesDerivativeTriggered(state, 1);
   }
 
-  // 田井中律 1★/2★/3★：每回合第 3 张红/蓝牌抽 1（2★/3★ 全队+2）
+  // 田井中律 V6.5：1★ 第 3 张红/蓝牌抽 1 并推进所有【爆发倒计时】1 回合；2★ 同上且随机 2 人 +3；3★ 同 1★ 且爆发归 0 全队 ×1.20
   const ritsu = findActive(state, 'member_ritsu');
   if (ritsu && ritsu.level >= 1 && (cardMatchesColor(card.color, 'red') || cardMatchesColor(card.color, 'blue'))) {
     state.turnCounters.ritsuRedBlueCount += 1;
-    const count = state.turnCounters.ritsuRedBlueCount;
-    if (count === 3) {
+    if (state.turnCounters.ritsuRedBlueCount === 3) {
       hooks.drawCards(1);
-      if (ritsu.level >= 2) {
-        for (const m of state.members) {
-          if (!m.absent) m.tempBonus += 2;
+      for (const bs of [...state.backstage]) {
+        if (!isPlayerBurstCountdown(bs) || typeof bs.countdown !== 'number' || bs.countdown <= 0) continue;
+        bs.countdown = Math.max(0, bs.countdown - 1);
+        if (bs.countdown === 0) bs.countdownReady = true;
+      }
+      if (ritsu.level === 2) {
+        const active = state.members.filter((m) => !m.absent);
+        const pool = [...active];
+        for (let k = 0; k < 2 && pool.length > 0; k += 1) {
+          const idx = Math.min(pool.length - 1, Math.max(0, hooks.pickRandomIndex(pool.length)));
+          const [picked] = pool.splice(idx, 1);
+          if (picked) picked.tempBonus += 3;
         }
       }
     }
@@ -123,9 +132,14 @@ export function onExpPassivesDerivativeTriggered(state: BattleState, count = 1):
   }
 }
 
-/** 田井中律 3★ 被动：己方【倒计时】归 0 爆发时，本回合全队独立倍率 ×1.2 */
-export function onExpPassivesCountdownBurst(state: BattleState, card: Pick<CardInstance, 'color'>): void {
-  if (card.color === 'purple') return;
+/** V6.5 衍生物进入后台时触发【酝酿】成长（如《绝版母带》） */
+export function onExpPassivesDerivativeEnteredBackstage(state: BattleState, card: Pick<CardInstance, 'defId' | 'rarity' | 'color'>): void {
+  if (isDerivativeCard(card)) triggerBrewEvent(state, 'derivative_enter_backstage', 1);
+}
+
+/** 田井中律 3★ 被动：己方【爆发倒计时】归 0 爆发时，本回合全队独立倍率 ×1.2 */
+export function onExpPassivesCountdownBurst(state: BattleState, card: Pick<CardInstance, 'color' | 'initialCountdown' | 'cdType' | 'unplayable'>): void {
+  if (!isPlayerBurstCountdown(card)) return;
   const ritsu = findActive(state, 'member_ritsu');
   if (!ritsu || ritsu.level < 3) return;
   state.teamIndepMults.push(1.2);

@@ -213,9 +213,8 @@ export function scoreCardPriority(state: BattleState, card: CardInstance, skill:
   if (typeof card.countdown === 'number' && card.countdown > 0) {
     return (bsNeed.need > 0 && topFodder < bsNeed.need ? -60 : 122) + sameColorPenalty;
   }
-  if (card.backstageSupport) {
-    return (bsNeed.need > 0 && topFodder < bsNeed.need ? -60 : 118) + staticTie + sameColorPenalty;
-  }
+  if (card.brewSpec?.triggers?.length && (card.brewTurns ?? 0) === 0 && !card.handBrewPerTurn) return (bsNeed.need > 0 && topFodder < bsNeed.need ? -60 : 126) + sameColorPenalty;
+  if (card.backstageSupport) return (bsNeed.need > 0 && topFodder < bsNeed.need ? -60 : 118) + staticTie + sameColorPenalty;
 
   // 3. 严格先加红再乘红
   if (isAdditiveRedCard(card)) {

@@ -42,12 +42,12 @@ describe('P3-12b: enemy dynamic card modifiers, HUD affix pills & silent feedbac
     expect(phroDef.traitText).toContain('红牌提供的能力值减半');
     expect(phroDef.traitText).toContain('黄牌提供的倍率减半');
 
-    // Turn 1 (奇回合)：红牌能力值减半 +4 -> +2，×1.2 -> ×1.1（不再显示冗余数值徽章，保留变色数字与 Tooltip 说明）
+    // V6.5 Turn 1 (奇回合)：红牌能力值减半 +4 -> +2，×1.5 -> ×1.25
     const rPlayInfo = getCardDisplayInfo(s.state, redPlay);
     expect(rPlayInfo.dynamicTokens.some((t) => t.text === '+2' && t.tone === 'nerf')).toBe(true);
     expect(rPlayInfo.enemyBadge).toBeUndefined();
     expect(rPlayInfo.modifierNotes.some((n) => n.detail.includes('红牌提供的能力值'))).toBe(true);
-    expect(getCardDisplayInfo(s.state, redStrike).dynamicTokens.some((t) => t.text === '×1.1' && t.tone === 'nerf')).toBe(true);
+    expect(getCardDisplayInfo(s.state, redStrike).dynamicTokens.some((t) => t.text === '×1.25' && t.tone === 'nerf')).toBe(true);
     expect(getCardDisplayInfo(s.state, yellowLight).enemyBadge).toBeUndefined();
 
     const html1 = renderUnifiedCardHtml(redPlay, { variant: 'hand', battleState: s.state });

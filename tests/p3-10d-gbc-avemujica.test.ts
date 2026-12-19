@@ -30,11 +30,11 @@ describe('P3-10d 哭泣少女 GBC（5人）与 Ave Mujica（5人 + 翻面状态�
     const sigNina2 = createCardInstance(CARD_BY_ID.get('sig_nina_2')!);
     session.state.hand.push(outburst, sigNina2);
 
-    // 情绪失控生成 1 紧张 -> 仁菜(2★)被动全队 +5
+    // 情绪失控生成 1 紧张 -> V6.5 仁菜(2★)被动全队 +3
     const momoka = session.state.members.find((m) => m.defId === 'member_momoka')!;
     const beforeM = momoka.baseScore + momoka.tempBonus;
     expect(session.playCard(outburst.uid, { memberSlot: 0 }).ok).toBe(true);
-    expect(momoka.baseScore + momoka.tempBonus).toBe(beforeM + 5);
+    expect(momoka.baseScore + momoka.tempBonus).toBe(beforeM + 3);
 
     // 再塞 1 张破音，打出仁菜 2★ 消耗全部 2 层紫牌 -> 独立倍率 ×1.16^2 = ×1.3456
     pushToBackstage(session.state.backstage, createCardInstance(CARD_BY_ID.get('status_off_pitch')!, 1), 'top', session.state.discardPile, 6);
@@ -74,15 +74,15 @@ describe('P3-10d 哭泣少女 GBC（5人）与 Ave Mujica（5人 + 翻面状态�
     const subaruSlot = session.state.members.find((m) => m.defId === 'member_subaru')!.slotIndex;
     const targetSlot = subaruSlot === 0 ? 1 : 0;
     expect(session.swapMembers(subaruSlot, targetSlot).ok).toBe(true);
-    session.perform(); // T2 -> T3，进入 0T 触发 RUPA 3★（清紫牌 + 留场至 T3 演奏给全队+15/人 & 倍率+1.2）+ 安和昴位移对比（抽2 + 全队+6）
+    session.perform(); // T2 -> T3，进入 0T 触发 RUPA 3★（V6.5 光环持续 +0.9；回合初清底部 1 层紫牌）+ 安和昴 3★ 位移对比（抽2 + 全队+4）
 
     expect(session.state.backstage.some((c) => c.color === 'purple')).toBe(false);
     expect(sigRupa3.countdown).toBe(0);
     expect(session.state.hand.length).toBe(7); // 基础 5 + 安和昴 3★ 位移抽 2
-    expect(session.state.members[0]!.tempBonus).toBe(6);
+    expect(session.state.members[0]!.tempBonus).toBe(4);
     const rupaPerf = session.perform();
-    expect(rupaPerf.teamBaseMult).toBeCloseTo(2.2, 4);
-    expect(rupaPerf.performFlatBonus).toBe(75);
+    expect(rupaPerf.teamBaseMult).toBeCloseTo(1.9, 4); // 1.0 + 0.9
+    expect(rupaPerf.performFlatBonus).toBe(25); // V6.5 统一归入演奏基本分 +25
     expect(session.state.backstage.some((c) => c.uid === sigRupa3.uid)).toBe(false);
   });
 
@@ -96,9 +96,11 @@ describe('P3-10d 哭泣少女 GBC（5人）与 Ave Mujica（5人 + 翻面状态�
     const tipBefore = buildMemberTooltipData(sakiko, MEMBER_BY_ID.get('member_sakiko'));
     expect(tipBefore.entries.some((e) => e.term.includes('翻面进度 0/3'))).toBe(true);
 
-    // 后台已有红/黄 2 色后，再投入 1 张彩牌（N+1 通配第 3 原色）-> 集齐红/黄/蓝 3 色，八幡海铃翻面为 Timoris！
+    // 后台已有红/黄/蓝 3 色（顶部再垫 1 张空白筹备供海铃 1★ 解放代价），打出海铃 1★ 后后台集齐红/黄/蓝 3 色 -> 翻面为 Timoris！
     pushToBackstage(session.state.backstage, createCardInstance(CARD_BY_ID.get('starter_full_play')!), 'top', session.state.discardPile, 6);
     pushToBackstage(session.state.backstage, createCardInstance(CARD_BY_ID.get('starter_backstage_light')!), 'top', session.state.discardPile, 6);
+    pushToBackstage(session.state.backstage, createCardInstance(CARD_BY_ID.get('starter_backstage_prep')!), 'top', session.state.discardPile, 6);
+    pushToBackstage(session.state.backstage, createCardInstance(CARD_BY_ID.get('token_blank_prep')!), 'top', session.state.discardPile, 6);
     const umiriSig = createCardInstance(CARD_BY_ID.get('sig_umiri_1')!);
     session.state.hand.push(umiriSig);
     expect(session.playCard(umiriSig.uid).ok).toBe(true);

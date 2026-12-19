@@ -7,6 +7,7 @@ import {
 } from '../content/catalog';
 import type { MemberRarity, MemberStar } from '../content/types';
 import { getRelicMemberLv2PlusTeamPermBonus, getRelicRehearsalPointBonus } from './relics';
+import { getRelicMemberStarUpSelfBonus } from './relic-hooks-v65';
 import { recordHistoryMemberUpgrade, recordHistoryNote, recordHistoryRehearsalDelta } from './run-history';
 import { allocateRunCardInstance } from './run-migration';
 import type { RunController } from './run-state';
@@ -120,6 +121,12 @@ function advanceMemberStarPointsInState(
       member.level = member.star;
       promoted = true;
       syncMemberBoundCardInState(state, member.defId, member.star);
+      const selfBonus = getRelicMemberStarUpSelfBonus(state.relicIds, member.star);
+      if (selfBonus > 0) {
+        member.permBaseScoreBonus = (member.permBaseScoreBonus ?? 0) + selfBonus;
+        state.relicCounters = state.relicCounters ?? {};
+        state.relicCounters.fanBasketTriggers = (state.relicCounters.fanBasketTriggers ?? 0) + 1;
+      }
       const teamBonus = getRelicMemberLv2PlusTeamPermBonus(state.relicIds);
       if (teamBonus > 0) {
         for (const m of state.members) {

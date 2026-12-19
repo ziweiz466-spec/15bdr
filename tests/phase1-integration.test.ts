@@ -49,13 +49,13 @@ describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
         discardHandUid: fodder.uid,
       }).ok,
     ).toBe(true);
-    // V6.2 乐奈 base 9 -> +4 = 13 -> ×1.2 = 15
-    expect(getMemberCurrentScore(session.state.members[4]!)).toBe(15);
+    // V6.5 乐奈 base 9 -> +4 = 13 -> ×1.5 = 19
+    expect(getMemberCurrentScore(session.state.members[4]!)).toBe(19);
 
-    // 喵帕斯第 1 回合锁定倍率 ×1.0；基础 37 + 2 - 9 + 15 = 45
+    // 喵帕斯第 1 回合锁定倍率 ×1.0；基础 37 + 2 - 9 + 19 = 49
     const t1 = session.perform();
     expect(t1.teamBaseMult).toBe(1.0);
-    expect(t1.turnScore).toBe(45);
+    expect(t1.turnScore).toBe(49);
     expect(session.state.backstage).toHaveLength(0);
 
     // Turn 2: 无新倍率卡，默认 ×1.0
@@ -82,7 +82,7 @@ describe('V4.5 Act 1 General Pool & Core Integration (P2-2b-1)', () => {
     ).toBe(true);
     const t3 = session.perform();
     expect(t3.teamBaseMult).toBeCloseTo(1.2, 4);
-    expect(t3.turnScore).toBe(Math.floor(45 * 1.2));
+    expect(t3.turnScore).toBe(Math.floor(49 * 1.2));
 
     // Turn 4: 灯光拉满 (×1.25) + 全场打Call (+24) + 后台打光 (+0.3) + 2×全力弹奏 (+10) + 王炸破音 (×2.0) 收尾击破 240
     const d1 = createCardInstance(card('starter_full_play'));

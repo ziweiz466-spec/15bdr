@@ -162,23 +162,22 @@ describe('V4.5 9色枚举、新版10件第一幕遗物钩子与赞助宝箱', ()
     expect(session.state.backstage).toHaveLength(7);
     expect(session.state.discardPile.some((c) => c.uid === bottomCard.uid)).toBe(true);
 
-    // 3. 超频功放（D-024）：每回合首次使角色能力值乘算时，该乘算倍率额外 +0.4；第二次恢复原倍率
+    // 3. 超频功放（V6.5）：每回合首次个人实时倍率额外 +0.5；甩头燃起来基础 ×2.0 -> 首次 ×2.5 => floor(9*2.5)=22；第二次正常 ×2.0 => 44
     const hb1 = createCardInstance(CARD_BY_ID.get('red_headbang')!);
     const hb2 = createCardInstance(CARD_BY_ID.get('red_headbang')!);
     session.state.hand = [hb1, hb2];
 
     const preview1 = getCardDisplayInfo(session.state, hb1);
-    expect(preview1.dynamicText).toContain('×1.9');
-    expect(preview1.dynamicTokens.some((t) => t.text === '×1.9' && t.tone === 'buff')).toBe(true);
+    expect(preview1.dynamicText).toContain('×2.5');
+    expect(preview1.dynamicTokens.some((t) => t.text === '×2.5' && t.tone === 'buff')).toBe(true);
 
-    // slot 4 要乐奈 V5.1 base 9 -> 首次乘算 ×1.5 + 0.4 = ×1.9 => floor(9*1.9) = 17；第二次正常 ×1.5 => floor(17*1.5) = 25
     expect(session.playCard(hb1.uid, { memberSlot: 4 }).ok).toBe(true);
-    expect(getMemberCurrentScore(session.state.members[4]!)).toBe(17);
+    expect(getMemberCurrentScore(session.state.members[4]!)).toBe(22);
     expect(session.state.turnCounters.overclockAmpUsedThisTurn).toBe(true);
     expect(session.state.exhaustPile.some((c) => c.uid === hb1.uid)).toBe(true);
-    expect(getCardDisplayInfo(session.state, hb2).dynamicText).toContain('×1.5');
+    expect(getCardDisplayInfo(session.state, hb2).dynamicText).toContain('×2');
     expect(session.playCard(hb2.uid, { memberSlot: 4 }).ok).toBe(true);
-    expect(getMemberCurrentScore(session.state.members[4]!)).toBe(25);
+    expect(getMemberCurrentScore(session.state.members[4]!)).toBe(44);
   });
 
   it('applies 门票存根 (+10 gold/remaining turn) and elite/boss relic drops in battle reward', () => {

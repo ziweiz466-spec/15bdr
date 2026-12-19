@@ -250,22 +250,22 @@ describe('P3-12c-1 纯净紫牌重定 + 三类新机制引擎 + 实时个人倍�
     session.state.hand = [redBoost, wangzha, f1, f2, prep];
     expect(session.playCard(redBoost.uid, { memberSlot: 0 }).ok).toBe(true);
     expect(session.playCard(wangzha.uid, { memberSlot: 0, preCostDiscardUids: [f1.uid, f2.uid] }).ok).toBe(true);
-    expect(getMemberCurrentScore(session.state.members[0]!)).toBe(Math.floor((9 + 16) * 2.4));
-    expect(session.state.pendingMemberMultPops).toEqual([{ memberDefId: 'member_tomori', factor: 2.4 }]);
+    expect(getMemberCurrentScore(session.state.members[0]!)).toBe(Math.floor((9 + 16) * 3.2));
+    expect(session.state.pendingMemberMultPops).toEqual([{ memberDefId: 'member_tomori', factor: 3.2 }]);
 
     // 翻面若麦 Amoris（3★：每弃1吸取左邻35%并实时 ×1.25），通过【撕毁假面】弃1触发实时连乘并叠加战力探测器
     flipMemberToMask(session.state, 'member_nyamu');
     const nyamu = session.state.members[3]!;
-    const sigNyamu3 = createCardInstance(CARD_BY_ID.get('sig_nyamu_3')!); // 弃1，自身 ×2.5
+    const sigNyamu3 = createCardInstance(CARD_BY_ID.get('sig_nyamu_3')!); // V6.5 弃1，自身实时 ×3.2
     const d1 = createCardInstance(CARD_BY_ID.get('starter_backstage_prep')!);
     session.state.hand.push(sigNyamu3, d1);
     session.state.pendingMemberMultPops = [];
     expect(session.playCard(sigNyamu3.uid, { discardHandUid: d1.uid }).ok).toBe(true);
     expect(session.state.pendingMemberMultPops).toEqual([
       { memberDefId: 'member_nyamu', factor: 1.25 },
-      { memberDefId: 'member_nyamu', factor: 2.5 },
+      { memberDefId: 'member_nyamu', factor: 3.2 },
     ]);
-    // 给若麦再补分使其 >=30 以触发演奏期战力探测器 ×1.25
+    // 给若麦再补分使其 >=35 以触发演奏期战力探测器 ×1.5
     nyamu.tempBonus += 10;
     const preRoster = session.state.members.map((m) => ({
       defId: m.defId,
@@ -275,17 +275,17 @@ describe('P3-12c-1 纯净紫牌重定 + 三类新机制引擎 + 实时个人倍�
     }));
     const res = session.perform();
 
-    // 验证 1 号位灯与 4 号位若麦均触发演奏期战力探测器 ×1.25
+    // 验证 1 号位灯与 4 号位若麦均触发演奏期战力探测器 ×1.5
     const tomoriStep = res.steps.find((s) => s.block === 'members' && s.sourceId === 'member_tomori');
     const nyamuStep = res.steps.find((s) => s.block === 'members' && s.sourceId === 'member_nyamu');
-    expect(tomoriStep?.memberMultFactor).toBeCloseTo(1.25, 2);
-    expect(nyamuStep?.memberMultFactor).toBeCloseTo(1.25, 2);
+    expect(tomoriStep?.memberMultFactor).toBeCloseTo(1.5, 2);
+    expect(nyamuStep?.memberMultFactor).toBeCloseTo(1.5, 2);
 
     const plan = buildPerformPlan(res, 1, preRoster);
     const tomoriPlan = plan.memberSteps.find((m) => m.defId === 'member_tomori');
     const nyamuPlan = plan.memberSteps.find((m) => m.defId === 'member_nyamu');
-    expect(tomoriPlan?.preBoostLabel).toBe('×1.25');
-    expect(nyamuPlan?.preBoostLabel).toBe('×1.25');
+    expect(tomoriPlan?.preBoostLabel).toBe('×1.5');
+    expect(nyamuPlan?.preBoostLabel).toBe('×1.5');
     expect(plan.memberSteps.map((m) => m.slotIndex)).toEqual([0, 1, 2, 3, 4]);
   });
 
