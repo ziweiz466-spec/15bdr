@@ -107,22 +107,17 @@ describe('V6.5 定案全链路回归验收', () => {
     expect(demo.brewBonus).toBe(10);
     expect(demo.brewTriggersThisTurn).toBe(1);
 
-    // 连续解放触发上限 4 次验证
-    const lib = createCardInstance(CARD_BY_ID.get('starter_backstage_organize')!);
-    const filler1 = createCardInstance(CARD_BY_ID.get('token_pebble')!);
-    const filler2 = createCardInstance(CARD_BY_ID.get('token_pebble')!);
-    const filler3 = createCardInstance(CARD_BY_ID.get('token_pebble')!);
-    const filler4 = createCardInstance(CARD_BY_ID.get('token_pebble')!);
-    const filler5 = createCardInstance(CARD_BY_ID.get('token_pebble')!);
-    s.state.backstage.unshift(filler1, filler2, filler3, filler4, filler5);
-    const lib2 = createCardInstance(CARD_BY_ID.get('starter_backstage_organize')!);
-    const lib3 = createCardInstance(CARD_BY_ID.get('starter_backstage_organize')!);
-    const lib4 = createCardInstance(CARD_BY_ID.get('starter_backstage_organize')!);
-    s.state.hand.push(lib, lib2, lib3, lib4);
-    s.playCard(lib.uid); // trigger 2 -> +5 = 15
-    s.playCard(lib2.uid); // trigger 3 -> +5 = 20
-    s.playCard(lib3.uid); // trigger 4 -> +5 = 25
-    s.playCard(lib4.uid); // 超过单回合上限 4，不再成长
+    // 连续弃牌触发上限 4 次验证（V6.5 精简单条件：地下试音带仅监听弃牌）
+    const st2 = createCardInstance(CARD_BY_ID.get('starter_full_strike')!);
+    const st3 = createCardInstance(CARD_BY_ID.get('starter_full_strike')!);
+    const st4 = createCardInstance(CARD_BY_ID.get('starter_full_strike')!);
+    const st5 = createCardInstance(CARD_BY_ID.get('starter_full_strike')!);
+    const f5 = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
+    s.state.hand.push(st2, st3, st4, st5, f5);
+    s.playCard(st2.uid, { memberSlot: 0, discardHandUid: f2.uid }); // trigger 2 -> +5 = 15
+    s.playCard(st3.uid, { memberSlot: 0, discardHandUid: f3.uid }); // trigger 3 -> +5 = 20
+    s.playCard(st4.uid, { memberSlot: 0, discardHandUid: f4.uid }); // trigger 4 -> +5 = 25
+    s.playCard(st5.uid, { memberSlot: 0, discardHandUid: f5.uid }); // 超过单回合上限 4，不再成长
     expect(demo.brewBonus).toBe(25);
   });
 
@@ -156,7 +151,7 @@ describe('V6.5 定案全链路回归验收', () => {
     const p1 = s.perform();
     expect(p1.teamBaseMult).toBeCloseTo(2.15, 4);
 
-    // RUPA 1★ 光环型：入场即享 +0.4 基础倍率，回合初清底部 1 层紫牌，0T 清空全部紫牌并基本分 +25
+    // RUPA 1★ 限时 2：入场即享 +0.5 基础倍率（精确 2 次演奏），回合初清底部 1 层紫牌，T2 回合末到期离场
     const sRupa = makeSession({ members: ['member_rupa', 'member_anon', 'member_soyo', 'member_taki', 'member_tomori'], levels: [1, 1, 1, 1, 1] });
     const rupa1 = createCardInstance(CARD_BY_ID.get('sig_rupa_1')!);
     const n1 = createCardInstance(CARD_BY_ID.get('status_nervous')!, 2);
@@ -164,13 +159,11 @@ describe('V6.5 定案全链路回归验收', () => {
     sRupa.state.backstage = [pFod, n1];
     sRupa.state.hand = [rupa1];
     expect(sRupa.playCard(rupa1.uid).ok).toBe(true);
-    const rp1 = sRupa.perform(); // T1 (2T aura): +0.4 baseMult
-    expect(rp1.steps.some((st) => st.sourceName === '微醺安可' && st.deltaBaseMult === 0.4)).toBe(true);
-    const rp2 = sRupa.perform(); // T2 (1T aura): turnStart cleansed 1 nervous (2->1)
-    expect(rp2.steps.some((st) => st.sourceName === '微醺安可' && st.deltaBaseMult === 0.4)).toBe(true);
-    const rp3 = sRupa.perform(); // T3 (0T): clears all purple + flat score +25 then leaves!
-    expect(rp3.steps.some((st) => st.deltaScore === 25 && st.sourceName === '微醺安可')).toBe(true);
-    expect(sRupa.state.backstage.some((c) => c.color === 'purple')).toBe(false);
+    const rp1 = sRupa.perform(); // T1 (限时 2): +0.5 baseMult
+    expect(rp1.steps.some((st) => st.sourceName === '微醺安可' && st.deltaBaseMult === 0.5)).toBe(true);
+    const rp2 = sRupa.perform(); // T2 (限时 1): turnStart cleansed 1 nervous (2->1), +0.5 baseMult, then expires!
+    expect(rp2.steps.some((st) => st.sourceName === '微醺安可' && st.deltaBaseMult === 0.5)).toBe(true);
+    expect(sRupa.state.backstage.find((c) => c.defId === 'status_nervous')?.stacks).toBe(1);
     expect(sRupa.state.backstage.some((c) => c.uid === rupa1.uid)).toBe(false);
   });
 

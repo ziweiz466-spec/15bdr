@@ -53,8 +53,9 @@ export const KEYWORD_GLOSSARY: Record<string, string> = {
   小点心: '消耗型衍生白牌，使平泽唯本回合能力值 +4。',
   草莓蛋糕: '消耗型衍生白牌，使 1 名角色本回合能力值 +5，战后 +3 金。',
   空白筹备: '后台衍生牌，可作解放或消耗燃料，离场销毁。',
-  倒计时: '分【光环型】（进场即享持续强增益，不受加速缩短）与【爆发型】（支持条件/加速推进，归 0 后进入 0T 结算并离场）。',
-  酝酿: '满足流派条件即刻永久成长（单回合每卡设上限防无限），本场战斗永久保留、不重置，取回或再打出时完整继承。',
+  限时: '投入后台、在场持续生效；回合末 -1，归 0 结算后离场，不被加速效果缩短。',
+  倒计时: '投入后台，回合末 -1，归 0 爆发后离场（可被加速与条件推进，提前离场重置）。',
+  酝酿: '满足条件即刻成长，本场战斗永久保留、不重置（单回合每卡触发上限 4 次）。',
   固有: '战斗第 1 回合必定抓入手牌。',
   连击: '本回合上一张打出的牌与本牌颜色相同（彩牌视作任意色，既可接在任何颜色后触发连击，也可为下一张任意颜色牌铺垫连击）。',
   预知: '查看牌库顶 N 张牌，任选任意张直接弃置（触发卡牌自身被弃效果及弃牌角色被动），其余按原序放回牌库顶。',
@@ -83,6 +84,7 @@ const INLINE_HIGHLIGHT_TERMS: readonly string[] = [
   '顺色连击',
   '节拍地雷',
   '倒计时',
+  '限时',
   '小石头',
   '小点心',
   '被弃置时',
@@ -165,6 +167,7 @@ const TEXT_SCAN_RULES: ReadonlyArray<{ pattern: RegExp; term: string }> = [
   { pattern: /走神/, term: '走神' },
   { pattern: /僵直/, term: '僵直' },
   { pattern: /复制/, term: '复制' },
+  { pattern: /限时/, term: '限时' },
   { pattern: /倒计时/, term: '倒计时' },
   { pattern: /酝酿/, term: '酝酿' },
   { pattern: /固有/, term: '固有' },
@@ -220,9 +223,14 @@ export function buildCardTooltipData(
     entries.push({ term: note.label, desc: note.detail });
   }
   if (typeof card.countdown === 'number') {
+    const isAura = card.cdType === 'aura';
     entries.push({
-      term: card.countdown === 0 ? '⏳ 0T 激活态' : `⏳ 倒计时 ${card.countdown}`,
-      desc: card.countdown === 0 ? '已进入 0T 激活态，本回合演奏阶段结算完后离场。' : `停留在后台每回合末 -1，还剩 ${card.countdown} 回合后进入 0T 激活态。`,
+      term: isAura ? `⏳ 限时 ${card.countdown}` : card.countdown === 0 ? '⏳ 0T 激活态' : `⏳ 倒计时 ${card.countdown}`,
+      desc: isAura
+        ? `在场持续生效，回合末 -1，还剩 ${card.countdown} 次演奏后离场（不被加速缩短）。`
+        : card.countdown === 0
+          ? '已进入 0T 激活态，本回合演奏阶段结算完后离场。'
+          : `停留在后台每回合末 -1，还剩 ${card.countdown} 回合后进入 0T 激活态。`,
     });
   }
   if ((card.brewSpec || card.handBrewPerTurn) && (card.brewBonus ?? 0) > 0) {

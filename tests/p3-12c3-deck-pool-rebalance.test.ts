@@ -128,15 +128,17 @@ describe('P3-12c-3 初始 12 卡重构与 54 张通用卡池去重调优', () =>
     expect(delay.countdown).toBe(2);
     expect(session.state.hand).toHaveLength(1);
 
-    // T1 演奏：光环型《共鸣倍频器》在 2T 期间即已提供 +0.75 基础倍率！
+    // T1 演奏：限时 2《共鸣倍频器》提供第 1 次 +0.75 基础倍率
     const p1 = session.perform();
     expect(p1.teamBaseMult).toBeCloseTo(1.75, 4);
     expect(doubler.countdown).toBe(1);
     expect(delay.countdown).toBe(1);
-    session.perform(); // T2 -> T3: 两者均 1->0，延时无演奏效果直接抽 3 离场，倍频器 0T 留场结算后离场
-    expect(doubler.countdown).toBe(0);
+    // T2 演奏：限时 1 提供第 2 次 +0.75 后回合末 1->0 到期离场；延时 1->0 立即抽 3 离场
+    const p2 = session.perform();
+    expect(p2.teamBaseMult).toBeCloseTo(1.75, 4);
+    expect(doubler.countdown).toBe(2);
+    expect(session.state.backstage.some((c) => c.uid === doubler.uid)).toBe(false);
     expect(session.state.backstage.some((c) => c.uid === delay.uid)).toBe(false);
-    session.perform();
     expect(session.state.backstage).toHaveLength(0);
     expect(delay.countdown).toBe(3);
   });

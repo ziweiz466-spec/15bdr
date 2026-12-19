@@ -137,13 +137,12 @@ describe('V6-1b 安可/复制/共振/僵直 + P1-2 六项指数升级 + 7 件新
     s.state.backstage = [bsCraft1, bsCraft2];
     expect(getRelicBattleCounter(s.state, 'relic_craft_kit').badge).toBe('2');
 
-    // 武道馆之梦首次归 0 (于 0T 演奏给 ×1.5)，第二次归 0 (于 0T 演奏给 ×1.85)
+    // V6.5 精简：武道馆之梦倒计时 3，首次归 0 (于 0T 演奏给 ×1.5)，第二次归 0 (于 0T 演奏给 ×1.85)
     const budokan1 = createCardInstance(CARD_BY_ID.get('prism_budokan_dream')!);
     pushToBackstage(s.state.backstage, budokan1, 'top', s.state.discardPile, 6);
     const perf1 = s.perform(); // 贤者之石(1.08^2) * 手作贴膜(1.12^2)
     expect(perf1.teamIndepMultProduct).toBeCloseTo(1.08 * 1.08 * 1.12 * 1.12, 3);
-    s.perform(); // 4 -> 3 -> 2
-    s.perform();
+    s.perform(); // 2 -> 1
     s.perform(); // 1 -> 0 (0T)
     expect(budokan1.countdown).toBe(0);
     const perfBud1 = s.perform(); // 第 1 次 0T 演奏 ×1.5 并离场
@@ -154,10 +153,9 @@ describe('V6-1b 安可/复制/共振/僵直 + P1-2 六项指数升级 + 7 件新
     pushToBackstage(s.state.backstage, createCardInstance(CARD_BY_ID.get('token_blank_prep')!), 'top', s.state.discardPile, 6);
     s.state.hand.push(budokan2);
     expect(s.playCard(budokan2.uid).ok).toBe(true);
-    s.perform();
-    s.perform();
-    s.perform();
-    s.perform();
+    s.perform(); // 3 -> 2
+    s.perform(); // 2 -> 1
+    s.perform(); // 1 -> 0 (0T)
     expect(budokan2.countdown).toBe(0);
     const perfBud2 = s.perform(); // 第 2 次 0T 演奏 ×1.85
     expect(perfBud2.steps.some((st) => st.sourceId === budokan2.uid && st.indepMult === 1.85)).toBe(true);

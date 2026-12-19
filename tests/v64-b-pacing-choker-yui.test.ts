@@ -116,7 +116,7 @@ describe('V6.4-B：地图节奏 + 防沉迷手环软衰减 + 平泽唯重构', (
     expect(s1.state.hand.filter((c) => c.defId === 'token_yui_snack')).toHaveLength(1);
     const sig1 = createCardInstance(CARD_BY_ID.get('sig_yui_1')!);
     s1.state.hand.push(sig1);
-    expect(buildCardDynamicPreviewSuffix(s1.state, sig1)).toBe('（当前：×1.3）');
+    expect(buildCardDynamicPreviewSuffix(s1.state, sig1)).toBe('（×1.3）');
     expect(s1.playCard(sig1.uid).ok).toBe(true);
     expect(yui1.baseScore + yui1.tempBonus).toBe(Math.floor(9 * 1.3));
 
@@ -146,7 +146,7 @@ describe('V6.4-B：地图节奏 + 防沉迷手环软衰减 + 平泽唯重构', (
 
     const sig2 = createCardInstance(CARD_BY_ID.get('sig_yui_2')!);
     s2.state.hand.push(sig2);
-    expect(buildCardDynamicPreviewSuffix(s2.state, sig2)).toBe('（当前：×1.96）');
+    expect(buildCardDynamicPreviewSuffix(s2.state, sig2)).toBe('（×1.96）');
     expect(getCardDisplayInfo(s2.state, sig2).conditionBadge).toBe('已消 3 白牌：×1.96');
     const scoreBeforeSig2 = yui2.baseScore + yui2.tempBonus;
     expect(s2.playCard(sig2.uid).ok).toBe(true);
@@ -166,7 +166,7 @@ describe('V6.4-B：地图节奏 + 防沉迷手环软衰减 + 平泽唯重构', (
 
     const sig3 = createCardInstance(CARD_BY_ID.get('sig_yui_3')!);
     s3.state.hand.push(sig3);
-    expect(buildCardDynamicPreviewSuffix(s3.state, sig3)).toBe('（当前：×3.72）');
+    expect(buildCardDynamicPreviewSuffix(s3.state, sig3)).toBe('（×3.72）');
     const scoreBeforeSig3 = yui3.baseScore + yui3.tempBonus;
     expect(s3.playCard(sig3.uid).ok).toBe(true);
     expect(yui3.baseScore + yui3.tempBonus).toBe(Math.floor(scoreBeforeSig3 * Math.pow(1.55, 3)));

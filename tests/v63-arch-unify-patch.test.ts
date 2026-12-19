@@ -43,7 +43,7 @@ describe('V6.3 架构统一与实机修复补丁验收', () => {
     pushToBackstage(s.state.backstage, createCardInstance(CARD_BY_ID.get('token_blank_prep')!), 'top', s.state.discardPile, 6);
     pushToBackstage(s.state.backstage, createCardInstance(CARD_BY_ID.get('token_blank_prep')!), 'top', s.state.discardPile, 6);
     const encore = createCardInstance(CARD_BY_ID.get('red_burnout_encore')!);
-    expect(getCardDisplayInfo(s.state, encore).dynamicText).toContain('（当前：×1.32）');
+    expect(getCardDisplayInfo(s.state, encore).dynamicText).toContain('（×1.32）');
 
     const beforeScores = s.state.members.map((m) => m.baseScore + m.tempBonus);
     s.state.hand = [encore];
@@ -64,7 +64,7 @@ describe('V6.3 架构统一与实机修复补丁验收', () => {
       createCardInstance(CARD_BY_ID.get('starter_full_play')!),
     );
     const ash = createCardInstance(CARD_BY_ID.get('red_ash_fugue')!);
-    expect(getCardDisplayInfo(s.state, ash).dynamicText).toContain('（当前：×1.25）');
+    expect(getCardDisplayInfo(s.state, ash).dynamicText).toContain('（×1.25）');
     const preAsh = s.state.members.map((m) => m.baseScore + m.tempBonus);
     s.state.hand = [ash];
     expect(s.playCard(ash.uid).ok).toBe(true);
@@ -114,7 +114,7 @@ describe('V6.3 架构统一与实机修复补丁验收', () => {
     // V6.5：共 3 张保留 -> 秋山澪 3★ 每张保留 +8 -> brewBonus += 24
     expect(mio3.brewBonus).toBe(24);
     expect(getCardDisplayInfo(s.state, mio3).dynamicText).toContain('+32'); // base 8 + 24
-    expect(getCardDisplayInfo(s.state, mio3).dynamicText).toContain('（当前：+24）');
+    expect(getCardDisplayInfo(s.state, mio3).dynamicText).toContain('（+24）');
 
     // 里·Doloris 形态继续每保留 1 牌生 1「星屑」：清空后台后第 2 回合再保留手牌仍应生成 3 张星屑
     s.state.backstage = [];
@@ -128,7 +128,7 @@ describe('V6.3 架构统一与实机修复补丁验收', () => {
       createCardInstance(CARD_BY_ID.get('token_pebble')!),
     ];
     const t3 = createCardInstance(CARD_BY_ID.get('sig_tomori_3')!);
-    expect(getCardDisplayInfo(s.state, t3).dynamicText).toContain('（当前：×2.46，全队+9）');
+    expect(getCardDisplayInfo(s.state, t3).dynamicText).toContain('（×2.46，全队+9）');
     const tomoriSlot = s.state.members.find((m) => m.defId === 'member_tomori')!;
     const otherSlot = s.state.members.find((m) => m.defId === 'member_soyo')!;
     const tomoriBefore = getMemberCurrentScore(tomoriSlot);
@@ -148,7 +148,7 @@ describe('V6.3 架构统一与实机修复补丁验收', () => {
     const uika3 = createCardInstance(CARD_BY_ID.get('sig_uika_3')!);
     const retainCard = createCardInstance(CARD_BY_ID.get('blue_lyrics_sticky')!);
     s.state.hand = [uika3, retainCard];
-    expect(getCardDisplayInfo(s.state, uika3).dynamicText).toContain('（当前：+0.8/×1.46）');
+    expect(getCardDisplayInfo(s.state, uika3).dynamicText).toContain('（+0.8/×1.46）');
     expect(s.playCard(uika3.uid).ok).toBe(true);
     expect(s.state.backstage.some((c) => c.uid === uika3.uid)).toBe(true);
     expect(s.state.backstage.filter((c) => c.defId === 'token_stardust')).toHaveLength(1); // 未销毁白牌

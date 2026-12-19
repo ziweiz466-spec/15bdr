@@ -69,21 +69,19 @@ describe('P3-10d 哭泣少女 GBC（5人）与 Ave Mujica（5人 + 翻面状态�
     session.state.hand.push(sigRupa3);
     expect(session.playCard(sigRupa3.uid).ok).toBe(true);
 
-    // 回合 1 结束记录安和昴在 slot 2；在回合 2 换位至 slot 0 -> 回合 3 初触发位移对比（3★抽 2 且全队 +6）
-    session.perform(); // T1 -> T2，倒计时 2->1
+    // 回合 1 结束记录安和昴在 slot 2；在回合 2 换位至 slot 0 -> 回合 3 初触发位移对比（3★抽 2 且全队 +4）
+    const rupaPerf1 = session.perform(); // T1 限时 2：+1.1 基础倍率；回合末 2->1；T2 初清底部 1 层紫牌（原紧张）
+    expect(rupaPerf1.teamBaseMult).toBeCloseTo(2.1, 4);
+    expect(sigRupa3.countdown).toBe(1);
     const subaruSlot = session.state.members.find((m) => m.defId === 'member_subaru')!.slotIndex;
     const targetSlot = subaruSlot === 0 ? 1 : 0;
     expect(session.swapMembers(subaruSlot, targetSlot).ok).toBe(true);
-    session.perform(); // T2 -> T3，进入 0T 触发 RUPA 3★（V6.5 光环持续 +0.9；回合初清底部 1 层紫牌）+ 安和昴 3★ 位移对比（抽2 + 全队+4）
-
-    expect(session.state.backstage.some((c) => c.color === 'purple')).toBe(false);
-    expect(sigRupa3.countdown).toBe(0);
+    const rupaPerf2 = session.perform(); // T2 限时 1：+1.1 基础倍率；回合末 1->0 到期离场（精准 2 次演奏）
+    expect(rupaPerf2.teamBaseMult).toBeCloseTo(2.1, 4);
+    expect(session.state.backstage.some((c) => c.uid === sigRupa3.uid)).toBe(false);
+    expect(sigRupa3.countdown).toBe(2);
     expect(session.state.hand.length).toBe(7); // 基础 5 + 安和昴 3★ 位移抽 2
     expect(session.state.members[0]!.tempBonus).toBe(4);
-    const rupaPerf = session.perform();
-    expect(rupaPerf.teamBaseMult).toBeCloseTo(1.9, 4); // 1.0 + 0.9
-    expect(rupaPerf.performFlatBonus).toBe(25); // V6.5 统一归入演奏基本分 +25
-    expect(session.state.backstage.some((c) => c.uid === sigRupa3.uid)).toBe(false);
   });
 
   it('3. Ave Mujica：丰川祥子（消耗3翻面→Oblivionis）、八幡海铃（后台3色翻面→Timoris）与 Tooltip 展示', () => {

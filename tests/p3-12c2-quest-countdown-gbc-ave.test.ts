@@ -140,13 +140,17 @@ describe('P3-12c-2 倒计时/任务边界修正 + 河原木桃香 & 祐天寺若
     expect(s.state.backstage.some((c) => c.uid === demo.uid)).toBe(true);
     expect(s.state.backstage.some((c) => c.uid === solo.uid)).toBe(true);
 
-    // V6.5：地下试音带(discard/liberate +3) & 压箱底Solo(exhaust +0.15) — 栈顶垫 1 张空白筹备以免解放掉 solo
+    // V6.5 精简单条件：地下试音带(仅弃牌 +3) & 压箱底Solo(仅消耗 +0.15) — 栈顶垫 1 张空白筹备以免解放掉 solo
     s.state.backstage.unshift(createCardInstance(CARD_BY_ID.get('token_blank_prep')!));
     expect(demo.brewBonus ?? 0).toBe(0);
     const exCard = createCardInstance(CARD_BY_ID.get('starter_backstage_organize')!);
-    s.state.hand.push(exCard);
-    expect(s.playCard(exCard.uid).ok).toBe(true); // 解放(demo+3) + 消耗(solo+0.15)
+    const strike = createCardInstance(CARD_BY_ID.get('starter_full_strike')!);
+    const fodder = createCardInstance(CARD_BY_ID.get('starter_full_play')!);
+    s.state.hand.push(exCard, strike, fodder);
+    expect(s.playCard(exCard.uid).ok).toBe(true); // 解放不触发地下试音带；消耗触发 solo +0.15
     expect(solo.brewBonus).toBeCloseTo(0.15, 4);
+    expect(demo.brewBonus ?? 0).toBe(0);
+    expect(s.playCard(strike.uid, { memberSlot: 0, discardHandUid: fodder.uid }).ok).toBe(true); // 弃牌触发 demo +3
     expect(demo.brewBonus).toBe(3);
     s.state.backstage = s.state.backstage.filter((c) => c.uid !== demo.uid);
     s.state.hand.push(demo);
@@ -172,25 +176,26 @@ describe('P3-12c-2 倒计时/任务边界修正 + 河原木桃香 & 祐天寺若
     const finale = createCardInstance(CARD_BY_ID.get('yellow_finale_countdown')!);
     const budokan = createCardInstance(CARD_BY_ID.get('prism_budokan_dream')!);
     expect(finale.initialCountdown).toBe(3);
-    expect(budokan.initialCountdown).toBe(4);
+    expect(budokan.initialCountdown).toBe(3);
     const prepMid = createCardInstance(CARD_BY_ID.get('starter_backstage_prep')!);
     s.state.hand = [budokan, prepMid, finale];
-    expect(s.playCard(budokan.uid).ok).toBe(true); // 消 2，余 1，剩 4T
+    expect(s.playCard(budokan.uid).ok).toBe(true); // 消 2，余 1，剩 3T
     expect(s.playCard(prepMid.uid, { memberSlot: 0 }).ok).toBe(true);
-    expect(s.playCard(finale.uid).ok).toBe(true); // 解放 1 -> 每回合每打3牌，budokan 4->3!
-    expect(budokan.countdown).toBe(3);
-    s.perform(); // T1->T2: finale 3->2, budokan 3->2
-    expect(finale.countdown).toBe(2);
+    expect(s.playCard(finale.uid).ok).toBe(true); // 解放 1 -> 每回合每打3牌，budokan 3->2!
     expect(budokan.countdown).toBe(2);
-    s.perform(); // T2->T3: 2->1
-    s.perform(); // T3->T4: 1->0 -> 0T 激活态
-    expect(finale.countdown).toBe(0);
+    s.perform(); // T1->T2: finale 3->2, budokan 2->1
+    expect(finale.countdown).toBe(2);
+    expect(budokan.countdown).toBe(1);
+    s.perform(); // T2->T3: finale 2->1, budokan 1->0 -> 0T 激活态
     expect(budokan.countdown).toBe(0);
-    const cdPerf = s.perform();
-    expect(cdPerf.teamIndepMultProduct).toBeCloseTo(1.8 * 1.5, 4);
-    expect(cdPerf.performFlatBonus).toBe(25);
-    expect(s.state.backstage.some((c) => c.uid === finale.uid)).toBe(false);
+    const budPerf = s.perform(); // T3 演奏：武道馆 0T 纯 ×1.5（无 +25 基本分）并离场；T3->T4 finale 1->0
+    expect(budPerf.teamIndepMultProduct).toBeCloseTo(1.5, 4);
+    expect(budPerf.performFlatBonus).toBe(0);
+    expect(finale.countdown).toBe(0);
     expect(s.state.backstage.some((c) => c.uid === budokan.uid)).toBe(false);
+    const cdPerf = s.perform(); // T4 演奏：压轴倒数 0T ×1.8 并离场
+    expect(cdPerf.teamIndepMultProduct).toBeCloseTo(1.8, 4);
+    expect(s.state.backstage.some((c) => c.uid === finale.uid)).toBe(false);
 
     // 海老冢智 3★【零冗余独奏】：剥离倒计时，弃1后手牌≤2抽1，手牌=3不抽
     const tomo = s.state.members.find((m) => m.defId === 'member_tomo')!;

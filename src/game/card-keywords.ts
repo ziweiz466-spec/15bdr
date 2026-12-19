@@ -6,7 +6,7 @@ import type { BrewSpec, CardColor, CardEffectSpec } from '../content/types';
 import { clearBottomPurpleLayer, countBackstageDistinctColors, isStatusCard, pushToBackstage, resetCardCountdown } from './backstage';
 import type { BattleState, CardInstance } from './battle-types';
 import { applyTurnStartFixedCameraAura, getBrewExtraTicks, getBrewRetrieveDrawCount, getCountdownBurstEncoreBonus, getGreenStatusAmpBonuses, getWhiteTokenAmpBonuses, isGeneratableWhiteOrTokenDef, scaleGreenStatusIntYield } from './card-auras-v61';
-import { getRelicBurstCountdownTurnStartAdvance, hasCountdownPerformEffects, isPlayerBurstCountdown, removeImmediateBurstCountdownCard, resetTurnBrewAndDoublePlayState, triggerEndTurnHandBrewV65 } from './brew-countdown-v65';
+import { getRelicBurstCountdownTurnStartAdvance, hasCountdownPerformEffects, isAuraCountdown, isPlayerBurstCountdown, removeImmediateBurstCountdownCard, resetTurnBrewAndDoublePlayState, triggerEndTurnHandBrewV65 } from './brew-countdown-v65';
 import { resolveTurnEndNegativeQuests, resolveTurnStartDistracted } from './battle-purple-mechanics';
 import { resolveTurnStartStiff } from './card-encore';
 import { isBackstageTimeStopped } from './enemy-traits';
@@ -296,6 +296,7 @@ export function runKeywordsTurnEnd(state: BattleState, hooks: KeywordTurnHooks):
 
   // 3. 后台旧式无触发器【酝酿】兼容与【倒计时】递减（V6.5 触发型酝酿只在条件满足时即时成长）
   const brewTicks = 1 + getBrewExtraTicks(state);
+  const expiredAuras: CardInstance[] = [];
   for (const card of state.backstage) {
     if (card.brewSpec && (!card.brewSpec.triggers || card.brewSpec.triggers.length === 0)) {
       card.brewTurns = (card.brewTurns ?? 0) + brewTicks;
@@ -303,8 +304,14 @@ export function runKeywordsTurnEnd(state: BattleState, hooks: KeywordTurnHooks):
     }
     if (typeof card.countdown === 'number' && card.countdown > 0) {
       card.countdown -= 1;
-      if (card.countdown === 0) card.countdownReady = true;
+      if (card.countdown === 0) {
+        if (isAuraCountdown(card)) expiredAuras.push(card);
+        else card.countdownReady = true;
+      }
     }
+  }
+  for (const card of expiredAuras) {
+    removeImmediateBurstCountdownCard(state, card, hooks.onBackstageLeave);
   }
   resetTurnBrewAndDoublePlayState(state);
 }
