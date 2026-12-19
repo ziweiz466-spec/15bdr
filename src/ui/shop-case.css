@@ -162,5 +162,6 @@
 .v2-pack-swing-wrap:hover:not(.cant-afford):not(:disabled) .v2-extending-ticket { background: var(--v2-ink); color: var(--v2-acid); transform: translateY(4px); box-shadow: inset 0 10px 8px -6px rgba(0, 0, 0, 0.6), 5px 7px 0 var(--v2-punk); }
 .v2-pack-swing-wrap:hover:not(.cant-afford):not(:disabled) .v2-et-perf-row { border-top-color: rgba(221, 249, 22, 0.45); }
 .v2-pack-swing-wrap.cant-afford { cursor: not-allowed; }
-.v2-pack-swing-wrap.cant-afford .v2-foil-pack { filter: saturate(0.42) brightness(0.84); }
+.v2-pack-swing-wrap.cant-afford .v2-unified-pack-shell { filter: saturate(0.42) brightness(0.84); }
 .v2-pack-swing-wrap.cant-afford .v2-extending-ticket { background: #3F3F46; color: #FCA5A5; }
+.v2-unified-pack-shell { position: relative; z-index: 5; display: flex; align-items: center; justify-content: center; filter: drop-shadow(8px 11px 0 rgba(17, 17, 20, 0.24)); transform: scale(1.12); transform-origin: center top; margin-bottom: 18px; pointer-events: none; }

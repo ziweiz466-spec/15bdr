@@ -101,8 +101,8 @@ export function renderRehearsalView(
               <span class="v2-bay-led"><span class="v2-led-dot"></span>REC</span>
               ${TAPE_SVG}
               <div class="v2-train-spec-row">
-                <span class="v2-spec-chip">1★/2★ <strong>+2能力</strong></span>
-                <span class="v2-spec-chip">3★双倍 <strong>+4能力</strong></span>
+                <span class="v2-spec-chip">1★/2★ <strong>推进升星</strong></span>
+                <span class="v2-spec-chip">3★满星 <strong>双倍强化</strong></span>
                 <span class="v2-spec-chip">待分配 <strong>${pts}</strong></span>
               </div>
             </div>

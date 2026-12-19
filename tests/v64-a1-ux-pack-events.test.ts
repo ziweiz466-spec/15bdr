@@ -19,7 +19,7 @@ function createMemoryStorage(): StorageAdapter {
 }
 
 describe('V6.4-A1: 全屏开包舞台卡组/阵容按钮 + 事件选项悬停预览', () => {
-  it('全屏开包舞台（混搭包/卡牌包/角色包）在封包与拆包状态均渲染查看阵容与查看卡组顶层按钮', () => {
+  it('全屏开包舞台已移除冗余查看阵容/查看卡组按钮（统一由顶部 HUD 访问）', () => {
     const rng = new MultiStreamRng('V64-A1-PACK');
     const mixed = generateMixedPack(
       { members: [], relicIds: [], shunnedMemberIds: [], lastMixedPackGeneralCardIds: [], charPity: { packsSinceSrPlus: 0, packsSinceSsrPlus: 0 } },
@@ -31,9 +31,8 @@ describe('V6.4-A1: 全屏开包舞台卡组/阵容按钮 + 事件选项悬停预
       hasRosterAction: true,
       deckCount: 15,
     });
-    expect(mixedSealed).toContain('data-testid="pack-stage-roster-btn"');
-    expect(mixedSealed).toContain('data-testid="pack-stage-deck-btn"');
-    expect(mixedSealed).toContain('查看卡组 (15)');
+    expect(mixedSealed).not.toContain('data-testid="pack-stage-roster-btn"');
+    expect(mixedSealed).not.toContain('data-testid="pack-stage-deck-btn"');
 
     mixed.opened = true;
     const mixedOpened = renderMixedPackStageHtml(mixed, [], [], {
@@ -41,8 +40,8 @@ describe('V6.4-A1: 全屏开包舞台卡组/阵容按钮 + 事件选项悬停预
       hasRosterAction: true,
       deckCount: 15,
     });
-    expect(mixedOpened).toContain('data-testid="pack-stage-roster-btn"');
-    expect(mixedOpened).toContain('data-testid="pack-stage-deck-btn"');
+    expect(mixedOpened).not.toContain('data-testid="pack-stage-roster-btn"');
+    expect(mixedOpened).not.toContain('data-testid="pack-stage-deck-btn"');
 
     const cardPackHtml = renderCardPackStageHtml(
       {
@@ -55,8 +54,8 @@ describe('V6.4-A1: 全屏开包舞台卡组/阵容按钮 + 事件选项悬停预
       },
       { hasDeckAction: true, hasRosterAction: true, deckCount: 12 },
     );
-    expect(cardPackHtml).toContain('data-testid="pack-stage-roster-btn"');
-    expect(cardPackHtml).toContain('查看卡组 (12)');
+    expect(cardPackHtml).not.toContain('data-testid="pack-stage-roster-btn"');
+    expect(cardPackHtml).not.toContain('data-testid="pack-stage-deck-btn"');
 
     const charPack = generateStarterSrPack(rng.stream('char'));
     const charStageHtml = renderCharPackStageHtml(charPack, [], {
@@ -64,8 +63,8 @@ describe('V6.4-A1: 全屏开包舞台卡组/阵容按钮 + 事件选项悬停预
       hasRosterAction: true,
       deckCount: 10,
     });
-    expect(charStageHtml).toContain('data-testid="pack-stage-roster-btn"');
-    expect(charStageHtml).toContain('查看卡组 (10)');
+    expect(charStageHtml).not.toContain('data-testid="pack-stage-roster-btn"');
+    expect(charStageHtml).not.toContain('data-testid="pack-stage-deck-btn"');
   });
 
   it('renderEventInlineRefsHtml 准确转换文本内嵌【卡名】【遗物名】及别名，不误伤普通括号', () => {

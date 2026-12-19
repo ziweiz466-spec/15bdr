@@ -50,25 +50,16 @@ function getRevealKey(pack: MixedPackPayload, prefix: string): string {
   return `mixed:${prefix}:${pack.tier}:${sig}`;
 }
 
-export function markMixedPackPendingReveal(pack: MixedPackPayload, prefix: string): void {
-  const key = getRevealKey(pack, prefix);
-  pendingMixedRevealKeys.add(key);
-  packFlipStates.delete(key);
+export function markMixedPackPendingReveal(_pack: MixedPackPayload, _prefix: string): void {
+  // 已移除开包后翻牌设定，开包后直接展示全部正面卡牌
 }
 
-function getOrInitFlipState(pack: MixedPackPayload, revealKey: string): PackRevealLocalState {
-  const existing = packFlipStates.get(revealKey);
-  if (existing) return existing;
-  const fresh = pendingMixedRevealKeys.has(revealKey);
-  const state: PackRevealLocalState = {
-    flipped: fresh ? new Set<number>() : new Set(pack.slots.map((s) => s.slotIndex)),
-    exclusiveOut: fresh
-      ? new Set<number>()
-      : new Set(pack.slots.filter((s) => s.kind === 'member').map((s) => s.slotIndex)),
-    dealtOnce: !fresh,
+function getAllRevealedState(pack: MixedPackPayload): PackRevealLocalState {
+  return {
+    flipped: new Set(pack.slots.map((s) => s.slotIndex)),
+    exclusiveOut: new Set(pack.slots.filter((s) => s.kind === 'member').map((s) => s.slotIndex)),
+    dealtOnce: true,
   };
-  packFlipStates.set(revealKey, state);
-  return state;
 }
 
 function mapToCoverTier(tier: MixedPackTier): PackCoverTier {
@@ -118,37 +109,24 @@ export function renderMixedPackStageHtml(
     </div>
   `;
 
-  const flipState = getOrInitFlipState(pack, revealKey);
-  const flippedCount = pack.slots.filter((s) => flipState.flipped.has(s.slotIndex)).length;
-  const allFlipped = flippedCount >= pack.slots.length;
+  const flipState = getAllRevealedState(pack);
   const pityHint = opts?.pity
     ? `<span class="mp-pity-chip">SR+ 保底 ${Math.min(5, opts.pity.packsSinceSrPlus)}/5 · SSR 软保底 ${opts.pity.packsSinceSsrPlus >= 6 ? `+${(opts.pity.packsSinceSsrPlus - 5) * 8}%` : `${opts.pity.packsSinceSsrPlus}/6`}</span>`
     : '';
   const confirmLabel = formatMixedConfirmLabel(preview);
 
   const openedHtml = `
-    <div class="pack-stage-body mp-stage-body ${freshReveal ? 'is-fresh-reveal' : ''}">
+    <div class="pack-stage-body mp-stage-body">
       <div class="mp-top-meta">
-        <span class="d031-tag is-acid" data-mp-flip-status>已翻开 ${flippedCount}/${pack.slots.length} · 默认全收，可单向回收</span>
-        <div class="mp-top-actions">
-          ${pityHint}
-          ${!allFlipped ? `<button type="button" class="shell-btn shell-btn-secondary mp-flip-all-btn" data-mp-flip-all>✨ 一键全部翻开</button>` : ''}
-        </div>
+        <span class="d031-tag is-acid">默认全收 · 可单向回收换金</span>
+        <div class="mp-top-actions">${pityHint}</div>
       </div>
       <div class="mp-slots-grid slots-${pack.slots.length}" data-testid="${prefix}-slots-grid">
         ${pack.slots.map((slot, idx) => renderRevealSlotHtml(slot, idx, pack, currentMembers, ownedRelics, prefix, flipState)).join('')}
       </div>
       <div class="mp-footer">
-        ${
-          allFlipped
-            ? `<button type="button" class="shell-btn shell-btn-primary mp-confirm-btn" data-mp-confirm data-testid="${prefix}-confirm-btn">${escapeHtml(confirmLabel)}</button>`
-            : `<button type="button" class="shell-btn shell-btn-primary mp-confirm-btn" data-mp-flip-all data-testid="${prefix}-confirm-btn">✨ 全部翻开 (${flippedCount}/${pack.slots.length})</button>`
-        }
-        ${
-          !preview.allRecycled
-            ? `<button type="button" class="shell-btn shell-btn-ghost" data-mp-abandon data-testid="${prefix}-abandon-btn">一键全回收</button>`
-            : ''
-        }
+        <button type="button" class="shell-btn shell-btn-primary mp-confirm-btn" data-mp-confirm data-testid="${prefix}-confirm-btn">${escapeHtml(confirmLabel)}</button>
+        ${!preview.allRecycled ? `<button type="button" class="shell-btn shell-btn-ghost" data-mp-abandon data-testid="${prefix}-abandon-btn">一键全回收</button>` : ''}
       </div>
     </div>
   `;
@@ -175,17 +153,11 @@ export function bindMixedPackStageEvents(
 ): void {
   const prefix = opts?.testPrefix ?? 'mixed-pack';
   const revealKey = getRevealKey(pack, prefix);
-  const flipState = getOrInitFlipState(pack, revealKey);
-
-  if (pack.opened && !pack.resolved) {
-    pendingMixedRevealKeys.delete(revealKey);
-    flipState.dealtOnce = true;
-  }
+  pendingMixedRevealKeys.delete(revealKey);
 
   bindPackTearEvents(host, () => {
-    markMixedPackPendingReveal(pack, prefix);
     playPackTearSfx(resolveGrade(pack));
-    window.setTimeout(() => cb.onOpenPack?.(), 520);
+    window.setTimeout(() => cb.onOpenPack?.(), 420);
   });
 
   bindCassetteGlare(host, '.mp-member-cassette');
@@ -236,59 +208,6 @@ export function bindMixedPackStageEvents(
     packFlipStates.delete(revealKey);
     cb.onConfirmPack();
   };
-
-  const syncAfterFlip = () => {
-    const flippedCount = pack.slots.filter((s) => flipState.flipped.has(s.slotIndex)).length;
-    const statusEl = host.querySelector('[data-mp-flip-status]');
-    if (statusEl) statusEl.textContent = `已翻开 ${flippedCount}/${pack.slots.length} · 默认全收，可单向回收`;
-    if (flippedCount >= pack.slots.length) {
-      const confirmLabel = formatMixedConfirmLabel(previewMixedPack({ members: [...currentMembers] }, pack));
-      const footerBtn = host.querySelector<HTMLButtonElement>('.mp-confirm-btn');
-      if (footerBtn && footerBtn.hasAttribute('data-mp-flip-all')) {
-        footerBtn.removeAttribute('data-mp-flip-all');
-        footerBtn.setAttribute('data-mp-confirm', '');
-        footerBtn.textContent = confirmLabel;
-        footerBtn.addEventListener('click', handleConfirm);
-      }
-      host.querySelector('.mp-flip-all-btn')?.remove();
-    }
-  };
-
-  const flipSlot = (slotIndex: number, delaySec = 0) => {
-    if (flipState.flipped.has(slotIndex)) return;
-    flipState.flipped.add(slotIndex);
-    const slot = pack.slots.find((s) => s.slotIndex === slotIndex);
-    host.querySelector<HTMLElement>(`[data-mp-slot="${slotIndex}"]`)?.classList.add('is-flipped');
-    const hl =
-      slot?.kind === 'member'
-        ? slot.rarity === 'SSR' || slot.rarity === 'UR' ? 'super' : slot.rarity === 'SR' ? 'high' : 'none'
-        : slot && (CARD_BY_ID.get(slot.cardId)?.rarity === 'rare' || slot.craft) ? 'high' : 'none';
-    playPackCardFlipSfx(slotIndex, hl, delaySec);
-    if (slot?.kind === 'member') {
-      window.setTimeout(() => {
-        flipState.exclusiveOut.add(slotIndex);
-        host.querySelector(`[data-mp-slot="${slotIndex}"]`)?.classList.add('is-exclusive-out');
-      }, 420);
-    }
-    syncAfterFlip();
-  };
-
-  host.querySelectorAll<HTMLElement>('[data-mp-flip]').forEach((box) => {
-    box.addEventListener('click', () => {
-      const idx = Number(box.dataset.mpFlip);
-      if (!Number.isNaN(idx)) flipSlot(idx);
-    });
-  });
-
-  host.querySelectorAll<HTMLButtonElement>('[data-mp-flip-all]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      pack.slots.forEach((slot, i) => {
-        if (!flipState.flipped.has(slot.slotIndex)) {
-          window.setTimeout(() => flipSlot(slot.slotIndex, 0.02), i * 110);
-        }
-      });
-    });
-  });
 
   host.querySelectorAll<HTMLButtonElement>('[data-mp-recycle]').forEach((btn) => {
     btn.addEventListener('click', () => {

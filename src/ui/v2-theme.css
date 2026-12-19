@@ -81,7 +81,7 @@
 /* ===== V2 统一顶部 HUD（复用现有 .run-hud DOM 与所有回调） ===== */
 .run-shell.is-v2-scene #run-hud-slot {
   position: relative;
-  z-index: 40;
+  z-index: 8700;
   flex: 0 0 auto;
   padding: 8px 20px 0;
 }

@@ -22,31 +22,15 @@ export interface PackStageInspectActions {
   deckCount?: number;
 }
 
-/** 生成全屏开包舞台右上角「查看阵容 / 查看卡组 / 返回关闭」顶层操作栏 */
+/** 生成全屏开包舞台右上角操作栏（已移除查看阵容/查看卡组，统一走顶部 HUD） */
 export function renderPackStageHeadActionsHtml(opts?: {
   closeLabel?: string;
   hasDeckAction?: boolean;
   hasRosterAction?: boolean;
   deckCount?: number;
 }): string {
-  const btns: string[] = [];
-  if (opts?.hasRosterAction) {
-    btns.push(
-      '<button type="button" class="shell-btn shell-btn-ghost pack-stage-util-btn" data-pack-open-roster data-testid="pack-stage-roster-btn">★ 查看阵容</button>',
-    );
-  }
-  if (opts?.hasDeckAction) {
-    const countText = typeof opts.deckCount === 'number' ? ` (${opts.deckCount})` : '';
-    btns.push(
-      `<button type="button" class="shell-btn shell-btn-ghost pack-stage-util-btn" data-pack-open-deck data-testid="pack-stage-deck-btn">🃏 查看卡组${countText}</button>`,
-    );
-  }
-  if (opts?.closeLabel) {
-    btns.push(
-      `<button type="button" class="shell-btn shell-btn-ghost pack-stage-util-btn" data-pack-stage-close>${escapeHtml(opts.closeLabel)}</button>`,
-    );
-  }
-  return btns.length > 0 ? `<div class="pack-stage-head-actions">${btns.join('')}</div>` : '';
+  if (!opts?.closeLabel) return '';
+  return `<div class="pack-stage-head-actions"><button type="button" class="shell-btn shell-btn-ghost pack-stage-util-btn" data-pack-stage-close>${escapeHtml(opts.closeLabel)}</button></div>`;
 }
 
 /** 绑定开包舞台顶层「查看阵容 / 查看卡组 / 关闭」按钮事件 */

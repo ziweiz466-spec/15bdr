@@ -2,9 +2,12 @@
 
 .pack-stage-overlay {
   position: fixed;
-  inset: 0;
+  top: 82px;
+  left: 0;
+  right: 0;
+  bottom: 0;
   z-index: 8600;
-  padding: 20px;
+  padding: 16px 20px 20px;
   background: radial-gradient(circle at 50% 42%, rgba(26, 32, 52, 0.92), rgba(8, 10, 18, 0.96));
   display: flex;
   align-items: center;
@@ -15,7 +18,7 @@
 .pack-stage-shell {
   position: relative;
   width: min(940px, calc(96 * var(--stage-vw)));
-  max-height: calc(calc(100 * var(--stage-vh)) - 36px);
+  max-height: calc(calc(100 * var(--stage-vh)) - 116px);
   overflow-y: auto;
   overflow-x: hidden;
   background: var(--u0-surface);

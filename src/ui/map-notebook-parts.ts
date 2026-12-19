@@ -5,8 +5,9 @@ import {
   CARD_BY_ID, ENEMY_BY_ID, getMemberBaseScore, getMemberBoundCardId, getMemberPassive, MEMBER_BY_ID,
 } from '../content/catalog';
 import { ACT_STAGE_THEMES } from '../game/battle-scaling';
-import { getMemberRunPermScoreBonus, getRehearsalPointGain } from '../game/member-roster';
+import { getMemberRunPermScoreBonus } from '../game/member-roster';
 import type { RunMapState, RunMemberState } from '../game/run-types';
+import { getMemberPortraitUrl } from './battle-art';
 import { escapeHtml } from './tooltip';
 
 const PROG_COLORS = ['#94A3B8', '#818CF8', '#60A5FA', '#34D399', '#FBBF24'];
@@ -35,7 +36,6 @@ export function renderCassetteTray(
   const traitTitle = boss?.traitTitle ?? '未知特质';
   const traitText = boss?.traitText ?? '进入第 10 层迎战本幕 Boss。';
   const pts = opts.rehearsalPoints ?? 0;
-  const relicIds = opts.relicIds ?? [];
   const canAllocate = Boolean(opts.canAllocate);
 
   let totalPower = 0;
@@ -54,12 +54,12 @@ export function renderCassetteTray(
 
     const codePrefix = def?.bandId ? def.bandId.slice(0, 2).toUpperCase() : 'MB';
     const slotCode = `${codePrefix}-0${idx + 1}`;
-    const portraitSrc = `/assets/portraits/${m.defId}.webp`;
+    const portraitSrc = getMemberPortraitUrl(m.defId);
     const initial = name.slice(0, 1);
 
     let trackHtml = `<div class="v2-staff-tape-code">TAPE // ${slotCode} · 1★</div>`;
     if (isCore) {
-      const labels = ['+2', '2★', '', '', '3★'];
+      const labels = ['', '2★', '', '', '3★'];
       const nodes = labels.map((lb, nIdx) => {
         const filled = step > nIdx;
         const isNext = step === nIdx && pts > 0 && canAllocate;
@@ -70,13 +70,12 @@ export function renderCassetteTray(
       trackHtml = `<div class="v2-star-path">${nodes}</div>`;
     }
 
-    const gain = getRehearsalPointGain(m.star, relicIds);
     let btnHtml = `<button type="button" class="v2-spine-add-btn" disabled><small>固定</small>1★</button>`;
     if (isCore && canAllocate) {
       if (isMax) {
-        btnHtml = `<button type="button" class="v2-spine-add-btn is-max" data-allocate-member="${escapeHtml(m.defId)}" ${pts <= 0 ? 'disabled' : ''} title="3★ 满星双倍排练收益 +${gain}"><small>MAX</small>+${gain}</button>`;
+        btnHtml = `<button type="button" class="v2-spine-add-btn is-max" data-allocate-member="${escapeHtml(m.defId)}" ${pts <= 0 ? 'disabled' : ''} title="消耗 1 点排练点：满星双倍强化"><small>MAX</small><span>强化</span></button>`;
       } else {
-        btnHtml = `<button type="button" class="v2-spine-add-btn" data-allocate-member="${escapeHtml(m.defId)}" ${pts <= 0 ? 'disabled' : ''} title="消耗 1 排练点：能力 +${gain} 并推进升星点"><span>+${gain}</span><small>加点</small></button>`;
+        btnHtml = `<button type="button" class="v2-spine-add-btn" data-allocate-member="${escapeHtml(m.defId)}" ${pts <= 0 ? 'disabled' : ''} title="消耗 1 点排练点：强化能力并推进升星"><span>▲</span><small>加点</small></button>`;
       }
     } else if (isCore) {
       btnHtml = `<button type="button" class="v2-spine-add-btn ${isMax ? 'is-max' : ''}" disabled><small>${isMax ? 'MAX' : '星级'}</small>${m.star}★</button>`;
@@ -92,8 +91,7 @@ export function renderCassetteTray(
               <span class="v2-spine-rarity ${rarity.toLowerCase()}">${escapeHtml(rarity)}</span>
             </div>
             <div class="v2-spine-photo">
-              <img src="${portraitSrc}" alt="${escapeHtml(name)}" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" />
-              <span class="v2-spine-photo-fallback" style="display:none;">${escapeHtml(initial)}</span>
+              ${portraitSrc ? `<img src="${escapeHtml(portraitSrc)}" alt="${escapeHtml(name)}" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" /><span class="v2-spine-photo-fallback" style="display:none;">${escapeHtml(initial)}</span>` : `<span class="v2-spine-photo-fallback">${escapeHtml(initial)}</span>`}
             </div>
             <div class="v2-spine-main">
               <div class="v2-spine-progress-fill" style="--prog:${progPct}%;--prog-color:${PROG_COLORS[idx % PROG_COLORS.length]};"></div>

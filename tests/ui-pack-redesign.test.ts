@@ -45,7 +45,7 @@ describe('UI-2 & UI-3: 卡包封面换装、开局包新版角色卡与开包全
     expect(openedHtml).toContain('>招募</button>');
   });
 
-  it('混搭包开包流程：未撕封封面 -> 刚撕开卡背入场 -> 包含角色磁带背/黑胶背与绑定招牌卡滑出结构', () => {
+  it('混搭包开包流程：未撕封封面 -> 撕开后直接正面展示所有卡牌（无翻牌门控）', () => {
     const rng = new MultiStreamRng('UI3-MIXED').stream('reward');
     const pack = generateMixedPack(
       {
@@ -65,13 +65,13 @@ describe('UI-2 & UI-3: 卡包封面换装、开局包新版角色卡与开包全
 
     pack.opened = true;
     markMixedPackPendingReveal(pack, 'test-mp');
-    const backStageHtml = renderMixedPackStageHtml(pack, [], [], { testPrefix: 'test-mp' });
-    expect(backStageHtml).toContain('mp-reveal-slot');
-    expect(backStageHtml).toContain('is-char-back');
-    expect(backStageHtml).toContain('is-card-back');
-    expect(backStageHtml).toContain('exclusive-attachment');
-    expect(backStageHtml).toContain('tether-connector');
-    expect(backStageHtml).toContain('mc-acrylic-shell');
-    expect(backStageHtml).toContain('data-mp-flip-all');
+    const openedHtml = renderMixedPackStageHtml(pack, [], [], { testPrefix: 'test-mp' });
+    expect(openedHtml).toContain('mp-reveal-slot');
+    expect(openedHtml).toContain('is-flipped');
+    expect(openedHtml).toContain('exclusive-attachment');
+    expect(openedHtml).toContain('tether-connector');
+    expect(openedHtml).toContain('mc-acrylic-shell');
+    expect(openedHtml).not.toContain('data-mp-flip-all');
+    expect(openedHtml).toContain('data-mp-confirm');
   });
 });

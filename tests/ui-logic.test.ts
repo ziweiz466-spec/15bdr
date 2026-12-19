@@ -476,8 +476,10 @@ describe('Interactive Choices & Dynamic Card Preview (V4.5)', () => {
     }
 
     for (const npc of npcMembers) {
-      expect(getMemberPortraitUrl(npc.id)).toBeNull();
-      expect(renderMemberPortraitHtml(npc.id, npc.name)).toContain('<svg');
+      const npcUrl = getMemberPortraitUrl(npc.id);
+      expect(npcUrl, `missing portrait for ${npc.id}`).toBeTruthy();
+      expect(decodeURIComponent(npcUrl!)).toMatch(/^\/npc_.+\.png$/);
+      expect(renderMemberPortraitHtml(npc.id, npc.name)).toContain('<img');
     }
   });
 });

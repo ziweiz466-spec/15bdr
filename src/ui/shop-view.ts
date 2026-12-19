@@ -5,7 +5,6 @@
  * - 右区：半身店长（/商人.png）+ 悬停气泡台词 + 墨绿切割垫删牌台 + 离开按钮。
  */
 import { CARD_BY_ID, RELIC_BY_ID } from '../content/catalog';
-import { MIXED_PACK_TIER_META } from '../game/mixed-pack';
 import type { RunController } from '../game/run-state';
 import type { RunState, ShopPackOffer, ShopPayload, ShopRelicOffer } from '../game/run-types';
 import {
@@ -15,9 +14,9 @@ import {
 } from '../game/shop';
 import { escapeHtml, openRemoveCardModal } from './card-meta';
 import { getSharedCardTooltip, hideSharedCardTooltip } from './card-renderer';
-import { bindMixedPackStageEvents, markMixedPackPendingReveal, renderMixedPackStageHtml } from './mixed-pack-view';
+import { bindMixedPackStageEvents, renderMixedPackStageHtml } from './mixed-pack-view';
 import { playPackTearSfx } from './pack-audio';
-import { createRunPackStageInspectActions } from './pack-stage-modal';
+import { type PackCoverTier, renderPackCoverHtml } from './pack-cover-renderer';
 import { getStageHost } from './stage';
 
 export interface ShopViewCallbacks {
@@ -40,21 +39,9 @@ function ticketInner(val: string | number, isNumeric = true): string {
   return `<div class="v2-et-perf-row"><span class="v2-et-hole"></span><span class="v2-et-price">${isNumeric ? '<svg><use href="#v2-i-coin"/></svg>' : ''}<strong style="${isNumeric ? '' : 'font-family:var(--font-body);font-size:15px;'}">${val}</strong></span><span class="v2-et-hole"></span></div>`;
 }
 
-function getPackArtSvg(tier: ShopPackOffer['tier']): string {
-  if (tier === 'character') {
-    return `<svg width="104" height="86" viewBox="0 0 96 80" fill="none"><path d="M48 6 L84 40 L48 74 L12 40 Z" fill="#111115" stroke="#111" stroke-width="3"/><circle cx="48" cy="31" r="10" fill="#7DE5D6" stroke="#111" stroke-width="2.5"/><path d="M32 56 C34 43, 62 43, 64 56" fill="#7DE5D6" stroke="#111" stroke-width="2.5"/><path d="M72 16 L76 24 L84 26 L76 28 L72 36 L68 28 L60 26 L68 24 Z" fill="#DDF916" stroke="#111" stroke-width="1.8"/></svg>`;
-  }
-  const tapeColor = tier === 'select' ? '#FF2A6D' : '#38BDF8';
-  return `<svg width="114" height="78" viewBox="0 0 110 74" fill="none" style="transform:rotate(-8deg);"><rect x="8" y="10" width="94" height="54" rx="6" fill="#FFF" stroke="#111" stroke-width="4"/><rect x="18" y="18" width="74" height="26" fill="${tapeColor}" stroke="#111" stroke-width="3"/><circle cx="38" cy="31" r="7" fill="#FFF" stroke="#111" stroke-width="3"/><circle cx="38" cy="31" r="2.5" fill="#111"/><circle cx="72" cy="31" r="7" fill="#FFF" stroke="#111" stroke-width="3"/><circle cx="72" cy="31" r="2.5" fill="#111"/><path d="M26 64 L34 50 H76 L84 64" fill="#111"/><polygon points="88,48 104,54 90,64" fill="#DDF916" stroke="#111" stroke-width="2.5"/></svg>`;
-}
-
 function renderPackSlot(offer: ShopPackOffer, gold: number, blocked: boolean): string {
-  const meta = MIXED_PACK_TIER_META[offer.tier];
   const cantAfford = gold < offer.price;
-  const theme = offer.tier === 'select' ? 'gold' : offer.tier === 'character' ? 'solo' : 'silver';
-  const title = offer.tier === 'select' ? 'GOLD' : offer.tier === 'character' ? 'SOLO' : 'SILVER';
-  const sub = offer.tier === 'select' ? 'FEVER!!' : offer.tier === 'character' ? '+1 UNIT' : 'MIX PACK';
-  const spine = offer.tier === 'select' ? 'VOL.02 // GOLD RUSH' : offer.tier === 'character' ? 'SOLO // UNIT' : 'VOL.01 // SILVER';
+  const coverTier: PackCoverTier = offer.tier === 'select' ? 'gold' : offer.tier === 'character' ? 'character' : 'silver';
   const quip = offer.tier === 'select' ? '「哟，盯上黄金包啦？今天手气很旺嘛！」' : offer.tier === 'character' ? '「队里缺人啦？这包里藏着狠货哦～」' : '「经典白银包，闭眼入不亏～」';
   const restock = lastRestockedPackId === offer.offerId ? 'restock-anim' : '';
   return `
@@ -64,14 +51,7 @@ function renderPackSlot(offer: ShopPackOffer, gold: number, blocked: boolean): s
       <button type="button" class="v2-pack-swing-wrap ${cantAfford ? 'cant-afford' : ''} ${restock}"
         data-buy-pack="${escapeHtml(offer.offerId)}" data-quip="${escapeHtml(quip)}"
         data-testid="btn-buy-pack-${escapeHtml(offer.offerId)}" ${blocked || cantAfford ? 'disabled' : ''}>
-        <div class="v2-foil-pack ${theme}">
-          <div class="v2-pack-hang-hole"></div>
-          <div class="v2-pack-spine-bar">${spine}</div>
-          <div class="v2-foil-sheen"></div>
-          <div><div class="v2-pack-title-big">${title}</div><div class="v2-pack-title-sub">${sub}</div></div>
-          <div class="v2-pack-art-center">${getPackArtSvg(offer.tier)}</div>
-          <div class="v2-pack-cn-footer">${escapeHtml(meta.name)}</div>
-        </div>
+        <div class="v2-unified-pack-shell">${renderPackCoverHtml({ tier: coverTier, compact: true })}</div>
         <div class="v2-extending-ticket">${ticketInner(offer.price, true)}</div>
       </button>
     </div>
@@ -139,7 +119,7 @@ export function renderShopView(mount: HTMLElement, state: RunState, shop: ShopPa
 
   const modalHtml = hasActiveMixed && shop.activeMixedPack
     ? `<div data-testid="shop-active-mixed-pack">${renderMixedPackStageHtml(shop.activeMixedPack, state.members, state.relicIds, {
-        testPrefix: 'shop-mixed-pack', pity: state.charPity, hasDeckAction: Boolean(callbacks.onOpenDeck), hasRosterAction: Boolean(callbacks.onOpenRoster), deckCount: state.deck.length,
+        testPrefix: 'shop-mixed-pack', pity: state.charPity,
       })}</div>`
     : '';
 
@@ -256,7 +236,6 @@ export function renderShopView(mount: HTMLElement, state: RunState, shop: ShopPa
 export function mountShopRoom(mount: HTMLElement, run: RunController, onChange: (toastMsg: string, clearRecovered?: boolean) => void): void {
   const shop = ensureShopRoom(run);
   if (!shop) return;
-  const inspect = createRunPackStageInspectActions(run, () => onChange(''));
   renderShopView(mount, run.state, shop, {
     onBuyRelic: (offerId) => {
       const res = buyShopRelic(run, offerId);
@@ -267,7 +246,6 @@ export function mountShopRoom(mount: HTMLElement, run: RunController, onChange: 
       const res = buyShopPack(run, offerId);
       if (res.ok && shop.activeMixedPack) {
         playPackTearSfx(shop.activeMixedPack.tier === 'select' || shop.activeMixedPack.tier === 'character' ? 'high' : 'normal');
-        markMixedPackPendingReveal(shop.activeMixedPack, 'shop-mixed-pack');
       }
       onChange(res.ok ? '' : (res.reason ?? '买包失败'));
     },
@@ -285,7 +263,6 @@ export function mountShopRoom(mount: HTMLElement, run: RunController, onChange: 
       const name = res.removedCardId ? (CARD_BY_ID.get(res.removedCardId)?.name ?? res.removedCardId) : '卡牌';
       onChange(res.ok ? `永久移除「${name}」` : (res.reason ?? '删牌失败'));
     },
-    onOpenDeck: inspect.onOpenDeck, onOpenRoster: inspect.onOpenRoster,
     onLeave: () => { leaveShopRoom(run); onChange('', true); },
   });
 }

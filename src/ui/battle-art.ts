@@ -71,6 +71,13 @@ const MEMBER_PORTRAIT_FILES: Readonly<Record<string, string>> = {
   member_uika: 'assets/portraits/member_uika.webp',
   member_umiri: 'assets/portraits/member_umiri.webp',
   member_nyamu: 'assets/portraits/member_nyamu.webp',
+  // N 卡路人 / 外援 NPC
+  npc_no_pick_bass: 'npc_no_pick_bass.png',
+  npc_c_chord_newbie: 'npc_c_chord_newbie.png',
+  npc_parttime_lighting: 'npc_parttime_lighting.png',
+  npc_thermos_drummer: 'npc_thermos_drummer.png',
+  npc_gear_photographer: 'npc_gear_photographer.png',
+  npc_ac_roadie: 'npc_ac_roadie.png',
 };
 
 export function getMemberPortraitUrl(memberDefId: string): string | null {

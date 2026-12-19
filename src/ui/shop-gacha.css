@@ -25,24 +25,24 @@
 .v2-cap-eyelet { position: absolute; top: -5px; left: 50%; transform: translateX(-50%); width: 18px; height: 10px; border-radius: 99px 99px 2px 2px; background: #F1F5F9; border: 2px solid #09090B; z-index: 2; }
 .v2-cap-top {
   position: absolute; top: 0; left: 0; right: 0; height: 54px; border-radius: 54px 54px 5px 5px;
-  background: radial-gradient(circle at 30% 26%, rgba(255, 255, 255, 0.96) 0%, rgba(215, 232, 248, 0.58) 54%, rgba(148, 163, 184, 0.34) 100%);
+  background: radial-gradient(circle at 30% 26%, rgba(255, 255, 255, 0.92) 0%, rgba(215, 232, 248, 0.48) 54%, rgba(148, 163, 184, 0.28) 100%);
   border: 2.5px solid #09090B; border-bottom-width: 2px;
   box-shadow: inset 0 2px 5px rgba(255, 255, 255, 0.92), inset -3px -2px 6px rgba(15, 23, 42, 0.16);
-  z-index: 5; overflow: hidden;
+  z-index: 6; overflow: hidden;
 }
 .v2-cap-top::before { content: ""; position: absolute; top: 8px; left: 14px; width: 28px; height: 11px; border-radius: 50%; background: rgba(255, 255, 255, 0.96); transform: rotate(-28deg); }
 
 .v2-cap-relic-inside {
   position: absolute; left: 50%; top: 43%; transform: translate(-50%, -50%);
-  width: 46px; height: 46px; z-index: 4; display: grid; place-items: center; font-size: 30px; color: var(--v2-ink);
+  width: 46px; height: 46px; z-index: 3; display: grid; place-items: center; font-size: 30px; color: var(--v2-ink);
   transition: transform 0.2s cubic-bezier(0.2, 1.5, 0.4, 1);
 }
-.v2-gacha-swing-wrap:hover:not(.sold):not(.cant-afford):not(:disabled) .v2-cap-relic-inside { transform: translate(-50%, -56%) scale(1.16); }
+.v2-gacha-swing-wrap:hover:not(.sold):not(.cant-afford):not(:disabled) .v2-cap-relic-inside { transform: translate(-50%, -56%) scale(1.14); }
 
 .v2-cap-bottom {
   position: absolute; bottom: 0; left: 0; right: 0; height: 54px; border-radius: 5px 5px 54px 54px;
   border: 2.5px solid #09090B; border-top-width: 2px;
-  background: var(--cap-color, #CBD5E1); box-shadow: inset -7px -9px 0 rgba(0, 0, 0, 0.16); z-index: 3;
+  background: var(--cap-color, #CBD5E1); box-shadow: inset -7px -9px 0 rgba(0, 0, 0, 0.16); z-index: 5;
 }
 
 .v2-capsule-price-sticker {
