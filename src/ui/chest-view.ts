@@ -35,89 +35,82 @@ export function renderChestView(
 
   const stageHtml = !chest.opened
     ? `
-      <div class="chest-stage" data-testid="chest-closed">
-        <div class="chest-crate-icon">🎁</div>
-        <p class="chest-crate-desc">第 6 层巡演补给箱 · 开启查看补给</p>
-        <button type="button" class="shell-btn shell-btn-primary chest-open-btn" id="btn-open-chest" data-testid="btn-open-chest">
-          ✨ 开启赞助宝箱
-        </button>
+      <div class="v2-flight-case-closed" data-testid="chest-closed">
+        <div class="v2-case-lid">
+          <div class="v2-case-stencil">SPONSOR // GEAR CASE</div>
+        </div>
+        <div class="v2-case-seam">
+          <span class="v2-butterfly-latch"></span>
+          <span class="v2-butterfly-latch"></span>
+        </div>
+        <div class="v2-case-front">
+          <div class="v2-shipping-label">
+            <strong>第 6 层巡演赞助航空箱</strong>
+            <span>CONTENTS: 1× RELIC · HANDLE WITH CARE</span>
+          </div>
+          <button type="button" class="shell-btn shell-btn-primary v2-chest-open-btn" id="btn-open-chest" data-testid="btn-open-chest">
+            ✨ 掀盖开启补给箱
+          </button>
+        </div>
       </div>
     `
     : `
-      <div class="chest-stage is-opened" data-testid="chest-opened">
-        ${
-          relic
-            ? `
-              <article class="chest-relic-card rarity-${relic.rarity}" data-testid="chest-relic-card" data-relic-id="${escapeHtml(relic.id)}">
-                <div class="chest-relic-icon">${relic.icon ?? '🏅'}</div>
-                <div class="chest-relic-body">
-                  <div class="chest-relic-head">
-                    <strong>${escapeHtml(relic.name)}</strong>
-                    <span class="chest-relic-rarity">${RARITY_LABEL[relic.rarity] ?? relic.rarity}</span>
-                  </div>
-                  <p class="chest-relic-text">${escapeHtml(relic.text)}</p>
-                </div>
-              </article>
-            `
-            : hasGoldFallback
-              ? `
-                <article class="chest-relic-card" data-testid="chest-gold-card">
-                  <div class="chest-relic-icon">💰</div>
-                  <div class="chest-relic-body">
-                    <div class="chest-relic-head">
-                      <strong>巡演赞助经费 +${chest.bonusGold} 金</strong>
-                    </div>
-                    <p class="chest-relic-text">赞助方提供了巡演差旅现金补贴。</p>
-                  </div>
-                </article>
-              `
-              : `
-                <article class="chest-relic-card" data-testid="chest-fallback-card">
-                  <div class="chest-relic-icon">✨</div>
-                  <div class="chest-relic-body">
-                    <div class="chest-relic-head">
-                      <strong>赞助遗物池已全收集</strong>
-                    </div>
-                    <p class="chest-relic-text">普通遗物池已全部集齐。</p>
-                  </div>
-                </article>
-              `
-        }
+      <div class="v2-flight-case-open" data-testid="chest-opened">
+        <div class="v2-eva-foam-well">
+          ${
+            relic
+              ? `<div class="v2-relic-pedestal rarity-${relic.rarity}" data-testid="chest-relic-card" data-relic-id="${escapeHtml(relic.id)}">${relic.icon ?? '🏅'}</div>`
+              : hasGoldFallback
+                ? `<div class="v2-relic-pedestal" data-testid="chest-gold-card">💰</div>`
+                : `<div class="v2-relic-pedestal" data-testid="chest-fallback-card">✨</div>`
+          }
+          <span class="d031-tag is-ink">EVA FOAM INSERT</span>
+        </div>
+        <div class="v2-packing-slip">
+          <div>
+            <div class="v2-slip-head">
+              <strong>${relic ? escapeHtml(relic.name) : hasGoldFallback ? `巡演赞助经费 +${chest.bonusGold} 金` : '赞助遗物池已全收集'}</strong>
+              <span class="d031-tag ${relic ? 'is-acid' : 'is-info'}">${relic ? (RARITY_LABEL[relic.rarity] ?? relic.rarity) : '补给单'}</span>
+            </div>
+            <p class="v2-slip-desc" style="margin-top:12px;">${
+              relic
+                ? escapeHtml(relic.text)
+                : hasGoldFallback
+                  ? '赞助方提供了巡演差旅现金补贴。'
+                  : '普通遗物池已全部集齐。'
+            }</p>
+          </div>
+          <div class="v2-slip-footer">
+            <span style="font-family:var(--v2-font-mono);font-size:11px;color:#57534E;">PACKING SLIP // F6</span>
+            <button
+              type="button"
+              class="shell-btn ${chest.claimed ? 'shell-btn-ghost' : 'shell-btn-primary'}"
+              id="btn-claim-chest"
+              data-testid="btn-claim-chest"
+              ${chest.claimed ? 'disabled' : ''}
+            >${chest.claimed ? '✓ 已收入行囊' : (hasGoldFallback ? `💰 领取 +${chest.bonusGold} 金` : '🏅 收下遗物')}</button>
+          </div>
+        </div>
       </div>
     `;
 
   mount.innerHTML = `
-    <section class="chest-view" data-testid="chest-view">
-      <header class="chest-header">
-        <div class="chest-head-left">
-          <h2 class="chest-title">🎁 第 6 层赞助宝箱</h2>
-          <span class="d031-tag is-info">纯遗物补给</span>
-        </div>
-        <button
-          type="button"
-          class="shell-btn ${!chest.opened || chest.claimed ? 'shell-btn-primary' : 'shell-btn-ghost'}"
-          id="btn-chest-continue"
-          data-testid="btn-chest-continue"
-        >继续巡演 →</button>
-      </header>
-
-      ${stageHtml}
-
-      ${
-        chest.opened
-          ? `
-            <footer class="chest-footer">
-              <button
-                type="button"
-                class="shell-btn ${chest.claimed ? 'shell-btn-ghost' : 'shell-btn-primary'} chest-claim-btn"
-                id="btn-claim-chest"
-                data-testid="btn-claim-chest"
-                ${chest.claimed ? 'disabled' : ''}
-              >${chest.claimed ? '✓ 已收入行囊' : (hasGoldFallback ? `💰 领取 +${chest.bonusGold} 金` : '🏅 收下遗物')}</button>
-            </footer>
-          `
-          : ''
-      }
+    <section class="v2-chest-stage" data-testid="chest-view">
+      <div class="v2-floor-tape">
+        <header class="v2-chest-topbar">
+          <div class="v2-chest-title-box">
+            <h2>🎁 第 6 层赞助宝箱</h2>
+            <span class="d031-tag is-acid">纯遗物补给</span>
+          </div>
+          <button
+            type="button"
+            class="shell-btn ${!chest.opened || chest.claimed ? 'shell-btn-primary' : 'shell-btn-ghost'}"
+            id="btn-chest-continue"
+            data-testid="btn-chest-continue"
+          >继续巡演 →</button>
+        </header>
+        ${stageHtml}
+      </div>
     </section>
   `;
 

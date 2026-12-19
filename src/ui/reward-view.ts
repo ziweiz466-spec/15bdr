@@ -190,22 +190,26 @@ export function renderRewardView(
     <div class="reward-overlay-layer ${stagePeeking ? 'is-peeking' : ''} ${modalHtml ? 'has-pack-modal' : ''}" data-testid="reward-overlay-layer">
       <section class="reward-view" data-testid="reward-view">
         ${renderMvpPosterHtml(reward, currentMembers)}
-        <div class="reward-right-pane">
-          <div class="reward-pane-top">
-            <h2 class="reward-pane-title"><span>${nodeMeta.icon}</span><span>战利品</span><span class="d031-tag is-ink">${reward.turnsUsed}/${reward.maxTurns} 回合</span></h2>
+        <div class="v2-printer-unit">
+          <div class="v2-printer-head">
+            <div class="v2-printer-title-group">
+              <span class="v2-printer-led"></span>
+              <h2 class="v2-printer-title">${nodeMeta.icon} 战利品小票</h2>
+              <span class="d031-tag is-acid">${reward.turnsUsed}/${reward.maxTurns} 回合</span>
+            </div>
             <button type="button" class="shell-btn shell-btn-ghost reward-peek-btn" id="btn-toggle-stage-peek" data-testid="btn-toggle-stage-peek">👁 查看舞台</button>
           </div>
-          <div class="reward-tape-list">${tapes.join('')}</div>
-          <div class="reward-pane-foot">
-            <button type="button" class="shell-btn shell-btn-primary reward-continue-btn" id="btn-reward-continue" data-testid="btn-reward-continue">
-              ${
-                reward.isBossVictory
-                  ? (extra?.act ?? 1) < 3
-                    ? `🚀 进入第 ${(extra?.act ?? 1) + 1} 幕 →`
-                    : '🏆 巡演战绩 →'
-                  : '继续巡演 →'
-              }
-            </button>
+          <div class="v2-receipt-mask">
+            <div class="v2-thermal-receipt">
+              <div class="v2-rc-meta"><span>RECEIPT // ${escapeHtml(reward.nodeKind.toUpperCase())}</span><strong>LIVEHOUSE CLEAR</strong></div>
+              <div class="v2-receipt-tapes">${tapes.join('')}</div>
+              <div class="v2-rc-footer">
+                <div class="v2-rc-barcode"><div class="v2-rc-bars"></div><span>15¥-BAND // THANK YOU</span></div>
+                <button type="button" class="shell-btn shell-btn-primary reward-continue-btn" id="btn-reward-continue" data-testid="btn-reward-continue">
+                  ${reward.isBossVictory ? ((extra?.act ?? 1) < 3 ? `🚀 进入第 ${(extra?.act ?? 1) + 1} 幕 →` : '🏆 巡演战绩 →') : '继续巡演 →'}
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </section>

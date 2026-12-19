@@ -1,0 +1,210 @@
+/* V2 排练室场景：浅米白烤漆四轨磁带硬件控制台（左 3 格快充电池座 + 右双卷盘转动磁带仓） */
+
+.v2-reh-stage {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 12px;
+}
+
+.v2-reh-console {
+  width: 100%;
+  max-width: 1120px;
+  height: 100%;
+  max-height: 680px;
+  background-color: #EFECE3;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(17, 17, 20, 0.025) 0 1px, transparent 1px 4px),
+    linear-gradient(160deg, #F8F6F0 0%, #E7E3D7 100%);
+  border: 3px solid #0B0B0E;
+  border-radius: 14px;
+  box-shadow: 0 8px 0 #8E897B, 0 10px 0 #09090B, 16px 22px 0 rgba(0, 0, 0, 0.52);
+  padding: 16px 22px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+}
+
+.v2-reh-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: #1A1B20;
+  color: #F4F2EC;
+  border: 2.5px solid #09090B;
+  border-radius: 8px;
+  padding: 10px 16px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+.v2-reh-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.v2-reh-led {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--v2-acid);
+  box-shadow: 0 0 8px var(--v2-acid);
+  border: 1.5px solid #000;
+}
+.v2-reh-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+}
+.v2-reh-serial {
+  font-family: var(--v2-font-mono);
+  font-size: 10.5px;
+  color: #A1A1AA;
+  letter-spacing: 0.1em;
+}
+
+/* 左右双实体硬件仓 */
+.v2-reh-bays {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.v2-reh-bay {
+  position: relative;
+  background: #23242B;
+  border: 3px solid #0B0B0E;
+  border-radius: 10px;
+  padding: 16px 18px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  color: #F4F2EC;
+  box-shadow: inset 0 6px 18px rgba(0, 0, 0, 0.55), 0 2px 0 rgba(255, 255, 255, 0.65);
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.v2-reh-bay:hover:not(.is-dimmed) {
+  border-color: var(--v2-acid);
+  transform: translateY(-2px);
+}
+.v2-reh-bay.is-chosen {
+  border-color: var(--v2-green);
+  box-shadow: inset 0 0 0 2px rgba(18, 201, 120, 0.45), 0 0 20px rgba(18, 201, 120, 0.2);
+}
+.v2-reh-bay.is-dimmed {
+  opacity: 0.52;
+  filter: grayscale(0.5);
+}
+
+.v2-bay-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1.5px dashed rgba(255, 255, 255, 0.14);
+  padding-bottom: 8px;
+}
+.v2-bay-code {
+  font-family: var(--v2-font-mono);
+  font-size: 11px;
+  font-weight: 900;
+  background: var(--v2-acid);
+  color: var(--v2-ink);
+  padding: 2px 7px;
+  border: 1.5px solid #000;
+}
+.v2-bay-label {
+  font-family: var(--v2-font-mono);
+  font-size: 10.5px;
+  color: #A1A1AA;
+}
+
+.v2-bay-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.v2-bay-hero h3 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 900;
+  color: #FFFFFF;
+}
+.v2-bay-hero p {
+  margin: 0;
+  font-size: 13px;
+  color: #D4D4D8;
+  line-height: 1.5;
+}
+.v2-bay-hero strong { color: var(--v2-acid); }
+
+/* 硬件槽内视觉展示 */
+.v2-bay-well {
+  flex: 1;
+  min-height: 120px;
+  background: #141519;
+  border: 2px solid #09090B;
+  border-radius: 8px;
+  box-shadow: inset 0 5px 14px rgba(0, 0, 0, 0.78);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 14px;
+}
+.v2-bay-note {
+  font-size: 12px;
+  font-weight: 700;
+  color: #A1A1AA;
+  text-align: center;
+}
+
+/* 右仓：双卷盘转动磁带 SVG */
+.v2-cassette-svg {
+  width: 248px;
+  max-width: 100%;
+  height: auto;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.65));
+}
+.v2-reel { transform-box: fill-box; transform-origin: center; }
+.v2-reh-bay:hover:not(.is-dimmed) .v2-reel {
+  animation: v2ReelSpin 2.4s linear infinite;
+}
+@keyframes v2ReelSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.v2-reh-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+.v2-reh-pts {
+  font-family: var(--v2-font-mono);
+  font-size: 12.5px;
+  color: #E4E4E7;
+}
+.v2-reh-pts strong {
+  color: var(--v2-acid);
+  font-size: 16px;
+}
+
+.v2-bay-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.v2-bay-cta {
+  width: 100%;
+  height: 46px;
+  font-size: 15px;
+}

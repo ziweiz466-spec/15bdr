@@ -56,14 +56,7 @@ export interface EventViewCallbacks {
 function getEventKindBadge(kind: string | undefined): { label: string; cls: string } {
   if (kind === 'special_battle') return { label: '⚔ 特殊演出挑战', cls: 'is-risk' };
   if (kind === 'dynamic_night_gig' || kind === 'dynamic_member_crisis') return { label: '🎸 成员抉择', cls: 'is-info' };
-  if (
-    kind === 'minigame_flip' ||
-    kind === 'minigame_rhythm' ||
-    kind === 'minigame_knob' ||
-    kind === 'minigame_itabag' ||
-    kind === 'minigame_scratch' ||
-    kind === 'minigame_roulette'
-  ) {
+  if (kind && ['minigame_flip', 'minigame_rhythm', 'minigame_knob', 'minigame_itabag', 'minigame_scratch', 'minigame_roulette'].includes(kind)) {
     return { label: '🎮 互动小游戏', cls: 'is-info' };
   }
   return { label: '❓ 街头奇遇', cls: 'is-acid' };
@@ -100,18 +93,19 @@ export function renderEventView(
   const choicesHtml = isChoosing
     ? `<div class="event-choices" data-testid="event-choices">
         ${choicesList
-          .map((choice) => {
+          .map((choice, idx) => {
             const isBattleAccept = def.kind === 'special_battle' && choice.id.startsWith('accept_');
             const isRisk = choice.resultHint.includes('高风险') || choice.resultHint.includes('诅咒') || choice.resultHint.includes('降');
             const tagCls = isBattleAccept || isRisk ? 'is-risk' : choice.resultHint.includes('离开') ? 'is-info' : 'is-gain';
             return `
-              <button type="button" class="event-choice-btn ${isBattleAccept ? 'is-special-battle' : ''} ${choice.ok ? '' : 'is-disabled'}"
+              <button type="button" class="v2-choice-slip ${isBattleAccept ? 'is-special-battle' : ''} ${choice.ok ? '' : 'is-disabled'}"
                 data-choice-id="${escapeHtml(choice.id)}" data-testid="event-choice-${escapeHtml(choice.id)}" ${choice.ok ? '' : 'disabled'}>
-                <div class="event-choice-main">
-                  <strong>${renderEventInlineRefsHtml(choice.label)}</strong>
+                <div class="v2-slip-stub">0${idx + 1}</div>
+                <div class="v2-slip-body">
+                  <strong class="v2-slip-title">${renderEventInlineRefsHtml(choice.label)}</strong>
                   <span class="d031-tag ${tagCls} event-choice-tag">${renderEventInlineRefsHtml(choice.resultHint)}</span>
                 </div>
-                ${choice.ok ? `<span class="event-choice-arrow">${isBattleAccept ? '开战 →' : '选择 →'}</span>` : `<span class="event-choice-lock">${escapeHtml(choice.reason ?? '条件不足')}</span>`}
+                ${choice.ok ? `<span class="v2-slip-action">${isBattleAccept ? '开战 →' : '选择 →'}</span>` : `<span class="v2-slip-action is-lock">${escapeHtml(choice.reason ?? '条件不足')}</span>`}
               </button>
             `;
           })
@@ -155,29 +149,39 @@ export function renderEventView(
   ].filter(Boolean).join('');
 
   mount.innerHTML = `
-    <section class="event-view event-spread" data-testid="event-view" data-event-id="${escapeHtml(def.id)}">
-      <aside class="event-spread-left">
-        <div class="event-cover-box">
-          <span class="d031-tag ${kindBadge.cls}">${kindBadge.label}</span>
-          <div class="event-cover-icon">${escapeHtml(def.icon ?? '❓')}</div>
-          <h2 class="event-title">${escapeHtml(def.title)}</h2>
-        </div>
-        <div class="event-narrative" data-testid="event-narrative"><p>${escapeHtml(def.narrative)}</p></div>
-      </aside>
+    <section class="v2-event-stage" data-testid="event-view" data-event-id="${escapeHtml(def.id)}">
+      <div class="v2-dossier-shell">
+        <svg class="v2-binder-clip-svg" viewBox="0 0 84 74" fill="none" aria-hidden="true"><path d="M27 32 C22 10, 32 4, 42 4 C52 4, 62 10, 57 32" stroke="#09090B" stroke-width="6" stroke-linecap="round"/><path d="M27 32 C22 10, 32 4, 42 4 C52 4, 62 10, 57 32" stroke="#D4D4D8" stroke-width="2.6" stroke-linecap="round"/><path d="M12 36 L18 26 H66 L72 36 L68 68 H16 Z" fill="#1E1F26" stroke="#09090B" stroke-width="3" stroke-linejoin="round"/><path d="M16 36 H68" stroke="rgba(255,255,255,0.22)" stroke-width="2"/><rect x="20" y="60" width="44" height="6" rx="1" fill="#0D0E12"/></svg>
 
-      <div class="event-spread-right">
-        <div class="event-right-body">
-          ${minigameHtml}
-          ${choicesHtml}
-          ${pendingHtml}
-          ${resultHtml}
+        <aside class="v2-story-mount">
+          <div class="v2-story-top-meta">
+            <span class="d031-tag ${kindBadge.cls}">${kindBadge.label}</span>
+            <span class="v2-case-code">ACT 0${state.act} // F${state.floor}</span>
+          </div>
+          <div class="v2-polaroid-card">
+            <div class="v2-polaroid-photo"><span class="v2-polaroid-icon">${escapeHtml(def.icon ?? '❓')}</span></div>
+            <div class="v2-polaroid-chin">
+              <h2 class="v2-event-title">${escapeHtml(def.title)}</h2>
+              <span class="v2-polaroid-tag">SNAP!</span>
+            </div>
+          </div>
+          <div class="v2-story-desc-box" data-testid="event-narrative"><p>${escapeHtml(def.narrative)}</p></div>
+          <div class="v2-story-foot-mark"><span>BACKSTAGE DOSSIER</span><span>CASE // ${escapeHtml(def.id)}</span></div>
+        </aside>
+
+        <div class="v2-choices-sheet">
+          <div class="v2-sheet-bleed-word" aria-hidden="true">PICK!</div>
+          <div class="v2-choices-header">
+            <div class="v2-choices-heading"><span class="blk">DECISION</span><span>做出你的抉择</span></div>
+            <span class="v2-choices-sub">CHOOSE ONE ↘</span>
+          </div>
+          <div class="v2-choices-body">${minigameHtml}${choicesHtml}${pendingHtml}${resultHtml}</div>
+          <footer class="v2-choices-footer">
+            <span class="v2-outcome-hint">${payload.resolved ? '事件已处理完毕，可以继续前进。' : '从上方撕下一条决定你的应对方式…'}</span>
+            <button type="button" class="shell-btn ${payload.resolved ? 'shell-btn-primary' : 'shell-btn-ghost'}"
+              id="btn-event-leave" data-testid="btn-event-leave" ${payload.resolved ? '' : 'disabled'}>继续巡演 →</button>
+          </footer>
         </div>
-        <footer class="event-footer">
-          <button type="button" class="shell-btn ${payload.resolved ? 'shell-btn-primary' : 'shell-btn-ghost'}"
-            id="btn-event-leave" data-testid="btn-event-leave" ${payload.resolved ? '' : 'disabled'}>
-            继续巡演 →
-          </button>
-        </footer>
       </div>
     </section>
     ${modalPackHtml}

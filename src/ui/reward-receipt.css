@@ -1,0 +1,168 @@
+/* V2 战斗结算场景：左 LIVE MVP 拍立得 + 右暗黑热敏打印机头 + 吐出的锯齿热敏纸战利品小票 */
+
+.reward-overlay-layer .reward-view {
+  width: min(1080px, 100%);
+  max-height: 100%;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 380px 1fr;
+  gap: 28px;
+  align-items: center;
+}
+
+/* 左侧：MVP 海报升级为拍立得实体相纸框 */
+.reward-overlay-layer .reward-mvp-poster {
+  background: #F7F5EE;
+  color: var(--v2-ink);
+  border: 3px solid #09090B;
+  border-radius: 0;
+  padding: 16px 16px 20px;
+  box-shadow: 12px 14px 0 rgba(0, 0, 0, 0.58);
+  transform: rotate(-1.6deg);
+}
+
+/* 右侧：热敏打印机头 + 锯齿撕边战利品小票 */
+.v2-printer-unit {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 100%;
+}
+
+.v2-printer-head {
+  position: relative;
+  z-index: 6;
+  background: linear-gradient(180deg, #2B2D35 0%, #17181E 100%);
+  color: #F6F4EC;
+  border: 3px solid #09090B;
+  border-radius: 12px 12px 4px 4px;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+.v2-printer-head::after {
+  content: "";
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: -4px;
+  height: 6px;
+  background: #070709;
+  border-radius: 99px;
+}
+
+.v2-printer-title-group {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.v2-printer-led {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--v2-acid);
+  box-shadow: 0 0 8px var(--v2-acid);
+  border: 1.5px solid #000;
+}
+.v2-printer-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+}
+
+.v2-receipt-mask {
+  padding: 0 14px 12px;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.v2-thermal-receipt {
+  position: relative;
+  background: #FAF8F2;
+  color: var(--v2-ink);
+  border-left: 2.5px solid #09090B;
+  border-right: 2.5px solid #09090B;
+  padding: 18px 20px 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 10px 14px 0 rgba(0, 0, 0, 0.45);
+  clip-path: polygon(
+    0 0, 100% 0, 100% calc(100% - 10px),
+    95% 100%, 90% calc(100% - 10px), 85% 100%, 80% calc(100% - 10px),
+    75% 100%, 70% calc(100% - 10px), 65% 100%, 60% calc(100% - 10px),
+    55% 100%, 50% calc(100% - 10px), 45% 100%, 40% calc(100% - 10px),
+    35% 100%, 30% calc(100% - 10px), 25% 100%, 20% calc(100% - 10px),
+    15% 100%, 10% calc(100% - 10px), 5% 100%, 0 calc(100% - 10px)
+  );
+  animation: v2ReceiptPrint 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes v2ReceiptPrint {
+  from { transform: translateY(-28px); opacity: 0.25; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.v2-rc-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--v2-font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  color: #57534E;
+  border-bottom: 2px dashed rgba(17, 17, 20, 0.25);
+  padding-bottom: 8px;
+}
+.v2-rc-meta strong { color: var(--v2-ink); letter-spacing: 0.08em; }
+
+.v2-receipt-tapes {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.v2-thermal-receipt .loot-tape {
+  border-radius: 0;
+  border: 2px solid var(--v2-ink);
+  box-shadow: 3px 3px 0 var(--v2-ink);
+}
+.v2-thermal-receipt .loot-tape:hover:not(:disabled) {
+  background: #FEFCE8;
+  box-shadow: 5px 5px 0 var(--v2-acid);
+}
+
+.v2-rc-footer {
+  border-top: 2px dashed rgba(17, 17, 20, 0.25);
+  padding-top: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.v2-rc-barcode {
+  font-family: var(--v2-font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  color: #6C6A63;
+  letter-spacing: 0.08em;
+}
+.v2-rc-bars {
+  width: 120px;
+  height: 18px;
+  margin-bottom: 3px;
+  background: repeating-linear-gradient(
+    90deg,
+    #111114 0 2px, transparent 2px 4px,
+    #111114 4px 5px, transparent 5px 9px,
+    #111114 9px 12px, transparent 12px 14px
+  );
+}

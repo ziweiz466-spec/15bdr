@@ -1,0 +1,204 @@
+/* V2 赞助宝箱场景：后台胶带定位标 + 实体航空器材箱（合盖态 / EVA 海绵开箱态 + 装箱单） */
+
+.v2-chest-stage {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.v2-floor-tape {
+  position: relative;
+  width: 100%;
+  max-width: 960px;
+  min-height: 500px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 24px;
+}
+
+.v2-chest-topbar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.v2-chest-title-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #F6F4EC;
+}
+.v2-chest-title-box h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 900;
+}
+
+/* 状态 1：合盖航空箱 */
+.v2-flight-case-closed {
+  position: relative;
+  width: min(640px, 100%);
+  background: linear-gradient(180deg, #2B2C34 0%, #191A1F 100%);
+  border: 3.5px solid #09090B;
+  border-radius: 12px;
+  box-shadow: 0 10px 0 #0C0C0F, 18px 24px 0 rgba(0, 0, 0, 0.54);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+.v2-flight-case-closed:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 0 #0C0C0F, 22px 28px 0 rgba(221, 249, 22, 0.25);
+}
+
+.v2-case-lid {
+  height: 118px;
+  background: linear-gradient(180deg, #353742 0%, #22232A 100%);
+  border-bottom: 4px solid #09090B;
+  padding: 16px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+.v2-case-stencil {
+  font-family: var(--v2-font-display);
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  color: rgba(255, 255, 255, 0.18);
+  border: 3px dashed rgba(255, 255, 255, 0.16);
+  padding: 6px 24px;
+}
+
+.v2-case-seam {
+  height: 18px;
+  background: repeating-linear-gradient(-45deg, #111114 0 10px, var(--v2-acid) 10px 20px);
+  border-bottom: 3px solid #09090B;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+}
+.v2-butterfly-latch {
+  width: 44px;
+  height: 28px;
+  background: linear-gradient(180deg, #D4D4D8 0%, #71717A 100%);
+  border: 2.5px solid #09090B;
+  border-radius: 4px;
+  box-shadow: 0 3px 0 #000;
+}
+
+.v2-case-front {
+  padding: 26px 28px 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  background: #1D1E24;
+  color: #F4F2EC;
+}
+.v2-shipping-label {
+  background: #F6F4EC;
+  color: var(--v2-ink);
+  border: 2px solid #09090B;
+  padding: 8px 18px;
+  transform: rotate(-1.4deg);
+  box-shadow: 4px 4px 0 #000;
+  text-align: center;
+}
+.v2-shipping-label strong { display: block; font-size: 14px; font-weight: 900; }
+.v2-shipping-label span { font-family: var(--v2-font-mono); font-size: 10.5px; color: #57534E; }
+
+.v2-chest-open-btn {
+  min-width: 240px;
+  height: 50px;
+  font-size: 16px;
+}
+
+/* 状态 2：掀盖开箱态（深炭黑 EVA 海绵内衬 + 遗物 + 米白装箱单） */
+.v2-flight-case-open {
+  width: 100%;
+  background: #18191E;
+  border: 3.5px solid #09090B;
+  border-radius: 12px;
+  padding: 18px;
+  box-shadow: 0 10px 0 #09090B, 18px 24px 0 rgba(0, 0, 0, 0.56);
+  display: grid;
+  grid-template-columns: 44% 1fr;
+  gap: 18px;
+}
+
+.v2-eva-foam-well {
+  position: relative;
+  min-height: 290px;
+  background-color: #141418;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 8px 8px;
+  border: 2.5px solid #070709;
+  border-radius: 10px;
+  box-shadow: inset 0 10px 26px rgba(0, 0, 0, 0.85);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 20px;
+}
+.v2-relic-pedestal {
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #FFFFFF 0%, #E5E7EB 50%, #9CA3AF 100%);
+  border: 4px solid #09090B;
+  display: grid;
+  place-items: center;
+  font-size: 56px;
+  box-shadow: 0 0 36px rgba(221, 249, 22, 0.25), 0 8px 0 #000;
+}
+.v2-relic-pedestal.rarity-rare { background: radial-gradient(circle at 35% 30%, #F5F3FF, #A78BFA 68%, #6D28D9); }
+.v2-relic-pedestal.rarity-uncommon { background: radial-gradient(circle at 35% 30%, #EFF6FF, #60A5FA 68%, #2563EB); }
+.v2-relic-pedestal.rarity-boss { background: radial-gradient(circle at 35% 30%, #FFF1F2, #FB7185 68%, #E11D48); }
+
+.v2-packing-slip {
+  background: #F6F4EC;
+  color: var(--v2-ink);
+  border: 2.5px solid #09090B;
+  padding: 20px 22px;
+  box-shadow: 6px 6px 0 #000;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+}
+.v2-slip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 2px dashed rgba(17, 17, 20, 0.25);
+  padding-bottom: 8px;
+}
+.v2-slip-head strong { font-size: 20px; font-weight: 900; }
+.v2-slip-desc {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.6;
+  color: #27272A;
+}
+.v2-slip-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-top: 2px solid var(--v2-ink);
+  padding-top: 12px;
+}

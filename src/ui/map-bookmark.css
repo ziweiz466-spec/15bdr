@@ -1,0 +1,90 @@
+/* V2 地图右页纸框与夹在纸页下的硬卡纸书签图例 */
+
+.v2-page-block.right-block {
+  position: relative;
+  box-shadow: 3px 2px 0 #E3DFD3, 4px 3px 0 #9D9685, 7px 4px 0 #D8D3C5, 9px 6px 0 rgba(48, 35, 20, 0.55), 0 8px 16px rgba(45, 32, 16, 0.38);
+}
+
+.v2-page-right {
+  position: relative;
+  z-index: 6;
+  flex: 1;
+  min-height: 0;
+  background-color: var(--v2-paper-bg);
+  background-image:
+    linear-gradient(to right, var(--v2-paper-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--v2-paper-grid) 1px, transparent 1px);
+  background-size: 26px 26px;
+  border: 1.5px solid #2A2825;
+  padding: 12px 22px 12px 24px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: inset 18px 0 18px -12px rgba(0, 0, 0, 0.18);
+}
+
+.v2-bookmark-wrap {
+  position: absolute;
+  right: -76px;
+  top: 50%;
+  transform: translateY(-50%) rotate(1.4deg);
+  z-index: 2;
+  filter: drop-shadow(8px 10px 0 rgba(0, 0, 0, 0.62));
+  transition: transform 0.18s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.v2-bookmark-wrap:hover { transform: translateY(-50%) translateX(5px) rotate(1.4deg); }
+
+.v2-bookmark-legend {
+  width: 98px;
+  background: #F7F4EA;
+  color: var(--v2-ink);
+  border: 2.5px solid var(--v2-ink);
+  padding: 0 7px 26px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 58% 94%, 0 100%);
+  box-shadow: inset 24px 0 14px -10px rgba(17, 17, 20, 0.42);
+}
+
+.v2-bookmark-head {
+  margin: 0 -7px 2px -24px;
+  padding: 8px 6px 6px 20px;
+  background: var(--v2-acid);
+  border-bottom: 2.5px solid var(--v2-ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--v2-font-display);
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+}
+.v2-bookmark-hole {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--v2-desk-bg);
+  border: 2px solid var(--v2-ink);
+}
+
+.v2-bm-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 5px 3px;
+  border: 2px solid var(--v2-ink);
+  background: #FFFDF8;
+  color: var(--v2-ink);
+  font-size: 10.5px;
+  font-weight: 900;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.12s ease, color 0.12s ease;
+}
+.v2-bm-item svg { width: 14px; height: 14px; }
+.v2-bm-item:hover { background: var(--v2-ink); color: var(--v2-acid); transform: translateX(3px); }
+.v2-bm-item.danger { background: var(--v2-ink); color: var(--v2-punk); border-color: var(--v2-punk); }
+.v2-bm-item.note { background: #FFF2A6; }
+.v2-bm-item.round { border-radius: 9px; }

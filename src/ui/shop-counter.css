@@ -1,0 +1,192 @@
+/* V2 商店场景右区：半身店长 + 墨绿切割垫木板柜台 + 删卡剪票区 + 离开按钮 */
+
+.v2-keeper-column {
+  position: relative;
+  background: #17171C;
+  border: 2.5px solid #070709;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 12px 14px 0 rgba(0, 0, 0, 0.56);
+  min-height: 0;
+}
+
+.v2-keeper-halftone {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.045) 1.4px, transparent 1.6px);
+  background-size: 14px 14px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.v2-shop-signboard {
+  position: relative;
+  z-index: 5;
+  margin: 12px 12px 6px;
+  padding: 9px 12px;
+  background: #F6F4EC;
+  border: 2.5px solid var(--v2-ink);
+  box-shadow: 4px 4px 0 #000;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.v2-shop-sign-title {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.v2-shop-sign-title strong {
+  font-size: 18px;
+  font-weight: 900;
+  color: var(--v2-ink);
+  line-height: 1.1;
+}
+.v2-shop-sign-title small {
+  font-family: var(--v2-font-mono);
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #6C6A63;
+  letter-spacing: 0.08em;
+}
+.v2-open-pill {
+  background: var(--v2-acid);
+  color: var(--v2-ink);
+  border: 2px solid var(--v2-ink);
+  font-family: var(--v2-font-mono);
+  font-size: 11px;
+  font-weight: 900;
+  padding: 2px 7px;
+  transform: rotate(3deg);
+}
+
+.v2-keeper-inflation-row {
+  position: relative;
+  z-index: 5;
+  padding: 0 12px 4px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.v2-speech-bubble {
+  position: relative;
+  z-index: 6;
+  margin: 4px 14px 0;
+  padding: 8px 11px;
+  background: #FFFFFF;
+  color: var(--v2-ink);
+  border: 2px solid var(--v2-ink);
+  box-shadow: 4px 4px 0 var(--v2-acid);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.4;
+}
+.v2-speech-bubble::after {
+  content: "";
+  position: absolute;
+  bottom: -8px;
+  left: 34px;
+  width: 12px;
+  height: 12px;
+  background: #FFFFFF;
+  border-right: 2px solid var(--v2-ink);
+  border-bottom: 2px solid var(--v2-ink);
+  transform: rotate(45deg);
+}
+
+/* 店长半身立绘舞台 */
+.v2-keeper-portrait-stage {
+  position: relative;
+  z-index: 3;
+  flex: 1;
+  min-height: 120px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+  padding: 6px 10px 0;
+}
+.v2-keeper-img {
+  max-height: 100%;
+  max-width: 96%;
+  object-fit: contain;
+  object-position: bottom center;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.7));
+}
+
+/* 木板 + 墨绿切割垫柜台（内嵌删卡票根与离开按钮） */
+.v2-cutting-mat-counter {
+  position: relative;
+  z-index: 8;
+  background: linear-gradient(180deg, #B6976C 0%, #8C6E48 100%);
+  border-top: 3.5px solid #0B0B0E;
+  padding: 10px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: 0 -6px 14px rgba(0, 0, 0, 0.45);
+}
+
+.v2-cutting-mat {
+  background-color: #1B4D3E;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+  background-size: 18px 18px;
+  border: 2px solid #0E2921;
+  border-radius: 4px;
+  padding: 10px 12px;
+  color: #ECFDF5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+.v2-mat-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.v2-mat-info strong {
+  font-size: 13.5px;
+  font-weight: 900;
+  color: #FFF;
+}
+.v2-mat-info span {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #A7F3D0;
+}
+
+.v2-shop-leave-btn {
+  width: 100%;
+  height: 44px;
+  background: var(--v2-acid);
+  color: var(--v2-ink);
+  border: 2.5px solid #0A0A0D;
+  font-family: var(--v2-font-display);
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  box-shadow: 4px 4px 0 #000;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+.v2-shop-leave-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 6px 6px 0 var(--v2-punk);
+}
+.v2-shop-leave-btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 #000;
+}
+.v2-shop-leave-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

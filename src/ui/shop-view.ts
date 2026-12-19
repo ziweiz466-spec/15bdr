@@ -78,15 +78,13 @@ function renderMixedPackOffer(
       : `<span class="shop-pack-step">买后涨 +${step}金</span>`;
 
   return `
-    <article class="shop-stand-pack tier-${offer.tier}" data-testid="shop-pack-slot-${escapeHtml(offer.offerId)}" title="${escapeHtml(meta.desc)}">
-      <div class="shop-pack-top-strip">
-        <span class="shop-pack-tag">${tag}</span>
-      </div>
-      <div class="shop-pack-center">
-        <div class="shop-pack-cover-mini">${renderPackCoverHtml({ tier: coverTier, compact: true })}</div>
-        <strong class="shop-stand-name">${escapeHtml(meta.name)}</strong>
+    <article class="v2-pack-card tier-${offer.tier}" data-testid="shop-pack-slot-${escapeHtml(offer.offerId)}" title="${escapeHtml(meta.desc)}">
+      <div class="v2-pack-card-top">
+        <span class="v2-pack-tag">${tag}</span>
         ${boughtChip}
       </div>
+      <div class="v2-pack-visual">${renderPackCoverHtml({ tier: coverTier, compact: true })}</div>
+      <strong class="v2-pack-name">${escapeHtml(meta.name)}</strong>
       ${renderPriceAction({
         sold: false,
         affordable,
@@ -103,13 +101,11 @@ function renderShopRelicOffer(offer: ShopRelicOffer, gold: number, blocked: bool
   if (!relic) return '';
   const affordable = gold >= offer.price;
   return `
-    <article class="shop-relic-badge rarity-${relic.rarity} ${offer.sold ? 'is-sold' : ''}" data-shop-relic-tip="${escapeHtml(relic.id)}" data-testid="shop-relic-slot-${escapeHtml(offer.offerId)}">
-      <div class="shop-relic-badge-left">
-        <span class="shop-relic-badge-icon">${relic.icon ?? '🏅'}</span>
-        <div class="shop-relic-badge-meta">
-          <strong>${escapeHtml(relic.name)}</strong>
-          <span>${RELIC_RARITY_LABELS[relic.rarity] ?? relic.rarity}遗物 · 悬停看效果</span>
-        </div>
+    <article class="v2-gacha-card rarity-${relic.rarity} ${offer.sold ? 'is-sold' : ''}" data-shop-relic-tip="${escapeHtml(relic.id)}" data-testid="shop-relic-slot-${escapeHtml(offer.offerId)}">
+      <div class="v2-gacha-orb">${relic.icon ?? '🏅'}</div>
+      <div style="text-align:center;max-width:100%;">
+        <div class="v2-gacha-name">${escapeHtml(relic.name)}</div>
+        <div class="v2-gacha-rarity">${RELIC_RARITY_LABELS[relic.rarity] ?? relic.rarity}遗物 · 悬停看效果</div>
       </div>
       ${renderPriceAction({
         sold: offer.sold,
@@ -164,59 +160,81 @@ export function renderShopView(
         )}</div>`
       : '';
 
-  mount.innerHTML = `
-    <section class="shop-view shop-single-screen shop-3col-shell" data-testid="shop-view">
-      <header class="shop-topbar">
-        <div class="shop-topbar-left">
-          <h2 class="shop-title">🎸 乐器行商店</h2>
-          ${inflationTag}
-        </div>
-        <button type="button" class="shell-btn shell-btn-primary shop-leave-btn" id="btn-shop-leave" data-testid="btn-shop-leave" ${hasActiveMixed ? 'disabled' : ''}>
-          离开 →
-        </button>
-      </header>
+  const speechText = (shop.packBuyCount ?? 0) > 0
+    ? `「眼光不错！补货刚挂上，价格有点浮动哈～」`
+    : `「哟！今晚准备演哪首？墙上挂着的随便挑～」`;
 
-      <div class="shop-3col-grid" data-testid="shop-3col-grid">
-        <section class="shop-shelf-col shop-col-packs" data-testid="shop-quad-packs">
-          <div class="shop-col-head">
-            <span class="shop-counter-label">📦 卡包货架</span>
+  mount.innerHTML = `
+    <section class="v2-shop-stage" data-testid="shop-view">
+      <div class="v2-shop-shell" data-testid="shop-3col-grid">
+        <div class="v2-pegboard-frame">
+          <svg class="v2-corner-guard tl"><use href="#v2-i-corner-guard"/></svg>
+          <svg class="v2-corner-guard tr"><use href="#v2-i-corner-guard"/></svg>
+          <svg class="v2-corner-guard bl"><use href="#v2-i-corner-guard"/></svg>
+          <svg class="v2-corner-guard br"><use href="#v2-i-corner-guard"/></svg>
+
+          <section class="v2-unified-pegboard">
+            <div class="v2-top-light-bar"></div>
+            <div class="v2-spotlight-cones"><div class="v2-spot-cone"></div><div class="v2-spot-cone"></div><div class="v2-spot-cone"></div></div>
+
+            <div class="v2-packs-row" data-testid="shop-quad-packs">
+              ${(shop.packs ?? []).map((p) => renderMixedPackOffer(p, state.gold, priceMult, hasActiveMixed)).join('')}
+            </div>
+
+            <div class="v2-metal-divider-rail">
+              <span class="v2-rail-rivet"></span>
+              <div class="v2-rail-center-meta">
+                <span>▲ MIX PACKS</span>
+                <span class="v2-rail-tick-strip"></span>
+                <span>▼ CHARMS</span>
+              </div>
+              <span class="v2-rail-rivet"></span>
+            </div>
+
+            <div class="v2-gacha-row" data-testid="shop-quad-relics">
+              ${shop.relics.length > 0 ? shop.relics.map((offer) => renderShopRelicOffer(offer, state.gold, hasActiveMixed)).join('') : '<div class="shop-empty-tip">遗物货架已空</div>'}
+            </div>
+
+            <div class="v2-pegboard-sticker" aria-hidden="true">
+              <span class="v2-barcode-mini">BAY // A-01</span>
+            </div>
+          </section>
+        </div>
+
+        <aside class="v2-keeper-column">
+          <div class="v2-keeper-halftone"></div>
+          <div class="v2-shop-signboard">
+            <div class="v2-shop-sign-title">
+              <strong>地下乐器行</strong>
+              <small>VINYL // MIXTAPE // TOYS</small>
+            </div>
+            <span class="v2-open-pill">OPEN</span>
+          </div>
+          <div class="v2-keeper-inflation-row">
+            ${inflationTag}
             ${packBuyBadge}
           </div>
-          <div class="shop-packs-row" data-testid="shop-packs-grid">
-            ${(shop.packs ?? []).map((p) => renderMixedPackOffer(p, state.gold, priceMult, hasActiveMixed)).join('')}
+          <div class="v2-speech-bubble">${speechText}</div>
+          <div class="v2-keeper-portrait-stage">
+            <img class="v2-keeper-img" src="/商人.png" alt="乐器行店长" onerror="this.style.display='none';" />
           </div>
-        </section>
-
-        <section class="shop-shelf-col shop-col-relics" data-testid="shop-quad-relics">
-          <div class="shop-col-head">
-            <span class="shop-counter-label">🏅 器材遗物</span>
-            <span class="d031-tag is-info">3 件 · 不补货</span>
-          </div>
-          <div class="shop-relic-tray" data-testid="shop-relics-list">
-            ${shop.relics.length > 0 ? shop.relics.map((offer) => renderShopRelicOffer(offer, state.gold, hasActiveMixed)).join('') : '<div class="shop-empty-tip">遗物货架已空</div>'}
-          </div>
-        </section>
-
-        <section class="shop-shelf-col shop-remove-ticket" data-testid="shop-remove-panel">
-          <div class="shop-col-head">
-            <span class="shop-counter-label">✂️ 删卡区</span>
-            <span class="d031-tag is-ink">限 1 次</span>
-          </div>
-          <div class="shop-ticket-body">
-            <div class="shop-ticket-icon">✂️</div>
-            <strong>永久移除 1 张卡</strong>
-            <small>不含角色绑定锁定牌</small>
-            <div class="shop-ticket-prices">
-              <span>第 ${state.act} 幕现价 <b>${removePrice} 金</b></span>
-              <span>下次 <b>${nextRemovePrice} 金</b></span>
+          <div class="v2-cutting-mat-counter" data-testid="shop-remove-panel">
+            <div class="v2-cutting-mat">
+              <div class="v2-mat-info">
+                <strong>✂️ 删卡服务（限 1 次）</strong>
+                <span>现价 ${removePrice} 金 · 下次 ${nextRemovePrice} 金</span>
+              </div>
+              ${
+                shop.removeUsed
+                  ? '<span class="sold-stamp shop-remove-sold">SOLD</span>'
+                  : `<button type="button" class="price-sticker ${canRemove ? 'is-blue' : 'is-cant-afford'}" id="btn-shop-open-remove" data-testid="btn-shop-open-remove" ${canRemove ? '' : 'disabled'}>💰 ${removePrice} 删牌</button>`
+              }
             </div>
-            ${
-              shop.removeUsed
-                ? '<span class="sold-stamp shop-remove-sold">SOLD</span>'
-                : `<button type="button" class="price-sticker ${canRemove ? 'is-blue' : 'is-cant-afford'}" id="btn-shop-open-remove" data-testid="btn-shop-open-remove" ${canRemove ? '' : 'disabled'}>💰 ${removePrice} 删牌</button>`
-            }
+            <button type="button" class="v2-shop-leave-btn" id="btn-shop-leave" data-testid="btn-shop-leave" ${hasActiveMixed ? 'disabled' : ''}>
+              离开商店 →
+            </button>
           </div>
-        </section>
+        </aside>
       </div>
     </section>
     ${modalHtml}

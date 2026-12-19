@@ -1,0 +1,288 @@
+/* V2 地图右页：涂鸦层、宽荧光笔路线与 7 种强差异节点 */
+
+.v2-doodle-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+}
+.v2-doodle-bleed {
+  position: absolute;
+  font-family: var(--v2-font-display);
+  font-weight: 900;
+  color: rgba(17, 17, 20, 0.042);
+  line-height: 0.9;
+}
+.v2-doodle-tag {
+  position: absolute;
+  font-family: var(--v2-font-mono);
+  font-weight: 900;
+  color: rgba(17, 17, 20, 0.16);
+}
+.v2-doodle-halftone {
+  position: absolute;
+  left: 14px;
+  top: 12px;
+  width: 120px;
+  height: 70px;
+  background-image: radial-gradient(rgba(255, 42, 109, 0.16) 2px, transparent 2px);
+  background-size: 9px 9px;
+  mask-image: linear-gradient(135deg, #000 0%, transparent 80%);
+  -webkit-mask-image: linear-gradient(135deg, #000 0%, transparent 80%);
+}
+
+.v2-map-guide-strip {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1.5px dashed rgba(17, 17, 20, 0.18);
+  flex-shrink: 0;
+}
+.v2-map-guide-text {
+  font-size: 12.5px;
+  font-weight: 900;
+  color: var(--v2-ink);
+  background: var(--v2-acid);
+  border: 2px solid var(--v2-ink);
+  padding: 2px 10px;
+  box-shadow: 2px 2px 0 var(--v2-ink);
+}
+.v2-map-floor-badge {
+  font-family: var(--v2-font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  color: #57534E;
+}
+
+.v2-map-canvas {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  z-index: 2;
+  margin-top: 6px;
+}
+
+.v2-map-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+  overflow: visible;
+}
+
+.v2-edge-dim { fill: none; stroke: rgba(17, 17, 20, 0.12); stroke-width: 1.8; stroke-dasharray: 4 6; }
+.v2-edge-future { fill: none; stroke: rgba(17, 17, 20, 0.42); stroke-width: 2.2; stroke-dasharray: 6 5; }
+.v2-edge-traveled-glow { fill: none; stroke: var(--v2-acid); stroke-width: 22; stroke-linecap: round; opacity: 0.85; mix-blend-mode: multiply; }
+.v2-edge-traveled-ink { fill: none; stroke: var(--v2-ink); stroke-width: 2.8; stroke-linecap: round; }
+.v2-edge-avail-glow { fill: none; stroke: var(--v2-acid); stroke-width: 18; stroke-linecap: round; opacity: 0.65; mix-blend-mode: multiply; animation: v2MarkerPulse 1.5s ease-in-out infinite; }
+.v2-edge-avail-ink { fill: none; stroke: var(--v2-ink); stroke-width: 2.5; stroke-dasharray: 7 5; animation: v2DashFlow 0.85s linear infinite; }
+
+@keyframes v2DashFlow { to { stroke-dashoffset: -24; } }
+@keyframes v2MarkerPulse { 0%, 100% { opacity: 0.42; stroke-width: 15; } 50% { opacity: 0.92; stroke-width: 22; } }
+
+.v2-floor-ticks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+.v2-floor-tick {
+  position: absolute;
+  left: 0;
+  transform: translateY(-50%);
+  font-family: var(--v2-font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  color: rgba(17, 17, 20, 0.36);
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.v2-floor-tick.is-active {
+  color: var(--v2-ink);
+  background: var(--v2-acid);
+  padding: 0 4px;
+  border: 1px solid var(--v2-ink);
+}
+
+.v2-nodes-layer { position: absolute; inset: 0; z-index: 5; }
+
+.v2-node {
+  position: absolute;
+  transform: translate(-50%, -50%) rotate(var(--tilt, 0deg));
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: default;
+  transition: transform 0.14s cubic-bezier(0.2, 1.45, 0.4, 1), opacity 0.18s ease, filter 0.14s ease;
+}
+.v2-node-body {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-weight: 900;
+  color: var(--v2-ink);
+  white-space: nowrap;
+}
+.v2-node-body svg { flex-shrink: 0; }
+
+/* 7 种强差异纸片/贴纸/吊牌/圆章造型 */
+.v2-node.kind-battle_easy .v2-node-body,
+.v2-node.kind-battle_hard .v2-node-body {
+  width: 82px;
+  height: 30px;
+  font-size: 11.5px;
+  border: 2px solid var(--v2-ink);
+  background:
+    radial-gradient(circle at 0 50%, var(--v2-paper-bg) 4px, transparent 4.5px),
+    radial-gradient(circle at 100% 50%, var(--v2-paper-bg) 4px, transparent 4.5px),
+    #FFFDF7;
+}
+.v2-node.kind-battle_hard .v2-node-body { border-style: dashed; background: #FFF5F5; }
+
+.v2-node.kind-elite .v2-node-body,
+.v2-node.kind-elite_headliner .v2-node-body {
+  width: 86px;
+  height: 38px;
+  font-size: 12px;
+  background: var(--v2-ink);
+  color: var(--v2-punk);
+  clip-path: polygon(10% 0%, 90% 0%, 100% 28%, 94% 100%, 6% 100%, 0% 28%);
+}
+.v2-node.kind-elite_headliner .v2-node-body { width: 96px; color: var(--v2-acid); }
+
+.v2-node.kind-event .v2-node-body {
+  width: 44px;
+  height: 44px;
+  flex-direction: column;
+  background: linear-gradient(135deg, #FFF5B8 0%, #FFE985 100%);
+  border: 2px solid var(--v2-ink);
+  font-size: 9px;
+}
+.v2-node.kind-event .v2-node-q { font-family: var(--v2-font-display); font-size: 19px; line-height: 1; }
+
+.v2-node.kind-shop .v2-node-body {
+  width: 84px;
+  height: 32px;
+  padding-left: 11px;
+  font-size: 11.5px;
+  background: #EEF3F7;
+  clip-path: polygon(12px 0%, 100% 0%, 100% 100%, 12px 100%, 0% 50%);
+  border-top: 2px solid var(--v2-ink);
+  border-bottom: 2px solid var(--v2-ink);
+  border-right: 3px solid var(--v2-ink);
+}
+
+.v2-node.kind-rehearsal .v2-node-body {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  flex-direction: column;
+  gap: 0;
+  background: #F4F1FF;
+  border: 2.5px solid var(--v2-ink);
+  outline: 1.5px dashed var(--v2-ink);
+  outline-offset: -4px;
+  font-size: 9.5px;
+}
+
+.v2-node.kind-chest .v2-node-body {
+  width: 78px;
+  height: 34px;
+  padding-top: 6px;
+  font-size: 11px;
+  background: #FBF4DF;
+  border: 2px solid var(--v2-ink);
+  overflow: hidden;
+}
+.v2-node.kind-chest .v2-node-body::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 6px;
+  background: repeating-linear-gradient(-45deg, var(--v2-ink) 0 5px, var(--v2-acid) 5px 10px);
+}
+
+.v2-node.kind-boss .v2-node-body {
+  width: 190px;
+  height: 42px;
+  font-size: 14px;
+  background: var(--v2-ink);
+  color: #FFF;
+  gap: 7px;
+  clip-path: polygon(0 6%, 6% 0, 95% 2%, 100% 10%, 98% 92%, 91% 100%, 82% 94%, 72% 100%, 60% 95%, 48% 100%, 34% 94%, 20% 100%, 8% 94%, 0 98%);
+}
+.v2-node.kind-boss::before {
+  content: "BOSS";
+  position: absolute;
+  top: -10px;
+  right: 6px;
+  background: var(--v2-punk);
+  color: #FFF;
+  font-family: var(--v2-font-mono);
+  font-size: 9.5px;
+  font-weight: 900;
+  padding: 1px 5px;
+  border: 1.5px solid var(--v2-ink);
+  transform: rotate(4deg);
+  z-index: 6;
+}
+
+/* 状态 */
+.v2-node.is-unreachable { opacity: 0.25; filter: grayscale(1); }
+.v2-node.is-future { opacity: 0.92; filter: drop-shadow(3px 3px 0 rgba(17, 17, 20, 0.35)); }
+.v2-node.is-visited { opacity: 0.68; filter: grayscale(0.45); }
+.v2-node.is-visited::after {
+  content: "✓";
+  position: absolute;
+  right: -7px;
+  top: -9px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--v2-punk);
+  color: #FFF;
+  border: 2px solid var(--v2-ink);
+  font-size: 11px;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+}
+.v2-node.is-current { z-index: 12; filter: drop-shadow(4px 4px 0 var(--v2-ink)); }
+.v2-node.is-current .v2-node-body { background: var(--v2-cyan); color: var(--v2-ink); }
+.v2-node.is-selectable {
+  cursor: pointer;
+  z-index: 18;
+  filter: drop-shadow(4px 4px 0 var(--v2-ink));
+  animation: v2NodePop 1.6s ease-in-out infinite;
+}
+.v2-node.is-selectable .v2-node-body { background: var(--v2-acid); color: var(--v2-ink); }
+.v2-node.is-selectable.kind-boss .v2-node-body { background: var(--v2-punk); color: #FFF; }
+.v2-node.is-selectable:hover {
+  animation: none;
+  transform: translate(-50%, -55%) rotate(0deg) scale(1.12);
+  filter: drop-shadow(6px 6px 0 var(--v2-punk));
+  z-index: 25;
+}
+.v2-node.is-selectable:hover .v2-node-body { background: var(--v2-ink); color: var(--v2-acid); }
+.v2-node.is-bm-focus {
+  opacity: 1 !important;
+  filter: drop-shadow(5px 5px 0 var(--v2-punk)) !important;
+  transform: translate(-50%, -50%) rotate(0deg) scale(1.16) !important;
+  z-index: 30 !important;
+}
+
+@keyframes v2NodePop {
+  0%, 100% { transform: translate(-50%, -50%) rotate(var(--tilt, 0deg)) scale(1); }
+  50% { transform: translate(-50%, -55%) rotate(var(--tilt, 0deg)) scale(1.06); }
+}

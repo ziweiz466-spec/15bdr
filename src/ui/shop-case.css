@@ -1,0 +1,299 @@
+/* V2 商店场景左区：外包 L 型金属角码孔板展示柜 + 金属分隔导轨 + 卡包上排 + 扭蛋遗物下排 */
+
+.v2-shop-stage {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.v2-shop-shell {
+  width: 100%;
+  max-width: 1340px;
+  height: 100%;
+  max-height: 820px;
+  display: grid;
+  grid-template-columns: 1fr 370px;
+  gap: 18px;
+  min-height: 0;
+}
+
+/* 左侧：金属孔板航空箱展示柜 */
+.v2-pegboard-frame {
+  position: relative;
+  padding: 12px;
+  background: #1A1B20;
+  border: 2.5px solid #070709;
+  border-radius: 10px;
+  box-shadow: 12px 14px 0 rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  display: flex;
+  min-height: 0;
+}
+
+.v2-corner-guard {
+  position: absolute;
+  width: 38px;
+  height: 38px;
+  z-index: 25;
+  pointer-events: none;
+}
+.v2-corner-guard.tl { top: -3px; left: -3px; }
+.v2-corner-guard.tr { top: -3px; right: -3px; transform: scaleX(-1); }
+.v2-corner-guard.bl { bottom: -3px; left: -3px; transform: scaleY(-1); }
+.v2-corner-guard.br { bottom: -3px; right: -3px; transform: scale(-1, -1); }
+
+.v2-unified-pegboard {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background-color: #202228;
+  background-image: radial-gradient(rgba(0, 0, 0, 0.55) 2.2px, transparent 2.4px);
+  background-size: 20px 20px;
+  border: 2px solid #0D0E12;
+  border-radius: 4px;
+  display: grid;
+  grid-template-rows: 56% auto 1fr;
+  overflow: hidden;
+  box-shadow: inset 0 18px 34px rgba(0, 0, 0, 0.5);
+}
+
+.v2-top-light-bar {
+  position: absolute;
+  top: 0;
+  left: 10%;
+  right: 10%;
+  height: 6px;
+  background: linear-gradient(90deg, transparent, #FFFDE7 25%, #FFF 50%, #FFFDE7 75%, transparent);
+  box-shadow: 0 4px 20px rgba(255, 250, 200, 0.55);
+  z-index: 6;
+  pointer-events: none;
+}
+
+.v2-spotlight-cones {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  pointer-events: none;
+  z-index: 1;
+}
+.v2-spot-cone {
+  background: radial-gradient(ellipse 68% 58% at 50% 0%, rgba(255, 248, 210, 0.11) 0%, transparent 72%);
+}
+
+/* 上排：3 个大号卡包 */
+.v2-packs-row {
+  position: relative;
+  z-index: 4;
+  padding: 18px 20px 10px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-items: stretch;
+  min-height: 0;
+}
+
+.v2-pack-card {
+  position: relative;
+  background: rgba(246, 244, 236, 0.96);
+  border: 2.5px solid #0C0C0E;
+  padding: 10px 10px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  box-shadow: 5px 6px 0 rgba(0, 0, 0, 0.6);
+  transition: transform 0.14s cubic-bezier(0.2, 1.4, 0.4, 1), box-shadow 0.14s ease;
+  min-height: 0;
+}
+.v2-pack-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 7px 10px 0 var(--v2-acid);
+  z-index: 8;
+}
+
+.v2-pack-card-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.v2-pack-tag {
+  font-size: 10.5px;
+  font-weight: 900;
+  padding: 1px 6px;
+  background: var(--v2-ink);
+  color: #FFF;
+}
+.v2-pack-card.tier-select .v2-pack-tag { background: #92400E; color: #FEF3C7; }
+.v2-pack-card.tier-character .v2-pack-tag { background: #6D28D9; color: #FFF; }
+.v2-pack-step {
+  font-size: 10px;
+  font-weight: 800;
+  color: #57534E;
+}
+
+.v2-pack-visual {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  overflow: hidden;
+}
+.v2-pack-visual > * {
+  transform: scale(0.95);
+  transform-origin: center;
+}
+
+.v2-pack-name {
+  font-size: 14px;
+  font-weight: 900;
+  color: var(--v2-ink);
+  text-align: center;
+}
+
+/* 全宽贯通金属分隔导轨 */
+.v2-metal-divider-rail {
+  position: relative;
+  z-index: 8;
+  height: 28px;
+  background: linear-gradient(180deg, #52545F 0%, #272930 48%, #15161B 100%);
+  border-top: 2px solid #09090B;
+  border-bottom: 2px solid #09090B;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+}
+.v2-rail-rivet {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #D4D4D8, #3F3F46);
+  border: 1px solid #000;
+}
+.v2-rail-center-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--v2-font-mono);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--v2-acid);
+}
+.v2-rail-tick-strip {
+  width: 90px;
+  height: 5px;
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.35) 0 2px, transparent 2px 6px);
+}
+
+/* 下排：3 颗精致钥匙扣扭蛋遗物 */
+.v2-gacha-row {
+  position: relative;
+  z-index: 4;
+  padding: 14px 20px 16px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-items: center;
+  min-height: 0;
+}
+
+.v2-gacha-card {
+  position: relative;
+  height: 100%;
+  max-height: 210px;
+  background: #F6F4EC;
+  border: 2.5px solid #0C0C0E;
+  padding: 10px 10px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  box-shadow: 5px 6px 0 rgba(0, 0, 0, 0.55);
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+.v2-gacha-card:hover:not(.is-sold) {
+  transform: translateY(-3px);
+  box-shadow: 6px 9px 0 var(--v2-cyan);
+}
+.v2-gacha-card.is-sold {
+  opacity: 0.52;
+  filter: grayscale(0.75);
+}
+
+.v2-gacha-orb {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  border: 3px solid var(--v2-ink);
+  background: radial-gradient(circle at 35% 30%, #FFFFFF 0%, #E5E7EB 45%, #D1D5DB 100%);
+  display: grid;
+  place-items: center;
+  font-size: 28px;
+  box-shadow: inset 0 -8px 0 rgba(17, 17, 20, 0.1), 0 4px 0 var(--v2-ink);
+  position: relative;
+}
+.v2-gacha-orb::before {
+  content: "";
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 12px;
+  height: 10px;
+  border: 2.5px solid var(--v2-ink);
+  border-bottom: none;
+  border-radius: 99px 99px 0 0;
+  background: #A1A1AA;
+}
+.v2-gacha-card.rarity-uncommon .v2-gacha-orb { background: radial-gradient(circle at 35% 30%, #EFF6FF, #93C5FD 68%, #3B82F6); }
+.v2-gacha-card.rarity-rare .v2-gacha-orb { background: radial-gradient(circle at 35% 30%, #F5F3FF, #C4B5FD 68%, #8B5CF6); }
+.v2-gacha-card.rarity-boss .v2-gacha-orb { background: radial-gradient(circle at 35% 30%, #FFF1F2, #FDA4AF 68%, #FF2A6D); }
+
+.v2-gacha-name {
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--v2-ink);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.v2-gacha-rarity {
+  font-size: 10px;
+  font-weight: 800;
+  color: #57534E;
+}
+
+/* 右下角青蛙贴纸装饰 */
+.v2-pegboard-sticker {
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  opacity: 0.45;
+  pointer-events: none;
+}
+.v2-barcode-mini {
+  font-family: var(--v2-font-mono);
+  font-size: 8.5px;
+  font-weight: 800;
+  color: #A1A1AA;
+  background: rgba(0, 0, 0, 0.5);
+  padding: 2px 5px;
+  border: 1px solid #3F3F46;
+}

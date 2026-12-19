@@ -211,11 +211,15 @@ export class AppShell {
     if (!isRewardStage) { clearBattleStageBackdrop(); resetRewardOverlayUiState(); }
     if (s.phase !== 'event') resetMinigameModalState();
 
+    const isV2Scene = s.phase === 'map' || s.phase === 'shop' || s.phase === 'event' || s.phase === 'rehearsal' || s.phase === 'chest' || s.phase === 'reward';
+    const v2Lamp = isV2Scene ? '<div class="v2-soft-lamp-layer" aria-hidden="true"></div>' : '';
+    const v2Cls = isV2Scene ? ' is-v2-scene' : '';
+
     this.root.innerHTML = isBattle
       ? `<div class="run-shell is-battle">${this.renderRunBody(s)}</div>`
       : isRewardStage
-        ? `<div class="run-shell is-reward-stage"><div class="reward-stage-backdrop" id="reward-stage-backdrop"></div><div id="run-hud-slot">${renderRunHudHtml(s)}</div>${this.renderRunBody(s)}</div>`
-        : `<div class="run-shell scene-${s.phase}"><div id="run-hud-slot">${renderRunHudHtml(s)}</div>${this.renderRunBody(s)}</div>`;
+        ? `<div class="run-shell is-reward-stage${v2Cls}"><div class="reward-stage-backdrop" id="reward-stage-backdrop"></div>${v2Lamp}<div id="run-hud-slot">${renderRunHudHtml(s)}</div>${this.renderRunBody(s)}</div>`
+        : `<div class="run-shell scene-${s.phase}${v2Cls}">${v2Lamp}<div id="run-hud-slot">${renderRunHudHtml(s)}</div>${this.renderRunBody(s)}</div>`;
 
     if (isRewardStage) {
       const backdrop = this.root.querySelector<HTMLElement>('#reward-stage-backdrop');
@@ -288,7 +292,7 @@ export class AppShell {
         renderActMapView(mapMount, s.map, (nodeId) => {
           run.enterMapNode(nodeId);
           onRoomChange('', true);
-        });
+        }, { members: s.members, act: s.act, floor: s.floor });
       }
       return;
     }

@@ -1,104 +1,59 @@
 /**
- * 第一幕（及三幕通用）5×10 拓扑路线图视图与顶部 Boss 公示组件
- * 严格使用与 SVG 相同的百分比坐标系，确保任意桌面分辨率下连线精准穿过节点中心。
+ * V2 巡演地图视图：牛皮纸活页手账 + 左页深炭灰模压卡带收纳板 + 右页亮白方格纸与夹页书签
  */
-import { ENEMY_BY_ID } from '../content/catalog';
-import { ACT_STAGE_THEMES } from '../game/battle-scaling';
 import { getSelectableNodeIds, MAP_FLOORS } from '../game/map-gen';
-import type { RunMapNode, RunMapState, RunNodeKind } from '../game/run-types';
+import type { RunMapNode, RunMapState, RunMemberState, RunNodeKind } from '../game/run-types';
+import { renderBookmarkLegend, renderCassetteTray, renderSpiralRings } from './map-notebook-parts';
 import { escapeHtml } from './tooltip';
 
 const BOARD_W = 760;
 const BOARD_H = 740;
-const COL_START_X = 132;
-const COL_STEP_X = 132;
-const FLOOR_BOTTOM_Y = 684;
-const FLOOR_STEP_Y = 70;
+const COL_START_X = 112;
+const COL_STEP_X = 140;
+const FLOOR_BOTTOM_Y = 696;
+const FLOOR_STEP_Y = 71;
 
 export interface NodeVisualMeta {
   icon: string;
   label: string;
   desc: string;
   cssClass: string;
+  svgId: string;
 }
 
 export const NODE_KIND_META: Readonly<Record<RunNodeKind, NodeVisualMeta>> = {
-  battle_easy: { icon: '🎸', label: '普通战', desc: '常规演出对决，胜利获得金币与白银卡包（小概率升黄金）', cssClass: 'node-battle-easy' },
-  battle_hard: { icon: '⚔️', label: '困难战', desc: '高目标分演出对决，掉落 1+3 黄金卡包', cssClass: 'node-battle-hard' },
-  elite: { icon: '🔥', label: '精英战', desc: '精英特质舞台，必掉遗物与 1+3 黄金卡包', cssClass: 'node-elite' },
-  elite_headliner: { icon: '👑', label: '巡演头牌', desc: '强化精英舞台，必掉遗物与 1+3 黑金典藏包', cssClass: 'node-headliner' },
-  boss: { icon: '💀', label: '本幕 Boss', desc: '第 10 层终极舞台大考，击败完成本幕巡演（必掉黑金典藏包）', cssClass: 'node-boss' },
-  rehearsal: { icon: '🎵', label: '排练室', desc: '免费二选一：恢复 1 格电池体力 / 获得 1 点排练点', cssClass: 'node-rehearsal' },
-  shop: { icon: '🛍️', label: '乐器行', desc: '3 栏货架：卡包补货涨价 / 3 遗物 / 跨幕删卡', cssClass: 'node-shop' },
-  event: { icon: '❓', label: '突发事件', desc: '随机触发特殊战、高风险赌约、痛包寻宝等奇遇', cssClass: 'node-event' },
-  chest: { icon: '🎁', label: '赞助宝箱', desc: '第 6 层固定赞助宝箱：免费领取 1 件纯遗物', cssClass: 'node-chest' },
+  battle_easy: { icon: '🎸', label: '普通战', desc: '常规演出对决，胜利获得金币与白银卡包（小概率升黄金）', cssClass: 'node-battle-easy', svgId: 'v2-i-swords' },
+  battle_hard: { icon: '⚔️', label: '困难战', desc: '高目标分演出对决，掉落 1+3 黄金卡包', cssClass: 'node-battle-hard', svgId: 'v2-i-swords' },
+  elite: { icon: '🔥', label: '精英战', desc: '精英特质舞台，必掉遗物与 1+3 黄金卡包', cssClass: 'node-elite', svgId: 'v2-i-skull' },
+  elite_headliner: { icon: '👑', label: '巡演头牌', desc: '强化精英舞台，必掉遗物与 1+3 黑金典藏包', cssClass: 'node-headliner', svgId: 'v2-i-skull' },
+  boss: { icon: '💀', label: '本幕 Boss', desc: '第 10 层终极舞台大考，击败完成本幕巡演（必掉黑金典藏包）', cssClass: 'node-boss', svgId: 'v2-i-skull' },
+  rehearsal: { icon: '🎵', label: '排练室', desc: '免费二选一：恢复 1 格电池体力 / 获得 1 点排练点', cssClass: 'node-rehearsal', svgId: 'v2-i-rehearsal' },
+  shop: { icon: '🛍️', label: '乐器行', desc: '3 栏货架：卡包补货涨价 / 3 遗物 / 跨幕删卡', cssClass: 'node-shop', svgId: 'v2-i-cart' },
+  event: { icon: '❓', label: '突发事件', desc: '随机触发特殊战、高风险赌约、痛包寻宝等奇遇', cssClass: 'node-event', svgId: 'v2-i-dice' },
+  chest: { icon: '🎁', label: '赞助宝箱', desc: '第 6 层固定赞助宝箱：免费领取 1 件纯遗物', cssClass: 'node-chest', svgId: 'v2-i-gift' },
 };
 
+export interface MapViewOptions {
+  readOnly?: boolean;
+  members?: readonly RunMemberState[];
+  act?: number;
+  floor?: number;
+}
+
 function getNodePos(node: RunMapNode): { x: number; y: number } {
+  if (node.kind === 'boss') {
+    return { x: BOARD_W / 2, y: FLOOR_BOTTOM_Y - (node.floor - 1) * FLOOR_STEP_Y };
+  }
   return {
     x: COL_START_X + node.col * COL_STEP_X,
     y: FLOOR_BOTTOM_Y - (node.floor - 1) * FLOOR_STEP_Y,
   };
 }
 
-function floorAnchorHint(floor: number): string {
-  if (floor === 10) return 'BOSS';
-  if (floor === 9) return '抉择';
-  if (floor === 6) return '宝箱';
-  if (floor === 1) return '起点';
-  return '';
-}
-
-function renderBossBanner(map: RunMapState): string {
-  const boss = ENEMY_BY_ID.get(map.bossEnemyId);
-  const bossName = boss?.name ?? map.bossEnemyId;
-  const targetScore = boss?.targetScore ?? 1050;
-  const traitTitle = boss?.traitTitle ?? '未知特质';
-  const traitText = boss?.traitText ?? '进入第 10 层迎战本幕 Boss。';
-
-  return `
-    <section class="map-boss-banner" data-testid="boss-banner">
-      <div class="map-boss-main">
-        <span class="map-boss-tag">第 ${map.act} 幕 · ${ACT_STAGE_THEMES[map.act]} · 第 10 层 BOSS 公示</span>
-        <div class="map-boss-title-row">
-          <span class="map-boss-icon">💀</span>
-          <strong class="map-boss-name">${escapeHtml(bossName)}</strong>
-          <span class="map-boss-score">目标分 ${targetScore}</span>
-        </div>
-      </div>
-      <div class="map-boss-trait">
-        <span class="map-boss-trait-pill">特质：${escapeHtml(traitTitle)}</span>
-        <p class="map-boss-trait-text">${escapeHtml(traitText)}</p>
-      </div>
-    </section>
-  `;
-}
-
-function renderLegendBar(map: RunMapState, selectableCount: number, readOnly = false): string {
-  const guideText = readOnly
-    ? '巡演日程预览 · 按 ESC 关闭'
-    : !map.currentNodeId
-      ? `从底部第 1 层选择出发站（${selectableCount} 选 1）`
-      : selectableCount > 0
-        ? `选择下一站演出节点（${selectableCount} 个可选分支）`
-        : '本幕巡演终点！';
-
-  const legendKinds: RunNodeKind[] = [
-    'battle_easy', 'elite', 'rehearsal', 'shop', 'event', 'chest', 'boss',
-  ];
-  const items = legendKinds
-    .map((k) => {
-      const m = NODE_KIND_META[k];
-      return `<span class="map-legend-item ${m.cssClass}"><i>${m.icon}</i>${m.label}</span>`;
-    })
-    .join('');
-
-  return `
-    <div class="map-meta-bar">
-      <div class="map-guide-text" data-testid="map-guide">${escapeHtml(guideText)}</div>
-      <div class="map-legend-list">${items}</div>
-    </div>
-  `;
+function nodeTilt(node: RunMapNode): string {
+  const hash = (node.floor * 13 + node.col * 7) % 5;
+  const angles = [-2.2, 1.4, -0.8, 2.0, 0.5];
+  return node.kind === 'boss' ? '0deg' : `${angles[hash]}deg`;
 }
 
 function computeReachableFutureSet(map: RunMapState, selectableIds: readonly string[]): Set<string> {
@@ -134,193 +89,186 @@ function renderSvgEdges(
 ): string {
   const byId = new Map(map.nodes.map((n) => [n.id, n]));
   const visitedOrder = new Map(map.visitedNodeIds.map((id, idx) => [id, idx]));
-
   const lines: string[] = [];
+
   for (const node of map.nodes) {
     const p1 = getNodePos(node);
     for (const nextId of node.nextIds) {
       const target = byId.get(nextId);
       if (!target) continue;
       const p2 = getNodePos(target);
-
       const uIdx = visitedOrder.get(node.id);
       const vIdx = visitedOrder.get(target.id);
       const isTraveled = uIdx !== undefined && vIdx !== undefined && vIdx === uIdx + 1;
       const isAvailable = map.currentNodeId === node.id && selectableSet.has(target.id);
-      const isFutureReachable = reachableSet.has(node.id) && reachableSet.has(target.id);
+      const isFuture = reachableSet.has(node.id) && reachableSet.has(target.id);
 
-      const cls = isTraveled
-        ? 'map-edge map-edge-traveled'
-        : isAvailable
-          ? 'map-edge map-edge-available'
-          : isFutureReachable
-            ? 'map-edge map-edge-future'
-            : 'map-edge map-edge-dim';
-
-      lines.push(
-        `<line class="${cls}" x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" />`,
-      );
+      if (isTraveled) {
+        lines.push(`<line class="v2-edge-traveled-glow" x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" />`);
+        lines.push(`<line class="v2-edge-traveled-ink" x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" />`);
+      } else if (isAvailable) {
+        lines.push(`<line class="v2-edge-avail-glow" x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" />`);
+        lines.push(`<line class="v2-edge-avail-ink" x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" />`);
+      } else if (isFuture) {
+        lines.push(`<line class="v2-edge-future" x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" />`);
+      } else {
+        lines.push(`<line class="v2-edge-dim" x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" />`);
+      }
     }
   }
-  return `<svg class="map-edges-svg" viewBox="0 0 ${BOARD_W} ${BOARD_H}" preserveAspectRatio="none" aria-hidden="true">${lines.join('')}</svg>`;
+  return `<svg class="v2-map-svg" viewBox="0 0 ${BOARD_W} ${BOARD_H}" preserveAspectRatio="none" aria-hidden="true">${lines.join('')}</svg>`;
 }
 
-function renderFloorRuler(activeFloor: number): string {
+function renderFloorTicks(activeFloor: number): string {
   const rows: string[] = [];
   for (let floor = MAP_FLOORS; floor >= 1; floor -= 1) {
     const yPct = ((FLOOR_BOTTOM_Y - (floor - 1) * FLOOR_STEP_Y) / BOARD_H) * 100;
-    const hint = floorAnchorHint(floor);
     const isActive = floor === activeFloor;
-    rows.push(`
-      <div class="map-floor-tick ${isActive ? 'is-active-floor' : floor > activeFloor + 1 ? 'is-far-floor' : ''}" style="top: ${yPct.toFixed(3)}%">
-        <span class="map-floor-num">F${floor}</span>
-        ${hint ? `<span class="map-floor-hint">${hint}</span>` : ''}
-      </div>
-    `);
+    rows.push(`<div class="v2-floor-tick ${isActive ? 'is-active' : ''}" style="top: ${yPct.toFixed(2)}%">F${floor}</div>`);
   }
-  return `<div class="map-floor-ruler" aria-hidden="true">${rows.join('')}</div>`;
-}
-
-function renderActiveFloorBand(activeFloor: number, readOnly: boolean): string {
-  const yPct = ((FLOOR_BOTTOM_Y - (activeFloor - 1) * FLOOR_STEP_Y) / BOARD_H) * 100;
-  return `
-    <div class="map-active-floor-band" style="top: ${yPct.toFixed(3)}%" aria-hidden="true">
-      <span class="map-active-band-tag">${readOnly ? `F${activeFloor}` : `▶ F${activeFloor} 可选`}</span>
-    </div>
-  `;
+  return `<div class="v2-floor-ticks" aria-hidden="true">${rows.join('')}</div>`;
 }
 
 function renderNodes(
   map: RunMapState,
   selectableSet: Set<string>,
   reachableSet: Set<string>,
-  activeFloor: number,
 ): string {
   const visitedSet = new Set(map.visitedNodeIds);
-  return map.nodes
-    .map((node) => {
-      const pos = getNodePos(node);
-      const leftPct = (pos.x / BOARD_W) * 100;
-      const topPct = (pos.y / BOARD_H) * 100;
-      const meta = NODE_KIND_META[node.kind];
-      const isSelectable = selectableSet.has(node.id);
-      const isCurrent = map.currentNodeId === node.id;
-      const isVisited = visitedSet.has(node.id) && !isCurrent;
-      const isReachable = reachableSet.has(node.id);
-      const floorDelta = node.floor - activeFloor;
-      const isFutureNear = !isSelectable && !isCurrent && !isVisited && isReachable && floorDelta > 0 && floorDelta <= 2;
-      const isFutureFar = !isSelectable && !isCurrent && !isVisited && isReachable && floorDelta > 2;
-      const isUnreachable = !isSelectable && !isCurrent && !isVisited && !isReachable;
+  return map.nodes.map((node) => {
+    const pos = getNodePos(node);
+    const leftPct = (pos.x / BOARD_W) * 100;
+    const topPct = (pos.y / BOARD_H) * 100;
+    const meta = NODE_KIND_META[node.kind];
+    const isSelectable = selectableSet.has(node.id);
+    const isCurrent = map.currentNodeId === node.id;
+    const isVisited = visitedSet.has(node.id) && !isCurrent;
+    const isReachable = reachableSet.has(node.id);
 
-      const classes = [
-        'map-node',
-        meta.cssClass,
-        isSelectable ? 'is-selectable' : '',
-        isCurrent ? 'is-current' : '',
-        isVisited ? 'is-visited' : '',
-        isFutureNear ? 'is-future-near' : '',
-        isFutureFar ? 'is-future-far' : '',
-        isUnreachable ? 'is-unreachable' : '',
-      ]
-        .filter(Boolean)
-        .join(' ');
+    const classes = [
+      'v2-node',
+      `kind-${node.kind}`,
+      isSelectable ? 'is-selectable' : '',
+      isCurrent ? 'is-current' : '',
+      isVisited ? 'is-visited' : '',
+      !isSelectable && !isCurrent && !isVisited && isReachable ? 'is-future' : '',
+      !isSelectable && !isCurrent && !isVisited && !isReachable ? 'is-unreachable' : '',
+    ].filter(Boolean).join(' ');
 
-      const badge = isCurrent
-        ? '<span class="map-node-badge badge-current">当前</span>'
-        : isVisited
-          ? '<span class="map-node-badge badge-visited">✓</span>'
-          : node.kind === 'elite_headliner'
-            ? '<span class="map-node-badge badge-headliner">头牌</span>'
-            : '';
+    const innerHtml = node.kind === 'event'
+      ? `<span class="v2-node-q">?</span><span>事件</span>`
+      : node.kind === 'rehearsal'
+        ? `<svg width="16" height="16"><use href="#${meta.svgId}"/></svg><span>排练</span>`
+        : `<svg width="15" height="15"><use href="#${meta.svgId}"/></svg><span>${meta.label}</span>`;
 
-      const title = `第 ${node.floor} 层 · ${meta.label} — ${meta.desc}`;
-      return `
-        <button
-          type="button"
-          class="${classes}"
-          style="left: ${leftPct.toFixed(3)}%; top: ${topPct.toFixed(3)}%;"
-          data-node-id="${node.id}"
-          data-node-kind="${node.kind}"
-          data-floor="${node.floor}"
-          data-selectable="${isSelectable ? 'true' : 'false'}"
-          ${isSelectable ? '' : 'disabled'}
-          title="${escapeHtml(title)}"
-        >
-          ${badge}
-          <span class="map-node-icon">${meta.icon}</span>
-          <span class="map-node-label">${meta.label}</span>
-        </button>
-      `;
-    })
-    .join('');
+    return `
+      <button
+        type="button"
+        class="${classes}"
+        style="left:${leftPct.toFixed(2)}%;top:${topPct.toFixed(2)}%;--tilt:${nodeTilt(node)};"
+        data-node-id="${node.id}"
+        data-node-kind="${node.kind}"
+        data-floor="${node.floor}"
+        data-selectable="${isSelectable ? 'true' : 'false'}"
+        ${isSelectable ? '' : 'disabled'}
+        title="${escapeHtml(`第 ${node.floor} 层 · ${meta.label} — ${meta.desc}`)}"
+      >
+        <div class="v2-node-body">${innerHtml}</div>
+      </button>
+    `;
+  }).join('');
 }
 
-/** 将完整的 5×10 路线图与 Boss 公示渲染到指定容器，并自动内置滚动聚焦当前可选层 */
+/** 渲染完整的 V2 活页手账巡演地图 */
 export function renderActMapView(
   container: HTMLElement,
   map: RunMapState,
   onSelectNode: (nodeId: string) => void,
-  readOnly = false,
+  readOnlyOrOpts: boolean | MapViewOptions = false,
 ): void {
+  const opts: MapViewOptions = typeof readOnlyOrOpts === 'boolean' ? { readOnly: readOnlyOrOpts } : readOnlyOrOpts;
+  const readOnly = Boolean(opts.readOnly);
+  const members = opts.members ?? [];
   const realSelectableIds = getSelectableNodeIds(map);
   const selectableIds = readOnly ? [] : realSelectableIds;
   const selectableSet = new Set(selectableIds);
   const reachableSet = computeReachableFutureSet(map, realSelectableIds);
   const activeFloor = resolveActiveFloor(map, realSelectableIds);
+  const guideText = readOnly
+    ? '巡演日程预览 · 按 ESC 关闭'
+    : !map.currentNodeId
+      ? `从底部 F1 选择出发站（${selectableIds.length} 选 1）`
+      : selectableIds.length > 0
+        ? `选择下一站演出节点（${selectableIds.length} 个可选分支）`
+        : '本幕巡演终点！';
 
   container.innerHTML = `
-    <div class="map-view ${readOnly ? 'is-readonly' : ''}" data-testid="act-map-view">
-      ${renderBossBanner(map)}
-      ${renderLegendBar(map, selectableIds.length, readOnly)}
-      <div class="map-canvas-scroll" data-testid="map-canvas-scroll">
-        <div class="map-board" style="aspect-ratio: ${BOARD_W} / ${BOARD_H};">
-          ${renderActiveFloorBand(activeFloor, readOnly)}
-          ${renderFloorRuler(activeFloor)}
-          ${renderSvgEdges(map, selectableSet, reachableSet)}
-          <div class="map-nodes-layer">
-            ${renderNodes(map, selectableSet, reachableSet, activeFloor)}
-          </div>
+    <div class="v2-map-stage ${readOnly ? 'is-readonly' : ''}" data-testid="act-map-view">
+      <div class="v2-cardboard-cover">
+        <div class="v2-cardboard-emboss">15¥ BAND // MIXTAPE TOUR NOTEBOOK</div>
+        ${renderCassetteTray(map, members)}
+        ${renderSpiralRings()}
+        <div class="v2-page-block right-block">
+          ${renderBookmarkLegend()}
+          <section class="v2-page-right">
+            <div class="v2-doodle-layer" aria-hidden="true">
+              <div class="v2-doodle-halftone"></div>
+              <div class="v2-doodle-bleed" style="right:-10px;bottom:-18px;font-size:120px;transform:rotate(-6deg);">LIVE</div>
+              <div class="v2-doodle-tag" style="left:18px;top:44px;font-size:14px;transform:rotate(-9deg);color:rgba(255,42,109,0.28);">FINAL!! ★</div>
+              <div class="v2-doodle-tag" style="right:18px;top:24%;font-size:12px;transform:rotate(7deg);">15¥ BAND</div>
+            </div>
+            <div class="v2-map-guide-strip">
+              <span class="v2-map-guide-text" data-testid="map-guide">${escapeHtml(guideText)}</span>
+              <span class="v2-map-floor-badge">ACT 0${map.act} · F${activeFloor} / F${MAP_FLOORS}</span>
+            </div>
+            <div class="v2-map-canvas">
+              ${renderFloorTicks(activeFloor)}
+              ${renderSvgEdges(map, selectableSet, reachableSet)}
+              <div class="v2-nodes-layer">${renderNodes(map, selectableSet, reachableSet)}</div>
+            </div>
+          </section>
         </div>
       </div>
     </div>
   `;
 
-  // 自动将内置滚动区定位到当前可选层级居中偏下位置，一眼聚焦当前抉择
-  const scroller = container.querySelector<HTMLElement>('.map-canvas-scroll');
-  const board = container.querySelector<HTMLElement>('.map-board');
-  if (scroller && board) {
-    const focusRatio = (FLOOR_BOTTOM_Y - (activeFloor - 1) * FLOOR_STEP_Y) / BOARD_H;
-    requestAnimationFrame(() => {
-      const targetY = board.offsetHeight * focusRatio - scroller.clientHeight * 0.62;
-      scroller.scrollTop = Math.max(0, Math.round(targetY));
+  // 书签悬停高亮对应类型节点
+  container.querySelectorAll<HTMLElement>('[data-bm-kind]').forEach((bm) => {
+    const kind = bm.dataset.bmKind ?? '';
+    const matchSel = kind === 'battle_easy'
+      ? '.v2-node.kind-battle_easy, .v2-node.kind-battle_hard'
+      : kind === 'elite'
+        ? '.v2-node.kind-elite, .v2-node.kind-elite_headliner'
+        : `.v2-node.kind-${kind}`;
+    bm.addEventListener('mouseenter', () => {
+      container.querySelectorAll(matchSel).forEach((n) => n.classList.add('is-bm-focus'));
     });
-  }
+    bm.addEventListener('mouseleave', () => {
+      container.querySelectorAll('.v2-node.is-bm-focus').forEach((n) => n.classList.remove('is-bm-focus'));
+    });
+  });
 
   if (readOnly) return;
-  container.querySelectorAll<HTMLButtonElement>('.map-node.is-selectable').forEach((btn) => {
+  container.querySelectorAll<HTMLButtonElement>('.v2-node.is-selectable').forEach((btn) => {
     btn.addEventListener('click', () => {
       if (btn.dataset.nodeId) onSelectNode(btn.dataset.nodeId);
     });
   });
 }
 
-/** 局内任意节点打开只读路线图弹窗（杀戮尖塔式随时查看地图） */
+/** 局内任意节点打开只读路线图弹窗 */
 export function openMapViewerModal(hostRoot: HTMLElement, map: RunMapState): void {
   hostRoot.querySelector('.map-viewer-overlay')?.remove();
   const overlay = document.createElement('div');
   overlay.className = 'modal-overlay map-viewer-overlay';
   overlay.dataset.testid = 'map-viewer-modal';
-
   const close = () => {
     window.removeEventListener('keydown', onKeyDown);
     overlay.remove();
   };
-  const onKeyDown = (e: KeyboardEvent) => {
-    if (e.key === 'Escape') close();
-  };
-
+  const onKeyDown = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
   overlay.innerHTML = `
-    <div class="modal-card wide" role="dialog" aria-modal="true" aria-label="巡演路线图">
+    <div class="modal-card wide" role="dialog" aria-modal="true" aria-label="巡演路线图" style="max-width:1180px;background:#17171B;border-color:var(--v2-acid);color:#FFF;">
       <div class="modal-head">
         <h3>🗺 第 ${map.act} 幕 · 巡演路线图</h3>
         <button type="button" class="shell-btn shell-btn-ghost" id="btn-close-map-modal">关闭</button>
@@ -328,14 +276,10 @@ export function openMapViewerModal(hostRoot: HTMLElement, map: RunMapState): voi
       <div id="map-modal-body"></div>
     </div>
   `;
-
   const body = overlay.querySelector<HTMLElement>('#map-modal-body');
   if (body) renderActMapView(body, map, () => {}, true);
-
   overlay.querySelector('#btn-close-map-modal')?.addEventListener('click', close);
-  overlay.addEventListener('click', (e) => {
-    if (e.target === overlay) close();
-  });
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
   window.addEventListener('keydown', onKeyDown);
   hostRoot.appendChild(overlay);
 }
