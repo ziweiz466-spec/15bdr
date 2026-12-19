@@ -1,0 +1,72 @@
+/* V2 商店场景下排（1:1 还原商店场景.html）：钥匙扣扭蛋遗物区 */
+
+.v2-keychain-gacha-row {
+  position: relative; z-index: 4;
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 22px; align-items: center; padding-top: 4px;
+}
+
+.v2-gacha-hanger-slot { position: relative; display: flex; flex-direction: column; align-items: center; padding-top: 6px; }
+.v2-gacha-hanger-slot .v2-front-peg-plate { top: 4px; }
+.v2-gacha-hanger-slot .v2-front-peg-pin { top: 20px; width: 11px; height: 11px; }
+
+.v2-gacha-swing-wrap {
+  position: relative; transform-origin: 50% 14px; cursor: pointer;
+  background: transparent; border: none; padding: 0;
+  display: flex; flex-direction: column; align-items: center;
+}
+.v2-gacha-swing-wrap:hover:not(.sold):not(.cant-afford):not(:disabled) {
+  animation: v2RealPinSwing 0.9s cubic-bezier(0.25, 0.46, 0.45, 0.94); z-index: 15;
+}
+
+.v2-keychain-hardware { width: 38px; height: 40px; display: block; z-index: 4; pointer-events: none; }
+
+.v2-capsule-charm { position: relative; width: 102px; height: 106px; margin-top: -4px; filter: drop-shadow(5px 8px 0 rgba(17, 17, 20, 0.22)); }
+.v2-cap-eyelet { position: absolute; top: -5px; left: 50%; transform: translateX(-50%); width: 18px; height: 10px; border-radius: 99px 99px 2px 2px; background: #F1F5F9; border: 2px solid #09090B; z-index: 2; }
+.v2-cap-top {
+  position: absolute; top: 0; left: 0; right: 0; height: 54px; border-radius: 54px 54px 5px 5px;
+  background: radial-gradient(circle at 30% 26%, rgba(255, 255, 255, 0.96) 0%, rgba(215, 232, 248, 0.58) 54%, rgba(148, 163, 184, 0.34) 100%);
+  border: 2.5px solid #09090B; border-bottom-width: 2px;
+  box-shadow: inset 0 2px 5px rgba(255, 255, 255, 0.92), inset -3px -2px 6px rgba(15, 23, 42, 0.16);
+  z-index: 5; overflow: hidden;
+}
+.v2-cap-top::before { content: ""; position: absolute; top: 8px; left: 14px; width: 28px; height: 11px; border-radius: 50%; background: rgba(255, 255, 255, 0.96); transform: rotate(-28deg); }
+
+.v2-cap-relic-inside {
+  position: absolute; left: 50%; top: 43%; transform: translate(-50%, -50%);
+  width: 46px; height: 46px; z-index: 4; display: grid; place-items: center; font-size: 30px; color: var(--v2-ink);
+  transition: transform 0.2s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+.v2-gacha-swing-wrap:hover:not(.sold):not(.cant-afford):not(:disabled) .v2-cap-relic-inside { transform: translate(-50%, -56%) scale(1.16); }
+
+.v2-cap-bottom {
+  position: absolute; bottom: 0; left: 0; right: 0; height: 54px; border-radius: 5px 5px 54px 54px;
+  border: 2.5px solid #09090B; border-top-width: 2px;
+  background: var(--cap-color, #CBD5E1); box-shadow: inset -7px -9px 0 rgba(0, 0, 0, 0.16); z-index: 3;
+}
+
+.v2-capsule-price-sticker {
+  position: absolute; right: -10px; bottom: 6px; z-index: 12;
+  background: var(--v2-acid); color: var(--v2-ink); border: 2px solid #09090B; border-radius: 5px; padding: 3px 8px;
+  transform: rotate(-9deg); box-shadow: 3px 3px 0 #09090B;
+  display: inline-flex; align-items: center; gap: 3px;
+  transition: transform 0.14s ease, background 0.12s ease, color 0.12s ease;
+}
+.v2-capsule-price-sticker svg { width: 13px; height: 13px; }
+.v2-capsule-price-sticker strong { font-family: var(--v2-font-display); font-size: 18px; line-height: 1; }
+.v2-gacha-swing-wrap:hover:not(.sold):not(.cant-afford):not(:disabled) .v2-capsule-price-sticker {
+  background: var(--v2-ink); color: var(--v2-acid); transform: rotate(-3deg) scale(1.1); box-shadow: 3px 4px 0 var(--v2-punk);
+}
+.v2-gacha-swing-wrap.cant-afford { cursor: not-allowed; }
+.v2-gacha-swing-wrap.cant-afford .v2-capsule-charm { opacity: 0.62; filter: saturate(0.42) drop-shadow(5px 8px 0 rgba(17, 17, 20, 0.18)); }
+.v2-gacha-swing-wrap.cant-afford .v2-capsule-price-sticker { background: #3F3F46; color: #FCA5A5; }
+
+.v2-gacha-name-tag {
+  margin-top: 10px; background: #14151A; color: #F5F2E9; border: 2px solid #09090B; padding: 2px 11px;
+  font-size: 12px; font-weight: 900; letter-spacing: 0.04em; box-shadow: 3px 3px 0 rgba(17, 17, 20, 0.25);
+}
+.v2-sold-hang-tag {
+  margin-top: 22px; border: 2.5px solid var(--v2-punk); background: #FFFDF8; color: var(--v2-punk);
+  font-family: var(--v2-font-display); font-size: 14px; padding: 5px 14px; transform: rotate(-8deg);
+  box-shadow: 4px 4px 0 rgba(17, 17, 20, 0.28); letter-spacing: 0.08em;
+}

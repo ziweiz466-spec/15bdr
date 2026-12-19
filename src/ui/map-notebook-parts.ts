@@ -21,6 +21,7 @@ export interface CassetteTrayRenderOptions {
   rehearsalPoints?: number;
   relicIds?: readonly string[];
   canAllocate?: boolean;
+  canReorder?: boolean;
 }
 
 export function renderCassetteTray(
@@ -82,7 +83,7 @@ export function renderCassetteTray(
     }
 
     return `
-      <div class="v2-molded-slot">
+      <div class="v2-molded-slot ${opts.canReorder ? 'is-draggable' : ''}" data-slot-index="${idx}" ${opts.canReorder ? 'draggable="true"' : ''}>
         <div class="v2-tape-spine ${isCenter ? 'is-center' : ''} ${isMax ? 'is-max' : ''}" data-member-tip="${escapeHtml(m.defId)}" data-member-star="${m.star}" data-slot-label="${isCenter ? 'C位' : `0${idx + 1}`}">
           <div class="v2-tape-inner">
             <div class="v2-tape-acrylic-sheen"></div>
@@ -153,6 +154,7 @@ export function renderCassetteTray(
 export function bindCassetteTrayInteractions(
   container: HTMLElement,
   onAllocatePoint?: (memberDefId: string) => void,
+  onSwapSlots?: (fromIdx: number, toIdx: number) => void,
 ): void {
   if (onAllocatePoint) {
     container.querySelectorAll<HTMLButtonElement>('[data-allocate-member]').forEach((btn) => {
@@ -160,6 +162,36 @@ export function bindCassetteTrayInteractions(
         e.stopPropagation();
         const id = btn.dataset.allocateMember;
         if (id) onAllocatePoint(id);
+      });
+    });
+  }
+
+  if (onSwapSlots) {
+    let dragFrom: number | null = null;
+    const slots = container.querySelectorAll<HTMLElement>('.v2-molded-slot[data-slot-index]');
+    slots.forEach((slot) => {
+      const idx = Number(slot.dataset.slotIndex);
+      slot.addEventListener('dragstart', (e) => {
+        dragFrom = idx;
+        slot.classList.add('is-dragging');
+        e.dataTransfer?.setData('text/plain', String(idx));
+        document.querySelector('.v2-member-tooltip')?.classList.remove('is-show');
+      });
+      slot.addEventListener('dragend', () => {
+        dragFrom = null;
+        slots.forEach((s) => s.classList.remove('is-dragging', 'is-drop-target'));
+      });
+      slot.addEventListener('dragover', (e) => {
+        if (dragFrom === null || dragFrom === idx) return;
+        e.preventDefault();
+        slot.classList.add('is-drop-target');
+      });
+      slot.addEventListener('dragleave', () => slot.classList.remove('is-drop-target'));
+      slot.addEventListener('drop', (e) => {
+        e.preventDefault();
+        slot.classList.remove('is-drop-target');
+        const from = dragFrom ?? Number(e.dataTransfer?.getData('text/plain'));
+        if (!Number.isNaN(from) && from !== idx) onSwapSlots(from, idx);
       });
     });
   }

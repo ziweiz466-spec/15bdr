@@ -37,6 +37,7 @@ export interface MapViewOptions {
   rehearsalPoints?: number;
   relicIds?: readonly string[];
   onAllocatePoint?: (memberDefId: string) => void;
+  onSwapSlots?: (fromIdx: number, toIdx: number) => void;
   act?: number;
   floor?: number;
 }
@@ -215,6 +216,7 @@ export function renderActMapView(
           rehearsalPoints: opts.rehearsalPoints,
           relicIds: opts.relicIds,
           canAllocate: Boolean(opts.onAllocatePoint),
+          canReorder: Boolean(opts.onSwapSlots),
         })}
         ${renderSpiralRings()}
         <div class="v2-page-block right-block">
@@ -236,7 +238,7 @@ export function renderActMapView(
     </div>
   `;
 
-  bindCassetteTrayInteractions(container, opts.onAllocatePoint);
+  bindCassetteTrayInteractions(container, opts.onAllocatePoint, opts.onSwapSlots);
 
   container.querySelectorAll<HTMLElement>('[data-bm-kind]').forEach((bm) => {
     const kind = bm.dataset.bmKind ?? '';
@@ -296,6 +298,12 @@ export function openMapViewerModal(
         onAllocatePoint: opts.onAllocatePoint
           ? (id) => {
               opts.onAllocatePoint?.(id);
+              rerender();
+            }
+          : undefined,
+        onSwapSlots: opts.onSwapSlots
+          ? (a, b) => {
+              opts.onSwapSlots?.(a, b);
               rerender();
             }
           : undefined,

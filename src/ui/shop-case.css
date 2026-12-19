@@ -1,299 +1,166 @@
-/* V2 商店场景左区：外包 L 型金属角码孔板展示柜 + 金属分隔导轨 + 卡包上排 + 扭蛋遗物下排 */
+/* V2 商店场景（1:1 还原商店场景.html）：暖米白孔板 + 外包L角码 + 金属导轨 + 摆动卡包与撕边票据价签 */
 
-.v2-shop-stage {
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+:root {
+  --v2-pegboard: #EAE7DF;
+  --v2-peg-hole: #2B2D35;
+  --v2-mat-green: #1A3C33;
+  --v2-wood-top: #C2A276;
+  --v2-wood-front: #9C7C52;
+  --v2-wood-edge: #684F30;
+  --v2-mint: #5EEAD4;
 }
+
+.v2-shop-stage { width: 100%; height: 100%; min-height: 0; padding: 6px 20px 14px; display: flex; align-items: center; justify-content: center; }
 
 .v2-shop-shell {
-  width: 100%;
-  max-width: 1340px;
-  height: 100%;
-  max-height: 820px;
-  display: grid;
-  grid-template-columns: 1fr 370px;
-  gap: 18px;
-  min-height: 0;
+  width: 100%; max-width: 1360px; height: 100%; max-height: 825px;
+  display: grid; grid-template-columns: 66% 1fr; gap: 18px; min-height: 0;
 }
 
-/* 左侧：金属孔板航空箱展示柜 */
-.v2-pegboard-frame {
-  position: relative;
-  padding: 12px;
-  background: #1A1B20;
-  border: 2.5px solid #070709;
-  border-radius: 10px;
-  box-shadow: 12px 14px 0 rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  display: flex;
-  min-height: 0;
-}
+.v2-pegboard-frame { position: relative; display: flex; min-height: 0; border-radius: 10px; box-shadow: 12px 16px 0 rgba(0, 0, 0, 0.65); }
 
-.v2-corner-guard {
-  position: absolute;
-  width: 38px;
-  height: 38px;
-  z-index: 25;
-  pointer-events: none;
-}
-.v2-corner-guard.tl { top: -3px; left: -3px; }
-.v2-corner-guard.tr { top: -3px; right: -3px; transform: scaleX(-1); }
-.v2-corner-guard.bl { bottom: -3px; left: -3px; transform: scaleY(-1); }
-.v2-corner-guard.br { bottom: -3px; right: -3px; transform: scale(-1, -1); }
+.v2-corner-guard { position: absolute; width: 46px; height: 46px; z-index: 35; pointer-events: none; filter: drop-shadow(2px 2px 2px rgba(0, 0, 0, 0.38)); }
+.v2-corner-guard.tl { top: -1px; left: -1px; }
+.v2-corner-guard.tr { top: -1px; right: -1px; transform: scaleX(-1); }
+.v2-corner-guard.bl { bottom: -1px; left: -1px; transform: scaleY(-1); }
+.v2-corner-guard.br { bottom: -1px; right: -1px; transform: scale(-1, -1); }
 
 .v2-unified-pegboard {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  background-color: #202228;
-  background-image: radial-gradient(rgba(0, 0, 0, 0.55) 2.2px, transparent 2.4px);
-  background-size: 20px 20px;
-  border: 2px solid #0D0E12;
-  border-radius: 4px;
+  position: relative; flex: 1; min-height: 0;
+  background-color: var(--v2-pegboard);
+  background-image:
+    radial-gradient(circle at 50% 48%, var(--v2-peg-hole) 0 3px, rgba(255, 255, 255, 0.88) 3.7px, transparent 4.5px),
+    linear-gradient(155deg, rgba(255, 255, 255, 0.4) 0%, transparent 48%, rgba(45, 42, 35, 0.09) 100%);
+  background-size: 24px 24px, 100% 100%;
+  background-position: 12px 12px, 0 0;
+  border: 3.5px solid #09090B;
+  border-bottom: 9px solid #1C1D24;
+  border-radius: 10px;
+  box-shadow: inset 0 2px 0 #FFFFFF, inset 0 -3px 0 rgba(255, 255, 255, 0.14), inset 0 -12px 18px rgba(0, 0, 0, 0.08);
+  padding: 20px 26px 14px;
   display: grid;
-  grid-template-rows: 56% auto 1fr;
+  grid-template-rows: 58% 22px 1fr;
+  gap: 4px;
   overflow: hidden;
-  box-shadow: inset 0 18px 34px rgba(0, 0, 0, 0.5);
 }
 
 .v2-top-light-bar {
-  position: absolute;
-  top: 0;
-  left: 10%;
-  right: 10%;
-  height: 6px;
-  background: linear-gradient(90deg, transparent, #FFFDE7 25%, #FFF 50%, #FFFDE7 75%, transparent);
-  box-shadow: 0 4px 20px rgba(255, 250, 200, 0.55);
-  z-index: 6;
-  pointer-events: none;
+  position: absolute; top: 0; left: 0; right: 0; height: 9px;
+  background: linear-gradient(to bottom, #2B2D36 0%, #0F1014 100%);
+  border-bottom: 1.5px solid #000; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25); z-index: 25; pointer-events: none;
 }
-
 .v2-spotlight-cones {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  pointer-events: none;
-  z-index: 1;
+  position: absolute; top: 9px; left: 26px; right: 26px; height: 290px;
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; pointer-events: none; z-index: 1;
 }
-.v2-spot-cone {
-  background: radial-gradient(ellipse 68% 58% at 50% 0%, rgba(255, 248, 210, 0.11) 0%, transparent 72%);
-}
+.v2-spot-cone { background: radial-gradient(ellipse 68% 92% at 50% 0%, rgba(255, 252, 238, 0.62) 0%, rgba(255, 250, 232, 0.18) 52%, transparent 82%); }
 
-/* 上排：3 个大号卡包 */
-.v2-packs-row {
-  position: relative;
-  z-index: 4;
-  padding: 18px 20px 10px;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-  align-items: stretch;
-  min-height: 0;
-}
+/* 右下角黑白青蛙贴纸 + 条形码 */
+.v2-decal-layer { position: absolute; inset: 0; pointer-events: none; z-index: 2; overflow: hidden; }
+.v2-decal-frog-sticker { position: absolute; right: 20px; bottom: 18px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; opacity: 0.85; }
+.v2-frog-vinyl { width: 54px; height: 44px; background: #F6F4EC; border: 2px solid #18181B; border-radius: 12px; padding: 3px; transform: rotate(7deg); display: grid; place-items: center; }
+.v2-decal-barcode-box { background: #F6F4EC; border: 1.5px solid #18181B; padding: 4px 6px; transform: rotate(-2deg); display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.v2-decal-bars { width: 56px; height: 15px; background: repeating-linear-gradient(to right, #18181B 0 2px, transparent 2px 4px, #18181B 4px 5px, transparent 5px 7px, #18181B 7px 10px, transparent 10px 12px); }
+.v2-decal-bars-txt { font-family: var(--v2-font-mono); font-size: 7px; font-weight: 800; color: #18181B; letter-spacing: 0.14em; }
 
-.v2-pack-card {
-  position: relative;
-  background: rgba(246, 244, 236, 0.96);
-  border: 2.5px solid #0C0C0E;
-  padding: 10px 10px 10px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  box-shadow: 5px 6px 0 rgba(0, 0, 0, 0.6);
-  transition: transform 0.14s cubic-bezier(0.2, 1.4, 0.4, 1), box-shadow 0.14s ease;
-  min-height: 0;
-}
-.v2-pack-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 7px 10px 0 var(--v2-acid);
-  z-index: 8;
-}
-
-.v2-pack-card-top {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px;
-}
-.v2-pack-tag {
-  font-size: 10.5px;
-  font-weight: 900;
-  padding: 1px 6px;
-  background: var(--v2-ink);
-  color: #FFF;
-}
-.v2-pack-card.tier-select .v2-pack-tag { background: #92400E; color: #FEF3C7; }
-.v2-pack-card.tier-character .v2-pack-tag { background: #6D28D9; color: #FFF; }
-.v2-pack-step {
-  font-size: 10px;
-  font-weight: 800;
-  color: #57534E;
-}
-
-.v2-pack-visual {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  overflow: hidden;
-}
-.v2-pack-visual > * {
-  transform: scale(0.95);
-  transform-origin: center;
-}
-
-.v2-pack-name {
-  font-size: 14px;
-  font-weight: 900;
-  color: var(--v2-ink);
-  text-align: center;
-}
-
-/* 全宽贯通金属分隔导轨 */
+/* 全宽金属分隔导轨 */
 .v2-metal-divider-rail {
-  position: relative;
-  z-index: 8;
-  height: 28px;
-  background: linear-gradient(180deg, #52545F 0%, #272930 48%, #15161B 100%);
-  border-top: 2px solid #09090B;
-  border-bottom: 2px solid #09090B;
-  padding: 0 14px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+  position: relative; z-index: 8; width: calc(100% + 52px); margin: 0 -26px; height: 18px; align-self: center;
+  background: linear-gradient(to bottom, #4C4E5A 0%, #23252C 26%, #131419 72%, #09090B 100%);
+  border-top: 2px solid #070709; border-bottom: 2px solid #070709;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), 0 5px 0 rgba(17, 17, 20, 0.2), 0 7px 12px rgba(17, 17, 20, 0.18);
+  display: flex; align-items: center; justify-content: space-between; padding: 0 16px;
 }
-.v2-rail-rivet {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #D4D4D8, #3F3F46);
-  border: 1px solid #000;
+.v2-rail-rivet { width: 8px; height: 8px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #E4E4E7 0%, #52525B 70%, #18181B 100%); border: 1px solid #000; }
+.v2-rail-center-meta { display: flex; align-items: center; gap: 18px; font-family: var(--v2-font-mono); font-size: 9px; font-weight: 800; letter-spacing: 0.15em; color: rgba(245, 242, 233, 0.74); }
+.v2-rail-tick-strip { width: 160px; height: 5px; background-image: repeating-linear-gradient(to right, rgba(255, 255, 255, 0.34) 0 1px, transparent 1px 8px); }
+
+/* 挂钉与底座 */
+.v2-front-peg-pin {
+  position: absolute; left: 50%; transform: translate(-50%, -50%); width: 13px; height: 13px; border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, #FFFFFF 0%, #D4D4D8 44%, #52525B 82%, #18181B 100%);
+  border: 2px solid #09090B; box-shadow: 0 4px 5px rgba(0, 0, 0, 0.45); z-index: 20; pointer-events: none;
 }
-.v2-rail-center-meta {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-family: var(--v2-font-mono);
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  color: var(--v2-acid);
-}
-.v2-rail-tick-strip {
-  width: 90px;
-  height: 5px;
-  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.35) 0 2px, transparent 2px 6px);
+.v2-front-peg-plate {
+  position: absolute; left: 50%; transform: translateX(-50%); width: 16px; height: 18px; border-radius: 3px;
+  background: #27272E; border: 1.5px solid #09090B; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.28); z-index: 1; pointer-events: none;
 }
 
-/* 下排：3 颗精致钥匙扣扭蛋遗物 */
-.v2-gacha-row {
-  position: relative;
-  z-index: 4;
-  padding: 14px 20px 16px;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-  align-items: center;
-  min-height: 0;
+/* 底边延伸打孔撕边票据价签 */
+.v2-extending-ticket {
+  position: relative; z-index: 3; width: 168px; margin-top: -10px; padding-top: 12px;
+  background: var(--v2-acid); color: var(--v2-ink); border: 2.5px solid #09090B; border-top: none;
+  box-shadow: inset 0 10px 8px -6px rgba(0, 0, 0, 0.35), 5px 6px 0 rgba(17, 17, 20, 0.3);
+  display: flex; flex-direction: column; align-items: center;
+  transition: background 0.14s ease, color 0.14s ease, transform 0.16s ease, box-shadow 0.14s ease;
+}
+.v2-et-perf-row { position: relative; width: 100%; padding: 6px 12px 7px; border-top: 2px dashed rgba(17, 17, 20, 0.45); display: flex; align-items: center; justify-content: space-between; }
+.v2-et-perf-row::before, .v2-et-perf-row::after { content: ""; position: absolute; top: -5px; width: 9px; height: 9px; border-radius: 50%; background: var(--notch-bg, var(--v2-pegboard)); border: 2px solid #09090B; }
+.v2-et-perf-row::before { left: -6px; }
+.v2-et-perf-row::after { right: -6px; }
+.v2-et-hole { width: 10px; height: 10px; border-radius: 50%; background: var(--notch-bg, var(--v2-pegboard)); border: 2px solid #09090B; flex-shrink: 0; }
+.v2-et-price { display: inline-flex; align-items: center; gap: 5px; }
+.v2-et-price svg { width: 17px; height: 17px; }
+.v2-et-price strong { font-family: var(--v2-font-display); font-size: 25px; line-height: 1; letter-spacing: -0.02em; }
+
+/* 上排：3 个大号箔袋卡包 */
+.v2-packs-row { position: relative; z-index: 4; display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; align-items: center; }
+.v2-pack-hanger-slot { position: relative; display: flex; flex-direction: column; align-items: center; padding-top: 10px; }
+.v2-pack-hanger-slot .v2-front-peg-plate { top: 12px; }
+.v2-pack-hanger-slot .v2-front-peg-pin { top: 29px; }
+
+.v2-pack-swing-wrap {
+  position: relative; transform-origin: 50% 19px; cursor: pointer; background: transparent; border: none; padding: 0;
+  display: flex; flex-direction: column; align-items: center;
+}
+.v2-pack-swing-wrap:hover:not(.cant-afford):not(:disabled) { animation: v2RealPinSwing 0.9s cubic-bezier(0.25, 0.46, 0.45, 0.94); z-index: 15; }
+.v2-pack-swing-wrap.restock-anim { animation: v2PackRestock 0.4s cubic-bezier(0.2, 1.4, 0.4, 1); }
+
+@keyframes v2RealPinSwing {
+  0% { transform: rotate(0deg); }
+  22% { transform: rotate(4.2deg); }
+  52% { transform: rotate(-2.8deg); }
+  78% { transform: rotate(1.1deg); }
+  100% { transform: rotate(0deg); }
+}
+@keyframes v2PackRestock {
+  0% { transform: translateY(-22px) scale(0.88); opacity: 0; }
+  70% { transform: translateY(3px) scale(1.02); opacity: 1; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
 }
 
-.v2-gacha-card {
-  position: relative;
-  height: 100%;
-  max-height: 210px;
-  background: #F6F4EC;
-  border: 2.5px solid #0C0C0E;
-  padding: 10px 10px 10px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  box-shadow: 5px 6px 0 rgba(0, 0, 0, 0.55);
-  transition: transform 0.14s ease, box-shadow 0.14s ease;
+.v2-foil-pack {
+  position: relative; z-index: 5; width: 196px; height: 262px; border: 2.5px solid #09090B;
+  box-shadow: 8px 11px 0 rgba(17, 17, 20, 0.24), 0 16px 24px rgba(17, 17, 20, 0.2);
+  overflow: hidden; display: flex; flex-direction: column; justify-content: space-between;
+  padding: 30px 12px 18px 24px; text-align: left;
 }
-.v2-gacha-card:hover:not(.is-sold) {
-  transform: translateY(-3px);
-  box-shadow: 6px 9px 0 var(--v2-cyan);
+.v2-foil-pack::before, .v2-foil-pack::after {
+  content: ""; position: absolute; left: 0; right: 0; height: 11px;
+  background: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.28) 0 3px, rgba(255, 255, 255, 0.45) 3px 6px);
+  border-bottom: 1.5px solid rgba(0, 0, 0, 0.35); pointer-events: none; z-index: 4;
 }
-.v2-gacha-card.is-sold {
-  opacity: 0.52;
-  filter: grayscale(0.75);
-}
+.v2-foil-pack::before { top: 0; }
+.v2-foil-pack::after { bottom: 0; border-bottom: none; border-top: 1.5px solid rgba(0, 0, 0, 0.35); }
+.v2-pack-hang-hole { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); width: 30px; height: 10px; border-radius: 99px; background: var(--v2-pegboard); border: 1.5px solid #09090B; box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.35); z-index: 6; }
+.v2-pack-spine-bar { position: absolute; left: 0; top: 11px; bottom: 11px; width: 18px; background: #111115; color: #F5F2E9; writing-mode: vertical-rl; transform: rotate(180deg); font-family: var(--v2-font-mono); font-size: 8.5px; font-weight: 800; letter-spacing: 0.14em; display: flex; align-items: center; justify-content: center; z-index: 3; }
+.v2-foil-sheen { position: absolute; inset: 0; background: linear-gradient(118deg, transparent 16%, rgba(255, 255, 255, 0.52) 24%, rgba(255, 255, 255, 0.1) 30%, transparent 38%, transparent 68%, rgba(255, 255, 255, 0.34) 75%, transparent 82%); pointer-events: none; z-index: 7; transition: transform 0.35s ease; }
+.v2-pack-swing-wrap:hover .v2-foil-sheen { transform: translateX(18px); }
 
-.v2-gacha-orb {
-  width: 58px;
-  height: 58px;
-  border-radius: 50%;
-  border: 3px solid var(--v2-ink);
-  background: radial-gradient(circle at 35% 30%, #FFFFFF 0%, #E5E7EB 45%, #D1D5DB 100%);
-  display: grid;
-  place-items: center;
-  font-size: 28px;
-  box-shadow: inset 0 -8px 0 rgba(17, 17, 20, 0.1), 0 4px 0 var(--v2-ink);
-  position: relative;
-}
-.v2-gacha-orb::before {
-  content: "";
-  position: absolute;
-  top: -10px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 12px;
-  height: 10px;
-  border: 2.5px solid var(--v2-ink);
-  border-bottom: none;
-  border-radius: 99px 99px 0 0;
-  background: #A1A1AA;
-}
-.v2-gacha-card.rarity-uncommon .v2-gacha-orb { background: radial-gradient(circle at 35% 30%, #EFF6FF, #93C5FD 68%, #3B82F6); }
-.v2-gacha-card.rarity-rare .v2-gacha-orb { background: radial-gradient(circle at 35% 30%, #F5F3FF, #C4B5FD 68%, #8B5CF6); }
-.v2-gacha-card.rarity-boss .v2-gacha-orb { background: radial-gradient(circle at 35% 30%, #FFF1F2, #FDA4AF 68%, #FF2A6D); }
+.v2-foil-pack.silver { background: linear-gradient(135deg, #F1F4F8 0%, #BFC7D3 42%, #F8FAFC 68%, #9AA4B4 100%); }
+.v2-foil-pack.gold { background: linear-gradient(135deg, #FFF3B0 0%, #E7B427 42%, #FFF7CE 68%, #C68E12 100%); }
+.v2-foil-pack.solo { background: linear-gradient(135deg, #E8FDF9 0%, #7DE5D6 45%, #E3F9FF 70%, #4FB9B0 100%); }
 
-.v2-gacha-name {
-  font-size: 13px;
-  font-weight: 900;
-  color: var(--v2-ink);
-  text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 100%;
-}
-.v2-gacha-rarity {
-  font-size: 10px;
-  font-weight: 800;
-  color: #57534E;
-}
+.v2-pack-title-big { font-family: var(--v2-font-display); font-size: 29px; line-height: 0.94; color: #111115; transform: skewX(-8deg); text-shadow: 2px 2px 0 rgba(255, 255, 255, 0.65); }
+.v2-pack-title-sub { font-family: var(--v2-font-display); font-size: 14px; line-height: 1.05; transform: skewX(-8deg); margin-top: 3px; }
+.v2-foil-pack.silver .v2-pack-title-sub { color: #0284C7; -webkit-text-stroke: 0.6px #111; }
+.v2-foil-pack.gold .v2-pack-title-sub { color: var(--v2-punk); -webkit-text-stroke: 0.6px #111; }
+.v2-foil-pack.solo .v2-pack-title-sub { color: #111; background: var(--v2-acid); display: inline-block; padding: 0 5px; }
+.v2-pack-art-center { flex: 1; display: grid; place-items: center; position: relative; z-index: 2; }
+.v2-pack-cn-footer { background: #111115; color: #FFF; padding: 5px 8px; font-size: 14px; font-weight: 900; letter-spacing: 0.1em; text-align: center; z-index: 3; }
 
-/* 右下角青蛙贴纸装饰 */
-.v2-pegboard-sticker {
-  position: absolute;
-  right: 10px;
-  bottom: 8px;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  opacity: 0.45;
-  pointer-events: none;
-}
-.v2-barcode-mini {
-  font-family: var(--v2-font-mono);
-  font-size: 8.5px;
-  font-weight: 800;
-  color: #A1A1AA;
-  background: rgba(0, 0, 0, 0.5);
-  padding: 2px 5px;
-  border: 1px solid #3F3F46;
-}
+.v2-pack-swing-wrap:hover:not(.cant-afford):not(:disabled) .v2-extending-ticket { background: var(--v2-ink); color: var(--v2-acid); transform: translateY(4px); box-shadow: inset 0 10px 8px -6px rgba(0, 0, 0, 0.6), 5px 7px 0 var(--v2-punk); }
+.v2-pack-swing-wrap:hover:not(.cant-afford):not(:disabled) .v2-et-perf-row { border-top-color: rgba(221, 249, 22, 0.45); }
+.v2-pack-swing-wrap.cant-afford { cursor: not-allowed; }
+.v2-pack-swing-wrap.cant-afford .v2-foil-pack { filter: saturate(0.42) brightness(0.84); }
+.v2-pack-swing-wrap.cant-afford .v2-extending-ticket { background: #3F3F46; color: #FCA5A5; }

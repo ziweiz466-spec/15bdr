@@ -159,3 +159,8 @@
 .v2-spiral-ring { position: relative; height: 22px; display: flex; align-items: center; justify-content: space-between; }
 .v2-spiral-hole { width: 16px; height: 16px; border-radius: 50%; background: #4F3D27; border: 1.5px solid rgba(20, 14, 8, 0.8); box-shadow: inset 2px 3px 4px rgba(0, 0, 0, 0.82); }
 .v2-spiral-wire { position: absolute; left: 6px; right: 6px; height: 11px; border-radius: 99px; background: linear-gradient(to bottom, #A1A1AA 0%, #3F3F46 26%, #121216 62%, #2E2E36 100%); border: 1.5px solid #050507; box-shadow: 0 5px 5px rgba(0, 0, 0, 0.5), inset 0 1.5px 1px rgba(255, 255, 255, 0.55); }
+
+/* 地图左侧卡带槽拖拽换位状态 */
+.v2-molded-slot.is-draggable { cursor: grab; }
+.v2-molded-slot.is-dragging { opacity: 0.45; }
+.v2-molded-slot.is-drop-target { outline: 2.5px dashed var(--v2-acid); outline-offset: 2px; background: rgba(221, 249, 22, 0.12); }

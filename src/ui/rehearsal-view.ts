@@ -1,26 +1,36 @@
 /**
- * V5.2 排练室视图（D-037 #5 & D-038 #2：100vh 免费互斥二选一大卡）
- * - 左卡【🔋 休息回体】：恢复 1 格电池体力（满电时明确禁用提示）
- * - 右卡【🎸 专项排练】：获得 1 点排练点，领取后立即自动拉起独立阵容/排练点分配弹窗
+ * V2 排练室视图（1:1 还原 public/美术参考/v2/排练室场景.html）
+ * 按用户要求：获得排练点后不再弹出独立加点弹窗，统一在地图界面左侧卡带收纳板加点！
  */
 import {
-  chooseRehearsalGainPoint,
-  chooseRehearsalRestStamina,
-  ensureRehearsalRoom,
-  leaveRehearsalRoom,
-  REHEARSAL_GAIN_POINTS,
-  REHEARSAL_REST_STAMINA,
+  chooseRehearsalGainPoint, chooseRehearsalRestStamina, ensureRehearsalRoom, leaveRehearsalRoom,
+  REHEARSAL_GAIN_POINTS, REHEARSAL_REST_STAMINA,
 } from '../game/rehearsal';
 import type { RunController } from '../game/run-state';
 import type { RehearsalPayload, RunState } from '../game/run-types';
-import { openRunRosterModal, renderBatteryStaminaHtml } from './roster-modal';
 
 export interface RehearsalViewCallbacks {
   onRestStamina: () => void;
   onGainPoint: () => void;
-  onOpenRoster: () => void;
   onLeave: () => void;
 }
+
+const TAPE_SVG = `
+  <svg class="v2-practice-tape-svg" viewBox="0 0 268 152" fill="none" aria-hidden="true">
+    <rect x="6" y="6" width="256" height="140" rx="10" fill="#1E2028" stroke="#09090B" stroke-width="4"/>
+    <circle cx="20" cy="20" r="3.5" fill="#71717A"/><circle cx="248" cy="20" r="3.5" fill="#71717A"/>
+    <circle cx="20" cy="132" r="3.5" fill="#71717A"/><circle cx="248" cy="132" r="3.5" fill="#71717A"/>
+    <rect x="24" y="18" width="220" height="86" rx="4" fill="#F5F2E9" stroke="#09090B" stroke-width="3"/>
+    <rect x="24" y="18" width="220" height="20" fill="#DDF916" stroke="#09090B" stroke-width="2.5"/>
+    <text x="134" y="32" text-anchor="middle" font-size="10.5" font-weight="900" fill="#111114" letter-spacing="1.6">SIDE B // DRILL SESSION</text>
+    <rect x="52" y="47" width="164" height="46" rx="6" fill="#121318" stroke="#09090B" stroke-width="2.5"/>
+    <g class="v2-tape-reel"><circle cx="90" cy="70" r="16" fill="#F5F2E9" stroke="#09090B" stroke-width="2.5"/><path d="M90 55v30M75 70h30M79 59l22 22M101 59L79 81" stroke="#111114" stroke-width="2.2"/><circle cx="90" cy="70" r="6" fill="#1E2028"/></g>
+    <g class="v2-tape-reel"><circle cx="178" cy="70" r="16" fill="#F5F2E9" stroke="#09090B" stroke-width="2.5"/><path d="M178 55v30M163 70h30M167 59l22 22M189 59l-22 22" stroke="#111114" stroke-width="2.2"/><circle cx="178" cy="70" r="6" fill="#1E2028"/></g>
+    <rect x="114" y="61" width="40" height="18" fill="#FF2A6D" opacity="0.28"/>
+    <path d="M62 146L76 118H192L206 146Z" fill="#101116" stroke="#09090B" stroke-width="3"/>
+    <circle cx="98" cy="134" r="5" fill="#27272A"/><circle cx="170" cy="134" r="5" fill="#27272A"/>
+  </svg>
+`;
 
 export function renderRehearsalView(
   mount: HTMLElement,
@@ -35,92 +45,71 @@ export function renderRehearsalView(
   const canRest = !done && !isFullStamina;
   const pts = state.rehearsalPoints ?? 0;
 
-  const cassetteSvg = `
-    <svg class="v2-cassette-svg" viewBox="0 0 260 160" fill="none" aria-hidden="true">
-      <rect x="6" y="6" width="248" height="148" rx="10" fill="#18181B" stroke="#09090B" stroke-width="4"/>
-      <circle cx="20" cy="20" r="4" fill="#71717A"/><circle cx="240" cy="20" r="4" fill="#71717A"/>
-      <circle cx="20" cy="140" r="4" fill="#71717A"/><circle cx="240" cy="140" r="4" fill="#71717A"/>
-      <rect x="26" y="20" width="208" height="84" rx="4" fill="#F5F2E9" stroke="#09090B" stroke-width="3"/>
-      <rect x="26" y="20" width="208" height="18" fill="#DDF916" stroke="#09090B" stroke-width="2"/>
-      <text x="130" y="33" text-anchor="middle" font-size="10" font-weight="900" fill="#111114">SIDE A · REHEARSAL MIX</text>
-      <rect x="54" y="48" width="152" height="44" rx="6" fill="#23242B" stroke="#09090B" stroke-width="2.5"/>
-      <g class="v2-reel"><circle cx="88" cy="70" r="16" fill="#F5F2E9" stroke="#09090B" stroke-width="2.5"/><path d="M88 56v28M74 70h28M78 60l20 20M98 60L78 80" stroke="#111114" stroke-width="2.2"/><circle cx="88" cy="70" r="6" fill="#23242B"/></g>
-      <g class="v2-reel"><circle cx="172" cy="70" r="16" fill="#F5F2E9" stroke="#09090B" stroke-width="2.5"/><path d="M172 56v28M158 70h28M162 60l20 20M182 60l-20 20" stroke="#111114" stroke-width="2.2"/><circle cx="172" cy="70" r="6" fill="#23242B"/></g>
-      <rect x="112" y="61" width="36" height="18" fill="#DDF916" opacity="0.22"/>
-      <path d="M62 154L74 126H186L198 154Z" fill="#0F1014" stroke="#09090B" stroke-width="3"/>
-      <circle cx="96" cy="142" r="5" fill="#27272A"/><circle cx="164" cy="142" r="5" fill="#27272A"/>
-    </svg>
-  `;
+  const batteryCells = Array.from({ length: Math.max(3, state.maxStamina) }, (_, i) => {
+    const charged = i < state.stamina;
+    const isPreview = !charged && i === state.stamina && canRest;
+    return `<div class="v2-big-cell ${charged ? 'charged' : isPreview ? 'preview-slot' : ''}">${isPreview ? '+1' : ''}</div>`;
+  }).join('');
 
   mount.innerHTML = `
-    <section class="v2-reh-stage" data-testid="rehearsal-view">
-      <div class="v2-reh-console">
-        <header class="v2-reh-top-bar">
-          <div class="v2-reh-brand">
-            <span class="v2-reh-led"></span>
-            <div>
-              <h2 class="v2-reh-title">🎵 排练室控制台</h2>
-              <span class="v2-reh-serial">4-TRACK CASSETTE // FREE CHOICE 1 OF 2</span>
+    <section class="v2-studio-stage" data-testid="rehearsal-view">
+      <div class="v2-studio-console">
+        <span class="v2-screw tl"></span><span class="v2-screw tr"></span>
+        <span class="v2-screw bl"></span><span class="v2-screw br"></span>
+
+        <header class="v2-console-topbar">
+          <div class="v2-topbar-left">
+            <div class="v2-speaker-grille" aria-hidden="true"></div>
+            <div class="v2-console-title-group">
+              <h2 class="v2-console-title">排练室</h2>
+              <span class="v2-free-badge">免费二选一</span>
             </div>
+            <div class="v2-vu-meter" aria-hidden="true"><span class="v2-vu-bar"></span><span class="v2-vu-bar"></span><span class="v2-vu-bar"></span><span class="v2-vu-bar"></span><span class="v2-vu-bar"></span></div>
           </div>
-          <button type="button" class="shell-btn ${done ? 'shell-btn-primary' : 'shell-btn-ghost'}"
-            id="btn-rehearsal-leave" data-testid="btn-rehearsal-leave">
+          <button type="button" class="v2-reh-leave-btn ${done ? 'is-next' : ''}" id="btn-rehearsal-leave" data-testid="btn-rehearsal-leave">
             ${done ? '继续巡演 →' : '跳过离开 →'}
           </button>
         </header>
 
-        <div class="v2-reh-bays" data-testid="rehearsal-primary-grid">
-          <article class="v2-reh-bay ${choseRest ? 'is-chosen' : done ? 'is-dimmed' : ''}" data-testid="rehearsal-opt-rest">
-            <div class="v2-bay-head">
-              <span class="v2-bay-code">OPTION A</span>
-              <span class="v2-bay-label">FAST CHARGE BAY</span>
+        <div class="v2-console-bays" data-testid="rehearsal-primary-grid">
+          <article class="v2-hardware-module v2-mod-rest ${choseRest ? 'is-chosen locked' : done ? 'is-dismissed locked' : !canRest ? 'disabled' : ''}" data-testid="rehearsal-opt-rest">
+            <span class="v2-done-stamp">CHARGED</span>
+            <div class="v2-mod-head">
+              <div class="v2-mod-head-left"><span class="v2-mod-side-tag">OPT-A</span><span class="v2-mod-title">休息回体</span></div>
+              <span class="v2-mod-gain-pill cyan">+${REHEARSAL_REST_STAMINA} 电量</span>
             </div>
-            <div class="v2-bay-hero">
-              <h3>🔋 休息回体</h3>
-              <p>免费恢复 <strong>+${REHEARSAL_REST_STAMINA} 格</strong> 电池体力，战斗超时可多续打 1 回合。</p>
+            <div class="v2-recessed-bay" data-testid="rehearsal-battery">
+              <span class="v2-bay-led"><span class="v2-led-dot"></span>CHG</span>
+              <div class="v2-big-battery-pack"><div class="v2-big-battery-shell">${batteryCells}</div><div class="v2-big-battery-nub"></div></div>
+              <div class="v2-bay-readout">${
+                choseRest ? `已恢复 <em>+${room.staminaRestored ?? 0}</em> 格` : isFullStamina ? `CURRENT: <em>${state.stamina}/${state.maxStamina}</em> FULL` : `CHARGE: ${state.stamina}/${state.maxStamina} → <em>${Math.min(state.maxStamina, state.stamina + REHEARSAL_REST_STAMINA)}/${state.maxStamina}</em>`
+              }</div>
             </div>
-            <div class="v2-bay-well">
-              ${renderBatteryStaminaHtml(state.stamina, state.maxStamina, { size: 'large', testId: 'rehearsal-battery' })}
-              <span class="v2-bay-note">${
-                choseRest
-                  ? `已补充 +${room.staminaRestored ?? 0} 格电量`
-                  : isFullStamina
-                    ? '当前电量已满（推荐右侧专项排练）'
-                    : `回体后恢复至 ${Math.min(state.maxStamina, state.stamina + REHEARSAL_REST_STAMINA)}/${state.maxStamina} 格`
-              }</span>
-            </div>
-            <div class="v2-bay-actions">
-              <button type="button" class="shell-btn ${canRest ? 'shell-btn-primary' : 'shell-btn-ghost'} v2-bay-cta"
-                id="btn-rehearsal-rest" data-testid="btn-rehearsal-rest" ${canRest ? '' : 'disabled'}>
-                ${choseRest ? `✓ 已恢复 +${room.staminaRestored ?? 0} 格体力` : isFullStamina ? '电池已满（3/3）' : '🔋 休息回体（+1 格）'}
-              </button>
-            </div>
+            <div class="v2-mod-desc">${isFullStamina && !choseRest ? '电池已满无需充电，推荐右侧专项排练' : '超时演出可消耗 1 格电池续打 1 回合'}</div>
+            <button type="button" class="v2-mech-key-btn" id="btn-rehearsal-rest" data-testid="btn-rehearsal-rest" ${canRest ? '' : 'disabled'}>
+              ${choseRest ? `✓ 已恢复 +${room.staminaRestored ?? 0} 格体力` : isFullStamina ? '电池已满（3/3）' : '⚡ 休息回体（+1 格）'}
+            </button>
           </article>
 
-          <article class="v2-reh-bay ${chosePoint ? 'is-chosen' : done ? 'is-dimmed' : ''}" data-testid="rehearsal-opt-point">
-            <div class="v2-bay-head">
-              <span class="v2-bay-code">OPTION B</span>
-              <span class="v2-bay-label">TAPE TRAINING DECK</span>
+          <article class="v2-hardware-module v2-mod-train ${chosePoint ? 'is-chosen locked' : done ? 'is-dismissed locked' : ''}" data-testid="rehearsal-opt-point">
+            <span class="v2-done-stamp">RECORDED</span>
+            <div class="v2-mod-head">
+              <div class="v2-mod-head-left"><span class="v2-mod-side-tag">OPT-B</span><span class="v2-mod-title">专项排练</span></div>
+              <span class="v2-mod-gain-pill acid">+${REHEARSAL_GAIN_POINTS} 排练点</span>
             </div>
-            <div class="v2-bay-hero">
-              <h3>🎸 专项排练</h3>
-              <p>免费获得 <strong>+${REHEARSAL_GAIN_POINTS} 点排练点</strong>，立即弹出阵容面板自由分配。</p>
-            </div>
-            <div class="v2-bay-well">
-              ${cassetteSvg}
-              <div class="v2-reh-pills">
-                <span class="d031-tag is-info">1★/2★ +2能力 &amp; +1升星</span>
-                <span class="d031-tag is-acid">3★ 双倍 +4能力</span>
+            <div class="v2-recessed-bay">
+              <span class="v2-bay-led"><span class="v2-led-dot"></span>REC</span>
+              ${TAPE_SVG}
+              <div class="v2-train-spec-row">
+                <span class="v2-spec-chip">1★/2★ <strong>+2能力</strong></span>
+                <span class="v2-spec-chip">3★双倍 <strong>+4能力</strong></span>
+                <span class="v2-spec-chip">待分配 <strong>${pts}</strong></span>
               </div>
-              <div class="v2-reh-pts">待分配排练点 <strong>${pts}</strong></div>
             </div>
-            <div class="v2-bay-actions">
-              <button type="button" class="shell-btn ${!done ? 'shell-btn-primary' : 'shell-btn-ghost'} v2-bay-cta"
-                id="btn-rehearsal-point" data-testid="btn-rehearsal-point" ${done ? 'disabled' : ''}>
-                ${chosePoint ? `✓ 已获得 +${room.pointsGained} 排练点` : '🎸 专项排练（+1 排练点）'}
-              </button>
-              ${pts > 0 ? `<button type="button" class="shell-btn shell-btn-secondary" id="btn-rehearsal-open-roster" data-testid="btn-rehearsal-open-roster">⚡ 打开阵容分配（剩余 ${pts} 点）</button>` : ''}
-            </div>
+            <div class="v2-mod-desc">领取后可随时打开顶部「🗺 地图」在左侧卡带收纳板加点</div>
+            <button type="button" class="v2-mech-key-btn" id="btn-rehearsal-point" data-testid="btn-rehearsal-point" ${done ? 'disabled' : ''}>
+              ${chosePoint ? `✓ 已获得 +${room.pointsGained} 排练点` : '♪ 专项排练（+1 排练点）'}
+            </button>
           </article>
         </div>
       </div>
@@ -129,7 +118,6 @@ export function renderRehearsalView(
 
   mount.querySelector('#btn-rehearsal-rest')?.addEventListener('click', () => callbacks.onRestStamina());
   mount.querySelector('#btn-rehearsal-point')?.addEventListener('click', () => callbacks.onGainPoint());
-  mount.querySelector('#btn-rehearsal-open-roster')?.addEventListener('click', () => callbacks.onOpenRoster());
   mount.querySelector('#btn-rehearsal-leave')?.addEventListener('click', () => callbacks.onLeave());
 }
 
@@ -140,35 +128,16 @@ export function mountRehearsalRoom(
 ): void {
   const room = ensureRehearsalRoom(run);
   if (!room) return;
-
-  const openAllocateModal = (bannerText?: string) => {
-    openRunRosterModal(run, {
-      bannerText,
-      onAllocated: () => onChange(''),
-    });
-  };
-
   renderRehearsalView(mount, run.state, room, {
     onRestStamina: () => {
       const res = chooseRehearsalRestStamina(run);
-      onChange(
-        res.ok
-          ? `🔋 休息回体：电池体力 +${res.restored}（${res.stamina}/${res.maxStamina}）`
-          : (res.reason ?? '回体失败'),
-      );
+      onChange(res.ok ? `🔋 休息回体：电池体力 +${res.restored}（${res.stamina}/${res.maxStamina}）` : (res.reason ?? '回体失败'));
     },
     onGainPoint: () => {
       const res = chooseRehearsalGainPoint(run);
-      if (!res.ok) {
-        onChange(res.reason ?? '排练失败');
-        return;
-      }
-      onChange('');
-      openAllocateModal(
-        `🎸 专项排练完成！获得 +${res.pointsGained} 排练点（当前待分配 ${res.totalRehearsalPoints} 点），可直接分配或关闭后随时点顶部「阵容」分配。`,
-      );
+      if (!res.ok) { onChange(res.reason ?? '排练失败'); return; }
+      onChange(`🎸 获得 +${res.pointsGained} 排练点（共 ${res.totalRehearsalPoints} 点），请在「🗺 地图」左侧加点！`);
     },
-    onOpenRoster: () => openAllocateModal(),
     onLeave: () => {
       const { bonusGold } = leaveRehearsalRoom(run);
       onChange(bonusGold > 0 ? `🔋 共享充电宝：满体力离开排练室，获得 +${bonusGold} 金币！` : '', true);

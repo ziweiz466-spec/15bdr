@@ -232,12 +232,15 @@ export class AppShell {
       if (res.ok) { this.toastMsg = `⚡ 排练提升 +${res.gain}（当前 ${res.newStar}★）`; refreshHudOnly(); }
       else { this.toastMsg = res.reason ?? '加点失败'; }
     };
+    const swapSlots = (a: number, b: number) => {
+      if (swapDepartSlots(s.members, a, b)) { run.saveCheckpoint('MAP_REORDER'); }
+    };
     const bindHud = () => {
       bindRunHudEvents(this.root, s, {
         onReturnTitle: () => { clearGlobalDevBar(); this.screen = 'title'; this.toastMsg = null; this.render(); },
         onOpenDeck: () => openDeckViewerModal(this.root, s.deck),
         onOpenMap: () => {
-          if (s.map) openMapViewerModal(this.root, s.map, { members: s.members, rehearsalPoints: s.rehearsalPoints, relicIds: s.relicIds, onAllocatePoint: allocMember });
+          if (s.map) openMapViewerModal(this.root, s.map, { members: s.members, rehearsalPoints: s.rehearsalPoints, relicIds: s.relicIds, onAllocatePoint: allocMember, onSwapSlots: swapSlots });
         },
         onOpenRoster: () => openRunRosterModal(run, { onAllocated: () => refreshHudOnly() }),
         onOpenSettings: () => openUnifiedSettingsModal(this.root, { inBattle: false, seed: s.seed }),
@@ -277,16 +280,8 @@ export class AppShell {
             const res = run.rerollStarterCharPack();
             onRoomChange(res.ok ? '已免费换一批（3 支不同乐队 SR 候选）' : (res.reason ?? '换批失败'));
           },
-          onPickStarterMember: (id) => {
-            const res = run.pickStarterMember(id);
-            onRoomChange(res.ok ? '' : (res.reason ?? '招募失败'));
-          },
-          onSwapSlots: (a, b) => {
-            if (swapDepartSlots(s.members, a, b)) {
-              run.saveCheckpoint('DEPART_REORDER');
-              onRoomChange('');
-            }
-          },
+          onPickStarterMember: (id) => { const res = run.pickStarterMember(id); onRoomChange(res.ok ? '' : (res.reason ?? '招募失败')); },
+          onSwapSlots: (a, b) => { if (swapDepartSlots(s.members, a, b)) { run.saveCheckpoint('DEPART_REORDER'); onRoomChange(''); } },
         });
       }
       return;
@@ -300,6 +295,9 @@ export class AppShell {
           onAllocatePoint: (id) => {
             const res = allocateRehearsalPointInRun(run, id);
             onRoomChange(res.ok ? `⚡ 排练提升 +${res.gain}（当前 ${res.newStar}★）` : (res.reason ?? '加点失败'));
+          },
+          onSwapSlots: (a, b) => {
+            if (swapDepartSlots(s.members, a, b)) { run.saveCheckpoint('MAP_REORDER'); onRoomChange('已调整乐队出场次序'); }
           },
         });
       }

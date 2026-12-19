@@ -1,204 +1,104 @@
-/* V2 赞助宝箱场景：后台胶带定位标 + 实体航空器材箱（合盖态 / EVA 海绵开箱态 + 装箱单） */
+/* V2 赞助宝箱场景（1:1 还原赞助宝箱场景.html）：后台定位标 + L角码航空器材箱 + 蝴蝶锁扣 + EVA海绵内衬 */
 
-.v2-chest-stage {
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
+:root {
+  --v2-case-shell: #EAE7DF;
+  --v2-case-rib: rgba(17, 17, 20, 0.08);
+  --v2-foam-dark: #191A20;
 }
 
-.v2-floor-tape {
-  position: relative;
-  width: 100%;
-  max-width: 960px;
-  min-height: 500px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 18px;
-  padding: 24px;
+.v2-chest-stage { position: relative; width: 100%; height: 100%; min-height: 0; padding: 14px 28px 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
+
+.v2-floor-marks { position: absolute; width: 840px; height: 510px; border: 1.5px dashed rgba(255, 255, 255, 0.08); pointer-events: none; }
+.v2-floor-marks::before { content: "BACKSTAGE DROP ZONE // FLOOR 06"; position: absolute; top: -20px; left: 0; font-family: var(--v2-font-mono); font-size: 10px; font-weight: 800; letter-spacing: 0.18em; color: rgba(255, 255, 255, 0.16); }
+.v2-floor-marks::after { content: "HANDLE WITH CARE"; position: absolute; bottom: -20px; right: 0; font-family: var(--v2-font-mono); font-size: 10px; font-weight: 800; letter-spacing: 0.18em; color: rgba(255, 255, 255, 0.14); }
+
+.v2-flight-case-wrap { position: relative; width: 100%; max-width: 780px; display: flex; flex-direction: column; align-items: center; z-index: 3; }
+
+.v2-case-handle {
+  width: 164px; height: 24px; background: #1C1D24; border: 3px solid #09090B; border-bottom: none; border-radius: 10px 10px 0 0;
+  display: flex; align-items: flex-end; justify-content: center; box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.14); position: relative; z-index: 2;
+}
+.v2-case-handle::after { content: ""; width: 112px; height: 11px; background: var(--v2-desk-bg); border: 2.5px solid #09090B; border-bottom: none; border-radius: 5px 5px 0 0; }
+
+.v2-case-frame { position: relative; width: 100%; border-radius: 12px; box-shadow: 14px 18px 0 rgba(0, 0, 0, 0.65); }
+
+.v2-flight-case {
+  position: relative; width: 100%; background-color: var(--v2-case-shell);
+  background-image: repeating-linear-gradient(to bottom, var(--v2-case-rib) 0 4px, transparent 4px 14px), linear-gradient(155deg, rgba(255, 255, 255, 0.42) 0%, transparent 50%, rgba(45, 42, 35, 0.08) 100%);
+  border: 3.5px solid #09090B; border-bottom: 10px solid #1C1D24; border-radius: 12px; overflow: hidden;
 }
 
-.v2-chest-topbar {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+/* ===== 状态 1：合盖态 ===== */
+.v2-sealed-view { display: flex; flex-direction: column; cursor: pointer; }
+.v2-case-lid { position: relative; height: 118px; padding: 22px 38px 14px; display: flex; align-items: center; justify-content: space-between; transition: transform 0.22s cubic-bezier(0.2, 1.5, 0.4, 1); }
+.v2-lid-title-block { display: flex; flex-direction: column; gap: 4px; }
+.v2-lid-kicker { font-family: var(--v2-font-mono); font-size: 11px; font-weight: 800; letter-spacing: 0.14em; color: var(--v2-ink-muted); }
+.v2-lid-title-row { display: flex; align-items: center; gap: 10px; }
+.v2-lid-title { margin: 0; font-size: 26px; font-weight: 900; color: var(--v2-ink); letter-spacing: 0.02em; }
+.v2-supply-tag { background: var(--v2-ink); color: var(--v2-acid); font-size: 12px; font-weight: 900; padding: 3px 9px; transform: rotate(-2deg); }
+
+.v2-hazard-plate { width: 148px; height: 44px; border: 2.5px solid #09090B; background: repeating-linear-gradient(-45deg, #14151A 0 10px, var(--v2-acid) 10px 20px); display: grid; place-items: center; box-shadow: 4px 4px 0 rgba(17, 17, 20, 0.22); }
+.v2-hazard-plate span { background: #14151A; color: #FFF; font-family: var(--v2-font-mono); font-size: 10px; font-weight: 800; padding: 2px 8px; letter-spacing: 0.12em; }
+
+.v2-case-seam { position: relative; height: 22px; background: linear-gradient(to bottom, #4C4E5A 0%, #23252C 30%, #111216 100%); border-top: 2.5px solid #070709; border-bottom: 2.5px solid #070709; display: flex; align-items: center; justify-content: space-between; padding: 0 92px; z-index: 6; }
+.v2-seam-glow { position: absolute; inset: 0; background: var(--v2-acid); opacity: 0; box-shadow: 0 0 24px var(--v2-acid); transition: opacity 0.2s ease; pointer-events: none; }
+.v2-sealed-view:hover .v2-seam-glow { opacity: 0.85; }
+.v2-sealed-view:hover .v2-case-lid { transform: translateY(-4px); }
+
+.v2-butterfly-latch { position: relative; z-index: 8; width: 56px; height: 54px; background: linear-gradient(155deg, #F4F4F5 0%, #A1A1AA 52%, #52525B 100%); border: 2.5px solid #09090B; border-radius: 5px; box-shadow: 0 5px 0 rgba(0, 0, 0, 0.35); display: flex; align-items: center; justify-content: center; transition: transform 0.2s cubic-bezier(0.2, 1.5, 0.4, 1); }
+.v2-latch-wing { width: 30px; height: 14px; border: 2px solid #09090B; border-radius: 99px; background: #1C1D24; display: grid; place-items: center; transition: transform 0.22s ease, background 0.2s ease; }
+.v2-latch-wing::after { content: ""; width: 14px; height: 3px; background: #D4D4D8; border-radius: 99px; }
+.v2-sealed-view:hover .v2-butterfly-latch { transform: translateY(-3px); }
+.v2-sealed-view:hover .v2-latch-wing { transform: rotate(35deg); background: var(--v2-acid); }
+.v2-sealed-view:hover .v2-latch-wing::after { background: #09090B; }
+
+.v2-case-lower-front { padding: 36px 38px 30px; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 28px; }
+.v2-waybill-label { background: #FFFDF8; border: 2.5px solid #09090B; padding: 12px 16px; box-shadow: 5px 5px 0 rgba(17, 17, 20, 0.2); display: flex; flex-direction: column; gap: 8px; transform: rotate(-0.8deg); }
+.v2-wb-top { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #09090B; padding-bottom: 5px; font-family: var(--v2-font-mono); font-size: 10px; font-weight: 800; color: var(--v2-ink); }
+.v2-wb-top .air { background: var(--v2-punk); color: #FFF; padding: 1px 6px; }
+.v2-wb-body { display: flex; justify-content: space-between; align-items: center; gap: 14px; }
+.v2-wb-info { font-size: 12px; font-weight: 800; line-height: 1.6; color: #27272E; }
+.v2-wb-info span { color: var(--v2-ink-muted); font-family: var(--v2-font-mono); font-size: 10px; margin-right: 6px; }
+.v2-wb-barcode { width: 78px; height: 36px; background: repeating-linear-gradient(to right, #111 0 2px, transparent 2px 4px, #111 4px 6px, transparent 6px 8px, #111 8px 9px, transparent 9px 12px); flex-shrink: 0; }
+
+.v2-open-case-btn {
+  height: 64px; padding: 0 30px; background: var(--v2-acid); color: var(--v2-ink); border: 3px solid #09090B; box-shadow: 6px 6px 0 #09090B;
+  font-size: 18px; font-weight: 900; letter-spacing: 0.06em; cursor: pointer; display: inline-flex; align-items: center; gap: 10px;
+  transition: all 0.14s cubic-bezier(0.2, 1.4, 0.4, 1); white-space: nowrap;
 }
-.v2-chest-title-box {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: #F6F4EC;
-}
-.v2-chest-title-box h2 {
-  margin: 0;
-  font-size: 22px;
-  font-weight: 900;
+.v2-sealed-view:hover .v2-open-case-btn { background: var(--v2-ink); color: var(--v2-acid); transform: translate(-2px, -2px); box-shadow: 8px 8px 0 var(--v2-punk); }
+
+/* ===== 状态 2：掀盖开箱态 ===== */
+.v2-opened-view { display: flex; flex-direction: column; animation: v2UnboxReveal 0.34s cubic-bezier(0.2, 1.35, 0.4, 1); }
+@keyframes v2UnboxReveal { 0% { opacity: 0; transform: scale(0.97) translateY(8px); } 100% { opacity: 1; transform: scale(1) translateY(0); } }
+
+.v2-open-lid-canopy { background: #1B1C23; color: #F5F2E9; border-bottom: 3px solid #09090B; padding: 12px 34px; display: flex; align-items: center; justify-content: space-between; }
+.v2-canopy-left { display: flex; align-items: center; gap: 10px; }
+.v2-canopy-badge { background: var(--v2-acid); color: var(--v2-ink); font-family: var(--v2-font-display); font-size: 11px; padding: 2px 8px; letter-spacing: 0.08em; }
+.v2-canopy-title { font-size: 16px; font-weight: 900; }
+.v2-canopy-serial { font-family: var(--v2-font-mono); font-size: 10px; color: rgba(255, 255, 255, 0.4); letter-spacing: 0.14em; }
+
+.v2-eva-foam-interior {
+  background-color: var(--v2-foam-dark);
+  background-image: radial-gradient(rgba(255, 255, 255, 0.038) 1px, transparent 1px), linear-gradient(160deg, rgba(255, 255, 255, 0.03) 0%, transparent 55%, rgba(0, 0, 0, 0.35) 100%);
+  background-size: 10px 10px, 100% 100%;
+  padding: 28px 34px 30px; display: grid; grid-template-columns: 42% 1fr; gap: 26px; align-items: center;
+  box-shadow: inset 0 10px 22px rgba(0, 0, 0, 0.72);
 }
 
-/* 状态 1：合盖航空箱 */
-.v2-flight-case-closed {
-  position: relative;
-  width: min(640px, 100%);
-  background: linear-gradient(180deg, #2B2C34 0%, #191A1F 100%);
-  border: 3.5px solid #09090B;
-  border-radius: 12px;
-  box-shadow: 0 10px 0 #0C0C0F, 18px 24px 0 rgba(0, 0, 0, 0.54);
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  transition: transform 0.16s ease, box-shadow 0.16s ease;
+.v2-foam-relic-well {
+  position: relative; height: 256px; background: #0E0F14; border: 2.5px solid #070709; border-radius: 14px;
+  box-shadow: inset 0 8px 18px rgba(0, 0, 0, 0.85), 0 1px 0 rgba(255, 255, 255, 0.08);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; cursor: pointer;
 }
-.v2-flight-case-closed:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 14px 0 #0C0C0F, 22px 28px 0 rgba(221, 249, 22, 0.25);
-}
+.v2-foam-relic-well:hover:not(.claimed) { border-color: var(--v2-acid); }
+.v2-relic-glow-halo { position: absolute; width: 170px; height: 170px; border-radius: 50%; background: radial-gradient(circle, rgba(221, 249, 22, 0.24) 0%, transparent 70%); pointer-events: none; }
+.v2-relic-hero-icon { position: relative; z-index: 3; font-size: 86px; filter: drop-shadow(0 12px 16px rgba(0, 0, 0, 0.75)); animation: v2RelicFloat 2.4s ease-in-out infinite; }
+@keyframes v2RelicFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
 
-.v2-case-lid {
-  height: 118px;
-  background: linear-gradient(180deg, #353742 0%, #22232A 100%);
-  border-bottom: 4px solid #09090B;
-  padding: 16px 24px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-}
-.v2-case-stencil {
-  font-family: var(--v2-font-display);
-  font-size: 26px;
-  font-weight: 900;
-  letter-spacing: 0.14em;
-  color: rgba(255, 255, 255, 0.18);
-  border: 3px dashed rgba(255, 255, 255, 0.16);
-  padding: 6px 24px;
-}
-
-.v2-case-seam {
-  height: 18px;
-  background: repeating-linear-gradient(-45deg, #111114 0 10px, var(--v2-acid) 10px 20px);
-  border-bottom: 3px solid #09090B;
-  display: flex;
-  align-items: center;
-  justify-content: space-around;
-}
-.v2-butterfly-latch {
-  width: 44px;
-  height: 28px;
-  background: linear-gradient(180deg, #D4D4D8 0%, #71717A 100%);
-  border: 2.5px solid #09090B;
-  border-radius: 4px;
-  box-shadow: 0 3px 0 #000;
-}
-
-.v2-case-front {
-  padding: 26px 28px 28px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-  background: #1D1E24;
-  color: #F4F2EC;
-}
-.v2-shipping-label {
-  background: #F6F4EC;
-  color: var(--v2-ink);
-  border: 2px solid #09090B;
-  padding: 8px 18px;
-  transform: rotate(-1.4deg);
-  box-shadow: 4px 4px 0 #000;
-  text-align: center;
-}
-.v2-shipping-label strong { display: block; font-size: 14px; font-weight: 900; }
-.v2-shipping-label span { font-family: var(--v2-font-mono); font-size: 10.5px; color: #57534E; }
-
-.v2-chest-open-btn {
-  min-width: 240px;
-  height: 50px;
-  font-size: 16px;
-}
-
-/* 状态 2：掀盖开箱态（深炭黑 EVA 海绵内衬 + 遗物 + 米白装箱单） */
-.v2-flight-case-open {
-  width: 100%;
-  background: #18191E;
-  border: 3.5px solid #09090B;
-  border-radius: 12px;
-  padding: 18px;
-  box-shadow: 0 10px 0 #09090B, 18px 24px 0 rgba(0, 0, 0, 0.56);
-  display: grid;
-  grid-template-columns: 44% 1fr;
-  gap: 18px;
-}
-
-.v2-eva-foam-well {
-  position: relative;
-  min-height: 290px;
-  background-color: #141418;
-  background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px);
-  background-size: 8px 8px;
-  border: 2.5px solid #070709;
-  border-radius: 10px;
-  box-shadow: inset 0 10px 26px rgba(0, 0, 0, 0.85);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 20px;
-}
-.v2-relic-pedestal {
-  width: 112px;
-  height: 112px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #FFFFFF 0%, #E5E7EB 50%, #9CA3AF 100%);
-  border: 4px solid #09090B;
-  display: grid;
-  place-items: center;
-  font-size: 56px;
-  box-shadow: 0 0 36px rgba(221, 249, 22, 0.25), 0 8px 0 #000;
-}
-.v2-relic-pedestal.rarity-rare { background: radial-gradient(circle at 35% 30%, #F5F3FF, #A78BFA 68%, #6D28D9); }
-.v2-relic-pedestal.rarity-uncommon { background: radial-gradient(circle at 35% 30%, #EFF6FF, #60A5FA 68%, #2563EB); }
-.v2-relic-pedestal.rarity-boss { background: radial-gradient(circle at 35% 30%, #FFF1F2, #FB7185 68%, #E11D48); }
-
-.v2-packing-slip {
-  background: #F6F4EC;
-  color: var(--v2-ink);
-  border: 2.5px solid #09090B;
-  padding: 20px 22px;
-  box-shadow: 6px 6px 0 #000;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 14px;
-}
-.v2-slip-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-bottom: 2px dashed rgba(17, 17, 20, 0.25);
-  padding-bottom: 8px;
-}
+.v2-packing-slip { background: #F6F4EC; color: var(--v2-ink); border: 2.5px solid #09090B; padding: 20px 22px; box-shadow: 6px 6px 0 #000; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
+.v2-slip-head { display: flex; align-items: center; justify-content: space-between; border-bottom: 2px dashed rgba(17, 17, 20, 0.25); padding-bottom: 8px; }
 .v2-slip-head strong { font-size: 20px; font-weight: 900; }
-.v2-slip-desc {
-  margin: 0;
-  font-size: 14.5px;
-  font-weight: 700;
-  line-height: 1.6;
-  color: #27272A;
-}
-.v2-slip-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  border-top: 2px solid var(--v2-ink);
-  padding-top: 12px;
-}
+.v2-slip-desc { margin: 0; font-size: 14.5px; font-weight: 700; line-height: 1.6; color: #27272A; }
+.v2-slip-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-top: 2px solid var(--v2-ink); padding-top: 12px; }
+.v2-chest-continue-below { z-index: 4; display: flex; justify-content: flex-end; width: 100%; max-width: 780px; }

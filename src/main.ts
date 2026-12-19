@@ -56,6 +56,7 @@ import './ui/map-notebook.css';
 import './ui/map-bookmark.css';
 import './ui/map-nodes.css';
 import './ui/shop-case.css';
+import './ui/shop-gacha.css';
 import './ui/shop-counter.css';
 import './ui/event-dossier.css';
 import './ui/rehearsal-console.css';

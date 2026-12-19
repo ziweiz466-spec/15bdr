@@ -155,7 +155,7 @@ export function renderEventView(
 
         <aside class="v2-story-mount">
           <div class="v2-story-top-meta">
-            <span class="d031-tag ${kindBadge.cls}">${kindBadge.label}</span>
+            <span class="v2-cat-pill ${kindBadge.cls}">${kindBadge.label}</span>
             <span class="v2-case-code">ACT 0${state.act} // F${state.floor}</span>
           </div>
           <div class="v2-polaroid-card">
@@ -170,6 +170,7 @@ export function renderEventView(
         </aside>
 
         <div class="v2-choices-sheet">
+          <span class="v2-crop-mark tr" aria-hidden="true"></span><span class="v2-crop-mark br" aria-hidden="true"></span>
           <div class="v2-sheet-bleed-word" aria-hidden="true">PICK!</div>
           <div class="v2-choices-header">
             <div class="v2-choices-heading"><span class="blk">DECISION</span><span>做出你的抉择</span></div>
@@ -177,9 +178,8 @@ export function renderEventView(
           </div>
           <div class="v2-choices-body">${minigameHtml}${choicesHtml}${pendingHtml}${resultHtml}</div>
           <footer class="v2-choices-footer">
-            <span class="v2-outcome-hint">${payload.resolved ? '事件已处理完毕，可以继续前进。' : '从上方撕下一条决定你的应对方式…'}</span>
-            <button type="button" class="shell-btn ${payload.resolved ? 'shell-btn-primary' : 'shell-btn-ghost'}"
-              id="btn-event-leave" data-testid="btn-event-leave" ${payload.resolved ? '' : 'disabled'}>继续巡演 →</button>
+            <span class="v2-outcome-hint ${payload.resolved ? 'is-resolved' : ''}">${payload.resolved ? '事件已处理完毕，可以继续前进。' : '从上方撕下一条决定你的应对方式…'}</span>
+            <button type="button" class="v2-event-continue-btn ${payload.resolved ? 'is-ready' : ''}" id="btn-event-leave" data-testid="btn-event-leave" ${payload.resolved ? '' : 'disabled'}>继续巡演 →</button>
           </footer>
         </div>
       </div>
