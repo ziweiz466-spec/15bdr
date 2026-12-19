@@ -213,3 +213,12 @@
 .pc-enemy-dot.c-green { background: #12c978; }
 .pc-enemy-dot.c-purple { background: #9254ff; }
 .pc-enemy-dot.c-prism { background: linear-gradient(135deg, #ff2e63, #ffe600, #0088ff); }
+
+/* 战斗手牌区放大同步（不影响 .is-display-card 展示牌） */
+.play-card:not(.is-display-card) .pc-band { height: 29px; }
+.play-card:not(.is-display-card) .pc-title { font-size: 13px; }
+.play-card:not(.is-display-card) .pc-art { height: 78px; flex: 0 0 78px; }
+.play-card:not(.is-display-card) .pc-art-slash { top: 93px; }
+.play-card:not(.is-display-card) .lowpoly-art { width: 64px; height: 64px; }
+.play-card:not(.is-display-card) .pc-text { font-size: 12px; line-height: 1.34; }
+.play-card:not(.is-display-card) .pc-footer-micro { font-size: 7.5px; }

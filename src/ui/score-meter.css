@@ -1,0 +1,231 @@
+/* 战斗目标进度条与呼应式延伸目标分终端模块 */
+
+.meter-and-formula {
+  width: 100%;
+  max-width: 960px;
+  flex: 0 0 auto;
+  min-width: 0;
+  padding-top: 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.zzz-meter-wrap {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.zzz-meter-head {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  padding-left: 6px;
+}
+
+.beat-pill {
+  background: var(--ink);
+  color: var(--acid);
+  font-size: 12px;
+  font-weight: 900;
+  padding: 2px 13px;
+  border-radius: 999px;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  border: 2px solid #000;
+  box-shadow: 2px 2px 0 rgba(20, 22, 30, 0.18);
+}
+
+/* 能量槽 + 斜切延伸衔接喉部 + 放大目标分终端（一体化机箱） */
+.zzz-meter-rail-row {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  padding-right: 8px;
+}
+
+.zzz-bar-bezel {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  background: #14161e;
+  border: 3.5px solid #14161e;
+  border-right: none;
+  border-radius: 999px 0 0 999px;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 5px 14px rgba(20, 22, 30, 0.2);
+}
+
+.zzz-bar-preview {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0%;
+  z-index: 1;
+  background: rgba(255, 255, 255, 0.9);
+  border-radius: 999px 0 0 999px;
+  transition: width 0.35s cubic-bezier(.22, 1, .36, 1);
+}
+
+.zzz-bar-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0%;
+  z-index: 2;
+  background: linear-gradient(90deg, #16cf7b 0%, #b8f200 60%, #ffdf2b 100%);
+  border-radius: 999px 0 0 999px;
+  transition: width 0.45s cubic-bezier(.22, 1, .36, 1);
+}
+
+.zzz-bar-ticks {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent,
+    transparent 19.4%,
+    rgba(20, 22, 30, 0.34) 19.4%,
+    rgba(20, 22, 30, 0.34) 20%
+  );
+}
+
+/* 与进度条刻度/色带呼应的斜切扩口连接件（从 32px 能量槽扩张至 64px 目标分终端） */
+.zzz-meter-joint {
+  position: relative;
+  z-index: 4;
+  flex: 0 0 30px;
+  height: 64px;
+  margin-left: -4px;
+  margin-right: -14px;
+  background: #14161e;
+  clip-path: polygon(0 25%, 100% 0, 100% 100%, 0 75%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.zzz-meter-joint::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    -35deg,
+    var(--acid, #d9f926) 0 5px,
+    #14161e 5px 11px
+  );
+  clip-path: polygon(34% 18%, 74% 4%, 74% 96%, 34% 82%);
+  opacity: 0.92;
+}
+
+/* 延伸式目标分终端（与左侧进度条共用机箱描边、酸橙黄警示条纹与倾斜能量感） */
+.pts-badge.zzz-target-cap {
+  position: relative;
+  z-index: 5;
+  flex: 0 0 auto;
+  min-width: 230px;
+  height: 64px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 0 18px 5px 22px;
+  border-radius: 0 12px 12px 0;
+  background: #14161e;
+  color: #fff;
+  border: 3.5px solid #14161e;
+  border-left: none;
+  transform: skewX(-8deg);
+  font-family: var(--num-font);
+  font-variant-numeric: tabular-nums;
+  box-shadow: 6px 6px 0 rgba(20, 22, 30, 0.24);
+  overflow: hidden;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.pts-badge.zzz-target-cap::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 6px;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--acid, #d9f926) 0 8px,
+    #14161e 8px 14px
+  );
+  opacity: 0.9;
+}
+
+.pts-badge.zzz-target-cap > * {
+  transform: skewX(8deg);
+}
+
+.pts-cap-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: var(--acid, #d9f926);
+  line-height: 1;
+}
+
+.pts-cap-label span {
+  color: #94a3b8;
+  font-size: 9px;
+}
+
+.pts-cap-values {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 6px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.pts-cap-cur {
+  font-size: 23px;
+  font-weight: 900;
+  color: #f8fafc;
+}
+
+.pts-cap-sep {
+  font-size: 20px;
+  font-weight: 900;
+  color: rgba(217, 249, 38, 0.65);
+}
+
+.pts-cap-target {
+  font-size: 38px;
+  font-weight: 900;
+  color: var(--b-yellow, #ffdf2b);
+  letter-spacing: -0.02em;
+  text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.55);
+}
+
+/* 达标 / 斩杀预览联动：能量槽 + 衔接件 + 目标分终端同步高亮 */
+.zzz-meter-rail-row.is-lethal-preview .zzz-bar-bezel,
+.zzz-meter-rail-row.is-bar-neon-pulse .zzz-bar-bezel {
+  border-color: #14161e;
+  box-shadow: 0 0 0 2.5px var(--acid, #d9f926), 0 0 18px rgba(217, 249, 38, 0.6);
+}
+
+.zzz-meter-rail-row.is-lethal-preview .zzz-target-cap,
+.zzz-meter-rail-row.is-bar-neon-pulse .zzz-target-cap {
+  box-shadow: 6px 6px 0 rgba(20, 22, 30, 0.3), 0 0 0 2.5px var(--acid, #d9f926), 0 0 22px rgba(217, 249, 38, 0.72);
+}
+
+.zzz-meter-rail-row.is-lethal-preview .pts-cap-target {
+  color: var(--acid, #d9f926);
+}

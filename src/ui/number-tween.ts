@@ -216,7 +216,9 @@ export class NumberTweenController {
 
     const dur = targets.instantBoard ? 0 : getFxDuration(speed, 260);
     const memberDur = targets.memberDurationMs ?? getFxDuration(speed, 240);
-    this.tweenEl(root.querySelector<HTMLElement>('[data-num-key="pts"]'), 'pts', targets.totalScore, dur, (v) => `${formatCompactNumber(v)} / ${formatCompactNumber(targets.targetScore)}`, false);
+    this.tweenEl(root.querySelector<HTMLElement>('[data-num-key="pts"]'), 'pts', targets.totalScore, dur, formatCompactNumber, false);
+    const targetEl = root.querySelector<HTMLElement>('[data-num-key="target"]');
+    if (targetEl) targetEl.textContent = formatCompactNumber(targets.targetScore);
     this.tweenEl(root.querySelector<HTMLElement>('[data-num-key="base"]'), 'base', targets.baseVal, dur, formatCompactNumber, false);
     this.tweenEl(root.querySelector<HTMLElement>('[data-num-key="mult"]'), 'mult', targets.combinedMult, dur, formatMultiplier, true);
     this.tweenEl(root.querySelector<HTMLElement>('[data-num-key="total"]'), 'total', targets.turnPreview, dur, formatCompactNumber, false);

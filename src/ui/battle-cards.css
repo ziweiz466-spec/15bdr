@@ -2,14 +2,14 @@
 
 .members-arch {
   width: 100%;
-  max-width: 760px;
+  max-width: 1140px;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 134px));
-  gap: clamp(6px, calc(0.95 * var(--stage-vw)), 13px);
+  grid-template-columns: repeat(5, minmax(0, 206px));
+  gap: clamp(10px, calc(1.05 * var(--stage-vw)), 20px);
   justify-content: center;
   align-items: end;
   margin: auto 0;
-  padding: 12px clamp(8px, calc(1.2 * var(--stage-vw)), 16px) 0;
+  padding: 16px clamp(10px, calc(1.2 * var(--stage-vw)), 18px) 0;
 }
 
 .member-col {
@@ -93,7 +93,8 @@
   z-index: 60;
   width: 100%;
   min-width: 0;
-  height: clamp(202px, calc(26.4 * var(--stage-vh)), 234px);
+  height: clamp(236px, calc(26.6 * var(--stage-vh)), 288px);
+  padding-bottom: 14px;
   display: flex;
   align-items: flex-end;
   justify-content: center;

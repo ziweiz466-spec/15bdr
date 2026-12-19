@@ -279,7 +279,7 @@ export async function runPerformFinalePhase(opts: {
     from: preState.totalScore,
     to: result.newTotalScore,
     durationMs: ptsRollMs,
-    formatter: (v) => `${formatCompactNumber(v)} / ${formatCompactNumber(preState.targetScore)}`,
+    formatter: formatCompactNumber,
     playTicks: timing.allowRollTicks && !ctrl.skipped,
     isHeavy: true,
     easePower: 3.6,

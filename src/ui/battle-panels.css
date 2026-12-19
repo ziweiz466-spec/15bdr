@@ -1,41 +1,6 @@
 /* P2-3a 遇敌进度条、悬挂算分板、独立敌方框、右下 LIVE/牌堆、分步横幅与设置弹窗 */
 
-/* ===== 4. 中列顶部：透底拉长进度条 + 蓝×红双盒计分板 ===== */
-.meter-and-formula {
-  width: 100%; max-width: 760px; flex: 0 0 auto; min-width: 0; padding-top: 2px;
-  display: flex; flex-direction: column; align-items: center; gap: 6px;
-}
-.zzz-meter-wrap { width: 100%; display: flex; flex-direction: column; gap: 5px; }
-.zzz-meter-head { display: flex; align-items: center; justify-content: space-between; padding-right: 4px; }
-.beat-pill {
-  background: var(--ink); color: var(--acid); font-size: 11px; font-weight: 900;
-  padding: 2px 11px; border-radius: 999px; letter-spacing: 0.06em; font-variant-numeric: tabular-nums;
-}
-.pts-badge {
-  display: inline-flex; align-items: baseline; gap: 6px; padding: 2px 14px; border-radius: 8px;
-  background: var(--ink); color: var(--b-yellow); transform: skewX(-10deg);
-  font-family: var(--num-font); font-variant-numeric: tabular-nums; box-shadow: 3px 3px 0 rgba(20, 22, 30, 0.16);
-}
-.pts-badge > * { transform: skewX(10deg); }
-.pts-badge small { font-size: 10px; font-weight: 900; color: var(--acid); }
-.pts-badge strong { font-size: 19px; font-weight: 900; }
-.zzz-bar-bezel {
-  height: 21px; background: #14161e; border: 3px solid #14161e; border-radius: 999px;
-  position: relative; overflow: hidden; box-shadow: 0 4px 12px rgba(20, 22, 30, 0.16);
-}
-.zzz-bar-preview {
-  position: absolute; inset: 0 auto 0 0; width: 0%; z-index: 1;
-  background: rgba(255, 255, 255, 0.9); border-radius: 999px; transition: width 0.35s cubic-bezier(.22, 1, .36, 1);
-}
-.zzz-bar-fill {
-  position: absolute; inset: 0 auto 0 0; width: 0%; z-index: 2;
-  background: linear-gradient(90deg, #16cf7b 0%, #b8f200 60%, #ffdf2b 100%);
-  border-radius: 999px; transition: width 0.45s cubic-bezier(.22, 1, .36, 1);
-}
-.zzz-bar-ticks {
-  position: absolute; inset: 0; z-index: 3; pointer-events: none;
-  background: repeating-linear-gradient(90deg, transparent, transparent 19.5%, rgba(20,22,30,0.28) 19.5%, rgba(20,22,30,0.28) 20%);
-}
+/* ===== 4. 中列顶部：蓝×红双盒计分板（进度条与延伸目标终端见 score-meter.css） ===== */
 
 /* 下层主角区：亮底潮酷杂志风 蓝(基础分) × 红(倍率) 双盒计分板 */
 .formula-hanging {
@@ -47,16 +12,16 @@
 .fc-dual-stage { position: relative; display: inline-flex; align-items: center; gap: 10px; }
 
 .fc-box {
-  position: relative; display: inline-flex; align-items: center; justify-content: space-between; gap: 8px;
-  min-width: clamp(126px, calc(11.4 * var(--stage-vw)), 162px); padding: 6px 14px; border-radius: 10px;
+  position: relative; display: inline-flex; align-items: center; justify-content: space-between; gap: 10px;
+  min-width: clamp(140px, calc(10.2 * var(--stage-vw)), 184px); padding: 7px 16px; border-radius: 11px;
   border: 3px solid #14161e; box-shadow: 4px 4px 0 #14161e; color: #fff; font-weight: 900;
   transform: skewX(-6deg);
   transition: transform 0.16s cubic-bezier(0.22, 1.35, 0.36, 1), box-shadow 0.18s ease, filter 0.14s ease;
 }
 .fc-box > * { transform: skewX(6deg); }
-.fc-box-label { font-size: 11px; font-weight: 900; letter-spacing: 0.04em; opacity: 0.92; white-space: nowrap; }
+.fc-box-label { font-size: 12px; font-weight: 900; letter-spacing: 0.04em; opacity: 0.92; white-space: nowrap; }
 .fc-box-val {
-  flex: 1; text-align: center; font-size: clamp(24px, calc(2.4 * var(--stage-vw)), 34px); line-height: 1; font-weight: 900;
+  flex: 1; text-align: center; font-size: clamp(26px, calc(2 * var(--stage-vw)), 38px); line-height: 1; font-weight: 900;
   text-shadow: 2px 2px 0 rgba(20, 22, 30, 0.32);
 }
 .fc-box.is-chips { background: #1890ff; }
@@ -226,7 +191,7 @@
 /* ===== 6. 分步横幅 + 右下 LIVE & 牌堆 ===== */
 
 .step-action-banner {
-  position: absolute; bottom: clamp(206px, calc(25.8 * var(--stage-vh)), 238px); left: 50%; transform: translateX(-50%);
+  position: absolute; bottom: clamp(248px, calc(28.2 * var(--stage-vh)), 304px); left: 50%; transform: translateX(-50%);
   z-index: 82; display: inline-flex; align-items: center; gap: 14px;
   background: var(--panel-dark); color: #fff; border: 2.5px solid var(--acid);
   border-radius: 14px; padding: 8px 18px; font-size: 13.5px; font-weight: 800;
@@ -254,25 +219,25 @@
   gap: 10px;
 }
 .btn-live {
-  width: 100%; height: clamp(64px, calc(9 * var(--stage-vh)), 84px); border: 3px solid #000; border-radius: 14px;
+  width: 100%; height: clamp(86px, calc(10.8 * var(--stage-vh)), 118px); border: 3.5px solid #000; border-radius: 16px;
   background: var(--acid); color: var(--ink);
-  font-size: clamp(22px, calc(1.9 * var(--stage-vw)), 26px); font-weight: 900; letter-spacing: 0.05em;
-  box-shadow: 5px 5px 0 var(--ink); transform: skewX(-6deg); cursor: pointer;
+  font-size: clamp(26px, calc(2 * var(--stage-vw)), 36px); font-weight: 900; letter-spacing: 0.05em;
+  box-shadow: 6px 6px 0 var(--ink); transform: skewX(-6deg); cursor: pointer;
   transition: transform 0.12s, background 0.12s;
 }
 .btn-live:hover:not(:disabled) { transform: skewX(-6deg) translate(-2px, -3px); background: var(--b-yellow); }
 .btn-live:active:not(:disabled) { transform: skewX(-6deg) translate(2px, 2px); box-shadow: 2px 2px 0 var(--ink); }
 .btn-live:disabled { opacity: 0.45; cursor: not-allowed; }
 
-.pile-row-right { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+.pile-row-right { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
 .tape-pile {
-  background: #ece2c6; color: var(--ink); border: 2.5px solid #000; border-radius: 7px;
-  padding: 6px 8px; min-width: 0; transform: rotate(-1.5deg); cursor: pointer; text-align: center;
+  background: #ece2c6; color: var(--ink); border: 2.5px solid #000; border-radius: 8px;
+  padding: 8px 10px; min-width: 0; transform: rotate(-1.5deg); cursor: pointer; text-align: center;
   box-shadow: 3px 3px 0 rgba(20, 22, 30, 0.25); transition: transform 0.14s, background 0.14s;
 }
 .tape-pile:hover { transform: rotate(0deg) translateY(-3px); background: var(--acid); }
-.tape-pile span { display: block; font-size: 9.5px; font-weight: 900; letter-spacing: 0.04em; }
-.tape-pile b { display: block; font-size: 19px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.tape-pile span { display: block; font-size: 11px; font-weight: 900; letter-spacing: 0.04em; }
+.tape-pile b { display: block; font-size: 23px; font-weight: 900; font-variant-numeric: tabular-nums; }
 
 .settings-modal {
   width: min(390px, 100%); background: #fff; color: var(--ink);

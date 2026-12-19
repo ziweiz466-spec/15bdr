@@ -91,7 +91,9 @@ export function updateScoreBoardInPlace(root: HTMLElement, patch: LiveBoardPatch
   }
   if (patch.syncPtsText && patch.totalScore !== undefined && patch.targetScore !== undefined) {
     const el = root.querySelector<HTMLElement>('[data-num-key="pts"]');
-    if (el) el.textContent = `${formatCompactNumber(patch.totalScore)} / ${formatCompactNumber(patch.targetScore)}`;
+    if (el) el.textContent = formatCompactNumber(patch.totalScore);
+    const tEl = root.querySelector<HTMLElement>('[data-num-key="target"]');
+    if (tEl) tEl.textContent = formatCompactNumber(patch.targetScore);
   }
 
   const target = Math.max(1, patch.targetScore ?? 1);
@@ -102,6 +104,11 @@ export function updateScoreBoardInPlace(root: HTMLElement, patch: LiveBoardPatch
       const lethal = patch.previewTotalScore >= target;
       bezel.classList.toggle('is-lethal-preview', lethal);
       bezel.classList.toggle('is-bar-neon-pulse', Boolean(patch.barNeonPulse) || lethal);
+      const railRow = bezel.closest<HTMLElement>('.zzz-meter-rail-row');
+      if (railRow) {
+        railRow.classList.toggle('is-lethal-preview', lethal);
+        railRow.classList.toggle('is-bar-neon-pulse', Boolean(patch.barNeonPulse) || lethal);
+      }
     }
   } else if (bezel && patch.barNeonPulse !== undefined) {
     bezel.classList.toggle('is-bar-neon-pulse', patch.barNeonPulse);

@@ -47,7 +47,7 @@ let activeResizeObs: ResizeObserver | null = null;
 let lastPointer: { x: number; y: number } | null = null;
 
 function resolveCardWidth(): number {
-  return Math.min(150, Math.max(124, Math.round(window.innerWidth * 0.106)));
+  return Math.min(182, Math.max(148, Math.round(window.innerWidth * 0.095)));
 }
 
 export function renderHandPanel(

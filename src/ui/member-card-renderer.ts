@@ -142,21 +142,42 @@ export function renderMemberCassetteInnerHtml(opts: MemberCassetteRenderOptions)
   `;
 }
 
-/** 绑定鼠标随动塑料壳高光（--mx / --my / --ang），仅在 pointermove/pointerleave 更新 */
+/** 绑定鼠标随动塑料壳高光（--mx / --my / --ang），缓存 rect 并按 rAF 节流减少布局读取与重绘 */
 export function bindCassetteGlare(container: HTMLElement, selector: string): void {
   container.querySelectorAll<HTMLElement>(selector).forEach((el) => {
     if (el.dataset.glareBound === '1') return;
     el.dataset.glareBound = '1';
-    el.addEventListener('pointermove', (e) => {
-      const r = el.getBoundingClientRect();
+    let cachedRect: DOMRect | null = null;
+    let rafId = 0;
+    let lastX = 0;
+    let lastY = 0;
+
+    const flush = () => {
+      rafId = 0;
+      const r = cachedRect ?? el.getBoundingClientRect();
+      cachedRect = r;
       if (r.width <= 0 || r.height <= 0) return;
-      const px = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
-      const py = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
+      const px = Math.max(0, Math.min(1, (lastX - r.left) / r.width));
+      const py = Math.max(0, Math.min(1, (lastY - r.top) / r.height));
       el.style.setProperty('--mx', `${(px * 100).toFixed(1)}%`);
       el.style.setProperty('--my', `${(py * 100).toFixed(1)}%`);
       el.style.setProperty('--ang', `${(118 + (px - 0.5) * 55).toFixed(1)}deg`);
+    };
+
+    el.addEventListener('pointerenter', () => {
+      cachedRect = el.getBoundingClientRect();
+    });
+    el.addEventListener('pointermove', (e) => {
+      lastX = e.clientX;
+      lastY = e.clientY;
+      if (!rafId) rafId = window.requestAnimationFrame(flush);
     });
     el.addEventListener('pointerleave', () => {
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      cachedRect = null;
       el.style.removeProperty('--mx');
       el.style.removeProperty('--my');
       el.style.removeProperty('--ang');

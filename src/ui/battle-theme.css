@@ -51,7 +51,6 @@
   white-space: nowrap;
   pointer-events: none;
   z-index: 0;
-  animation: watermark-breathe 8s ease-in-out infinite;
 }
 .battle-stage-viewport::after {
   content: '';
@@ -63,7 +62,6 @@
     linear-gradient(118deg, transparent 22%, rgba(217, 249, 38, 0.11) 34%, transparent 46%),
     linear-gradient(62deg, transparent 58%, rgba(24, 144, 255, 0.08) 68%, transparent 78%);
   background-size: 140% 140%;
-  animation: stage-spot-drift 11s ease-in-out infinite alternate;
 }
 @keyframes stage-spot-drift {
   0% { transform: translate3d(-2%, -1%, 0) scale(1); opacity: 0.72; }
@@ -99,8 +97,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  background: rgba(255, 255, 255, 0.86);
-  backdrop-filter: blur(10px);
+  background: rgba(255, 255, 255, 0.96);
   border: 2px solid var(--ink);
   border-radius: 10px;
   padding: 0 12px;
@@ -248,8 +245,8 @@
   min-height: 0;
   min-width: 0;
   display: grid;
-  grid-template-columns: clamp(210px, calc(16.5 * var(--stage-vw)), 244px) minmax(0, 1fr) clamp(208px, calc(16 * var(--stage-vw)), 238px);
-  gap: clamp(10px, calc(1.25 * var(--stage-vw)), 20px);
+  grid-template-columns: clamp(220px, calc(14 * var(--stage-vw)), 264px) minmax(0, 1fr) clamp(244px, calc(16.2 * var(--stage-vw)), 308px);
+  gap: clamp(12px, calc(1.25 * var(--stage-vw)), 22px);
 }
 
 .battle-left-col {

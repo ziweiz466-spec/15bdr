@@ -80,15 +80,22 @@ export function renderScoreBannerHtml(
     <div class="zzz-meter-wrap">
       <div class="zzz-meter-head">
         <span class="beat-pill">BEAT ${state.turn} / ${state.maxTurns}</span>
-        <div class="pts-badge">
-          <small>PTS</small>
-          <strong data-num-key="pts">${formatCompactNumber(totalScore)} / ${formatCompactNumber(state.targetScore)}</strong>
-        </div>
       </div>
-      <div class="zzz-bar-bezel ${lethalPreview ? 'is-lethal-preview' : ''} ${neonBarCls}">
-        <div class="zzz-bar-preview" style="width:${previewPct}%"></div>
-        <div class="zzz-bar-fill" style="width:${fillPct}%"></div>
-        <div class="zzz-bar-ticks"></div>
+      <div class="zzz-meter-rail-row ${lethalPreview ? 'is-lethal-preview' : ''} ${neonBarCls}">
+        <div class="zzz-bar-bezel ${lethalPreview ? 'is-lethal-preview' : ''} ${neonBarCls}">
+          <div class="zzz-bar-preview" style="width:${previewPct}%"></div>
+          <div class="zzz-bar-fill" style="width:${fillPct}%"></div>
+          <div class="zzz-bar-ticks"></div>
+        </div>
+        <div class="zzz-meter-joint" aria-hidden="true"></div>
+        <div class="pts-badge zzz-target-cap">
+          <div class="pts-cap-label"><span>CURRENT</span><b>TARGET</b></div>
+          <div class="pts-cap-values">
+            <strong class="pts-cap-cur" data-num-key="pts">${formatCompactNumber(totalScore)}</strong>
+            <span class="pts-cap-sep">/</span>
+            <strong class="pts-cap-target" data-num-key="target">${formatCompactNumber(state.targetScore)}</strong>
+          </div>
+        </div>
       </div>
     </div>
     <div class="${boardClasses}" data-mult-heat="${heatTier}">

@@ -281,3 +281,24 @@
 .mc-obi .ac-score.is-compact,
 .mc-obi .ac-score.len-mid { font-size: 12px; }
 .mc-obi .ac-score.len-high { font-size: 10px; letter-spacing: -0.4px; }
+
+/* 战斗主舞台 5 人角色卡放大比例同步 */
+.members-arch .album-card { --mc-spine: 22px; }
+.members-arch .mc-star-box { width: 15px; height: 15px; }
+.members-arch .mc-star-box svg { width: 10px; height: 10px; }
+.members-arch .mc-spine-band { font-size: 8px; }
+.members-arch .mc-spine-serial { font-size: 7px; }
+.members-arch .mc-diag-en { font-size: 9px; }
+.members-arch .mc-diag-cn { font-size: 11px; }
+.members-arch .mc-giant-typo { font-size: 26px; }
+.members-arch .mc-fg-layer { bottom: 36px; }
+.members-arch .mc-obi { height: 50px; bottom: 8px; padding: 4px 7px 4px 10px; }
+.members-arch .mc-obi-sub { font-size: 8px; }
+.members-arch .mc-obi .ac-poster-name { font-size: 16px; }
+.members-arch .mc-obi-micro { font-size: 7px; }
+.members-arch .mc-stat-block { min-width: 50px; max-width: 82px; padding: 3px 8px 3px 10px; }
+.members-arch .mc-stat-kicker { font-size: 7.5px; }
+.members-arch .mc-obi .ac-score { font-size: 21px; }
+.members-arch .mc-obi .ac-score.is-compact,
+.members-arch .mc-obi .ac-score.len-mid { font-size: 16px; }
+.members-arch .mc-obi .ac-score.len-high { font-size: 13px; }

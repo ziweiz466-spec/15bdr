@@ -10,7 +10,7 @@
   position: relative;
   z-index: 1;
   width: 100%;
-  height: clamp(172px, calc(23.6 * var(--stage-vh)), 212px);
+  height: clamp(220px, calc(30.2 * var(--stage-vh)), 326px);
   background: transparent;
   border: none;
   border-radius: 12px;

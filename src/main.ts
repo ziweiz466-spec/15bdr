@@ -3,6 +3,7 @@ import './ui/stage.css';
 import './ui/styles.css';
 import './ui/battle-theme.css';
 import './ui/battle-panels.css';
+import './ui/score-meter.css';
 import './ui/enemy-buffs.css';
 import './ui/shell.css';
 import './ui/run-hud.css';
